@@ -68,22 +68,8 @@ const authConfig: any = {
           const user = await db.user.findUnique({
             where: { 
               email: credentials.email as string 
-            },
-            include: {
-              userRoles: {
-                include: {
-                  role: {
-                    include: {
-                      permissions: {
-                        include: {
-                          permission: true
-                        }
-                      }
-                    }
-                  }
-                }
-              }
             }
+            // Don't include roles for now, we'll handle permissions separately
           })
 
           console.log(`[AUTH] User found: ${!!user}`)
