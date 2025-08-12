@@ -51,22 +51,6 @@ export const navigationsData: NavigationType[] = [
           },
         ],
       },
-      {
-        title: "Customers",
-        iconName: "Users",
-        items: [
-          {
-            title: "List",
-            href: "/",
-            label: "Soon",
-          },
-          {
-            title: "Details",
-            href: "/",
-            label: "Soon",
-          },
-        ],
-      },
     ],
   },
 ]
