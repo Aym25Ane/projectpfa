@@ -48,6 +48,9 @@ export async function middleware(request: NextRequest) {
   const isNotPublic = !isPublicRoute(pathnameWithoutLocale)
   
   console.log(`[MIDDLEWARE] Locale: ${locale}, PathWithoutLocale: ${pathnameWithoutLocale}, IsNotPublic: ${isNotPublic}`)
+  console.log(`[MIDDLEWARE] isPublicRoute(${pathnameWithoutLocale}) = ${isPublicRoute(pathnameWithoutLocale)}`)
+  console.log(`[MIDDLEWARE] isGuestRoute(${pathnameWithoutLocale}) = ${isGuestRoute(pathnameWithoutLocale)}`)
+  console.log(`[MIDDLEWARE] About to check isNotPublic: ${isNotPublic}`)
 
   // Handle authentication for protected and guest routes
   if (isNotPublic) {
