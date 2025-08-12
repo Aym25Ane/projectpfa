@@ -58,9 +58,19 @@ export async function middleware(request: NextRequest) {
     console.log(`[MIDDLEWARE] 🔐 Processing protected route: ${pathnameWithoutLocale}`)
     
     try {
+      console.log(`[MIDDLEWARE] Environment check:`, {
+        AUTH_SECRET: !!process.env.AUTH_SECRET,
+        NEXTAUTH_SECRET: !!process.env.NEXTAUTH_SECRET,
+        NODE_ENV: process.env.NODE_ENV,
+        secretUsed: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET ? 'found' : 'missing'
+      })
+      
+      const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET
+      console.log(`[MIDDLEWARE] Using secret for JWT: ${secret ? 'yes' : 'no'}`)
+      
       const token = await getToken({
         req: request,
-        secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
+        secret: secret,
       })
       
       const isAuthenticated = !!token
@@ -91,7 +101,9 @@ export async function middleware(request: NextRequest) {
 
       // Redirect unauthenticated users from protected routes to sign-in
       if (!isAuthenticated && isProtected) {
-        console.log(`[MIDDLEWARE] Redirecting unauthenticated user to sign-in`)
+        console.log(`[MIDDLEWARE] 🚨 REDIRECTING TO SIGN-IN - Reason: not authenticated and protected route`)
+        console.log(`[MIDDLEWARE] isAuthenticated: ${isAuthenticated}, isProtected: ${isProtected}`)
+        console.log(`[MIDDLEWARE] pathnameWithoutLocale: ${pathnameWithoutLocale}`)
         let redirectPathname = "/sign-in"
 
         // Maintain the original path for redirection

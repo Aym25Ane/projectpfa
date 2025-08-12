@@ -222,7 +222,7 @@ const authConfig: any = {
     },
   },
   // Ensure v5-compatible secret resolution
-  secret: process.env.AUTH_SECRET ,
+  secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
   // Add trustHost for production
   trustHost: true,
 }
