@@ -36,6 +36,7 @@ export async function middleware(request: NextRequest) {
   const timestamp = new Date().toISOString()
   
   console.log(`[MIDDLEWARE] ${timestamp} - Processing: ${pathname}`)
+  console.log(`[MIDDLEWARE] 🚨 MIDDLEWARE IS RUNNING FOR: ${pathname}`)
 
   // Skip middleware for NextAuth routes to prevent infinite redirects
   if (pathname.startsWith('/api/auth')) {
