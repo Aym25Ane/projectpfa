@@ -43,8 +43,8 @@ export function SignInForm() {
   const form = useForm<SignInFormType>({
     resolver: zodResolver(SignInSchema),
     defaultValues: {
-      email: userData.email,
-      password: userData.password,
+      email: "",
+      password: "",
     },
   })
 

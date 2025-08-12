@@ -15,14 +15,11 @@ const nextConfig = {
       // Always list more specific static paths before dynamic ones like "/:lang"
       // to prevent Next.js from incorrectly matching static routes as dynamic parameters.
       // For example, if "/:lang" comes before "/docs", Next.js may treat "docs" as a language.
-      {
-        source: "/docs",
-        destination: "/docs/overview/introduction",
-        permanent: true,
-      },
+
+      // Only redirect the root language paths, not deeper paths like /en/dashboards/*
       {
         source: "/:lang",
-        destination: process.env.HOME_PATHNAME,
+        destination: "/:lang" + process.env.HOME_PATHNAME,
         permanent: true,
         has: [
           {
@@ -33,7 +30,7 @@ const nextConfig = {
       },
       {
         source: "/:lang",
-        destination: process.env.HOME_PATHNAME,
+        destination: "/:lang" + process.env.HOME_PATHNAME,
         permanent: true,
         has: [
           {
@@ -41,11 +38,6 @@ const nextConfig = {
             key: "__Secure-next-auth.session-token",
           },
         ],
-      },
-      {
-        source: "/:lang/apps/email",
-        destination: "/:lang/apps/email/inbox",
-        permanent: true,
       },
     ]
   },
