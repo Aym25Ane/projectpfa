@@ -1,0 +1,337 @@
+"use client"
+
+import * as React from "react"
+import { toast } from "sonner"
+import {
+  CalendarIcon,
+  Ellipsis,
+  Mail,
+  Shield,
+  User,
+  UserCheck,
+  UserIcon,
+} from "lucide-react"
+
+import type { DataTableRowAction } from "@/types/data-table"
+import type { User as PrismaUser, UserRole } from "@prisma/client"
+import type { ColumnDef } from "@tanstack/react-table"
+
+import { formatDate } from "@/lib/format"
+import { getErrorMessage } from "@/lib/handle-error"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
+import { updateUser } from "../_lib/actions"
+
+export type UserWithRoles = PrismaUser & {
+  userRoles: (UserRole & {
+    role: {
+      id: string
+      name: string
+    }
+  })[]
+}
+
+export type UserRow = UserWithRoles
+
+interface GetUsersTableColumnsProps {
+  verificationCounts: Record<string, number>
+  roleCounts: Record<string, number>
+  setRowAction: React.Dispatch<
+    React.SetStateAction<DataTableRowAction<UserWithRoles> | null>
+  >
+}
+
+export function getUsersTableColumns({
+  verificationCounts,
+  roleCounts,
+  setRowAction,
+}: GetUsersTableColumnsProps): ColumnDef<UserWithRoles>[] {
+  return [
+    {
+      id: "select",
+      header: ({ table }) => (
+        <Checkbox
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label="Select all"
+          className="translate-y-0.5"
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label="Select row"
+          className="translate-y-0.5"
+        />
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 40,
+    },
+    {
+      id: "search",
+      accessorFn: (row) => `${row.firstName} ${row.lastName} ${row.phone}`,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Name / Phone" />
+      ),
+      cell: ({ row }) => {
+        return (
+          <div className="flex flex-col gap-1">
+            <span className="font-medium">
+              {row.original.firstName} {row.original.lastName}
+            </span>
+            <span className="text-sm text-muted-foreground">
+              {row.original.phone}
+            </span>
+          </div>
+        )
+      },
+      meta: {
+        label: "Name or Phone",
+        placeholder: "Search names or phone...",
+        variant: "text",
+        icon: User,
+      },
+      enableColumnFilter: true,
+      enableSorting: false,
+    },
+    {
+      id: "firstName",
+      accessorKey: "firstName",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="First Name" />
+      ),
+      cell: ({ row }) => (
+        <span className="max-w-32 truncate font-medium">
+          {row.getValue("firstName")}
+        </span>
+      ),
+      enableColumnFilter: false,
+      enableHiding: true,
+      enableSorting: true,
+    },
+    {
+      id: "lastName",
+      accessorKey: "lastName",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Last Name" />
+      ),
+      cell: ({ row }) => (
+        <span className="max-w-32 truncate font-medium">
+          {row.getValue("lastName")}
+        </span>
+      ),
+      enableColumnFilter: false,
+      enableHiding: true,
+      enableSorting: true,
+    },
+    {
+      id: "email",
+      accessorKey: "email",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Email" />
+      ),
+      cell: ({ row }) => {
+        return (
+          <div className="flex items-center gap-2">
+            <span className="max-w-48 truncate">{row.getValue("email")}</span>
+          </div>
+        )
+      },
+      meta: {
+        label: "Email",
+        placeholder: "Search emails...",
+        variant: "text",
+        icon: Mail,
+      },
+      enableColumnFilter: true,
+    },
+    {
+      id: "role",
+      accessorFn: (row) =>
+        row.userRoles.map((ur: any) => ur.role.name).join(", "),
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Role" />
+      ),
+      cell: ({ row }) => {
+        const roles = row.original.userRoles.map((ur: any) => ur.role.name)
+
+        if (roles.length === 0) {
+          return <Badge variant="outline">No Role</Badge>
+        }
+
+        if (roles.length === 1) {
+          return <Badge variant="outline">{roles[0]}</Badge>
+        }
+
+        return (
+          <div className="flex flex-wrap gap-1">
+            <Badge variant="outline">{roles[0]}</Badge>
+            {roles.length > 1 && (
+              <Badge variant="secondary">+{roles.length - 1}</Badge>
+            )}
+          </div>
+        )
+      },
+      meta: {
+        label: "Role",
+        variant: "multiSelect",
+        options: Object.entries(roleCounts).map(([role, count]) => ({
+          label: role,
+          value: role,
+          count,
+          icon: Shield,
+        })),
+        icon: Shield,
+      },
+      enableColumnFilter: true,
+    },
+    {
+      id: "isVerifiedByAdmin",
+      accessorKey: "isVerifiedByAdmin",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Verified" />
+      ),
+      cell: ({ row }) => {
+        const isVerified = row.getValue<boolean>("isVerifiedByAdmin")
+
+        return (
+          <Badge variant={isVerified ? "default" : "secondary"}>
+            {isVerified ? "Verified" : "Unverified"}
+          </Badge>
+        )
+      },
+      meta: {
+        label: "Verification Status",
+        variant: "select",
+        options: [
+          {
+            label: "Verified",
+            value: "true",
+            count: verificationCounts.verified || 0,
+            icon: UserCheck,
+          },
+          {
+            label: "Unverified",
+            value: "false",
+            count: verificationCounts.unverified || 0,
+            icon: UserIcon,
+          },
+        ],
+        icon: UserCheck,
+      },
+      enableColumnFilter: true,
+    },
+    {
+      id: "createdAt",
+      accessorKey: "createdAt",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Created At" />
+      ),
+      cell: ({ cell }) => formatDate(cell.getValue<Date>()),
+      meta: {
+        label: "Created At",
+        variant: "dateRange",
+        icon: CalendarIcon,
+      },
+      enableColumnFilter: true,
+    },
+    {
+      id: "actions",
+      cell: function Cell({ row }) {
+        const [isUpdatePending, startUpdateTransition] = React.useTransition()
+
+        return (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                aria-label="Open menu"
+                variant="ghost"
+                className="flex size-8 p-0 data-[state=open]:bg-muted"
+              >
+                <Ellipsis className="size-4" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-40">
+              <DropdownMenuItem
+                onSelect={() => setRowAction({ row, variant: "update" })}
+              >
+                Edit
+              </DropdownMenuItem>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>Verification</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuRadioGroup
+                    value={
+                      row.original.isVerifiedByAdmin ? "verified" : "unverified"
+                    }
+                    onValueChange={(value) => {
+                      startUpdateTransition(() => {
+                        toast.promise(
+                          updateUser({
+                            id: row.original.id,
+                            firstName: row.original.firstName,
+                            lastName: row.original.lastName,
+                            email: row.original.email,
+                            phone: row.original.phone,
+                            isVerifiedByAdmin: value === "verified",
+                          }),
+                          {
+                            loading: "Updating...",
+                            success: "User verification updated",
+                            error: (err) => getErrorMessage(err),
+                          }
+                        )
+                      })
+                    }}
+                  >
+                    <DropdownMenuRadioItem
+                      value="verified"
+                      disabled={isUpdatePending}
+                    >
+                      Verified
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem
+                      value="unverified"
+                      disabled={isUpdatePending}
+                    >
+                      Unverified
+                    </DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onSelect={() => setRowAction({ row, variant: "delete" })}
+              >
+                Delete
+                <DropdownMenuShortcut>⌘⌫</DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )
+      },
+      size: 30,
+    },
+  ]
+}

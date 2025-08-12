@@ -1,0 +1,266 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { getAffiliates, getRoles } from "@/actions/user/user"
+
+import type { CreateUserSchema } from "@/schemas/user-schema"
+import type * as React from "react"
+import type { UseFormReturn } from "react-hook-form"
+
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+
+interface CreateUserFormProps
+  extends Omit<React.ComponentPropsWithRef<"form">, "onSubmit"> {
+  children: React.ReactNode
+  form: UseFormReturn<CreateUserSchema>
+  onSubmit: (data: CreateUserSchema) => void
+}
+
+export function CreateUserForm({
+  form,
+  onSubmit,
+  children,
+}: CreateUserFormProps) {
+  const [roles, setRoles] = useState<{ id: string; name: string }[]>([])
+  const [affiliates, setAffiliates] = useState<
+    { id: string; firstName: string; lastName: string }[]
+  >([])
+  const [showAffiliateFields, setShowAffiliateFields] = useState(false)
+
+  // Get the current selected role
+  const selectedRoleId = form.watch("roleId")
+
+  useEffect(() => {
+    const run = async () => {
+      try {
+        const rolesRes = await getRoles()
+        if (rolesRes.success)
+          setRoles(rolesRes.data.map((r) => ({ id: r.id, name: r.name })))
+      } catch (e) {
+        console.log({ e })
+      }
+      try {
+        const affiliatesRes = await getAffiliates()
+        if (affiliatesRes.success && Array.isArray(affiliatesRes.data)) {
+          setAffiliates(
+            affiliatesRes.data.map((a) => ({
+              id: a.id,
+              firstName: a.firstName,
+              lastName: a.lastName,
+            }))
+          )
+        }
+      } catch (e) {
+        console.log({ e })
+      }
+    }
+    void run()
+  }, [])
+
+  // Check if the selected role is "Seller" to show affiliate fields
+  useEffect(() => {
+    if (selectedRoleId) {
+      const selectedRole = roles.find((role) => role.id === selectedRoleId)
+      setShowAffiliateFields(selectedRole?.name === "Seller")
+    }
+  }, [selectedRoleId, roles])
+
+  return (
+    <Form {...form}>
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="flex flex-col gap-4"
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <FormField
+            control={form.control}
+            name="firstName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>First Name</FormLabel>
+                <FormControl>
+                  <Input placeholder="John" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="lastName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Last Name</FormLabel>
+                <FormControl>
+                  <Input placeholder="Doe" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+
+        <FormField
+          control={form.control}
+          name="email"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Email</FormLabel>
+              <FormControl>
+                <Input
+                  type="email"
+                  placeholder="john.doe@example.com"
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="password"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Password</FormLabel>
+              <FormControl>
+                <Input type="password" placeholder="••••••••" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="phone"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Phone</FormLabel>
+              <FormControl>
+                <Input type="tel" placeholder="+1234567890" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="roleId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Role</FormLabel>
+              <Select
+                onValueChange={field.onChange}
+                value={field.value ?? undefined}
+              >
+                <FormControl>
+                  <SelectTrigger className="capitalize">
+                    <SelectValue placeholder="Select a role" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectGroup>
+                    {roles.map((role) => (
+                      <SelectItem
+                        key={role.id}
+                        value={role.id}
+                        className="capitalize"
+                      >
+                        {role.name.toLowerCase()}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {/* Conditional fields for Sellers */}
+        {showAffiliateFields && (
+          <>
+            <FormField
+              control={form.control}
+              name="affiliateId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Affiliate</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value ?? undefined}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select an affiliate" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectGroup>
+                        {affiliates.map((affiliate) => (
+                          <SelectItem key={affiliate.id} value={affiliate.id}>
+                            {affiliate.firstName} {affiliate.lastName}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </>
+        )}
+
+        {/* Conditional fields for Affiliates */}
+        {roles.find((role) => role.id === selectedRoleId)?.name ===
+          "Affiliate" && (
+          <FormField
+            control={form.control}
+            name="commissionRate"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Commission Rate (%)</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    placeholder="10"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    onChange={(e) =>
+                      field.onChange(Number.parseFloat(e.target.value))
+                    }
+                    value={field.value || ""}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+
+        {children}
+      </form>
+    </Form>
+  )
+}

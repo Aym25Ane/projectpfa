@@ -1,0 +1,528 @@
+// prisma/schema.prisma
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+
+// --------------------------------------- Users -------------------------------------------
+// User model for authentication and user management
+
+model Role {
+  id          String      @id @default(cuid())
+  name        String      @unique
+  description String?
+  isSystem    Boolean     @default(false)  // Flag for system roles that can't be deleted
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  
+  // Relations
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+
+
+model Permission {
+  id          String      @id @default(cuid())
+  name        String      @unique // e.g., "create:product", "view:orders"
+  description String?
+  module      String      // e.g., "products", "orders", "users"
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  
+  // Relations
+  roles       RolePermission[]
+}
+
+// Join table for roles and permissions (many-to-many)
+model RolePermission {
+  roleId      String
+  permissionId String
+  createdAt   DateTime    @default(now())
+  
+  // Relations
+  role        Role        @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission  Permission  @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  
+  @@id([roleId, permissionId])
+}
+
+// Join table for users and roles (many-to-many)
+//TODO: allow users to have multiple roles
+model UserRole {
+  userId      String
+  roleId      String
+  createdAt   DateTime    @default(now())
+  
+  // Relations
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        Role        @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  
+  @@id([userId, roleId])
+}
+
+
+
+// Update User model to include affiliate relationship
+model User {
+  id                String            @id @default(cuid())
+  firstName         String
+  lastName          String
+  email             String            @unique
+  password          String
+  emailVerified     DateTime?
+  image             String?
+  phone             String
+  isVerifiedByAdmin Boolean           @default(false)
+  //TODO: some missed fields : RIB ....
+  // Remove the fixed role field and replace with the many-to-many UserRole relation
+  userRoles         UserRole[]
+  isTwoFactorEnable Boolean           @default(false)
+  twoFactorConfirmation TwoFactorConfirmation?
+  sessionVersion Int @default(0) // Used to track when permissions change
+  // Affiliate relationship
+  affiliateId       String?           // The affiliate this seller belongs to (if any)
+  affiliate         User?             @relation("AffiliateToSeller", fields: [affiliateId], references: [id])
+  sellers           User[]            @relation("AffiliateToSeller")
+  
+  // Commission settings for affiliates
+  commissionRate    Float?            // Percentage commission for sales by their sellers
+  
+  // Existing relations
+  accounts          Account[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  Order             Order[]
+  
+  // New for tracking purchases made by admin
+  purchaseBatches   PurchaseBatch[]
+
+  // Commission relations
+  earnedCommissions Commission[] @relation("AffiliateCommissions")
+  generatedCommissions Commission[] @relation("SellerCommissions")
+  
+
+  UserRoleUpdate UserRoleUpdate[]
+
+  BarcodeScans BarcodeScans[]
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model VerificationToken {
+  id      String   @id @default(cuid())
+  email   String
+  token   String   @unique
+  expires DateTime
+
+  @@unique([email, token])
+}
+
+model PasswordResetToken {
+  id      String   @id @default(cuid())
+  email   String
+  token   String   @unique
+  expires DateTime
+
+  @@unique([email, token])
+}
+
+model TwoFactorToken {
+  id      String   @id @default(cuid())
+  email   String
+  token   String   @unique
+  expires DateTime
+
+  @@unique([email, token])
+}
+
+model TwoFactorConfirmation {
+  id      String   @id @default(cuid())
+  userId  String 
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId])
+}
+
+model UserRoleUpdate {
+  id        String   @id @default(cuid())
+  userId    String
+  version   Int
+  updatedAt DateTime @default(now())
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+}
+
+// --------------------------------------- commission -------------------------------------------
+
+//TODO: the commission system is not yet integrated
+model Commission {
+  id              String    @id @default(cuid())
+  orderId         Int       // The order that generated this commission
+  affiliateId     String    // The affiliate who earned the commission
+  sellerId        String    // The seller who made the sale
+  amount          Float     // Commission amount
+  rate            Float     // Commission rate applied
+  status          CommissionStatus @default(PENDING)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  // Relations
+  order           Order     @relation(fields: [orderId], references: [id])
+  affiliate       User      @relation("AffiliateCommissions", fields: [affiliateId], references: [id])
+  seller          User      @relation("SellerCommissions", fields: [sellerId], references: [id])
+}
+
+enum CommissionStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+// ---------------------------------------Product-------------------------------------------------
+
+enum VariantType {
+  COLOR_SIZE    // Product uses color/size variants
+  CUSTOM        // Product uses custom variants
+  NONE          // Product has no variants
+}
+
+enum ProductStatus {
+  DRAFT
+  AVAILABLE
+  SOLD_OUT
+}
+
+
+model Product {
+  id            Int       @id @default(autoincrement())
+  name          String
+  providerId    String    // Foreign key to the User (provider role)
+  code          String    @unique
+  categoryId    Int       // Foreign key to the Category table
+  buyPrice      Float     // Price at which admin buys the product from the provider
+  sellingPrice  Float     // selling price for normal sellers in the app 
+  affiliatePrice Float    // For SupSellers with multiple sellers under them 
+  wareHousePrice Float    // Shops will have their own unique prices, defined by the admin
+  images        String[]  // Array of image URLs
+  video         String?   // Optional video URL
+  description   String?   // Description of the product
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  status        ProductStatus @default(DRAFT)
+  minimumSellerType SellerType @default(NORMAL)
+  variantType   VariantType   @default(NONE)
+
+  // Relations
+  category      Category @relation(fields: [categoryId], references: [id])
+  purchases     Purchase[]
+  productVariants ProductVariant[] // New relation to product variants
+  barcodes      Barcode[]          // Direct relation to barcodes
+}
+
+model Category {
+  id          Int       @id @default(autoincrement())
+  name        String
+  slug        String    @unique
+  description String?
+  createdAt     DateTime  @default(now())
+  products    Product[] // Relation to Product table
+}
+
+
+enum SellerType {
+  NORMAL // Regular sellers
+  PRO    // Professional sellers
+  VIP    // VIP sellers with the highest privileges
+}
+
+
+// ---------------------------------------- variants -------------------------------------------
+
+
+// Color Variant Management
+model ColorVariant {
+  id              Int             @id @default(autoincrement())
+  name            String          // e.g., "Red", "Blue"
+  hexCode         String?         // Optional hex code for color
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  
+  // Relations
+  productVariants ProductVariant[] // Products using this color
+}
+
+// Size Variant Management
+model SizeVariant {
+  id              Int             @id @default(autoincrement())
+  name            String          // e.g., "S", "M", "L", "XL"
+  sortOrder       Int             // For ordering sizes logically
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  
+  // Relations
+  productVariants ProductVariant[] // Products using this size
+}
+
+
+// Custom Variant Type Management
+model CustomVariantType {
+  id              Int             @id @default(autoincrement())
+  name            String          // e.g., "Material", "Engraving"
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  
+  // Relations
+  productVariants ProductVariant[] // Products using this custom type
+}
+
+
+// Consolidated Product Variant model
+model ProductVariant {
+  id              Int             @id @default(autoincrement())
+  productId       Int
+  sku             String          @unique // Unique identifier for this variant
+  stock           Int             @default(0) // Current stock level
+  
+  // For color/size variants
+  colorId         Int?
+  sizeId          Int?
+  
+  // For custom variants
+  customTypeId    Int?
+  customValue     String?
+  
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  // Relations
+  product         Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  color           ColorVariant?   @relation(fields: [colorId], references: [id])
+  size            SizeVariant?    @relation(fields: [sizeId], references: [id])
+  customType      CustomVariantType? @relation(fields: [customTypeId], references: [id])
+  
+  // Inventory tracking
+  barcodes        Barcode[]       // Barcodes for this variant
+  purchases       Purchase[]      // Purchases of this variant
+  orderItems      OrderItem[]     // Sales of this variant
+
+  @@unique([productId, colorId, sizeId]) // For color/size variants
+  @@unique([productId, customTypeId, customValue]) // For custom variants
+}
+
+
+// New Barcode model
+model Barcode {
+  id              String    @id @default(cuid())
+  barcodeValue    String    @unique // The actual barcode value
+  productId       Int       // Link to the product
+  variantId       Int?      // Optional link to specific variant
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  printedAt       DateTime?
+  lastScannedAt   DateTime?
+  
+  // Relations
+  product         Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant         ProductVariant? @relation(fields: [variantId], references: [id])
+  
+  // Scan history
+  scanHistory     BarcodeScans[]
+}
+
+// Track barcode scans
+model BarcodeScans {
+  id              String    @id @default(cuid())
+  barcodeId       String
+  scannedBy       String    // User ID who scanned
+  scanType        ScanType  // Purchase or Sale
+  quantity        Int       // Quantity affected
+  purchaseId      Int?      // Link to purchase if scan type is PURCHASE
+  orderItemId     Int?      // Link to order item if scan type is SALE
+  scannedAt       DateTime  @default(now())
+  
+  // Relations
+  barcode         Barcode   @relation(fields: [barcodeId], references: [id], onDelete: Cascade)
+  user            User      @relation(fields: [scannedBy], references: [id])
+  purchase        Purchase? @relation(fields: [purchaseId], references: [id])
+  orderItem       OrderItem? @relation(fields: [orderItemId], references: [id])
+}
+
+enum ScanType {
+  PURCHASE
+  SALE
+  INVENTORY_CHECK
+}
+
+
+// --------------------------------------- purchases -------------------------------------------
+// PurchaseBatch tracks bulk purchases made by the admin
+
+model PurchaseBatch {
+  id         Int       @id @default(autoincrement())
+  adminId    String    // Admin who made the purchases
+  totalPrice Float     // Total cost of the purchase batch
+  notes      String?   // Optional notes for the batch
+  createdAt  DateTime  @default(now())
+
+  purchases  Purchase[] // List of purchases in this batch
+  // admin      User       @relation(fields: [UserId], references: [id], onDelete: Cascade) // Admin user
+
+  admin      User       @relation(fields: [adminId], references: [id]) // Admin user
+}
+
+
+// Update Purchase model
+model Purchase {
+  id                Int       @id @default(autoincrement())
+  batchId           Int       // Foreign key to PurchaseBatch
+  productId         Int       // Foreign key to the Product table
+  variantId         Int?      // Link to ProductVariant
+  quantity          Int       // Quantity purchased
+  remainingQuantity Int       @default(0) // Track remaining stock
+  totalPrice        Float     // Total cost of the purchase
+  status            PurchaseStatus @default(PENDING)
+  notes             String?   // Optional admin comments
+  createdAt         DateTime  @default(now())
+  
+  // Relations
+  batch             PurchaseBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  product           Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant           ProductVariant? @relation(fields: [variantId], references: [id])
+  returns           Return[]   // Track returns of this purchase
+  orderItems        OrderItem[]
+  barcodeScans      BarcodeScans[] // Track which barcodes were scanned for this purchase
+}
+
+enum PurchaseStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+
+model Return {
+  id               Int          @id @default(autoincrement())
+  purchaseId       Int          // Direct link to the specific purchase being returned
+  quantity         Int          // Quantity being returned
+  reason           String?      // Optional reason for the return
+  status           ReturnStatus @default(PENDING)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  // Relation
+  purchase         Purchase     @relation(fields: [purchaseId], references: [id])
+}
+
+enum ReturnStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
+//--------------------------------------- orders -------------------------------------------
+
+model Customer {
+  id              Int       @id @default(autoincrement())
+  phone           String    @unique
+  name            String?
+  isBlacklisted   Boolean   @default(false)
+  blacklistReason String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  orders          Order[]
+}
+
+model Order {
+  id               Int            @id @default(autoincrement())
+  orderNumber      String         @unique
+  sellerId         String         // Foreign key to User (seller role)
+  customerId       Int            // Foreign key to Customer
+  address          String         // Delivery address
+  city             String         // Delivery city
+  totalPrice       Float          // Total price of products
+  deliveryFee      Float          // Delivery fee
+  finalPrice       Float          // totalPrice + deliveryFee
+  status           OrderStatus    @default(PENDING)
+  paymentMethod    PaymentMethod
+  paymentStatus    PaymentStatus  @default(UNPAID)
+  deliveryPersonId String?        // Optional delivery person
+  notes            String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  // Relations
+  orderItems       OrderItem[]    // Link to OrderItems
+  seller           User           @relation(fields: [sellerId], references: [id])
+  customer         Customer       @relation(fields: [customerId], references: [id])
+
+  Commission Commission[]
+}
+
+// Update OrderItem model
+model OrderItem {
+  id              Int       @id @default(autoincrement())
+  orderId         Int       // Foreign key to Order
+  productId       Int       // Direct link to product
+  variantId       Int?      // Link to specific variant
+  purchaseId      Int       // Link to specific purchase for inventory tracking
+  quantity        Int       // Quantity ordered
+  price           Float     // Price per unit
+  totalPrice      Float     // quantity × price
+  createdAt       DateTime  @default(now())
+
+  // Relations
+  order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  purchase        Purchase  @relation(fields: [purchaseId], references: [id])
+  variant         ProductVariant? @relation(fields: [variantId], references: [id])
+  barcodeScans    BarcodeScans[] // Track which barcodes were scanned for this sale
+}
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH_ON_DELIVERY
+  CREDIT_CARD
+  BANK_TRANSFER
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUNDED
+}
+
+
