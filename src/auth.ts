@@ -56,12 +56,19 @@ const authConfig: any = {
         password: { type: "password" },
       },
       async authorize(credentials) {
-        if (!credentials) return null
+        console.log(`[AUTH] Authorize called with credentials for: ${credentials?.email}`)
         
+        if (!credentials?.email || !credentials?.password) {
+          console.log(`[AUTH] Missing credentials`)
+          return null
+        }
+
         try {
-          // Find user by email in the database
+          // Find user by email
           const user = await db.user.findUnique({
-            where: { email: credentials.email as string },
+            where: { 
+              email: credentials.email as string 
+            },
             include: {
               userRoles: {
                 include: {
@@ -79,40 +86,39 @@ const authConfig: any = {
             }
           })
 
-          // Check if user exists
+          console.log(`[AUTH] User found: ${!!user}`)
+
           if (!user) {
-            throw new Error("Invalid email or password")
+            console.log(`[AUTH] No user found with email: ${credentials.email}`)
+            return null
           }
 
           // Verify password
-          const isPasswordValid = await bcrypt.compare(
-            credentials.password as string, 
+          const isValidPassword = await bcrypt.compare(
+            credentials.password as string,
             user.password
           )
-          if (!isPasswordValid) {
-            throw new Error("Invalid email or password")
+
+          console.log(`[AUTH] Password valid: ${isValidPassword}`)
+
+          if (!isValidPassword) {
+            console.log(`[AUTH] Invalid password for user: ${credentials.email}`)
+            return null
           }
 
-          // Check if user is verified by admin (if your system requires it)
-          if (!user.isVerifiedByAdmin) {
-            throw new Error("Account not verified by admin. Please contact support.")
-          }
+          console.log(`[AUTH] Authentication successful for user: ${user.email}`)
 
-          // Return user data for NextAuth
+          // Return user object that will be passed to JWT callback
           return {
             id: user.id,
-            name: `${user.firstName} ${user.lastName}`,
             email: user.email,
-            avatar: user.image || "/images/avatars/male-01.svg",
-            status: "ONLINE",
-            firstName: user.firstName,
-            lastName: user.lastName,
-            phone: user.phone,
-            isVerifiedByAdmin: user.isVerifiedByAdmin,
+            name: user.firstName + " " + user.lastName,
+            avatar: user.image || "/images/avatars/male-01.svg", // Use image field or default
+            status: "ONLINE", // Default status since it's not in the schema
           }
-        } catch (error: any) {
-          console.error("Authentication error:", error.message)
-          throw new Error(error.message || "Sign-in failed")
+        } catch (error) {
+          console.error(`[AUTH] Error during authentication:`, error)
+          return null
         }
       },
     }),
@@ -122,7 +128,10 @@ const authConfig: any = {
   },
   callbacks: {
     async jwt({ token, user }: any) {
+      console.log(`[JWT] JWT callback called. User exists: ${!!user}, Token ID: ${token?.id}`)
+      
       if (user) {
+        console.log(`[JWT] Setting initial token for user: ${user.email}`)
         token.id = (user as any).id
         token.name = user.name
         token.avatar = (user as any).avatar
@@ -134,6 +143,7 @@ const authConfig: any = {
             select: { sessionVersion: true },
           })
           token.version = u?.sessionVersion ?? 0
+          console.log(`[JWT] Set session version: ${token.version}`)
         } catch (e) {
           console.warn(
             "Auth jwt: failed to read sessionVersion, defaulting to 0",
@@ -148,6 +158,7 @@ const authConfig: any = {
             admin: perms.has("dashboard:admin:access"),
             seller: perms.has("dashboard:seller:access"),
           }
+          console.log(`[JWT] Dashboard permissions set:`, token.dashboards)
         } catch (e) {
           console.warn(
             "Auth jwt: failed to resolve permissions, defaulting dashboards to false",
@@ -156,6 +167,7 @@ const authConfig: any = {
           token.dashboards = { admin: false, seller: false }
         }
       } else if (token?.id) {
+        console.log(`[JWT] Refreshing existing token for user ID: ${token.id}`)
         try {
           const u = await db.user.findUnique({
             where: { id: token.id },
@@ -166,6 +178,7 @@ const authConfig: any = {
             u.sessionVersion !== token.version
           ) {
             token.version = u.sessionVersion
+            console.log(`[JWT] Updated session version: ${token.version}`)
           }
         } catch (e) {
           console.warn("Auth jwt: failed to sync sessionVersion", e)
@@ -177,6 +190,7 @@ const authConfig: any = {
             admin: perms.has("dashboard:admin:access"),
             seller: perms.has("dashboard:seller:access"),
           }
+          console.log(`[JWT] Refreshed dashboard permissions:`, token.dashboards)
         } catch (e) {
           console.warn("Auth jwt: failed to resolve permissions (refresh)", e)
           token.dashboards = { admin: false, seller: false }
@@ -185,12 +199,20 @@ const authConfig: any = {
       return token
     },
     async session({ session, token }: any) {
+      console.log(`[SESSION] Session callback called for token ID: ${token?.id}`)
+      
       if (session.user) {
         session.user.id = token.id
         session.user.name = token.name as string
         session.user.avatar = (token.avatar as string) ?? null
         session.user.email = token.email
         session.version = token.version as number | undefined
+        
+        console.log(`[SESSION] Session set for user:`, {
+          id: session.user.id,
+          email: session.user.email,
+          name: session.user.name
+        })
       }
       return session
     },

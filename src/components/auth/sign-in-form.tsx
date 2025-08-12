@@ -54,6 +54,8 @@ export function SignInForm() {
 
   const onSubmit = async (data: SignInFormType) => {
     setIsSubmitting(true)
+    console.log(`[SIGN-IN] Attempting sign-in for email: ${data.email}`)
+    
     try {
       const result = await signIn("credentials", {
         email: data.email,
@@ -61,16 +63,23 @@ export function SignInForm() {
         redirect: false, // Prevent automatic redirect to handle it manually
       })
 
+      console.log(`[SIGN-IN] SignIn result:`, result)
+
       if (result?.error) {
+        console.log(`[SIGN-IN] Sign-in failed with error: ${result.error}`)
         toast({
           title: "Sign-in failed",
           description: result.error,
           variant: "destructive",
         })
       } else {
+        console.log(`[SIGN-IN] Sign-in successful`)
         // Handle successful sign-in with manual redirect
         const callbackUrl = searchParams.get("callbackUrl")
+        const redirectTo = searchParams.get("redirectTo") // Also check for redirectTo parameter
         let redirectPath = "/en/dashboards/admin/analytics" // Default path
+        
+        console.log(`[SIGN-IN] CallbackUrl: ${callbackUrl}, RedirectTo: ${redirectTo}`)
         
         if (callbackUrl) {
           // Ensure the callback URL has the locale prefix
@@ -79,16 +88,23 @@ export function SignInForm() {
             params.lang as LocaleType
           )
           redirectPath = localizedPath
+        } else if (redirectTo) {
+          // Handle redirectTo parameter as well
+          redirectPath = redirectTo
         }
+        
+        console.log(`[SIGN-IN] Final redirect path: ${redirectPath}`)
         
         // Force redirect using window.location for production compatibility
         if (typeof window !== 'undefined') {
           // Add a small delay to ensure the session is properly set
           setTimeout(() => {
+            console.log(`[SIGN-IN] Redirecting to: ${redirectPath}`)
             window.location.href = redirectPath
           }, 100)
         } else {
           // Fallback for SSR - though this shouldn't happen in sign-in flow
+          console.log(`[SIGN-IN] Using router.push fallback`)
           router.push(redirectPath)
         }
       }

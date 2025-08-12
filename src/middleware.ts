@@ -33,61 +33,102 @@ function redirect(pathname: string, request: NextRequest) {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+  const timestamp = new Date().toISOString()
+  
+  console.log(`[MIDDLEWARE] ${timestamp} - Processing: ${pathname}`)
 
   // Skip middleware for NextAuth routes to prevent infinite redirects
   if (pathname.startsWith('/api/auth')) {
+    console.log(`[MIDDLEWARE] Skipping NextAuth route: ${pathname}`)
     return NextResponse.next()
   }
 
-  console.log(pathname)
   const locale = getLocaleFromPathname(pathname)
   const pathnameWithoutLocale = ensureWithoutPrefix(pathname, `/${locale}`)
   const isNotPublic = !isPublicRoute(pathnameWithoutLocale)
+  
+  console.log(`[MIDDLEWARE] Locale: ${locale}, PathWithoutLocale: ${pathnameWithoutLocale}, IsNotPublic: ${isNotPublic}`)
 
   // Handle authentication for protected and guest routes
   if (isNotPublic) {
-    const token = await getToken({
-      req: request,
-      secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
-    })
-    const isAuthenticated = !!token
-    const isGuest = isGuestRoute(pathnameWithoutLocale)
-    const isProtected = !isGuest
-
-    // Redirect authenticated users away from guest routes
-    if (isAuthenticated && isGuest) {
-      return redirect(process.env.HOME_PATHNAME || "/", request)
-    }
-
-    // Redirect unauthenticated users from protected routes to sign-in
-    if (!isAuthenticated && isProtected) {
-      let redirectPathname = "/sign-in"
-
-      // Maintain the original path for redirection
-      if (pathnameWithoutLocale !== "") {
-        redirectPathname = ensureRedirectPathname(redirectPathname, pathname)
+    console.log(`[MIDDLEWARE] Processing protected route`)
+    
+    try {
+      const token = await getToken({
+        req: request,
+        secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
+      })
+      
+      const isAuthenticated = !!token
+      const isGuest = isGuestRoute(pathnameWithoutLocale)
+      const isProtected = !isGuest
+      
+      console.log(`[MIDDLEWARE] Token exists: ${isAuthenticated}, IsGuest: ${isGuest}, IsProtected: ${isProtected}`)
+      
+      if (token) {
+        console.log(`[MIDDLEWARE] Token details:`, {
+          id: token.id,
+          email: token.email,
+          name: token.name,
+          dashboards: (token as any)?.dashboards
+        })
       }
 
-      return redirect(redirectPathname, request)
-    }
-
-    // Coarse RBAC: dashboard-level access
-    // Only perform this check if authenticated and in a dashboard path
-    if (isAuthenticated && pathnameWithoutLocale.startsWith("/dashboards")) {
-      const dashSeg = pathnameWithoutLocale.split("/")[2] // e.g., 'admin' or 'seller' in /dashboards/admin/...
-      if (dashSeg === "admin" && !(token as any)?.dashboards?.admin) {
-        return redirect(`/${locale}/pages/unauthorized-401`, request)
+      // Redirect authenticated users away from guest routes
+      if (isAuthenticated && isGuest) {
+        console.log(`[MIDDLEWARE] Redirecting authenticated user away from guest route`)
+        return redirect(process.env.HOME_PATHNAME || "/", request)
       }
-      if (dashSeg === "seller" && !(token as any)?.dashboards?.seller) {
-        return redirect(`/${locale}/pages/unauthorized-401`, request)
+
+      // Redirect unauthenticated users from protected routes to sign-in
+      if (!isAuthenticated && isProtected) {
+        console.log(`[MIDDLEWARE] Redirecting unauthenticated user to sign-in`)
+        let redirectPathname = "/sign-in"
+
+        // Maintain the original path for redirection
+        if (pathnameWithoutLocale !== "") {
+          redirectPathname = ensureRedirectPathname(redirectPathname, pathname)
+        }
+        
+        console.log(`[MIDDLEWARE] Final redirect path: ${redirectPathname}`)
+        return redirect(redirectPathname, request)
+      }
+
+      // Coarse RBAC: dashboard-level access
+      // Only perform this check if authenticated and in a dashboard path
+      if (isAuthenticated && pathnameWithoutLocale.startsWith("/dashboards")) {
+        const dashSeg = pathnameWithoutLocale.split("/")[2] // e.g., 'admin' or 'seller' in /dashboards/admin/...
+        console.log(`[MIDDLEWARE] Checking dashboard access for: ${dashSeg}`)
+        console.log(`[MIDDLEWARE] User dashboards:`, (token as any)?.dashboards)
+        
+        if (dashSeg === "admin" && !(token as any)?.dashboards?.admin) {
+          console.log(`[MIDDLEWARE] Access denied to admin dashboard`)
+          return redirect(`/${locale}/pages/unauthorized-401`, request)
+        }
+        if (dashSeg === "seller" && !(token as any)?.dashboards?.seller) {
+          console.log(`[MIDDLEWARE] Access denied to seller dashboard`)
+          return redirect(`/${locale}/pages/unauthorized-401`, request)
+        }
+        
+        console.log(`[MIDDLEWARE] Dashboard access granted for ${dashSeg}`)
+      }
+    } catch (error) {
+      console.error(`[MIDDLEWARE] Error during token processing:`, error)
+      // If there's an error getting the token, treat as unauthenticated
+      if (!isGuestRoute(pathnameWithoutLocale)) {
+        console.log(`[MIDDLEWARE] Token error - redirecting to sign-in`)
+        return redirect("/sign-in", request)
       }
     }
   }
 
   // Redirect to localized URL if the pathname is missing a locale
   if (!locale) {
+    console.log(`[MIDDLEWARE] No locale found, redirecting to add locale`)
     return redirect(pathname, request)
   }
+
+  console.log(`[MIDDLEWARE] Processing complete - allowing request to continue`)
 
   /**
    * NOTE
