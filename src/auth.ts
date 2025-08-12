@@ -1,7 +1,6 @@
-// For v5, config type is imported from next-auth directly as default
-// Using `any` fallback for broad compatibility across minor versions.
 import { PrismaAdapter } from "@auth/prisma-adapter"
 import NextAuth from "next-auth"
+import bcrypt from "bcryptjs"
 
 import { db } from "@/lib/prisma"
 import { getUserPermissions } from "@/lib/rbac"
@@ -58,22 +57,62 @@ const authConfig: any = {
       },
       async authorize(credentials) {
         if (!credentials) return null
+        
         try {
-          const res = await fetch(`${process.env.API_URL}/auth/sign-in`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              email: credentials.email,
-              password: credentials.password,
-            }),
+          // Find user by email in the database
+          const user = await db.user.findUnique({
+            where: { email: credentials.email as string },
+            include: {
+              userRoles: {
+                include: {
+                  role: {
+                    include: {
+                      permissions: {
+                        include: {
+                          permission: true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           })
-          const payload = await res.json()
-          if (res.status >= 400) {
-            throw new Error(payload?.message ?? "Invalid credentials")
+
+          // Check if user exists
+          if (!user) {
+            throw new Error("Invalid email or password")
           }
-          return payload
-        } catch (e: any) {
-          throw new Error(e?.message ?? "Sign-in failed")
+
+          // Verify password
+          const isPasswordValid = await bcrypt.compare(
+            credentials.password as string, 
+            user.password
+          )
+          if (!isPasswordValid) {
+            throw new Error("Invalid email or password")
+          }
+
+          // Check if user is verified by admin (if your system requires it)
+          if (!user.isVerifiedByAdmin) {
+            throw new Error("Account not verified by admin. Please contact support.")
+          }
+
+          // Return user data for NextAuth
+          return {
+            id: user.id,
+            name: `${user.firstName} ${user.lastName}`,
+            email: user.email,
+            avatar: user.image || "/images/avatars/male-01.svg",
+            status: "ONLINE",
+            firstName: user.firstName,
+            lastName: user.lastName,
+            phone: user.phone,
+            isVerifiedByAdmin: user.isVerifiedByAdmin,
+          }
+        } catch (error: any) {
+          console.error("Authentication error:", error.message)
+          throw new Error(error.message || "Sign-in failed")
         }
       },
     }),

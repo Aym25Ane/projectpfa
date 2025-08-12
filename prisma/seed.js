@@ -2,6 +2,7 @@
 // Usage: pnpm prisma db seed
 
 const { PrismaClient } = require("@prisma/client")
+const bcrypt = require("bcryptjs")
 
 const prisma = new PrismaClient()
 
@@ -113,34 +114,108 @@ async function main() {
     }
   }
 
-  // Create a demo admin user matching the sample sign-in API
-  // Note: We set explicit id "1" to match src/data/user.ts
-  const demoEmail = "john.doe@example.com"
+  // Create demo users with hashed passwords
+  const hashedPassword = await bcrypt.hash("password123", 12)
+  
+  // Create admin user
+  const demoEmail = "admin@example.com"
   const adminRole = roles.find((r) => r.name === "admin")
   if (adminRole) {
     await prisma.user.upsert({
-      where: { id: "1" },
-      update: { email: demoEmail },
-      create: {
-        id: "1",
-        firstName: "John",
-        lastName: "Doe",
-        email: demoEmail,
-        // Keep in sync with src/data/user.ts and the /api/auth/sign-in route
-        password: "StrongPass123",
-        phone: "+15558675309",
+      where: { email: demoEmail },
+      update: {
+        password: hashedPassword,
         isVerifiedByAdmin: true,
+      },
+      create: {
+        firstName: "Admin",
+        lastName: "User",
+        email: demoEmail,
+        password: hashedPassword,
+        phone: "+1234567890",
+        isVerifiedByAdmin: true,
+        image: "/images/avatars/male-01.svg",
       },
     })
 
-    await prisma.userRole.upsert({
-      where: { userId_roleId: { userId: "1", roleId: adminRole.id } },
-      update: {},
-      create: { userId: "1", roleId: adminRole.id },
-    })
+    const adminUser = await prisma.user.findUnique({ where: { email: demoEmail } })
+    if (adminUser) {
+      await prisma.userRole.upsert({
+        where: { userId_roleId: { userId: adminUser.id, roleId: adminRole.id } },
+        update: {},
+        create: { userId: adminUser.id, roleId: adminRole.id },
+      })
+    }
   }
 
-  console.log("Seeded roles, permissions, and demo admin user ✅")
+  // Create seller user
+  const sellerEmail = "seller@example.com"
+  const sellerRole = roles.find((r) => r.name === "seller")
+  if (sellerRole) {
+    await prisma.user.upsert({
+      where: { email: sellerEmail },
+      update: {
+        password: hashedPassword,
+        isVerifiedByAdmin: true,
+      },
+      create: {
+        firstName: "Seller",
+        lastName: "User",
+        email: sellerEmail,
+        password: hashedPassword,
+        phone: "+1234567891",
+        isVerifiedByAdmin: true,
+        image: "/images/avatars/female-01.svg",
+      },
+    })
+
+    const sellerUser = await prisma.user.findUnique({ where: { email: sellerEmail } })
+    if (sellerUser) {
+      await prisma.userRole.upsert({
+        where: { userId_roleId: { userId: sellerUser.id, roleId: sellerRole.id } },
+        update: {},
+        create: { userId: sellerUser.id, roleId: sellerRole.id },
+      })
+    }
+  }
+
+  // Create affiliate user
+  const affiliateEmail = "affiliate@example.com"
+  const affiliateRole = roles.find((r) => r.name === "affiliate")
+  if (affiliateRole) {
+    await prisma.user.upsert({
+      where: { email: affiliateEmail },
+      update: {
+        password: hashedPassword,
+        isVerifiedByAdmin: true,
+      },
+      create: {
+        firstName: "Affiliate",
+        lastName: "User",
+        email: affiliateEmail,
+        password: hashedPassword,
+        phone: "+1234567892",
+        isVerifiedByAdmin: true,
+        image: "/images/avatars/male-02.svg",
+        commissionRate: 10.0,
+      },
+    })
+
+    const affiliateUser = await prisma.user.findUnique({ where: { email: affiliateEmail } })
+    if (affiliateUser) {
+      await prisma.userRole.upsert({
+        where: { userId_roleId: { userId: affiliateUser.id, roleId: affiliateRole.id } },
+        update: {},
+        create: { userId: affiliateUser.id, roleId: affiliateRole.id },
+      })
+    }
+  }
+
+  console.log("Seeded roles, permissions, and demo users ✅")
+  console.log("\n📋 Test Users Created:")
+  console.log("👤 Admin: admin@example.com / password123")
+  console.log("👤 Seller: seller@example.com / password123")
+  console.log("👤 Affiliate: affiliate@example.com / password123")
 }
 
 main()
