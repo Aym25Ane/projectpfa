@@ -8,8 +8,6 @@ import { useForm } from "react-hook-form"
 
 import type { LocaleType, SignInFormType } from "@/types"
 
-import { userData } from "@/data/user"
-
 import { SignInSchema } from "@/schemas/sign-in-schema"
 
 import { ensureLocalizedPathname } from "@/lib/i18n"
