@@ -70,8 +70,13 @@ export async function middleware(request: NextRequest) {
           id: token.id,
           email: token.email,
           name: token.name,
-          dashboards: (token as any)?.dashboards
+          dashboards: (token as any)?.dashboards,
+          hasAdminDashboard: !!(token as any)?.dashboards?.admin,
+          hasSellerDashboard: !!(token as any)?.dashboards?.seller
         })
+      } else {
+        console.log(`[MIDDLEWARE] No token found - checking cookies:`)
+        console.log(`[MIDDLEWARE] Cookies:`, request.cookies.toString())
       }
 
       // Redirect authenticated users away from guest routes
@@ -98,19 +103,22 @@ export async function middleware(request: NextRequest) {
       // Only perform this check if authenticated and in a dashboard path
       if (isAuthenticated && pathnameWithoutLocale.startsWith("/dashboards")) {
         const dashSeg = pathnameWithoutLocale.split("/")[2] // e.g., 'admin' or 'seller' in /dashboards/admin/...
-        console.log(`[MIDDLEWARE] Checking dashboard access for: ${dashSeg}`)
+        console.log(`[MIDDLEWARE] Checking dashboard access for segment: ${dashSeg}`)
+        console.log(`[MIDDLEWARE] Full pathname: ${pathnameWithoutLocale}`)
         console.log(`[MIDDLEWARE] User dashboards:`, (token as any)?.dashboards)
+        console.log(`[MIDDLEWARE] Admin access: ${!!(token as any)?.dashboards?.admin}`)
+        console.log(`[MIDDLEWARE] Seller access: ${!!(token as any)?.dashboards?.seller}`)
         
         if (dashSeg === "admin" && !(token as any)?.dashboards?.admin) {
-          console.log(`[MIDDLEWARE] Access denied to admin dashboard`)
+          console.log(`[MIDDLEWARE] Access denied to admin dashboard - redirecting to unauthorized`)
           return redirect(`/${locale}/pages/unauthorized-401`, request)
         }
         if (dashSeg === "seller" && !(token as any)?.dashboards?.seller) {
-          console.log(`[MIDDLEWARE] Access denied to seller dashboard`)
+          console.log(`[MIDDLEWARE] Access denied to seller dashboard - redirecting to unauthorized`)
           return redirect(`/${locale}/pages/unauthorized-401`, request)
         }
         
-        console.log(`[MIDDLEWARE] Dashboard access granted for ${dashSeg}`)
+        console.log(`[MIDDLEWARE] Dashboard access granted for ${dashSeg} - allowing request`)
       }
     } catch (error) {
       console.error(`[MIDDLEWARE] Error during token processing:`, error)
