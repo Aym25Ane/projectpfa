@@ -1,0 +1,40 @@
+import { NextRequest, NextResponse } from "next/server"
+import { getToken } from "next-auth/jwt"
+
+export async function GET(request: NextRequest) {
+  try {
+    console.log("[DEBUG] Checking token in API route...")
+    
+    const token = await getToken({
+      req: request,
+      secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
+    })
+
+    console.log("[DEBUG] Token result:", !!token)
+    
+    if (token) {
+      console.log("[DEBUG] Token details:", {
+        id: token.id,
+        email: token.email,
+        dashboards: (token as any)?.dashboards,
+      })
+    }
+
+    return NextResponse.json({
+      hasToken: !!token,
+      tokenId: token?.id,
+      tokenEmail: token?.email,
+      dashboards: (token as any)?.dashboards,
+      authSecret: !!process.env.AUTH_SECRET,
+      nextAuthSecret: !!process.env.NEXTAUTH_SECRET,
+      cookies: request.cookies.toString(),
+    })
+  } catch (error) {
+    console.error("[DEBUG] Error getting token:", error)
+    return NextResponse.json({
+      error: error instanceof Error ? error.message : "Unknown error",
+      authSecret: !!process.env.AUTH_SECRET,
+      nextAuthSecret: !!process.env.NEXTAUTH_SECRET,
+    })
+  }
+}

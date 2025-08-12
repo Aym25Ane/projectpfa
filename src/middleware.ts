@@ -51,7 +51,7 @@ export async function middleware(request: NextRequest) {
 
   // Handle authentication for protected and guest routes
   if (isNotPublic) {
-    console.log(`[MIDDLEWARE] Processing protected route`)
+    console.log(`[MIDDLEWARE] 🔐 Processing protected route: ${pathnameWithoutLocale}`)
     
     try {
       const token = await getToken({
