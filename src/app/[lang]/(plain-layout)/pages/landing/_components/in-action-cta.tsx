@@ -18,7 +18,7 @@ export function InActionCTA() {
         </div>
         <div className="flex gap-2 md:flex-col">
           <Link
-            href="/dashboards/analytics"
+            href="/dashboards/admin/analytics"
             className={buttonVariants({ size: "lg" })}
           >
             Demo

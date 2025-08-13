@@ -25,7 +25,7 @@ export function Hero() {
         </p>
         <div className="flex gap-x-2">
           <Link
-            href="/dashboards/analytics"
+            href="/dashboards/admin/analytics"
             className={buttonVariants({ size: "lg" })}
           >
             Demo
