@@ -65,6 +65,7 @@ export function DeleteCategoryDialog({
       }
     } catch (error) {
       toast.error("Something went wrong")
+      console.error("Delete category error:", error)
     } finally {
       setIsLoading(false)
     }

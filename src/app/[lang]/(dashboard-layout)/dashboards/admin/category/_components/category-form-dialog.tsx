@@ -120,7 +120,8 @@ export function CategoryFormDialog({
         toast.error(result.error || "Something went wrong")
       }
     } catch (error) {
-      toast.error("Something went wrong" , error instanceof Error ? error.message : "Unknown error");
+      toast.error("Something went wrong");
+      console.error("Category form submission error:", error)
     } finally {
       setIsLoading(false)
     }
