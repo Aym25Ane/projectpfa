@@ -52,6 +52,14 @@ export const navigationsData: NavigationType[] = [
             title: "Category",
             href: "/dashboards/admin/category",
           },
+          {
+            title: "Variants",
+            href: "/dashboards/admin/variants",
+          },
+          {
+            title: "Product Variants",
+            href: "/dashboards/admin/products-variants",
+          },
         ],
       },
       {

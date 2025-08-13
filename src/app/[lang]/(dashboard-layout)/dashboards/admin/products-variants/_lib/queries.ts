@@ -1,0 +1,346 @@
+import { unstable_noStore as noStore } from "next/cache"
+import { db } from "@/lib/prisma"
+import { productVariantsSearchSchema, variantSearchSchema } from "./validations"
+import type { 
+  ProductVariantWithDetails, 
+  VariantOptions,
+  VariantCommandItem
+} from "../types"
+
+// Get product variants with pagination and filtering
+export async function getProductVariants(input: Record<string, string | string[] | undefined>) {
+  noStore()
+
+  try {
+    const { page, limit, search, variantType, colorId, sizeId, customTypeId, sort, createdAt } = 
+      productVariantsSearchSchema.parse(input)
+
+    const offset = (page - 1) * limit
+
+    // Build where clause
+    const where: any = {}
+
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: "insensitive" } },
+        { sku: { contains: search, mode: "insensitive" } },
+        { color: { name: { contains: search, mode: "insensitive" } } },
+        { size: { name: { contains: search, mode: "insensitive" } } },
+        { customType: { name: { contains: search, mode: "insensitive" } } },
+        { customValue: { contains: search, mode: "insensitive" } },
+      ]
+    }
+
+    if (variantType) {
+      if (variantType === 'color-size') {
+        where.AND = [
+          { colorId: { not: null } },
+          { sizeId: { not: null } }
+        ]
+      } else if (variantType === 'custom') {
+        where.AND = [
+          { customTypeId: { not: null } },
+          { customValue: { not: null } }
+        ]
+      } else if (variantType === 'none') {
+        where.AND = [
+          { colorId: null },
+          { sizeId: null },
+          { customTypeId: null },
+          { customValue: null }
+        ]
+      }
+    }
+
+    if (colorId) {
+      where.colorId = colorId
+    }
+
+    if (sizeId) {
+      where.sizeId = sizeId
+    }
+
+    if (customTypeId) {
+      where.customTypeId = customTypeId
+    }
+
+    if (createdAt && (createdAt[0] || createdAt[1])) {
+      where.createdAt = {}
+      if (createdAt[0]) where.createdAt.gte = createdAt[0]
+      if (createdAt[1]) where.createdAt.lte = createdAt[1]
+    }
+
+    // Build orderBy clause
+    const orderBy: any = []
+    if (sort && sort.length > 0) {
+      for (const { field, direction } of sort) {
+        if (field === "color") {
+          orderBy.push({ color: { name: direction } })
+        } else if (field === "size") {
+          orderBy.push({ size: { name: direction } })
+        } else if (field === "customType") {
+          orderBy.push({ customType: { name: direction } })
+        } else if (field === "usageCount") {
+          orderBy.push({ productAssignments: { _count: direction } })
+        } else {
+          orderBy.push({ [field]: direction })
+        }
+      }
+    } else {
+      orderBy.push({ createdAt: "desc" })
+    }
+
+    // Get data with pagination
+    const [data, totalCount] = await Promise.all([
+      db.productVariant.findMany({
+        where,
+        include: {
+          color: true,
+          size: true,
+          customType: true,
+          _count: {
+            select: {
+              productAssignments: true,
+              warehouseStocks: true,
+              barcodes: true,
+              purchases: true,
+              orderItems: true,
+            },
+          },
+        },
+        orderBy,
+        skip: offset,
+        take: limit,
+      }),
+      db.productVariant.count({ where }),
+    ])
+
+    const pageCount = Math.ceil(totalCount / limit)
+
+    return {
+      data: data as ProductVariantWithDetails[],
+      totalCount,
+      pageCount,
+    }
+  } catch (error) {
+    console.error("Error fetching product variants:", error)
+    return {
+      data: [],
+      totalCount: 0,
+      pageCount: 0,
+    }
+  }
+}
+
+// Get variant options for dropdowns
+export async function getVariantOptions(): Promise<VariantOptions> {
+  noStore()
+
+  try {
+    const [colors, sizes, customTypes] = await Promise.all([
+      db.colorVariant.findMany({
+        orderBy: { name: "asc" },
+      }),
+      db.sizeVariant.findMany({
+        orderBy: { sortOrder: "asc" },
+      }),
+      db.customVariantType.findMany({
+        orderBy: { name: "asc" },
+      }),
+    ])
+
+    return {
+      colors,
+      sizes,
+      customTypes,
+    }
+  } catch (error) {
+    console.error("Error fetching variant options:", error)
+    return {
+      colors: [],
+      sizes: [],
+      customTypes: [],
+    }
+  }
+}
+
+// Get single product variant
+export async function getProductVariant(id: number) {
+  noStore()
+
+  try {
+    const variant = await db.productVariant.findUnique({
+      where: { id },
+      include: {
+        color: true,
+        size: true,
+        customType: true,
+        _count: {
+          select: {
+            productAssignments: true,
+            warehouseStocks: true,
+            barcodes: true,
+            purchases: true,
+            orderItems: true,
+          },
+        },
+      },
+    })
+
+    return variant as ProductVariantWithDetails | null
+  } catch (error) {
+    console.error("Error fetching product variant:", error)
+    return null
+  }
+}
+
+// Get variant command items for command palette (for use in product creation)
+export async function getVariantCommandItems(search?: string): Promise<VariantCommandItem[]> {
+  noStore()
+
+  try {
+    const where: any = {}
+
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: "insensitive" } },
+        { sku: { contains: search, mode: "insensitive" } },
+        { color: { name: { contains: search, mode: "insensitive" } } },
+        { size: { name: { contains: search, mode: "insensitive" } } },
+        { customType: { name: { contains: search, mode: "insensitive" } } },
+        { customValue: { contains: search, mode: "insensitive" } },
+      ]
+    }
+
+    const variants = await db.productVariant.findMany({
+      where,
+      include: {
+        color: true,
+        size: true,
+        customType: true,
+      },
+      orderBy: [
+        { name: "asc" },
+        { createdAt: "desc" },
+      ],
+      take: 20,
+    })
+
+    return variants.map((variant: any) => {
+      let description = ""
+      let type: "color-size" | "custom" | "none" = "none"
+
+      if (variant.color || variant.size) {
+        type = "color-size"
+        const parts = []
+        if (variant.color) parts.push(variant.color.name)
+        if (variant.size) parts.push(variant.size.name)
+        description = parts.join(" - ")
+      } else if (variant.customType && variant.customValue) {
+        type = "custom"
+        description = `${variant.customType.name}: ${variant.customValue}`
+      } else {
+        description = "No variant"
+      }
+
+      return {
+        id: variant.id,
+        name: variant.name,
+        sku: variant.sku,
+        description,
+        type,
+        colorName: variant.color?.name,
+        sizeName: variant.size?.name,
+        customTypeName: variant.customType?.name,
+        customValue: variant.customValue || undefined,
+      }
+    })
+  } catch (error) {
+    console.error("Error fetching variant command items:", error)
+    return []
+  }
+}
+
+// Check if SKU exists
+export async function checkSkuExists(sku: string, excludeId?: number) {
+  noStore()
+
+  try {
+    const where: any = { sku }
+    
+    if (excludeId) {
+      where.id = { not: excludeId }
+    }
+
+    const variant = await db.productVariant.findFirst({
+      where,
+      select: { id: true },
+    })
+
+    return !!variant
+  } catch (error) {
+    console.error("Error checking SKU existence:", error)
+    return false
+  }
+}
+
+// Get variants for specific filters (used in product creation)
+export async function getVariantsForSelection(input: Record<string, string | string[] | undefined>) {
+  noStore()
+
+  try {
+    const { search, colorId, sizeId, customTypeId, limit } = 
+      variantSearchSchema.parse(input)
+
+    // Build where clause
+    const where: any = {}
+
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: "insensitive" } },
+        { sku: { contains: search, mode: "insensitive" } },
+        { color: { name: { contains: search, mode: "insensitive" } } },
+        { size: { name: { contains: search, mode: "insensitive" } } },
+        { customType: { name: { contains: search, mode: "insensitive" } } },
+        { customValue: { contains: search, mode: "insensitive" } },
+      ]
+    }
+
+    if (colorId) {
+      where.colorId = colorId
+    }
+
+    if (sizeId) {
+      where.sizeId = sizeId
+    }
+
+    if (customTypeId) {
+      where.customTypeId = customTypeId
+    }
+
+    const data = await db.productVariant.findMany({
+      where,
+      include: {
+        color: true,
+        size: true,
+        customType: true,
+        _count: {
+          select: {
+            productAssignments: true,
+            warehouseStocks: true,
+          },
+        },
+      },
+      orderBy: [
+        { name: "asc" },
+        { createdAt: "desc" },
+      ],
+      take: limit,
+    })
+
+    return data as ProductVariantWithDetails[]
+  } catch (error) {
+    console.error("Error fetching variants for selection:", error)
+    return []
+  }
+}
