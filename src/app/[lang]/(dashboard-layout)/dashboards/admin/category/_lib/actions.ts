@@ -6,9 +6,11 @@ import {
   createCategorySchema,
   updateCategorySchema,
   deleteCategorySchema,
-  type CreateCategoryInput,
-  type UpdateCategoryInput,
-  type DeleteCategoryInput,
+} from "./validations"
+import type {
+  CreateCategoryInput,
+  UpdateCategoryInput,
+  DeleteCategoryInput,
 } from "./validations"
 
 // Response type for actions

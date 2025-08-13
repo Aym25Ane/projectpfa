@@ -10,7 +10,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { cn } from "@/lib/utils"
 
 interface VariantColorGridProps {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   variantsByColor: Record<string, any[]>
 }
 
