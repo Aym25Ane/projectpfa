@@ -5,6 +5,7 @@
     "crm": "CRM",
     "ecommerce": "eCommerce",
     "pages": "Pages",
+    "management": "Management",
     "content": "Content",
     "landing": "Landing",
     "pricing": "Pricing",
@@ -130,6 +131,9 @@
     "orders": "Orders",
     "details": "Details",
     "customers": "Customers",
+    "users": "Users",
+    "rbac": "RBAC",
+    "roles": "Roles",
     "language": {
       "language": "Language",
       "english": "English",

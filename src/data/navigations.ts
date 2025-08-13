@@ -12,6 +12,26 @@ export const navigationsData: NavigationType[] = [
     ],
   },
   {
+    title: "Management",
+    items: [
+      {
+        title: "Users",
+        href: "/dashboards/admin/users",
+        iconName: "Users",
+      },
+      {
+        title: "RBAC",
+        iconName: "Shield",
+        items: [
+          {
+            title: "Roles",
+            href: "/dashboards/admin/rbac/roles",
+          },
+        ],
+      },
+    ],
+  },
+  {
     title: "Content",
     items: [
       {
