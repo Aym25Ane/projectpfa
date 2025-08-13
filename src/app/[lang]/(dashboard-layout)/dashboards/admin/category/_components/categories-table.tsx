@@ -8,9 +8,11 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  type ColumnFiltersState,
-  type SortingState,
-  type VisibilityState,
+} from "@tanstack/react-table"
+import type {
+  ColumnFiltersState,
+  SortingState,
+  VisibilityState,
 } from "@tanstack/react-table"
 
 import { DataTablePagination } from "@/components/ui/data-table/data-table-pagination"
@@ -31,7 +33,7 @@ interface CategoriesTableProps {
 
 export function CategoriesTable({ 
   data, 
-  totalCount, 
+  totalCount: _totalCount, 
   pageCount, 
   searchParams 
 }: CategoriesTableProps) {
