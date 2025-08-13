@@ -50,8 +50,7 @@ export const navigationsData: NavigationType[] = [
           },
           {
             title: "Category",
-            href: "/",
-            label: "Soon",
+            href: "/dashboards/admin/category",
           },
         ],
       },
