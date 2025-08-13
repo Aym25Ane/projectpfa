@@ -10,7 +10,7 @@ import {
   getPreferredLocale,
   isPathnameMissingLocale,
 } from "@/lib/i18n"
-import { ensureRedirectPathname, ensureWithoutPrefix } from "@/lib/utils"
+import {  ensureWithoutPrefix } from "@/lib/utils"
 
 function redirect(pathname: string, request: NextRequest) {
   const { search, hash } = request.nextUrl
