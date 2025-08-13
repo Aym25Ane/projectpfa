@@ -100,6 +100,8 @@ export async function middleware(request: NextRequest) {
       }
 
       // Redirect unauthenticated users from protected routes to sign-in
+      // TEMPORARILY DISABLED FOR DEBUGGING
+      /*
       if (!isAuthenticated && isProtected) {
         console.log(`[MIDDLEWARE] 🚨 REDIRECTING TO SIGN-IN - Reason: not authenticated and protected route`)
         console.log(`[MIDDLEWARE] isAuthenticated: ${isAuthenticated}, isProtected: ${isProtected}`)
@@ -114,8 +116,15 @@ export async function middleware(request: NextRequest) {
         console.log(`[MIDDLEWARE] Final redirect path: ${redirectPathname}`)
         return redirect(redirectPathname, request)
       }
+      */
+      
+      console.log(`[MIDDLEWARE] 🟡 MIDDLEWARE REDIRECTS DISABLED FOR DEBUGGING`)
+      console.log(`[MIDDLEWARE] isAuthenticated: ${isAuthenticated}, isProtected: ${isProtected}`)
+      console.log(`[MIDDLEWARE] Allowing all requests to pass through...`)
 
       // Coarse RBAC: dashboard-level access
+      // TEMPORARILY DISABLED FOR DEBUGGING
+      /*
       // Only perform this check if authenticated and in a dashboard path
       if (isAuthenticated && pathnameWithoutLocale.startsWith("/dashboards")) {
         const dashSeg = pathnameWithoutLocale.split("/")[2] // e.g., 'admin' or 'seller' in /dashboards/admin/...
@@ -136,6 +145,7 @@ export async function middleware(request: NextRequest) {
         
         console.log(`[MIDDLEWARE] Dashboard access granted for ${dashSeg} - allowing request`)
       }
+      */
     } catch (error) {
       console.error(`[MIDDLEWARE] Error during token processing:`, error)
       // If there's an error getting the token, treat as unauthenticated
