@@ -136,7 +136,7 @@ export function VariantFormDialog({
         customForm.reset({ name: "" })
       }
     }
-  }, [open, variant, colorForm, sizeForm, customForm])
+  }, [open, variant, isEditing, colorForm, sizeForm, customForm])
 
   const onSubmit = async (data: any) => {
     setIsLoading(true)
@@ -169,7 +169,7 @@ export function VariantFormDialog({
       } else {
         toast.error(result?.error?.message || "Something went wrong")
       }
-    } catch (error) {
+    } catch (_error) {
       toast.error("Something went wrong")
     } finally {
       setIsLoading(false)

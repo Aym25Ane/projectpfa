@@ -66,9 +66,9 @@ export function DeleteProductVariantDialog({
         onSuccess?.()
         onOpenChange(false)
       }
-    } catch (error) {
+    } catch (_error) {
       toast.error("Failed to delete product variant(s)")
-      console.error("Error deleting product variant(s):", error)
+      console.error("Error deleting product variant(s):")
     } finally {
       setIsLoading(false)
     }

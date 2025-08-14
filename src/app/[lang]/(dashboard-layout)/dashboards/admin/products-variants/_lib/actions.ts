@@ -1,7 +1,6 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { z } from "zod"
 import { db } from "@/lib/prisma"
 import { 
   createProductVariantSchema,
@@ -68,8 +67,8 @@ export async function createProductVariant(input: CreateProductVariantInput) {
       data: variant,
       message: "Product variant created successfully",
     }
-  } catch (error) {
-    console.error("Error creating product variant:", error)
+  } catch (_error) {
+    console.error("Error creating product variant:", _error)
     return {
       success: false,
       error: "Failed to create product variant",
@@ -141,8 +140,8 @@ export async function updateProductVariant(input: UpdateProductVariantInput) {
       data: variant,
       message: "Product variant updated successfully",
     }
-  } catch (error) {
-    console.error("Error updating product variant:", error)
+  } catch (_error) {
+    console.error("Error updating product variant:", _error)
     return {
       success: false,
       error: "Failed to update product variant",
@@ -204,8 +203,8 @@ export async function deleteProductVariant(input: DeleteProductVariantInput) {
       success: true,
       message: "Product variant deleted successfully",
     }
-  } catch (error) {
-    console.error("Error deleting product variant:", error)
+  } catch (_error) {
+    console.error("Error deleting product variant:", _error)
     return {
       success: false,
       error: "Failed to delete product variant",
@@ -265,8 +264,8 @@ export async function deleteProductVariants(ids: number[]) {
       success: true,
       message: `Successfully deleted ${result.count} product variant(s)`,
     }
-  } catch (error) {
-    console.error("Error deleting product variants:", error)
+  } catch (_error) {
+    console.error("Error deleting product variants:", _error)
     return {
       success: false,
       error: "Failed to delete product variants",
@@ -309,8 +308,8 @@ export async function createVariantOnFly(input: CreateVariantOnFlyInput) {
       data: variant,
       message: "Product variant created successfully",
     }
-  } catch (error) {
-    console.error("Error creating variant on the fly:", error)
+  } catch (_error) {
+    console.error("Error creating variant on the fly:", _error)
     return {
       success: false,
       error: "Failed to create product variant",
@@ -356,8 +355,8 @@ export async function createColorVariant(data: {
         hexCode: newColor.hexCode || undefined,
       },
     }
-  } catch (error) {
-    console.error("Error creating color variant:", error)
+  } catch (_error) {
+    console.error("Error creating color variant:", _error)
     return {
       success: false,
       error: "Failed to create color variant",
@@ -409,8 +408,8 @@ export async function createSizeVariant(data: {
       success: true,
       data: newSize,
     }
-  } catch (error) {
-    console.error("Error creating size variant:", error)
+  } catch (_error) {
+    console.error("Error creating size variant:", _error)
     return {
       success: false,
       error: "Failed to create size variant",
@@ -450,8 +449,8 @@ export async function createCustomVariantType(data: {
       success: true,
       data: newType,
     }
-  } catch (error) {
-    console.error("Error creating custom variant type:", error)
+  } catch (_error) {
+    console.error("Error creating custom variant type:", _error)
     return {
       success: false,
       error: "Failed to create custom variant type",

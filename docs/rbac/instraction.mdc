@@ -58,3 +58,5 @@ You are an expert in TypeScript, Node.js, Next.js App Router, React, Shadcn UI, 
 Make sure not to start the dev server or run type of lint checking on agent mode. 
 
 Make sure all the elements declared or imported are used; if not, delete them (ESLint Rules)
+
+Run this npx tsc --noEmit to check the types compilation errors

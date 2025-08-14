@@ -171,9 +171,9 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
         toast.success("Product variant created successfully")
         router.push("../products-variants")
       }
-    } catch (error) {
+    } catch (_error) {
       toast.error("Failed to create product variant")
-      console.error("Error creating product variant:", error)
+      console.error("Error creating product variant:")
     } finally {
       setIsLoading(false)
     }
@@ -212,7 +212,7 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
         setNewColorName("")
         setNewColorHex("")
       }
-    } catch (error) {
+    } catch (_error) {
       toast.error("Failed to create color")
     } finally {
       setIsCreatingColor(false)
@@ -249,7 +249,7 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
         setCreateSizeOpen(false)
         setNewSizeName("")
       }
-    } catch (error) {
+    } catch (_error) {
       toast.error("Failed to create size")
     } finally {
       setIsCreatingSize(false)
@@ -286,7 +286,7 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
         setCreateCustomTypeOpen(false)
         setNewCustomTypeName("")
       }
-    } catch (error) {
+    } catch (_error) {
       toast.error("Failed to create custom type")
     } finally {
       setIsCreatingCustomType(false)

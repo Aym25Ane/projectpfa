@@ -76,7 +76,7 @@ export function DeleteVariantDialog({
       } else {
         toast.error(result?.error?.message || "Failed to delete variant(s)")
       }
-    } catch (error) {
+    } catch (_error) {
       toast.error("Something went wrong")
     } finally {
       setIsLoading(false)

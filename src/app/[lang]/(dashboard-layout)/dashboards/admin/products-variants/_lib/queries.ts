@@ -122,8 +122,8 @@ export async function getProductVariants(input: Record<string, string | string[]
       totalCount,
       pageCount,
     }
-  } catch (error) {
-    console.error("Error fetching product variants:", error)
+  } catch (_error) {
+    console.error("Error fetching product variants:")
     return {
       data: [],
       totalCount: 0,
@@ -154,8 +154,8 @@ export async function getVariantOptions(): Promise<VariantOptions> {
       sizes,
       customTypes,
     }
-  } catch (error) {
-    console.error("Error fetching variant options:", error)
+  } catch (_error) {
+    console.error("Error fetching variant options:", _error)
     return {
       colors: [],
       sizes: [],
@@ -188,8 +188,8 @@ export async function getProductVariant(id: number) {
     })
 
     return variant as ProductVariantWithDetails | null
-  } catch (error) {
-    console.error("Error fetching product variant:", error)
+  } catch (_error) {
+    console.error("Error fetching product variant:", _error)
     return null
   }
 }
@@ -255,8 +255,8 @@ export async function getVariantCommandItems(search?: string): Promise<VariantCo
         customValue: variant.customValue || undefined,
       }
     })
-  } catch (error) {
-    console.error("Error fetching variant command items:", error)
+  } catch (_error) {
+    console.error("Error fetching variant command items:", _error)
     return []
   }
 }
@@ -278,8 +278,8 @@ export async function checkSkuExists(sku: string, excludeId?: number) {
     })
 
     return !!variant
-  } catch (error) {
-    console.error("Error checking SKU existence:", error)
+  } catch (_error) {
+    console.error("Error checking SKU existence:", _error)
     return false
   }
 }
@@ -339,8 +339,8 @@ export async function getVariantsForSelection(input: Record<string, string | str
     })
 
     return data as ProductVariantWithDetails[]
-  } catch (error) {
-    console.error("Error fetching variants for selection:", error)
+  } catch (_error) {
+    console.error("Error fetching variants for selection:", _error)
     return []
   }
 }

@@ -42,9 +42,7 @@ export function ProductVariantsTable({
   const params = useSearchParams()
 
   // State for dialogs
-  const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariantWithDetails | null>(null)
   const [selectedVariants, setSelectedVariants] = useState<ProductVariantWithDetails[]>([])
 
   // State for search
@@ -61,16 +59,15 @@ export function ProductVariantsTable({
     () =>
       getProductVariantColumns({
         onEdit: (variant: ProductVariantWithDetails) => {
-          setSelectedVariant(variant)
-          setEditDialogOpen(true)
+          // Navigate to edit page instead of opening dialog
+          router.push(`${pathname}/${variant.id}/edit`)
         },
         onDelete: (variant: ProductVariantWithDetails) => {
-          setSelectedVariant(variant)
           setSelectedVariants([variant])
           setDeleteDialogOpen(true)
         },
       }),
-    []
+    [pathname, router]
   )
 
   // Initialize table

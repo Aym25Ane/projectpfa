@@ -1,6 +1,6 @@
 "use client"
 
-import { Table } from "@tanstack/react-table"
+import type { Table } from "@tanstack/react-table"
 import { Plus, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
