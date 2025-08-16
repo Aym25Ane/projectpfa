@@ -1,0 +1,183 @@
+"use client"
+
+import * as React from "react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { Package, Plus } from "lucide-react"
+import type { ProductDetailData, VariantsByColor } from "../types"
+
+interface ProductVariantsTableProps {
+  product: ProductDetailData
+}
+
+export function ProductVariantsTable({ product }: ProductVariantsTableProps) {
+  // Group variants by color for matrix display
+  const variantsByColor: VariantsByColor = React.useMemo(() => {
+    return product.productVariantAssignments.reduce((acc, assignment) => {
+      const colorName = assignment.productVariant.color?.name || "Unknown"
+      if (!acc[colorName]) {
+        acc[colorName] = []
+      }
+      acc[colorName].push(assignment)
+      return acc
+    }, {} as VariantsByColor)
+  }, [product.productVariantAssignments])
+
+  // Get all unique sizes
+  const allSizes = React.useMemo(() => {
+    const sizes = new Set<string>()
+    product.productVariantAssignments.forEach((assignment) => {
+      if (assignment.productVariant.size?.name) {
+        sizes.add(assignment.productVariant.size.name)
+      }
+    })
+    return Array.from(sizes).sort()
+  }, [product.productVariantAssignments])
+
+  // Calculate stock totals for each variant
+  const getVariantStock = (assignment: ProductDetailData['productVariantAssignments'][0]) => {
+    let totalStock = 0
+    let totalReserved = 0
+
+    // Main stock (now on assignment level)
+    if (assignment.mainStock) {
+      totalStock += assignment.mainStock.quantity
+      totalReserved += assignment.mainStock.reservedQuantity || 0
+    }
+
+    // Warehouse stocks (now on assignment level)
+    assignment.warehouseStocks.forEach((warehouseStock) => {
+      totalStock += warehouseStock.quantity
+      totalReserved += warehouseStock.reservedQuantity || 0
+    })
+
+    return {
+      total: totalStock,
+      reserved: totalReserved,
+      available: totalStock - totalReserved,
+      barcodes: assignment.barcodes.length, // Barcodes are now on assignment level
+    }
+  }
+
+  if (product.productVariantAssignments.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <Package className="mr-2 h-5 w-5" />
+            Product Variants
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-8">
+            <Package className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+            <div className="text-lg font-medium mb-2">No Variants Found</div>
+            <div className="text-muted-foreground mb-4">
+              This product doesn't have any variants configured.
+            </div>
+            <Button>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Variants
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <Package className="mr-2 h-5 w-5" />
+            Variants Matrix (Color × Size)
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <Table className="border-collapse min-w-full">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-32 sm:w-40 font-bold text-xs sm:text-sm">Color / Size</TableHead>
+                  {allSizes.map((size) => (
+                    <TableHead key={size} className="text-center font-bold min-w-[100px] sm:min-w-[120px] text-xs sm:text-sm">
+                      {size}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {Object.entries(variantsByColor).map(([colorName, assignments]) => {
+                  const hexCode = assignments[0]?.productVariant.color?.hexCode || "#ccc"
+
+                  return (
+                    <TableRow key={colorName}>
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-2 sm:gap-3">
+                          <div 
+                            className="w-4 h-4 sm:w-6 sm:h-6 rounded-full border border-border flex-shrink-0"
+                            style={{ backgroundColor: hexCode }}
+                          />
+                          <span className="text-xs sm:text-sm truncate">{colorName}</span>
+                        </div>
+                      </TableCell>
+
+                      {allSizes.map((size) => {
+                        const assignment = assignments.find(
+                          (a) => a.productVariant.size?.name === size
+                        )
+
+                        if (!assignment) {
+                          return (
+                            <TableCell key={size} className="text-center p-1 sm:p-2">
+                              <div className="text-muted-foreground text-xs sm:text-sm">—</div>
+                            </TableCell>
+                          )
+                        }
+
+                        const stock = getVariantStock(assignment)
+
+                        return (
+                          <TableCell key={size} className="text-center p-1 sm:p-2">
+                            <div className="space-y-1 sm:space-y-2">
+                              {/* Stock Information */}
+                              <div className="space-y-1">
+                                <Badge 
+                                  variant={stock.available > 0 ? "default" : "secondary"}
+                                  className="text-xs"
+                                >
+                                  {stock.total}
+                                </Badge>
+                                {stock.reserved > 0 && (
+                                  <Badge variant="outline" className="text-xs">
+                                    R: {stock.reserved}
+                                  </Badge>
+                                )}
+                                <Badge variant="outline" className="text-xs">
+                                  B: {stock.barcodes}
+                                </Badge>
+                              </div>
+                            </div>
+                          </TableCell>
+                        )
+                      })}
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+  )
+}

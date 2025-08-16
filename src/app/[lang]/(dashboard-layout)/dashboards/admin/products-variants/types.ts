@@ -12,10 +12,6 @@ export interface ProductVariantWithDetails extends ProductVariant {
   customType?: CustomVariantType | null
   _count?: {
     productAssignments: number
-    warehouseStocks: number
-    barcodes: number
-    purchases: number
-    orderItems: number
   }
 }
 

@@ -24,24 +24,20 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
         height: 500,
         menubar: true,
         plugins: [
-          'advlist autolink lists link image charmap print preview anchor',
-          'searchreplace visualblocks code fullscreen',
-          'insertdatetime media table paste code help wordcount',
-          'emoticons template paste textcolor colorpicker textpattern imagetools'
+          'lists', 'link', 'image', 'table', 'code', 'help', 'wordcount',
+          'searchreplace', 'visualblocks', 'fullscreen',
+          'emoticons', 'charmap'
         ],
-        toolbar1: 'undo redo | formatselect | bold italic underline strikethrough | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link image',
-        toolbar2: 'forecolor backcolor emoticons | fontselect fontsizeselect | table | hr removeformat | subscript superscript | charmap | fullscreen',
+        toolbar: 'undo redo | formatselect | bold italic underline | alignleft aligncenter alignright | bullist numlist | link image table | code fullscreen | help',
         content_style: 'body { font-family:Helvetica,Arial,sans-serif; font-size:14px }',
-        fontsize_formats: '8pt 10pt 12pt 14pt 18pt 24pt 36pt',
         image_advtab: true,
-        templates: [
-          { title: 'Test template 1', content: 'Test 1' },
-          { title: 'Test template 2', content: 'Test 2' }
-        ],
-        content_css: [
-          '//fonts.googleapis.com/css?family=Lato:300,300i,400,400i',
-          '//www.tinymce.com/css/codepen.min.css'
-        ]
+        // Use cloud-based plugins to avoid loading issues in Next.js
+        cloud_image_cors_hosts: ['localhost', '127.0.0.1'],
+        // Disable problematic plugins that cause loading errors
+        external_plugins: {},
+        // Enable basic styling
+        block_formats: 'Paragraph=p; Header 1=h1; Header 2=h2; Header 3=h3; Header 4=h4; Header 5=h5; Header 6=h6;',
+        font_formats: 'Arial=arial,helvetica,sans-serif; Courier New=courier new,courier,monospace; AkrutiKndPadmini=Akpdmi-n',
       }}
       onEditorChange={handleEditorChange}
     />

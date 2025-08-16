@@ -40,13 +40,11 @@ export const navigationsData: NavigationType[] = [
         items: [
           {
             title: "List",
-            href: "/",
-            label: "new",
+            href: "/dashboards/admin/products",
           },
           {
-            title: "Add",
-            href: "/",
-            label: "new",
+            title: "Create New",
+            href: "/dashboards/admin/products/new",
           },
           {
             title: "Category",

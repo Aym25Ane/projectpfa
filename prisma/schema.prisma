@@ -244,7 +244,11 @@ model Product {
   status        ProductStatus @default(DRAFT)
   minimumSellerType SellerType @default(NORMAL)
   variantType   VariantType   @default(NONE)
-
+  
+  // New visibility options
+  isPublic      Boolean   @default(true)  // If true, visible to all sellers based on minimumSellerType
+  allowedSellerIds String[] @default([])  // Array of specific seller IDs who can access this product (when not public)
+  
   // Relations
   category              Category @relation(fields: [categoryId], references: [id])
   purchases             Purchase[]
@@ -369,15 +373,8 @@ model ProductVariant {
   // Many-to-many with products
   productAssignments ProductVariantAssignment[]
   
-  // Stock management
-  mainStock       MainStock?
-  warehouseStocks WarehouseStock[]
-  stockMovements  StockMovement[]
-  
-  // Inventory tracking
-  barcodes        Barcode[]
-  purchases       Purchase[]
-  orderItems      OrderItem[]
+  // NOTE: All business logic relationships (stock, barcodes, purchases, etc.) 
+  // have been moved to ProductVariantAssignment level for proper isolation
 
   @@unique([colorId, sizeId]) // For color/size variants
   @@unique([customTypeId, customValue]) // For custom variants
@@ -394,6 +391,14 @@ model ProductVariantAssignment {
   // Relations
   product               Product                 @relation(fields: [productId], references: [id], onDelete: Cascade)
   productVariant        ProductVariant          @relation(fields: [productVariantId], references: [id], onDelete: Cascade)
+  
+  // Business logic relationships - these should be at assignment level, not variant template level
+  barcodes              Barcode[]
+  mainStock             MainStock?
+  warehouseStocks       WarehouseStock[]
+  stockMovements        StockMovement[]
+  purchases             Purchase[]
+  orderItems            OrderItem[]
 
   @@unique([productId, productVariantId])
 }
@@ -402,7 +407,7 @@ model ProductVariantAssignment {
 model WarehouseStock {
   id              Int             @id @default(autoincrement())
   warehouseId     Int
-  productVariantId Int
+  productVariantAssignmentId Int  // Changed to assignment level
   quantity        Int             @default(0)
   reservedQuantity Int            @default(0) // For pending orders
   createdAt       DateTime        @default(now())
@@ -410,31 +415,31 @@ model WarehouseStock {
   
   // Relations
   warehouse       Warehouse       @relation(fields: [warehouseId], references: [id])
-  productVariant  ProductVariant  @relation(fields: [productVariantId], references: [id])
+  productVariantAssignment ProductVariantAssignment @relation(fields: [productVariantAssignmentId], references: [id])
   
-  @@unique([warehouseId, productVariantId])
+  @@unique([warehouseId, productVariantAssignmentId])
 }
 
 // Main Stock Management (central inventory)
 model MainStock {
   id              Int             @id @default(autoincrement())
-  productVariantId Int
+  productVariantAssignmentId Int  // Changed to assignment level
   quantity        Int             @default(0)
   reservedQuantity Int            @default(0)
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
   
   // Relations
-  productVariant  ProductVariant  @relation(fields: [productVariantId], references: [id])
+  productVariantAssignment ProductVariantAssignment @relation(fields: [productVariantAssignmentId], references: [id])
   
-  @@unique([productVariantId])
+  @@unique([productVariantAssignmentId])
 }
 
 // Stock Movement Tracking
 model StockMovement {
   id              String          @id @default(cuid())
   type            StockMovementType
-  productVariantId Int
+  productVariantAssignmentId Int  // Changed to assignment level
   quantity        Int
   
   // Source location
@@ -455,7 +460,7 @@ model StockMovement {
   createdAt       DateTime        @default(now())
   
   // Relations
-  productVariant  ProductVariant  @relation(fields: [productVariantId], references: [id])
+  productVariantAssignment ProductVariantAssignment @relation(fields: [productVariantAssignmentId], references: [id])
   fromWarehouse   Warehouse?      @relation("FromWarehouse", fields: [fromWarehouseId], references: [id])
   toWarehouse     Warehouse?      @relation("ToWarehouse", fields: [toWarehouseId], references: [id])
   user            User            @relation("UserStockMovements", fields: [userId], references: [id])
@@ -481,14 +486,17 @@ model DeliveryFee {
 }
 
 
-// New Barcode model
+// Enhanced Barcode model for standard retail approach
 model Barcode {
   id              String    @id @default(cuid())
-  barcodeValue    String    @unique // The actual barcode value
+  barcodeValue    String    // The actual barcode value (removed unique constraint)
   productId       Int       // Link to the product
-  productVariantId Int?     // Optional link to specific variant
+  productVariantAssignmentId Int // Link to specific product-variant assignment
   
-  // Location tracking
+  // Tracking type for different barcode strategies
+  trackingType    BarcodeTrackingType @default(STANDARD)
+  
+  // Location tracking (only for individual tracking)
   currentLocation StockLocation @default(MAIN_STOCK)
   warehouseId     Int?
   
@@ -499,12 +507,21 @@ model Barcode {
   
   // Relations
   product         Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
-  productVariant  ProductVariant? @relation(fields: [productVariantId], references: [id])
+  productVariantAssignment ProductVariantAssignment @relation(fields: [productVariantAssignmentId], references: [id])
   warehouse       Warehouse? @relation(fields: [warehouseId], references: [id])
   
   // Scan history
   scanHistory     BarcodeScans[]
   stockMovements  StockMovement[]
+  
+  // Ensure one standard barcode per product-variant assignment
+  @@unique([productVariantAssignmentId, trackingType])
+}
+
+// Barcode tracking type enum
+enum BarcodeTrackingType {
+  STANDARD    // Same QR code for all items of this variant (recommended for clothing)
+  INDIVIDUAL  // Unique QR code per physical item (for high-value items)
 }
 
 // Track barcode scans
@@ -554,7 +571,7 @@ model Purchase {
   id                Int       @id @default(autoincrement())
   batchId           Int       // Foreign key to PurchaseBatch
   productId         Int       // Foreign key to the Product table
-  productVariantId  Int?      // Link to ProductVariant
+  productVariantAssignmentId Int?  // Changed to assignment level
   quantity          Int       // Quantity purchased
   remainingQuantity Int       @default(0) // Track remaining stock
   totalPrice        Float     // Total cost of the purchase
@@ -565,7 +582,7 @@ model Purchase {
   // Relations
   batch             PurchaseBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
   product           Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
-  productVariant    ProductVariant? @relation(fields: [productVariantId], references: [id])
+  productVariantAssignment ProductVariantAssignment? @relation(fields: [productVariantAssignmentId], references: [id])
   returns           Return[]   // Track returns of this purchase
   orderItems        OrderItem[]
   barcodeScans      BarcodeScans[] // Track which barcodes were scanned for this purchase
@@ -647,7 +664,7 @@ model OrderItem {
   id                Int       @id @default(autoincrement())
   orderId           Int       // Foreign key to Order
   productId         Int       // Direct link to product
-  productVariantId  Int?      // Link to specific variant
+  productVariantAssignmentId Int?  // Changed to assignment level
   purchaseId        Int       // Link to specific purchase for inventory tracking
   quantity          Int       // Quantity ordered
   price             Float     // Price per unit
@@ -657,7 +674,7 @@ model OrderItem {
   // Relations
   order             Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
   purchase          Purchase  @relation(fields: [purchaseId], references: [id])
-  productVariant    ProductVariant? @relation(fields: [productVariantId], references: [id])
+  productVariantAssignment ProductVariantAssignment? @relation(fields: [productVariantAssignmentId], references: [id])
   barcodeScans      BarcodeScans[] // Track which barcodes were scanned for this sale
 }
 enum OrderStatus {

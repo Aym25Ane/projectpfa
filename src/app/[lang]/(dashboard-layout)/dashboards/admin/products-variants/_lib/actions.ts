@@ -51,10 +51,6 @@ export async function createProductVariant(input: CreateProductVariantInput) {
         _count: {
           select: {
             productAssignments: true,
-            warehouseStocks: true,
-            barcodes: true,
-            purchases: true,
-            orderItems: true,
           },
         },
       },
@@ -124,10 +120,6 @@ export async function updateProductVariant(input: UpdateProductVariantInput) {
         _count: {
           select: {
             productAssignments: true,
-            warehouseStocks: true,
-            barcodes: true,
-            purchases: true,
-            orderItems: true,
           },
         },
       },
@@ -161,10 +153,6 @@ export async function deleteProductVariant(input: DeleteProductVariantInput) {
         _count: {
           select: {
             productAssignments: true,
-            warehouseStocks: true,
-            barcodes: true,
-            purchases: true,
-            orderItems: true,
           },
         },
       },
@@ -178,17 +166,12 @@ export async function deleteProductVariant(input: DeleteProductVariantInput) {
     }
 
     // Check if variant is being used
-    const isInUse = 
-      existingVariant._count.productAssignments > 0 ||
-      existingVariant._count.warehouseStocks > 0 ||
-      existingVariant._count.barcodes > 0 ||
-      existingVariant._count.purchases > 0 ||
-      existingVariant._count.orderItems > 0
+    const isInUse = existingVariant._count.productAssignments > 0
 
     if (isInUse) {
       return {
         success: false,
-        error: "Cannot delete variant that is currently in use by products, stocks, or orders",
+        error: "Cannot delete variant that is currently assigned to products",
       }
     }
 
@@ -229,27 +212,19 @@ export async function deleteProductVariants(ids: number[]) {
         _count: {
           select: {
             productAssignments: true,
-            warehouseStocks: true,
-            barcodes: true,
-            purchases: true,
-            orderItems: true,
           },
         },
       },
     })
 
     const variantsInUse = variants.filter(variant => 
-      variant._count.productAssignments > 0 ||
-      variant._count.warehouseStocks > 0 ||
-      variant._count.barcodes > 0 ||
-      variant._count.purchases > 0 ||
-      variant._count.orderItems > 0
+      variant._count.productAssignments > 0
     )
 
     if (variantsInUse.length > 0) {
       return {
         success: false,
-        error: `Cannot delete ${variantsInUse.length} variant(s) that are currently in use`,
+        error: `Cannot delete ${variantsInUse.length} variant(s) that are currently assigned to products`,
       }
     }
 

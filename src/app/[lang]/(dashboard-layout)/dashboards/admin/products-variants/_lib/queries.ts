@@ -101,10 +101,6 @@ export async function getProductVariants(input: Record<string, string | string[]
           _count: {
             select: {
               productAssignments: true,
-              warehouseStocks: true,
-              barcodes: true,
-              purchases: true,
-              orderItems: true,
             },
           },
         },
@@ -178,10 +174,6 @@ export async function getProductVariant(id: number) {
         _count: {
           select: {
             productAssignments: true,
-            warehouseStocks: true,
-            barcodes: true,
-            purchases: true,
-            orderItems: true,
           },
         },
       },
@@ -327,7 +319,6 @@ export async function getVariantsForSelection(input: Record<string, string | str
         _count: {
           select: {
             productAssignments: true,
-            warehouseStocks: true,
           },
         },
       },

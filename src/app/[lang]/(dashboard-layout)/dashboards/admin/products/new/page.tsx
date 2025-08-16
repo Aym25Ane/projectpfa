@@ -1,11 +1,12 @@
-import React from 'react'
+import { getProductFormOptions } from "./_lib/queries"
+import ProductCreateForm from "./_components/product-create-form"
 
-const page = () => {
+export default async function CreateProductPage() {
+  const options = await getProductFormOptions()
+
   return (
-    <section className='container p-4'>
-        page
-    </section>
+    <div className="container mx-auto py-6">
+      <ProductCreateForm options={options} />
+    </div>
   )
 }
-
-export default page

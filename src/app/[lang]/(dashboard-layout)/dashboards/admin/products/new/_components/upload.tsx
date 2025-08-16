@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import Image from 'next/image'
 import { X, Loader2 } from 'lucide-react'
-import { useFormContext } from 'react-hook-form'
+
 
 interface UploadedFile {
   url: string
@@ -22,24 +22,29 @@ interface UploadComponentProps {
 
 export default function UploadComponent({ endpoint, value = [], onChange }: UploadComponentProps) {
   const [isUploading, setIsUploading] = useState(false)
-  const form = useFormContext()
 
-  const handleClientUploadComplete = useCallback((res: UploadedFile[]) => {
+  const handleClientUploadComplete = useCallback((res: Array<{ url: string; name: string; key: string; size: number }>) => {
     setIsUploading(false)
-    if (!res?.length) return
+    console.log("UploadThing client upload complete:", res)
     
-    const newFiles = [...value, ...res]
-    
-    // Update form if we're in a form context
-    if (form) {
-      form.setValue(endpoint, newFiles, { shouldValidate: true })
+    if (!res?.length) {
+      console.warn("No files in upload response")
+      return
     }
     
-    // Call onChange handler if provided
+    // Transform uploadthing response to our format
+    const uploadedFiles: UploadedFile[] = res.map(file => ({
+      url: file.url,
+      name: file.name
+    }))
+    
+    const newFiles = [...value, ...uploadedFiles]
+    
+    // Call onChange handler
     onChange?.(newFiles)
     
     toast.success(`Successfully uploaded ${res.length} files`)
-  }, [value, onChange, form, endpoint])
+  }, [value, onChange])
 
   const handleUploadError = useCallback((error: Error) => {
     setIsUploading(false)
@@ -49,14 +54,9 @@ export default function UploadComponent({ endpoint, value = [], onChange }: Uplo
   const removeFile = useCallback((indexToRemove: number) => {
     const newFiles = value.filter((_, index) => index !== indexToRemove)
     
-    // Update form if we're in a form context
-    if (form) {
-      form.setValue(endpoint, newFiles, { shouldValidate: true })
-    }
-    
-    // Call onChange handler if provided
+    // Call onChange handler
     onChange?.(newFiles)
-  }, [value, onChange, form, endpoint])
+  }, [value, onChange])
 
   return (
     <div className="space-y-4">
@@ -101,7 +101,35 @@ export default function UploadComponent({ endpoint, value = [], onChange }: Uplo
         onUploadBegin={() => setIsUploading(true)}
         onClientUploadComplete={handleClientUploadComplete}
         onUploadError={handleUploadError}
-        className={isUploading ? 'opacity-50 pointer-events-none' : ''}
+        appearance={{
+          container: {
+            border: '2px dashed hsl(var(--border))',
+            borderRadius: '8px',
+            backgroundColor: 'hsl(var(--background))',
+            padding: '2rem',
+            opacity: isUploading ? 0.5 : 1,
+            pointerEvents: isUploading ? 'none' : 'auto',
+          },
+          button: {
+            backgroundColor: 'hsl(var(--primary))',
+            color: 'hsl(var(--primary-foreground))',
+            border: 'none',
+            borderRadius: '6px',
+            padding: '0.5rem 1rem',
+            fontSize: '0.875rem',
+            fontWeight: '500',
+            cursor: 'pointer',
+          },
+          allowedContent: {
+            color: 'hsl(var(--muted-foreground))',
+            fontSize: '0.875rem',
+          },
+          label: {
+            color: 'hsl(var(--foreground))',
+            fontSize: '1rem',
+            fontWeight: '500',
+          },
+        }}
       />
     </div>
   )
