@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { ProductStatus, SellerType, VariantType } from "@prisma/client"
+import { SellerType, VariantType } from "@prisma/client"
 
 // Uploaded file schema
 export const uploadedFileSchema = z.object({
