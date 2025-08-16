@@ -82,7 +82,7 @@ export function ProductVariantsTable({ product }: ProductVariantsTableProps) {
             <Package className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
             <div className="text-lg font-medium mb-2">No Variants Found</div>
             <div className="text-muted-foreground mb-4">
-              This product doesn't have any variants configured.
+              This product doesn&apos;t have any variants configured.
             </div>
             <Button>
               <Plus className="mr-2 h-4 w-4" />

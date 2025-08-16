@@ -1,6 +1,6 @@
 import * as React from "react"
 import { notFound } from "next/navigation"
-import { Metadata } from "next"
+import type { Metadata } from "next"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
@@ -39,7 +39,7 @@ export default async function ProductDetailPage({
   params: Promise<{ lang: string; id: string }>
 }) {
   const { lang, id } = await params
-  const dictionary = await getDictionary(lang as "en" | "ar")
+  const _dictionary = await getDictionary(lang as "en" | "ar")
   const productId = parseInt(id)
 
   if (isNaN(productId)) {

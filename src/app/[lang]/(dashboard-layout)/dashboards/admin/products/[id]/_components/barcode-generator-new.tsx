@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -169,7 +168,7 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
 
     // Create print content with repeated labels based on quantity
     const labelsHtml = labelsToPrint.map(({ barcode, quantity }) => {
-      return Array.from({ length: quantity }, (_, index) => `
+      return Array.from({ length: quantity }, () => `
         <div class="label">
           <div class="label-content">
             <div class="qr-section">

@@ -14,7 +14,7 @@ const generateBarcodesSchema = z.object({
 export async function generateProductBarcodes(input: z.infer<typeof generateBarcodesSchema>) {
   try {
     const validatedInput = generateBarcodesSchema.parse(input)
-    const { productId, productVariantId, quantity } = validatedInput
+    const { productId, productVariantId, quantity: _quantity } = validatedInput
 
     // Get product and find the specific ProductVariantAssignment
     const productVariantAssignment = await db.productVariantAssignment.findFirst({

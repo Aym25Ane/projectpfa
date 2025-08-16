@@ -2,7 +2,7 @@
 
 import { Badge } from "@/components/ui/badge"
 import { formatCurrency } from "@/lib/utils"
-import { TrendingUp, DollarSign } from "lucide-react"
+import { TrendingUp } from "lucide-react"
 import type { ProductDetailData } from "../types"
 
 interface ProductPricingProps {

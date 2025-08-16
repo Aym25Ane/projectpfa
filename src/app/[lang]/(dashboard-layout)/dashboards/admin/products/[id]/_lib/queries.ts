@@ -1,6 +1,5 @@
 "use server"
 
-import { notFound } from "next/navigation"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 import type { ProductDetailData } from "../types"

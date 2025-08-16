@@ -116,7 +116,7 @@ export function BarcodeRenderer({
       try {
         // Map our types to JsBarcode formats and ensure proper encoding
         let format: string = type
-        let options: any = {
+        const options: any = {
           width: 3, // Slightly thicker bars for better scanning
           height: height - (displayValue ? 20 : 0),
           displayValue: displayValue,

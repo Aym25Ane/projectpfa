@@ -1,19 +1,10 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
 import { db } from "@/lib/prisma"
 import { createProductSchemaRefined } from "./validations"
 import type { CreateProductInput } from "./validations"
 import type { CreateProductResult } from "../types"
-
-// Action result type
-type ActionResult<T = unknown> = {
-  success: boolean
-  data?: T
-  error?: string
-  message?: string
-}
 
 // Create a new product
 export async function createProduct(input: CreateProductInput): Promise<CreateProductResult> {

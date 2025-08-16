@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { ProductStatus, VariantType, SellerType } from "@prisma/client"
+import { ProductStatus } from "@prisma/client"
 
 // Base search params schema
 const searchParamsSchema = z.object({

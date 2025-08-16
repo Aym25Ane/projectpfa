@@ -3,7 +3,7 @@
 import * as React from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { type ColumnDef } from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 import { 
   MoreHorizontal, 
   Eye, 
@@ -13,8 +13,7 @@ import {
   Tag, 
   Shield, 
   Globe, 
-  CalendarIcon,
-  DollarSign 
+  CalendarIcon
 } from "lucide-react"
 
 import type { ProductWithRelations } from "../types"
