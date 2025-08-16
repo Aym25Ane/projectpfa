@@ -138,3 +138,23 @@ export async function updateProductStatus(input: z.infer<typeof updateProductSta
     }
   }
 }
+
+// Refresh product data cache
+export async function refreshProductData(productId: number) {
+  try {
+    revalidateTag(`product-${productId}`)
+    revalidateTag(`product-detail-${productId}`)
+    revalidateTag("products")
+    
+    return {
+      success: true,
+      message: "Product data refreshed",
+    }
+  } catch (error) {
+    console.error("Error refreshing product data:", error)
+    return {
+      success: false,
+      error: "Failed to refresh product data",
+    }
+  }
+}

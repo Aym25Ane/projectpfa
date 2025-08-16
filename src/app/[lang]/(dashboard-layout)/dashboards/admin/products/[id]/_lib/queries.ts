@@ -49,8 +49,8 @@ export async function getProductById(id: number) {
     },
     [`product-detail-${id}`],
     {
-      revalidate: 60, // Cache for 1 minute
-      tags: [`product-${id}`, "products"],
+      revalidate: 10, // Cache for 10 seconds (more responsive)
+      tags: [`product-${id}`, "products", "stock"],
     }
   )()
 }

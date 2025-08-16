@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -12,7 +13,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Package, Plus } from "lucide-react"
+import { Package, Plus, RefreshCw } from "lucide-react"
+import { toast } from "sonner"
+import { refreshProductData } from "../_lib/actions"
 import type { ProductDetailData, VariantsByColor } from "../types"
 
 interface ProductVariantsTableProps {
@@ -20,6 +23,40 @@ interface ProductVariantsTableProps {
 }
 
 export function ProductVariantsTable({ product }: ProductVariantsTableProps) {
+  const router = useRouter()
+  const [isRefreshing, setIsRefreshing] = React.useState(false)
+
+  // Refresh data manually
+  const handleRefresh = React.useCallback(async () => {
+    if (isRefreshing) return
+    
+    setIsRefreshing(true)
+    try {
+      const result = await refreshProductData(product.id)
+      if (result.success) {
+        // Use router.refresh() for better UX
+        router.refresh()
+        toast.success("Stock data refreshed")
+      } else {
+        toast.error(result.error || "Failed to refresh data")
+      }
+    } catch (_error) {
+      toast.error("Failed to refresh data")
+    } finally {
+      setIsRefreshing(false)
+    }
+  }, [product.id, isRefreshing, router])
+
+  // Auto-refresh every 30 seconds when the tab is visible
+  React.useEffect(() => {
+    const interval = setInterval(() => {
+      if (!document.hidden) {
+        handleRefresh()
+      }
+    }, 30000) // 30 seconds
+
+    return () => clearInterval(interval)
+  }, [handleRefresh])
   // Group variants by color for matrix display
   const variantsByColor: VariantsByColor = React.useMemo(() => {
     return product.productVariantAssignments.reduce((acc, assignment) => {
@@ -32,15 +69,20 @@ export function ProductVariantsTable({ product }: ProductVariantsTableProps) {
     }, {} as VariantsByColor)
   }, [product.productVariantAssignments])
 
-  // Get all unique sizes
+  // Get all unique sizes sorted by sortOrder
   const allSizes = React.useMemo(() => {
-    const sizes = new Set<string>()
+    const sizesMap = new Map<string, number>()
     product.productVariantAssignments.forEach((assignment) => {
       if (assignment.productVariant.size?.name) {
-        sizes.add(assignment.productVariant.size.name)
+        sizesMap.set(
+          assignment.productVariant.size.name,
+          assignment.productVariant.size.sortOrder || 999
+        )
       }
     })
-    return Array.from(sizes).sort()
+    return Array.from(sizesMap.entries())
+      .sort(([, orderA], [, orderB]) => orderA - orderB)
+      .map(([sizeName]) => sizeName)
   }, [product.productVariantAssignments])
 
   // Calculate stock totals for each variant
@@ -97,10 +139,21 @@ export function ProductVariantsTable({ product }: ProductVariantsTableProps) {
   return (
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center">
-            <Package className="mr-2 h-5 w-5" />
-            Variants Matrix (Color × Size)
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center">
+              <Package className="mr-2 h-5 w-5" />
+              Variants Matrix (Color × Size)
+            </CardTitle>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+            >
+              <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+              {isRefreshing ? 'Refreshing...' : 'Refresh'}
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
@@ -162,9 +215,6 @@ export function ProductVariantsTable({ product }: ProductVariantsTableProps) {
                                     R: {stock.reserved}
                                   </Badge>
                                 )}
-                                <Badge variant="outline" className="text-xs">
-                                  B: {stock.barcodes}
-                                </Badge>
                               </div>
                             </div>
                           </TableCell>

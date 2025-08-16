@@ -1,0 +1,358 @@
+"use server"
+
+import { revalidateTag } from "next/cache"
+import { auth } from "@/auth"
+import { db } from "@/lib/prisma"
+import { 
+  qrCodeSchema, 
+  manualSelectionBatchSchema, 
+  processPurchaseSchema,
+  qrCodeFormatSchema 
+} from "./validations"
+import { getProductByQRCode, validateProductVariantAssignment } from "./queries"
+import type { ScannedItem, PurchaseBatchResult, ManualSelectionItem } from "../types"
+
+// Scan QR code and return product details
+export async function scanQRCode(qrCode: string) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, error: "Unauthorized" }
+    }
+
+    // Validate QR code format
+    const formatValidation = qrCodeFormatSchema.safeParse(qrCode)
+    if (!formatValidation.success) {
+      return { 
+        success: false, 
+        error: "Invalid QR code format. Expected: PRODUCTCODE-VARIANTID-ASSIGNMENTID" 
+      }
+    }
+
+    const validatedInput = qrCodeSchema.parse({ code: qrCode })
+    
+    const result = await getProductByQRCode(validatedInput.code)
+    
+    if (!result) {
+      return { 
+        success: false, 
+        error: "Product not found or QR code is invalid" 
+      }
+    }
+
+    const { assignment, product, variant } = result
+
+    // Format variant details
+    const variantDetails = variant.color && variant.size 
+      ? `${variant.color.name} / ${variant.size.name}`
+      : variant.customType && variant.customValue
+      ? `${variant.customType.name}: ${variant.customValue}`
+      : variant.name
+
+    // Get provider name
+    const provider = await db.user.findUnique({
+      where: { id: product.providerId },
+      select: { firstName: true, lastName: true },
+    })
+
+    const providerName = provider 
+      ? `${provider.firstName} ${provider.lastName}` 
+      : 'Unknown Provider'
+
+    const scannedItem: ScannedItem = {
+      id: `${assignment.id}-${Date.now()}`,
+      productId: product.id,
+      variantAssignmentId: assignment.id,
+      productName: product.name,
+      variantDetails,
+      productCode: product.code,
+      buyPrice: product.buyPrice,
+      quantity: 1,
+      provider: providerName,
+      imageUrl: product.images[0] || undefined,
+      addedAt: new Date(),
+      addMethod: 'SCANNER',
+    }
+
+    return {
+      success: true,
+      item: scannedItem,
+    }
+  } catch (error) {
+    console.error("Error scanning QR code:", error)
+    return {
+      success: false,
+      error: "Failed to scan QR code",
+    }
+  }
+}
+
+// Add manually selected items to cart
+export async function addManualItems(items: ManualSelectionItem[]) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, error: "Unauthorized" }
+    }
+
+    const validatedInput = manualSelectionBatchSchema.parse({ items })
+    const cartItems: ScannedItem[] = []
+
+    for (const item of validatedInput.items) {
+      const validation = await validateProductVariantAssignment(
+        item.productId,
+        item.variantAssignmentId
+      )
+
+      if (!validation.valid) {
+        return {
+          success: false,
+          error: `Invalid item: ${validation.error}`,
+        }
+      }
+
+      const { assignment, product, variant } = validation
+
+      // Format variant details
+      const variantDetails = variant!.color && variant!.size 
+        ? `${variant!.color.name} / ${variant!.size.name}`
+        : variant!.customType && variant!.customValue
+        ? `${variant!.customType.name}: ${variant!.customValue}`
+        : variant!.name
+
+      // Get provider name
+      const provider = await db.user.findUnique({
+        where: { id: product!.providerId },
+        select: { firstName: true, lastName: true },
+      })
+
+      const providerName = provider 
+        ? `${provider.firstName} ${provider.lastName}` 
+        : 'Unknown Provider'
+
+      const cartItem: ScannedItem = {
+        id: `${assignment!.id}-${Date.now()}-${Math.random()}`,
+        productId: product!.id,
+        variantAssignmentId: assignment!.id,
+        productName: product!.name,
+        variantDetails,
+        productCode: product!.code,
+        buyPrice: product!.buyPrice,
+        quantity: item.quantity,
+        provider: providerName,
+        imageUrl: product!.images[0] || undefined,
+        addedAt: new Date(),
+        addMethod: 'MANUAL',
+      }
+
+      cartItems.push(cartItem)
+    }
+
+    return {
+      success: true,
+      items: cartItems,
+    }
+  } catch (error) {
+    console.error("Error adding manual items:", error)
+    return {
+      success: false,
+      error: "Failed to add manual items",
+    }
+  }
+}
+
+// Process purchase and update stock
+export async function processPurchase(
+  items: ScannedItem[],
+  notes?: string
+): Promise<PurchaseBatchResult> {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, error: "Unauthorized" }
+    }
+
+    const validatedInput = processPurchaseSchema.parse({ items, notes })
+
+    // Start transaction
+    const result = await db.$transaction(async (tx) => {
+      // Create purchase batch
+      const purchaseBatch = await tx.purchaseBatch.create({
+        data: {
+          adminId: session.user.id,
+          totalPrice: validatedInput.items.reduce((sum, item) => sum + (item.buyPrice * item.quantity), 0),
+          notes: validatedInput.notes,
+        },
+      })
+
+      // Process each item
+      for (const item of validatedInput.items) {
+        // Create purchase record
+        const purchase = await tx.purchase.create({
+          data: {
+            batchId: purchaseBatch.id,
+            productId: item.productId,
+            productVariantAssignmentId: item.variantAssignmentId,
+            quantity: item.quantity,
+            totalPrice: item.buyPrice * item.quantity,
+            status: "CONFIRMED",
+          },
+        })
+
+        // Create stock movement
+        await tx.stockMovement.create({
+          data: {
+            type: "PURCHASE",
+            productVariantAssignmentId: item.variantAssignmentId,
+            quantity: item.quantity,
+            toLocation: "MAIN_STOCK",
+            userId: session.user.id,
+            purchaseId: purchase.id,
+          },
+        })
+
+        // Update or create main stock
+        await tx.mainStock.upsert({
+          where: {
+            productVariantAssignmentId: item.variantAssignmentId,
+          },
+          update: {
+            quantity: {
+              increment: item.quantity,
+            },
+          },
+          create: {
+            productVariantAssignmentId: item.variantAssignmentId,
+            quantity: item.quantity,
+          },
+        })
+
+        // Update barcode location (if exists)
+        await tx.barcode.updateMany({
+          where: {
+            productVariantAssignmentId: item.variantAssignmentId,
+            trackingType: "STANDARD",
+          },
+          data: {
+            currentLocation: "MAIN_STOCK",
+          },
+        })
+
+        // Create barcode scan record for audit
+        const barcode = await tx.barcode.findFirst({
+          where: {
+            productVariantAssignmentId: item.variantAssignmentId,
+            trackingType: "STANDARD",
+          },
+        })
+
+        if (barcode) {
+          await tx.barcodeScans.create({
+            data: {
+              barcodeId: barcode.id,
+              scannedBy: session.user.id,
+              scanType: "PURCHASE",
+              quantity: item.quantity,
+              purchaseId: purchase.id,
+            },
+          })
+        }
+      }
+
+      return purchaseBatch
+    })
+
+    // Revalidate caches
+    revalidateTag("main-stock")
+    revalidateTag("purchases")
+    revalidateTag("stock-movements")
+    revalidateTag("barcodes")
+    revalidateTag("stock")
+    
+    // Revalidate specific product caches
+    const productIds = Array.from(new Set(validatedInput.items.map(item => item.productId)))
+    productIds.forEach(productId => {
+      revalidateTag(`product-${productId}`)
+      revalidateTag(`product-detail-${productId}`)
+    })
+
+    const totalItems = validatedInput.items.reduce((sum, item) => sum + item.quantity, 0)
+    const totalValue = validatedInput.items.reduce((sum, item) => sum + (item.buyPrice * item.quantity), 0)
+
+    return {
+      success: true,
+      batchId: result.id,
+      totalItems,
+      totalValue,
+      message: `Successfully purchased ${totalItems} items for $${totalValue.toFixed(2)}`,
+    }
+  } catch (error) {
+    console.error("Error processing purchase:", error)
+    return {
+      success: false,
+      error: "Failed to process purchase",
+    }
+  }
+}
+
+// Validate cart items before processing
+export async function validateCartItems(items: ScannedItem[]) {
+  try {
+    const warnings: string[] = []
+    const errors: string[] = []
+
+    for (const item of items) {
+      // Check if product variant assignment still exists and is active
+      const assignment = await db.productVariantAssignment.findFirst({
+        where: {
+          id: item.variantAssignmentId,
+          productId: item.productId,
+          isActive: true,
+        },
+        include: {
+          product: true,
+        },
+      })
+
+      if (!assignment) {
+        errors.push(`Product variant for ${item.productName} is no longer available`)
+        continue
+      }
+
+      // Check if price has changed
+      if (assignment.product.buyPrice !== item.buyPrice) {
+        warnings.push(
+          `Price for ${item.productName} has changed from $${item.buyPrice} to $${assignment.product.buyPrice}`
+        )
+      }
+
+      // Check if already in stock
+      const existingStock = await db.mainStock.findUnique({
+        where: {
+          productVariantAssignmentId: item.variantAssignmentId,
+        },
+      })
+
+      if (existingStock && existingStock.quantity > 0) {
+        warnings.push(
+          `${item.productName} (${item.variantDetails}) already has ${existingStock.quantity} items in stock`
+        )
+      }
+    }
+
+    return {
+      success: true,
+      valid: errors.length === 0,
+      errors,
+      warnings,
+    }
+  } catch (error) {
+    console.error("Error validating cart items:", error)
+    return {
+      success: false,
+      valid: false,
+      errors: ["Failed to validate cart items"],
+      warnings: [],
+    }
+  }
+}

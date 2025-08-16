@@ -11,6 +11,93 @@ export const navigationsData: NavigationType[] = [
       },
     ],
   },
+  
+  {
+    title: "Inventory",
+    items: [
+      {
+        title: "Products",
+        iconName: "Package",
+        items: [
+          {
+            title: "List",
+            href: "/dashboards/admin/products",
+          },
+          {
+            title: "Create New",
+            href: "/dashboards/admin/products/new",
+          },
+        ],
+      },
+      {
+        title: "Categories",
+        href: "/dashboards/admin/category",
+        iconName: "Folder",
+      },
+      {
+        title: "Variants",
+        href: "/dashboards/admin/variants",
+        iconName: "Palette",
+      },
+      {
+        title: "Product Variants",
+        href: "/dashboards/admin/products-variants",
+        iconName: "Grid3x3",
+      },
+      {
+        title: "Purchases",
+        iconName: "ShoppingCart",
+        items: [
+          {
+            title: "New Purchase",
+            href: "/dashboards/admin/purchases/new",
+          },
+          {
+            title: "Purchase History",
+            href: "/dashboards/admin/purchases",
+            label: "Soon",
+          },
+        ],
+      },
+      {
+        title: "Stock",
+        iconName: "Warehouse",
+        items: [
+          {
+            title: "Stock Overview",
+            href: "/dashboards/admin/stock",
+            label: "Soon",
+          },
+          {
+            title: "Stock Movements",
+            href: "/dashboards/admin/stock/movements",
+            label: "Soon",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Content",
+    items: [
+      {
+        title: "Orders",
+        iconName: "ShoppingBasket",
+        items: [
+          {
+            title: "List",
+            href: "/",
+            label: "Soon",
+          },
+          {
+            title: "Details",
+            href: "/",
+            label: "Soon",
+          },
+        ],
+      },
+    ],
+  },
   {
     title: "Management",
     items: [
@@ -26,53 +113,6 @@ export const navigationsData: NavigationType[] = [
           {
             title: "Roles",
             href: "/dashboards/admin/rbac/roles",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Content",
-    items: [
-      {
-        title: "Products",
-        iconName: "Package",
-        items: [
-          {
-            title: "List",
-            href: "/dashboards/admin/products",
-          },
-          {
-            title: "Create New",
-            href: "/dashboards/admin/products/new",
-          },
-          {
-            title: "Category",
-            href: "/dashboards/admin/category",
-          },
-          {
-            title: "Variants",
-            href: "/dashboards/admin/variants",
-          },
-          {
-            title: "Product Variants",
-            href: "/dashboards/admin/products-variants",
-          },
-        ],
-      },
-      {
-        title: "Orders",
-        iconName: "ShoppingBasket",
-        items: [
-          {
-            title: "List",
-            href: "/",
-            label: "Soon",
-          },
-          {
-            title: "Details",
-            href: "/",
-            label: "Soon",
           },
         ],
       },
