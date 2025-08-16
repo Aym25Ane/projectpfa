@@ -55,7 +55,7 @@ export const navigationsData: NavigationType[] = [
           {
             title: "Purchase History",
             href: "/dashboards/admin/purchases",
-            label: "Soon",
+            label: "New",
           },
         ],
       },
