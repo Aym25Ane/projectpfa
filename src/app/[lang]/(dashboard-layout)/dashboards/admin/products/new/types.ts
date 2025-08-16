@@ -1,6 +1,5 @@
 import type { Category, ProductVariant, User, Product } from "@prisma/client"
 import type { 
-  ProductStatus, 
   SellerType, 
   VariantType 
 } from "@prisma/client"
