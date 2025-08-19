@@ -12,9 +12,19 @@ import type {
   Warehouse
 } from "@prisma/client"
 
+// User details type for provider and sellers
+export interface UserDetails {
+  id: string
+  firstName: string
+  lastName: string
+  email: string
+}
+
 // Extended Product type for detail view with all necessary relations
 export interface ProductDetailData extends Product {
   category: Category
+  provider?: UserDetails | null
+  allowedSellers?: UserDetails[] | null
   productVariantAssignments: Array<
     ProductVariantAssignment & {
       productVariant: ProductVariant & {

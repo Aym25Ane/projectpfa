@@ -16,12 +16,13 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 
-import { X, Loader2 } from "lucide-react"
+import { X, Loader2, RefreshCw } from "lucide-react"
 
 import { createProductSchemaRefined } from "../_lib/validations"
 import { createProductAction } from "../_lib/actions"
+import { getProductVariantsByType } from "../_lib/queries"
 import type { CreateProductInput } from "../_lib/validations"
-import type { ProductFormOptions } from "../types"
+import type { ProductFormOptions, ProductVariantWithRelations } from "../types"
 import UploadComponent from "./upload"
 import { MultiSelect } from "@/components/ui/multi-select"
 import RichTextEditor from "@/components/rich-text-editor"
@@ -34,6 +35,8 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
   const [isPending, startTransition] = useTransition()
   const [selectedVariants, setSelectedVariants] = useState<number[]>([])
   const [selectedSellers, setSelectedSellers] = useState<string[]>([])
+  const [filteredVariants, setFilteredVariants] = useState<ProductVariantWithRelations[]>(options.productVariants)
+  const [loadingVariants, setLoadingVariants] = useState(false)
   const router = useRouter()
 
   const methods = useForm<CreateProductInput>({
@@ -51,7 +54,7 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
       video: [],
       description: "",
       minimumSellerType: SellerType.NORMAL,
-      variantType: VariantType.NONE,
+      variantType: VariantType.COLOR_SIZE, // Default to COLOR_SIZE
       isPublic: true,
       allowedSellerIds: [],
       productVariantIds: [],
@@ -82,6 +85,59 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
   useEffect(() => {
     methods.setValue("allowedSellerIds", selectedSellers, { shouldValidate: true })
   }, [selectedSellers, methods])
+
+  // Watch variant type changes and fetch corresponding variants
+  const variantType = methods.watch("variantType")
+  useEffect(() => {
+    async function fetchVariantsByType() {
+      if (!variantType) return
+      
+      setLoadingVariants(true)
+      setSelectedVariants([]) // Clear selected variants when type changes
+      
+      try {
+        const result = await getProductVariantsByType(variantType)
+        
+        if (result.success && result.productVariants) {
+          setFilteredVariants(result.productVariants)
+        } else {
+          console.error("Failed to fetch variants:", result.error)
+          setFilteredVariants([])
+          toast.error("Failed to load product variants")
+        }
+      } catch (error) {
+        console.error("Error fetching variants:", error)
+        setFilteredVariants([])
+        toast.error("Error loading product variants")
+      } finally {
+        setLoadingVariants(false)
+      }
+    }
+    
+    fetchVariantsByType()
+  }, [variantType])
+
+  // Initialize filtered variants on mount with default COLOR_SIZE
+  useEffect(() => {
+    async function initializeVariants() {
+      setLoadingVariants(true)
+      try {
+        const result = await getProductVariantsByType(VariantType.COLOR_SIZE)
+        
+        if (result.success && result.productVariants) {
+          setFilteredVariants(result.productVariants)
+        } else {
+          console.error("Failed to initialize variants:", result.error)
+        }
+      } catch (error) {
+        console.error("Error initializing variants:", error)
+      } finally {
+        setLoadingVariants(false)
+      }
+    }
+    
+    initializeVariants()
+  }, [])
 
   const isPublic = methods.watch("isPublic")
 
@@ -125,11 +181,36 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
     })
   }
 
-  const selectedVariantItems = options.productVariants.filter((variant) => selectedVariants.includes(variant.id))
+  // Handle new variant creation
+  // Function to refresh variants
+  const refreshVariants = async () => {
+    const variantType = methods.watch("variantType")
+    if (!variantType) return
+    
+    setLoadingVariants(true)
+    try {
+      const result = await getProductVariantsByType(variantType)
+      
+      if (result.success && result.productVariants) {
+        setFilteredVariants(result.productVariants)
+        toast.success("Variants refreshed successfully!")
+      } else {
+        console.error("Failed to refresh variants:", result.error)
+        toast.error("Failed to refresh variants")
+      }
+    } catch (error) {
+      console.error("Error refreshing variants:", error)
+      toast.error("Error refreshing variants")
+    } finally {
+      setLoadingVariants(false)
+    }
+  }
+
+  const selectedVariantItems = filteredVariants.filter((variant) => selectedVariants.includes(variant.id))
 
   const selectedSellerItems = options.sellers.filter((seller) => selectedSellers.includes(seller.id))
 
-  const variantSelectOptions = options.productVariants.map((variant) => {
+  const variantSelectOptions = filteredVariants.map((variant) => {
     let description = ""
     if (variant.color || variant.size) {
       const parts = []
@@ -157,8 +238,7 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
   }))
 
   return (
-    
-
+    <>
       <FormProvider {...methods}>
         <form
           onSubmit={(e) => {
@@ -230,7 +310,7 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                   name="categoryId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Category</FormLabel>
+                      <FormLabel>Category *</FormLabel>
                       <Select
                         value={field.value.toString()}
                         onValueChange={(value) => field.onChange(Number.parseInt(value))}
@@ -511,65 +591,126 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
           <Card>
             <CardHeader>
               <CardTitle>Product Variants</CardTitle>
-              <CardDescription>Select the variants that will be available for this product.</CardDescription>
+              <CardDescription>
+                Select existing variants or create new ones for this product. 
+                Variants are filtered based on the selected variant type.
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <MultiSelect
-                options={variantSelectOptions}
-                selected={selectedVariants.map(String)}
-                onChange={(values) => setSelectedVariants(values.map(Number))}
-                placeholder="Select product variants"
-                className="w-full"
-              />
-
-              {selectedVariantItems.length > 0 && (
-                <div className="space-y-2">
-                  <FormLabel>Selected Variants ({selectedVariantItems.length})</FormLabel>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-                    {selectedVariantItems.map((variant) => {
-                      let description = ""
-                      if (variant.color || variant.size) {
-                        const parts = []
-                        if (variant.color) parts.push(variant.color.name)
-                        if (variant.size) parts.push(variant.size.name)
-                        description = parts.join(" - ")
-                      } else if (variant.customType && variant.customValue) {
-                        description = `${variant.customType.name}: ${variant.customValue}`
-                      } else {
-                        description = "No variant"
-                      }
-
-                      return (
-                        <Badge key={variant.id} variant="outline" className="flex items-center justify-between p-2">
-                          <div className="flex items-center gap-2">
-                            {variant.color?.hexCode && (
-                              <div
-                                className="w-4 h-4 rounded-full border border-border"
-                                style={{ backgroundColor: variant.color.hexCode }}
-                              />
-                            )}
-                            <div className="flex flex-col text-left">
-                              <span className="font-medium">{variant.name}</span>
-                              <span className="text-xs text-muted-foreground">{variant.sku}</span>
-                              <span className="text-xs text-muted-foreground">{description}</span>
-                            </div>
-                          </div>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="h-4 w-4 p-0 hover:bg-transparent"
-                            onClick={() => {
-                              setSelectedVariants((prev) => prev.filter((id) => id !== variant.id))
-                            }}
-                          >
-                            <X className="h-3 w-3" />
-                          </Button>
-                        </Badge>
-                      )
-                    })}
-                  </div>
+              {/* Variant Selection Header with Refresh Button */}
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <h4 className="text-sm font-medium">Available Variants</h4>
+                  <p className="text-sm text-muted-foreground">
+                    Select existing variants for this product. If you need to create new variants, use the variant creation section below.
+                  </p>
                 </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={refreshVariants}
+                  disabled={loadingVariants}
+                  className="shrink-0"
+                >
+                  {loadingVariants ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                  )}
+                  Refresh
+                </Button>
+              </div>
+
+              {loadingVariants ? (
+                <div className="flex items-center justify-center p-8">
+                  <Loader2 className="h-6 w-6 animate-spin mr-2" />
+                  <span>Loading variants...</span>
+                </div>
+              ) : (
+                <>
+                  <MultiSelect
+                    options={variantSelectOptions}
+                    selected={selectedVariants.map(String)}
+                    onChange={(values) => setSelectedVariants(values.map(Number))}
+                    placeholder={
+                      filteredVariants.length === 0 
+                        ? "No variants available for selected type" 
+                        : "Select product variants"
+                    }
+                    className="w-full"
+                  />
+
+                  {filteredVariants.length === 0 && (
+                    <div className="text-sm text-muted-foreground p-4 bg-muted rounded-md border border-dashed">
+                      <div className="text-center">
+                        <p className="font-medium">No variants found for the selected variant type.</p>
+                        <p className="mt-1">Create new variants using the section below, then click the refresh button to see them here.</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedVariantItems.length > 0 && (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <FormLabel>Selected Variants ({selectedVariantItems.length})</FormLabel>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setSelectedVariants([])}
+                          className="text-xs"
+                        >
+                          Clear All
+                        </Button>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 max-h-60 overflow-y-auto">
+                        {selectedVariantItems.map((variant) => {
+                          let description = ""
+                          if (variant.color || variant.size) {
+                            const parts = []
+                            if (variant.color) parts.push(variant.color.name)
+                            if (variant.size) parts.push(variant.size.name)
+                            description = parts.join(" - ")
+                          } else if (variant.customType && variant.customValue) {
+                            description = `${variant.customType.name}: ${variant.customValue}`
+                          } else {
+                            description = "No variant"
+                          }
+
+                          return (
+                            <Badge key={variant.id} variant="outline" className="flex items-center justify-between p-2">
+                              <div className="flex items-center gap-2">
+                                {variant.color?.hexCode && (
+                                  <div
+                                    className="w-4 h-4 rounded-full border border-border"
+                                    style={{ backgroundColor: variant.color.hexCode }}
+                                  />
+                                )}
+                                <div className="flex flex-col text-left">
+                                  <span className="font-medium">{variant.name}</span>
+                                  <span className="text-xs text-muted-foreground">{variant.sku}</span>
+                                  <span className="text-xs text-muted-foreground">{description}</span>
+                                </div>
+                              </div>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-4 w-4 p-0 hover:bg-transparent"
+                                onClick={() => {
+                                  setSelectedVariants((prev) => prev.filter((id) => id !== variant.id))
+                                }}
+                              >
+                                <X className="h-3 w-3" />
+                              </Button>
+                            </Badge>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </CardContent>
           </Card>
@@ -586,5 +727,6 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
           </div>
         </form>
       </FormProvider>
+    </>
   )
 }

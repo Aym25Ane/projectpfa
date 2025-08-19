@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { revalidateTag } from "next/cache"
 import { db } from "@/lib/prisma"
 import { 
   createColorVariantSchema,
@@ -65,7 +65,7 @@ export async function createColorVariant(data: CreateColorVariantInput): Promise
       },
     })
 
-    revalidatePath("/[lang]/dashboards/admin/variants", "page")
+    revalidateTag("variants")
     
     return {
       success: true,
@@ -91,7 +91,7 @@ export async function createSizeVariant(data: CreateSizeVariantInput): Promise<A
       },
     })
 
-    revalidatePath("/[lang]/dashboards/admin/variants", "page")
+    revalidateTag("variants")
     
     return {
       success: true,
@@ -113,7 +113,7 @@ export async function createCustomVariantType(data: CreateCustomVariantTypeInput
       },
     })
 
-    revalidatePath("/[lang]/dashboards/admin/variants", "page")
+    revalidateTag("variants")
     
     return {
       success: true,
@@ -137,7 +137,7 @@ export async function updateColorVariant(data: UpdateColorVariantInput): Promise
       },
     })
 
-    revalidatePath("/[lang]/dashboards/admin/variants", "page")
+    revalidateTag("variants")
     
     return {
       success: true,
@@ -161,7 +161,7 @@ export async function updateSizeVariant(data: UpdateSizeVariantInput): Promise<A
       },
     })
 
-    revalidatePath("/[lang]/dashboards/admin/variants", "page")
+    revalidateTag("variants")
     
     return {
       success: true,
@@ -184,7 +184,7 @@ export async function updateCustomVariantType(data: UpdateCustomVariantTypeInput
       },
     })
 
-    revalidatePath("/[lang]/dashboards/admin/variants", "page")
+    revalidateTag("variants")
     
     return {
       success: true,
@@ -238,7 +238,7 @@ export async function deleteVariant(data: { id: number; category: VariantCategor
       })
     }
 
-    revalidatePath("/[lang]/dashboards/admin/variants", "page")
+    revalidateTag("variants")
     
     return {
       success: true,
@@ -300,7 +300,7 @@ export async function deleteVariants(data: { ids: number[]; category: VariantCat
       })
     }
 
-    revalidatePath("/[lang]/dashboards/admin/variants", "page")
+    revalidateTag("variants")
     
     return {
       success: true,

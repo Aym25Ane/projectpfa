@@ -1,32 +1,50 @@
-import { Suspense } from "react"
-import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
-import { getVariants } from "./_lib/queries"
-import { VariantsTable } from "./_components/variants-table"
 
+import * as React from "react"
+import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
+import { getVariants, getVariantCategoryCounts } from "./_lib/queries"
+import { getVariantsSchema } from "./_lib/validations"
+import { VariantsTable } from "./_components/variants-table"
+import { Shell } from "@/components/shell"
 interface VariantsPageProps {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }
 
-export default async function VariantsPage({ searchParams }: VariantsPageProps) {
-  const resolvedSearchParams = await searchParams
-  const { data, pageCount, totalCount } = await getVariants(resolvedSearchParams || {})
+export default async function VariantsPage(props: VariantsPageProps) {
+  const searchParams = await props.searchParams
+  const search = getVariantsSchema.parse(searchParams)
+
+  const promises = Promise.all([
+    getVariants(search),
+    getVariantCategoryCounts(),
+  ])
 
   return (
-    <div className="container py-10">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold">Variants</h1>
-        <p className="text-muted-foreground">
-          Manage color, size, and custom variant types for your products.
-        </p>
-      </div>
-      <Suspense fallback={<DataTableSkeleton columnCount={6} rowCount={10} />}>
-        <VariantsTable
-          data={data}
-          totalCount={totalCount}
-          pageCount={pageCount}
-          searchParams={resolvedSearchParams || {}}
-        />
-      </Suspense>
-    </div>
+    <Shell className="gap-2">
+        <React.Suspense
+          fallback={
+            <DataTableSkeleton
+              columnCount={9}
+              filterCount={2}
+              cellWidths={["10rem", "20rem", "12rem", "10rem", "8rem", "10rem", "10rem", "8rem", "8rem"]}
+              shrinkZero
+            />
+          }
+        >
+          <VariantsTableWrapper promises={promises} />
+        </React.Suspense>
+    </Shell>
   )
+}
+
+interface VariantsTableWrapperProps {
+  promises: Promise<
+    [
+      Awaited<ReturnType<typeof getVariants>>,
+      Awaited<ReturnType<typeof getVariantCategoryCounts>>,
+    ]
+  >
+}
+
+async function VariantsTableWrapper({ promises }: VariantsTableWrapperProps) {
+  return <VariantsTable promises={promises} />
 }

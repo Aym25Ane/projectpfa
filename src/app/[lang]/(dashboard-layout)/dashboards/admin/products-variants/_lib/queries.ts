@@ -1,4 +1,4 @@
-import { unstable_noStore as noStore } from "next/cache"
+import { unstable_cache } from "@/lib/unstable-cache"
 import { db } from "@/lib/prisma"
 import { productVariantsSearchSchema, variantSearchSchema } from "./validations"
 import type { 
@@ -8,162 +8,170 @@ import type {
 } from "../types"
 
 // Get product variants with pagination and filtering
-export async function getProductVariants(input: Record<string, string | string[] | undefined>) {
-  noStore()
+export async function getProductVariants(input: any) {
+  return await unstable_cache(
+    async () => {
+      try {
+        const { page, perPage, search, variantType, colorId, sizeId, customTypeId, sort, createdAt } = 
+          productVariantsSearchSchema.parse(input)
 
-  try {
-    const { page, limit, search, variantType, colorId, sizeId, customTypeId, sort, createdAt } = 
-      productVariantsSearchSchema.parse(input)
+        const offset = (page - 1) * perPage
 
-    const offset = (page - 1) * limit
+        // Build where clause
+        const where: any = {}
 
-    // Build where clause
-    const where: any = {}
+        if (search) {
+          where.OR = [
+            { name: { contains: search, mode: "insensitive" } },
+            { sku: { contains: search, mode: "insensitive" } },
+            { color: { name: { contains: search, mode: "insensitive" } } },
+            { size: { name: { contains: search, mode: "insensitive" } } },
+            { customType: { name: { contains: search, mode: "insensitive" } } },
+            { customValue: { contains: search, mode: "insensitive" } },
+          ]
+        }
 
-    if (search) {
-      where.OR = [
-        { name: { contains: search, mode: "insensitive" } },
-        { sku: { contains: search, mode: "insensitive" } },
-        { color: { name: { contains: search, mode: "insensitive" } } },
-        { size: { name: { contains: search, mode: "insensitive" } } },
-        { customType: { name: { contains: search, mode: "insensitive" } } },
-        { customValue: { contains: search, mode: "insensitive" } },
-      ]
-    }
+        if (variantType) {
+          if (variantType === 'color-size') {
+            where.AND = [
+              { colorId: { not: null } },
+              { sizeId: { not: null } }
+            ]
+          } else if (variantType === 'custom') {
+            where.AND = [
+              { customTypeId: { not: null } },
+              { customValue: { not: null } }
+            ]
+          } else if (variantType === 'none') {
+            where.AND = [
+              { colorId: null },
+              { sizeId: null },
+              { customTypeId: null },
+              { customValue: null }
+            ]
+          }
+        }
 
-    if (variantType) {
-      if (variantType === 'color-size') {
-        where.AND = [
-          { colorId: { not: null } },
-          { sizeId: { not: null } }
-        ]
-      } else if (variantType === 'custom') {
-        where.AND = [
-          { customTypeId: { not: null } },
-          { customValue: { not: null } }
-        ]
-      } else if (variantType === 'none') {
-        where.AND = [
-          { colorId: null },
-          { sizeId: null },
-          { customTypeId: null },
-          { customValue: null }
-        ]
-      }
-    }
+        if (colorId) {
+          where.colorId = colorId
+        }
 
-    if (colorId) {
-      where.colorId = colorId
-    }
+        if (sizeId) {
+          where.sizeId = sizeId
+        }
 
-    if (sizeId) {
-      where.sizeId = sizeId
-    }
+        if (customTypeId) {
+          where.customTypeId = customTypeId
+        }
 
-    if (customTypeId) {
-      where.customTypeId = customTypeId
-    }
+        if (createdAt && (createdAt[0] || createdAt[1])) {
+          where.createdAt = {}
+          if (createdAt[0]) where.createdAt.gte = createdAt[0]
+          if (createdAt[1]) where.createdAt.lte = createdAt[1]
+        }
 
-    if (createdAt && (createdAt[0] || createdAt[1])) {
-      where.createdAt = {}
-      if (createdAt[0]) where.createdAt.gte = createdAt[0]
-      if (createdAt[1]) where.createdAt.lte = createdAt[1]
-    }
-
-    // Build orderBy clause
-    const orderBy: any = []
-    if (sort && sort.length > 0) {
-      for (const { field, direction } of sort) {
-        if (field === "color") {
-          orderBy.push({ color: { name: direction } })
-        } else if (field === "size") {
-          orderBy.push({ size: { name: direction } })
-        } else if (field === "customType") {
-          orderBy.push({ customType: { name: direction } })
-        } else if (field === "usageCount") {
-          orderBy.push({ productAssignments: { _count: direction } })
+        // Build orderBy clause
+        const orderBy: any = []
+        if (sort && sort.length > 0) {
+          for (const { field, direction } of sort) {
+            if (field === "color") {
+              orderBy.push({ color: { name: direction } })
+            } else if (field === "size") {
+              orderBy.push({ size: { name: direction } })
+            } else if (field === "customType") {
+              orderBy.push({ customType: { name: direction } })
+            } else if (field === "usageCount") {
+              orderBy.push({ productAssignments: { _count: direction } })
+            } else {
+              orderBy.push({ [field]: direction })
+            }
+          }
         } else {
-          orderBy.push({ [field]: direction })
+          orderBy.push({ createdAt: "desc" })
+        }
+
+        // Get data with pagination
+        const [data, totalCount] = await Promise.all([
+          db.productVariant.findMany({
+            where,
+            include: {
+              color: true,
+              size: true,
+              customType: true,
+              _count: {
+                select: {
+                  productAssignments: true,
+                },
+              },
+            },
+            orderBy,
+            skip: offset,
+            take: perPage,
+          }),
+          db.productVariant.count({ where }),
+        ])
+
+        const pageCount = Math.ceil(totalCount / perPage)
+
+        return {
+          data: data as ProductVariantWithDetails[],
+          pageCount,
+        }
+      } catch (_error) {
+        console.error("Error fetching product variants:", _error)
+        return {
+          data: [],
+          pageCount: 0,
         }
       }
-    } else {
-      orderBy.push({ createdAt: "desc" })
+    },
+    [JSON.stringify(input)],
+    {
+      revalidate: 1,
+      tags: ["product-variants"],
     }
-
-    // Get data with pagination
-    const [data, totalCount] = await Promise.all([
-      db.productVariant.findMany({
-        where,
-        include: {
-          color: true,
-          size: true,
-          customType: true,
-          _count: {
-            select: {
-              productAssignments: true,
-            },
-          },
-        },
-        orderBy,
-        skip: offset,
-        take: limit,
-      }),
-      db.productVariant.count({ where }),
-    ])
-
-    const pageCount = Math.ceil(totalCount / limit)
-
-    return {
-      data: data as ProductVariantWithDetails[],
-      totalCount,
-      pageCount,
-    }
-  } catch (_error) {
-    console.error("Error fetching product variants:")
-    return {
-      data: [],
-      totalCount: 0,
-      pageCount: 0,
-    }
-  }
+  )()
 }
 
 // Get variant options for dropdowns
-export async function getVariantOptions(): Promise<VariantOptions> {
-  noStore()
+export const getVariantOptions = unstable_cache(
+  async (): Promise<VariantOptions> => {
+    try {
+      const [colors, sizes, customTypes] = await Promise.all([
+        db.colorVariant.findMany({
+          orderBy: { name: "asc" },
+        }),
+        db.sizeVariant.findMany({
+          orderBy: { sortOrder: "asc" },
+        }),
+        db.customVariantType.findMany({
+          orderBy: { name: "asc" },
+        }),
+      ])
 
-  try {
-    const [colors, sizes, customTypes] = await Promise.all([
-      db.colorVariant.findMany({
-        orderBy: { name: "asc" },
-      }),
-      db.sizeVariant.findMany({
-        orderBy: { sortOrder: "asc" },
-      }),
-      db.customVariantType.findMany({
-        orderBy: { name: "asc" },
-      }),
-    ])
-
-    return {
-      colors,
-      sizes,
-      customTypes,
+      return {
+        colors,
+        sizes,
+        customTypes,
+      }
+    } catch (_error) {
+      console.error("Error fetching variant options:", _error)
+      return {
+        colors: [],
+        sizes: [],
+        customTypes: [],
+      }
     }
-  } catch (_error) {
-    console.error("Error fetching variant options:", _error)
-    return {
-      colors: [],
-      sizes: [],
-      customTypes: [],
-    }
+  },
+  ["variant-options"],
+  {
+    revalidate: 300, // 5 minutes
+    tags: ["product-variants"],
   }
-}
+)
 
 // Get single product variant
 export async function getProductVariant(id: number) {
-  noStore()
-
   try {
     const variant = await db.productVariant.findUnique({
       where: { id },
@@ -188,8 +196,6 @@ export async function getProductVariant(id: number) {
 
 // Get variant command items for command palette (for use in product creation)
 export async function getVariantCommandItems(search?: string): Promise<VariantCommandItem[]> {
-  noStore()
-
   try {
     const where: any = {}
 
@@ -255,8 +261,6 @@ export async function getVariantCommandItems(search?: string): Promise<VariantCo
 
 // Check if SKU exists
 export async function checkSkuExists(sku: string, excludeId?: number) {
-  noStore()
-
   try {
     const where: any = { sku }
     
@@ -278,8 +282,6 @@ export async function checkSkuExists(sku: string, excludeId?: number) {
 
 // Get variants for specific filters (used in product creation)
 export async function getVariantsForSelection(input: Record<string, string | string[] | undefined>) {
-  noStore()
-
   try {
     const { search, colorId, sizeId, customTypeId, limit } = 
       variantSearchSchema.parse(input)

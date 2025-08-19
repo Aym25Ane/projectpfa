@@ -122,11 +122,24 @@ export function ProductInfo({ product }: ProductInfoProps) {
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
           <span className="text-muted-foreground flex items-center font-medium">
             <User className="mr-1 h-4 w-4" />
-            Provider ID
+            Provider
           </span>
-          <Badge variant="outline" className="font-mono w-fit">
-            {product.providerId}
-          </Badge>
+          <div className="flex flex-col items-end gap-1">
+            {product.provider ? (
+              <>
+                <Badge variant="outline" className="w-fit">
+                  {product.provider.firstName} {product.provider.lastName}
+                </Badge>
+                <span className="text-xs text-muted-foreground">
+                  {product.provider.email}
+                </span>
+              </>
+            ) : (
+              <Badge variant="destructive" className="w-fit text-xs">
+                Provider Not Found
+              </Badge>
+            )}
+          </div>
         </div>
         
         <Separator />
@@ -173,17 +186,46 @@ export function ProductInfo({ product }: ProductInfoProps) {
       )}
 
       {/* Allowed Sellers (when not public) */}
-      {!product.isPublic && product.allowedSellerIds.length > 0 && (
+      {!product.isPublic && product.allowedSellers && product.allowedSellers.length > 0 && (
         <>
           <Separator />
           <div className="space-y-3">
-            <span className="text-sm font-medium">Allowed Sellers</span>
-            <div className="flex flex-wrap gap-1">
-              {product.allowedSellerIds.map((sellerId) => (
-                <Badge key={sellerId} variant="outline" className="text-xs">
-                  {sellerId}
-                </Badge>
+            <span className="text-sm font-medium flex items-center">
+              <User className="mr-2 h-4 w-4" />
+              Allowed Sellers ({product.allowedSellers.length})
+            </span>
+            <div className="grid gap-2">
+              {product.allowedSellers.map((seller) => (
+                <div key={seller.id} className="flex items-center justify-between p-2 border rounded-lg">
+                  <div className="flex flex-col">
+                    <span className="font-medium text-sm">
+                      {seller.firstName} {seller.lastName}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {seller.email}
+                    </span>
+                  </div>
+                  <Badge variant="outline" className="text-xs font-mono">
+                    {seller.id}
+                  </Badge>
+                </div>
               ))}
+            </div>
+          </div>
+        </>
+      )}
+      
+      {/* Show message when private but no specific sellers */}
+      {!product.isPublic && (!product.allowedSellers || product.allowedSellers.length === 0) && (
+        <>
+          <Separator />
+          <div className="space-y-3">
+            <span className="text-sm font-medium flex items-center">
+              <User className="mr-2 h-4 w-4" />
+              Allowed Sellers
+            </span>
+            <div className="text-sm text-muted-foreground p-3 bg-muted rounded-lg">
+              This product is private but no specific sellers are configured. Only admins can access this product.
             </div>
           </div>
         </>

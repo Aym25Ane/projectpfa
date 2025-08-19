@@ -54,42 +54,86 @@ export const variantFormSchema = z.discriminatedUnion("category", [
   }),
 ])
 
-// Search/filter schema for data table
-export const variantsSearchSchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(10),
+// Base search params schema matching products pattern exactly
+const searchParamsSchema = z.object({
+  page: z.coerce.number().default(1),
+  perPage: z.coerce.number().default(10),
   search: z.string().optional(),
-  category: z.nativeEnum(VariantCategory).optional(),
-  sort: z
-    .string()
-    .optional()
-    .default("createdAt:desc")
-    .transform((val) => {
-      try {
-        return JSON.parse(val).map((item: any) => ({
-          field: item.field || "createdAt",
-          direction: item.direction || "desc",
-        }))
-      } catch {
-        return [{ field: "createdAt", direction: "desc" }]
-      }
-    }),
-  createdAt: z
-    .string()
+  name: z.string().optional(),
+  category: z
+    .union([z.string(), z.array(z.string())])
     .optional()
     .transform((val) => {
       if (!val) return undefined
-      try {
-        const dates = val.split(",").map(Number)
-        return [
-          dates[0] ? new Date(dates[0]) : undefined,
-          dates[1] ? new Date(dates[1]) : undefined,
-        ] as [Date | undefined, Date | undefined]
-      } catch {
-        return undefined
+      if (typeof val === "string") {
+        // Handle comma-separated string like "COLOR,SIZE"
+        return val
+          .split(",")
+          .map((v) => v.trim())
+          .filter(Boolean)
       }
+      return val
     }),
 })
+
+// Extend the search params schema for the data table exactly like products
+export const getVariantsSchema = searchParamsSchema.extend({
+  // Handle sort parameter as JSON string array exactly like products
+  sort: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((val) => {
+      if (!val) return []
+      if (typeof val === "string") {
+        try {
+          // Try to parse as JSON array first
+          const parsed = JSON.parse(val)
+          if (Array.isArray(parsed)) {
+            // Convert JSON objects to string format: "columnId.desc"
+            return parsed.map((item: any) => {
+              if (typeof item === "object" && item.id) {
+                return `${item.id}.${item.desc ? "desc" : "asc"}`
+              }
+              return item
+            })
+          }
+          return [val]
+        } catch {
+          // If not JSON, treat as regular string
+          return [val]
+        }
+      }
+      return val
+    }),
+  // Handle createdAt as either array or string (for URL parsing) exactly like products
+  createdAt: z
+    .union([z.array(z.string()), z.string()])
+    .optional()
+    .transform((val) => {
+      if (!val) return []
+      if (typeof val === "string") {
+        // Handle comma-separated string like "1754866800000,1754866800000"
+        return val
+          .split(",")
+          .map((v) => v.trim())
+          .filter(Boolean)
+      }
+      return val
+    }),
+  filters: z.array(z.any()).optional().default([]),
+})
+
+export type GetVariantsSchema = z.infer<typeof getVariantsSchema>
+
+// Schema for deleting variants
+export const deleteVariantsSchema = z.object({
+  ids: z.array(z.object({
+    id: z.number(),
+    category: z.enum(["COLOR", "SIZE", "CUSTOM"]),
+  })),
+})
+
+export type DeleteVariantsSchema = z.infer<typeof deleteVariantsSchema>
 
 // Type exports
 export type CreateColorVariantInput = z.infer<typeof createColorVariantSchema>

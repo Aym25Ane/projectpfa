@@ -94,7 +94,7 @@ export const productVariantFormSchema = z.object({
 // Search/filter schema for data table
 export const productVariantsSearchSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(10),
+  perPage: z.coerce.number().int().min(1).max(100).default(10),
   search: z.string().optional(),
   variantType: z.enum(['color-size', 'custom', 'none']).optional(),
   colorId: z.coerce.number().int().positive().optional(),

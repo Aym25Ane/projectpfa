@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { revalidateTag } from "next/cache"
 import { db } from "@/lib/prisma"
 import { 
   createProductVariantSchema,
@@ -56,7 +56,7 @@ export async function createProductVariant(input: CreateProductVariantInput) {
       },
     })
 
-    revalidatePath("/dashboards/admin/products-variants")
+    revalidateTag("product-variants")
 
     return {
       success: true,
@@ -125,7 +125,7 @@ export async function updateProductVariant(input: UpdateProductVariantInput) {
       },
     })
 
-    revalidatePath("/dashboards/admin/products-variants")
+    revalidateTag("product-variants")
 
     return {
       success: true,
@@ -180,7 +180,7 @@ export async function deleteProductVariant(input: DeleteProductVariantInput) {
       where: { id: validatedData.id },
     })
 
-    revalidatePath("/dashboards/admin/products-variants")
+    revalidateTag("product-variants")
 
     return {
       success: true,
@@ -233,7 +233,7 @@ export async function deleteProductVariants(ids: number[]) {
       where: { id: { in: ids } },
     })
 
-    revalidatePath("/dashboards/admin/products-variants")
+    revalidateTag("product-variants")
 
     return {
       success: true,
@@ -320,7 +320,7 @@ export async function createColorVariant(data: {
       },
     })
 
-    revalidatePath("/admin/products-variants")
+    revalidateTag("product-variants")
 
     return {
       success: true,
@@ -377,7 +377,7 @@ export async function createSizeVariant(data: {
       },
     })
 
-    revalidatePath("/admin/products-variants")
+    revalidateTag("product-variants")
 
     return {
       success: true,
@@ -418,7 +418,7 @@ export async function createCustomVariantType(data: {
       },
     })
 
-    revalidatePath("/admin/products-variants")
+    revalidateTag("product-variants")
 
     return {
       success: true,

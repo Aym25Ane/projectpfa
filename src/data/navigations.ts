@@ -60,6 +60,21 @@ export const navigationsData: NavigationType[] = [
         ],
       },
       {
+        title: "Returns",
+        iconName: "Undo2",
+        items: [
+          {
+            title: "New Return",
+            href: "/dashboards/admin/returns/new",
+          },
+          {
+            title: "Return History",
+            href: "/dashboards/admin/returns",
+            label: "New",
+          },
+        ],
+      },
+      {
         title: "Stock",
         iconName: "Warehouse",
         items: [

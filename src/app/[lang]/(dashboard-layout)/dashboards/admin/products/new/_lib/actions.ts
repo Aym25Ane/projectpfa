@@ -115,8 +115,9 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
       return product
     })
 
-    // Revalidate the products page
+        // Revalidate the products page to show the new product
     revalidatePath("/dashboards/admin/products")
+    revalidatePath("/[lang]/dashboards/admin/products", "page")
 
     return {
       success: true,

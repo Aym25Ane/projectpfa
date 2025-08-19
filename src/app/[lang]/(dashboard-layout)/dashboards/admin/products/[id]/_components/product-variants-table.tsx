@@ -47,16 +47,7 @@ export function ProductVariantsTable({ product }: ProductVariantsTableProps) {
     }
   }, [product.id, isRefreshing, router])
 
-  // Auto-refresh every 30 seconds when the tab is visible
-  React.useEffect(() => {
-    const interval = setInterval(() => {
-      if (!document.hidden) {
-        handleRefresh()
-      }
-    }, 30000) // 30 seconds
-
-    return () => clearInterval(interval)
-  }, [handleRefresh])
+  // Removed auto-refresh functionality as requested
   // Group variants by color for matrix display
   const variantsByColor: VariantsByColor = React.useMemo(() => {
     return product.productVariantAssignments.reduce((acc, assignment) => {

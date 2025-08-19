@@ -169,7 +169,6 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
         toast.error(result.error)
       } else {
         toast.success("Product variant created successfully")
-        router.push("../products-variants")
       }
     } catch (_error) {
       toast.error("Failed to create product variant")

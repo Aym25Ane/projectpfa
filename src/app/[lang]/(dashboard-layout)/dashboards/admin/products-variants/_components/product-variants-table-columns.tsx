@@ -12,9 +12,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header"
-import { MoreHorizontal, Edit, Trash2, Eye } from "lucide-react"
-import { formatDate } from "@/lib/utils"
+import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
+import { MoreHorizontal, Edit, Trash2, Eye, Search } from "lucide-react"
+import { formatDate } from "@/lib/format"
 import type { ProductVariantWithDetails } from "../types"
 
 interface GetProductVariantColumnsProps {
@@ -50,9 +50,10 @@ export function getProductVariantColumns({
       enableHiding: false,
     },
     {
-      accessorKey: "name",
+      id: "search",
+      accessorFn: (row) => `${row.name} ${row.sku} ${row.color?.name || ""} ${row.size?.name || ""} ${row.customType?.name || ""} ${row.customValue || ""}`,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Variant Name" />
+        <DataTableColumnHeader column={column} title="Product Variant" />
       ),
       cell: ({ row }) => {
         const variant = row.original
@@ -63,6 +64,14 @@ export function getProductVariantColumns({
           </div>
         )
       },
+      meta: {
+        label: "Search",
+        placeholder: "Search variants...",
+        variant: "text",
+        icon: Search,
+      },
+      enableColumnFilter: true,
+      enableSorting: false,
     },
     {
       accessorKey: "type",

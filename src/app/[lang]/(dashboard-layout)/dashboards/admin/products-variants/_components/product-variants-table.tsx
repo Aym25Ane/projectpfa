@@ -1,201 +1,87 @@
 "use client"
 
-import { useState, useMemo } from "react"
-import { useSearchParams, useRouter, usePathname } from "next/navigation"
-import {
-  useReactTable,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-} from "@tanstack/react-table"
-import type {
-  ColumnFiltersState,
-  SortingState,
-  VisibilityState,
-} from "@tanstack/react-table"
+import * as React from "react"
+import { Plus } from "lucide-react"
+import { useRouter } from "next/navigation"
 
-import { DataTablePagination } from "@/components/data-table/data-table-pagination"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-
-import { ProductVariantsTableToolbar } from "./product-variants-table-toolbar"
-import { DeleteProductVariantDialog } from "./delete-product-variant-dialog"
-
+import type { DataTableRowAction } from "@/types/data-table"
 import type { ProductVariantWithDetails } from "../types"
+import type { getProductVariants } from "../_lib/queries"
+
+import { useDataTable } from "@/hooks/use-data-table"
+import { Button } from "@/components/ui/button"
+import { DataTable } from "@/components/data-table/data-table"
+import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
+import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
+import { DeleteProductVariantDialog } from "./delete-product-variant-dialog"
 import { getProductVariantColumns } from "./product-variants-table-columns"
 
 interface ProductVariantsTableProps {
-  data: ProductVariantWithDetails[]
-  totalCount: number
-  pageCount: number
-  searchParams: Record<string, string | string[] | undefined>
+  promises: Promise<
+    [
+      Awaited<ReturnType<typeof getProductVariants>>,
+    ]
+  >
 }
 
-export function ProductVariantsTable({ 
-  data, 
-  totalCount: _totalCount, 
-  pageCount, 
-  searchParams 
-}: ProductVariantsTableProps) {
+export function ProductVariantsTable({ promises }: ProductVariantsTableProps) {
   const router = useRouter()
-  const pathname = usePathname()
-  const params = useSearchParams()
+  const [{ data, pageCount }] = React.use(promises)
 
-  // State for dialogs
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [selectedVariants, setSelectedVariants] = useState<ProductVariantWithDetails[]>([])
+  const [rowAction, setRowAction] =
+    React.useState<DataTableRowAction<ProductVariantWithDetails> | null>(null)
 
-  // State for search
-  const [search, setSearch] = useState(searchParams.search?.toString() || "")
-
-  // Table state
-  const [rowSelection, setRowSelection] = useState({})
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
-  const [sorting, setSorting] = useState<SortingState>([])
-
-  // Table columns
-  const columns = useMemo(
+  const columns = React.useMemo(
     () =>
       getProductVariantColumns({
-        onEdit: (variant: ProductVariantWithDetails) => {
-          // Navigate to edit page instead of opening dialog
-          router.push(`${pathname}/${variant.id}/edit`)
+        onEdit: (variant) => {
+          // Navigate to edit page
+          router.push(`/dashboards/admin/products-variants/${variant.id}/edit`)
         },
-        onDelete: (variant: ProductVariantWithDetails) => {
-          setSelectedVariants([variant])
-          setDeleteDialogOpen(true)
+        onDelete: (variant) => {
+          setRowAction({
+            variant: "delete",
+            row: { original: variant, toggleSelected: () => {} } as any,
+          })
         },
       }),
-    [pathname, router]
+    [router]
   )
 
-  // Initialize table
-  const table = useReactTable({
-    data,
+  const { table } = useDataTable({
+    data: data as ProductVariantWithDetails[],
     columns,
     pageCount,
-    state: {
-      sorting,
-      columnVisibility,
-      rowSelection,
-      columnFilters,
+    enableAdvancedFilter: false,
+    initialState: {
+      sorting: [{ id: "createdAt", desc: true }],
+      columnPinning: { right: ["actions"] },
     },
-    enableRowSelection: true,
-    onRowSelectionChange: setRowSelection,
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    onColumnVisibilityChange: setColumnVisibility,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    manualPagination: true,
-    manualSorting: true,
-    manualFiltering: true,
+    getRowId: (originalRow) => originalRow.id.toString(),
+    shallow: false,
+    clearOnDefault: true,
   })
-
-  // Handle search with URL updates
-  const updateSearch = (value: string) => {
-    setSearch(value)
-    const newParams = new URLSearchParams(params.toString())
-    
-    if (value) {
-      newParams.set("search", value)
-    } else {
-      newParams.delete("search")
-    }
-    
-    // Reset to first page when searching
-    newParams.set("page", "1")
-    
-    router.replace(`${pathname}?${newParams.toString()}`)
-  }
-
-  // Handle delete selected
-  const handleDeleteSelected = () => {
-    const selectedRows = table.getFilteredSelectedRowModel().rows
-    const selectedVars = selectedRows.map((row) => row.original)
-    setSelectedVariants(selectedVars)
-    setDeleteDialogOpen(true)
-  }
-
-  // Handle dialog success
-  const handleDialogSuccess = () => {
-    setRowSelection({})
-    // This will trigger a re-fetch
-    router.refresh()
-  }
 
   return (
     <>
-      <div className="space-y-4">
-        <ProductVariantsTableToolbar
-          table={table}
-          onDeleteSelected={handleDeleteSelected}
-          searchValue={search}
-          onSearchChange={updateSearch}
-        />
-        
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => (
-                    <TableHead key={header.id}>
-                      {header.isPlaceholder ? null : (
-                        <div>
-                          {typeof header.column.columnDef.header === "function"
-                            ? header.column.columnDef.header(header.getContext())
-                            : header.column.columnDef.header}
-                        </div>
-                      )}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody>
-              {table.getRowModel().rows?.length ? (
-                table.getRowModel().rows.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    data-state={row.getIsSelected() && "selected"}
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
-                        {typeof cell.column.columnDef.cell === "function"
-                          ? cell.column.columnDef.cell(cell.getContext())
-                          : cell.getValue()}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell
-                    colSpan={columns.length}
-                    className="h-24 text-center"
-                  >
-                    No variants found.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-        
-        <DataTablePagination table={table} />
-      </div>
-
-      {/* Delete Dialog */}
+      <DataTable table={table}>
+        <DataTableToolbar table={table}>
+          <Button
+            onClick={() => router.push("/dashboards/admin/products-variants/create")}
+            size="sm"
+            className="h-8"
+          >
+            <Plus className="mr-2 size-4" />
+            Create Variant
+          </Button>
+          <DataTableSortList table={table} align="end" />
+        </DataTableToolbar>
+      </DataTable>
       <DeleteProductVariantDialog
-        open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
-        variant={selectedVariants.length === 1 ? selectedVariants[0] : null}
-        variants={selectedVariants.length > 1 ? selectedVariants : undefined}
-        onSuccess={handleDialogSuccess}
+        open={rowAction?.variant === "delete"}
+        onOpenChange={() => setRowAction(null)}
+        variant={rowAction?.row.original ? rowAction?.row.original : null}
+        onSuccess={() => rowAction?.row.toggleSelected(false)}
       />
     </>
   )

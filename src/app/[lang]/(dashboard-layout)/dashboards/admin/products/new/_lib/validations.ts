@@ -5,6 +5,7 @@ import { SellerType, VariantType } from "@prisma/client"
 export const uploadedFileSchema = z.object({
   url: z.string().url("Invalid file URL"),
   name: z.string().min(1, "File name is required"),
+  key: z.string().min(1, "File key is required"),
 })
 
 // Create product schema

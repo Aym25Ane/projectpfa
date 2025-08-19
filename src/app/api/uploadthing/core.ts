@@ -5,7 +5,7 @@ import type { FileRouter } from "uploadthing/next";
 const f = createUploadthing();
 
 const auth = async (req: unknown) => {
-  console.log("UploadThing auth check:", req);
+  console.log("UploadThing auth check:", typeof req);
   
   try {
     const session = await requireAuth();
@@ -13,14 +13,12 @@ const auth = async (req: unknown) => {
     return session.user;
   } catch (error) {
     console.error("UploadThing auth failed:", error);
-    // Temporarily bypass auth for testing
-    console.log("⚠️ BYPASSING AUTH FOR TESTING - REMOVE IN PRODUCTION");
-    return { id: "test-user", email: "test@example.com" };
+    throw new Error("Authentication required");
   }
 };
 
 export const ourFileRouter = {
-  imageUploader: f({ image: { maxFileSize: "8MB", maxFileCount: 10 } })
+  imageUploader: f({ image: { maxFileSize: "8MB", maxFileCount: 20 } })
     .middleware(async ({ req }) => {
       console.log("Image uploader middleware triggered");
       const user = await auth(req);

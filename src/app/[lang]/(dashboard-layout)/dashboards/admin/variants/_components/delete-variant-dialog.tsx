@@ -106,27 +106,25 @@ export function DeleteVariantDialog({
           <AlertDialogTitle>{getTitle()}</AlertDialogTitle>
           <AlertDialogDescription>
             {getDescription()}
-            {count > 0 && (
-              <>
-                <br />
-                <br />
-                <strong>Variants to delete:</strong>
-                <ul className="mt-2 list-disc list-inside space-y-1">
-                  {itemsToDelete.slice(0, 5).map((item) => (
-                    <li key={item.id} className="text-sm">
-                      <span className="font-medium">{item.name}</span>
-                      <span className="text-muted-foreground"> ({item.category.toLowerCase()})</span>
-                    </li>
-                  ))}
-                  {count > 5 && (
-                    <li className="text-sm text-muted-foreground">
-                      ...and {count - 5} more
-                    </li>
-                  )}
-                </ul>
-              </>
-            )}
           </AlertDialogDescription>
+          {count > 0 && (
+            <div className="mt-4">
+              <p className="text-sm font-medium mb-2">Variants to delete:</p>
+              <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground">
+                {itemsToDelete.slice(0, 5).map((item) => (
+                  <li key={item.id}>
+                    <span className="font-medium text-foreground">{item.name}</span>
+                    <span className="text-muted-foreground"> ({item.category.toLowerCase()})</span>
+                  </li>
+                ))}
+                {count > 5 && (
+                  <li className="text-muted-foreground">
+                    ...and {count - 5} more
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>

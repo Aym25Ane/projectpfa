@@ -85,7 +85,10 @@ export function getProductsTableColumns({
         const firstImage = images?.[0]
         
         return (
-          <div className="flex items-center space-x-3">
+          <Link 
+            href={`/dashboards/admin/products/${row.original.id}`}
+            className="flex items-center space-x-3 hover:bg-muted/50 rounded-md p-1 -m-1 transition-colors"
+          >
             {firstImage ? (
               <div className="flex h-10 w-10 items-center justify-center">
                 <Image
@@ -102,14 +105,14 @@ export function getProductsTableColumns({
               </div>
             )}
             <div className="flex flex-col gap-1">
-              <span className="max-w-32 truncate font-medium sm:max-w-72 md:max-w-[31rem]">
+              <span className="max-w-32 truncate font-medium sm:max-w-72 md:max-w-[31rem] hover:text-primary transition-colors">
                 {row.original.name}
               </span>
               <Badge variant="outline" className="font-mono text-xs w-fit">
                 {row.original.code}
               </Badge>
             </div>
-          </div>
+          </Link>
         )
       },
       meta: {
@@ -128,11 +131,14 @@ export function getProductsTableColumns({
       ),
       cell: ({ row }) => {
         return (
-          <div className="flex space-x-2">
+          <Link 
+            href={`/dashboards/admin/products/${row.original.id}`}
+            className="flex space-x-2 hover:text-primary transition-colors"
+          >
             <span className="max-w-32 truncate font-medium sm:max-w-72 md:max-w-[31rem]">
               {row.getValue("name")}
             </span>
-          </div>
+          </Link>
         )
       },
     },

@@ -41,7 +41,42 @@ export async function getProductById(id: number) {
           },
         })
 
-        return product as ProductDetailData | null
+        if (!product) return null
+
+        // Fetch provider details
+        const provider = await db.user.findUnique({
+          where: { id: product.providerId },
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+        })
+
+        // Fetch allowed sellers details if the product is private
+        let allowedSellers = null
+        if (!product.isPublic && product.allowedSellerIds.length > 0) {
+          allowedSellers = await db.user.findMany({
+            where: {
+              id: {
+                in: product.allowedSellerIds,
+              },
+            },
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+            },
+          })
+        }
+
+        return {
+          ...product,
+          provider,
+          allowedSellers,
+        } as ProductDetailData
       } catch (error) {
         console.error("Error fetching product:", error)
         return null
