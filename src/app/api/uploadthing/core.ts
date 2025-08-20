@@ -1,11 +1,11 @@
 import { requireAuth } from "@/lib/authorize";
-import { createUploadthing } from "uploadthing/next";
-import type { FileRouter } from "uploadthing/next";
+import { createUploadthing, type FileRouter } from "uploadthing/next";
+import { UploadThingError } from "uploadthing/server";
 
 const f = createUploadthing();
 
-const auth = async (req: unknown) => {
-  console.log("UploadThing auth check:", typeof req);
+const auth = async () => {
+  console.log("UploadThing auth check");
   
   try {
     const session = await requireAuth();
@@ -13,20 +13,20 @@ const auth = async (req: unknown) => {
     return session.user;
   } catch (error) {
     console.error("UploadThing auth failed:", error);
-    throw new Error("Authentication required");
+    throw new UploadThingError("Authentication required");
   }
 };
 
 export const ourFileRouter = {
   imageUploader: f({ image: { maxFileSize: "8MB", maxFileCount: 20 } })
-    .middleware(async ({ req }) => {
+    .middleware(async ({ req }: { req: any }) => {
       console.log("Image uploader middleware triggered");
-      const user = await auth(req);
-      if (!user) throw new Error("Unauthorized");
+      const user = await auth();
+      if (!user) throw new UploadThingError("Unauthorized");
       console.log("Image uploader middleware passed for user:", user.id);
       return { userId: user.id };
     })
-    .onUploadComplete(async ({ metadata, file }) => {
+    .onUploadComplete(async ({ metadata, file }: { metadata: any; file: any }) => {
       console.log("Image upload complete for userId:", metadata.userId);
       console.log("Image file details:", { url: file.url, name: file.name, size: file.size });
       
@@ -40,14 +40,14 @@ export const ourFileRouter = {
     }),
   
   videoUploader: f({ video: { maxFileSize: "64MB", maxFileCount: 1 } })
-    .middleware(async ({ req }) => {
+    .middleware(async ({ req }: { req: any }) => {
       console.log("Video uploader middleware triggered");
-      const user = await auth(req);
-      if (!user) throw new Error("Unauthorized");
+      const user = await auth();
+      if (!user) throw new UploadThingError("Unauthorized");
       console.log("Video uploader middleware passed for user:", user.id);
       return { userId: user.id };
     })
-    .onUploadComplete(async ({ metadata, file }) => {
+    .onUploadComplete(async ({ metadata, file }: { metadata: any; file: any }) => {
       console.log("Video upload complete for userId:", metadata.userId);
       console.log("Video file details:", { url: file.url, name: file.name, size: file.size });
       

@@ -2,6 +2,9 @@ import { createRouteHandler } from "uploadthing/next";
 
 import { ourFileRouter } from "./core";
 
+// Specify Node.js runtime to avoid edge runtime issues in development
+export const runtime = "nodejs";
+
 console.log("UploadThing route handler initializing...");
 console.log("Environment check:", {
   hasToken: !!process.env.UPLOADTHING_TOKEN,
