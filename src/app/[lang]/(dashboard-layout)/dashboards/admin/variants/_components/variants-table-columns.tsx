@@ -223,7 +223,7 @@ export function getColumns({ categoryCounts = {}, onEdit, onDelete }: GetColumns
         const variant = row.original
 
         return (
-          <DropdownMenu>
+          <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button
                 aria-label="Open menu"
@@ -237,7 +237,10 @@ export function getColumns({ categoryCounts = {}, onEdit, onDelete }: GetColumns
               <DropdownMenuItem
                 onSelect={(e) => {
                   e.preventDefault()
-                  onEdit?.(variant)
+                  // Use setTimeout to ensure dropdown closes before opening dialog
+                  setTimeout(() => {
+                    onEdit?.(variant)
+                  }, 0)
                 }}
               >
                 <Edit2 className="mr-2 h-4 w-4" aria-hidden="true" />
@@ -245,8 +248,12 @@ export function getColumns({ categoryCounts = {}, onEdit, onDelete }: GetColumns
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onSelect={() => {
-                  onDelete?.(variant)
+                onSelect={(e) => {
+                  e.preventDefault()
+                  // Use setTimeout to ensure dropdown closes before opening dialog
+                  setTimeout(() => {
+                    onDelete?.(variant)
+                  }, 0)
                 }}
                 className="text-destructive focus:text-destructive"
               >

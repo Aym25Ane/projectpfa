@@ -262,7 +262,7 @@ export function getUsersTableColumns({
         const [isUpdatePending, startUpdateTransition] = React.useTransition()
 
         return (
-          <DropdownMenu>
+          <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button
                 aria-label="Open menu"

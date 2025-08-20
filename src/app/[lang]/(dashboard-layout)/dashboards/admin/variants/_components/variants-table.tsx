@@ -40,14 +40,20 @@ export function VariantsTable({ promises }: VariantsTableProps) {
     () => getColumns({ 
       categoryCounts,
       onEdit: (variant) => {
-        setSelectedVariant(variant)
-        setEditDialogOpen(true)
+        // Add a small delay to allow dropdown to close properly
+        setTimeout(() => {
+          setSelectedVariant(variant)
+          setEditDialogOpen(true)
+        }, 0)
       },
       onDelete: (variant) => {
-        setRowAction({
-          variant: "delete",
-          row: { original: variant, toggleSelected: () => {} } as any,
-        })
+        // Add a small delay to allow dropdown to close properly
+        setTimeout(() => {
+          setRowAction({
+            variant: "delete",
+            row: { original: variant, toggleSelected: () => {} } as any,
+          })
+        }, 0)
       }
     }),
     [categoryCounts]
