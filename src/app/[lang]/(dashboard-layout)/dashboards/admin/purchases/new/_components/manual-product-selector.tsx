@@ -82,7 +82,7 @@ function VariantSelectionModal({ product, isOpen, onClose, onAdd }: VariantSelec
       await onAdd(items)
       setSelectedVariants({})
       onClose()
-    } catch (err) {
+    } catch (_err) {
       toast.error("Failed to add items")
     } finally {
       setIsLoading(false)
