@@ -79,7 +79,7 @@ export async function getProductFormOptions(): Promise<ProductFormOptions> {
             some: {
               role: {
                 name: {
-                  in: ["seller", "affiliate", "warehouse_manager"],
+                  in: ["seller", "affiliate"],
                 },
               },
             },

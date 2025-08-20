@@ -1,0 +1,315 @@
+"use server"
+
+import type { GetWarehousesSchema } from "./validations"
+
+import { db } from "@/lib/prisma"
+import { unstable_cache } from "@/lib/unstable-cache"
+
+// Utility function to convert string or array to array
+function parseFilterValue(value: string | string[] | undefined): string[] {
+  if (!value) return []
+  if (Array.isArray(value)) return value
+  // Handle comma-separated strings like "true,false"
+  return value
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean)
+}
+
+export async function getWarehouses(input: GetWarehousesSchema) {
+  return await unstable_cache(
+    async () => {
+      try {
+        const offset = (input.page - 1) * input.per_page
+
+        const where: any = {}
+        const filters: any[] = []
+
+        // Combined search for name, address, city, and manager name
+        if (input.search) {
+          filters.push({
+            OR: [
+              {
+                name: {
+                  contains: input.search,
+                  mode: "insensitive" as const,
+                },
+              },
+              {
+                address: {
+                  contains: input.search,
+                  mode: "insensitive" as const,
+                },
+              },
+              {
+                city: {
+                  contains: input.search,
+                  mode: "insensitive" as const,
+                },
+              },
+              {
+                manager: {
+                  firstName: {
+                    contains: input.search,
+                    mode: "insensitive" as const,
+                  },
+                },
+              },
+              {
+                manager: {
+                  lastName: {
+                    contains: input.search,
+                    mode: "insensitive" as const,
+                  },
+                },
+              },
+            ],
+          })
+        }
+
+        // Active status filter
+        if (input.isActive !== undefined) {
+          const activeValues = parseFilterValue(input.isActive)
+          if (activeValues.length > 0) {
+            if (activeValues.length === 1) {
+              // Single value - direct boolean comparison
+              filters.push({
+                isActive: activeValues[0] === "true",
+              })
+            } else {
+              // Multiple values - use OR condition
+              const booleanValues = activeValues.map(
+                (val) => val === "true"
+              )
+              if (
+                booleanValues.includes(true) &&
+                booleanValues.includes(false)
+              ) {
+                // Both true and false selected - no filter needed (show all)
+              } else {
+                // Only one type selected
+                filters.push({
+                  isActive: booleanValues[0],
+                })
+              }
+            }
+          }
+        }
+
+        // Date range filter
+        if (input.createdAt && input.createdAt.length > 0) {
+          const dateFilter: any = {}
+
+          // Handle start date
+          if (input.createdAt[0]) {
+            const startDate = new Date(parseInt(input.createdAt[0]))
+
+            if (!isNaN(startDate.getTime())) {
+              startDate.setHours(0, 0, 0, 0)
+              dateFilter.gte = startDate
+            }
+          }
+
+          // Handle end date
+          if (input.createdAt[1]) {
+            const endDate = new Date(parseInt(input.createdAt[1]))
+
+            if (!isNaN(endDate.getTime())) {
+              endDate.setHours(23, 59, 59, 999)
+              dateFilter.lte = endDate
+            }
+          }
+
+          if (Object.keys(dateFilter).length > 0) {
+            filters.push({ createdAt: dateFilter })
+          }
+        }
+
+        if (filters.length > 0) {
+          where.AND = filters
+        }
+
+        // Build orderBy
+        const orderBy: any[] = []
+        if (input.sort && input.sort.length > 0) {
+          const sortItems = Array.isArray(input.sort)
+            ? input.sort
+            : [input.sort]
+          for (const sortItem of sortItems) {
+            // Parse sort string format: "columnId.desc" or "columnId.asc"
+            const [id, direction] = sortItem.split(".")
+
+            // Skip if id is empty or undefined
+            if (!id || id.trim() === "") {
+              continue
+            }
+
+            const desc = direction === "desc"
+
+            if (id === "manager") {
+              // Special handling for manager sorting - sort by manager firstName
+              orderBy.push({
+                manager: {
+                  firstName: desc ? "desc" : "asc",
+                },
+              })
+            } else if (id === "search") {
+              // For search column, sort by warehouse name
+              orderBy.push({
+                name: desc ? "desc" : "asc",
+              })
+            } else {
+              orderBy.push({
+                [id]: desc ? "desc" : "asc",
+              })
+            }
+          }
+        }
+
+        // If no valid sorts were found, use default
+        if (orderBy.length === 0) {
+          orderBy.push({ createdAt: "desc" })
+        }
+
+        const [data, total] = await Promise.all([
+          db.warehouse.findMany({
+            where,
+            include: {
+              manager: {
+                select: {
+                  id: true,
+                  firstName: true,
+                  lastName: true,
+                  email: true,
+                },
+              },
+            },
+            orderBy,
+            skip: offset,
+            take: input.per_page,
+          }),
+          db.warehouse.count({ where }),
+        ])
+
+        const pageCount = Math.ceil(total / input.per_page)
+        return { data, pageCount }
+      } catch (error) {
+        console.error("Error fetching warehouses:", error)
+        return { data: [], pageCount: 0 }
+      }
+    },
+    [JSON.stringify(input)],
+    {
+      revalidate: 1,
+      tags: ["warehouses"],
+    }
+  )()
+}
+
+export async function getWarehouseStatusCounts() {
+  return unstable_cache(
+    async () => {
+      try {
+        const counts = await db.warehouse.groupBy({
+          by: ["isActive"],
+          _count: {
+            isActive: true,
+          },
+        })
+
+        return counts.reduce(
+          (acc, { isActive, _count }) => {
+            acc[isActive ? "active" : "inactive"] = _count.isActive
+            return acc
+          },
+          { active: 0, inactive: 0 }
+        )
+      } catch (error) {
+        console.error("Error fetching warehouse status counts:", error)
+        return { active: 0, inactive: 0 }
+      }
+    },
+    ["warehouse-status-counts"],
+    {
+      revalidate: 3600,
+    }
+  )()
+}
+
+// Get managers (users with manager roles)
+export async function getManagers() {
+  return unstable_cache(
+    async () => {
+      try {
+        const managers = await db.user.findMany({
+          where: {
+            userRoles: {
+              some: {
+                role: {
+                  name: {
+                    in: ["manager"],
+                  },
+                },
+              },
+            },
+          },
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+          orderBy: [
+            { firstName: "asc" },
+            { lastName: "asc" },
+          ],
+        })
+
+        return managers
+      } catch (error) {
+        console.error("Error fetching managers:", error)
+        return []
+      }
+    },
+    ["warehouse-managers"],
+    {
+      revalidate: 60,
+      tags: ["managers"],
+    }
+  )()
+}
+
+// Get available users who can be warehouse managers (not already managing a warehouse)
+export async function getAvailableManagers() {
+  return unstable_cache(
+    async () => {
+      try {
+        const users = await db.user.findMany({
+          where: {
+            managedWarehouse: null, // Users who are not already managing a warehouse
+          },
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+          orderBy: [
+            { firstName: "asc" },
+            { lastName: "asc" },
+          ],
+        })
+
+        return users
+      } catch (error) {
+        console.error("Error fetching available managers:", error)
+        return []
+      }
+    },
+    ["available-warehouse-managers"],
+    {
+      revalidate: 60,
+      tags: ["available-managers"],
+    }
+  )()
+}

@@ -1,0 +1,223 @@
+"use client"
+
+import * as React from "react"
+import {
+  CalendarIcon,
+  Ellipsis,
+  Building2,
+} from "lucide-react"
+
+import type { DataTableRowAction } from "@/types/data-table"
+import type { ColumnDef } from "@tanstack/react-table"
+import type { WarehouseWithManager } from "../types"
+
+import { formatDate } from "@/lib/format"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
+
+export type WarehouseRow = WarehouseWithManager
+
+interface GetWarehousesTableColumnsProps {
+  setRowAction: React.Dispatch<
+    React.SetStateAction<DataTableRowAction<WarehouseWithManager> | null>
+  >
+}
+
+export function getWarehousesTableColumns({
+  setRowAction,
+}: GetWarehousesTableColumnsProps): ColumnDef<WarehouseWithManager>[] {
+  return [
+    {
+      id: "select",
+      header: ({ table }) => (
+        <Checkbox
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label="Select all"
+          className="translate-y-0.5"
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label="Select row"
+          className="translate-y-0.5"
+        />
+      ),
+      enableSorting: false,
+      enableHiding: false,
+      size: 40,
+    },
+    {
+      id: "search",
+      accessorFn: (row) => `${row.name} ${row.address} ${row.city}`,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Name / Address" />
+      ),
+      cell: ({ row }) => {
+        return (
+          <div className="flex flex-col gap-1">
+            <span className="font-medium">
+              {row.original.name}
+            </span>
+            <span className="text-sm text-muted-foreground">
+              {row.original.address}, {row.original.city}
+            </span>
+          </div>
+        )
+      },
+      meta: {
+        label: "Name or Address",
+        placeholder: "Search names or addresses...",
+        variant: "text",
+        icon: Building2,
+      },
+      enableColumnFilter: true,
+      enableSorting: false,
+    },
+    {
+      id: "name",
+      accessorKey: "name",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Name" />
+      ),
+      cell: ({ row }) => (
+        <span className="max-w-32 truncate font-medium">
+          {row.getValue("name")}
+        </span>
+      ),
+      enableColumnFilter: false,
+      enableHiding: true,
+      enableSorting: true,
+    },
+    {
+      id: "address",
+      accessorKey: "address",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Address" />
+      ),
+      cell: ({ row }) => (
+        <span className="max-w-48 truncate">
+          {row.getValue("address")}
+        </span>
+      ),
+      enableColumnFilter: false,
+      enableSorting: true,
+    },
+    {
+      id: "city",
+      accessorKey: "city",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="City" />
+      ),
+      cell: ({ row }) => (
+        <span className="max-w-32 truncate">
+          {row.getValue("city")}
+        </span>
+      ),
+      enableColumnFilter: false,
+      enableHiding: true,
+      enableSorting: true,
+    },
+    {
+      id: "manager",
+      accessorFn: (row) => 
+        row.manager ? `${row.manager.firstName} ${row.manager.lastName}` : "No Manager",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Manager" />
+      ),
+      cell: ({ row }) => {
+        const manager = row.original.manager
+
+        if (!manager) {
+          return <Badge variant="outline">No Manager</Badge>
+        }
+
+        return (
+          <div className="flex flex-col gap-1">
+            <span className="font-medium">
+              {manager.firstName} {manager.lastName}
+            </span>
+            <span className="text-sm text-muted-foreground">
+              {manager.email}
+            </span>
+          </div>
+        )
+      },
+      enableColumnFilter: false,
+      enableSorting: false,
+    },
+    {
+      id: "createdAt",
+      accessorKey: "createdAt",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Created At" />
+      ),
+      cell: ({ cell }) => formatDate(cell.getValue<Date>()),
+      meta: {
+        label: "Created At",
+        variant: "dateRange",
+        icon: CalendarIcon,
+      },
+      enableColumnFilter: true,
+    },
+    {
+      id: "actions",
+      cell: function Cell({ row }) {
+        return (
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                aria-label="Open menu"
+                variant="ghost"
+                className="flex size-8 p-0 data-[state=open]:bg-muted"
+              >
+                <Ellipsis className="size-4" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-40">
+              <DropdownMenuItem
+                onSelect={(event) => {
+                  event.preventDefault()
+                  setTimeout(() => {
+                    setRowAction({ row, variant: "update" })
+                  }, 0)
+                }}
+              >
+                Edit
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onSelect={(event) => {
+                  event.preventDefault()
+                  setTimeout(() => {
+                    setRowAction({ row, variant: "delete" })
+                  }, 0)
+                }}
+              >
+                Delete
+                <DropdownMenuShortcut>⌘⌫</DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )
+      },
+      size: 30,
+    },
+  ]
+}

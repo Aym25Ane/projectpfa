@@ -122,6 +122,11 @@ export const navigationsData: NavigationType[] = [
         iconName: "Users",
       },
       {
+        title: "Warehouses",
+        href: "/dashboards/admin/warehouses",
+        iconName: "Warehouse",
+      },
+      {
         title: "RBAC",
         iconName: "Shield",
         items: [
