@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { revalidatePath, revalidateTag } from "next/cache"
 import { db } from "@/lib/prisma"
 import { createProductSchemaRefined } from "./validations"
 import type { CreateProductInput } from "./validations"
@@ -115,10 +115,10 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
       return product
     })
 
-        // Revalidate the products page to show the new product
+    
+    revalidateTag("products")
     revalidatePath("/dashboards/admin/products")
-    revalidatePath("/[lang]/dashboards/admin/products", "page")
-
+  
     return {
       success: true,
       data: result,
