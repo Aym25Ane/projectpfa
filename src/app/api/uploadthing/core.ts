@@ -1,6 +1,7 @@
 import { requireAuth } from "@/lib/authorize";
-import { createUploadthing, type FileRouter } from "uploadthing/next";
+import { createUploadthing } from "uploadthing/next";
 import { UploadThingError } from "uploadthing/server";
+import type { FileRouter } from "uploadthing/next";
 
 const f = createUploadthing();
 
@@ -19,7 +20,7 @@ const auth = async () => {
 
 export const ourFileRouter = {
   imageUploader: f({ image: { maxFileSize: "8MB", maxFileCount: 20 } })
-    .middleware(async ({ req }: { req: any }) => {
+    .middleware(async ({ req: _req }: { req: any }) => {
       console.log("Image uploader middleware triggered");
       const user = await auth();
       if (!user) throw new UploadThingError("Unauthorized");
@@ -40,7 +41,7 @@ export const ourFileRouter = {
     }),
   
   videoUploader: f({ video: { maxFileSize: "64MB", maxFileCount: 1 } })
-    .middleware(async ({ req }: { req: any }) => {
+    .middleware(async ({ req: _req }: { req: any }) => {
       console.log("Video uploader middleware triggered");
       const user = await auth();
       if (!user) throw new UploadThingError("Unauthorized");
