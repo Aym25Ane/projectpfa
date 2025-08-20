@@ -21,7 +21,7 @@ export async function getProducts(input: GetProductsSchema) {
   return await unstable_cache(
     async () => {
       try {
-        const offset = (input.page - 1) * input.per_page
+        const offset = (input.page - 1) * input.perPage
 
         const where: any = {}
         const filters: any[] = []
@@ -254,12 +254,12 @@ export async function getProducts(input: GetProductsSchema) {
             },
             orderBy,
             skip: offset,
-            take: input.per_page,
+            take: input.perPage,
           }),
           db.product.count({ where }),
         ])
 
-        const pageCount = Math.ceil(total / input.per_page)
+        const pageCount = Math.ceil(total / input.perPage)
         return { data: data as ProductWithRelations[], pageCount }
       } catch (error) {
         console.error("Error fetching products:", error)
