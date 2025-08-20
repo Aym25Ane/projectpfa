@@ -41,8 +41,8 @@ export async function POST(request: NextRequest) {
 
     // Transform results
     const successfulUploads = uploadResults
-      .filter(result => result.data !== null)
-      .map(result => ({
+      .filter((result: { data: null }) => result.data !== null)
+      .map((result: { data: any }) => ({
         url: result.data!.url,
         name: result.data!.name,
         size: result.data!.size,

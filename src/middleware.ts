@@ -38,9 +38,9 @@ export async function middleware(request: NextRequest) {
   console.log(`[MIDDLEWARE] ${timestamp} - Processing: ${pathname}`)
   console.log(`[MIDDLEWARE] 🚨 MIDDLEWARE IS RUNNING FOR: ${pathname}`)
 
-  // Skip middleware for NextAuth routes to prevent infinite redirects
-  if (pathname.startsWith('/api/auth')) {
-    console.log(`[MIDDLEWARE] Skipping NextAuth route: ${pathname}`)
+  // Skip middleware for API routes (including NextAuth and UploadThing)
+  if (pathname.startsWith('/api/')) {
+    console.log(`[MIDDLEWARE] Skipping API route: ${pathname}`)
     return NextResponse.next()
   }
 
@@ -180,7 +180,7 @@ export const config = {
   matcher: [
     /*
      * Match all request paths except for the ones starting with:
-     * - api (API routes)
+     * - api (API routes) - IMPORTANT: This excludes /api/uploadthing
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico, sitemap.xml, robots.txt (metadata files)

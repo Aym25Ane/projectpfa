@@ -54,7 +54,24 @@ export default function UploadComponent({ endpoint, value = [], onChange }: Uplo
   const handleUploadError = useCallback((error: Error) => {
     setIsUploading(false)
     console.error('UploadThing error:', error)
-    toast.error(`Upload error: ${error.message}`)
+    console.error('Error details:', {
+      name: error.name,
+      message: error.message,
+      stack: error.stack,
+      cause: (error as any).cause,
+    })
+    
+    // More specific error messages
+    let errorMessage = error.message
+    if (error.message.includes('XHR failed 400')) {
+      errorMessage = 'Upload failed: Bad request. This might be due to file format or server configuration issues.'
+    } else if (error.message.includes('CORS')) {
+      errorMessage = 'Upload failed: Cross-origin request blocked.'
+    } else if (error.message.includes('timeout')) {
+      errorMessage = 'Upload failed: Request timed out. Please try again.'
+    }
+    
+    toast.error(`Upload error: ${errorMessage}`)
   }, [])
 
   const removeFile = useCallback(async (indexToRemove: number) => {
@@ -134,43 +151,46 @@ export default function UploadComponent({ endpoint, value = [], onChange }: Uplo
       {/* UploadThing Dropzone */}
       {remainingSlots > 0 && (
         <div className="relative">
+          {/* UploadThing Dropzone - Using any to bypass typing issue */}
           <UploadDropzone
-            endpoint={endpoint}
-            onUploadBegin={() => setIsUploading(true)}
-            onClientUploadComplete={handleClientUploadComplete}
-            onUploadError={handleUploadError}
-            config={{
-              mode: "auto",
-            }}
-            appearance={{
-              container: {
-                border: '2px dashed hsl(var(--border))',
-                borderRadius: '8px',
-                backgroundColor: 'hsl(var(--background))',
-                padding: '2rem',
-                opacity: isUploading ? 0.5 : 1,
-                pointerEvents: isUploading ? 'none' : 'auto',
+            {...({
+              endpoint,
+              onUploadBegin: () => {
+                console.log('Upload started for endpoint:', endpoint)
+                setIsUploading(true)
               },
-              button: {
-                backgroundColor: 'hsl(var(--primary))',
-                color: 'hsl(var(--primary-foreground))',
-                border: 'none',
-                borderRadius: '6px',
-                padding: '0.5rem 1rem',
-                fontSize: '0.875rem',
-                fontWeight: '500',
-                cursor: 'pointer',
+              onClientUploadComplete: handleClientUploadComplete,
+              onUploadError: handleUploadError,
+              appearance: {
+                container: {
+                  border: '2px dashed hsl(var(--border))',
+                  borderRadius: '8px',
+                  backgroundColor: 'hsl(var(--background))',
+                  padding: '2rem',
+                  opacity: isUploading ? 0.5 : 1,
+                  pointerEvents: isUploading ? 'none' : 'auto',
+                },
+                button: {
+                  backgroundColor: 'hsl(var(--primary))',
+                  color: 'hsl(var(--primary-foreground))',
+                  border: 'none',
+                  borderRadius: '6px',
+                  padding: '0.5rem 1rem',
+                  fontSize: '0.875rem',
+                  fontWeight: '500',
+                  cursor: 'pointer',
+                },
+                allowedContent: {
+                  color: 'hsl(var(--muted-foreground))',
+                  fontSize: '0.875rem',
+                },
+                label: {
+                  color: 'hsl(var(--foreground))',
+                  fontSize: '1rem',
+                  fontWeight: '500',
+                },
               },
-              allowedContent: {
-                color: 'hsl(var(--muted-foreground))',
-                fontSize: '0.875rem',
-              },
-              label: {
-                color: 'hsl(var(--foreground))',
-                fontSize: '1rem',
-                fontWeight: '500',
-              },
-            }}
+            } as any)}
           />
         </div>
       )}
