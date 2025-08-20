@@ -3,7 +3,7 @@ import { z } from "zod"
 // Base search params schema
 const searchParamsSchema = z.object({
   page: z.coerce.number().default(1),
-  per_page: z.coerce.number().default(10),
+  perPage: z.coerce.number().default(10),
   search: z.string().optional(),
   adminId: z
     .union([z.string(), z.array(z.string())])

@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidateTag } from "next/cache"
+import { revalidatePath, revalidateTag } from "next/cache"
 import { auth } from "@/auth"
 import { db } from "@/lib/prisma"
 import { 
@@ -174,7 +174,7 @@ export async function processPurchase(
 
     const validatedInput = processPurchaseSchema.parse({ items, notes })
 
-    // Start transaction
+    // Start transaction with extended timeout
     const result = await db.$transaction(async (tx) => {
       // Create purchase batch
       const purchaseBatch = await tx.purchaseBatch.create({
@@ -185,7 +185,18 @@ export async function processPurchase(
         },
       })
 
-      // Process each item
+      // Collect existing barcodes for efficiency
+      const variantAssignmentIds = validatedInput.items.map(item => item.variantAssignmentId)
+      const existingBarcodes = await tx.barcode.findMany({
+        where: {
+          productVariantAssignmentId: { in: variantAssignmentIds },
+          trackingType: "STANDARD",
+        },
+      })
+
+      const barcodeMap = new Map(existingBarcodes.map(b => [b.productVariantAssignmentId, b]))
+
+      // Process each item individually but efficiently
       for (const item of validatedInput.items) {
         // Create purchase record
         const purchase = await tx.purchase.create({
@@ -239,12 +250,7 @@ export async function processPurchase(
         })
 
         // Create barcode scan record for audit
-        const barcode = await tx.barcode.findFirst({
-          where: {
-            productVariantAssignmentId: item.variantAssignmentId,
-            trackingType: "STANDARD",
-          },
-        })
+        const barcode = barcodeMap.get(item.variantAssignmentId)
 
         if (barcode) {
           await tx.barcodeScans.create({
@@ -260,6 +266,8 @@ export async function processPurchase(
       }
 
       return purchaseBatch
+    }, {
+      timeout: 60000, // 60 seconds timeout for large batches
     })
 
     // Revalidate caches
@@ -340,6 +348,8 @@ export async function validateCartItems(items: ScannedItem[]) {
       }
     }
 
+    revalidateTag("purchase-batches");
+    revalidatePath("/dashboards/admin/purchases");
     return {
       success: true,
       valid: errors.length === 0,

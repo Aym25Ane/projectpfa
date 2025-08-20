@@ -40,6 +40,8 @@ interface VariantSelectionModalProps {
 
 function VariantSelectionModal({ product, isOpen, onClose, onAdd }: VariantSelectionModalProps) {
   const [selectedVariants, setSelectedVariants] = React.useState<Record<number, number>>({})
+  const [allQuantity, setAllQuantity] = React.useState<number>(0)
+  const [isLoading, setIsLoading] = React.useState(false)
 
   const handleQuantityChange = (variantAssignmentId: number, quantity: number) => {
     setSelectedVariants(prev => ({
@@ -48,7 +50,18 @@ function VariantSelectionModal({ product, isOpen, onClose, onAdd }: VariantSelec
     }))
   }
 
-  const handleAddSelected = () => {
+  const handleSetAllQuantity = (quantity: number) => {
+    setAllQuantity(quantity)
+    if (product) {
+      const updated: Record<number, number> = {}
+      product.productVariantAssignments.forEach((assignment) => {
+        updated[assignment.id] = quantity
+      })
+      setSelectedVariants(updated)
+    }
+  }
+
+  const handleAddSelected = async () => {
     if (!product) return
 
     const items: ManualSelectionItem[] = Object.entries(selectedVariants)
@@ -64,9 +77,16 @@ function VariantSelectionModal({ product, isOpen, onClose, onAdd }: VariantSelec
       return
     }
 
-    onAdd(items)
-    setSelectedVariants({})
-    onClose()
+    setIsLoading(true)
+    try {
+      await onAdd(items)
+      setSelectedVariants({})
+      onClose()
+    } catch (err) {
+      toast.error("Failed to add items")
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const totalItems = Object.values(selectedVariants).reduce((sum, qty) => sum + qty, 0)
@@ -82,7 +102,6 @@ function VariantSelectionModal({ product, isOpen, onClose, onAdd }: VariantSelec
             Select Variants - {product.name}
           </DialogTitle>
         </DialogHeader>
-        
         <ScrollArea className="max-h-[60vh]">
           <div className="space-y-4">
             {/* Product Info */}
@@ -102,6 +121,28 @@ function VariantSelectionModal({ product, isOpen, onClose, onAdd }: VariantSelec
                 <p className="text-sm">Buy Price: <span className="font-semibold">${product.buyPrice}</span></p>
                 <Badge variant="outline">{product.category.name}</Badge>
               </div>
+            </div>
+
+            {/* Set quantity for all variants */}
+            <div className="flex items-center gap-2 mb-2">
+              <Label htmlFor="all-qty" className="text-sm font-medium">Set quantity for all:</Label>
+              <Input
+                id="all-qty"
+                type="number"
+                min="0"
+                max="1000"
+                value={allQuantity}
+                onChange={e => handleSetAllQuantity(parseInt(e.target.value) || 0)}
+                className="w-24"
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => handleSetAllQuantity(allQuantity)}
+                disabled={product.productVariantAssignments.length === 0}
+              >
+                Apply to all
+              </Button>
             </div>
 
             {/* Variants */}
@@ -153,11 +194,15 @@ function VariantSelectionModal({ product, isOpen, onClose, onAdd }: VariantSelec
             Total selected: <span className="font-semibold">{totalItems} items</span>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={onClose}>
+            <Button variant="outline" onClick={onClose} disabled={isLoading}>
               Cancel
             </Button>
-            <Button onClick={handleAddSelected} disabled={totalItems === 0}>
-              <Plus className="h-4 w-4 mr-2" />
+            <Button onClick={handleAddSelected} disabled={totalItems === 0 || isLoading}>
+              {isLoading ? (
+                <span className="mr-2">Adding...</span>
+              ) : (
+                <Plus className="h-4 w-4 mr-2" />
+              )}
               Add Selected ({totalItems})
             </Button>
           </div>

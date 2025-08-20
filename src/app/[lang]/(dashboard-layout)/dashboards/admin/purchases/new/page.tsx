@@ -266,28 +266,12 @@ export default function NewPurchasePage() {
 
   return (
     <div className="container mx-auto p-6 space-y-6">
-      {/* Breadcrumb */}
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink href="/dashboard">Dashboard</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbLink href="/dashboard/purchases">Purchases</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbPage>New Purchase</BreadcrumbPage>
-        </BreadcrumbList>
-      </Breadcrumb>
+      
 
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">New Purchase</h1>
-          <p className="text-muted-foreground">
-            Scan QR codes or manually select products to purchase
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant={isProcessing ? "secondary" : "default"}>
