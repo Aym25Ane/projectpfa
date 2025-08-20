@@ -235,7 +235,8 @@ export function getColumns({ categoryCounts = {}, onEdit, onDelete }: GetColumns
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-40">
               <DropdownMenuItem
-                onSelect={() => {
+                onSelect={(e) => {
+                  e.preventDefault()
                   onEdit?.(variant)
                 }}
               >
