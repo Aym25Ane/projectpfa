@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server"
 import { NextResponse } from "next/server"
 import { requireAuth } from "@/lib/authorize"
 import { UploadThingError, UTApi } from "uploadthing/server"
+import type { UploadFileResult } from "uploadthing/types"
 
 const utapi = new UTApi()
 
@@ -41,8 +42,8 @@ export async function POST(request: NextRequest) {
 
     // Transform results
     const successfulUploads = uploadResults
-      .filter((result: { data: null }) => result.data !== null)
-      .map((result: { data: any }) => ({
+      .filter((result: UploadFileResult) => result.data !== null)
+      .map((result: UploadFileResult) => ({
         url: result.data!.url,
         name: result.data!.name,
         size: result.data!.size,
