@@ -149,6 +149,9 @@
     "stock": "Stock",
     "stockMovements": "Stock Movements",
     "stockOverview": "Stock Overview",
+    "stockTransfer": "Stock Transfer",
+    "warehouseStock": "Warehouse Stock",
+    "mainStock": "Main Stock",
     "categories": "Categories",
     "language": {
       "language": "Language",

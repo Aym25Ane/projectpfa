@@ -79,9 +79,16 @@ export const navigationsData: NavigationType[] = [
         iconName: "Warehouse",
         items: [
           {
-            title: "Stock Overview",
-            href: "/dashboards/admin/stock",
-            label: "Soon",
+            title: "Main Stock",
+            href: "/dashboards/admin/stock/main",
+          },
+          {
+            title: "Stock Transfer",
+            href: "/dashboards/admin/stock/transfer",
+          },
+          {
+            title: "Warehouse Stock",
+            href: "/dashboards/admin/stock/warehouses",
           },
           {
             title: "Stock Movements",

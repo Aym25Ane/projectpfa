@@ -149,6 +149,9 @@
     "stock": "المخزون",
     "stockMovements": "حركات المخزون",
     "stockOverview": "نظرة عامة على المخزون",
+    "stockTransfer": "نقل المخزون",
+    "warehouseStock": "مخزون المستودع",
+    "mainStock": "المخزون الرئيسي",
     "categories": "الفئات",
     "language": {
       "language": "اللغة",
