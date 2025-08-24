@@ -463,9 +463,11 @@ model StockMovement {
 // City-based Delivery Fee Management
 model DeliveryFee {
   id          Int      @id @default(autoincrement())
+  reference   String   @unique // Unique reference for the delivery fee
   city        String
-  warehouseId Int? // If from specific warehouse
+  warehouseId Int? // If from specific warehouse (local delivery will be less expensive)
   fee         Float // Delivery fee amount
+  returnFee   Float // Return fee amount
   isDefault   Boolean  @default(false) // Default fee for inter-city
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
