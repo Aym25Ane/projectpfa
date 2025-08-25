@@ -12,10 +12,10 @@ import { EditOrderForm } from "../../_components"
 
 
 interface EditOrderPageProps {
-  params: {
+  params: Promise<{
     id: string
     lang: string
-  }
+  }>
 }
 
 async function EditOrderContent({ orderId }: { orderId: string }) {
@@ -60,10 +60,11 @@ async function EditOrderContent({ orderId }: { orderId: string }) {
   )
 }
 
-export default function EditOrderPage({ params }: EditOrderPageProps) {
+export default async function EditOrderPage({ params }: EditOrderPageProps) {
+  const resolvedParams = await params
   return (
     <Suspense fallback={<EditOrderSkeleton />}>
-      <EditOrderContent orderId={params.id} />
+      <EditOrderContent orderId={resolvedParams.id} />
     </Suspense>
   )
 }

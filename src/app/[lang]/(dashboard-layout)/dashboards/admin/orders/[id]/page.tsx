@@ -14,10 +14,10 @@ import { getOrderById } from "../_lib/queries"
 import { OrderStatusBadge, PaymentStatusBadge, OrderItemsList, OrderTimeline } from "../_components"
 
 interface OrderDetailsPageProps {
-  params: {
+  params: Promise<{
     id: string
     lang: string
-  }
+  }>
 }
 
 async function OrderDetailsContent({ orderId }: { orderId: string }) {
@@ -220,10 +220,12 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
   )
 }
 
-export default function OrderDetailsPage({ params }: OrderDetailsPageProps) {
+export default async function OrderDetailsPage({ params }: OrderDetailsPageProps) {
+  const { id } = await params
+  
   return (
     <Suspense fallback={<OrderDetailsSkeleton />}>
-      <OrderDetailsContent orderId={params.id} />
+      <OrderDetailsContent orderId={id} />
     </Suspense>
   )
 }
