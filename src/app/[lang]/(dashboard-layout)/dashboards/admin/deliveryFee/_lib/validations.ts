@@ -3,7 +3,7 @@ import { z } from "zod"
 // Search and pagination schema
 export const getDeliveryFeesSchema = z.object({
   page: z.coerce.number().default(1),
-  perPage: z.coerce.number().default(20),
+  perPage: z.coerce.number().default(10),
   search: z.string().optional(),
   city: z.string().optional(),
   warehouseId: z.string().optional(),

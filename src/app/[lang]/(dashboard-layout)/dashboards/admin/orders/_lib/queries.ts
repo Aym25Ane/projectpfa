@@ -1,0 +1,477 @@
+"use server"
+
+import type { GetOrdersSchema } from "./validations"
+
+import { db } from "@/lib/prisma"
+import { unstable_cache } from "@/lib/unstable-cache"
+
+// Utility function to convert string or array to array
+function parseFilterValue(value: string | string[] | undefined): string[] {
+  if (!value) return []
+  if (Array.isArray(value)) return value
+  // Handle comma-separated strings
+  return value
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean)
+}
+
+export async function getOrders(input: GetOrdersSchema) {
+  return await unstable_cache(
+    async () => {
+      try {
+        const offset = (input.page - 1) * input.per_page
+
+        const where: any = {}
+        const filters: any[] = []
+
+        // Apply basic filters
+        if (input.orderNumber) {
+          filters.push({
+            orderNumber: {
+              contains: input.orderNumber,
+              mode: "insensitive" as const,
+            },
+          })
+        }
+
+        if (input.customerPhone) {
+          filters.push({
+            customer: {
+              phone: {
+                contains: input.customerPhone,
+                mode: "insensitive" as const,
+              },
+            },
+          })
+        }
+
+        // Combined search for order number, customer name, customer phone
+        if (input.search) {
+          filters.push({
+            OR: [
+              {
+                orderNumber: {
+                  contains: input.search,
+                  mode: "insensitive" as const,
+                },
+              },
+              {
+                customer: {
+                  name: {
+                    contains: input.search,
+                    mode: "insensitive" as const,
+                  },
+                },
+              },
+              {
+                customer: {
+                  phone: {
+                    contains: input.search,
+                    mode: "insensitive" as const,
+                  },
+                },
+              },
+              {
+                seller: {
+                  OR: [
+                    {
+                      firstName: {
+                        contains: input.search,
+                        mode: "insensitive" as const,
+                      },
+                    },
+                    {
+                      lastName: {
+                        contains: input.search,
+                        mode: "insensitive" as const,
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          })
+        }
+
+        // Status filter
+        if (input.status && input.status.length > 0) {
+          const statusValues = parseFilterValue(input.status)
+          if (statusValues.length > 0) {
+            filters.push({
+              status: {
+                in: statusValues,
+              },
+            })
+          }
+        }
+
+        // Payment Status filter
+        if (input.paymentStatus && input.paymentStatus.length > 0) {
+          const paymentStatusValues = parseFilterValue(input.paymentStatus)
+          if (paymentStatusValues.length > 0) {
+            filters.push({
+              paymentStatus: {
+                in: paymentStatusValues,
+              },
+            })
+          }
+        }
+
+        // Payment Method filter
+        if (input.paymentMethod && input.paymentMethod.length > 0) {
+          const paymentMethodValues = parseFilterValue(input.paymentMethod)
+          if (paymentMethodValues.length > 0) {
+            filters.push({
+              paymentMethod: {
+                in: paymentMethodValues,
+              },
+            })
+          }
+        }
+
+        // Warehouse filter
+        if (input.warehouseId && input.warehouseId.length > 0) {
+          const warehouseIds = parseFilterValue(input.warehouseId).map(id => parseInt(id)).filter(id => !isNaN(id))
+          if (warehouseIds.length > 0) {
+            filters.push({
+              fulfillmentWarehouseId: {
+                in: warehouseIds,
+              },
+            })
+          }
+        }
+
+        // Date range filter
+        if (input.createdAt && input.createdAt.length > 0) {
+          const dateFilter: any = {}
+
+          // Handle start date
+          if (input.createdAt[0]) {
+            const startDate = new Date(parseInt(input.createdAt[0]))
+
+            if (!isNaN(startDate.getTime())) {
+              startDate.setHours(0, 0, 0, 0)
+              dateFilter.gte = startDate
+            }
+          }
+
+          // Handle end date
+          if (input.createdAt[1]) {
+            const endDate = new Date(parseInt(input.createdAt[1]))
+
+            if (!isNaN(endDate.getTime())) {
+              endDate.setHours(23, 59, 59, 999)
+              dateFilter.lte = endDate
+            }
+          }
+
+          if (Object.keys(dateFilter).length > 0) {
+            filters.push({ createdAt: dateFilter })
+          }
+        }
+
+        if (filters.length > 0) {
+          where.AND = filters
+        }
+
+        // Build orderBy
+        const orderBy: any[] = []
+        if (input.sort && input.sort.length > 0) {
+          const sortItems = Array.isArray(input.sort)
+            ? input.sort
+            : [input.sort]
+          for (const sortItem of sortItems) {
+            // Parse sort string format: "columnId.desc" or "columnId.asc"
+            const [id, direction] = sortItem.split(".")
+
+            // Skip if id is empty or undefined
+            if (!id || id.trim() === "") {
+              continue
+            }
+
+            const desc = direction === "desc"
+
+            if (id === "customer") {
+              orderBy.push({
+                customer: {
+                  name: desc ? "desc" : "asc",
+                },
+              })
+            } else if (id === "seller") {
+              orderBy.push({
+                seller: {
+                  firstName: desc ? "desc" : "asc",
+                },
+              })
+            } else if (id === "warehouse") {
+              orderBy.push({
+                fulfillmentWarehouse: {
+                  name: desc ? "desc" : "asc",
+                },
+              })
+            } else if (id === "search") {
+              // For search column, sort by orderNumber
+              orderBy.push({
+                orderNumber: desc ? "desc" : "asc",
+              })
+            } else {
+              orderBy.push({
+                [id]: desc ? "desc" : "asc",
+              })
+            }
+          }
+        }
+
+        // If no valid sorts were found, use default
+        if (orderBy.length === 0) {
+          orderBy.push({ createdAt: "desc" })
+        }
+
+        const [data, total] = await Promise.all([
+          db.order.findMany({
+            where,
+            include: {
+              customer: {
+                select: {
+                  id: true,
+                  name: true,
+                  phone: true,
+                  isBlacklisted: true,
+                },
+              },
+              seller: {
+                select: {
+                  id: true,
+                  firstName: true,
+                  lastName: true,
+                  email: true,
+                },
+              },
+              fulfillmentWarehouse: {
+                select: {
+                  id: true,
+                  name: true,
+                  city: true,
+                },
+              },
+              deliveryFee: {
+                select: {
+                  id: true,
+                  city: true,
+                  fee: true,
+                },
+              },
+              orderItems: {
+                select: {
+                  id: true,
+                  quantity: true,
+                  price: true,
+                  totalPrice: true,
+                  productVariantAssignment: {
+                    select: {
+                      product: {
+                        select: {
+                          name: true,
+                        },
+                      },
+                      productVariant: {
+                        select: {
+                          name: true,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              _count: {
+                select: {
+                  orderItems: true,
+                },
+              },
+            },
+            orderBy,
+            skip: offset,
+            take: input.per_page,
+          }),
+          db.order.count({ where }),
+        ])
+
+        const pageCount = Math.ceil(total / input.per_page)
+        return { data, pageCount }
+      } catch (error) {
+        console.error("Error fetching orders:", error)
+        return { data: [], pageCount: 0 }
+      }
+    },
+    [JSON.stringify(input)],
+    {
+      revalidate: 1,
+      tags: ["orders"],
+    }
+  )()
+}
+
+export async function getOrderStatusCounts() {
+  return unstable_cache(
+    async () => {
+      try {
+        const counts = await db.order.groupBy({
+          by: ["status"],
+          _count: {
+            status: true,
+          },
+        })
+
+        return counts.reduce(
+          (acc, { status, _count }) => {
+            acc[status.toLowerCase()] = _count.status
+            return acc
+          },
+          {} as Record<string, number>
+        )
+      } catch (error) {
+        console.error("Error fetching order status counts:", error)
+        return {}
+      }
+    },
+    ["order-status-counts"],
+    {
+      revalidate: 60,
+      tags: ["orders"],
+    }
+  )()
+}
+
+export async function getOrderPaymentStatusCounts() {
+  return unstable_cache(
+    async () => {
+      try {
+        const counts = await db.order.groupBy({
+          by: ["paymentStatus"],
+          _count: {
+            paymentStatus: true,
+          },
+        })
+
+        return counts.reduce(
+          (acc, { paymentStatus, _count }) => {
+            acc[paymentStatus.toLowerCase()] = _count.paymentStatus
+            return acc
+          },
+          {} as Record<string, number>
+        )
+      } catch (error) {
+        console.error("Error fetching payment status counts:", error)
+        return {}
+      }
+    },
+    ["order-payment-status-counts"],
+    {
+      revalidate: 60,
+      tags: ["orders"],
+    }
+  )()
+}
+
+export async function getWarehousesForFilter() {
+  return unstable_cache(
+    async () => {
+      try {
+        const warehouses = await db.warehouse.findMany({
+          where: { isActive: true },
+          select: {
+            id: true,
+            name: true,
+            city: true,
+          },
+          orderBy: { name: "asc" },
+        })
+
+        return warehouses
+      } catch (error) {
+        console.error("Error fetching warehouses for filter:", error)
+        return []
+      }
+    },
+    ["warehouses-filter"],
+    {
+      revalidate: 300,
+      tags: ["warehouses"],
+    }
+  )()
+}
+
+export async function getOrderById(id: number) {
+  return await unstable_cache(
+    async () => {
+      try {
+        const order = await db.order.findUnique({
+          where: { id },
+          include: {
+            customer: {
+              select: {
+                id: true,
+                name: true,
+                phone: true,
+                isBlacklisted: true,
+              },
+            },
+            seller: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+              },
+            },
+            fulfillmentWarehouse: {
+              select: {
+                id: true,
+                name: true,
+                city: true,
+              },
+            },
+            deliveryFee: {
+              select: {
+                id: true,
+                city: true,
+                fee: true,
+              },
+            },
+            orderItems: {
+              include: {
+                productVariantAssignment: {
+                  include: {
+                    product: {
+                      select: {
+                        name: true,
+                        images: true,
+                      },
+                    },
+                    productVariant: {
+                      select: {
+                        name: true,
+                        sku: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        })
+
+        return order
+      } catch (error) {
+        console.error("Error fetching order by ID:", error)
+        return null
+      }
+    },
+    [`order-${id}`],
+    {
+      revalidate: 60,
+      tags: ["orders", `order-${id}`],
+    }
+  )()
+}

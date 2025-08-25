@@ -1,0 +1,283 @@
+import { Suspense } from "react"
+import { notFound } from "next/navigation"
+import Link from "next/link"
+import { ArrowLeft, Package, User, MapPin, CreditCard, Truck, Calendar, FileText, Edit } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Separator } from "@/components/ui/separator"
+import { Skeleton } from "@/components/ui/skeleton"
+
+import { formatDate, formatPrice } from "@/lib/format"
+import { getOrderById } from "../_lib/queries"
+import { OrderStatusBadge, PaymentStatusBadge, OrderItemsList, OrderTimeline } from "../_components"
+
+interface OrderDetailsPageProps {
+  params: {
+    id: string
+    lang: string
+  }
+}
+
+async function OrderDetailsContent({ orderId }: { orderId: string }) {
+  const order = await getOrderById(parseInt(orderId))
+
+  if (!order) {
+    notFound()
+  }
+
+  const orderNumber = `${order.seller.firstName}_${new Date(order.createdAt).toISOString().split('T')[0]}`
+  const totalQuantity = order.orderItems.reduce((sum: number, item: any) => sum + item.quantity, 0)
+
+  return (
+    <section className="container p-4">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="sm" asChild>
+            <Link href="/dashboards/admin/orders">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Orders
+            </Link>
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold">Order {orderNumber}</h1>
+            <p className="text-muted-foreground">
+              Created on {formatDate(order.createdAt)}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <OrderStatusBadge status={order.status} />
+          <PaymentStatusBadge status={order.paymentStatus} />
+          <Button size="sm" asChild>
+            <Link href={`/dashboards/admin/orders/${orderId}/edit`}>
+              <Edit className="h-4 w-4 mr-2" />
+              Edit Order
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Content */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Order Items */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Package className="h-5 w-5" />
+                Order Items ({totalQuantity} items)
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <OrderItemsList items={order.orderItems} />
+            </CardContent>
+          </Card>
+
+          {/* Order Timeline */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="h-5 w-5" />
+                Order Timeline
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <OrderTimeline order={order} />
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-6">
+          {/* Customer Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <User className="h-5 w-5" />
+                Customer Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <p className="font-medium">{order.customer.name}</p>
+                <p className="text-sm text-muted-foreground">{order.customer.phone}</p>
+                {order.customer.isBlacklisted && (
+                  <Badge variant="destructive" className="mt-1">
+                    Blacklisted
+                  </Badge>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Delivery Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MapPin className="h-5 w-5" />
+                Delivery Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <p className="text-sm font-medium">Delivery Address</p>
+                <p className="text-sm text-muted-foreground">{order.address}</p>
+              </div>
+              <div>
+                <p className="text-sm font-medium">City</p>
+                <p className="text-sm text-muted-foreground">{order.deliveryFee.city}</p>
+              </div>
+              <div>
+                <p className="text-sm font-medium">Delivery Fee</p>
+                <p className="text-sm font-medium text-green-600">
+                  {formatPrice(order.deliveryFee.fee)}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Payment Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <CreditCard className="h-5 w-5" />
+                Payment Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <p className="text-sm font-medium">Payment Method</p>
+                <p className="text-sm text-muted-foreground">
+                  {order.paymentMethod.replace(/_/g, " ")}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm font-medium">Payment Status</p>
+                <PaymentStatusBadge status={order.paymentStatus} />
+              </div>
+              <Separator />
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span>Subtotal</span>
+                  <span>{formatPrice(order.totalPrice)}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span>Delivery Fee</span>
+                  <span>{formatPrice(order.deliveryFee.fee)}</span>
+                </div>
+                <div className="flex justify-between font-medium">
+                  <span>Total</span>
+                  <span className="text-green-600">{formatPrice(order.finalPrice)}</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Fulfillment Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Truck className="h-5 w-5" />
+                Fulfillment Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <p className="text-sm font-medium">Seller</p>
+                <p className="text-sm text-muted-foreground">
+                  {order.seller.firstName} {order.seller.lastName}
+                </p>
+                <p className="text-xs text-muted-foreground">{order.seller.email}</p>
+              </div>
+              <div>
+                <p className="text-sm font-medium">Fulfillment Warehouse</p>
+                <p className="text-sm text-muted-foreground">{order.fulfillmentWarehouse.name}</p>
+                <p className="text-xs text-muted-foreground">{order.fulfillmentWarehouse.city}</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Notes */}
+          {order.notes && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="h-5 w-5" />
+                  Notes
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground italic">{order.notes}</p>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export default function OrderDetailsPage({ params }: OrderDetailsPageProps) {
+  return (
+    <Suspense fallback={<OrderDetailsSkeleton />}>
+      <OrderDetailsContent orderId={params.id} />
+    </Suspense>
+  )
+}
+
+function OrderDetailsSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Skeleton className="h-9 w-32" />
+          <div>
+            <Skeleton className="h-8 w-48 mb-2" />
+            <Skeleton className="h-4 w-32" />
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-6 w-20" />
+          <Skeleton className="h-6 w-16" />
+          <Skeleton className="h-9 w-24" />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-6 w-40" />
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-16 w-full" />
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          {[1, 2, 3, 4].map((i) => (
+            <Card key={i}>
+              <CardHeader>
+                <Skeleton className="h-6 w-32" />
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-3/4" />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}

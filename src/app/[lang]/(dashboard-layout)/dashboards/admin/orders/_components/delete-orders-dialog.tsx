@@ -1,0 +1,92 @@
+"use client"
+
+import * as React from "react"
+import { Trash2 } from "lucide-react"
+import { toast } from "sonner"
+
+import type { OrderWithRelations } from "./orders-table-columns"
+
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { deleteOrders } from "../_lib/actions"
+
+interface DeleteOrdersDialogProps
+  extends React.ComponentPropsWithoutRef<typeof Dialog> {
+  orders: OrderWithRelations[]
+  showTrigger?: boolean
+  onSuccess?: () => void
+}
+
+export function DeleteOrdersDialog({
+  orders,
+  showTrigger = true,
+  onSuccess,
+  ...props
+}: DeleteOrdersDialogProps) {
+  const [isDeletePending, startDeleteTransition] = React.useTransition()
+
+  function onDelete() {
+    startDeleteTransition(async () => {
+      const { error } = await deleteOrders({
+        ids: orders.map((order) => order.id),
+      })
+
+      if (error) {
+        toast.error(error)
+        return
+      }
+
+      props.onOpenChange?.(false)
+      toast.success("Orders deleted successfully")
+      onSuccess?.()
+    })
+  }
+
+  return (
+    <Dialog {...props}>
+      {showTrigger ? (
+        <DialogTrigger asChild>
+          <Button variant="outline" size="sm">
+            <Trash2 className="mr-2 size-4" aria-hidden="true" />
+            Delete ({orders.length})
+          </Button>
+        </DialogTrigger>
+      ) : null}
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Are you absolutely sure?</DialogTitle>
+          <DialogDescription>
+            This action cannot be undone. This will permanently delete{" "}
+            <span className="font-medium">{orders.length}</span>
+            {orders.length === 1 ? " order" : " orders"} and all associated order items from our servers.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter className="gap-2 sm:space-x-0">
+          <DialogClose asChild>
+            <Button variant="outline">Cancel</Button>
+          </DialogClose>
+          <Button
+            aria-label="Delete selected rows"
+            variant="destructive"
+            onClick={onDelete}
+            disabled={isDeletePending}
+          >
+            {isDeletePending && (
+              <div className="mr-2 size-4 animate-spin rounded-full border-2 border-background border-t-foreground" />
+            )}
+            Delete
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

@@ -107,16 +107,19 @@ export const navigationsData: NavigationType[] = [
         iconName: "ShoppingBasket",
         items: [
           {
-            title: "List",
-            href: "/",
-            label: "Soon",
+            title: "Order List",
+            href: "/dashboards/admin/orders",
           },
           {
-            title: "Details",
-            href: "/",
-            label: "Soon",
+            title: "Create Order",
+            href: "/dashboards/admin/orders/new",
           },
         ],
+      },
+      {
+        title: "Delivery Fee",
+        href: "/dashboards/admin/deliveryFee",
+        iconName: "Truck",
       },
     ],
   },

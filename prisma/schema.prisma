@@ -407,6 +407,7 @@ model WarehouseStock {
   // Relations
   warehouse                Warehouse                @relation(fields: [warehouseId], references: [id])
   productVariantAssignment ProductVariantAssignment @relation(fields: [productVariantAssignmentId], references: [id])
+  orderItems               OrderItem[] // Items ordered from this warehouse stock
 
   @@unique([warehouseId, productVariantAssignmentId])
 }
@@ -458,24 +459,6 @@ model StockMovement {
   purchase                 Purchase?                @relation(fields: [purchaseId], references: [id])
   order                    Order?                   @relation(fields: [orderId], references: [id])
   barcode                  Barcode?                 @relation(fields: [barcodeId], references: [id])
-}
-
-// City-based Delivery Fee Management
-model DeliveryFee {
-  id          Int      @id @default(autoincrement())
-  reference   String   @unique // Unique reference for the delivery fee
-  city        String
-  warehouseId Int? // If from specific warehouse (local delivery will be less expensive)
-  fee         Float // Delivery fee amount
-  returnFee   Float // Return fee amount
-  isDefault   Boolean  @default(false) // Default fee for inter-city
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  // Relations
-  warehouse Warehouse? @relation(fields: [warehouseId], references: [id])
-
-  @@unique([city, warehouseId])
 }
 
 // Enhanced Barcode model for standard retail approach
@@ -574,7 +557,6 @@ model Purchase {
   product                  Product                   @relation(fields: [productId], references: [id], onDelete: Cascade)
   productVariantAssignment ProductVariantAssignment? @relation(fields: [productVariantAssignmentId], references: [id])
   returns                  Return[] // Track returns of this purchase
-  orderItems               OrderItem[]
   barcodeScans             BarcodeScans[] // Track which barcodes were scanned for this purchase
   stockMovements           StockMovement[] // Track stock movements from this purchase
 }
@@ -620,6 +602,25 @@ enum ReturnStatus {
   REJECTED
 }
 
+// City-based Delivery Fee Management
+model DeliveryFee {
+  id          Int      @id @default(autoincrement())
+  reference   String   @unique // Unique reference for the delivery fee
+  city        String
+  warehouseId Int? // If from specific warehouse (local delivery will be less expensive)
+  fee         Float // Delivery fee amount
+  returnFee   Float // Return fee amount
+  isDefault   Boolean  @default(false) // Default fee for inter-city
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  warehouse Warehouse? @relation(fields: [warehouseId], references: [id])
+  orders    Order[] // Orders using this delivery fee
+
+  @@unique([city, warehouseId])
+}
+
 //--------------------------------------- orders -------------------------------------------
 
 model Customer {
@@ -639,10 +640,9 @@ model Order {
   sellerId         String // Foreign key to User (seller role)
   customerId       Int // Foreign key to Customer
   address          String // Delivery address
-  city             String // Delivery city
+  deliveryFeeId    Int // Foreign key to DeliveryFee table
   totalPrice       Float // Total price of products
-  deliveryFee      Float // Delivery fee
-  finalPrice       Float // totalPrice + deliveryFee
+  finalPrice       Float // totalPrice + deliveryFee.fee
   status           OrderStatus   @default(PENDING)
   paymentMethod    PaymentMethod
   paymentStatus    PaymentStatus @default(UNPAID)
@@ -651,36 +651,42 @@ model Order {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  // Fulfillment tracking
-  fulfillmentWarehouseId Int? // Which warehouse fulfilled this order
+  // Fulfillment tracking - Required for warehouse-based orders
+  // IMPORTANT: All order items MUST come from this warehouse
+  fulfillmentWarehouseId Int // Which warehouse fulfilled this order (required)
 
   // Relations
-  orderItems           OrderItem[] // Link to OrderItems
+  orderItems           OrderItem[] // Link to OrderItems (all from same warehouse)
   seller               User        @relation(fields: [sellerId], references: [id])
   customer             Customer    @relation(fields: [customerId], references: [id])
-  fulfillmentWarehouse Warehouse?  @relation(fields: [fulfillmentWarehouseId], references: [id])
+  deliveryFee          DeliveryFee @relation(fields: [deliveryFeeId], references: [id])
+  fulfillmentWarehouse Warehouse   @relation(fields: [fulfillmentWarehouseId], references: [id])
 
   Commission     Commission[]
   stockMovements StockMovement[] // Track stock movements from this order
 }
 
-// Update OrderItem model
+// Update OrderItem model for warehouse-based order fulfillment
+// NOTE: All items in an order MUST come from the same warehouse
 model OrderItem {
   id                         Int      @id @default(autoincrement())
   orderId                    Int // Foreign key to Order
   productId                  Int // Direct link to product
-  productVariantAssignmentId Int? // Changed to assignment level
-  purchaseId                 Int // Link to specific purchase for inventory tracking
+  productVariantAssignmentId Int // Required - specific product variant
+  warehouseStockId           Int // Link to specific warehouse stock (must match order's fulfillmentWarehouseId)
   quantity                   Int // Quantity ordered
-  price                      Float // Price per unit
+  price                      Float // Price per unit (based on seller type and warehouse)
   totalPrice                 Float // quantity × price
   createdAt                  DateTime @default(now())
 
   // Relations
-  order                    Order                     @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  purchase                 Purchase                  @relation(fields: [purchaseId], references: [id])
-  productVariantAssignment ProductVariantAssignment? @relation(fields: [productVariantAssignmentId], references: [id])
+  order                    Order                    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productVariantAssignment ProductVariantAssignment @relation(fields: [productVariantAssignmentId], references: [id])
+  warehouseStock           WarehouseStock           @relation(fields: [warehouseStockId], references: [id])
   barcodeScans             BarcodeScans[] // Track which barcodes were scanned for this sale
+
+  // Constraint: Ensure all order items come from the same warehouse as the order
+  @@index([orderId, warehouseStockId])
 }
 
 enum OrderStatus {

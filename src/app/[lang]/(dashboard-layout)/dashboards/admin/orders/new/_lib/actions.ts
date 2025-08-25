@@ -1,0 +1,402 @@
+"use server"
+
+import { revalidatePath, revalidateTag } from "next/cache"
+import { auth } from "@/auth"
+import { db } from "@/lib/prisma"
+import { 
+  orderQRCodeSchema, 
+  orderQRCodeFormatSchema,
+  manualOrderItemsBatchSchema, 
+  createOrderSchema,
+  customerLookupSchema,
+} from "./validations"
+import { 
+  getProductByQRCodeForOrder, 
+  validateProductVariantAssignmentForOrder,
+  getCustomerByPhone 
+} from "./queries"
+import type { 
+  OrderCartItem, 
+  OrderScanResult, 
+  ManualOrderItem, 
+  OrderCreationResult,
+} from "../types"
+
+// Scan QR code and return product details for order
+export async function scanQRCodeForOrder(qrCode: string, warehouseId: number): Promise<OrderScanResult> {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, error: "Unauthorized" }
+    }
+
+    // Validate QR code format
+    const formatValidation = orderQRCodeFormatSchema.safeParse(qrCode)
+    if (!formatValidation.success) {
+      return { 
+        success: false, 
+        error: "Invalid QR code format. Expected: PRODUCTCODE-VARIANTID-ASSIGNMENTID" 
+      }
+    }
+
+    const validatedInput = orderQRCodeSchema.parse({ code: qrCode })
+    
+    const result = await getProductByQRCodeForOrder(validatedInput.code, warehouseId)
+    
+    if (!result) {
+      return { 
+        success: false, 
+        error: "Product not found in this warehouse or out of stock" 
+      }
+    }
+
+    const { warehouseStock, assignment, product, variant } = result
+
+    // Format variant details
+    const variantDetails = variant.color && variant.size 
+      ? `${variant.color.name} / ${variant.size.name}`
+      : variant.customType && variant.customValue
+      ? `${variant.customType.name}: ${variant.customValue}`
+      : variant.name
+
+    const availableStock = warehouseStock.quantity - warehouseStock.reservedQuantity
+
+    const cartItem: OrderCartItem = {
+      id: `${assignment.id}-${Date.now()}`,
+      productId: product.id,
+      variantAssignmentId: assignment.id,
+      warehouseStockId: warehouseStock.id,
+      productName: product.name,
+      variantDetails,
+      productCode: product.code,
+      sellingPrice: product.sellingPrice,
+      quantity: 1,
+      availableStock,
+      imageUrl: product.images[0] || undefined,
+      addedAt: new Date(),
+      addMethod: 'SCANNER',
+    }
+
+    return {
+      success: true,
+      item: cartItem,
+    }
+  } catch (error) {
+    console.error("Error scanning QR code for order:", error)
+    return {
+      success: false,
+      error: "Failed to scan QR code",
+    }
+  }
+}
+
+// Add manually selected items to order cart
+export async function addManualOrderItems(items: ManualOrderItem[], warehouseId: number) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, error: "Unauthorized" }
+    }
+
+    const validatedInput = manualOrderItemsBatchSchema.parse({ items })
+    const cartItems: OrderCartItem[] = []
+
+    for (const item of validatedInput.items) {
+      const validation = await validateProductVariantAssignmentForOrder(
+        item.productId,
+        item.variantAssignmentId,
+        warehouseId
+      )
+
+      if (!validation.valid) {
+        return {
+          success: false,
+          error: `Invalid item: ${validation.error}`,
+        }
+      }
+
+      const { warehouseStock, assignment, product, variant } = validation
+
+      // Check if requested quantity is available
+      const availableStock = warehouseStock!.quantity - warehouseStock!.reservedQuantity
+      if (item.quantity > availableStock) {
+        return {
+          success: false,
+          error: `Not enough stock for ${product!.name}. Available: ${availableStock}, Requested: ${item.quantity}`,
+        }
+      }
+
+      // Format variant details
+      const variantDetails = variant!.color && variant!.size 
+        ? `${variant!.color.name} / ${variant!.size.name}`
+        : variant!.customType && variant!.customValue
+        ? `${variant!.customType.name}: ${variant!.customValue}`
+        : variant!.name
+
+      const cartItem: OrderCartItem = {
+        id: `${assignment!.id}-${Date.now()}-${Math.random()}`,
+        productId: product!.id,
+        variantAssignmentId: assignment!.id,
+        warehouseStockId: warehouseStock!.id,
+        productName: product!.name,
+        variantDetails,
+        productCode: product!.code,
+        sellingPrice: product!.sellingPrice,
+        quantity: item.quantity,
+        availableStock,
+        imageUrl: product!.images[0] || undefined,
+        addedAt: new Date(),
+        addMethod: 'MANUAL',
+      }
+
+      cartItems.push(cartItem)
+    }
+
+    return {
+      success: true,
+      items: cartItems,
+    }
+  } catch (error) {
+    console.error("Error adding manual order items:", error)
+    return {
+      success: false,
+      error: "Failed to add manual items",
+    }
+  }
+}
+
+// Look up customer by phone number
+export async function lookupCustomerByPhone(phone: string) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, error: "Unauthorized" }
+    }
+
+    const validatedInput = customerLookupSchema.parse({ phone })
+    
+    const customer = await getCustomerByPhone(validatedInput.phone)
+    
+    return {
+      success: true,
+      customer,
+      found: !!customer,
+    }
+  } catch (error) {
+    console.error("Error looking up customer:", error)
+    return {
+      success: false,
+      error: "Failed to lookup customer",
+      customer: null,
+      found: false,
+    }
+  }
+}
+
+// Create new order
+export async function createOrder(orderData: any): Promise<OrderCreationResult> {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, error: "Unauthorized" }
+    }
+
+    const validatedInput = createOrderSchema.parse(orderData)
+
+    // Generate unique order number
+    const timestamp = Date.now().toString()
+    const orderNumber = `ORD-${timestamp.slice(-8)}`
+
+    // Start transaction
+    const result = await db.$transaction(async (tx) => {
+      let customerId = validatedInput.customerId
+
+      // Create customer if not exists
+      if (!customerId) {
+        const customer = await tx.customer.create({
+          data: {
+            phone: validatedInput.customerInfo.phone,
+            name: validatedInput.customerInfo.name,
+          },
+        })
+        customerId = customer.id
+      }
+
+      // Calculate totals
+      const totalPrice = validatedInput.items.reduce(
+        (sum, item) => sum + (item.sellingPrice * item.quantity), 
+        0
+      )
+
+      // Get delivery fee
+      const deliveryFee = await tx.deliveryFee.findUnique({
+        where: { id: validatedInput.deliveryFeeId },
+      })
+
+      if (!deliveryFee) {
+        throw new Error("Delivery fee not found")
+      }
+
+      const finalPrice = totalPrice + deliveryFee.fee
+
+      // Create order
+      const order = await tx.order.create({
+        data: {
+          orderNumber,
+          sellerId: session.user.id,
+          customerId,
+          address: validatedInput.customerInfo.address,
+          deliveryFeeId: validatedInput.deliveryFeeId,
+          totalPrice,
+          finalPrice,
+          paymentMethod: validatedInput.paymentMethod,
+          notes: validatedInput.notes,
+          fulfillmentWarehouseId: validatedInput.warehouseId,
+        },
+      })
+
+      // Create order items and update stock
+      for (const item of validatedInput.items) {
+        // Create order item
+        await tx.orderItem.create({
+          data: {
+            orderId: order.id,
+            productId: item.productId,
+            productVariantAssignmentId: item.variantAssignmentId,
+            warehouseStockId: item.warehouseStockId,
+            quantity: item.quantity,
+            price: item.sellingPrice,
+            totalPrice: item.sellingPrice * item.quantity,
+          },
+        })
+
+        // Update warehouse stock (reserve the quantity)
+        await tx.warehouseStock.update({
+          where: { id: item.warehouseStockId },
+          data: {
+            reservedQuantity: {
+              increment: item.quantity,
+            },
+          },
+        })
+
+        // Create stock movement record
+        await tx.stockMovement.create({
+          data: {
+            type: "SALE",
+            productVariantAssignmentId: item.variantAssignmentId,
+            quantity: item.quantity,
+            fromLocation: "WAREHOUSE",
+            fromWarehouseId: validatedInput.warehouseId,
+            userId: session.user.id,
+            orderId: order.id,
+          },
+        })
+      }
+
+      return order
+    }, {
+      timeout: 60000, // 60 seconds timeout
+    })
+
+    // Revalidate caches
+    revalidateTag("orders")
+    revalidateTag("customers")
+    revalidateTag("warehouse-stock")
+    revalidateTag(`warehouse-${validatedInput.warehouseId}`)
+    revalidateTag("stock-movements")
+    
+    // Revalidate specific paths
+    revalidatePath("/dashboards/admin/orders")
+    revalidatePath("/dashboards/admin/stock/warehouses")
+
+    const totalItems = validatedInput.items.reduce((sum, item) => sum + item.quantity, 0)
+
+    return {
+      success: true,
+      orderId: result.id,
+      orderNumber: result.orderNumber,
+      totalItems,
+      totalValue: result.totalPrice,
+      finalPrice: result.finalPrice,
+      message: `Successfully created order ${result.orderNumber} with ${totalItems} items`,
+    }
+  } catch (error) {
+    console.error("Error creating order:", error)
+    return {
+      success: false,
+      error: "Failed to create order",
+    }
+  }
+}
+
+// Validate order cart items before processing
+export async function validateOrderCartItems(items: OrderCartItem[], warehouseId: number) {
+  try {
+    const warnings: string[] = []
+    const errors: string[] = []
+
+    for (const item of items) {
+      // Check if warehouse stock still exists and has enough quantity
+      const warehouseStock = await db.warehouseStock.findFirst({
+        where: {
+          id: item.warehouseStockId,
+          warehouseId,
+          productVariantAssignmentId: item.variantAssignmentId,
+        },
+        include: {
+          productVariantAssignment: {
+            include: {
+              product: true,
+            },
+          },
+        },
+      })
+
+      if (!warehouseStock) {
+        errors.push(`${item.productName} (${item.variantDetails}) is no longer available`)
+        continue
+      }
+
+      const availableStock = warehouseStock.quantity - warehouseStock.reservedQuantity
+      
+      if (availableStock < item.quantity) {
+        if (availableStock === 0) {
+          errors.push(`${item.productName} (${item.variantDetails}) is out of stock`)
+        } else {
+          errors.push(
+            `${item.productName} (${item.variantDetails}) has insufficient stock. Available: ${availableStock}, In cart: ${item.quantity}`
+          )
+        }
+        continue
+      }
+
+      // Check if price has changed
+      if (warehouseStock.productVariantAssignment.product.sellingPrice !== item.sellingPrice) {
+        warnings.push(
+          `Price for ${item.productName} has changed from $${item.sellingPrice} to $${warehouseStock.productVariantAssignment.product.sellingPrice}`
+        )
+      }
+
+      // Check if product is still available
+      if (warehouseStock.productVariantAssignment.product.status !== 'AVAILABLE') {
+        errors.push(`${item.productName} is no longer available for sale`)
+      }
+    }
+
+    return {
+      success: true,
+      valid: errors.length === 0,
+      errors,
+      warnings,
+    }
+  } catch (error) {
+    console.error("Error validating order cart items:", error)
+    return {
+      success: false,
+      valid: false,
+      errors: ["Failed to validate cart items"],
+      warnings: [],
+    }
+  }
+}
