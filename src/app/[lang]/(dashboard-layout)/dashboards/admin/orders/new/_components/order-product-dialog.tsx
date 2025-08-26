@@ -101,6 +101,15 @@ export function OrderProductDialog({
   const handleAddVariant = async (variant: any) => {
     if (!productData) return
 
+    // Check if adding one more item would exceed available quantity
+    const cartQuantity = getVariantCartQuantity(variant.variantAssignmentId)
+    const availableQuantity = variant.quantity - variant.reservedQuantity
+    
+    if (cartQuantity >= availableQuantity) {
+      toast.error(`Cannot add more items. Available: ${availableQuantity}, In cart: ${cartQuantity}`)
+      return
+    }
+
     setAddingVariant(variant.variantAssignmentId)
     
     try {
@@ -392,6 +401,8 @@ export function OrderProductDialog({
 
                                         const cartQuantity = getVariantCartQuantity(variant.variantAssignmentId)
                                         const isAdding = addingVariant === variant.variantAssignmentId
+                                        const availableQuantity = variant.quantity - variant.reservedQuantity
+                                        const canAddMore = cartQuantity < availableQuantity
 
                                         return (
                                           <TableCell key={size} className="text-center p-1 sm:p-2">
@@ -399,10 +410,10 @@ export function OrderProductDialog({
                                               {/* Stock Information */}
                                               <div className="space-y-1">
                                                 <Badge 
-                                                  variant={variant.availableQuantity > 0 ? "default" : "secondary"}
+                                                  variant={availableQuantity > 0 ? "default" : "secondary"}
                                                   className="text-xs"
                                                 >
-                                                  {variant.quantity}
+                                                  {availableQuantity}
                                                 </Badge>
                                                 {variant.reservedQuantity > 0 && (
                                                   <Badge variant="outline" className="text-xs">
@@ -420,11 +431,18 @@ export function OrderProductDialog({
                                               <Button
                                                 size="sm"
                                                 onClick={() => handleAddVariant(variant)}
-                                                disabled={!variant.isOrderable || isAdding}
+                                                disabled={!variant.isOrderable || isAdding || !canAddMore}
                                                 className="w-full text-xs"
+                                                title={
+                                                  !canAddMore 
+                                                    ? `Cannot add more. Available: ${availableQuantity}, In cart: ${cartQuantity}`
+                                                    : "Add to cart"
+                                                }
                                               >
                                                 {isAdding ? (
                                                   <Loader2 className="h-3 w-3 animate-spin" />
+                                                ) : !canAddMore ? (
+                                                  "Max"
                                                 ) : (
                                                   <>
                                                     <Plus className="h-3 w-3 mr-1" />

@@ -104,6 +104,17 @@ export async function updateOrder(input: UpdateOrderSchema) {
     })
 
     revalidateTag("orders")
+    revalidateTag("products")
+    revalidateTag("warehouse-stock")
+    revalidateTag(`warehouse-${currentOrder.fulfillmentWarehouseId}`)
+    
+    // Revalidate product tags for each product in the order
+    if (isConfirming) {
+      const productIds = [...new Set(currentOrder.orderItems.map(item => item.productVariantAssignment.productId))]
+      productIds.forEach(productId => {
+        revalidateTag(`product-${productId}`)
+      })
+    }
 
     return {
       data: null,
@@ -213,6 +224,20 @@ export async function updateOrders(input: UpdateOrdersSchema) {
           }
         }
       })
+      
+      // Revalidate product and warehouse tags for confirmed orders
+      const allProductIds = [...new Set(ordersToConfirm.flatMap((order: any) => 
+        order.orderItems.map((item: any) => item.productVariantAssignment.productId)
+      ))]
+      allProductIds.forEach(productId => {
+        revalidateTag(`product-${productId}`)
+      })
+      
+      // Revalidate warehouse tags
+      const allWarehouseIds = [...new Set(ordersToConfirm.map((order: any) => order.fulfillmentWarehouseId))]
+      allWarehouseIds.forEach(warehouseId => {
+        revalidateTag(`warehouse-${warehouseId}`)
+      })
     } else {
       // Regular update without inventory changes
       await db.order.updateMany({
@@ -230,7 +255,9 @@ export async function updateOrders(input: UpdateOrdersSchema) {
     }
 
     revalidateTag("orders")
-
+    revalidateTag("products")
+    revalidateTag("warehouse-stock")
+    
     return {
       data: null,
       error: null,
