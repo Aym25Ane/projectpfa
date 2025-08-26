@@ -56,9 +56,8 @@ export function CustomerHistory({ customer }: CustomerHistoryProps) {
                       <span className="font-medium text-sm">{order.orderNumber}</span>
                       <Badge 
                         variant={
-                          order.status === 'DELIVERED' ? 'default' :
+                          order.status === 'CONFIRMED' ? 'default' :
                           order.status === 'PENDING' ? 'secondary' :
-                          order.status === 'CANCELLED' ? 'destructive' :
                           'outline'
                         }
                         className="text-xs"

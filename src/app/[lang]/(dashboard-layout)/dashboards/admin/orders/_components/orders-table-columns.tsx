@@ -97,26 +97,27 @@ export function getOrdersTableColumns({
     },
     // Order Number column
     {
-      id: "orderNumber",
-      accessorFn: (row) => `${row.seller.firstName}_${new Date(row.createdAt).toISOString().split('T')[0]}`,
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Order Number" />
-      ),
-      cell: ({ row }) => {
-        const dateStr = new Date(row.original.createdAt).toISOString().split('T')[0]
-        return (
-          <Link 
-            href={`/dashboards/admin/orders/${row.original.id}`}
-            className="font-mono text-sm font-medium text-blue-600 hover:text-blue-800 hover:underline"
-          >
-            {row.original.seller.firstName}_{dateStr}
+    accessorKey: "orderNumber",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Order Number" />
+    ),
+    cell: ({ row }) => {
+      const orderNumber = row.original.orderNumber
+      return (
+        <Button
+          variant="link"
+          asChild
+          className="h-auto p-0 font-medium text-primary hover:underline"
+        >
+          <Link href={`/dashboards/admin/orders/${row.original.id}`}>
+            {orderNumber}
           </Link>
-        )
-      },
-      enableColumnFilter: false,
-      enableHiding: true,
-      enableSorting: true,
+        </Button>
+      )
     },
+    enableSorting: true,
+    enableHiding: false,
+  },
     {
       id: "customer",
       accessorFn: (row) => `${row.customer.name} - ${row.customer.phone}`,

@@ -10,15 +10,97 @@ export async function updateOrder(input: UpdateOrderSchema) {
   try {
     const validatedInput = updateOrderSchema.parse(input)
 
-    await db.order.update({
+    // Get current order to check status change
+    const currentOrder = await db.order.findUnique({
       where: { id: validatedInput.id },
-      data: {
-        ...(validatedInput.status && { status: validatedInput.status }),
-        ...(validatedInput.paymentStatus && { paymentStatus: validatedInput.paymentStatus }),
-        ...(validatedInput.notes !== undefined && { notes: validatedInput.notes }),
-        ...(validatedInput.deliveryPersonId !== undefined && { deliveryPersonId: validatedInput.deliveryPersonId }),
-        updatedAt: new Date(),
-      },
+      include: {
+        orderItems: {
+          include: {
+            productVariantAssignment: {
+              include: {
+                mainStock: true,
+                warehouseStocks: true
+              }
+            }
+          }
+        }
+      }
+    })
+
+    if (!currentOrder) {
+      throw new Error("Order not found")
+    }
+
+    // Check if status is changing from PENDING to CONFIRMED
+    const isConfirming = currentOrder.status === 'PENDING' && validatedInput.status === 'CONFIRMED'
+
+    await db.$transaction(async (tx) => {
+      // Update the order
+      await tx.order.update({
+        where: { id: validatedInput.id },
+        data: {
+          ...(validatedInput.status && { status: validatedInput.status }),
+          ...(validatedInput.paymentStatus && { paymentStatus: validatedInput.paymentStatus }),
+          ...(validatedInput.notes !== undefined && { notes: validatedInput.notes }),
+          ...(validatedInput.deliveryPersonId !== undefined && { deliveryPersonId: validatedInput.deliveryPersonId }),
+          updatedAt: new Date(),
+        },
+      })
+
+      // If confirming the order, update inventory
+      if (isConfirming) {
+        for (const orderItem of currentOrder.orderItems) {
+          const { productVariantAssignment } = orderItem
+          
+          // Update MainStock
+          if (productVariantAssignment.mainStock) {
+            await tx.mainStock.update({
+              where: { id: productVariantAssignment.mainStock.id },
+              data: {
+                quantity: {
+                  decrement: orderItem.quantity
+                },
+                reservedQuantity: {
+                  decrement: orderItem.quantity
+                }
+              }
+            })
+          }
+
+          // Update WarehouseStock for the fulfillment warehouse
+          const warehouseStock = productVariantAssignment.warehouseStocks.find(
+            (ws: any) => ws.warehouseId === currentOrder.fulfillmentWarehouseId
+          )
+          
+          if (warehouseStock) {
+            await tx.warehouseStock.update({
+              where: { id: warehouseStock.id },
+              data: {
+                quantity: {
+                  decrement: orderItem.quantity
+                },
+                reservedQuantity: {
+                  decrement: orderItem.quantity
+                }
+              }
+            })
+          }
+
+          // Create stock movement record
+          await tx.stockMovement.create({
+            data: {
+              type: 'SALE',
+              productVariantAssignmentId: productVariantAssignment.id,
+              quantity: -orderItem.quantity, // Negative for outgoing
+              fromLocation: 'WAREHOUSE',
+              fromWarehouseId: currentOrder.fulfillmentWarehouseId,
+              orderId: currentOrder.id,
+              userId: currentOrder.sellerId, // Use the seller as the user who performed the action
+              notes: `Order confirmed - ${currentOrder.orderNumber}`,
+            }
+          })
+        }
+      }
     })
 
     revalidateTag("orders")
@@ -39,26 +121,113 @@ export async function updateOrders(input: UpdateOrdersSchema) {
   try {
     const validatedInput = updateOrdersSchema.parse(input)
 
-    const updateData: any = {
-      updatedAt: new Date(),
-    }
-
-    if (validatedInput.status) {
-      updateData.status = validatedInput.status
-    }
-
-    if (validatedInput.paymentStatus) {
-      updateData.paymentStatus = validatedInput.paymentStatus
-    }
-
-    await db.order.updateMany({
-      where: {
-        id: {
-          in: validatedInput.ids,
+    // If status is changing to CONFIRMED, we need to handle inventory updates for each order
+    if (validatedInput.status === 'CONFIRMED') {
+      // Get all orders that are currently PENDING and being updated to CONFIRMED
+      const ordersToConfirm = await db.order.findMany({
+        where: {
+          id: { in: validatedInput.ids },
+          status: 'PENDING'
         },
-      },
-      data: updateData,
-    })
+        include: {
+          orderItems: {
+            include: {
+              productVariantAssignment: {
+                include: {
+                  mainStock: true,
+                  warehouseStocks: true
+                }
+              }
+            }
+          }
+        }
+      })
+
+      await db.$transaction(async (tx) => {
+        // Update all orders
+        await tx.order.updateMany({
+          where: {
+            id: {
+              in: validatedInput.ids,
+            },
+          },
+          data: {
+            ...(validatedInput.status && { status: validatedInput.status }),
+            ...(validatedInput.paymentStatus && { paymentStatus: validatedInput.paymentStatus }),
+            updatedAt: new Date(),
+          },
+        })
+
+        // Update inventory for orders being confirmed
+        for (const order of ordersToConfirm) {
+          for (const orderItem of order.orderItems) {
+            const { productVariantAssignment } = orderItem
+            
+            // Update MainStock
+            if (productVariantAssignment.mainStock) {
+              await tx.mainStock.update({
+                where: { id: productVariantAssignment.mainStock.id },
+                data: {
+                  quantity: {
+                    decrement: orderItem.quantity
+                  },
+                  reservedQuantity: {
+                    decrement: orderItem.quantity
+                  }
+                }
+              })
+            }
+
+            // Update WarehouseStock for the fulfillment warehouse
+            const warehouseStock = productVariantAssignment.warehouseStocks.find(
+              (ws: any) => ws.warehouseId === order.fulfillmentWarehouseId
+            )
+            
+            if (warehouseStock) {
+              await tx.warehouseStock.update({
+                where: { id: warehouseStock.id },
+                data: {
+                  quantity: {
+                    decrement: orderItem.quantity
+                  },
+                  reservedQuantity: {
+                    decrement: orderItem.quantity
+                  }
+                }
+              })
+            }
+
+            // Create stock movement record
+            await tx.stockMovement.create({
+              data: {
+                type: 'SALE',
+                productVariantAssignmentId: productVariantAssignment.id,
+                quantity: -orderItem.quantity,
+                fromLocation: 'WAREHOUSE',
+                fromWarehouseId: order.fulfillmentWarehouseId,
+                orderId: order.id,
+                userId: order.sellerId,
+                notes: `Bulk order confirmation - ${order.orderNumber}`,
+              }
+            })
+          }
+        }
+      })
+    } else {
+      // Regular update without inventory changes
+      await db.order.updateMany({
+        where: {
+          id: {
+            in: validatedInput.ids,
+          },
+        },
+        data: {
+          ...(validatedInput.status && { status: validatedInput.status }),
+          ...(validatedInput.paymentStatus && { paymentStatus: validatedInput.paymentStatus }),
+          updatedAt: new Date(),
+        },
+      })
+    }
 
     revalidateTag("orders")
 

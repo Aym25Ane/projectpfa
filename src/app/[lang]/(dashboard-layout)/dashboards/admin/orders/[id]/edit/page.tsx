@@ -25,7 +25,7 @@ async function EditOrderContent({ orderId }: { orderId: string }) {
     notFound()
   }
 
-  const orderNumber = `${order.seller.firstName}_${new Date(order.createdAt).toISOString().split('T')[0]}`
+  const orderNumber = order.orderNumber
 
   return (
     <div className="space-y-6">

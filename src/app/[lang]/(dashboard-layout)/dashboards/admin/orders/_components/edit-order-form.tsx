@@ -17,7 +17,7 @@ import { updateOrder } from "../_lib/actions"
 import { getErrorMessage } from "@/lib/handle-error"
 
 const editOrderSchema = z.object({
-  status: z.enum(["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED"]),
+  status: z.enum(["PENDING", "CONFIRMED"]),
   paymentStatus: z.enum(["UNPAID", "PAID", "REFUNDED"]),
   notes: z.string().optional(),
 })
@@ -109,10 +109,6 @@ export function EditOrderForm({ order }: EditOrderFormProps) {
                     <SelectContent>
                       <SelectItem value="PENDING">Pending</SelectItem>
                       <SelectItem value="CONFIRMED">Confirmed</SelectItem>
-                      <SelectItem value="PROCESSING">Processing</SelectItem>
-                      <SelectItem value="SHIPPED">Shipped</SelectItem>
-                      <SelectItem value="DELIVERED">Delivered</SelectItem>
-                      <SelectItem value="CANCELLED">Cancelled</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />

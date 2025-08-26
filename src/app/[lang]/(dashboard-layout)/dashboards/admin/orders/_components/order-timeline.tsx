@@ -1,5 +1,5 @@
 import { formatDate } from "@/lib/format"
-import { CheckCircle, Circle, Package, Truck, MapPin } from "lucide-react"
+import { CheckCircle, Circle } from "lucide-react"
 
 interface OrderTimelineProps {
   order: {
@@ -21,47 +21,16 @@ export function OrderTimeline({ order }: OrderTimelineProps) {
     {
       key: "CONFIRMED",
       label: "Order Confirmed",
-      description: "Order has been confirmed and is being prepared",
+      description: "Order has been confirmed and inventory has been updated",
       icon: CheckCircle,
-      date: order.status === "CONFIRMED" || 
-            order.status === "PROCESSING" || 
-            order.status === "SHIPPED" || 
-            order.status === "DELIVERED" ? order.updatedAt : null,
-    },
-    {
-      key: "PROCESSING",
-      label: "Processing",
-      description: "Order is being processed and prepared for shipment",
-      icon: Package,
-      date: order.status === "PROCESSING" || 
-            order.status === "SHIPPED" || 
-            order.status === "DELIVERED" ? order.updatedAt : null,
-    },
-    {
-      key: "SHIPPED",
-      label: "Shipped",
-      description: "Order has been shipped and is on its way",
-      icon: Truck,
-      date: order.status === "SHIPPED" || 
-            order.status === "DELIVERED" ? order.updatedAt : null,
-    },
-    {
-      key: "DELIVERED",
-      label: "Delivered",
-      description: "Order has been delivered successfully",
-      icon: MapPin,
-      date: order.status === "DELIVERED" ? order.updatedAt : null,
+      date: order.status === "CONFIRMED" ? order.updatedAt : null,
     },
   ]
 
   const getStepStatus = (stepKey: string) => {
-    const statusOrder = ["PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED"]
+    const statusOrder = ["PENDING", "CONFIRMED"]
     const currentIndex = statusOrder.indexOf(order.status)
     const stepIndex = statusOrder.indexOf(stepKey)
-
-    if (order.status === "CANCELLED") {
-      return stepKey === "PENDING" ? "completed" : "cancelled"
-    }
 
     if (stepIndex <= currentIndex) {
       return "completed"
@@ -85,8 +54,6 @@ export function OrderTimeline({ order }: OrderTimelineProps) {
                   flex items-center justify-center w-8 h-8 rounded-full
                   ${status === "completed" 
                     ? "bg-green-100 text-green-600" 
-                    : status === "cancelled"
-                    ? "bg-red-100 text-red-600"
                     : "bg-gray-100 text-gray-400"
                   }
                 `}
@@ -108,8 +75,6 @@ export function OrderTimeline({ order }: OrderTimelineProps) {
                   font-medium
                   ${status === "completed" 
                     ? "text-green-900" 
-                    : status === "cancelled"
-                    ? "text-red-900"
                     : "text-gray-500"
                   }
                 `}>
@@ -125,8 +90,6 @@ export function OrderTimeline({ order }: OrderTimelineProps) {
                 text-sm mt-1
                 ${status === "completed" 
                   ? "text-green-700" 
-                  : status === "cancelled"
-                  ? "text-red-700"
                   : "text-gray-500"
                 }
               `}>
@@ -136,27 +99,6 @@ export function OrderTimeline({ order }: OrderTimelineProps) {
           </div>
         )
       })}
-
-      {order.status === "CANCELLED" && (
-        <div className="flex items-start gap-4">
-          <div className="flex flex-col items-center">
-            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-red-100 text-red-600">
-              <Circle className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between">
-              <h4 className="font-medium text-red-900">Order Cancelled</h4>
-              <span className="text-xs text-muted-foreground">
-                {formatDate(order.updatedAt)}
-              </span>
-            </div>
-            <p className="text-sm mt-1 text-red-700">
-              This order has been cancelled
-            </p>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

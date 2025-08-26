@@ -27,7 +27,7 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
     notFound()
   }
 
-  const orderNumber = `${order.seller.firstName}_${new Date(order.createdAt).toISOString().split('T')[0]}`
+  const orderNumber = order.orderNumber
   const totalQuantity = order.orderItems.reduce((sum: number, item: any) => sum + item.quantity, 0)
 
   return (

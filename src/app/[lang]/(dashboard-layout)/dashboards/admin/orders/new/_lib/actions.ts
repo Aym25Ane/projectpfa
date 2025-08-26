@@ -203,9 +203,22 @@ export async function createOrder(orderData: any): Promise<OrderCreationResult> 
 
     const validatedInput = createOrderSchema.parse(orderData)
 
-    // Generate unique order number
-    const timestamp = Date.now().toString()
-    const orderNumber = `ORD-${timestamp.slice(-8)}`
+    // Get seller info to generate order number
+    const seller = await db.user.findUnique({
+      where: { id: session.user.id },
+      select: { firstName: true, lastName: true }
+    })
+
+    if (!seller) {
+      return { success: false, error: "Seller not found" }
+    }
+
+    // Generate unique order number: sellerName_YYYY-MM-DD_uniqueId
+    const today = new Date()
+    const dateStr = today.toISOString().split('T')[0] // YYYY-MM-DD format
+    const uniqueId = Date.now().toString().slice(-6) // Last 6 digits of timestamp
+    const sellerName = seller.firstName || 'seller'
+    const orderNumber = `${sellerName}_${dateStr}_${uniqueId}`
 
     // Start transaction
     const result = await db.$transaction(async (tx) => {

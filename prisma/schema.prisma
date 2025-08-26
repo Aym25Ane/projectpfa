@@ -692,10 +692,6 @@ model OrderItem {
 enum OrderStatus {
   PENDING
   CONFIRMED
-  PROCESSING
-  SHIPPED
-  DELIVERED
-  CANCELLED
 }
 
 enum PaymentMethod {
