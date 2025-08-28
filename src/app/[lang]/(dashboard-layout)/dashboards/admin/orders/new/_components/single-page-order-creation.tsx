@@ -28,13 +28,14 @@ import { OrderProductDialog } from "./order-product-dialog"
 import type { WarehouseForOrder, OrderCartItem, CustomerInfo } from "../types"
 import { createOrder } from "../_lib/actions"
 import { toast } from "@/hooks/use-toast"
+import { useRouter } from "next/navigation"
 
 interface SinglePageOrderCreationProps {
   warehouses: WarehouseForOrder[]
 }
 
 export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationProps) {
-
+  const route = useRouter();
   // State
   const [selectedWarehouseId, setSelectedWarehouseId] = React.useState<number>()
   const [customerInfo, setCustomerInfo] = React.useState<CustomerInfo | null>(null)
@@ -178,7 +179,7 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
       } else {
         throw new Error(result.error || "Failed to create order")
       }
-      
+      route.push('/dashboards/admin/orders')
     } catch (error) {
       console.error("Failed to create order:", error)
       toast({

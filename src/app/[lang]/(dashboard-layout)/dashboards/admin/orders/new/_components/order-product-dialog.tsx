@@ -50,7 +50,8 @@ export function OrderProductDialog({
   const [productData, setProductData] = useState<any>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [addingVariant, setAddingVariant] = useState<number | null>(null)
+  const [, setAddingVariant] = useState<number | null>(null)
+  const [addingVariants, setAddingVariants] = useState<Set<number>>(new Set())
 
   const fetchProductData = React.useCallback(async () => {
     if (!productId) return
@@ -101,6 +102,11 @@ export function OrderProductDialog({
   const handleAddVariant = async (variant: any) => {
     if (!productData) return
 
+    // Prevent multiple simultaneous calls for the same variant
+    if (addingVariants.has(variant.variantAssignmentId)) {
+      return
+    }
+
     // Check if adding one more item would exceed available quantity
     const cartQuantity = getVariantCartQuantity(variant.variantAssignmentId)
     const availableQuantity = variant.quantity - variant.reservedQuantity
@@ -110,6 +116,8 @@ export function OrderProductDialog({
       return
     }
 
+    // Add to loading set to prevent race conditions
+    setAddingVariants(prev => new Set(prev).add(variant.variantAssignmentId))
     setAddingVariant(variant.variantAssignmentId)
     
     try {
@@ -137,6 +145,12 @@ export function OrderProductDialog({
       console.error("Failed to add product:", error)
       toast.error("Failed to add product to cart")
     } finally {
+      // Remove from loading set and clear individual loading state
+      setAddingVariants(prev => {
+        const newSet = new Set(prev)
+        newSet.delete(variant.variantAssignmentId)
+        return newSet
+      })
       setAddingVariant(null)
     }
   }
@@ -400,9 +414,9 @@ export function OrderProductDialog({
                                         }
 
                                         const cartQuantity = getVariantCartQuantity(variant.variantAssignmentId)
-                                        const isAdding = addingVariant === variant.variantAssignmentId
+                                        const isAdding = addingVariants.has(variant.variantAssignmentId)
                                         const availableQuantity = variant.quantity - variant.reservedQuantity
-                                        const canAddMore = cartQuantity < availableQuantity
+                                        const canAddMore = cartQuantity < availableQuantity && !isAdding
 
                                         return (
                                           <TableCell key={size} className="text-center p-1 sm:p-2">

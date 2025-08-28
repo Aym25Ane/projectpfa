@@ -226,15 +226,56 @@ export async function createOrder(orderData: any): Promise<OrderCreationResult> 
     const result = await db.$transaction(async (tx) => {
       let customerId = validatedInput.customerId
 
-      // Create customer if not exists
+      // Handle customer creation/lookup
       if (!customerId) {
-        const customer = await tx.customer.create({
-          data: {
-            phone: validatedInput.customerInfo.phone,
-            name: validatedInput.customerInfo.name,
-          },
+        // First try to find existing customer by phone
+        const existingCustomer = await tx.customer.findUnique({
+          where: { phone: validatedInput.customerInfo.phone }
         })
-        customerId = customer.id
+
+        if (existingCustomer) {
+          customerId = existingCustomer.id
+        } else {
+          // Create new customer only if not found
+          const customer = await tx.customer.create({
+            data: {
+              phone: validatedInput.customerInfo.phone,
+              name: validatedInput.customerInfo.name,
+            },
+          })
+          customerId = customer.id
+        }
+      }
+
+      // CRITICAL: Validate stock availability in real-time within transaction
+      for (const item of validatedInput.items) {
+        const currentStock = await tx.warehouseStock.findUnique({
+          where: { id: item.warehouseStockId },
+          select: { 
+            id: true,
+            quantity: true, 
+            reservedQuantity: true,
+            productVariantAssignment: {
+              select: {
+                product: {
+                  select: { name: true, code: true }
+                }
+              }
+            }
+          }
+        })
+
+        if (!currentStock) {
+          throw new Error(`Stock not found for item ${item.productId}`)
+        }
+
+        const availableStock = currentStock.quantity - currentStock.reservedQuantity
+        
+        if (availableStock < item.quantity) {
+          const productName = currentStock.productVariantAssignment.product.name
+          const productCode = currentStock.productVariantAssignment.product.code
+          throw new Error(`Insufficient stock for ${productName} (${productCode}). Available: ${availableStock}, Requested: ${item.quantity}`)
+        }
       }
 
       // Calculate totals
@@ -369,7 +410,7 @@ export async function createOrder(orderData: any): Promise<OrderCreationResult> 
     console.error("Error creating order:", error)
     return {
       success: false,
-      error: "Failed to create order",
+      error: error instanceof Error ? error.message : "Failed to create order",
     }
   }
 }
