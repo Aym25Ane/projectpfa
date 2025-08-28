@@ -81,7 +81,15 @@ export function UserDropdown({
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => signOut()}>
+        <DropdownMenuItem 
+          onClick={() => {
+            // Clear any callback URLs from browser history
+            if (typeof window !== 'undefined') {
+              window.history.replaceState({}, '', `/en/sign-in`)
+            }
+            signOut({ callbackUrl: "/en/sign-in" })
+          }}
+        >
           <LogOut className="me-2 size-4" />
           {dictionary.navigation.userNav.signOut}
         </DropdownMenuItem>

@@ -23,12 +23,12 @@ export default function ClearSessionPage() {
       
       // Sign out from NextAuth
       await signOut({ 
-        callbackUrl: "/en/auth/sign-in",
+        callbackUrl: "/en/sign-in",
         redirect: false 
       })
       
       // Force reload
-      window.location.href = "/en/auth/sign-in"
+      window.location.href = "/en/sign-in"
     } catch (error) {
       console.error("Error clearing session:", error)
       // Force reload anyway

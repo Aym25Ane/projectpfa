@@ -84,8 +84,32 @@ export function SignInForm() {
         
         console.log(`[SIGN-IN] CallbackUrl: ${callbackUrl}, RedirectTo: ${redirectTo}`)
         
-        if (callbackUrl) {
-          // Use the callback URL if provided
+        // Get user's dashboard permissions from session
+        const dashboards = session && 'dashboards' in session ? 
+          (session as any).dashboards as { admin?: boolean; seller?: boolean; warehouse?: boolean } : 
+          null
+        
+        console.log(`[SIGN-IN] User dashboard permissions:`, dashboards)
+        
+        // Check if callback URL is valid for this user's permissions
+        let isCallbackUrlValid = false
+        if (callbackUrl && dashboards) {
+          if (callbackUrl.includes('/dashboards/admin/') && dashboards.admin) {
+            isCallbackUrlValid = true
+          } else if (callbackUrl.includes('/dashboards/warehouse/') && dashboards.warehouse) {
+            isCallbackUrlValid = true
+          } else if (callbackUrl.includes('/dashboards/seller/') && dashboards.seller) {
+            isCallbackUrlValid = true
+          } else if (!callbackUrl.includes('/dashboards/')) {
+            // Non-dashboard URLs are generally safe to redirect to
+            isCallbackUrlValid = true
+          }
+        }
+        
+        console.log(`[SIGN-IN] Is callback URL valid for user: ${isCallbackUrlValid}`)
+        
+        if (callbackUrl && isCallbackUrlValid) {
+          // Use the callback URL if provided and user has access
           const localizedPath = ensureLocalizedPathname(
             callbackUrl,
             params.lang as LocaleType
@@ -94,15 +118,13 @@ export function SignInForm() {
         } else if (redirectTo) {
           // Use the redirectTo parameter if provided
           redirectPath = redirectTo
-        } else if (session && 'dashboards' in session) {
+        } else if (dashboards) {
           // Determine redirect path based on user's dashboard permissions
-          const dashboards = (session as any).dashboards as { admin?: boolean; seller?: boolean; warehouse?: boolean }
-          
-          if (dashboards?.admin) {
+          if (dashboards.admin) {
             redirectPath = ensureLocalizedPathname("/dashboards/admin/analytics", params.lang as LocaleType)
-          } else if (dashboards?.warehouse) {
+          } else if (dashboards.warehouse) {
             redirectPath = ensureLocalizedPathname("/dashboards/warehouse", params.lang as LocaleType)
-          } else if (dashboards?.seller) {
+          } else if (dashboards.seller) {
             redirectPath = ensureLocalizedPathname("/dashboards/seller", params.lang as LocaleType)
           } else {
             // No dashboard permissions - redirect to a safe page
