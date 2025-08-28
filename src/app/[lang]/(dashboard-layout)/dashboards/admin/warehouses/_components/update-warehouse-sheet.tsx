@@ -14,22 +14,11 @@ import { updateWarehouseSchema } from "../_lib/validations"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
-  Form,
   FormControl,
   FormField,
   FormItem,
   FormLabel,
-  FormMessage,
 } from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import {
   Sheet,
   SheetClose,
@@ -41,6 +30,7 @@ import {
 } from "@/components/ui/sheet"
 import { Icons } from "@/components/icons"
 import { updateWarehouse } from "../_lib/actions"
+import { UpdateWarehouseForm } from "./update-warehouse-form"
 
 interface UpdateWarehouseSheetProps
   extends React.ComponentPropsWithRef<typeof Sheet> {
@@ -50,9 +40,6 @@ interface UpdateWarehouseSheetProps
 export function UpdateWarehouseSheet({ warehouse, ...props }: UpdateWarehouseSheetProps) {
   const _router = useRouter()
   const [isUpdatePending, setIsUpdatePending] = React.useState(false)
-  const [availableManagers, setAvailableManagers] = React.useState<
-    { id: string; firstName: string; lastName: string; email: string }[]
-  >([])
   
   const form = useForm<UpdateWarehouseSchema>({
     resolver: zodResolver(updateWarehouseSchema),
@@ -67,30 +54,16 @@ export function UpdateWarehouseSheet({ warehouse, ...props }: UpdateWarehouseShe
   })
 
   React.useEffect(() => {
-    const getAvailableManagers = async () => {
-      try {
-        // In a real app, you would fetch available managers from an API
-        const response = await fetch('/api/warehouses/available-managers')
-        if (response.ok) {
-          const data = await response.json()
-          setAvailableManagers(data)
-        }
-      } catch (error) {
-        console.error('Failed to fetch available managers:', error)
-      }
-      
-      if (warehouse) {
-        form.reset({
-          id: warehouse.id,
-          name: warehouse.name ?? "",
-          address: warehouse.address ?? "",
-          city: warehouse.city ?? "",
-          managerId: warehouse.managerId ?? "",
-          isActive: warehouse.isActive ?? true,
-        })
-      }
+    if (warehouse) {
+      form.reset({
+        id: warehouse.id,
+        name: warehouse.name ?? "",
+        address: warehouse.address ?? "",
+        city: warehouse.city ?? "",
+        managerId: warehouse.managerId ?? "",
+        isActive: warehouse.isActive ?? true,
+      })
     }
-    void getAvailableManagers()
   }, [warehouse, form])
 
   function onSubmit(input: UpdateWarehouseSchema) {
@@ -135,79 +108,8 @@ export function UpdateWarehouseSheet({ warehouse, ...props }: UpdateWarehouseShe
             Update the warehouse details and save the changes
           </SheetDescription>
         </SheetHeader>
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="flex flex-col gap-4"
-          >
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Warehouse Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Main Warehouse" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="address"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Address</FormLabel>
-                  <FormControl>
-                    <Input placeholder="123 Industrial Street" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="city"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>City</FormLabel>
-                  <FormControl>
-                    <Input placeholder="New York" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="managerId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Manager</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    value={field.value ?? undefined}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a manager" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectGroup>
-                        {availableManagers.map((manager) => (
-                          <SelectItem key={manager.id} value={manager.id}>
-                            {manager.firstName} {manager.lastName} ({manager.email})
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+        <UpdateWarehouseForm form={form} onSubmit={onSubmit}>
+          <div className="flex flex-row items-start space-x-3 space-y-0">
             <FormField
               control={form.control}
               name="isActive"
@@ -225,24 +127,24 @@ export function UpdateWarehouseSheet({ warehouse, ...props }: UpdateWarehouseShe
                 </FormItem>
               )}
             />
-            <SheetFooter className="gap-2 pt-2 sm:space-x-0">
-              <SheetClose asChild>
-                <Button type="button" variant="outline">
-                  Cancel
-                </Button>
-              </SheetClose>
-              <Button disabled={isUpdatePending}>
-                {isUpdatePending && (
-                  <Icons.spinner
-                    className="mr-2 size-4 animate-spin"
-                    aria-hidden="true"
-                  />
-                )}
-                Save
+          </div>
+          <SheetFooter className="gap-2 pt-2 sm:space-x-0">
+            <SheetClose asChild>
+              <Button type="button" variant="outline">
+                Cancel
               </Button>
-            </SheetFooter>
-          </form>
-        </Form>
+            </SheetClose>
+            <Button disabled={isUpdatePending}>
+              {isUpdatePending && (
+                <Icons.spinner
+                  className="mr-2 size-4 animate-spin"
+                  aria-hidden="true"
+                />
+              )}
+              Save
+            </Button>
+          </SheetFooter>
+        </UpdateWarehouseForm>
       </SheetContent>
     </Sheet>
   )
