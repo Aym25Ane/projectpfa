@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs"
 
 import { db } from "@/lib/prisma"
 import { getUserPermissions } from "@/lib/rbac"
+import baseAuthConfig from "@/auth.config"
 
 import Credentials from "next-auth/providers/credentials"
 
@@ -44,6 +45,7 @@ declare module "next-auth/jwt" {
 }
 
 const authConfig: any = {
+  ...baseAuthConfig,
   adapter: PrismaAdapter(db) as any,
   session: {
     strategy: "jwt",
@@ -207,31 +209,7 @@ const authConfig: any = {
       }
       return session
     },
-    async redirect({ url, baseUrl }: { url: string; baseUrl: string }) {
-      console.log(`[AUTH] Redirect callback called with url: ${url}, baseUrl: ${baseUrl}`)
-      
-      // If the URL is a relative path, prepend baseUrl
-      if (url.startsWith("/")) {
-        // Check if it already has a locale prefix
-        const localePattern = /^\/[a-z]{2}(\/|$)/
-        if (!localePattern.test(url)) {
-          // Add default locale if missing
-          return `${baseUrl}/en${url}`
-        }
-        return `${baseUrl}${url}`
-      }
-      
-      // If it's an absolute URL from the same origin, return as is
-      if (url.startsWith(baseUrl)) return url
-      
-      // For external URLs, return the base URL with default locale
-      return `${baseUrl}/en`
-    },
   },
-  // Ensure v5-compatible secret resolution
-  secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
-  // Add trustHost for production
-  trustHost: true,
 }
 
 export const {
