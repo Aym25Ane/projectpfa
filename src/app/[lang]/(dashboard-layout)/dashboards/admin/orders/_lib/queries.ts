@@ -445,6 +445,7 @@ export async function getOrderById(id: number) {
                   include: {
                     product: {
                       select: {
+                        id: true,
                         name: true,
                         images: true,
                       },
@@ -453,6 +454,20 @@ export async function getOrderById(id: number) {
                       select: {
                         name: true,
                         sku: true,
+                      },
+                    },
+                    mainStock: {
+                      select: {
+                        quantity: true,
+                        reservedQuantity: true,
+                      },
+                    },
+                    warehouseStocks: {
+                      select: {
+                        id: true,
+                        warehouseId: true,
+                        quantity: true,
+                        reservedQuantity: true,
                       },
                     },
                   },
@@ -472,6 +487,85 @@ export async function getOrderById(id: number) {
     {
       revalidate: 60,
       tags: ["orders", `order-${id}`],
+    }
+  )()
+}
+
+export async function getWarehouseProducts(warehouseId: number) {
+  return await unstable_cache(
+    async () => {
+      try {
+        const warehouseStocks = await db.warehouseStock.findMany({
+          where: {
+            warehouseId,
+            quantity: {
+              gt: 0, // Only products with stock
+            },
+          },
+          include: {
+            productVariantAssignment: {
+              include: {
+                product: {
+                  select: {
+                    id: true,
+                    name: true,
+                    images: true,
+                    sellingPrice: true,
+                    affiliatePrice: true,
+                    wareHousePrice: true,
+                  },
+                },
+                productVariant: {
+                  select: {
+                    name: true,
+                    sku: true,
+                  },
+                },
+              },
+            },
+          },
+          orderBy: [
+            {
+              productVariantAssignment: {
+                product: {
+                  name: "asc",
+                },
+              },
+            },
+            {
+              productVariantAssignment: {
+                productVariant: {
+                  name: "asc",
+                },
+              },
+            },
+          ],
+        })
+
+        return warehouseStocks.map((stock) => ({
+          id: stock.productVariantAssignmentId,
+          productId: stock.productVariantAssignment.product.id,
+          warehouseStockId: stock.id,
+          productName: stock.productVariantAssignment.product.name,
+          variantName: stock.productVariantAssignment.productVariant.name,
+          sku: stock.productVariantAssignment.productVariant.sku,
+          sellingPrice: stock.productVariantAssignment.product.sellingPrice,
+          affiliatePrice: stock.productVariantAssignment.product.affiliatePrice,
+          wareHousePrice: stock.productVariantAssignment.product.wareHousePrice,
+          availableQuantity: stock.quantity - stock.reservedQuantity,
+          totalQuantity: stock.quantity,
+          reservedQuantity: stock.reservedQuantity,
+          imageUrl: stock.productVariantAssignment.product.images?.[0],
+        }))
+      } catch (error) {
+        console.error("Error fetching warehouse products:", error)
+        return []
+      }
+    },
+    [`warehouse-products-${warehouseId}`],
+    {
+      revalidate: 30,
+      tags: ["warehouse-products", `warehouse-${warehouseId}`],
     }
   )()
 }

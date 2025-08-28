@@ -70,6 +70,7 @@ export async function scanQRCodeForOrder(qrCode: string, warehouseId: number): P
       variantDetails,
       productCode: product.code,
       sellingPrice: product.sellingPrice,
+      customPrice: product.sellingPrice, // Default to selling price, can be changed later
       quantity: 1,
       availableStock,
       imageUrl: product.images[0] || undefined,
@@ -142,6 +143,7 @@ export async function addManualOrderItems(items: ManualOrderItem[], warehouseId:
         variantDetails,
         productCode: product!.code,
         sellingPrice: product!.sellingPrice,
+        customPrice: product!.sellingPrice, // Default to selling price, can be changed later
         quantity: item.quantity,
         availableStock,
         imageUrl: product!.images[0] || undefined,
@@ -263,12 +265,13 @@ export async function createOrder(orderData: any): Promise<OrderCreationResult> 
           totalPrice,
           finalPrice,
           paymentMethod: validatedInput.paymentMethod,
+          status: validatedInput.status, // Use the status from input
           notes: validatedInput.notes,
           fulfillmentWarehouseId: validatedInput.warehouseId,
         },
       })
 
-      // Create order items and update stock
+      // Create order items and update stock based on order status
       for (const item of validatedInput.items) {
         // Create order item
         await tx.orderItem.create({
@@ -283,28 +286,56 @@ export async function createOrder(orderData: any): Promise<OrderCreationResult> 
           },
         })
 
-        // Update warehouse stock (reserve the quantity)
-        await tx.warehouseStock.update({
-          where: { id: item.warehouseStockId },
-          data: {
-            reservedQuantity: {
-              increment: item.quantity,
+        if (validatedInput.status === 'PENDING') {
+          // For PENDING orders: only reserve the quantity in warehouse stock
+          await tx.warehouseStock.update({
+            where: { id: item.warehouseStockId },
+            data: {
+              reservedQuantity: {
+                increment: item.quantity,
+              },
             },
-          },
-        })
+          })
 
-        // Create stock movement record
-        await tx.stockMovement.create({
-          data: {
-            type: "SALE",
-            productVariantAssignmentId: item.variantAssignmentId,
-            quantity: item.quantity,
-            fromLocation: "WAREHOUSE",
-            fromWarehouseId: validatedInput.warehouseId,
-            userId: session.user.id,
-            orderId: order.id,
-          },
-        })
+          // Create stock movement record for reservation
+          await tx.stockMovement.create({
+            data: {
+              type: "ADJUSTMENT",
+              productVariantAssignmentId: item.variantAssignmentId,
+              quantity: item.quantity, // Positive for reservation
+              fromLocation: "WAREHOUSE",
+              fromWarehouseId: validatedInput.warehouseId,
+              userId: session.user.id,
+              orderId: order.id,
+              notes: `Order created as pending - reserved quantity - ${orderNumber}`,
+            },
+          })
+
+        } else if (validatedInput.status === 'CONFIRMED') {
+          // For CONFIRMED orders: decrement actual warehouse quantity only
+          await tx.warehouseStock.update({
+            where: { id: item.warehouseStockId },
+            data: {
+              quantity: {
+                decrement: item.quantity,
+              },
+            },
+          })
+
+          // Create stock movement record for sale
+          await tx.stockMovement.create({
+            data: {
+              type: "SALE",
+              productVariantAssignmentId: item.variantAssignmentId,
+              quantity: -item.quantity, // Negative for outgoing stock
+              fromLocation: "WAREHOUSE",
+              fromWarehouseId: validatedInput.warehouseId,
+              userId: session.user.id,
+              orderId: order.id,
+              notes: `Order created as confirmed - sold directly - ${orderNumber}`,
+            },
+          })
+        }
       }
 
       return order

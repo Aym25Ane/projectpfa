@@ -1,0 +1,150 @@
+"use client"
+
+import * as React from "react"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Badge } from "@/components/ui/badge"
+import { Trash2, Plus, Minus } from "lucide-react"
+import { formatPrice } from "@/lib/format"
+import type { EditOrderCartItem } from "../types"
+import Image from "next/image"
+
+interface EditOrderCartTableProps {
+  items: EditOrderCartItem[]
+  onUpdateQuantity: (itemId: string, quantity: number) => void
+  onRemoveItem: (itemId: string) => void
+}
+
+export function EditOrderCartTable({ 
+  items, 
+  onUpdateQuantity, 
+  onRemoveItem 
+}: EditOrderCartTableProps) {
+  const activeItems = items.filter(item => !item.isRemoved)
+
+  if (activeItems.length === 0) {
+    return (
+      <div className="text-center py-8 text-muted-foreground">
+        <p>No items in cart. Add products using the scanner or manual selection.</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Product</TableHead>
+            <TableHead>Variant</TableHead>
+            <TableHead>Price</TableHead>
+            <TableHead>Quantity</TableHead>
+            <TableHead>Total</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead className="w-[100px]">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {activeItems.map((item) => (
+            <TableRow key={item.id}>
+              <TableCell>
+                <div className="flex items-center gap-3">
+                  {item.imageUrl && (
+                    <Image 
+                      src={item.imageUrl} 
+                      alt={item.productName}
+                      width={10}
+                      height={10}
+                      className="h-10 w-10 rounded-md object-cover"
+                    />
+                  )}
+                  <div>
+                    <p className="font-medium">{item.productName}</p>
+                    <p className="text-sm text-muted-foreground">{item.productCode}</p>
+                  </div>
+                </div>
+              </TableCell>
+              <TableCell>
+                <span className="text-sm">{item.variantDetails}</span>
+              </TableCell>
+              <TableCell>
+                {formatPrice(item.sellingPrice)}
+              </TableCell>
+              <TableCell>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onUpdateQuantity(item.id, Math.max(1, item.quantity - 1))}
+                    disabled={item.quantity <= 1}
+                  >
+                    <Minus className="h-3 w-3" />
+                  </Button>
+                  <Input
+                    type="number"
+                    value={item.quantity}
+                    onChange={(e) => {
+                      const value = parseInt(e.target.value) || 1
+                      onUpdateQuantity(item.id, Math.max(1, Math.min(value, item.availableStock)))
+                    }}
+                    className="w-16 text-center"
+                    min={1}
+                    max={item.availableStock}
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onUpdateQuantity(item.id, Math.min(item.availableStock, item.quantity + 1))}
+                    disabled={item.quantity >= item.availableStock}
+                  >
+                    <Plus className="h-3 w-3" />
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Available: {item.availableStock}
+                </p>
+              </TableCell>
+              <TableCell>
+                <span className="font-medium">
+                  {formatPrice(item.sellingPrice * item.quantity)}
+                </span>
+              </TableCell>
+              <TableCell>
+                <div className="flex flex-col gap-1">
+                  <Badge 
+                    variant={item.isExisting ? "secondary" : "default"}
+                    className="text-xs"
+                  >
+                    {item.isExisting ? "Existing" : "New"}
+                  </Badge>
+                  {item.isModified && (
+                    <Badge variant="outline" className="text-xs text-amber-600">
+                      Modified
+                    </Badge>
+                  )}
+                </div>
+              </TableCell>
+              <TableCell>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onRemoveItem(item.id)}
+                  className="text-red-600 hover:text-red-700"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+
+      {/* Summary */}
+      <div className="text-right text-sm text-muted-foreground">
+        Total: {activeItems.reduce((sum, item) => sum + item.quantity, 0)} items • 
+        Value: {formatPrice(activeItems.reduce((sum, item) => sum + (item.sellingPrice * item.quantity), 0))}
+      </div>
+    </div>
+  )
+}

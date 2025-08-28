@@ -1,0 +1,655 @@
+"use server"
+
+import { revalidateTag, revalidatePath } from "next/cache"
+import { auth } from "@/auth"
+import { db } from "@/lib/prisma"
+import { getErrorMessage } from "@/lib/handle-error"
+import {
+  editOrderSchema,
+  editOrderQRCodeSchema,
+  editManualOrderItemsBatchSchema,
+  editCustomerLookupSchema,
+} from "./validations"
+import type {
+  EditOrderSchema,
+  EditOrderQRCodeSchema,
+  EditManualOrderItemsBatchSchema,
+  EditCustomerLookupSchema,
+} from "./validations"
+
+export interface OrderEditResult {
+  success: boolean
+  orderId?: number
+  orderNumber?: string
+  message?: string
+  error?: string
+}
+
+// QR code scanning for order edit
+export async function scanQRCodeForOrderEdit(input: EditOrderQRCodeSchema): Promise<{
+  success: boolean
+  data?: any
+  error?: string
+}> {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, error: "Unauthorized" }
+    }
+
+    const validatedInput = editOrderQRCodeSchema.parse(input)
+
+    // Get order details to get warehouse info
+    const order = await db.order.findUnique({
+      where: { id: validatedInput.orderId },
+      select: {
+        fulfillmentWarehouseId: true,
+        status: true,
+      },
+    })
+
+    if (!order) {
+      return { success: false, error: "Order not found" }
+    }
+
+    if (order.status === 'CONFIRMED') {
+      return { success: false, error: "Cannot edit confirmed orders" }
+    }
+
+    if (!order.fulfillmentWarehouseId) {
+      return { success: false, error: "Order has no warehouse assigned" }
+    }
+
+    // Parse QR code format: PRODUCTCODE-VARIANTID-ASSIGNMENTID
+    const qrParts = validatedInput.code.split("-")
+    if (qrParts.length !== 3) {
+      return { success: false, error: "Invalid QR code format" }
+    }
+
+    const [productCode, , assignmentId] = qrParts
+    const variantAssignmentId = parseInt(assignmentId)
+
+    if (isNaN(variantAssignmentId)) {
+      return { success: false, error: "Invalid QR code format" }
+    }
+
+    // Get the product variant assignment with warehouse stock
+    const assignment = await db.productVariantAssignment.findUnique({
+      where: { id: variantAssignmentId },
+      include: {
+        product: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
+            images: true,
+            sellingPrice: true,
+            status: true,
+          },
+        },
+        productVariant: {
+          select: {
+            id: true,
+            name: true,
+            sku: true,
+          },
+        },
+        warehouseStocks: {
+          where: { warehouseId: order.fulfillmentWarehouseId },
+          select: {
+            id: true,
+            quantity: true,
+            reservedQuantity: true,
+          },
+        },
+      },
+    })
+
+    if (!assignment) {
+      return { success: false, error: "Product not found" }
+    }
+
+    if (assignment.product.code !== productCode) {
+      return { success: false, error: "QR code does not match product" }
+    }
+
+    if (assignment.product.status !== "AVAILABLE") {
+      return { success: false, error: "Product is not available" }
+    }
+
+    const warehouseStock = assignment.warehouseStocks[0]
+    if (!warehouseStock) {
+      return { success: false, error: "Product not available in this warehouse" }
+    }
+
+    // Calculate available stock (excluding reservations from current order being edited)
+    const currentOrderReservations = await db.orderItem.findMany({
+      where: {
+        orderId: validatedInput.orderId,
+        productVariantAssignmentId: variantAssignmentId,
+      },
+      select: {
+        quantity: true,
+      },
+    })
+
+    const currentOrderReservedQty = currentOrderReservations.reduce(
+      (sum, item) => sum + item.quantity,
+      0
+    )
+
+    const availableStock = warehouseStock.quantity - warehouseStock.reservedQuantity + currentOrderReservedQty
+
+    if (availableStock <= 0) {
+      return { success: false, error: "Product is out of stock" }
+    }
+
+    const result = {
+      productId: assignment.product.id,
+      variantAssignmentId: assignment.id,
+      warehouseStockId: warehouseStock.id,
+      productName: assignment.product.name,
+      productCode: assignment.product.code,
+      variantDetails: assignment.productVariant?.name || "No Variant",
+      sellingPrice: assignment.product.sellingPrice,
+      availableStock,
+      imageUrl: assignment.product.images?.[0],
+    }
+
+    return {
+      success: true,
+      data: result,
+    }
+  } catch (error) {
+    console.error("Error scanning QR code for order edit:", error)
+    return {
+      success: false,
+      error: getErrorMessage(error),
+    }
+  }
+}
+
+// Add manual items to order edit cart
+export async function addManualOrderItemsForEdit(input: EditManualOrderItemsBatchSchema): Promise<{
+  success: boolean
+  data?: any[]
+  error?: string
+}> {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, error: "Unauthorized" }
+    }
+
+    const validatedInput = editManualOrderItemsBatchSchema.parse(input)
+
+    // Get order details to get warehouse info
+    const order = await db.order.findUnique({
+      where: { id: validatedInput.orderId },
+      select: {
+        fulfillmentWarehouseId: true,
+        status: true,
+      },
+    })
+
+    if (!order) {
+      return { success: false, error: "Order not found" }
+    }
+
+    if (order.status === 'CONFIRMED') {
+      return { success: false, error: "Cannot edit confirmed orders" }
+    }
+
+    if (!order.fulfillmentWarehouseId) {
+      return { success: false, error: "Order has no warehouse assigned" }
+    }
+
+    const results = []
+
+    for (const item of validatedInput.items) {
+      // Get the warehouse stock
+      const warehouseStock = await db.warehouseStock.findUnique({
+        where: { id: item.warehouseStockId },
+        include: {
+          productVariantAssignment: {
+            include: {
+              product: {
+                select: {
+                  id: true,
+                  name: true,
+                  code: true,
+                  images: true,
+                  sellingPrice: true,
+                  status: true,
+                },
+              },
+              productVariant: {
+                select: {
+                  id: true,
+                  name: true,
+                  sku: true,
+                },
+              },
+            },
+          },
+        },
+      })
+
+      if (!warehouseStock) {
+        continue // Skip invalid items
+      }
+
+      if (warehouseStock.warehouseId !== order.fulfillmentWarehouseId) {
+        continue // Skip items not in the correct warehouse
+      }
+
+      if (warehouseStock.productVariantAssignment.product.status !== "AVAILABLE") {
+        continue // Skip unavailable products
+      }
+
+      // Calculate available stock (excluding reservations from current order being edited)
+      const currentOrderReservations = await db.orderItem.findMany({
+        where: {
+          orderId: validatedInput.orderId,
+          productVariantAssignmentId: item.variantAssignmentId,
+        },
+        select: {
+          quantity: true,
+        },
+      })
+
+      const currentOrderReservedQty = currentOrderReservations.reduce(
+        (sum, orderItem) => sum + orderItem.quantity,
+        0
+      )
+
+      const availableStock = warehouseStock.quantity - warehouseStock.reservedQuantity + currentOrderReservedQty
+
+      if (availableStock < item.quantity) {
+        continue // Skip items without sufficient stock
+      }
+
+      const result = {
+        productId: warehouseStock.productVariantAssignment.product.id,
+        variantAssignmentId: warehouseStock.productVariantAssignment.id,
+        warehouseStockId: warehouseStock.id,
+        productName: warehouseStock.productVariantAssignment.product.name,
+        productCode: warehouseStock.productVariantAssignment.product.code,
+        variantDetails: warehouseStock.productVariantAssignment.productVariant?.name || "No Variant",
+        sellingPrice: warehouseStock.productVariantAssignment.product.sellingPrice,
+        quantity: item.quantity,
+        availableStock,
+        imageUrl: warehouseStock.productVariantAssignment.product.images?.[0],
+      }
+
+      results.push(result)
+    }
+
+    return {
+      success: true,
+      data: results,
+    }
+  } catch (error) {
+    console.error("Error adding manual items for order edit:", error)
+    return {
+      success: false,
+      error: getErrorMessage(error),
+    }
+  }
+}
+
+// Customer lookup for order edit
+export async function lookupCustomerForOrderEdit(input: EditCustomerLookupSchema): Promise<{
+  success: boolean
+  data?: any
+  error?: string
+}> {
+  try {
+    const validatedInput = editCustomerLookupSchema.parse(input)
+
+    const customer = await db.customer.findUnique({
+      where: { phone: validatedInput.phone },
+      include: {
+        orders: {
+          where: {
+            id: { not: validatedInput.excludeOrderId }, // Exclude current order
+          },
+          select: {
+            id: true,
+            orderNumber: true,
+            totalPrice: true,
+            finalPrice: true,
+            status: true,
+            paymentStatus: true,
+            createdAt: true,
+            orderItems: {
+              select: {
+                quantity: true,
+              },
+            },
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+          take: 10, // Last 10 orders
+        },
+      },
+    })
+
+    if (!customer) {
+      return {
+        success: true,
+        data: null,
+      }
+    }
+
+    // Calculate customer statistics
+    const totalOrders = customer.orders.length
+    const totalSpent = customer.orders
+      .filter(order => order.status === "CONFIRMED")
+      .reduce((sum, order) => sum + order.finalPrice, 0)
+    const totalItems = customer.orders
+      .flatMap(order => order.orderItems)
+      .reduce((sum, item) => sum + item.quantity, 0)
+
+    const result = {
+      ...customer,
+      stats: {
+        totalOrders,
+        totalSpent,
+        totalItems,
+      },
+    }
+
+    return {
+      success: true,
+      data: result,
+    }
+  } catch (error) {
+    console.error("Error looking up customer for order edit:", error)
+    return {
+      success: false,
+      error: getErrorMessage(error),
+    }
+  }
+}
+
+// Main order edit function
+export async function editOrder(orderData: EditOrderSchema): Promise<OrderEditResult> {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, error: "Unauthorized" }
+    }
+
+    const validatedInput = editOrderSchema.parse(orderData)
+
+    // Get current order to check permissions and status
+    const currentOrder = await db.order.findUnique({
+      where: { id: validatedInput.id },
+      include: {
+        orderItems: {
+          include: {
+            productVariantAssignment: {
+              include: {
+                warehouseStocks: true,
+              },
+            },
+          },
+        },
+      },
+    })
+
+    if (!currentOrder) {
+      return { success: false, error: "Order not found" }
+    }
+
+    // Only allow editing PENDING orders
+    if (currentOrder.status === 'CONFIRMED') {
+      return { success: false, error: "Cannot edit confirmed orders" }
+    }
+
+    // Check if seller has permission to edit this order
+    if (currentOrder.sellerId !== session.user.id) {
+      return { success: false, error: "You don't have permission to edit this order" }
+    }
+
+    const result = await db.$transaction(async (tx) => {
+      let customerId = validatedInput.customerId
+
+      // Create or update customer if needed
+      if (!customerId) {
+        const existingCustomer = await tx.customer.findUnique({
+          where: { phone: validatedInput.customerInfo.phone },
+        })
+
+        if (existingCustomer) {
+          customerId = existingCustomer.id
+          // Update existing customer info
+          await tx.customer.update({
+            where: { id: existingCustomer.id },
+            data: {
+              name: validatedInput.customerInfo.name,
+            },
+          })
+        } else {
+          // Create new customer
+          const newCustomer = await tx.customer.create({
+            data: {
+              phone: validatedInput.customerInfo.phone,
+              name: validatedInput.customerInfo.name,
+            },
+          })
+          customerId = newCustomer.id
+        }
+      }
+
+      // Handle removed items - restore stock
+      if (validatedInput.removedItemIds.length > 0) {
+        const removedItems = currentOrder.orderItems.filter(item => 
+          validatedInput.removedItemIds.includes(item.id)
+        )
+
+        for (const item of removedItems) {
+          // Restore warehouse stock
+          const warehouseStock = item.productVariantAssignment.warehouseStocks.find(
+            ws => ws.warehouseId === currentOrder.fulfillmentWarehouseId
+          )
+
+          if (warehouseStock) {
+            await tx.warehouseStock.update({
+              where: { id: warehouseStock.id },
+              data: {
+                reservedQuantity: {
+                  decrement: item.quantity,
+                },
+              },
+            })
+          }
+
+          // Create stock movement record
+          await tx.stockMovement.create({
+            data: {
+              type: 'RETURN',
+              productVariantAssignmentId: item.productVariantAssignmentId,
+              quantity: item.quantity,
+              toLocation: 'WAREHOUSE',
+              toWarehouseId: currentOrder.fulfillmentWarehouseId!,
+              orderId: currentOrder.id,
+              userId: session.user.id,
+              notes: `Order edit - item removed - ${currentOrder.orderNumber}`,
+            },
+          })
+        }
+
+        // Delete removed order items
+        await tx.orderItem.deleteMany({
+          where: {
+            id: { in: validatedInput.removedItemIds },
+          },
+        })
+      }
+
+      // Handle existing item updates
+      for (const itemUpdate of validatedInput.existingItems) {
+        const currentItem = currentOrder.orderItems.find(item => item.id === itemUpdate.id)
+        if (!currentItem) continue
+
+        const quantityDiff = itemUpdate.quantity - currentItem.quantity
+
+        // Update order item
+        await tx.orderItem.update({
+          where: { id: itemUpdate.id },
+          data: {
+            quantity: itemUpdate.quantity,
+            price: itemUpdate.price,
+            totalPrice: itemUpdate.totalPrice,
+          },
+        })
+
+        // Adjust warehouse stock reservations if quantity changed
+        if (quantityDiff !== 0) {
+          const warehouseStock = currentItem.productVariantAssignment.warehouseStocks.find(
+            ws => ws.warehouseId === currentOrder.fulfillmentWarehouseId
+          )
+
+          if (warehouseStock) {
+            await tx.warehouseStock.update({
+              where: { id: warehouseStock.id },
+              data: {
+                reservedQuantity: {
+                  increment: quantityDiff, // Positive = more reserved, Negative = less reserved
+                },
+              },
+            })
+          }
+
+          // Create stock movement record for adjustment
+          if (quantityDiff !== 0) {
+            await tx.stockMovement.create({
+              data: {
+                type: 'ADJUSTMENT',
+                productVariantAssignmentId: currentItem.productVariantAssignmentId,
+                quantity: quantityDiff,
+                fromLocation: 'WAREHOUSE',
+                fromWarehouseId: currentOrder.fulfillmentWarehouseId!,
+                orderId: currentOrder.id,
+                userId: session.user.id,
+                notes: `Order edit - quantity updated from ${currentItem.quantity} to ${itemUpdate.quantity} - ${currentOrder.orderNumber}`,
+              },
+            })
+          }
+        }
+      }
+
+      // Handle new items
+      for (const newItem of validatedInput.newItems) {
+        // Create new order item
+        await tx.orderItem.create({
+          data: {
+            orderId: validatedInput.id,
+            productId: newItem.productId,
+            productVariantAssignmentId: newItem.variantAssignmentId,
+            warehouseStockId: newItem.warehouseStockId,
+            quantity: newItem.quantity,
+            price: newItem.price,
+            totalPrice: newItem.price * newItem.quantity,
+          },
+        })
+
+        // Reserve warehouse stock
+        await tx.warehouseStock.update({
+          where: { id: newItem.warehouseStockId },
+          data: {
+            reservedQuantity: {
+              increment: newItem.quantity,
+            },
+          },
+        })
+
+        // Create stock movement record
+        await tx.stockMovement.create({
+          data: {
+            type: 'ADJUSTMENT',
+            productVariantAssignmentId: newItem.variantAssignmentId,
+            quantity: newItem.quantity,
+            fromLocation: 'WAREHOUSE',
+            fromWarehouseId: currentOrder.fulfillmentWarehouseId!,
+            orderId: currentOrder.id,
+            userId: session.user.id,
+            notes: `Order edit - new item added - ${currentOrder.orderNumber}`,
+          },
+        })
+      }
+
+      // Calculate new totals
+      const updatedOrderItems = await tx.orderItem.findMany({
+        where: { orderId: validatedInput.id },
+        select: { totalPrice: true },
+      })
+
+      const newTotalPrice = updatedOrderItems.reduce((sum, item) => sum + item.totalPrice, 0)
+
+      // Get delivery fee
+      const deliveryFee = await tx.deliveryFee.findUnique({
+        where: { id: validatedInput.deliveryFeeId },
+      })
+
+      if (!deliveryFee) {
+        throw new Error("Delivery fee not found")
+      }
+
+      const newFinalPrice = newTotalPrice + deliveryFee.fee
+
+      // Update order
+      const updatedOrder = await tx.order.update({
+        where: { id: validatedInput.id },
+        data: {
+          customerId,
+          address: validatedInput.customerInfo.address,
+          deliveryFeeId: validatedInput.deliveryFeeId,
+          totalPrice: newTotalPrice,
+          finalPrice: newFinalPrice,
+          paymentMethod: validatedInput.paymentMethod,
+          status: validatedInput.status,
+          paymentStatus: validatedInput.paymentStatus,
+          notes: validatedInput.notes,
+          updatedAt: new Date(),
+        },
+      })
+
+      return updatedOrder
+    }, {
+      timeout: 60000, // 60 seconds timeout
+    })
+
+    // Revalidate caches
+    revalidateTag("orders")
+    revalidateTag("customers")
+    revalidateTag("warehouse-stock")
+    revalidateTag(`warehouse-${currentOrder.fulfillmentWarehouseId}`)
+    revalidateTag(`order-${validatedInput.id}`)
+
+    // Revalidate specific paths
+    revalidatePath("/dashboards/admin/orders")
+    revalidatePath(`/dashboards/admin/orders/${validatedInput.id}`)
+    revalidatePath(`/dashboards/admin/orders/${validatedInput.id}/edit`)
+
+    const totalItems = await db.orderItem.count({
+      where: { orderId: validatedInput.id },
+    })
+
+    return {
+      success: true,
+      orderId: result.id,
+      orderNumber: result.orderNumber,
+      message: `Successfully updated order ${result.orderNumber} with ${totalItems} items`,
+    }
+  } catch (error) {
+    console.error("Error editing order:", error)
+    return {
+      success: false,
+      error: getErrorMessage(error),
+    }
+  }
+}

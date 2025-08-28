@@ -66,6 +66,7 @@ export const createOrderSchema = z.object({
   })).min(1, "At least one item is required"),
   deliveryFeeId: z.number().int().positive(),
   paymentMethod: z.enum(['CASH_ON_DELIVERY', 'CREDIT_CARD', 'BANK_TRANSFER']),
+  status: z.enum(['PENDING', 'CONFIRMED']).default('PENDING'),
   notes: z.string().optional(),
 })
 

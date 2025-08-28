@@ -1,15 +1,13 @@
+import * as React from "react"
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
-import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
+import { AlertTriangle } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
+import { Shell } from "@/components/shell"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Skeleton } from "@/components/ui/skeleton"
 
-import { getOrderById } from "../../_lib/queries"
-import { EditOrderForm } from "../../_components"
-
+import { getOrderForEdit } from "./_lib/queries"
+import { SinglePageOrderEdit } from "./_components/single-page-order-edit"
 
 interface EditOrderPageProps {
   params: Promise<{
@@ -18,83 +16,96 @@ interface EditOrderPageProps {
   }>
 }
 
-async function EditOrderContent({ orderId }: { orderId: string }) {
-  const order = await getOrderById(parseInt(orderId))
+export default async function EditOrderPage(props: EditOrderPageProps) {
+  const params = await props.params
+  const orderId = parseInt(params.id)
 
+  // Fetch order data
+  const order = await getOrderForEdit(orderId)
+  
   if (!order) {
     notFound()
   }
 
-  const orderNumber = order.orderNumber
+  // Check if order can be edited
+  if (!['PENDING', 'CONFIRMED'].includes(order.status)) {
+    return (
+      <Shell className="gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-destructive" />
+              Cannot Edit Order
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground">
+              This order cannot be edited because its status is {order.status}. 
+              Only pending and confirmed orders can be modified.
+            </p>
+          </CardContent>
+        </Card>
+      </Shell>
+    )
+  }
 
+  return (
+    <Shell className="gap-6">
+      <Suspense fallback={<EditOrderPageSkeleton />}>
+        <SinglePageOrderEdit 
+          orderId={orderId}
+          order={order}
+        />
+      </Suspense>
+    </Shell>
+  )
+}
+
+function EditOrderPageSkeleton() {
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="sm" asChild>
-            <Link href={`/dashboards/admin/orders/${orderId}`}>
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Order
-            </Link>
-          </Button>
-          <div>
-            <h1 className="text-2xl font-bold">Edit Order {orderNumber}</h1>
-            <p className="text-muted-foreground">
-              Update order status, payment status, and other details
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Edit Form */}
+      {/* Header skeleton */}
       <Card>
         <CardHeader>
-          <CardTitle>Order Details</CardTitle>
+          <div className="h-6 w-48 bg-muted animate-pulse rounded" />
+          <div className="h-4 w-96 bg-muted animate-pulse rounded" />
         </CardHeader>
-        <CardContent>
-          <EditOrderForm order={order} />
-        </CardContent>
       </Card>
-    </div>
-  )
-}
 
-export default async function EditOrderPage({ params }: EditOrderPageProps) {
-  const resolvedParams = await params
-  return (
-    <Suspense fallback={<EditOrderSkeleton />}>
-      <EditOrderContent orderId={resolvedParams.id} />
-    </Suspense>
-  )
-}
+      {/* Content skeleton */}
+      <div className="space-y-6">
+        {/* Warehouse info skeleton */}
+        <Card>
+          <CardHeader>
+            <div className="h-5 w-32 bg-muted animate-pulse rounded" />
+          </CardHeader>
+          <CardContent>
+            <div className="h-20 bg-muted animate-pulse rounded-lg" />
+          </CardContent>
+        </Card>
 
-function EditOrderSkeleton() {
-  return (
-    <section className="container p-4">
-      <div className="flex items-center gap-4">
-        <Skeleton className="h-9 w-32" />
-        <div>
-          <Skeleton className="h-8 w-48 mb-2" />
-          <Skeleton className="h-4 w-64" />
-        </div>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <Skeleton className="h-6 w-32" />
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="space-y-2">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-10 w-full" />
-              </div>
+        {/* Customer info skeleton */}
+        <Card>
+          <CardHeader>
+            <div className="h-5 w-32 bg-muted animate-pulse rounded" />
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-10 bg-muted animate-pulse rounded" />
             ))}
-          </div>
-        </CardContent>
-      </Card>
-    </section>
+          </CardContent>
+        </Card>
+
+        {/* Products skeleton */}
+        <Card>
+          <CardHeader>
+            <div className="h-5 w-32 bg-muted animate-pulse rounded" />
+          </CardHeader>
+          <CardContent>
+            <div className="h-64 bg-muted animate-pulse rounded" />
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   )
 }

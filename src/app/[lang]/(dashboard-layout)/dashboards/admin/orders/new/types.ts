@@ -9,7 +9,8 @@ export interface OrderCartItem {
   productName: string
   variantDetails: string
   productCode: string
-  sellingPrice: number
+  sellingPrice: number // Admin's selling price to sellers
+  customPrice: number // Price that seller sets for customer
   quantity: number
   availableStock: number
   imageUrl?: string
@@ -42,6 +43,8 @@ export interface CustomerInfo {
   address: string
   city: string
   notes?: string
+  deliveryFeeId?: number
+  deliveryFee?: number
 }
 
 // Customer with order history

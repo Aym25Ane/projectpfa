@@ -103,6 +103,23 @@ export const updateOrderSchema = z.object({
   deliveryPersonId: z.string().optional(),
 })
 
+// Order item update schema
+export const updateOrderItemSchema = z.object({
+  id: z.number(),
+  quantity: z.number().min(1, "Quantity must be at least 1"),
+  price: z.number().min(0, "Price must be positive"),
+})
+
+// Order update with items schema
+export const updateOrderWithItemsSchema = z.object({
+  id: z.number(),
+  status: z.enum(["PENDING", "CONFIRMED"]).optional(),
+  paymentStatus: z.enum(["UNPAID", "PAID", "REFUNDED"]).optional(),
+  notes: z.string().optional(),
+  deliveryPersonId: z.string().optional(),
+  orderItems: z.array(updateOrderItemSchema).optional(),
+})
+
 // Bulk order update schema
 export const updateOrdersSchema = z.object({
   ids: z.array(z.number()).min(1, "At least one order must be selected"),
@@ -115,7 +132,39 @@ export const deleteOrdersSchema = z.object({
   ids: z.array(z.number()).min(1, "At least one order must be selected"),
 })
 
+// Add order item schema
+export const addOrderItemSchema = z.object({
+  orderId: z.number(),
+  productVariantAssignmentId: z.number(),
+  warehouseStockId: z.number(),
+  quantity: z.number().min(1, "Quantity must be at least 1"),
+  price: z.number().min(0, "Price must be positive"),
+})
+
+// Remove order item schema
+export const removeOrderItemSchema = z.object({
+  orderItemId: z.number(),
+})
+
+// Update order item quantity schema
+export const updateOrderItemQuantitySchema = z.object({
+  orderItemId: z.number(),
+  quantity: z.number().min(1, "Quantity must be at least 1"),
+})
+
+// Update order item price schema
+export const updateOrderItemPriceSchema = z.object({
+  orderItemId: z.number(),
+  price: z.number().min(0, "Price must be positive"),
+})
+
 export type GetOrdersSchema = z.infer<typeof getOrdersSchema>
 export type UpdateOrderSchema = z.infer<typeof updateOrderSchema>
+export type UpdateOrderItemSchema = z.infer<typeof updateOrderItemSchema>
+export type UpdateOrderWithItemsSchema = z.infer<typeof updateOrderWithItemsSchema>
 export type UpdateOrdersSchema = z.infer<typeof updateOrdersSchema>
 export type DeleteOrdersSchema = z.infer<typeof deleteOrdersSchema>
+export type AddOrderItemSchema = z.infer<typeof addOrderItemSchema>
+export type RemoveOrderItemSchema = z.infer<typeof removeOrderItemSchema>
+export type UpdateOrderItemQuantitySchema = z.infer<typeof updateOrderItemQuantitySchema>
+export type UpdateOrderItemPriceSchema = z.infer<typeof updateOrderItemPriceSchema>
