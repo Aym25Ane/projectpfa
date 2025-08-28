@@ -18,6 +18,7 @@ declare module "next-auth" {
       status: string
     }
     version?: number
+    dashboards?: { admin?: boolean; seller?: boolean; warehouse?: boolean }
   }
 
   interface User {
@@ -195,11 +196,13 @@ const authConfig: any = {
         session.user.avatar = (token.avatar as string) ?? null
         session.user.email = token.email
         session.version = token.version as number | undefined
+        session.dashboards = token.dashboards
         
         console.log(`[SESSION] Session set for user:`, {
           id: session.user.id,
           email: session.user.email,
-          name: session.user.name
+          name: session.user.name,
+          dashboards: session.dashboards
         })
       }
       return session
