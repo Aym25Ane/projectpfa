@@ -10,7 +10,7 @@ const authConfig = {
         email: { type: "email" },
         password: { type: "password" },
       },
-      async authorize(credentials) {
+      async authorize() {
         // This authorize function won't be used in middleware
         // The actual implementation is in auth.ts
         return null
