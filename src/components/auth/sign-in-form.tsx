@@ -94,15 +94,15 @@ export function SignInForm() {
         } else if (redirectTo) {
           // Use the redirectTo parameter if provided
           redirectPath = redirectTo
-        } else if (session?.dashboards) {
+        } else if (session && 'dashboards' in session) {
           // Determine redirect path based on user's dashboard permissions
-          const dashboards = session.dashboards as { admin?: boolean; seller?: boolean; warehouse?: boolean }
+          const dashboards = (session as any).dashboards as { admin?: boolean; seller?: boolean; warehouse?: boolean }
           
-          if (dashboards.admin) {
+          if (dashboards?.admin) {
             redirectPath = ensureLocalizedPathname("/dashboards/admin/analytics", params.lang as LocaleType)
-          } else if (dashboards.warehouse) {
+          } else if (dashboards?.warehouse) {
             redirectPath = ensureLocalizedPathname("/dashboards/warehouse", params.lang as LocaleType)
-          } else if (dashboards.seller) {
+          } else if (dashboards?.seller) {
             redirectPath = ensureLocalizedPathname("/dashboards/seller", params.lang as LocaleType)
           } else {
             // No dashboard permissions - redirect to a safe page
