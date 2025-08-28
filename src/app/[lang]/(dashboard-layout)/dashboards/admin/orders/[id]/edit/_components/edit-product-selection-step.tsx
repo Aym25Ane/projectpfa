@@ -39,6 +39,7 @@ export function EditProductSelectionStep({
       variantDetails: item.productVariantAssignment.productVariant?.name || "No Variant",
       productCode: item.productVariantAssignment.product.code,
       sellingPrice: item.price,
+      customPrice: item.price, // Add customPrice initialized to the current item price
       quantity: item.quantity,
       availableStock: item.warehouseStock.quantity - item.warehouseStock.reservedQuantity + item.quantity,
       imageUrl: item.productVariantAssignment.product.images?.[0],
@@ -55,7 +56,7 @@ export function EditProductSelectionStep({
   // Calculate totals
   const activeItems = cartItems.filter(item => !item.isRemoved)
   const totalItems = activeItems.reduce((sum, item) => sum + item.quantity, 0)
-  const totalValue = activeItems.reduce((sum, item) => sum + (item.sellingPrice * item.quantity), 0)
+  const totalValue = activeItems.reduce((sum, item) => sum + (item.customPrice * item.quantity), 0)
 
   // Handle adding new items to cart
   const handleAddToCart = React.useCallback((newItem: any) => {
@@ -88,6 +89,7 @@ export function EditProductSelectionStep({
           variantDetails: newItem.variantDetails,
           productCode: newItem.productCode,
           sellingPrice: newItem.sellingPrice,
+          customPrice: newItem.customPrice || newItem.sellingPrice, // Add customPrice
           quantity: newItem.quantity,
           availableStock: newItem.availableStock,
           imageUrl: newItem.imageUrl,
@@ -115,6 +117,24 @@ export function EditProductSelectionStep({
           return {
             ...item,
             quantity: newQuantity,
+            isModified: true,
+          }
+        }
+        return item
+      })
+      setHasChanges(true)
+      return updated
+    })
+  }, [])
+
+  // Handle updating item prices
+  const handleUpdatePrice = React.useCallback((itemId: string, newPrice: number) => {
+    setCartItems(prev => {
+      const updated = prev.map(item => {
+        if (item.id === itemId) {
+          return {
+            ...item,
+            customPrice: newPrice,
             isModified: true,
           }
         }
@@ -215,6 +235,7 @@ export function EditProductSelectionStep({
             <EditOrderCartTable 
               items={cartItems}
               onUpdateQuantity={handleUpdateQuantity}
+              onUpdatePrice={handleUpdatePrice}
               onRemoveItem={handleRemoveItem}
             />
           </CardContent>

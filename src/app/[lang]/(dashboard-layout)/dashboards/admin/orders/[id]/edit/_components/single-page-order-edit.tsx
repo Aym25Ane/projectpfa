@@ -213,6 +213,15 @@ export function SinglePageOrderEdit({
     ))
   }, [])
 
+  // Handle updating cart item price
+  const handleUpdatePrice = React.useCallback((itemId: string, price: number) => {
+    setCartItems(prev => prev.map(item => 
+      item.id === itemId 
+        ? { ...item, customPrice: price, isModified: true }
+        : item
+    ))
+  }, [])
+
   // Handle saving order
   const handleSaveOrder = async () => {
     if (!customerInfo || cartItems.filter(item => !item.isRemoved).length === 0) {
@@ -464,6 +473,7 @@ export function SinglePageOrderEdit({
                 <EditOrderCartTable
                   items={cartItems}
                   onUpdateQuantity={(itemId, quantity) => handleUpdateCartItem(itemId, { quantity })}
+                  onUpdatePrice={handleUpdatePrice}
                   onRemoveItem={handleRemoveFromCart}
                 />
               </CardContent>

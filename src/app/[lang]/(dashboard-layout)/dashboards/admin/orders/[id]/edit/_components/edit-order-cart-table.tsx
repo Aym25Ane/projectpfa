@@ -13,12 +13,14 @@ import Image from "next/image"
 interface EditOrderCartTableProps {
   items: EditOrderCartItem[]
   onUpdateQuantity: (itemId: string, quantity: number) => void
+  onUpdatePrice: (itemId: string, price: number) => void
   onRemoveItem: (itemId: string) => void
 }
 
 export function EditOrderCartTable({ 
   items, 
   onUpdateQuantity, 
+  onUpdatePrice,
   onRemoveItem 
 }: EditOrderCartTableProps) {
   const activeItems = items.filter(item => !item.isRemoved)
@@ -69,7 +71,27 @@ export function EditOrderCartTable({
                 <span className="text-sm">{item.variantDetails}</span>
               </TableCell>
               <TableCell>
-                {formatPrice(item.sellingPrice)}
+                <div className="space-y-1">
+                  <Input
+                    type="number"
+                    value={item.customPrice}
+                    onChange={(e) => {
+                      const value = parseFloat(e.target.value) || 0
+                      if (value >= 0) {
+                        onUpdatePrice(item.id, value)
+                      }
+                    }}
+                    className="w-20 text-center"
+                    min={0}
+                    step={0.01}
+                    placeholder="0.00"
+                  />
+                  {item.customPrice !== item.sellingPrice && (
+                    <p className="text-xs text-muted-foreground">
+                      Original: {formatPrice(item.sellingPrice)}
+                    </p>
+                  )}
+                </div>
               </TableCell>
               <TableCell>
                 <div className="flex items-center gap-2">
@@ -107,7 +129,7 @@ export function EditOrderCartTable({
               </TableCell>
               <TableCell>
                 <span className="font-medium">
-                  {formatPrice(item.sellingPrice * item.quantity)}
+                  {formatPrice(item.customPrice * item.quantity)}
                 </span>
               </TableCell>
               <TableCell>
@@ -143,7 +165,7 @@ export function EditOrderCartTable({
       {/* Summary */}
       <div className="text-right text-sm text-muted-foreground">
         Total: {activeItems.reduce((sum, item) => sum + item.quantity, 0)} items • 
-        Value: {formatPrice(activeItems.reduce((sum, item) => sum + (item.sellingPrice * item.quantity), 0))}
+        Value: {formatPrice(activeItems.reduce((sum, item) => sum + (item.customPrice * item.quantity), 0))}
       </div>
     </div>
   )

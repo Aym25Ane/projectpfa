@@ -104,6 +104,7 @@ export interface EditOrderCartItem {
   variantDetails: string
   productCode: string
   sellingPrice: number
+  customPrice: number // Current price (can be edited)
   quantity: number
   availableStock: number
   imageUrl?: string

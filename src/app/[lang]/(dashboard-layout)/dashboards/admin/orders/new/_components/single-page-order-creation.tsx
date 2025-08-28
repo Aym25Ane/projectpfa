@@ -68,6 +68,8 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
     customerInfo.city
   const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0)
   const totalValue = cartItems.reduce((sum, item) => sum + (item.customPrice * item.quantity), 0)
+  const deliveryFee = customerInfo?.deliveryFee || 0
+  const finalTotal = totalValue + deliveryFee
 
   // Can show products only after warehouse and customer info are complete
   const canShowProducts = selectedWarehouseId && isCustomerInfoComplete
@@ -405,7 +407,7 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
                   className="w-full"
                   size="lg"
                 >
-                  {isCreatingOrder ? "Creating Order..." : `Create Order ($${totalValue.toFixed(2)})`}
+                  {isCreatingOrder ? "Creating Order..." : `Create Order ($${finalTotal.toFixed(2)})`}
                 </Button>
               </CardContent>
             </Card>
@@ -454,9 +456,13 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
                       <span className="text-muted-foreground">Subtotal:</span>
                       <span className="font-medium">${totalValue.toFixed(2)}</span>
                     </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Delivery Fee:</span>
+                      <span className="font-medium">${deliveryFee.toFixed(2)}</span>
+                    </div>
                     <div className="flex justify-between font-medium text-lg">
                       <span>Total:</span>
-                      <span>${totalValue.toFixed(2)}</span>
+                      <span>${finalTotal.toFixed(2)}</span>
                     </div>
                   </div>
                 </div>
