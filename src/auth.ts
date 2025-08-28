@@ -38,7 +38,7 @@ declare module "next-auth/jwt" {
     status: string
     version?: number
     twoFa?: boolean
-    dashboards?: { admin?: boolean; seller?: boolean }
+    dashboards?: { admin?: boolean; seller?: boolean; warehouse?: boolean }
   }
 }
 
@@ -143,6 +143,7 @@ const authConfig: any = {
           token.dashboards = {
             admin: perms.has("dashboard:admin:access"),
             seller: perms.has("dashboard:seller:access"),
+            warehouse: perms.has("dashboard:warehouse:access"),
           }
           console.log(`[JWT] Dashboard permissions set:`, token.dashboards)
         } catch (e) {
@@ -150,7 +151,7 @@ const authConfig: any = {
             "Auth jwt: failed to resolve permissions, defaulting dashboards to false",
             e
           )
-          token.dashboards = { admin: false, seller: false }
+          token.dashboards = { admin: false, seller: false, warehouse: false }
         }
       } else if (token?.id) {
         console.log(`[JWT] Refreshing existing token for user ID: ${token.id}`)
@@ -175,11 +176,12 @@ const authConfig: any = {
           token.dashboards = {
             admin: perms.has("dashboard:admin:access"),
             seller: perms.has("dashboard:seller:access"),
+            warehouse: perms.has("dashboard:warehouse:access"),
           }
           console.log(`[JWT] Refreshed dashboard permissions:`, token.dashboards)
         } catch (e) {
           console.warn("Auth jwt: failed to resolve permissions (refresh)", e)
-          token.dashboards = { admin: false, seller: false }
+          token.dashboards = { admin: false, seller: false, warehouse: false }
         }
       }
       return token
@@ -203,6 +205,8 @@ const authConfig: any = {
       return session
     },
     async redirect({ url, baseUrl }: { url: string; baseUrl: string }) {
+      console.log(`[AUTH] Redirect callback called with url: ${url}, baseUrl: ${baseUrl}`)
+      
       // If the URL is a relative path, prepend baseUrl
       if (url.startsWith("/")) {
         // Check if it already has a locale prefix

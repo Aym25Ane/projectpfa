@@ -1,6 +1,7 @@
 import type { NavigationType } from "@/types"
 
-export const navigationsData: NavigationType[] = [
+// Admin Dashboard Navigation
+export const adminNavigationsData: NavigationType[] = [
   {
     title: "Dashboards",
     items: [
@@ -149,3 +150,88 @@ export const navigationsData: NavigationType[] = [
     ],
   },
 ]
+
+// Warehouse Dashboard Navigation
+export const warehouseNavigationsData: NavigationType[] = [
+  {
+    title: "Dashboard",
+    items: [
+      {
+        title: "Overview",
+        href: "/dashboards/warehouse",
+        iconName: "ChartPie",
+      },
+    ],
+  },
+  
+  {
+    title: "Inventory",
+    items: [
+      {
+        title: "Stock Management",
+        href: "/dashboards/warehouse/stock",
+        iconName: "Package",
+      },
+      {
+        title: "Low Stock Alerts",
+        href: "/dashboards/warehouse/alerts",
+        iconName: "Bell",
+      },
+      {
+        title: "Stock Transfer",
+        href: "/dashboards/warehouse/transfer",
+        iconName: "ArrowLeftRight",
+      },
+      {
+        title: "Stock Movements",
+        href: "/dashboards/warehouse/movements",
+        iconName: "Activity",
+      },
+    ],
+  },
+  
+  {
+    title: "Orders",
+    items: [
+      {
+        title: "Pending Orders",
+        href: "/dashboards/warehouse/orders/pending",
+        iconName: "Clock",
+      },
+      {
+        title: "Processing",
+        href: "/dashboards/warehouse/orders/processing",
+        iconName: "Loader",
+      },
+      {
+        title: "Ready to Ship",
+        href: "/dashboards/warehouse/orders/ready",
+        iconName: "Package2",
+      },
+      {
+        title: "Shipped Orders",
+        href: "/dashboards/warehouse/orders/shipped",
+        iconName: "Truck",
+      },
+    ],
+  },
+  
+  {
+    title: "Reports",
+    items: [
+      {
+        title: "Inventory Report",
+        href: "/dashboards/warehouse/reports/inventory",
+        iconName: "FileText",
+      },
+      {
+        title: "Activity Report",
+        href: "/dashboards/warehouse/reports/activity",
+        iconName: "FileText",
+      },
+    ],
+  },
+]
+
+// For backward compatibility - default to admin navigation
+export const navigationsData: NavigationType[] = adminNavigationsData

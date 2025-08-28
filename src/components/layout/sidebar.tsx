@@ -12,7 +12,7 @@ import type {
   NavigationRootItem,
 } from "@/types"
 
-import { navigationsData } from "@/data/navigations"
+import { navigationsData, adminNavigationsData, warehouseNavigationsData } from "@/data/navigations"
 
 import { i18n } from "@/configs/i18n"
 import { ensureLocalizedPathname } from "@/lib/i18n"
@@ -56,6 +56,19 @@ export function Sidebar({ dictionary }: { dictionary: DictionaryType }) {
   const direction = i18n.localeDirection[locale]
   const isRTL = direction === "rtl"
   const isHoizontalAndDesktop = settings.layout === "horizontal" && !isMobile
+
+  // Determine which navigation data to use based on current route
+  const getNavigationData = () => {
+    if (pathname.includes('/dashboards/warehouse')) {
+      return warehouseNavigationsData
+    } else if (pathname.includes('/dashboards/admin')) {
+      return adminNavigationsData
+    }
+    // Default fallback
+    return navigationsData
+  }
+
+  const currentNavigationData = getNavigationData()
 
   // If the layout is horizontal and not on mobile, don't render the sidebar. (We use a menubar for horizontal layout navigation.)
   if (isHoizontalAndDesktop) return null
@@ -146,7 +159,7 @@ export function Sidebar({ dictionary }: { dictionary: DictionaryType }) {
       </SidebarHeader>
       <ScrollArea>
         <SidebarContent className="gap-0">
-          {navigationsData.map((nav) => {
+          {currentNavigationData.map((nav) => {
             const title = getDictionaryValue(
               titleCaseToCamelCase(nav.title),
               dictionary.navigation

@@ -11,7 +11,7 @@ import type {
   NavigationRootItem,
 } from "@/types"
 
-import { navigationsData } from "@/data/navigations"
+import { navigationsData, adminNavigationsData, warehouseNavigationsData } from "@/data/navigations"
 
 import { ensureLocalizedPathname } from "@/lib/i18n"
 import {
@@ -43,6 +43,19 @@ export function TopBarHeaderMenubar({
   const params = useParams()
 
   const locale = params.lang as LocaleType
+
+  // Determine which navigation data to use based on current route
+  const getNavigationData = () => {
+    if (pathname.includes('/dashboards/warehouse')) {
+      return warehouseNavigationsData
+    } else if (pathname.includes('/dashboards/admin')) {
+      return adminNavigationsData
+    }
+    // Default fallback
+    return navigationsData
+  }
+
+  const currentNavigationData = getNavigationData()
 
   const renderMenuItem = (item: NavigationRootItem | NavigationNestedItem) => {
     const title = getDictionaryValue(
@@ -103,7 +116,7 @@ export function TopBarHeaderMenubar({
 
   return (
     <Menubar className="border-0">
-      {navigationsData.map((nav) => {
+      {currentNavigationData.map((nav) => {
         const title = getDictionaryValue(
           titleCaseToCamelCase(nav.title),
           dictionary.navigation

@@ -12,7 +12,7 @@ import type {
 } from "@/types"
 import type { DialogProps } from "@radix-ui/react-dialog"
 
-import { navigationsData } from "@/data/navigations"
+import { navigationsData, adminNavigationsData, warehouseNavigationsData } from "@/data/navigations"
 
 import { ensureLocalizedPathname } from "@/lib/i18n"
 import {
@@ -58,6 +58,19 @@ export function CommandMenu({
   const router = useRouter()
 
   const locale = params.lang as LocaleType
+
+  // Determine which navigation data to use based on current route
+  const getNavigationData = () => {
+    if (pathname.includes('/dashboards/warehouse')) {
+      return warehouseNavigationsData
+    } else if (pathname.includes('/dashboards/admin')) {
+      return adminNavigationsData
+    }
+    // Default fallback
+    return navigationsData
+  }
+
+  const currentNavigationData = getNavigationData()
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -167,7 +180,7 @@ export function CommandMenu({
         <CommandList>
           <CommandEmpty>{dictionary.search.noResults}</CommandEmpty>
           <ScrollArea className="h-[300px] max-h-[300px]">
-            {navigationsData.map((nav) => {
+            {currentNavigationData.map((nav) => {
               const title = getDictionaryValue(
                 titleCaseToCamelCase(nav.title),
                 dictionary.navigation

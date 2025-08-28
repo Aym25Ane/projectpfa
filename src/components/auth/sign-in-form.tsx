@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { signIn } from "next-auth/react"
+import { signIn, getSession } from "next-auth/react"
 import { useForm } from "react-hook-form"
 
 import type { LocaleType, SignInFormType } from "@/types"
@@ -72,23 +72,47 @@ export function SignInForm() {
         })
       } else {
         console.log(`[SIGN-IN] Sign-in successful`)
-        // Handle successful sign-in with manual redirect
+        
+        // Get the updated session to check dashboard permissions
+        const session = await getSession()
+        console.log(`[SIGN-IN] Session after sign-in:`, session)
+        
+        // Handle successful sign-in with role-based redirect
         const callbackUrl = searchParams.get("callbackUrl")
-        const redirectTo = searchParams.get("redirectTo") // Also check for redirectTo parameter
-        let redirectPath = "/en/dashboards/admin/analytics" // Default path
+        const redirectTo = searchParams.get("redirectTo")
+        let redirectPath = "/en/dashboards/admin/analytics" // Default fallback
         
         console.log(`[SIGN-IN] CallbackUrl: ${callbackUrl}, RedirectTo: ${redirectTo}`)
         
         if (callbackUrl) {
-          // Ensure the callback URL has the locale prefix
+          // Use the callback URL if provided
           const localizedPath = ensureLocalizedPathname(
             callbackUrl,
             params.lang as LocaleType
           )
           redirectPath = localizedPath
         } else if (redirectTo) {
-          // Handle redirectTo parameter as well
+          // Use the redirectTo parameter if provided
           redirectPath = redirectTo
+        } else if (session?.dashboards) {
+          // Determine redirect path based on user's dashboard permissions
+          const dashboards = session.dashboards as { admin?: boolean; seller?: boolean; warehouse?: boolean }
+          
+          if (dashboards.admin) {
+            redirectPath = ensureLocalizedPathname("/dashboards/admin/analytics", params.lang as LocaleType)
+          } else if (dashboards.warehouse) {
+            redirectPath = ensureLocalizedPathname("/dashboards/warehouse", params.lang as LocaleType)
+          } else if (dashboards.seller) {
+            redirectPath = ensureLocalizedPathname("/dashboards/seller", params.lang as LocaleType)
+          } else {
+            // No dashboard permissions - redirect to a safe page
+            redirectPath = ensureLocalizedPathname("/", params.lang as LocaleType)
+            toast({
+              title: "Access Limited",
+              description: "You don't have access to any dashboard. Please contact an administrator.",
+              variant: "destructive",
+            })
+          }
         }
         
         console.log(`[SIGN-IN] Final redirect path: ${redirectPath}`)

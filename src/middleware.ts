@@ -86,7 +86,8 @@ export async function middleware(request: NextRequest) {
           name: token.name,
           dashboards: (token as any)?.dashboards,
           hasAdminDashboard: !!(token as any)?.dashboards?.admin,
-          hasSellerDashboard: !!(token as any)?.dashboards?.seller
+          hasSellerDashboard: !!(token as any)?.dashboards?.seller,
+          hasWarehouseDashboard: !!(token as any)?.dashboards?.warehouse
         })
       } else {
         console.log(`[MIDDLEWARE] No token found - checking cookies:`)
@@ -100,8 +101,6 @@ export async function middleware(request: NextRequest) {
       }
 
       // Redirect unauthenticated users from protected routes to sign-in
-      // TEMPORARILY DISABLED FOR DEBUGGING
-      /*
       if (!isAuthenticated && isProtected) {
         console.log(`[MIDDLEWARE] 🚨 REDIRECTING TO SIGN-IN - Reason: not authenticated and protected route`)
         console.log(`[MIDDLEWARE] isAuthenticated: ${isAuthenticated}, isProtected: ${isProtected}`)
@@ -110,29 +109,23 @@ export async function middleware(request: NextRequest) {
 
         // Maintain the original path for redirection
         if (pathnameWithoutLocale !== "") {
-          redirectPathname = ensureRedirectPathname(redirectPathname, pathname)
+          redirectPathname = `/sign-in?callbackUrl=${encodeURIComponent(pathname)}`
         }
         
         console.log(`[MIDDLEWARE] Final redirect path: ${redirectPathname}`)
         return redirect(redirectPathname, request)
       }
-      */
-      
-      console.log(`[MIDDLEWARE] 🟡 MIDDLEWARE REDIRECTS DISABLED FOR DEBUGGING`)
-      console.log(`[MIDDLEWARE] isAuthenticated: ${isAuthenticated}, isProtected: ${isProtected}`)
-      console.log(`[MIDDLEWARE] Allowing all requests to pass through...`)
 
       // Coarse RBAC: dashboard-level access
-      // TEMPORARILY DISABLED FOR DEBUGGING
-      /*
       // Only perform this check if authenticated and in a dashboard path
       if (isAuthenticated && pathnameWithoutLocale.startsWith("/dashboards")) {
-        const dashSeg = pathnameWithoutLocale.split("/")[2] // e.g., 'admin' or 'seller' in /dashboards/admin/...
+        const dashSeg = pathnameWithoutLocale.split("/")[2] // e.g., 'admin', 'seller', or 'warehouse' in /dashboards/admin/...
         console.log(`[MIDDLEWARE] Checking dashboard access for segment: ${dashSeg}`)
         console.log(`[MIDDLEWARE] Full pathname: ${pathnameWithoutLocale}`)
         console.log(`[MIDDLEWARE] User dashboards:`, (token as any)?.dashboards)
         console.log(`[MIDDLEWARE] Admin access: ${!!(token as any)?.dashboards?.admin}`)
         console.log(`[MIDDLEWARE] Seller access: ${!!(token as any)?.dashboards?.seller}`)
+        console.log(`[MIDDLEWARE] Warehouse access: ${!!(token as any)?.dashboards?.warehouse}`)
         
         if (dashSeg === "admin" && !(token as any)?.dashboards?.admin) {
           console.log(`[MIDDLEWARE] Access denied to admin dashboard - redirecting to unauthorized`)
@@ -142,10 +135,13 @@ export async function middleware(request: NextRequest) {
           console.log(`[MIDDLEWARE] Access denied to seller dashboard - redirecting to unauthorized`)
           return redirect(`/${locale}/pages/unauthorized-401`, request)
         }
+        if (dashSeg === "warehouse" && !(token as any)?.dashboards?.warehouse) {
+          console.log(`[MIDDLEWARE] Access denied to warehouse dashboard - redirecting to unauthorized`)
+          return redirect(`/${locale}/pages/unauthorized-401`, request)
+        }
         
         console.log(`[MIDDLEWARE] Dashboard access granted for ${dashSeg} - allowing request`)
       }
-      */
     } catch (error) {
       console.error(`[MIDDLEWARE] Error during token processing:`, error)
       // If there's an error getting the token, treat as unauthenticated
