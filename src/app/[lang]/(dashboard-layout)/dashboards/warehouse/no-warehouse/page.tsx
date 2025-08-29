@@ -37,7 +37,7 @@ export default function NoWarehousePage() {
               </Button>
               
               <p className="text-xs text-muted-foreground">
-                Once assigned, you'll be able to manage warehouse inventory, 
+                Once assigned, you will be able to manage warehouse inventory, 
                 process orders, and track stock movements.
               </p>
             </div>
