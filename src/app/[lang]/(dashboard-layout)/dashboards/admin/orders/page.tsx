@@ -3,7 +3,7 @@ import * as React from "react"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
 import { getOrdersSchema } from "./_lib/validations"
-import { getOrderPaymentStatusCounts, getOrders, getOrderStatusCounts } from "./_lib/queries"
+import { getOrderPaymentStatusCounts, getOrders, getOrderStatusCounts, getWarehousesForFilter } from "./_lib/queries"
 import { OrdersTable } from "./_components"
 
 
@@ -21,6 +21,7 @@ export default async function OrdersPage(props: OrdersPageProps) {
     getOrders(search),
     getOrderStatusCounts(),
     getOrderPaymentStatusCounts(),
+    getWarehousesForFilter(),
   ])
 
   return (

@@ -16,7 +16,7 @@ function parseFilterValue(value: string | string[] | undefined): string[] {
     .filter(Boolean)
 }
 
-export async function getOrders(input: GetOrdersSchema) {
+export async function getOrders(input: GetOrdersSchema, filterWarehouseId?: number) {
   return await unstable_cache(
     async () => {
       try {
@@ -24,6 +24,13 @@ export async function getOrders(input: GetOrdersSchema) {
 
         const where: any = {}
         const filters: any[] = []
+
+        // Add warehouse filter if provided (for warehouse-specific context)
+        if (filterWarehouseId) {
+          filters.push({
+            fulfillmentWarehouseId: filterWarehouseId,
+          })
+        }
 
         // Apply basic filters
         if (input.orderNumber) {
@@ -304,7 +311,7 @@ export async function getOrders(input: GetOrdersSchema) {
         return { data: [], pageCount: 0 }
       }
     },
-    [JSON.stringify(input)],
+    [JSON.stringify(input), filterWarehouseId?.toString() || "all"],
     {
       revalidate: 1,
       tags: ["orders"],
@@ -312,12 +319,18 @@ export async function getOrders(input: GetOrdersSchema) {
   )()
 }
 
-export async function getOrderStatusCounts() {
+export async function getOrderStatusCounts(filterWarehouseId?: number) {
   return unstable_cache(
     async () => {
       try {
+        const where: any = {}
+        if (filterWarehouseId) {
+          where.fulfillmentWarehouseId = filterWarehouseId
+        }
+
         const counts = await db.order.groupBy({
           by: ["status"],
+          where,
           _count: {
             status: true,
           },
@@ -335,7 +348,7 @@ export async function getOrderStatusCounts() {
         return {}
       }
     },
-    ["order-status-counts"],
+    ["order-status-counts", filterWarehouseId?.toString() || "all"],
     {
       revalidate: 60,
       tags: ["orders"],
@@ -343,12 +356,18 @@ export async function getOrderStatusCounts() {
   )()
 }
 
-export async function getOrderPaymentStatusCounts() {
+export async function getOrderPaymentStatusCounts(filterWarehouseId?: number) {
   return unstable_cache(
     async () => {
       try {
+        const where: any = {}
+        if (filterWarehouseId) {
+          where.fulfillmentWarehouseId = filterWarehouseId
+        }
+
         const counts = await db.order.groupBy({
           by: ["paymentStatus"],
+          where,
           _count: {
             paymentStatus: true,
           },
@@ -366,7 +385,7 @@ export async function getOrderPaymentStatusCounts() {
         return {}
       }
     },
-    ["order-payment-status-counts"],
+    ["order-payment-status-counts", filterWarehouseId?.toString() || "all"],
     {
       revalidate: 60,
       tags: ["orders"],

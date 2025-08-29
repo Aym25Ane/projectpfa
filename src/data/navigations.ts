@@ -191,27 +191,21 @@ export const warehouseNavigationsData: NavigationType[] = [
   },
   
   {
-    title: "Orders",
+    title: "Content",
     items: [
       {
-        title: "Pending Orders",
-        href: "/dashboards/warehouse/orders/pending",
-        iconName: "Clock",
-      },
-      {
-        title: "Processing",
-        href: "/dashboards/warehouse/orders/processing",
-        iconName: "Loader",
-      },
-      {
-        title: "Ready to Ship",
-        href: "/dashboards/warehouse/orders/ready",
-        iconName: "Package2",
-      },
-      {
-        title: "Shipped Orders",
-        href: "/dashboards/warehouse/orders/shipped",
-        iconName: "Truck",
+        title: "Orders",
+        iconName: "ShoppingBasket",
+        items: [
+          {
+            title: "Order List",
+            href: "/dashboards/warehouse/orders",
+          },
+          {
+            title: "Create Order",
+            href: "/dashboards/warehouse/orders/new",
+          },
+        ],
       },
     ],
   },

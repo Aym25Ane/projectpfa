@@ -9,6 +9,7 @@ import type {
   getOrderStatusCounts,
   getOrderPaymentStatusCounts,
   getOrders,
+  getWarehousesForFilter,
 } from "../_lib/queries"
 import type { OrderWithRelations } from "./orders-table-columns"
 
@@ -30,12 +31,14 @@ interface OrdersTableProps {
       Awaited<ReturnType<typeof getOrders>>,
       Awaited<ReturnType<typeof getOrderStatusCounts>>,
       Awaited<ReturnType<typeof getOrderPaymentStatusCounts>>,
+      Awaited<ReturnType<typeof getWarehousesForFilter>>,
     ]
   >
+  isWarehouseContext?: boolean
 }
 
-export function OrdersTable({ promises }: OrdersTableProps) {
-  const [{ data, pageCount }, statusCounts, paymentStatusCounts] =
+export function OrdersTable({ promises, isWarehouseContext = false }: OrdersTableProps) {
+  const [{ data, pageCount }, statusCounts, paymentStatusCounts, warehouseOptions] =
     React.use(promises)
 
   const [rowAction, setRowAction] =
@@ -47,8 +50,10 @@ export function OrdersTable({ promises }: OrdersTableProps) {
         statusCounts,
         paymentStatusCounts,
         setRowAction,
+        warehouseOptions,
+        isWarehouseContext,
       }),
-    [statusCounts, paymentStatusCounts]
+    [statusCounts, paymentStatusCounts, warehouseOptions, isWarehouseContext]
   )
 
   const { table } = useDataTable({
@@ -73,7 +78,7 @@ export function OrdersTable({ promises }: OrdersTableProps) {
       >
         <DataTableToolbar table={table}>
           <Button asChild size="sm" className="h-8">
-            <Link href="/dashboards/admin/orders/new">
+            <Link href={isWarehouseContext ? "/dashboards/warehouse/orders/new" : "/dashboards/admin/orders/new"}>
               <Plus className="mr-2 size-4" />
               Create Order
             </Link>

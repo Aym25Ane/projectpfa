@@ -15,6 +15,13 @@ import {
 export function QuickActions() {
   const actions = [
     {
+      title: "Create Order",
+      description: "Create new orders for customers",
+      icon: <Plus className="h-8 w-8 text-emerald-500" />,
+      href: `/dashboards/warehouse/orders/new`,
+      color: "bg-emerald-50 hover:bg-emerald-100"
+    },
+    {
       title: "View Stock",
       description: "Browse all products and their stock levels",
       icon: <Package className="h-8 w-8 text-blue-500" />,

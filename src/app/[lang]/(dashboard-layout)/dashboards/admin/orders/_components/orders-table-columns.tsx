@@ -59,6 +59,8 @@ export type OrderRow = OrderWithRelations
 interface GetOrdersTableColumnsProps {
   statusCounts: Record<string, number>
   paymentStatusCounts: Record<string, number>
+  warehouseOptions?: Array<{ id: number; name: string; city: string }>
+  isWarehouseContext?: boolean
   setRowAction: React.Dispatch<
     React.SetStateAction<DataTableRowAction<OrderWithRelations> | null>
   >
@@ -67,9 +69,11 @@ interface GetOrdersTableColumnsProps {
 export function getOrdersTableColumns({
   statusCounts,
   paymentStatusCounts,
+  warehouseOptions = [],
+  isWarehouseContext = false,
   setRowAction,
 }: GetOrdersTableColumnsProps): ColumnDef<OrderWithRelations>[] {
-  return [
+  const columns: ColumnDef<OrderWithRelations>[] = [
     {
       id: "select",
       header: ({ table }) => (
@@ -240,10 +244,15 @@ export function getOrdersTableColumns({
       meta: {
         label: "Warehouse",
         variant: "multiSelect",
-        options: [], // Will be populated with warehouse data
+        options: warehouseOptions.map(warehouse => ({
+          label: `${warehouse.name} (${warehouse.city})`,
+          value: warehouse.id.toString(),
+          count: 0, // Will be calculated separately if needed
+          icon: Warehouse,
+        })),
         icon: Warehouse,
       },
-      enableColumnFilter: true,
+      enableColumnFilter: !isWarehouseContext, // Hide filter in warehouse context
       enableSorting: true,
     },
     {
@@ -512,4 +521,9 @@ export function getOrdersTableColumns({
       size: 30,
     },
   ]
+
+  // Filter out warehouse column if in warehouse context
+  return isWarehouseContext 
+    ? columns.filter(col => col.id !== "warehouse")
+    : columns
 }
