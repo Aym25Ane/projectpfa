@@ -170,7 +170,7 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
                 </div>
                 <div className="flex justify-between font-medium">
                   <span>Total</span>
-                  <span className="text-green-600">{formatPrice(order.finalPrice)}</span>
+                  <span className="text-green-600">{formatPrice(order.totalPrice)}</span>
                 </div>
               </div>
             </CardContent>
