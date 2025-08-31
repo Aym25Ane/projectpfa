@@ -604,21 +604,29 @@ enum ReturnStatus {
 
 // City-based Delivery Fee Management
 model DeliveryFee {
-  id          Int      @id @default(autoincrement())
-  reference   String   @unique // Unique reference for the delivery fee
-  city        String
-  warehouseId Int? // If from specific warehouse (local delivery will be less expensive)
-  fee         Float // Delivery fee amount
-  returnFee   Float // Return fee amount
-  isDefault   Boolean  @default(false) // Default fee for inter-city
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id          Int             @id @default(autoincrement())
+  reference   String          @unique // Unique reference for the delivery fee
+  city        String          // Destination city
+  warehouseId Int?            // Source warehouse (null = inter-city default)
+  fee         Float           // Inter-city delivery fee amount
+  localFee    Float?          // Local delivery fee (when warehouse.city == deliveryFee.city)
+  returnFee   Float           // Return fee amount
+  isDefault   Boolean         @default(false) // Default fee for inter-city deliveries
+  deliveryType DeliveryType   @default(INTER_CITY) // Explicit delivery type
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
 
   // Relations
   warehouse Warehouse? @relation(fields: [warehouseId], references: [id])
   orders    Order[] // Orders using this delivery fee
 
-  @@unique([city, warehouseId])
+  @@unique([city, warehouseId, deliveryType])
+}
+
+// Delivery Type Enum for clarity
+enum DeliveryType {
+  LOCAL      // Same city delivery (warehouse.city == deliveryFee.city)
+  INTER_CITY // Different city delivery (warehouse.city != deliveryFee.city or warehouseId is null)
 }
 
 //--------------------------------------- orders -------------------------------------------

@@ -22,6 +22,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   Select,
   SelectContent,
@@ -68,7 +69,9 @@ export function UpdateDeliveryFeeSheet({
         city: deliveryFee.city,
         warehouseId: deliveryFee.warehouseId ?? undefined,
         fee: deliveryFee.fee,
+        localFee: deliveryFee.localFee ?? undefined,
         returnFee: deliveryFee.returnFee,
+        deliveryType: deliveryFee.deliveryType,
         isDefault: deliveryFee.isDefault,
       })
     }
@@ -94,7 +97,7 @@ export function UpdateDeliveryFeeSheet({
   }
 
   return (
-    <Sheet  {...props} modal={false}>
+    <Sheet onOpenChange={onOpenChange} {...props}>
       <SheetContent className="flex flex-col gap-6 sm:max-w-md">
         <SheetHeader className="text-left">
           <SheetTitle>Update delivery fee</SheetTitle>
@@ -102,11 +105,13 @@ export function UpdateDeliveryFeeSheet({
             Update the delivery fee information
           </SheetDescription>
         </SheetHeader>
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="flex flex-col gap-4"
-          >
+        <ScrollArea className="flex-1 pr-6">
+          <Form {...form}>
+            <form
+              id="update-delivery-fee-form"
+              onSubmit={form.handleSubmit(onSubmit)}
+              className="flex flex-col gap-4"
+            >
             <FormField
               control={form.control}
               name="reference"
@@ -174,19 +179,63 @@ export function UpdateDeliveryFeeSheet({
             />
             <FormField
               control={form.control}
+              name="deliveryType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Delivery Type</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select delivery type" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="LOCAL">Local (Same City)</SelectItem>
+                      <SelectItem value="INTER_CITY">Inter-City</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
               name="fee"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Delivery Fee ($)</FormLabel>
+                  <FormLabel>Inter-City Delivery Fee ($)</FormLabel>
                   <FormControl>
                     <Input
                       type="number"
                       step="0.01"
-                      placeholder="5.00"
+                      placeholder="40.00"
                       {...field}
                       onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                     />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="localFee"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Local Delivery Fee ($) - Optional</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder="15.00"
+                      {...field}
+                      value={field.value || ""}
+                      onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : null)}
+                    />
+                  </FormControl>
+                  <div className="text-sm text-muted-foreground">
+                    Special price for same-city deliveries (warehouse city = delivery city)
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
@@ -230,24 +279,29 @@ export function UpdateDeliveryFeeSheet({
                 </FormItem>
               )}
             />
-            <SheetFooter className="gap-2 pt-2 sm:space-x-0">
-              <SheetClose asChild>
-                <Button type="button" variant="outline">
-                  Cancel
-                </Button>
-              </SheetClose>
-              <Button disabled={isUpdatePending}>
-                {isUpdatePending && (
-                  <Loader2
-                    className="mr-2 size-4 animate-spin"
-                    aria-hidden="true"
-                  />
-                )}
-                Update
-              </Button>
-            </SheetFooter>
           </form>
         </Form>
+        </ScrollArea>
+        <SheetFooter className="gap-2 pt-2 sm:space-x-0">
+          <SheetClose asChild>
+            <Button type="button" variant="outline">
+              Cancel
+            </Button>
+          </SheetClose>
+          <Button 
+            disabled={isUpdatePending}
+            type="submit"
+            form="update-delivery-fee-form"
+          >
+            {isUpdatePending && (
+              <Loader2
+                className="mr-2 size-4 animate-spin"
+                aria-hidden="true"
+              />
+            )}
+            Update
+          </Button>
+        </SheetFooter>
       </SheetContent>
     </Sheet>
   )

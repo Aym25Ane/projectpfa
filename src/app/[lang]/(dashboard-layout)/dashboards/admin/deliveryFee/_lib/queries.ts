@@ -68,6 +68,13 @@ export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
           }
         }
 
+        // Delivery type filter
+        if (input.deliveryType) {
+          filters.push({
+            deliveryType: input.deliveryType,
+          })
+        }
+
         // Default filter
         if (input.isDefault) {
           filters.push({
@@ -355,6 +362,37 @@ export async function getWarehouseCounts() {
     {
       revalidate: 60,
       tags: ["delivery-fees", "warehouses"],
+    }
+  )()
+}
+
+// Get delivery type counts for filters
+export async function getDeliveryTypeCounts() {
+  return await unstable_cache(
+    async () => {
+      try {
+        const deliveryTypes = await db.deliveryFee.groupBy({
+          by: ['deliveryType'],
+          _count: {
+            deliveryType: true,
+          },
+        })
+
+        const result = deliveryTypes.map(dt => ({
+          deliveryType: dt.deliveryType,
+          count: dt._count.deliveryType,
+        }))
+
+        return result
+      } catch (error) {
+        console.error("Error fetching delivery type counts:", error)
+        return []
+      }
+    },
+    ["delivery-fee-delivery-type-counts"],
+    {
+      revalidate: 60,
+      tags: ["delivery-fees"],
     }
   )()
 }

@@ -42,7 +42,9 @@ export async function createDeliveryFee(
         city: input.city,
         warehouseId: input.warehouseId ?? null,
         fee: input.fee,
+        localFee: input.localFee ?? null,
         returnFee: input.returnFee,
+        deliveryType: input.deliveryType,
         isDefault: input.isDefault,
       },
     })
@@ -98,7 +100,9 @@ export async function updateDeliveryFee(
         city: input.city,
         warehouseId: input.warehouseId ?? null,
         fee: input.fee,
+        localFee: input.localFee ?? null,
         returnFee: input.returnFee,
+        deliveryType: input.deliveryType,
         isDefault: input.isDefault,
       },
     })

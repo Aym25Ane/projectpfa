@@ -8,6 +8,7 @@ import {
   MapPin,
   Building,
   Package,
+  Truck,
 } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
@@ -38,6 +39,7 @@ import { DataTableColumnHeader } from "@/components/data-table/data-table-column
 interface GetDeliveryFeesTableColumnsProps {
   cityCounts: Record<string, number>
   warehouseCounts: Record<string, number>
+  deliveryTypeCounts: Record<string, number>
   setRowAction: React.Dispatch<
     React.SetStateAction<DataTableRowAction<DeliveryFeeWithRelations> | null>
   >
@@ -46,6 +48,7 @@ interface GetDeliveryFeesTableColumnsProps {
 export function getDeliveryFeesTableColumns({
   cityCounts,
   warehouseCounts,
+  deliveryTypeCounts,
   setRowAction,
 }: GetDeliveryFeesTableColumnsProps): ColumnDef<DeliveryFeeWithRelations>[] {
   return [
@@ -192,16 +195,73 @@ export function getDeliveryFeesTableColumns({
       enableSorting: false,
     },
     {
+      id: "deliveryType",
+      accessorKey: "deliveryType",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Delivery Type" />
+      ),
+      cell: ({ row }) => {
+        const deliveryType = row.getValue("deliveryType") as string
+        return (
+          <Badge 
+            variant={deliveryType === "LOCAL" ? "default" : "secondary"}
+            className={deliveryType === "LOCAL" ? "bg-green-100 text-green-800" : "bg-blue-100 text-blue-800"}
+          >
+            {deliveryType === "LOCAL" ? "Local" : "Inter-City"}
+          </Badge>
+        )
+      },
+      meta: {
+        label: "Delivery Type",
+        variant: "select",
+        options: [
+          {
+            label: "Local",
+            value: "LOCAL",
+            count: deliveryTypeCounts.LOCAL || 0,
+            icon: Truck,
+          },
+          {
+            label: "Inter-City",
+            value: "INTER_CITY",
+            count: deliveryTypeCounts.INTER_CITY || 0,
+            icon: Truck,
+          },
+        ],
+        icon: Truck,
+      },
+      enableColumnFilter: true,
+      enableSorting: true,
+    },
+    {
       id: "fee",
       accessorKey: "fee",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Delivery Fee" />
+        <DataTableColumnHeader column={column} title="Inter-City Fee" />
       ),
       cell: ({ row }) => {
         const fee = row.getValue("fee") as number
         return (
           <div className="font-medium">
             ${fee.toFixed(2)}
+          </div>
+        )
+      },
+      enableSorting: true,
+    },
+    {
+      id: "localFee",
+      accessorKey: "localFee",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Local Fee" />
+      ),
+      cell: ({ row }) => {
+        const localFee = row.getValue("localFee") as number | null
+        return (
+          <div className="font-medium">
+            {localFee ? `$${localFee.toFixed(2)}` : (
+              <span className="text-muted-foreground">Not set</span>
+            )}
           </div>
         )
       },

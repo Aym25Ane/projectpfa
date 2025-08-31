@@ -7,6 +7,7 @@ export const getDeliveryFeesSchema = z.object({
   search: z.string().optional(),
   city: z.string().optional(),
   warehouseId: z.string().optional(),
+  deliveryType: z.enum(["LOCAL", "INTER_CITY"]).optional(),
   isDefault: z.string().optional(),
   sort: z
     .union([z.string(), z.array(z.string())])
@@ -43,7 +44,9 @@ export const createDeliveryFeeSchema = z.object({
   city: z.string().min(1, "City is required").max(100, "City name too long"),
   warehouseId: z.coerce.number().nullable().optional(),
   fee: z.coerce.number().min(0, "Fee must be positive"),
+  localFee: z.coerce.number().min(0, "Local fee must be positive").nullable().optional(),
   returnFee: z.coerce.number().min(0, "Return fee must be positive"),
+  deliveryType: z.enum(["LOCAL", "INTER_CITY"]).default("INTER_CITY"),
   isDefault: z.boolean().default(false),
 })
 

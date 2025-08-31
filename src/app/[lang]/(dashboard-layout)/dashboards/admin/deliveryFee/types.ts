@@ -1,6 +1,7 @@
 import type { 
   DeliveryFee, 
-  Warehouse 
+  Warehouse,
+  DeliveryType 
 } from "@prisma/client"
 
 // Extended types with relations
@@ -15,6 +16,7 @@ export interface DeliveryFeeSearchParams {
   search?: string
   warehouseId?: string
   city?: string
+  deliveryType?: DeliveryType
   sort?: string[]
 }
 
@@ -43,6 +45,7 @@ export interface CreateDeliveryFeeData {
   warehouseId?: number
   fee: number
   returnFee: number
+  deliveryType: DeliveryType
   isDefault: boolean
 }
 

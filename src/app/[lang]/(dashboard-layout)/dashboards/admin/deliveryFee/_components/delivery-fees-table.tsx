@@ -8,6 +8,7 @@ import type {
   getDeliveryFees,
   getWarehouseCounts,
   getCityCounts,
+  getDeliveryTypeCounts,
   getWarehouses,
 } from "../_lib/queries"
 import type { DeliveryFeeWithRelations } from "../types"
@@ -30,13 +31,14 @@ interface DeliveryFeesTableProps {
       Awaited<ReturnType<typeof getDeliveryFees>>,
       Awaited<ReturnType<typeof getWarehouseCounts>>,
       Awaited<ReturnType<typeof getCityCounts>>,
+      Awaited<ReturnType<typeof getDeliveryTypeCounts>>,
       Awaited<ReturnType<typeof getWarehouses>>,
     ]
   >
 }
 
 export function DeliveryFeesTable({ promises }: DeliveryFeesTableProps) {
-  const [{ data, pageCount }, warehouseCounts, cityCounts, { warehouses }] =
+  const [{ data, pageCount }, warehouseCounts, cityCounts, deliveryTypeCounts, { warehouses }] =
     React.use(promises)
 
   const [rowAction, setRowAction] =
@@ -64,14 +66,24 @@ export function DeliveryFeesTable({ promises }: DeliveryFeesTableProps) {
     return record
   }, [warehouseCounts])
 
+  // Transform delivery type counts to the expected format
+  const deliveryTypeCountsRecord = React.useMemo(() => {
+    const record: Record<string, number> = {}
+    deliveryTypeCounts.forEach((item) => {
+      record[item.deliveryType] = item.count
+    })
+    return record
+  }, [deliveryTypeCounts])
+
   const columns = React.useMemo(
     () =>
       getDeliveryFeesTableColumns({
         cityCounts: cityCountsRecord,
         warehouseCounts: warehouseCountsRecord,
+        deliveryTypeCounts: deliveryTypeCountsRecord,
         setRowAction,
       }),
-    [cityCountsRecord, warehouseCountsRecord]
+    [cityCountsRecord, warehouseCountsRecord, deliveryTypeCountsRecord]
   )
 
   const { table } = useDataTable({

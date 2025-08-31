@@ -6,6 +6,7 @@ import {
   getDeliveryFees,
   getWarehouseCounts,
   getCityCounts,
+  getDeliveryTypeCounts,
   getWarehouses,
 } from "./_lib/queries"
 import { getDeliveryFeesSchema } from "./_lib/validations"
@@ -25,6 +26,7 @@ export default async function DeliveryFeePage(props: DeliveryFeePageProps) {
     getDeliveryFees(input),
     getWarehouseCounts(),
     getCityCounts(),
+    getDeliveryTypeCounts(),
     getWarehouses(),
   ])
 
