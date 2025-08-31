@@ -92,6 +92,7 @@ export function EditOrderSummaryStep({
         })),
         removedItemIds: removedItems.map((item: any) => item.orderItemId).filter(Boolean),
         deliveryFeeId: customerData.selectedDeliveryFeeId,
+        deliveryFeeAmount: customerData.customerData.deliveryFee || 0,
         paymentMethod: customerData.paymentMethod,
         status: order.status,
         paymentStatus: order.paymentStatus,
@@ -341,15 +342,15 @@ export function EditOrderSummaryStep({
               </div>
               <div className="flex justify-between text-sm text-muted-foreground">
                 <span>Original Total:</span>
-                <span>{formatPrice(order.finalPrice)}</span>
+                <span>{formatPrice(order.totalPrice + order.deliveryFeeAmount)}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span>Difference:</span>
-                <span className={finalTotal !== order.finalPrice ? 
-                  (finalTotal > order.finalPrice ? "text-red-600" : "text-green-600") : 
+                <span className={finalTotal !== (order.totalPrice + order.deliveryFeeAmount) ? 
+                  (finalTotal > (order.totalPrice + order.deliveryFeeAmount) ? "text-red-600" : "text-green-600") : 
                   "text-muted-foreground"
                 }>
-                  {finalTotal > order.finalPrice ? "+" : ""}{formatPrice(finalTotal - order.finalPrice)}
+                  {finalTotal > (order.totalPrice + order.deliveryFeeAmount) ? "+" : ""}{formatPrice(finalTotal - (order.totalPrice + order.deliveryFeeAmount))}
                 </span>
               </div>
             </div>

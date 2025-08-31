@@ -84,7 +84,13 @@ export async function getOrderForEdit(orderId: number) {
         throw new Error("Order not found")
       }
 
-      return order
+      // Calculate finalPrice for the order
+      const orderWithFinalPrice = {
+        ...order,
+        finalPrice: order.totalPrice + order.deliveryFeeAmount
+      }
+
+      return orderWithFinalPrice
     },
     [`order-edit-${orderId}`],
     {

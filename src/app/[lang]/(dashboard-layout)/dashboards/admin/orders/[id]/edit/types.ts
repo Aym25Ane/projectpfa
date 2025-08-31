@@ -4,6 +4,7 @@ import type {
 
 // Extended order type for editing with all necessary relations
 export type OrderForEdit = Order & {
+  finalPrice: number // Calculated field: totalPrice + deliveryFeeAmount
   customer: Customer
   seller: {
     id: string
