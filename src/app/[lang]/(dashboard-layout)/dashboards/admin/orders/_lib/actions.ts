@@ -395,7 +395,26 @@ export async function deleteOrders(input: DeleteOrdersSchema) {
   try {
     const validatedInput = deleteOrdersSchema.parse(input)
 
-    // Get orders to be deleted with their items to handle inventory restoration
+    // Check if any of the orders to be deleted are confirmed
+    const ordersToCheck = await db.order.findMany({
+      where: {
+        id: { in: validatedInput.ids }
+      },
+      select: {
+        id: true,
+        orderNumber: true,
+        status: true
+      }
+    })
+
+    // Prevent deletion of confirmed orders
+    const confirmedOrders = ordersToCheck.filter(order => order.status === 'CONFIRMED')
+    if (confirmedOrders.length > 0) {
+      const orderNumbers = confirmedOrders.map(order => order.orderNumber).join(', ')
+      throw new Error(`Cannot delete confirmed orders: ${orderNumbers}. Only pending orders can be deleted.`)
+    }
+
+    // Get orders to be deleted with their items to handle inventory restoration (only PENDING orders at this point)
     const ordersToDelete = await db.order.findMany({
       where: {
         id: { in: validatedInput.ids }
@@ -415,77 +434,42 @@ export async function deleteOrders(input: DeleteOrdersSchema) {
     })
 
     await db.$transaction(async (tx) => {
-      // Process each order to restore inventory
+      // Process each order to restore inventory (all orders are PENDING at this point)
       for (const order of ordersToDelete) {
         for (const orderItem of order.orderItems) {
           const { productVariantAssignment } = orderItem
           
-          if (order.status === 'PENDING') {
-            // For PENDING orders: restore reserved quantities back to available
-            
-            // Update WarehouseStock only - reduce reserved quantity
-            const warehouseStock = productVariantAssignment.warehouseStocks.find(
-              (ws: any) => ws.warehouseId === order.fulfillmentWarehouseId
-            )
-            
-            if (warehouseStock) {
-              await tx.warehouseStock.update({
-                where: { id: warehouseStock.id },
-                data: {
-                  reservedQuantity: {
-                    decrement: orderItem.quantity
-                  }
-                }
-              })
-            }
-
-            // Create stock movement record for restoration
-            await tx.stockMovement.create({
+          // For PENDING orders: restore reserved quantities back to available
+          
+          // Update WarehouseStock only - reduce reserved quantity
+          const warehouseStock = productVariantAssignment.warehouseStocks.find(
+            (ws: any) => ws.warehouseId === order.fulfillmentWarehouseId
+          )
+          
+          if (warehouseStock) {
+            await tx.warehouseStock.update({
+              where: { id: warehouseStock.id },
               data: {
-                type: 'RETURN',
-                productVariantAssignmentId: productVariantAssignment.id,
-                quantity: orderItem.quantity, // Positive for incoming
-                toLocation: 'WAREHOUSE',
-                toWarehouseId: order.fulfillmentWarehouseId,
-                orderId: order.id,
-                userId: order.sellerId,
-                notes: `Order deleted - restored reserved quantity - ${order.orderNumber}`,
-              }
-            })
-            
-          } else if (order.status === 'CONFIRMED') {
-            // For CONFIRMED orders: restore actual quantities back to available
-            
-            // Update WarehouseStock only - restore actual quantity
-            const warehouseStock = productVariantAssignment.warehouseStocks.find(
-              (ws: any) => ws.warehouseId === order.fulfillmentWarehouseId
-            )
-            
-            if (warehouseStock) {
-              await tx.warehouseStock.update({
-                where: { id: warehouseStock.id },
-                data: {
-                  quantity: {
-                    increment: orderItem.quantity
-                  }
+                reservedQuantity: {
+                  decrement: orderItem.quantity
                 }
-              })
-            }
-
-            // Create stock movement record for restoration
-            await tx.stockMovement.create({
-              data: {
-                type: 'RETURN',
-                productVariantAssignmentId: productVariantAssignment.id,
-                quantity: orderItem.quantity, // Positive for incoming
-                toLocation: 'WAREHOUSE',
-                toWarehouseId: order.fulfillmentWarehouseId,
-                orderId: order.id,
-                userId: order.sellerId,
-                notes: `Confirmed order deleted - restored actual quantity - ${order.orderNumber}`,
               }
             })
           }
+
+          // Create stock movement record for restoration
+          await tx.stockMovement.create({
+            data: {
+              type: 'RETURN',
+              productVariantAssignmentId: productVariantAssignment.id,
+              quantity: orderItem.quantity, // Positive for incoming
+              toLocation: 'WAREHOUSE',
+              toWarehouseId: order.fulfillmentWarehouseId,
+              orderId: order.id,
+              userId: order.sellerId,
+              notes: `Pending order deleted - restored reserved quantity - ${order.orderNumber}`,
+            }
+          })
         }
       }
 

@@ -122,28 +122,46 @@ export function getOrdersTableColumns({
     enableSorting: true,
     enableHiding: false,
   },
+    // Customer Name column
     {
-      id: "customer",
-      accessorFn: (row) => `${row.customer.name} - ${row.customer.phone}`,
+      id: "customerName",
+      accessorFn: (row) => row.customer.name,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Customer" />
+        <DataTableColumnHeader column={column} title="Customer Name" />
       ),
       cell: ({ row }) => {
         const { customer } = row.original
         return (
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <span className="font-medium">{customer.name}</span>
-              {customer.isBlacklisted && (
-                <Badge variant="destructive" className="text-xs">
-                  Blacklisted
-                </Badge>
-              )}
-            </div>
-            <span className="text-sm text-muted-foreground">
-              {customer.phone}
-            </span>
+          <div className="flex items-center gap-2">
+            <span className="font-medium">{customer.name}</span>
+            {customer.isBlacklisted && (
+              <Badge variant="destructive" className="text-xs">
+                Blacklisted
+              </Badge>
+            )}
           </div>
+        )
+      },
+      meta: {
+        label: "Customer Name",
+        placeholder: "Search by name...",
+        variant: "text",
+        icon: User,
+      },
+      enableColumnFilter: true,
+      enableSorting: true,
+    },
+    // Customer Phone column
+    {
+      id: "customerPhone",
+      accessorFn: (row) => row.customer.phone,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Phone" />
+      ),
+      cell: ({ row }) => {
+        const { customer } = row.original
+        return (
+          <span className="font-mono text-sm">{customer.phone}</span>
         )
       },
       meta: {
@@ -169,14 +187,17 @@ export function getOrdersTableColumns({
     // City & Delivery Fee column
     {
       id: "cityDelivery",
-      accessorFn: (row) => `${row.deliveryFee.city} (${formatPrice(row.deliveryFee.fee)})`,
+      accessorFn: (row) => `${row.deliveryFee.city} (${formatPrice(row.deliveryFeeAmount)})`,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="City" />
       ),
       cell: ({ row }) => (
-        <span>
-          {row.original.deliveryFee.city} <span className="text-green-600">({formatPrice(row.original.deliveryFee.fee)})</span>
-        </span>
+        <div className="flex flex-col gap-1">
+          <span className="font-medium">{row.original.deliveryFee.city}</span>
+          <span className="text-xs text-green-600">
+            Delivery: {formatPrice(row.original.deliveryFeeAmount)}
+          </span>
+        </div>
       ),
       enableColumnFilter: true,
       enableSorting: true,
@@ -184,17 +205,16 @@ export function getOrdersTableColumns({
     // Order Items column
     {
       id: "orderItems",
-      accessorFn: (row) => row.orderItems.map(item => `${item.productVariantAssignment.product.name} (${item.productVariantAssignment.productVariant.name}) x${item.quantity}`).join(", "),
+      accessorFn: (row) => row.orderItems.map(item => `${item.productVariantAssignment.product.name} (${item.quantity} / ${item.productVariantAssignment.productVariant.name})`).join(", "),
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Order Items" />
       ),
       cell: ({ row }) => (
-        <div className="w-40">
+        <div className="max-w-60">
           {row.original.orderItems.map((item) => (
-            <div key={item.id} className="text-sm  rounded px-2 py-1">
+            <div key={item.id} className="text-sm whitespace-nowrap overflow-hidden text-ellipsis">
               <span className="font-medium">● {item.productVariantAssignment.product.name}</span>
-              <span> ({item.productVariantAssignment.productVariant.name}) </span>
-              <span className="font-medium">Qty: {item.quantity}</span>
+              <span className="text-muted-foreground"> ({item.quantity} / {item.productVariantAssignment.productVariant.name})</span>
             </div>
           ))}
         </div>
@@ -263,16 +283,9 @@ export function getOrdersTableColumns({
       ),
       cell: ({ row }) => {
         const totalQuantity = row.original.orderItems.reduce((sum, item) => sum + item.quantity, 0)
-        const itemCount = row.original._count.orderItems
         return (
           <div className="flex flex-col items-center gap-1">
-            <div className="flex items-center gap-2">
-              <Package className="h-4 w-4 text-muted-foreground" />
-              <span className="font-medium text-purple-600">{totalQuantity}</span>
-            </div>
-            <span className="text-xs text-muted-foreground">
-              {itemCount} item{itemCount !== 1 ? 's' : ''}
-            </span>
+              <span className="font-large text-bold text-purple-600">{totalQuantity}</span>
           </div>
         )
       },
@@ -291,21 +304,17 @@ export function getOrdersTableColumns({
       enableSorting: false,
     },
     {
-      id: "finalPrice",
-      accessorKey: "finalPrice",
+      id: "totalPrice",
+      accessorKey: "totalPrice", 
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Final Price" />
+        <DataTableColumnHeader column={column} title="Total" />
       ),
       cell: ({ row }) => {
-        const finalPrice = row.getValue<number>("finalPrice")
-        const deliveryFee = row.original.deliveryFee.fee
+        const totalPrice = row.getValue<number>("totalPrice")
         return (
           <div className="flex flex-col gap-1">
             <span className="font-medium text-green-600">
-              {formatPrice(finalPrice)}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              includes {formatPrice(deliveryFee)} delivery
+              {formatPrice(totalPrice)}
             </span>
           </div>
         )
@@ -324,10 +333,6 @@ export function getOrdersTableColumns({
         const statusConfig = {
           PENDING: { color: "bg-yellow-100 text-yellow-800", label: "Pending" },
           CONFIRMED: { color: "bg-blue-100 text-blue-800", label: "Confirmed" },
-          PROCESSING: { color: "bg-purple-100 text-purple-800", label: "Processing" },
-          SHIPPED: { color: "bg-indigo-100 text-indigo-800", label: "Shipped" },
-          DELIVERED: { color: "bg-green-100 text-green-800", label: "Delivered" },
-          CANCELLED: { color: "bg-red-100 text-red-800", label: "Cancelled" },
         }
         
         const config = statusConfig[status as keyof typeof statusConfig] || { color: "bg-gray-100 text-gray-800", label: status }
@@ -458,18 +463,6 @@ export function getOrdersTableColumns({
                     </DropdownMenuRadioItem>
                     <DropdownMenuRadioItem value="CONFIRMED" disabled={isUpdatePending}>
                       Confirmed
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="PROCESSING" disabled={isUpdatePending}>
-                      Processing
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="SHIPPED" disabled={isUpdatePending}>
-                      Shipped
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="DELIVERED" disabled={isUpdatePending}>
-                      Delivered
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="CANCELLED" disabled={isUpdatePending}>
-                      Cancelled
                     </DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>

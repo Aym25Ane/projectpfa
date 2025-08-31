@@ -1,0 +1,155 @@
+"use server"
+
+import { db } from "@/lib/prisma"
+
+export interface DeliveryFeeResult {
+  fee: number
+  deliveryFeeId: number
+  isLocal: boolean
+  deliveryType: "LOCAL" | "INTER_CITY"
+}
+
+/**
+ * Calculate delivery fee based on warehouse and destination city
+ * If warehouse city === destination city, use localFee if available, otherwise use fee
+ * If warehouse city !== destination city, use inter-city fee
+ */
+export async function calculateDeliveryFee(
+  warehouseId: number, 
+  destinationCity: string
+): Promise<DeliveryFeeResult | null> {
+  try {
+    // Get warehouse information
+    const warehouse = await db.warehouse.findUnique({
+      where: { id: warehouseId },
+      select: { city: true }
+    })
+
+    if (!warehouse) {
+      throw new Error("Warehouse not found")
+    }
+
+    const isLocal = warehouse.city.toLowerCase() === destinationCity.toLowerCase()
+
+    // Search for delivery fees with multiple fallback options
+    let deliveryFee = await db.deliveryFee.findFirst({
+      where: {
+        city: {
+          equals: destinationCity,
+          mode: "insensitive"
+        },
+        OR: [
+          { warehouseId: warehouseId }, // Specific to this warehouse
+          { warehouseId: null }         // General delivery fee
+        ]
+      },
+      orderBy: [
+        { warehouseId: 'desc' }, // Prefer warehouse-specific fees
+        { deliveryType: isLocal ? 'asc' : 'desc' } // Prefer LOCAL for local deliveries
+      ]
+    })
+
+    // If still no fee found, try default fee
+    if (!deliveryFee) {
+      deliveryFee = await db.deliveryFee.findFirst({
+        where: {
+          isDefault: true
+        }
+      })
+    }
+
+    if (!deliveryFee) {
+      return null
+    }
+
+    // Determine which fee to use - CRITICAL: Use localFee for local deliveries
+    let actualFee: number
+    
+    if (isLocal && deliveryFee.localFee !== null && deliveryFee.localFee !== undefined) {
+      // Use local fee if available and it's a local delivery
+      actualFee = deliveryFee.localFee
+      console.log(`Local delivery detected: Using localFee ${deliveryFee.localFee} DH instead of regular fee ${deliveryFee.fee} DH`)
+    } else {
+      // Use regular fee for inter-city or when local fee is not set
+      actualFee = deliveryFee.fee
+      console.log(`${isLocal ? 'Local delivery but no localFee set' : 'Inter-city delivery'}: Using regular fee ${deliveryFee.fee} DH`)
+    }
+
+    return {
+      fee: actualFee,
+      deliveryFeeId: deliveryFee.id,
+      isLocal,
+      deliveryType: isLocal ? "LOCAL" : "INTER_CITY"
+    }
+
+  } catch (error) {
+    console.error("Error calculating delivery fee:", error)
+    return null
+  }
+}
+
+/**
+ * Get available delivery fees for a destination city
+ * Returns both local and inter-city options when applicable
+ */
+export async function getDeliveryFeesForCity(
+  warehouseId: number,
+  destinationCity: string
+) {
+  try {
+    const warehouse = await db.warehouse.findUnique({
+      where: { id: warehouseId },
+      select: { city: true }
+    })
+
+    if (!warehouse) {
+      return []
+    }
+
+    const isLocal = warehouse.city.toLowerCase() === destinationCity.toLowerCase()
+
+    const deliveryFees = await db.deliveryFee.findMany({
+      where: {
+        OR: [
+          {
+            city: {
+              equals: destinationCity,
+              mode: "insensitive"
+            },
+            warehouseId: warehouseId
+          },
+          {
+            city: {
+              equals: destinationCity,
+              mode: "insensitive"
+            },
+            warehouseId: null
+          },
+          {
+            isDefault: true,
+            deliveryType: "INTER_CITY"
+          }
+        ]
+      },
+      include: {
+        warehouse: true
+      }
+    })
+
+    return deliveryFees.map(fee => ({
+      id: fee.id,
+      fee: fee.fee,
+      localFee: fee.localFee,
+      deliveryType: fee.deliveryType,
+      isLocal,
+      actualFee: isLocal && fee.localFee !== null ? fee.localFee : fee.fee,
+      description: isLocal && fee.localFee !== null 
+        ? `Local delivery (${fee.localFee} DH)` 
+        : `Inter-city delivery (${fee.fee} DH)`
+    }))
+
+  } catch (error) {
+    console.error("Error getting delivery fees for city:", error)
+    return []
+  }
+}

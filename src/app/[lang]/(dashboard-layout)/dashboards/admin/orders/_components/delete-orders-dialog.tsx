@@ -34,7 +34,25 @@ export function DeleteOrdersDialog({
 }: DeleteOrdersDialogProps) {
   const [isDeletePending, startDeleteTransition] = React.useTransition()
 
+  // Check if any orders are confirmed
+  const hasConfirmedOrders = React.useMemo(() => {
+    return orders.some(order => order.status === 'CONFIRMED')
+  }, [orders])
+
+  // Get confirmed order numbers for display
+  const confirmedOrderNumbers = React.useMemo(() => {
+    return orders
+      .filter(order => order.status === 'CONFIRMED')
+      .map(order => order.orderNumber)
+      .join(', ')
+  }, [orders])
+
   function onDelete() {
+    if (hasConfirmedOrders) {
+      toast.error(`Cannot delete confirmed orders: ${confirmedOrderNumbers}`)
+      return
+    }
+
     startDeleteTransition(async () => {
       const { error } = await deleteOrders({
         ids: orders.map((order) => order.id),
@@ -55,7 +73,12 @@ export function DeleteOrdersDialog({
     <Dialog {...props}>
       {showTrigger ? (
         <DialogTrigger asChild>
-          <Button variant="outline" size="sm">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            disabled={hasConfirmedOrders}
+            title={hasConfirmedOrders ? `Cannot delete confirmed orders: ${confirmedOrderNumbers}` : undefined}
+          >
             <Trash2 className="mr-2 size-4" aria-hidden="true" />
             Delete ({orders.length})
           </Button>
@@ -65,9 +88,19 @@ export function DeleteOrdersDialog({
         <DialogHeader>
           <DialogTitle>Are you absolutely sure?</DialogTitle>
           <DialogDescription>
-            This action cannot be undone. This will permanently delete{" "}
-            <span className="font-medium">{orders.length}</span>
-            {orders.length === 1 ? " order" : " orders"} and all associated order items from our servers.
+            {hasConfirmedOrders ? (
+              <>
+                Cannot delete confirmed orders: <span className="font-medium text-destructive">{confirmedOrderNumbers}</span>.
+                <br />
+                Only pending orders can be deleted. Confirmed orders must be reverted to pending status first.
+              </>
+            ) : (
+              <>
+                This action cannot be undone. This will permanently delete{" "}
+                <span className="font-medium">{orders.length}</span>
+                {orders.length === 1 ? " order" : " orders"} and all associated order items from our servers.
+              </>
+            )}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2 sm:space-x-0">

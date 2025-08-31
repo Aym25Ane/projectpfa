@@ -37,6 +37,11 @@ export function OrdersTableActionBar({ table }: OrdersTableActionBarProps) {
   const [isPending, startTransition] = React.useTransition()
   const [currentAction, setCurrentAction] = React.useState<Action | null>(null)
 
+  // Check if any selected orders are confirmed (to disable delete)
+  const hasConfirmedOrders = React.useMemo(() => {
+    return rows.some(row => row.original.status === 'CONFIRMED')
+  }, [rows])
+
   const getIsActionPending = React.useCallback(
     (action: Action) => isPending && currentAction === action,
     [isPending, currentAction]
@@ -91,6 +96,12 @@ export function OrdersTableActionBar({ table }: OrdersTableActionBarProps) {
   }, [table])
 
   const onOrderDelete = React.useCallback(() => {
+    // Prevent deletion if any confirmed orders are selected
+    if (hasConfirmedOrders) {
+      toast.error("Cannot delete confirmed orders. Only pending orders can be deleted.")
+      return
+    }
+
     setCurrentAction("delete")
     startTransition(async () => {
       const { error } = await deleteOrders({
@@ -104,7 +115,7 @@ export function OrdersTableActionBar({ table }: OrdersTableActionBarProps) {
       table.toggleAllRowsSelected(false)
       toast.success("Orders deleted")
     })
-  }, [rows, table])
+  }, [rows, table, hasConfirmedOrders])
 
   return (
     <DataTableActionBar table={table} visible={rows.length > 0}>
@@ -128,10 +139,6 @@ export function OrdersTableActionBar({ table }: OrdersTableActionBarProps) {
             <SelectGroup>
               <SelectItem value="PENDING">Set to Pending</SelectItem>
               <SelectItem value="CONFIRMED">Set to Confirmed</SelectItem>
-              <SelectItem value="PROCESSING">Set to Processing</SelectItem>
-              <SelectItem value="SHIPPED">Set to Shipped</SelectItem>
-              <SelectItem value="DELIVERED">Set to Delivered</SelectItem>
-              <SelectItem value="CANCELLED">Set to Cancelled</SelectItem>
             </SelectGroup>
           </SelectContent>
         </Select>
@@ -163,9 +170,10 @@ export function OrdersTableActionBar({ table }: OrdersTableActionBarProps) {
         </DataTableActionBarAction>
         <DataTableActionBarAction
           size="icon"
-          tooltip="Delete orders"
+          tooltip={hasConfirmedOrders ? "Cannot delete confirmed orders" : "Delete orders"}
           isPending={getIsActionPending("delete")}
           onClick={onOrderDelete}
+          disabled={hasConfirmedOrders}
         >
           <Trash2 />
         </DataTableActionBarAction>

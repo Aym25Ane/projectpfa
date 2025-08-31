@@ -1,10 +1,9 @@
 import * as React from "react"
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
-import { AlertTriangle } from "lucide-react"
 
 import { Shell } from "@/components/shell"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 
 import { getOrderForEdit } from "./_lib/queries"
 import { SinglePageOrderEdit } from "./_components/single-page-order-edit"
@@ -25,28 +24,6 @@ export default async function EditOrderPage(props: EditOrderPageProps) {
   
   if (!order) {
     notFound()
-  }
-
-  // Check if order can be edited
-  if (!['PENDING', 'CONFIRMED'].includes(order.status)) {
-    return (
-      <Shell className="gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-destructive" />
-              Cannot Edit Order
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground">
-              This order cannot be edited because its status is {order.status}. 
-              Only pending and confirmed orders can be modified.
-            </p>
-          </CardContent>
-        </Card>
-      </Shell>
-    )
   }
 
   return (

@@ -9,6 +9,7 @@ export interface OrderCartItem {
   productName: string
   variantDetails: string
   productCode: string
+  buyPrice: number // Admin's buy/cost price for the product
   sellingPrice: number // Admin's selling price to sellers
   customPrice: number // Price that seller sets for customer
   quantity: number
@@ -140,7 +141,7 @@ export interface OrderCreationResult {
   orderNumber?: string
   totalItems?: number
   totalValue?: number
-  finalPrice?: number
+  deliveryFeeAmount?: number
   error?: string
   message?: string
 }

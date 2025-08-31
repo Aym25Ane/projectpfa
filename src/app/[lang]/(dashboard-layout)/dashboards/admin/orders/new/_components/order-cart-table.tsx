@@ -27,14 +27,12 @@ interface OrderCartTableProps {
 
 export function OrderCartTable({
   items,
-  deliveryFee = 0,
   onRemoveItem,
   onUpdateItem,
 }: OrderCartTableProps) {
   // Calculate totals
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0)
-  const subtotal = items.reduce((sum, item) => sum + (item.customPrice * item.quantity), 0)
-  const finalTotal = subtotal + deliveryFee
+  const finalTotal = items.reduce((sum, item) => sum + (item.customPrice * item.quantity), 0)
 
   const handleQuantityChange = (variantAssignmentId: number, newQuantity: number) => {
     if (newQuantity < 1) return
@@ -234,14 +232,6 @@ export function OrderCartTable({
             <p className="text-sm text-muted-foreground">
               Total Items: <span className="font-medium">{totalItems}</span>
             </p>
-            <p className="text-sm text-muted-foreground">
-              Subtotal: <span className="font-medium">{formatPrice(subtotal)}</span>
-            </p>
-            {deliveryFee > 0 && (
-              <p className="text-sm text-muted-foreground">
-                Delivery Fee: <span className="font-medium">{formatPrice(deliveryFee)}</span>
-              </p>
-            )}
           </div>
           
           <div className="text-right">

@@ -15,7 +15,7 @@ export function OrderNotesForm({ value, onChange }: OrderNotesFormProps) {
     <div className="space-y-2">
       <Label htmlFor="order-notes" className="flex items-center gap-2">
         <FileText className="h-4 w-4" />
-        Order Notes (Optional)
+        Notes (Optional)
       </Label>
       <Textarea
         id="order-notes"
@@ -25,9 +25,6 @@ export function OrderNotesForm({ value, onChange }: OrderNotesFormProps) {
         rows={3}
         className="resize-none"
       />
-      <p className="text-xs text-muted-foreground">
-        These notes will be visible to warehouse staff and delivery personnel
-      </p>
     </div>
   )
 }

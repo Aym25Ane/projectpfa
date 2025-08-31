@@ -20,6 +20,7 @@ import { toast } from "sonner"
 
 import { lookupCustomerByPhone } from "../_lib/actions"
 import { getDeliveryFeesForWarehouse, getAllDeliveryCities } from "../_lib/queries"
+import { calculateDeliveryFee } from "../_lib/delivery-utils"
 import type { CustomerInfoSchema } from "../_lib/validations"
 import { customerInfoSchema } from "../_lib/validations"
 import type {  CustomerInfo, CustomerWithHistory, DeliveryFeeInfo } from "../types"
@@ -39,11 +40,16 @@ export function CustomerInfoForm({
 }: CustomerInfoFormProps) {
   // State
   const [customer, setCustomer] = React.useState<CustomerWithHistory | null>(null)
-  const [deliveryFees, setDeliveryFees] = React.useState<DeliveryFeeInfo[]>([])
+  const [, setDeliveryFees] = React.useState<DeliveryFeeInfo[]>([])
   const [availableCities, setAvailableCities] = React.useState<Array<{ city: string; totalFees: number }>>([])
   const [, setIsLookingUp] = React.useState(false)
   const [phoneInput, setPhoneInput] = React.useState("")
   const [cityOpen, setCityOpen] = React.useState(false)
+  const [currentDeliveryFee, setCurrentDeliveryFee] = React.useState<{
+    fee: number
+    isLocal: boolean
+    deliveryType: "LOCAL" | "INTER_CITY"
+  } | null>(null)
   
   // Ref to track previous customer info to prevent infinite loops
   const previousCustomerInfoRef = React.useRef<CustomerInfo | null>(null)
@@ -129,39 +135,56 @@ export function CustomerInfoForm({
                       formValues.city
 
     // Only call onCustomerInfoComplete if form is complete and we have all required data
-    if (isComplete && formValues.name && formValues.phone && formValues.address && formValues.city) {
-      // Calculate delivery fee for the selected city
-      const cityFees = deliveryFees.filter(fee => fee.city === formValues.city)
-      const warehouseFee = cityFees.find(fee => fee.warehouseId === warehouseId)
-      const defaultFee = cityFees.find(fee => fee.isDefault)
-      const applicableFee = warehouseFee || defaultFee
+    if (isComplete && formValues.name && formValues.phone && formValues.address && formValues.city && warehouseId) {
+      // Calculate delivery fee for the selected city and warehouse
+      const calculateAndSetFee = async () => {
+        try {
+          const deliveryFeeResult = await calculateDeliveryFee(warehouseId, formValues.city)
+          
+          if (deliveryFeeResult) {
+            setCurrentDeliveryFee({
+              fee: deliveryFeeResult.fee,
+              isLocal: deliveryFeeResult.isLocal,
+              deliveryType: deliveryFeeResult.deliveryType
+            })
 
-      const customerData = {
-        id: customer?.id,
-        name: formValues.name,
-        phone: formValues.phone,
-        address: formValues.address,
-        city: formValues.city,
-        notes: "",
-        deliveryFeeId: applicableFee?.id,
-        deliveryFee: applicableFee?.fee || 0,
+            const customerData = {
+              id: customer?.id,
+              name: formValues.name,
+              phone: formValues.phone,
+              address: formValues.address,
+              city: formValues.city,
+              notes: "",
+              deliveryFeeId: deliveryFeeResult.deliveryFeeId,
+              deliveryFee: deliveryFeeResult.fee,
+            }
+            
+            // Only update if the data has actually changed
+            const previousData = previousCustomerInfoRef.current
+            const dataChanged = !previousData || 
+              previousData.name !== customerData.name ||
+              previousData.phone !== customerData.phone ||
+              previousData.address !== customerData.address ||
+              previousData.city !== customerData.city ||
+              previousData.deliveryFeeId !== customerData.deliveryFeeId
+            
+            if (dataChanged) {
+              previousCustomerInfoRef.current = customerData
+              onCustomerInfoComplete(customerData)
+            }
+          } else {
+            setCurrentDeliveryFee(null)
+            toast.error("No delivery fee found for this city")
+          }
+        } catch (error) {
+          console.error("Error calculating delivery fee:", error)
+          toast.error("Failed to calculate delivery fee")
+        }
       }
-      
-      // Only update if the data has actually changed
-      const previousData = previousCustomerInfoRef.current
-      const dataChanged = !previousData || 
-        previousData.name !== customerData.name ||
-        previousData.phone !== customerData.phone ||
-        previousData.address !== customerData.address ||
-        previousData.city !== customerData.city ||
-        previousData.deliveryFeeId !== customerData.deliveryFeeId
-      
-      if (dataChanged) {
-        previousCustomerInfoRef.current = customerData
-        onCustomerInfoComplete(customerData)
-      }
+
+      calculateAndSetFee()
     }
-  }, [formValues, customer?.id, onCustomerInfoComplete, deliveryFees, warehouseId])
+  }, [formValues, customer?.id, onCustomerInfoComplete, warehouseId])
 
   // Handle phone lookup
   const handlePhoneLookup = React.useCallback(async () => {
@@ -333,38 +356,29 @@ export function CustomerInfoForm({
                           <CommandList>
                             <CommandEmpty>No city found.</CommandEmpty>
                             <CommandGroup>
-                              {availableCities.map((cityData) => {
-                                const cityFees = deliveryFees.filter(fee => fee.city === cityData.city)
-                                const warehouseFee = cityFees.find(fee => fee.warehouseId === warehouseId)
-                                const defaultFee = cityFees.find(fee => fee.isDefault)
-                                const applicableFee = warehouseFee || defaultFee
-                                
-                                return (
-                                  <CommandItem
-                                    key={cityData.city}
-                                    value={cityData.city}
-                                    onSelect={(currentValue) => {
-                                      field.onChange(currentValue)
-                                      setCityOpen(false)
-                                    }}
-                                  >
-                                    <Check
-                                      className={cn(
-                                        "mr-2 h-4 w-4",
-                                        field.value === cityData.city ? "opacity-100" : "opacity-0"
-                                      )}
-                                    />
-                                    <div className="flex items-center justify-between w-full">
-                                      <span>{cityData.city}</span>
-                                      {applicableFee && (
-                                        <Badge variant="outline" className="ml-2">
-                                          ${applicableFee.fee.toFixed(2)}
-                                        </Badge>
-                                      )}
-                                    </div>
-                                  </CommandItem>
-                                )
-                              })}
+                              {availableCities.map((cityData) => (
+                                <CommandItem
+                                  key={cityData.city}
+                                  value={cityData.city}
+                                  onSelect={(currentValue) => {
+                                    field.onChange(currentValue)
+                                    setCityOpen(false)
+                                  }}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      field.value === cityData.city ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  <div className="flex items-center justify-between w-full">
+                                    <span>{cityData.city}</span>
+                                    <Badge variant="outline" className="ml-2">
+                                      {cityData.totalFees} rate{cityData.totalFees !== 1 ? 's' : ''}
+                                    </Badge>
+                                  </div>
+                                </CommandItem>
+                              ))}
                             </CommandGroup>
                           </CommandList>
                         </Command>
@@ -376,30 +390,29 @@ export function CustomerInfoForm({
               />
 
               {/* Delivery Fee Display - Under City Field */}
-              {form.watch("city") && (
-                <div className="rounded-lg border p-2 bg-muted/50">
+              {form.watch("city") && currentDeliveryFee && (
+                <div className="rounded-lg border p-3 bg-muted/50">
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="font-medium">Delivery to {form.watch("city")}</h4>
+                      <p className="text-sm text-muted-foreground">
+                        {currentDeliveryFee.isLocal ? (
+                          <>
+                            <span className="text-green-600 font-medium">Local delivery</span>
+                            <span className="text-xs ml-1">(same city as warehouse)</span>
+                          </>
+                        ) : (
+                          <span className="text-blue-600 font-medium">Inter-city delivery</span>
+                        )}
+                      </p>
                     </div>
                     <div className="text-right">
-                      {(() => {
-                        const selectedCity = form.watch("city")
-                        const cityFees = deliveryFees.filter(fee => fee.city === selectedCity)
-                        const warehouseFee = cityFees.find(fee => fee.warehouseId === warehouseId)
-                        const defaultFee = cityFees.find(fee => fee.isDefault)
-                        const applicableFee = warehouseFee || defaultFee
-                        
-                        return applicableFee ? (
-                          <Badge variant="secondary">
-                            ${applicableFee.fee.toFixed(2)}
-                          </Badge>
-                        ) : (
-                          <Badge variant="destructive">
-                            Fee not available
-                          </Badge>
-                        )
-                      })()}
+                      <Badge variant={currentDeliveryFee.isLocal ? "default" : "secondary"}>
+                        {currentDeliveryFee.fee.toFixed(2)} DH
+                      </Badge>
+                      {currentDeliveryFee.isLocal && (
+                        <p className="text-xs text-green-600 mt-1">Local rate applied</p>
+                      )}
                     </div>
                   </div>
                 </div>

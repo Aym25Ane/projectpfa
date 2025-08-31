@@ -35,7 +35,7 @@ export function WarehouseSelector({
               <div className="flex items-center gap-2">
                 <Building2 className="h-4 w-4" />
                 <span>{warehouse.name}</span>
-                <span className="text-muted-foreground">({warehouse.address})</span>
+                <span className="text-muted-foreground">({warehouse.city})</span>
               </div>
             </SelectItem>
           ))}

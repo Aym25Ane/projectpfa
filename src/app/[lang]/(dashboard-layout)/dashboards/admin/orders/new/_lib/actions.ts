@@ -69,6 +69,7 @@ export async function scanQRCodeForOrder(qrCode: string, warehouseId: number): P
       productName: product.name,
       variantDetails,
       productCode: product.code,
+      buyPrice: product.buyPrice,
       sellingPrice: product.sellingPrice,
       customPrice: product.sellingPrice, // Default to selling price, can be changed later
       quantity: 1,
@@ -142,6 +143,7 @@ export async function addManualOrderItems(items: ManualOrderItem[], warehouseId:
         productName: product!.name,
         variantDetails,
         productCode: product!.code,
+        buyPrice: product!.buyPrice,
         sellingPrice: product!.sellingPrice,
         customPrice: product!.sellingPrice, // Default to selling price, can be changed later
         quantity: item.quantity,
@@ -284,7 +286,7 @@ export async function createOrder(orderData: any): Promise<OrderCreationResult> 
         0
       )
 
-      // Get delivery fee
+      // Get delivery fee amount (actual fee to be stored)
       const deliveryFee = await tx.deliveryFee.findUnique({
         where: { id: validatedInput.deliveryFeeId },
       })
@@ -293,7 +295,8 @@ export async function createOrder(orderData: any): Promise<OrderCreationResult> 
         throw new Error("Delivery fee not found")
       }
 
-      const finalPrice = totalPrice + deliveryFee.fee
+      // Note: totalPrice now only includes products, no delivery fee
+      // deliveryFeeAmount is stored separately for stats/benefits calculation
 
       // Create order
       const order = await tx.order.create({
@@ -303,8 +306,8 @@ export async function createOrder(orderData: any): Promise<OrderCreationResult> 
           customerId,
           address: validatedInput.customerInfo.address,
           deliveryFeeId: validatedInput.deliveryFeeId,
-          totalPrice,
-          finalPrice,
+          deliveryFeeAmount: validatedInput.deliveryFeeAmount, // Store actual delivery fee
+          totalPrice, // Only product prices, no delivery fee
           paymentMethod: validatedInput.paymentMethod,
           status: validatedInput.status, // Use the status from input
           notes: validatedInput.notes,
@@ -403,7 +406,7 @@ export async function createOrder(orderData: any): Promise<OrderCreationResult> 
       orderNumber: result.orderNumber,
       totalItems,
       totalValue: result.totalPrice,
-      finalPrice: result.finalPrice,
+      deliveryFeeAmount: result.deliveryFeeAmount,
       message: `Successfully created order ${result.orderNumber} with ${totalItems} items`,
     }
   } catch (error) {

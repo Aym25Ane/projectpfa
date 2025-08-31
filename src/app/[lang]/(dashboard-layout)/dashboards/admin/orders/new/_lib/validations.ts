@@ -65,6 +65,7 @@ export const createOrderSchema = z.object({
     sellingPrice: z.number().positive(),
   })).min(1, "At least one item is required"),
   deliveryFeeId: z.number().int().positive(),
+  deliveryFeeAmount: z.number().positive(), // Actual delivery fee amount for stats
   paymentMethod: z.enum(['CASH_ON_DELIVERY', 'CREDIT_CARD', 'BANK_TRANSFER']),
   status: z.enum(['PENDING', 'CONFIRMED']).default('PENDING'),
   notes: z.string().optional(),
@@ -79,7 +80,9 @@ export const orderCartItemSchema = z.object({
   productName: z.string(),
   variantDetails: z.string(),
   productCode: z.string(),
+  buyPrice: z.number().positive(),
   sellingPrice: z.number().positive(),
+  customPrice: z.number().positive(),
   quantity: z.number().int().min(1),
   availableStock: z.number().int().min(0),
   imageUrl: z.string().optional(),

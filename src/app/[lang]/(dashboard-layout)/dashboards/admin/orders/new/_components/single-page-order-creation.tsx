@@ -27,6 +27,7 @@ import { OrderProductDialog } from "./order-product-dialog"
 
 import type { WarehouseForOrder, OrderCartItem, CustomerInfo } from "../types"
 import { createOrder } from "../_lib/actions"
+import { cn } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 
@@ -69,7 +70,12 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
   const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0)
   const totalValue = cartItems.reduce((sum, item) => sum + (item.customPrice * item.quantity), 0)
   const deliveryFee = customerInfo?.deliveryFee || 0
-  const finalTotal = totalValue + deliveryFee
+  const finalTotal = totalValue 
+  
+  // Calculate seller profit: SUM(price_perUnit * quantity) - SUM(sellingPrice * quantity) - deliveryFee
+  const totalCostPrice = cartItems.reduce((sum, item) => sum + (item.sellingPrice  * item.quantity), 0)
+  const totalSellingPrice = cartItems.reduce((sum, item) => sum + (item.customPrice * item.quantity), 0)
+  const sellerProfit = totalSellingPrice - totalCostPrice - deliveryFee
 
   // Can show products only after warehouse and customer info are complete
   const canShowProducts = selectedWarehouseId && isCustomerInfoComplete
@@ -163,7 +169,8 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
           quantity: item.quantity,
           sellingPrice: item.customPrice // Use the custom price set by seller
         })),
-        deliveryFeeId: 1, // TODO: Get from customer info when delivery fee selection is implemented
+        deliveryFeeId: customerInfo.deliveryFeeId || 1, // Use delivery fee ID from customer info
+        deliveryFeeAmount: customerInfo.deliveryFee || 0, // Add the calculated delivery fee amount
         paymentMethod: 'CASH_ON_DELIVERY' as const, // Default for now
         status: isConfirmed ? 'CONFIRMED' as const : 'PENDING' as const, // Use the confirmation status
         notes: orderNotes || undefined
@@ -181,6 +188,7 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
       } else {
         throw new Error(result.error || "Failed to create order")
       }
+      
       route.push('/dashboards/admin/orders')
     } catch (error) {
       console.error("Failed to create order:", error)
@@ -377,9 +385,6 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
             <Card>
               <CardHeader>
                 <CardTitle>5. Order Notes & Status</CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Add any special notes and set the order status
-                </p>
               </CardHeader>
               <CardContent className="space-y-4">
                 <OrderNotesForm
@@ -397,7 +402,7 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
                     htmlFor="confirm-order"
                     className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                   >
-                    Create as confirmed order (unchecked = pending status)
+                    confirmed
                   </label>
                 </div>
 
@@ -407,7 +412,7 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
                   className="w-full"
                   size="lg"
                 >
-                  {isCreatingOrder ? "Creating Order..." : `Create Order ($${finalTotal.toFixed(2)})`}
+                  {isCreatingOrder ? "Creating Order..." : `Create Order (${finalTotal.toFixed(2)} DH)`}
                 </Button>
               </CardContent>
             </Card>
@@ -453,30 +458,52 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
                       <span className="font-medium">{totalItems}</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Subtotal:</span>
-                      <span className="font-medium">${totalValue.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Delivery Fee:</span>
-                      <span className="font-medium">${deliveryFee.toFixed(2)}</span>
+                      <span className="font-medium">{deliveryFee.toFixed(2)} DH</span>
                     </div>
                     <div className="flex justify-between font-medium text-lg">
                       <span>Total:</span>
-                      <span>${finalTotal.toFixed(2)}</span>
+                      <span>{finalTotal.toFixed(2)} DH</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Seller Profit Analysis */}
+                <div className="space-y-3">
+                  <h4 className="font-medium text-sm">Seller Profit</h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Cost Price:</span>
+                      <span className="font-medium">{totalCostPrice.toFixed(2)} DH</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Selling Price:</span>
+                      <span className="font-medium">{totalSellingPrice.toFixed(2)} DH</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Delivery Cost:</span>
+                      <span className="font-medium">{deliveryFee.toFixed(2)} DH</span>
+                    </div>
+                    <div className={cn(
+                      "flex justify-between font-medium text-lg",
+                      sellerProfit >= 0 ? "text-green-600" : "text-red-600"
+                    )}>
+                      <span>Profit:</span>
+                      <span>{sellerProfit >= 0 ? '+' : ''}{sellerProfit.toFixed(2)} DH</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Cart Items Preview */}
-                <div className="md:col-span-2 space-y-3">
+                <div className="space-y-3">
                   <h4 className="font-medium text-sm">Items in Cart</h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-32 overflow-y-auto">
+                  <div className="grid grid-cols-1 gap-2 max-h-32 overflow-y-auto">
                     {cartItems.map((item) => (
                       <div key={item.variantAssignmentId} className="flex justify-between items-center p-2 bg-muted/50 rounded text-sm">
                         <div>
                           <span className="font-medium">{item.quantity}×</span> {item.productName}
                         </div>
-                        <span className="font-medium">${(item.customPrice * item.quantity).toFixed(2)}</span>
+                        <span className="font-medium">{(item.customPrice * item.quantity).toFixed(2)} DH</span>
                       </div>
                     ))}
                   </div>

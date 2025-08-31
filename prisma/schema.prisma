@@ -649,8 +649,8 @@ model Order {
   customerId       Int // Foreign key to Customer
   address          String // Delivery address
   deliveryFeeId    Int // Foreign key to DeliveryFee table
-  totalPrice       Float // Total price of products
-  finalPrice       Float // totalPrice + deliveryFee.fee
+  deliveryFeeAmount Float // Actual delivery fee amount (for stats/benefits calculation)
+  totalPrice       Float // Total price of products only (no delivery fee)
   status           OrderStatus   @default(PENDING)
   paymentMethod    PaymentMethod
   paymentStatus    PaymentStatus @default(UNPAID)
