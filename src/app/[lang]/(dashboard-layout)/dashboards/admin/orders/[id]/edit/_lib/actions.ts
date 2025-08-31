@@ -4,6 +4,7 @@ import { revalidateTag, revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { db } from "@/lib/prisma"
 import { getErrorMessage } from "@/lib/handle-error"
+import { calculateDeliveryFee } from "./delivery-utils"
 import {
   editOrderSchema,
   editOrderQRCodeSchema,
@@ -318,7 +319,7 @@ export async function lookupCustomerForOrderEdit(input: EditCustomerLookupSchema
             id: true,
             orderNumber: true,
             totalPrice: true,
-            finalPrice: true,
+            deliveryFeeAmount: true,
             status: true,
             paymentStatus: true,
             createdAt: true,
@@ -346,11 +347,11 @@ export async function lookupCustomerForOrderEdit(input: EditCustomerLookupSchema
     // Calculate customer statistics
     const totalOrders = customer.orders.length
     const totalSpent = customer.orders
-      .filter(order => order.status === "CONFIRMED")
-      .reduce((sum, order) => sum + order.finalPrice, 0)
+      .filter((order: any) => order.status === "CONFIRMED")
+      .reduce((sum: number, order: any) => sum + (order.totalPrice + order.deliveryFeeAmount), 0)
     const totalItems = customer.orders
-      .flatMap(order => order.orderItems)
-      .reduce((sum, item) => sum + item.quantity, 0)
+      .flatMap((order: any) => order.orderItems)
+      .reduce((sum: number, item: any) => sum + item.quantity, 0)
 
     const result = {
       ...customer,
@@ -402,11 +403,6 @@ export async function editOrder(orderData: EditOrderSchema): Promise<OrderEditRe
 
     if (!currentOrder) {
       return { success: false, error: "Order not found" }
-    }
-
-    // Only allow editing PENDING orders
-    if (currentOrder.status === 'CONFIRMED') {
-      return { success: false, error: "Cannot edit confirmed orders" }
     }
 
     // Check if seller has permission to edit this order
@@ -590,16 +586,24 @@ export async function editOrder(orderData: EditOrderSchema): Promise<OrderEditRe
 
       const newTotalPrice = updatedOrderItems.reduce((sum, item) => sum + item.totalPrice, 0)
 
-      // Get delivery fee
-      const deliveryFee = await tx.deliveryFee.findUnique({
-        where: { id: validatedInput.deliveryFeeId },
-      })
-
-      if (!deliveryFee) {
-        throw new Error("Delivery fee not found")
+      // CRITICAL: Use the new delivery calculation logic
+      let deliveryFeeAmount = validatedInput.deliveryFeeAmount
+      
+      // If delivery fee changed, recalculate using the new delivery utils
+      if (validatedInput.deliveryFeeId !== currentOrder.deliveryFeeId) {
+        // Extract city from customer address for delivery calculation
+        const customerCity = validatedInput.customerInfo.address.split(',').pop()?.trim() || validatedInput.customerInfo.address
+        
+        const deliveryResult = await calculateDeliveryFee(
+          currentOrder.fulfillmentWarehouseId!,
+          customerCity
+        )
+        
+        if (deliveryResult) {
+          deliveryFeeAmount = deliveryResult.fee
+          console.log(`Delivery fee recalculated: ${deliveryFeeAmount} DH (${deliveryResult.deliveryType})`)
+        }
       }
-
-      const newFinalPrice = newTotalPrice + deliveryFee.fee
 
       // Update order
       const updatedOrder = await tx.order.update({
@@ -608,8 +612,8 @@ export async function editOrder(orderData: EditOrderSchema): Promise<OrderEditRe
           customerId,
           address: validatedInput.customerInfo.address,
           deliveryFeeId: validatedInput.deliveryFeeId,
+          deliveryFeeAmount: deliveryFeeAmount,
           totalPrice: newTotalPrice,
-          finalPrice: newFinalPrice,
           paymentMethod: validatedInput.paymentMethod,
           status: validatedInput.status,
           paymentStatus: validatedInput.paymentStatus,

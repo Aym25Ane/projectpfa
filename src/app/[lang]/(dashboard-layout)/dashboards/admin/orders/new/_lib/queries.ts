@@ -482,23 +482,21 @@ export async function validateProductVariantAssignmentForOrder(
   }
 }
 
-// Get customer by phone number with order history
+// Get customer by phone number - simplified for better performance
 export async function getCustomerByPhone(phone: string): Promise<CustomerWithHistory | null> {
   return await unstable_cache(
     async () => {
       const customer = await db.customer.findUnique({
         where: { phone },
-        include: {
-          orders: {
-            take: 5, // Last 5 orders
-            orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          isBlacklisted: true,
+          blacklistReason: true,
+          _count: {
             select: {
-              id: true,
-              orderNumber: true,
-              totalPrice: true,
-              finalPrice: true,
-              status: true,
-              createdAt: true,
+              orders: true,
             }
           }
         }
@@ -508,42 +506,21 @@ export async function getCustomerByPhone(phone: string): Promise<CustomerWithHis
         return null
       }
 
-      // Get order statistics
-      const stats = await db.customer.findUnique({
-        where: { id: customer.id },
-        select: {
-          _count: {
-            select: {
-              orders: true,
-            }
-          },
-          orders: {
-            select: {
-              finalPrice: true,
-              createdAt: true,
-            }
-          }
-        }
-      })
-
-      const totalSpent = stats?.orders.reduce((sum, order) => sum + order.finalPrice, 0) || 0
-      const lastOrder = stats?.orders[0]
-
       return {
         id: customer.id,
-        name: customer.name || 'Unknown Customer', // Use the single name field from database
+        name: customer.name || 'Unknown Customer',
         phone: customer.phone,
         isBlacklisted: customer.isBlacklisted,
         blacklistReason: customer.blacklistReason,
-        totalOrders: stats?._count.orders || 0,
-        totalSpent,
-        lastOrderAt: lastOrder?.createdAt,
-        recentOrders: customer.orders,
+        totalOrders: customer._count.orders,
+        totalSpent: 0, // We don't need this for basic lookup
+        lastOrderAt: undefined,
+        recentOrders: [], // We don't need order history for basic lookup
       }
     },
     [`customer-phone-${phone}`],
     {
-      revalidate: 60, // 1 minute
+      revalidate: 300, // 5 minutes - longer cache since this is basic data
       tags: ["customers", `customer-phone-${phone}`]
     }
   )()

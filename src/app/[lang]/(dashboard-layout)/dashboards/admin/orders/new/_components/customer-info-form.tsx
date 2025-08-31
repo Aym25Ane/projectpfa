@@ -51,8 +51,11 @@ export function CustomerInfoForm({
     deliveryType: "LOCAL" | "INTER_CITY"
   } | null>(null)
   
-  // Ref to track previous customer info to prevent infinite loops
-  const previousCustomerInfoRef = React.useRef<CustomerInfo | null>(null)
+  // Stable callback ref for onCustomerInfoComplete
+  const onCustomerInfoCompleteRef = React.useRef(onCustomerInfoComplete)
+  React.useEffect(() => {
+    onCustomerInfoCompleteRef.current = onCustomerInfoComplete
+  }, [onCustomerInfoComplete])
 
   // Form
   const form = useForm<CustomerInfoSchema>({
@@ -64,9 +67,6 @@ export function CustomerInfoForm({
       city: initialData?.city || "",
     },
   })
-
-  // Watch form values to trigger completion check
-  const formValues = form.watch()
 
   // Load delivery fees and available cities when warehouse is selected
   React.useEffect(() => {
@@ -103,6 +103,15 @@ export function CustomerInfoForm({
         recentOrders: []
       })
       
+      // Set delivery fee if available
+      if (initialData.deliveryFee) {
+        setCurrentDeliveryFee({
+          fee: initialData.deliveryFee,
+          isLocal: true, // We'll determine this properly later if needed
+          deliveryType: "LOCAL" // Default for edit
+        })
+      }
+      
       // Reset form with initial values
       form.reset({
         name: initialData.name,
@@ -127,64 +136,46 @@ export function CustomerInfoForm({
     return () => clearTimeout(timeoutId)
   }, [phoneInput])
 
-  // Check if form is complete and notify parent
-  React.useEffect(() => {
-    const isComplete = formValues.name && 
-                      formValues.phone && 
-                      formValues.address && 
-                      formValues.city
-
-    // Only call onCustomerInfoComplete if form is complete and we have all required data
-    if (isComplete && formValues.name && formValues.phone && formValues.address && formValues.city && warehouseId) {
-      // Calculate delivery fee for the selected city and warehouse
-      const calculateAndSetFee = async () => {
-        try {
-          const deliveryFeeResult = await calculateDeliveryFee(warehouseId, formValues.city)
+  // Handle city selection and delivery fee calculation
+  const handleCitySelect = React.useCallback(async (cityName: string) => {
+    form.setValue("city", cityName)
+    
+    if (warehouseId && cityName) {
+      try {
+        const deliveryFeeResult = await calculateDeliveryFee(warehouseId, cityName)
+        
+        if (deliveryFeeResult) {
+          setCurrentDeliveryFee({
+            fee: deliveryFeeResult.fee,
+            isLocal: deliveryFeeResult.isLocal,
+            deliveryType: deliveryFeeResult.deliveryType
+          })
           
-          if (deliveryFeeResult) {
-            setCurrentDeliveryFee({
-              fee: deliveryFeeResult.fee,
-              isLocal: deliveryFeeResult.isLocal,
-              deliveryType: deliveryFeeResult.deliveryType
-            })
-
+          // Check if form is complete and notify parent
+          const formData = form.getValues()
+          if (formData.name && formData.phone && formData.address && cityName) {
             const customerData = {
               id: customer?.id,
-              name: formValues.name,
-              phone: formValues.phone,
-              address: formValues.address,
-              city: formValues.city,
+              name: formData.name,
+              phone: formData.phone,
+              address: formData.address,
+              city: cityName,
               notes: "",
               deliveryFeeId: deliveryFeeResult.deliveryFeeId,
               deliveryFee: deliveryFeeResult.fee,
             }
-            
-            // Only update if the data has actually changed
-            const previousData = previousCustomerInfoRef.current
-            const dataChanged = !previousData || 
-              previousData.name !== customerData.name ||
-              previousData.phone !== customerData.phone ||
-              previousData.address !== customerData.address ||
-              previousData.city !== customerData.city ||
-              previousData.deliveryFeeId !== customerData.deliveryFeeId
-            
-            if (dataChanged) {
-              previousCustomerInfoRef.current = customerData
-              onCustomerInfoComplete(customerData)
-            }
-          } else {
-            setCurrentDeliveryFee(null)
-            toast.error("No delivery fee found for this city")
+            onCustomerInfoCompleteRef.current(customerData)
           }
-        } catch (error) {
-          console.error("Error calculating delivery fee:", error)
-          toast.error("Failed to calculate delivery fee")
+        } else {
+          setCurrentDeliveryFee(null)
+          toast.error("No delivery fee found for this city")
         }
+      } catch (error) {
+        console.error("Error calculating delivery fee:", error)
+        toast.error("Failed to calculate delivery fee")
       }
-
-      calculateAndSetFee()
     }
-  }, [formValues, customer?.id, onCustomerInfoComplete, warehouseId])
+  }, [warehouseId, customer?.id, form])
 
   // Handle phone lookup
   const handlePhoneLookup = React.useCallback(async () => {
@@ -361,7 +352,7 @@ export function CustomerInfoForm({
                                   key={cityData.city}
                                   value={cityData.city}
                                   onSelect={(currentValue) => {
-                                    field.onChange(currentValue)
+                                    handleCitySelect(currentValue)
                                     setCityOpen(false)
                                   }}
                                 >

@@ -33,6 +33,8 @@ export async function getOrderForEdit(orderId: number) {
               id: true,
               city: true,
               fee: true,
+              localFee: true,
+              deliveryType: true,
             },
           },
           orderItems: {
@@ -217,7 +219,7 @@ export async function lookupCustomerForEdit(input: EditCustomerLookupSchema) {
               id: true,
               orderNumber: true,
               totalPrice: true,
-              finalPrice: true,
+              deliveryFeeAmount: true,
               status: true,
               paymentStatus: true,
               createdAt: true,
@@ -242,11 +244,11 @@ export async function lookupCustomerForEdit(input: EditCustomerLookupSchema) {
       // Calculate customer statistics
       const totalOrders = customer.orders.length
       const totalSpent = customer.orders
-        .filter(order => order.status === "CONFIRMED")
-        .reduce((sum, order) => sum + order.finalPrice, 0)
+        .filter((order: any) => order.status === "CONFIRMED")
+        .reduce((sum: number, order: any) => sum + (order.totalPrice + order.deliveryFeeAmount), 0)
       const totalItems = customer.orders
-        .flatMap(order => order.orderItems)
-        .reduce((sum, item) => sum + item.quantity, 0)
+        .flatMap((order: any) => order.orderItems)
+        .reduce((sum: number, item: any) => sum + item.quantity, 0)
 
       return {
         ...customer,

@@ -26,6 +26,7 @@ import { OrderProductGrid } from "@/app/[lang]/(dashboard-layout)/dashboards/adm
 import { OrderProductDialog } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/order-product-dialog"
 
 import { formatPrice } from "@/lib/format"
+import { calculateDeliveryFee } from "../_lib/delivery-utils"
 import { editOrder } from "../_lib/actions"
 import type { EditStepProps } from "../types"
 import type {  CustomerInfo } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/types"
@@ -45,8 +46,19 @@ export function SinglePageOrderEdit({
     address: order.address,
     city: order.deliveryFee.city,
     notes: order.notes || "",
-    deliveryFee: order.deliveryFee.fee,
+    deliveryFee: order.deliveryFeeAmount, // Use actual delivery fee amount
   }))
+  
+  // Track initial data to prevent infinite loops
+  const initialCustomerDataRef = React.useRef<CustomerInfo | null>({
+    id: order.customerId,
+    name: order.customer.name || "",
+    phone: order.customer.phone,
+    address: order.address,
+    city: order.deliveryFee.city,
+    notes: order.notes || "",
+    deliveryFee: order.deliveryFeeAmount,
+  })
   
   const [cartItems, setCartItems] = React.useState(() => {
     return order.orderItems.map((item: any) => ({
@@ -99,6 +111,7 @@ export function SinglePageOrderEdit({
       productName: item.productName,
       variantDetails: item.variantDetails,
       productCode: item.productCode,
+      buyPrice: item.customPrice, // Use custom price as buy price for compatibility
       sellingPrice: item.sellingPrice,
       customPrice: item.customPrice,
       quantity: item.quantity,
@@ -129,8 +142,9 @@ export function SinglePageOrderEdit({
     return cartHasChanges || customerHasChanges || notesHasChanges
   }, [cartItems, customerInfo, orderNotes, order])
 
-  // Handle customer info completion
-  const handleCustomerInfoComplete = React.useCallback((info: CustomerInfo) => {
+  // Handle customer info completion - FIXED to prevent infinite loops
+  const handleCustomerInfoComplete = React.useCallback(async (info: CustomerInfo) => {
+    console.log("handleCustomerInfoComplete called with:", info)
     setCustomerInfo(info)
   }, [])
 
@@ -231,6 +245,18 @@ export function SinglePageOrderEdit({
 
     setIsSavingOrder(true)
     try {
+      // Get delivery fee for the selected city
+      const deliveryResult = await calculateDeliveryFee(
+        order.fulfillmentWarehouseId,
+        customerInfo.city
+      )
+
+      if (!deliveryResult) {
+        toast.error("Could not calculate delivery fee for selected city")
+        setIsSavingOrder(false)
+        return
+      }
+
       // Prepare data for the edit order action
       const activeItems = cartItems.filter(item => !item.isRemoved)
       const existingItems = activeItems.filter(item => item.isExisting && item.isModified)
@@ -264,7 +290,8 @@ export function SinglePageOrderEdit({
           price: item.customPrice,
         })),
         removedItemIds: removedItems.map(item => item.orderItemId).filter(Boolean),
-        deliveryFeeId: order.deliveryFeeId, // Keep existing delivery fee
+        deliveryFeeId: deliveryResult.deliveryFeeId,
+        deliveryFeeAmount: deliveryResult.fee,
         paymentMethod: order.paymentMethod,
         status: order.status,
         paymentStatus: order.paymentStatus,
@@ -368,7 +395,7 @@ export function SinglePageOrderEdit({
                 warehouseId={order.fulfillmentWarehouseId}
                 onCustomerInfoComplete={handleCustomerInfoComplete}
                 disabled={false}
-                initialData={customerInfo}
+                initialData={initialCustomerDataRef.current}
               />
             </CardContent>
           </Card>
@@ -501,7 +528,7 @@ export function SinglePageOrderEdit({
                   className="w-full"
                   size="lg"
                 >
-                  {isSavingOrder ? "Saving Changes..." : `Save Order Changes (${formatPrice(totalValue + (customerInfo?.deliveryFee || 0))})`}
+                  {isSavingOrder ? "Saving Changes..." : `Save Order Changes (${formatPrice(totalValue)})`}
                 </Button>
               </CardContent>
             </Card>
@@ -581,16 +608,12 @@ export function SinglePageOrderEdit({
                       <span className="font-medium">{totalItems}</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Subtotal:</span>
-                      <span className="font-medium">{formatPrice(totalValue)}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Delivery:</span>
                       <span className="font-medium">{formatPrice(customerInfo?.deliveryFee || 0)}</span>
                     </div>
                     <div className="flex justify-between font-medium text-lg">
                       <span>Total:</span>
-                      <span>{formatPrice(totalValue + (customerInfo?.deliveryFee || 0))}</span>
+                      <span>{formatPrice(totalValue)}</span>
                     </div>
                   </div>
                 </div>
@@ -623,6 +646,7 @@ export function SinglePageOrderEdit({
             </CardContent>
           </Card>
         )}
+
       </div>
     </div>
   )
