@@ -92,6 +92,10 @@ export const adminNavigationsData: NavigationType[] = [
             href: "/dashboards/admin/stock/warehouses",
           },
           {
+            title: "Stock Requests",
+            href: "/dashboards/admin/stock-requests",
+          },
+          {
             title: "Stock Movements",
             href: "/dashboards/admin/stock/movements",
             label: "Soon",
@@ -181,6 +185,24 @@ export const warehouseNavigationsData: NavigationType[] = [
         title: "Stock Transfer",
         href: "/dashboards/warehouse/transfer",
         iconName: "ArrowLeftRight",
+      },
+      {
+        title: "Stock Requests",
+        iconName: "FileText",
+        items: [
+          {
+            title: "All Requests",
+            href: "/dashboards/warehouse/stock-requests",
+          },
+          {
+            title: "New Request",
+            href: "/dashboards/warehouse/stock-requests/new",
+          },
+          {
+            title: "Incoming Requests",
+            href: "/dashboards/warehouse/stock-requests/incoming",
+          },
+        ],
       },
       {
         title: "Stock Movements",

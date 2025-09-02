@@ -93,6 +93,24 @@ export async function getUserRoleIds(userId: string): Promise<string[]> {
 }
 
 /**
+ * Check if a user has a specific role by role name.
+ */
+export async function hasRole(userId: string, roleName: string): Promise<boolean> {
+  if (!userId) return false
+
+  const userRole = await db.userRole.findFirst({
+    where: {
+      userId,
+      role: {
+        name: roleName
+      }
+    }
+  })
+
+  return !!userRole
+}
+
+/**
  * Increment a user's sessionVersion and record a UserRoleUpdate.
  * Use when changing roles/permissions that affect this user.
  */

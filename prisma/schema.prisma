@@ -112,6 +112,13 @@ model User {
   UserRoleUpdate UserRoleUpdate[]
   BarcodeScans   BarcodeScans[]
   stockMovements StockMovement[]  @relation("UserStockMovements")
+  
+  // Stock Request System Relations
+  stockRequestsCreated    StockRequest[] @relation("StockRequestRequester")
+  stockRequestsReviewed   StockRequest[] @relation("StockRequestReviewer")
+  stockRequestsApproved   StockRequest[] @relation("StockRequestApprover")
+  stockRequestsFulfilled  StockRequest[] @relation("StockRequestFulfiller")
+  stockRequestNotifications StockRequestNotification[] @relation("StockRequestNotifications")
 }
 
 model Account {
@@ -271,6 +278,10 @@ model Warehouse {
   orders             Order[] // Orders fulfilled from this warehouse
   barcodes           Barcode[] // Barcodes currently in this warehouse
   deliveryFees       DeliveryFee[] // Delivery fees from this warehouse
+  
+  // Stock Request System Relations
+  stockRequestsRequesting StockRequest[] @relation("RequestingWarehouse") // Requests made by this warehouse
+  stockRequestsSource     StockRequest[] @relation("SourceWarehouse") // Requests made from this warehouse's stock
 }
 
 model Category {
@@ -384,12 +395,15 @@ model ProductVariantAssignment {
   productVariant ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Cascade)
 
   // Business logic relationships - these should be at assignment level, not variant template level
-  barcodes        Barcode[]
-  mainStock       MainStock?
-  warehouseStocks WarehouseStock[]
-  stockMovements  StockMovement[]
-  purchases       Purchase[]
-  orderItems      OrderItem[]
+  barcodes          Barcode[]
+  mainStock         MainStock?
+  warehouseStocks   WarehouseStock[]
+  stockMovements    StockMovement[]
+  purchases         Purchase[]
+  orderItems        OrderItem[]
+  
+  // Stock Request System Relations
+  stockRequestItems StockRequestItem[] // Stock request items for this product variant assignment
 
   @@unique([productId, productVariantId])
 }
@@ -459,6 +473,131 @@ model StockMovement {
   purchase                 Purchase?                @relation(fields: [purchaseId], references: [id])
   order                    Order?                   @relation(fields: [orderId], references: [id])
   barcode                  Barcode?                 @relation(fields: [barcodeId], references: [id])
+}
+
+// ----------------------------------- Stock Request System -----------------------------------
+
+// Stock Request - Main table for tracking stock requests from warehouses
+model StockRequest {
+  id                String                 @id @default(cuid())
+  requestNumber     String                 @unique // Auto-generated unique request number (e.g., "REQ-2025-001")
+  requesterId       String                 // Warehouse manager who made the request
+  requestingWarehouseId Int                // Which warehouse is requesting stock
+  
+  // Source configuration
+  sourceType        StockRequestSourceType // MAIN_STOCK or WAREHOUSE
+  sourceWarehouseId Int?                   // Only filled if sourceType is WAREHOUSE
+  
+  // Request details
+  totalItems        Int                    // Total number of items in request
+  status            StockRequestStatus     @default(PENDING)
+  priority          StockRequestPriority   @default(NORMAL)
+  
+  // Notes and communication
+  requestNotes      String?                // Notes from warehouse when requesting
+  adminNotes        String?                // Admin response/notes
+  rejectionReason   String?                // Reason if rejected
+  
+  // Approval workflow
+  reviewedBy        String?                // Admin who reviewed the request
+  reviewedAt        DateTime?              // When it was reviewed
+  approvedBy        String?                // Admin who approved (if different from reviewer)
+  approvedAt        DateTime?              // When it was approved
+  
+  // Fulfillment tracking
+  fulfilledBy       String?                // Admin who fulfilled the request
+  fulfilledAt       DateTime?              // When it was fulfilled
+  
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  // Relations
+  requester          User                 @relation("StockRequestRequester", fields: [requesterId], references: [id])
+  requestingWarehouse Warehouse           @relation("RequestingWarehouse", fields: [requestingWarehouseId], references: [id])
+  sourceWarehouse    Warehouse?           @relation("SourceWarehouse", fields: [sourceWarehouseId], references: [id])
+  reviewer           User?                @relation("StockRequestReviewer", fields: [reviewedBy], references: [id])
+  approver           User?                @relation("StockRequestApprover", fields: [approvedBy], references: [id])
+  fulfiller          User?                @relation("StockRequestFulfiller", fields: [fulfilledBy], references: [id])
+  
+  // Request items
+  items              StockRequestItem[]
+  
+  // Notifications
+  notifications      StockRequestNotification[]
+
+  @@index([status, createdAt])
+  @@index([requestingWarehouseId, status])
+  @@index([sourceWarehouseId, status])
+}
+
+// Stock Request Items - Individual products/variants requested
+model StockRequestItem {
+  id                         Int      @id @default(autoincrement())
+  requestId                  String   // Foreign key to StockRequest
+  productVariantAssignmentId Int      // Which product variant is being requested
+  requestedQuantity          Int      // Quantity requested
+  approvedQuantity           Int?     // Quantity approved by admin (may be different from requested)
+  availableQuantity          Int?     // Available quantity at source (calculated at request time)
+  notes                      String?  // Item-specific notes
+  createdAt                  DateTime @default(now())
+
+  // Relations
+  request                  StockRequest             @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  productVariantAssignment ProductVariantAssignment @relation(fields: [productVariantAssignmentId], references: [id])
+
+  @@unique([requestId, productVariantAssignmentId])
+}
+
+// Stock Request Notifications - Track who should be notified about requests
+model StockRequestNotification {
+  id               String                        @id @default(cuid())
+  requestId        String                        // Foreign key to StockRequest
+  recipientId      String                        // User who should receive notification
+  notificationType StockRequestNotificationType  // Type of notification
+  isRead           Boolean                       @default(false)
+  readAt           DateTime?
+  createdAt        DateTime                      @default(now())
+
+  // Relations
+  request   StockRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  recipient User         @relation("StockRequestNotifications", fields: [recipientId], references: [id])
+
+  @@index([recipientId, isRead])
+  @@index([requestId])
+}
+
+// Enums for Stock Request System
+enum StockRequestSourceType {
+  MAIN_STOCK  // Request from main stock
+  WAREHOUSE   // Request from another warehouse
+}
+
+enum StockRequestStatus {
+  PENDING     // Just created, waiting for review
+  REVIEWING   // Under admin review
+  APPROVED    // Approved by admin, ready for fulfillment
+  PARTIALLY_APPROVED // Some items approved, some rejected
+  REJECTED    // Completely rejected
+  FULFILLING  // Currently being fulfilled
+  COMPLETED   // Successfully completed
+  CANCELLED   // Cancelled by requester or admin
+}
+
+enum StockRequestPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum StockRequestNotificationType {
+  NEW_REQUEST          // New request created
+  REQUEST_REVIEWED     // Request reviewed by admin
+  REQUEST_APPROVED     // Request approved
+  REQUEST_REJECTED     // Request rejected
+  REQUEST_FULFILLED    // Request fulfilled
+  REQUEST_CANCELLED    // Request cancelled
+  STOCK_UNAVAILABLE    // Source warehouse doesn't have enough stock
 }
 
 // Enhanced Barcode model for standard retail approach
