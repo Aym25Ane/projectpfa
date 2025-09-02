@@ -1,34 +1,29 @@
-import { getMyWarehouseStockProducts, getCategories } from "../_lib/queries"
-import { WarehouseStockFilters } from "./warehouse-stock-filters"
-import { WarehouseStockGrid } from "./warehouse-stock-grid"
+import { getWarehousesWithStats } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/stock/warehouses/_lib/queries"
+import { WarehouseOverview } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/stock/warehouses/_components/warehouse-overview"
 
-import type { WarehouseStockSearchParams } from "../types"
 
-interface WarehouseStockContentProps {
-  searchParams: WarehouseStockSearchParams
-}
 
-export async function WarehouseStockContent({ searchParams }: WarehouseStockContentProps) {
-  // Log search params for debugging
-  console.log("Search params received:", searchParams)
-  
-  const [stockData, categories] = await Promise.all([
-    getMyWarehouseStockProducts(searchParams),
-    getCategories()
-  ])
-
-  console.log("Stock data returned:", {
-    productsCount: stockData.products.length,
-    pagination: stockData.pagination
-  })
+export default async function WarehouseStockContent() {
+  const warehouses = await getWarehousesWithStats('warehouse') // Warehouse sees warehouse prices
 
   return (
     <div className="space-y-6">
-      <WarehouseStockFilters categories={categories} />
-      <WarehouseStockGrid 
-        products={stockData.products}
-        pagination={stockData.pagination}
-      />
+      <div className="grid gap-6">
+        {warehouses.map((warehouse) => (
+          <WarehouseOverview 
+            key={warehouse.id} 
+            warehouse={warehouse}
+            role="warehouse"
+            showValue={false} // Warehouse users should not see cost values
+          />
+        ))}
+      </div>
+      
+      {warehouses.length === 0 && (
+        <div className="text-center py-12">
+          <p className="text-muted-foreground">No warehouses found</p>
+        </div>
+      )}
     </div>
   )
 }

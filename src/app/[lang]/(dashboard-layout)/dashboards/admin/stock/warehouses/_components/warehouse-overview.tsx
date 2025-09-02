@@ -10,13 +10,17 @@ import {
   User,
   Mail
 } from "lucide-react"
+import { getPriceLabelForRole} from "../../_lib/price-utils"
+import type {UserRole} from "../../_lib/price-utils"
 import type { WarehouseWithStats } from "../types"
 
 interface WarehouseOverviewProps {
   warehouse: WarehouseWithStats
+  role?: UserRole
+  showValue?: boolean
 }
 
-export function WarehouseOverview({ warehouse }: WarehouseOverviewProps) {
+export function WarehouseOverview({ warehouse, role = 'admin', showValue = true }: WarehouseOverviewProps) {
   const { stats } = warehouse
 
   const formatCurrency = (amount: number) => {
@@ -29,6 +33,8 @@ export function WarehouseOverview({ warehouse }: WarehouseOverviewProps) {
   const stockPercentage = stats.totalQuantity > 0 
     ? Math.round((stats.availableQuantity / stats.totalQuantity) * 100)
     : 0
+
+  const priceLabel = getPriceLabelForRole(role)
 
   return (
     <Card>
@@ -107,18 +113,20 @@ export function WarehouseOverview({ warehouse }: WarehouseOverviewProps) {
           </div>
 
           {/* Total Value */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <DollarSign className="h-4 w-4 text-purple-500" />
-              <span className="text-sm font-medium">Value</span>
+          {showValue && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <DollarSign className="h-4 w-4 text-purple-500" />
+                <span className="text-sm font-medium">{priceLabel}</span>
+              </div>
+              <p className="text-2xl font-bold text-purple-600">
+                {formatCurrency(stats.totalValue)}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                inventory value
+              </p>
             </div>
-            <p className="text-2xl font-bold text-purple-600">
-              {formatCurrency(stats.totalValue)}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              inventory value
-            </p>
-          </div>
+          )}
 
           {/* Low Stock */}
           <div className="space-y-2">

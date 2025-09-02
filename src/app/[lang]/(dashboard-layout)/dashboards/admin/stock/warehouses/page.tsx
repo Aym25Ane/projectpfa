@@ -21,7 +21,7 @@ export default async function WarehouseStockPage({
   searchParams 
 }: WarehouseStockPageProps) {
   const [warehouses, resolvedSearchParams] = await Promise.all([
-    getWarehousesWithStats(),
+    getWarehousesWithStats('admin'), // Admin sees buy prices
     searchParams
   ])
   
@@ -110,7 +110,11 @@ async function WarehouseStockPageContent({
 
       {/* Selected Warehouse Overview */}
       {selectedWarehouse && (
-        <WarehouseOverview warehouse={selectedWarehouse} />
+        <WarehouseOverview 
+          warehouse={selectedWarehouse} 
+          role="admin"
+          showValue={true}
+        />
       )}
 
       {/* Warehouse Stock Content */}

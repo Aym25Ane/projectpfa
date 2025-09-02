@@ -147,6 +147,8 @@ function AlertProductCard({ product }: AlertProductCardProps) {
                   <Image
                     src={product.image}
                     alt={product.name}
+                    width={10}
+                    height={10}
                     className="w-full h-full object-cover"
                   />
                 ) : (

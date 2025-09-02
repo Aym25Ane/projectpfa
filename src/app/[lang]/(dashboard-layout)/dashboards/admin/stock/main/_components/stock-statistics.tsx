@@ -13,9 +13,10 @@ import type { StockStatistics as StockStatsType } from "../types"
 
 interface StockStatisticsProps {
   statistics: StockStatsType
+  showValue?: boolean
 }
 
-export function StockStatistics({ statistics }: StockStatisticsProps) {
+export function StockStatistics({ statistics, showValue = true }: StockStatisticsProps) {
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -83,19 +84,21 @@ export function StockStatistics({ statistics }: StockStatisticsProps) {
       </Card>
 
       {/* Total Value */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Total Value</CardTitle>
-          <DollarSign className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold">{formatCurrency(statistics.totalValue)}</div>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <TrendingUp className="h-3 w-3" />
-            <span>Inventory valuation</span>
-          </div>
-        </CardContent>
-      </Card>
+      {showValue && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Value</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{formatCurrency(statistics.totalValue)}</div>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <TrendingUp className="h-3 w-3" />
+              <span>Inventory valuation</span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Stock Utilization */}
       <Card>

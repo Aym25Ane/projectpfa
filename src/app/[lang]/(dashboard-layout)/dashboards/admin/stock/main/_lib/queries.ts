@@ -2,6 +2,8 @@
 
 import type { GetMainStockSchema, GetProductStockSchema } from "./validations"
 import type { ProductStockOverview, StockStatistics, ProductVariantStock, StockStatus } from "../types"
+import { getPriceForRole } from "../../_lib/price-utils"
+import type {UserRole} from "../../_lib/price-utils"
 
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
@@ -15,7 +17,7 @@ function getStockStatus(quantity: number, reserved: number = 0): StockStatus {
 }
 
 // Get main stock statistics
-export async function getMainStockStatistics() {
+export async function getMainStockStatistics(role: UserRole = 'admin') {
   return await unstable_cache(
     async () => {
       try {
@@ -44,6 +46,9 @@ export async function getMainStockStatistics() {
                 product: {
                   select: {
                     buyPrice: true,
+                    sellingPrice: true,
+                    affiliatePrice: true,
+                    wareHousePrice: true,
                     categoryId: true,
                   },
                 },
@@ -59,8 +64,8 @@ export async function getMainStockStatistics() {
         const categories = new Set<number>()
 
         stockWithProducts.forEach((stock) => {
-          const buyPrice = stock.productVariantAssignment.product.buyPrice
-          totalValue += stock.quantity * buyPrice
+          const price = getPriceForRole(stock.productVariantAssignment.product, role)
+          totalValue += stock.quantity * price
           
           categories.add(stock.productVariantAssignment.product.categoryId)
           
@@ -93,7 +98,7 @@ export async function getMainStockStatistics() {
         } as StockStatistics
       }
     },
-    ["main-stock-statistics"],
+    [`main-stock-statistics-${role}`],
     {
       revalidate: 60, // 1 minute
       tags: ["main-stock", "main-stock-statistics"],

@@ -159,23 +159,23 @@ export const warehouseNavigationsData: NavigationType[] = [
       {
         title: "Overview",
         href: "/dashboards/warehouse",
-        iconName: "ChartPie",
+        iconName: "LayoutDashboard",
       },
     ],
   },
   
   {
-    title: "Inventory",
+    title: "Stock Management",
     items: [
       {
-        title: "Stock Management",
+        title: "Main Stock",
         href: "/dashboards/warehouse/stock",
         iconName: "Package",
       },
       {
-        title: "Low Stock Alerts",
-        href: "/dashboards/warehouse/alerts",
-        iconName: "Bell",
+        title: "All Warehouses",
+        href: "/dashboards/warehouse/stock/warehouses",
+        iconName: "Warehouse",
       },
       {
         title: "Stock Transfer",
@@ -191,19 +191,23 @@ export const warehouseNavigationsData: NavigationType[] = [
   },
   
   {
-    title: "Content",
+    title: "Orders Sales",
     items: [
       {
-        title: "Orders",
+        title: "Order Management",
         iconName: "ShoppingBasket",
         items: [
           {
-            title: "Order List",
+            title: "All Orders",
             href: "/dashboards/warehouse/orders",
           },
           {
             title: "Create Order",
             href: "/dashboards/warehouse/orders/new",
+          },
+          {
+            title: "Pending Orders",
+            href: "/dashboards/warehouse/orders?status=pending",
           },
         ],
       },
@@ -211,7 +215,23 @@ export const warehouseNavigationsData: NavigationType[] = [
   },
   
   {
-    title: "Reports",
+    title: "Alerts Monitoring",
+    items: [
+      {
+        title: "Low Stock Alerts",
+        href: "/dashboards/warehouse/alerts",
+        iconName: "Bell",
+      },
+      {
+        title: "Stock Notifications",
+        href: "/dashboards/warehouse/notifications",
+        iconName: "Bell",
+      },
+    ],
+  },
+  
+  {
+    title: "Reports Analytics",
     items: [
       {
         title: "Inventory Report",
@@ -219,9 +239,14 @@ export const warehouseNavigationsData: NavigationType[] = [
         iconName: "FileText",
       },
       {
-        title: "Activity Report",
+        title: "Sales Analytics",
+        href: "/dashboards/warehouse/reports/sales",
+        iconName: "ChartPie",
+      },
+      {
+        title: "Activity Log",
         href: "/dashboards/warehouse/reports/activity",
-        iconName: "FileText",
+        iconName: "Activity",
       },
     ],
   },

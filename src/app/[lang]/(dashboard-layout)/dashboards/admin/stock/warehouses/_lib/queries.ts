@@ -2,6 +2,9 @@
 
 import { unstable_cache } from "next/cache"
 import { db } from "@/lib/prisma"
+import { calculateStockValue} from "../../_lib/price-utils"
+import type {UserRole} from "../../_lib/price-utils"
+
 import type { 
   WarehouseWithStats, 
   WarehouseStockProduct,
@@ -9,7 +12,7 @@ import type {
 } from "../types"
 
 // Get all warehouses with basic stats
-export async function getWarehousesWithStats(): Promise<WarehouseWithStats[]> {
+export async function getWarehousesWithStats(role: UserRole = 'admin'): Promise<WarehouseWithStats[]> {
   return await unstable_cache(
     async () => {
       const warehouses = await db.warehouse.findMany({
@@ -30,6 +33,8 @@ export async function getWarehousesWithStats(): Promise<WarehouseWithStats[]> {
                     select: {
                       buyPrice: true,
                       sellingPrice: true,
+                      affiliatePrice: true,
+                      wareHousePrice: true,
                     }
                   }
                 }
@@ -45,9 +50,8 @@ export async function getWarehousesWithStats(): Promise<WarehouseWithStats[]> {
         const reservedQuantity = warehouse.stocks.reduce((sum: number, stock: any) => sum + stock.reservedQuantity, 0)
         const availableQuantity = totalQuantity - reservedQuantity
         
-        const totalValue = warehouse.stocks.reduce((sum: number, stock: any) => {
-          return sum + (stock.quantity * stock.productVariantAssignment.product.sellingPrice)
-        }, 0)
+        // Calculate total value based on user role
+        const totalValue = calculateStockValue(warehouse.stocks, role)
 
         const lowStockCount = warehouse.stocks.filter((stock: any) => 
           stock.quantity > 0 && stock.quantity <= 5
@@ -82,7 +86,7 @@ export async function getWarehousesWithStats(): Promise<WarehouseWithStats[]> {
         }
       })
     },
-    ["warehouses-with-stats"],
+    [`warehouses-with-stats-${role}`],
     {
       revalidate: 300, // 5 minutes
       tags: ["warehouses", "warehouse-stock"]

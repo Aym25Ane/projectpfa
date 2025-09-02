@@ -26,7 +26,7 @@ export default async function MainStockPage(props: MainStockPageProps) {
   const search = getMainStockSchema.parse(searchParams)
 
   const promises = Promise.all([
-    getMainStockStatistics(),
+    getMainStockStatistics('admin'), // Admin sees buy prices
     getMainStockProducts(search),
     getCategories(),
   ])
