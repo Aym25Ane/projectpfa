@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { Download, Trash2, X} from "lucide-react"
 
 import type { Table } from "@tanstack/react-table"
-import type { StockRequestTableData } from "./stock-requests-table-columns"
+import type { StockRequestTableData } from "@/components/dashboards/stock-requests/_lib/types"
 
 import { exportTableToCSV } from "@/lib/export"
 

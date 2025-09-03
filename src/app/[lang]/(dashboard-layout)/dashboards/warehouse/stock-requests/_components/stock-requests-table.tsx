@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Plus } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
+import type { StockRequestTableData } from "@/components/dashboards/stock-requests/_lib/types"
 
 // Extend the base row action for warehouse-specific actions
 interface WarehouseStockRequestRowAction extends Omit<DataTableRowAction<StockRequestTableData>, "variant"> {
@@ -24,7 +25,6 @@ import { DataTable } from "@/components/data-table/data-table"
 import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
 import { getStockRequestsTableColumns } from "./stock-requests-table-columns"
-import type { StockRequestTableData } from "@/components/dashboards/stock-requests/_lib/types"
 import { StockRequestsTableActionBar } from "./stock-requests-table-action-bar"
 import { DeleteStockRequestsDialog } from "./delete-stock-requests-dialog"
 import { CancelStockRequestDialog } from "./cancel-stock-request-dialog"

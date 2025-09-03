@@ -35,45 +35,7 @@ import {
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
 import { formatDate } from "@/lib/utils"
 import { StockRequestStatusBadge, StockRequestPriorityBadge } from "../[id]/_components/stock-request-badges"
-
-export type StockRequestTableData = {
-  id: string
-  requestNumber: string
-  status: string
-  priority: string
-  sourceType: string
-  createdAt: Date
-  updatedAt: Date
-  requestNotes?: string | null
-  adminNotes?: string | null
-  requester: {
-    id: string
-    firstName: string
-    lastName: string
-    email: string
-  }
-  sourceWarehouse?: {
-    id: number
-    name: string
-    city: string
-  } | null
-  requestingWarehouse: {
-    id: number
-    name: string
-    city: string
-  }
-  reviewer?: {
-    id: string
-    firstName: string
-    lastName: string
-    email: string
-  } | null
-  items: {
-    id: number
-    requestedQuantity: number
-    approvedQuantity?: number | null
-  }[]
-}
+import type { StockRequestTableData } from "@/components/dashboards/stock-requests/_lib/types"
 
 interface GetStockRequestsTableColumnsProps {
   setRowAction: React.Dispatch<

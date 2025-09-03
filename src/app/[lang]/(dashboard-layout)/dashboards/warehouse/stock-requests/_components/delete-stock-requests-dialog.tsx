@@ -3,7 +3,7 @@
 import * as React from "react"
 import { toast } from "sonner"
 
-import type { StockRequestTableData } from "./stock-requests-table-columns"
+import type { StockRequestTableData } from "@/components/dashboards/stock-requests/_lib/types"
 
 import { Button } from "@/components/ui/button"
 import {
