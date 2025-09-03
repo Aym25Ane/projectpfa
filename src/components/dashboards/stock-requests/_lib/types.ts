@@ -1,20 +1,15 @@
-export type StockRequestTableData = {
-  id: string
-  requestNumber: string
-  status: string
-  priority: string
-  sourceType: string
-  createdAt: Date
-  updatedAt: Date
-  requestNotes?: string | null
-  adminNotes?: string | null
+
+import type { StockRequest } from "@prisma/client"
+
+// Type representing exactly what the query returns
+export type StockRequestTableData = StockRequest & {
   requester: {
     id: string
     firstName: string
     lastName: string
     email: string
   }
-  sourceWarehouse?: {
+  sourceWarehouse: {
     id: number
     name: string
     city: string
@@ -24,7 +19,7 @@ export type StockRequestTableData = {
     name: string
     city: string
   }
-  reviewer?: {
+  reviewer: {
     id: string
     firstName: string
     lastName: string
@@ -33,13 +28,13 @@ export type StockRequestTableData = {
   items: {
     id: number
     requestedQuantity: number
-    approvedQuantity?: number | null
+    approvedQuantity: number | null
   }[]
 }
 
 export type StockRequestRowAction = {
   row: any
-  variant: "view" | "update" | "delete" | "approve" | "reject" | "fulfill"
+  variant: "view" | "update" | "delete" | "approve" | "reject" | "fulfill" | "review" | "complete" | "partial"
 }
 
 export type StockRequestTableContext = "admin" | "warehouse"

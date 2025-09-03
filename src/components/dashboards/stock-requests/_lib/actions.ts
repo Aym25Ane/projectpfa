@@ -182,6 +182,31 @@ export async function deleteStockRequests(input: DeleteStockRequestsSchema) {
   try {
     await verifyAdminAccess()
 
+    // Get the stock requests to be deleted to find affected warehouses
+    const stockRequestsToDelete = await db.stockRequest.findMany({
+      where: {
+        id: {
+          in: input.ids,
+        },
+      },
+      select: {
+        id: true,
+        requestingWarehouseId: true,
+        sourceWarehouseId: true,
+      },
+    })
+
+    // Collect unique warehouse IDs that will be affected
+    const affectedWarehouses = new Set<number>()
+    stockRequestsToDelete.forEach(request => {
+      if (request.requestingWarehouseId) {
+        affectedWarehouses.add(request.requestingWarehouseId)
+      }
+      if (request.sourceWarehouseId) {
+        affectedWarehouses.add(request.sourceWarehouseId)
+      }
+    })
+
     // First delete related stock request items
     await db.stockRequestItem.deleteMany({
       where: {
@@ -209,10 +234,25 @@ export async function deleteStockRequests(input: DeleteStockRequestsSchema) {
       },
     })
 
+    // Invalidate admin cache tags
     revalidateTag("admin-stock-requests")
     revalidateTag("admin-stock-request-status-counts")
     revalidateTag("admin-stock-request-priority-counts")
     revalidateTag("admin-stock-request-source-type-counts")
+
+    // Invalidate general cache tags
+    revalidateTag("stock-requests")
+    revalidateTag("stock-request-status-counts")
+    revalidateTag("stock-request-priority-counts")
+    revalidateTag("stock-request-source-type-counts")
+
+    // Invalidate warehouse-specific cache tags for all affected warehouses
+    affectedWarehouses.forEach(warehouseId => {
+      // Outgoing requests cache (requests the warehouse made)
+      revalidateTag(`warehouse-${warehouseId}-outgoing-requests`)
+      // Incoming requests cache (requests TO the warehouse)
+      revalidateTag(`warehouse-${warehouseId}-incoming-requests`)
+    })
 
     return {
       success: `Successfully deleted ${input.ids.length} stock request${

@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { formatDate } from "@/lib/format"
-import { getStockRequestById } from "./_lib/queries"
+import { getStockRequestById, getStockRequestTimeline } from "./_lib/queries"
 import { StockRequestItemsList, StockRequestPriorityBadge, StockRequestStatusBadge, StockRequestTimeline } from "./_components"
 
 interface StockRequestDetailsPageProps {
@@ -20,7 +20,10 @@ interface StockRequestDetailsPageProps {
 }
 
 async function StockRequestDetailsContent({ requestId }: { requestId: string }) {
-  const stockRequest = await getStockRequestById(requestId)
+  const [stockRequest, timeline] = await Promise.all([
+    getStockRequestById(requestId),
+    getStockRequestTimeline(requestId)
+  ])
 
   if (!stockRequest) {
     notFound()
@@ -86,7 +89,7 @@ async function StockRequestDetailsContent({ requestId }: { requestId: string }) 
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <StockRequestTimeline stockRequest={stockRequest} />
+              <StockRequestTimeline timeline={timeline} />
             </CardContent>
           </Card>
         </div>

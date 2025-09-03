@@ -5,6 +5,12 @@ import Link from "next/link"
 import { Plus } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
+
+// Extend the base row action for warehouse-specific actions
+interface WarehouseStockRequestRowAction extends Omit<DataTableRowAction<StockRequestTableData>, "variant"> {
+  variant: "update" | "delete" | "cancel"
+}
+
 import type {
   getStockRequests,
   getStockRequestStatusCounts,
@@ -21,6 +27,7 @@ import { getStockRequestsTableColumns } from "./stock-requests-table-columns"
 import type { StockRequestTableData } from "@/components/dashboards/stock-requests/_lib/types"
 import { StockRequestsTableActionBar } from "./stock-requests-table-action-bar"
 import { DeleteStockRequestsDialog } from "./delete-stock-requests-dialog"
+import { CancelStockRequestDialog } from "./cancel-stock-request-dialog"
 
 interface StockRequestsTableProps {
   promises: Promise<
@@ -38,7 +45,7 @@ export function StockRequestsTable({ promises }: StockRequestsTableProps) {
     React.use(promises)
 
   const [rowAction, setRowAction] =
-    React.useState<DataTableRowAction<StockRequestTableData> | null>(null)
+    React.useState<WarehouseStockRequestRowAction | null>(null)
 
   const columns = React.useMemo(
     () =>
@@ -85,6 +92,13 @@ export function StockRequestsTable({ promises }: StockRequestsTableProps) {
         open={rowAction?.variant === "delete"}
         onOpenChange={() => setRowAction(null)}
         stockRequests={rowAction?.row.original ? [rowAction?.row.original] : []}
+        showTrigger={false}
+        onSuccess={() => rowAction?.row.toggleSelected(false)}
+      />
+      <CancelStockRequestDialog
+        open={rowAction?.variant === "cancel"}
+        onOpenChange={() => setRowAction(null)}
+        stockRequest={rowAction?.row.original}
         showTrigger={false}
         onSuccess={() => rowAction?.row.toggleSelected(false)}
       />

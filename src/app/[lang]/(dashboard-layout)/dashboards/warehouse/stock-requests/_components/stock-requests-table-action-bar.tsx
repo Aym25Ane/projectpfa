@@ -1,31 +1,23 @@
 "use client"
 
 import * as React from "react"
-import { SelectTrigger } from "@radix-ui/react-select"
 import { toast } from "sonner"
-import { Download, Trash2, FileText} from "lucide-react"
+import { Download, Trash2, X} from "lucide-react"
 
 import type { Table } from "@tanstack/react-table"
 import type { StockRequestTableData } from "./stock-requests-table-columns"
 
 import { exportTableToCSV } from "@/lib/export"
-import { StockRequestStatus} from "@prisma/client"
 
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-} from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import {
   DataTableActionBar,
   DataTableActionBarAction,
   DataTableActionBarSelection,
 } from "@/components/data-table/data-table-action-bar"
-import { deleteStockRequests, updateStockRequestStatus } from "../_lib/actions"
+import { deleteStockRequests, cancelStockRequest } from "../_lib/actions"
 
-const _actions = ["update-status", "export", "delete"] as const
+const _actions = ["cancel", "export", "delete"] as const
 
 type Action = (typeof _actions)[number]
 
@@ -43,26 +35,49 @@ export function StockRequestsTableActionBar({ table }: StockRequestsTableActionB
     [isPending, currentAction]
   )
 
-  const onStatusUpdate = React.useCallback(
-    (status: StockRequestStatus) => {
-      setCurrentAction("update-status")
-      startTransition(async () => {
-        const { success, error } = await updateStockRequestStatus({
-          ids: rows.map((row) => row.original.id),
-          status,
+  // Check if selected requests can be cancelled (PENDING or REVIEWING status only)
+  const canCancelSelected = React.useMemo(() => {
+    return rows.every(row => 
+      ["PENDING", "REVIEWING"].includes(row.original.status)
+    )
+  }, [rows])
+
+  // Check if selected requests can be deleted (CANCELLED status only)
+  const canDeleteSelected = React.useMemo(() => {
+    return rows.every(row => row.original.status === "CANCELLED")
+  }, [rows])
+
+  const onStockRequestCancel = React.useCallback(async () => {
+    setCurrentAction("cancel")
+    startTransition(async () => {
+      let successCount = 0
+      let errorCount = 0
+
+      // Process each request individually since cancel action works on single requests
+      for (const row of rows) {
+        const result = await cancelStockRequest({
+          id: row.original.id,
+          reason: "Bulk cancellation"
         })
 
-        if (error) {
-          toast.error(error)
-          return
+        if (result.error) {
+          errorCount++
+        } else {
+          successCount++
         }
-        if (success) {
-          toast.success(success)
-        }
-      })
-    },
-    [rows]
-  )
+      }
+
+      table.toggleAllRowsSelected(false)
+
+      if (errorCount > 0 && successCount > 0) {
+        toast.warning(`${successCount} requests cancelled, ${errorCount} failed`)
+      } else if (errorCount > 0) {
+        toast.error(`Failed to cancel ${errorCount} request${errorCount > 1 ? 's' : ''}`)
+      } else {
+        toast.success(`Successfully cancelled ${successCount} request${successCount > 1 ? 's' : ''}`)
+      }
+    })
+  }, [rows, table])
 
   const onStockRequestExport = React.useCallback(() => {
     setCurrentAction("export")
@@ -100,33 +115,16 @@ export function StockRequestsTableActionBar({ table }: StockRequestsTableActionB
         className="hidden data-[orientation=vertical]:h-5 sm:block"
       />
       <div className="flex items-center gap-1.5">
-        <Select
-          onValueChange={(value: string) =>
-            onStatusUpdate(value as StockRequestStatus)
-          }
-        >
-          <SelectTrigger asChild>
-            <DataTableActionBarAction
-              size="icon"
-              tooltip="Update status"
-              isPending={getIsActionPending("update-status")}
-            >
-              <FileText />
-            </DataTableActionBarAction>
-          </SelectTrigger>
-          <SelectContent align="center">
-            <SelectGroup>
-              <SelectItem value={StockRequestStatus.PENDING}>Set as Pending</SelectItem>
-              <SelectItem value={StockRequestStatus.REVIEWING}>Set as Reviewing</SelectItem>
-              <SelectItem value={StockRequestStatus.APPROVED}>Set as Approved</SelectItem>
-              <SelectItem value={StockRequestStatus.PARTIALLY_APPROVED}>Set as Partially Approved</SelectItem>
-              <SelectItem value={StockRequestStatus.REJECTED}>Set as Rejected</SelectItem>
-              <SelectItem value={StockRequestStatus.FULFILLING}>Set as Fulfilling</SelectItem>
-              <SelectItem value={StockRequestStatus.COMPLETED}>Set as Completed</SelectItem>
-              <SelectItem value={StockRequestStatus.CANCELLED}>Set as Cancelled</SelectItem>
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+        {canCancelSelected && (
+          <DataTableActionBarAction
+            size="icon"
+            tooltip="Cancel selected requests"
+            isPending={getIsActionPending("cancel")}
+            onClick={onStockRequestCancel}
+          >
+            <X />
+          </DataTableActionBarAction>
+        )}
         <DataTableActionBarAction
           size="icon"
           tooltip="Export stock requests"
@@ -135,14 +133,16 @@ export function StockRequestsTableActionBar({ table }: StockRequestsTableActionB
         >
           <Download />
         </DataTableActionBarAction>
-        <DataTableActionBarAction
-          size="icon"
-          tooltip="Delete stock requests"
-          isPending={getIsActionPending("delete")}
-          onClick={onStockRequestDelete}
-        >
-          <Trash2 />
-        </DataTableActionBarAction>
+        {canDeleteSelected && (
+          <DataTableActionBarAction
+            size="icon"
+            tooltip="Delete cancelled requests"
+            isPending={getIsActionPending("delete")}
+            onClick={onStockRequestDelete}
+          >
+            <Trash2 />
+          </DataTableActionBarAction>
+        )}
       </div>
     </DataTableActionBar>
   )

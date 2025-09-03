@@ -6,7 +6,7 @@ import { toast } from "sonner"
 import { Download, Trash2, FileText, Check, X, Package } from "lucide-react"
 
 import type { Table } from "@tanstack/react-table"
-import type { StockRequestTableData } from "../_lib/types"
+import type { StockRequestTableData, StockRequestTableConfig } from "../_lib/types"
 
 import { exportTableToCSV } from "@/lib/export"
 import { StockRequestStatus } from "@prisma/client"
@@ -36,9 +36,10 @@ type Action = (typeof _actions)[number]
 
 interface StockRequestsTableActionBarProps {
   table: Table<StockRequestTableData>
+  config: StockRequestTableConfig
 }
 
-export function StockRequestsTableActionBar({ table }: StockRequestsTableActionBarProps) {
+export function StockRequestsTableActionBar({ table, config }: StockRequestsTableActionBarProps) {
   const rows = table.getFilteredSelectedRowModel().rows
   const [isPending, startTransition] = React.useTransition()
   const [currentAction, setCurrentAction] = React.useState<Action | null>(null)
@@ -47,6 +48,24 @@ export function StockRequestsTableActionBar({ table }: StockRequestsTableActionB
     (action: Action) => isPending && currentAction === action,
     [isPending, currentAction]
   )
+
+  // Context-aware status checks
+  const isAdminContext = config.showAdminActions
+  const isWarehouseContext = config.showWarehouseActions
+
+  // Admin context: can approve PENDING requests
+  // Warehouse context: can review PENDING requests from other warehouses
+  const canApprove = isAdminContext 
+    ? rows.some(row => row.original.status === "PENDING")
+    : false
+    
+  const canReview = isWarehouseContext 
+    ? rows.some(row => row.original.status === "PENDING")
+    : false
+  
+  // Admin context: can fulfill APPROVED requests
+  // Warehouse context: can fulfill APPROVED requests sent to them
+  const canFulfill = rows.some(row => row.original.status === "APPROVED")
 
   const onStatusUpdate = React.useCallback(
     (status: StockRequestStatus) => {
@@ -150,12 +169,6 @@ export function StockRequestsTableActionBar({ table }: StockRequestsTableActionB
     })
   }, [rows, table])
 
-  // Check if any selected rows can be approved (PENDING status)
-  const canApprove = rows.some(row => row.original.status === "PENDING")
-  
-  // Check if any selected rows can be fulfilled (APPROVED status)
-  const canFulfill = rows.some(row => row.original.status === "APPROVED")
-
   return (
     <DataTableActionBar table={table} visible={rows.length > 0}>
       <DataTableActionBarSelection table={table} />
@@ -164,11 +177,34 @@ export function StockRequestsTableActionBar({ table }: StockRequestsTableActionB
         className="hidden data-[orientation=vertical]:h-5 sm:block"
       />
       <div className="flex items-center gap-1.5">
-        {/* Quick Actions */}
-        {canApprove && (
+        {/* Admin Quick Actions */}
+        {isAdminContext && canApprove && (
+          <>
+            <DataTableActionBarAction
+              size="icon"
+              tooltip="Approve selected requests"
+              isPending={getIsActionPending("approve")}
+              onClick={onApproveRequests}
+            >
+              <Check />
+            </DataTableActionBarAction>
+            
+            <DataTableActionBarAction
+              size="icon"
+              tooltip="Reject selected requests"
+              isPending={getIsActionPending("reject")}
+              onClick={onRejectRequests}
+            >
+              <X />
+            </DataTableActionBarAction>
+          </>
+        )}
+        
+        {/* Warehouse Quick Actions */}
+        {isWarehouseContext && canReview && (
           <DataTableActionBarAction
             size="icon"
-            tooltip="Approve selected requests"
+            tooltip="Start reviewing selected requests"
             isPending={getIsActionPending("approve")}
             onClick={onApproveRequests}
           >
@@ -176,17 +212,7 @@ export function StockRequestsTableActionBar({ table }: StockRequestsTableActionB
           </DataTableActionBarAction>
         )}
         
-        {canApprove && (
-          <DataTableActionBarAction
-            size="icon"
-            tooltip="Reject selected requests"
-            isPending={getIsActionPending("reject")}
-            onClick={onRejectRequests}
-          >
-            <X />
-          </DataTableActionBarAction>
-        )}
-        
+        {/* Common Fulfill Action */}
         {canFulfill && (
           <DataTableActionBarAction
             size="icon"
@@ -198,41 +224,44 @@ export function StockRequestsTableActionBar({ table }: StockRequestsTableActionB
           </DataTableActionBarAction>
         )}
 
-        {(canApprove || canFulfill) && (
+        {/* Show separator if there are any quick actions */}
+        {((isAdminContext && canApprove) || (isWarehouseContext && canReview) || canFulfill) && (
           <Separator
             orientation="vertical"
             className="hidden data-[orientation=vertical]:h-5 sm:block"
           />
         )}
 
-        {/* Status Update Dropdown */}
-        <Select
-          onValueChange={(value: string) =>
-            onStatusUpdate(value as StockRequestStatus)
-          }
-        >
-          <SelectTrigger asChild>
-            <DataTableActionBarAction
-              size="icon"
-              tooltip="Update status"
-              isPending={getIsActionPending("update-status")}
-            >
-              <FileText />
-            </DataTableActionBarAction>
-          </SelectTrigger>
-          <SelectContent align="center">
-            <SelectGroup>
-              <SelectItem value={StockRequestStatus.PENDING}>Set as Pending</SelectItem>
-              <SelectItem value={StockRequestStatus.REVIEWING}>Set as Reviewing</SelectItem>
-              <SelectItem value={StockRequestStatus.APPROVED}>Set as Approved</SelectItem>
-              <SelectItem value={StockRequestStatus.PARTIALLY_APPROVED}>Set as Partially Approved</SelectItem>
-              <SelectItem value={StockRequestStatus.REJECTED}>Set as Rejected</SelectItem>
-              <SelectItem value={StockRequestStatus.FULFILLING}>Set as Fulfilling</SelectItem>
-              <SelectItem value={StockRequestStatus.COMPLETED}>Set as Completed</SelectItem>
-              <SelectItem value={StockRequestStatus.CANCELLED}>Set as Cancelled</SelectItem>
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+        {/* Status Update Dropdown - Admin only for now */}
+        {isAdminContext && (
+          <Select
+            onValueChange={(value: string) =>
+              onStatusUpdate(value as StockRequestStatus)
+            }
+          >
+            <SelectTrigger asChild>
+              <DataTableActionBarAction
+                size="icon"
+                tooltip="Update status"
+                isPending={getIsActionPending("update-status")}
+              >
+                <FileText />
+              </DataTableActionBarAction>
+            </SelectTrigger>
+            <SelectContent align="center">
+              <SelectGroup>
+                <SelectItem value={StockRequestStatus.PENDING}>Set as Pending</SelectItem>
+                <SelectItem value={StockRequestStatus.REVIEWING}>Set as Reviewing</SelectItem>
+                <SelectItem value={StockRequestStatus.APPROVED}>Set as Approved</SelectItem>
+                <SelectItem value={StockRequestStatus.PARTIALLY_APPROVED}>Set as Partially Approved</SelectItem>
+                <SelectItem value={StockRequestStatus.REJECTED}>Set as Rejected</SelectItem>
+                <SelectItem value={StockRequestStatus.FULFILLING}>Set as Fulfilling</SelectItem>
+                <SelectItem value={StockRequestStatus.COMPLETED}>Set as Completed</SelectItem>
+                <SelectItem value={StockRequestStatus.CANCELLED}>Set as Cancelled</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        )}
         
         {/* Export */}
         <DataTableActionBarAction
@@ -244,15 +273,17 @@ export function StockRequestsTableActionBar({ table }: StockRequestsTableActionB
           <Download />
         </DataTableActionBarAction>
         
-        {/* Delete */}
-        <DataTableActionBarAction
-          size="icon"
-          tooltip="Delete stock requests"
-          isPending={getIsActionPending("delete")}
-          onClick={onStockRequestDelete}
-        >
-          <Trash2 />
-        </DataTableActionBarAction>
+        {/* Delete - Admin only */}
+        {isAdminContext && (
+          <DataTableActionBarAction
+            size="icon"
+            tooltip="Delete stock requests"
+            isPending={getIsActionPending("delete")}
+            onClick={onStockRequestDelete}
+          >
+            <Trash2 />
+          </DataTableActionBarAction>
+        )}
       </div>
     </DataTableActionBar>
   )

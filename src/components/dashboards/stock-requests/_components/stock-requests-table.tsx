@@ -19,10 +19,12 @@ import {
 } from "./stock-requests-table-columns"
 import { StockRequestsTableActionBar } from "./stock-requests-table-action-bar"
 import { DeleteStockRequestsDialog } from "./delete-stock-requests-dialog"
-import { 
-  ReviewStockRequestsDialog, 
-  FulfillStockRequestsDialog 
-} from "./review-stock-requests-dialogs"
+import { ReviewStockRequestDialog } from "./review-stock-request-dialog"
+import { ApproveStockRequestDialog } from "./approve-stock-request-dialog"
+import { RejectStockRequestDialog } from "./reject-stock-request-dialog"
+import { FulfillStockRequestDialog } from "./fulfill-stock-request-dialog"
+import { CompleteStockRequestDialog } from "./complete-stock-request-dialog"
+import { PartialApprovalDialog } from "./partial-approval-dialog"
 import type { 
   StockRequestRowAction, 
   StockRequestTableConfig,
@@ -87,7 +89,7 @@ export function StockRequestsTable({ promises, config }: StockRequestsTableProps
     <>
       <DataTable
         table={table}
-        actionBar={<StockRequestsTableActionBar table={table} />}
+        actionBar={<StockRequestsTableActionBar table={table} config={config} />}
       >
         <DataTableToolbar table={table}>
           <DataTableSortList table={table} align="end" />
@@ -105,42 +107,65 @@ export function StockRequestsTable({ promises, config }: StockRequestsTableProps
             showTrigger={false}
             onSuccess={() => rowAction?.row.toggleSelected(false)}
           />
+        </>
+      )}
+      
+      {/* Warehouse-specific dialogs */}
+      {config.showWarehouseActions && (
+        <>
+          {/* Review Dialog */}
+          <ReviewStockRequestDialog
+            open={rowAction?.variant === "review"}
+            onOpenChange={() => setRowAction(null)}
+            stockRequest={rowAction?.row.original || null}
+            showTrigger={false}
+            onSuccess={() => rowAction?.row.toggleSelected(false)}
+          />
           
           {/* Approve Dialog */}
-          <ReviewStockRequestsDialog
-            variant="approve"
+          <ApproveStockRequestDialog
             open={rowAction?.variant === "approve"}
             onOpenChange={() => setRowAction(null)}
-            stockRequests={rowAction?.row.original ? [rowAction?.row.original] : []}
+            stockRequest={rowAction?.row.original || null}
             showTrigger={false}
             onSuccess={() => rowAction?.row.toggleSelected(false)}
           />
           
           {/* Reject Dialog */}
-          <ReviewStockRequestsDialog
-            variant="reject"
+          <RejectStockRequestDialog
             open={rowAction?.variant === "reject"}
             onOpenChange={() => setRowAction(null)}
-            stockRequests={rowAction?.row.original ? [rowAction?.row.original] : []}
+            stockRequest={rowAction?.row.original || null}
             showTrigger={false}
             onSuccess={() => rowAction?.row.toggleSelected(false)}
           />
           
           {/* Fulfill Dialog */}
-          <FulfillStockRequestsDialog
+          <FulfillStockRequestDialog
             open={rowAction?.variant === "fulfill"}
             onOpenChange={() => setRowAction(null)}
-            stockRequests={rowAction?.row.original ? [rowAction?.row.original] : []}
+            stockRequest={rowAction?.row.original || null}
             showTrigger={false}
             onSuccess={() => rowAction?.row.toggleSelected(false)}
           />
-        </>
-      )}
-      
-      {/* Warehouse-specific dialogs could go here */}
-      {config.showWarehouseActions && (
-        <>
-          {/* Add warehouse-specific dialogs if needed */}
+          
+          {/* Partial Approval Dialog */}
+          <PartialApprovalDialog
+            open={rowAction?.variant === "partial"}
+            onOpenChange={() => setRowAction(null)}
+            stockRequest={rowAction?.row.original || null}
+            showTrigger={false}
+            onSuccess={() => rowAction?.row.toggleSelected(false)}
+          />
+          
+          {/* Complete Dialog */}
+          <CompleteStockRequestDialog
+            open={rowAction?.variant === "complete"}
+            onOpenChange={() => setRowAction(null)}
+            stockRequest={rowAction?.row.original || null}
+            showTrigger={false}
+            onSuccess={() => rowAction?.row.toggleSelected(false)}
+          />
         </>
       )}
     </>

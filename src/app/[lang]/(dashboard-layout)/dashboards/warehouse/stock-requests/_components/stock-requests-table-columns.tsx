@@ -12,9 +12,15 @@ import {
   Flag, 
   Building, 
   CalendarIcon,
+  X,
 } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
+
+// Extend the base row action for warehouse-specific actions
+interface WarehouseStockRequestRowAction extends Omit<DataTableRowAction<StockRequestTableData>, "variant"> {
+  variant: "update" | "delete" | "cancel"
+}
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -71,7 +77,7 @@ export type StockRequestTableData = {
 
 interface GetStockRequestsTableColumnsProps {
   setRowAction: React.Dispatch<
-    React.SetStateAction<DataTableRowAction<StockRequestTableData> | null>
+    React.SetStateAction<WarehouseStockRequestRowAction | null>
   >
   statusCounts: Record<string, number>
   priorityCounts: Record<string, number>
@@ -310,6 +316,12 @@ export function getStockRequestsTableColumns({
       id: "actions",
       cell: function Cell({ row }) {
         const [showDropdown, setShowDropdown] = React.useState(false)
+        const status = row.original.status
+
+        // Business logic for warehouse actions
+        const canEdit = status === "PENDING" // Only edit if still pending
+        const canCancel = ["PENDING", "REVIEWING"].includes(status) // Can cancel if not yet approved/rejected
+        const canDelete = status === "CANCELLED" // Only delete cancelled requests
 
         return (
           <DropdownMenu open={showDropdown} onOpenChange={setShowDropdown}>
@@ -326,27 +338,46 @@ export function getStockRequestsTableColumns({
               <DropdownMenuItem asChild>
                 <Link href={`/dashboards/warehouse/stock-requests/${row.original.id}`}>
                   <Eye className="mr-2 size-4" aria-hidden="true" />
-                  View
+                  View Details
                 </Link>
               </DropdownMenuItem>
-              {row.original.status === "PENDING" && (
+              
+              {canEdit && (
                 <DropdownMenuItem asChild>
                   <Link href={`/dashboards/warehouse/stock-requests/${row.original.id}/edit`}>
                     <Edit className="mr-2 size-4" aria-hidden="true" />
-                    Edit
+                    Edit Request
                   </Link>
                 </DropdownMenuItem>
               )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onSelect={() => {
-                  setRowAction({ row, variant: "delete" })
-                  setShowDropdown(false)
-                }}
-              >
-                <Trash2 className="mr-2 size-4" aria-hidden="true" />
-                Delete
-              </DropdownMenuItem>
+              
+              {(canCancel || canDelete) && <DropdownMenuSeparator />}
+              
+              {canCancel && (
+                <DropdownMenuItem
+                  onSelect={() => {
+                    setRowAction({ row, variant: "cancel" })
+                    setShowDropdown(false)
+                  }}
+                  className="text-orange-600 focus:text-orange-600"
+                >
+                  <X className="mr-2 size-4" aria-hidden="true" />
+                  Cancel Request
+                </DropdownMenuItem>
+              )}
+              
+              {canDelete && (
+                <DropdownMenuItem
+                  onSelect={() => {
+                    setRowAction({ row, variant: "delete" })
+                    setShowDropdown(false)
+                  }}
+                  className="text-destructive focus:text-destructive"
+                >
+                  <Trash2 className="mr-2 size-4" aria-hidden="true" />
+                  Delete Request
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         )

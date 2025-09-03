@@ -107,3 +107,11 @@ export const updateStockRequestStatusSchema = z.object({
 })
 
 export type UpdateStockRequestStatusSchema = z.infer<typeof updateStockRequestStatusSchema>
+
+// Schema for cancelling a stock request
+export const cancelStockRequestSchema = z.object({
+  id: z.string(),
+  reason: z.string().optional(),
+})
+
+export type CancelStockRequestSchema = z.infer<typeof cancelStockRequestSchema>

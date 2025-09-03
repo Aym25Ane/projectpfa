@@ -275,6 +275,20 @@ const getStockRequestsByContext = unstable_cache(
   }
 )
 
+// Warehouse-specific cache function for incoming requests
+const getWarehouseIncomingStockRequests = async (input: GetStockRequestsSchema, warehouseId: number) => {
+  return unstable_cache(
+    async () => {
+      return getStockRequestsByContext(input, "warehouse", warehouseId)
+    },
+    [`warehouse-${warehouseId}-incoming-stock-requests`, JSON.stringify(input)],
+    {
+      tags: ["stock-requests", `warehouse-${warehouseId}-incoming-requests`],
+      revalidate: 30,
+    }
+  )()
+}
+
 // Get stock requests for admin or warehouse context
 export async function getStockRequests(
   input: GetStockRequestsSchema, 
@@ -308,6 +322,9 @@ export async function getStockRequests(
     if (!userWarehouse) {
       throw new Error("User does not have access to this warehouse")
     }
+
+    // Use warehouse-specific cache function for incoming requests
+    return getWarehouseIncomingStockRequests(input, warehouseId)
   } else {
     // For admin context, verify user has admin privileges
     const isAdmin = await hasRole(session.user.id, "admin")
@@ -315,9 +332,10 @@ export async function getStockRequests(
     if (!isAdmin) {
       throw new Error("Unauthorized - Admin access required")
     }
-  }
 
-  return getStockRequestsByContext(input, context, warehouseId)
+    // Use general cache function for admin
+    return getStockRequestsByContext(input, context, warehouseId)
+  }
 }
 
 // Get stock request status counts based on context
@@ -369,6 +387,20 @@ export async function getStockRequestStatusCounts(
     throw new Error("Not authenticated")
   }
   
+  if (context === "warehouse" && warehouseId) {
+    // Use warehouse-specific cache for status counts
+    return unstable_cache(
+      async () => {
+        return getStockRequestStatusCountsByContext(context, warehouseId)
+      },
+      [`warehouse-${warehouseId}-status-counts`],
+      {
+        tags: ["stock-request-status-counts", `warehouse-${warehouseId}-incoming-requests`],
+        revalidate: 60,
+      }
+    )()
+  }
+  
   return getStockRequestStatusCountsByContext(context, warehouseId)
 }
 
@@ -418,6 +450,20 @@ export async function getStockRequestPriorityCounts(
     throw new Error("Not authenticated")
   }
   
+  if (context === "warehouse" && warehouseId) {
+    // Use warehouse-specific cache for priority counts
+    return unstable_cache(
+      async () => {
+        return getStockRequestPriorityCountsByContext(context, warehouseId)
+      },
+      [`warehouse-${warehouseId}-priority-counts`],
+      {
+        tags: ["stock-request-priority-counts", `warehouse-${warehouseId}-incoming-requests`],
+        revalidate: 60,
+      }
+    )()
+  }
+  
   return getStockRequestPriorityCountsByContext(context, warehouseId)
 }
 
@@ -465,6 +511,20 @@ export async function getStockRequestSourceTypeCounts(
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Not authenticated")
+  }
+  
+  if (context === "warehouse" && warehouseId) {
+    // Use warehouse-specific cache for source type counts
+    return unstable_cache(
+      async () => {
+        return getStockRequestSourceTypeCountsByContext(context, warehouseId)
+      },
+      [`warehouse-${warehouseId}-source-type-counts`],
+      {
+        tags: ["stock-request-source-type-counts", `warehouse-${warehouseId}-incoming-requests`],
+        revalidate: 60,
+      }
+    )()
   }
   
   return getStockRequestSourceTypeCountsByContext(context, warehouseId)

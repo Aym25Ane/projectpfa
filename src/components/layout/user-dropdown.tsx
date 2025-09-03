@@ -1,11 +1,11 @@
+"use client"
+
 import Link from "next/link"
-import { signOut } from "next-auth/react"
+import { useSession, signOut } from "next-auth/react"
 import { LogOut, User, UserCog } from "lucide-react"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
 import type { LocaleType } from "@/types"
-
-import { userData } from "@/data/user"
 
 import { ensureLocalizedPathname } from "@/lib/i18n"
 import { getInitials } from "@/lib/utils"
@@ -29,6 +29,15 @@ export function UserDropdown({
   dictionary: DictionaryType
   locale: LocaleType
 }) {
+  const { data: session } = useSession()
+  
+  if (!session?.user) {
+    return null // User not authenticated
+  }
+
+  const user = session.user
+  const userDisplayName = user.name || "User"
+  const userAvatar = user.avatar || "/images/avatars/male-01.svg"
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -39,9 +48,9 @@ export function UserDropdown({
           aria-label="User"
         >
           <Avatar className="size-9">
-            <AvatarImage src={userData?.avatar} alt="" />
+            <AvatarImage src={userAvatar} alt="" />
             <AvatarFallback className="bg-transparent">
-              {userData?.name && getInitials(userData.name)}
+              {getInitials(userDisplayName)}
             </AvatarFallback>
           </Avatar>
         </Button>
@@ -49,15 +58,15 @@ export function UserDropdown({
       <DropdownMenuContent forceMount>
         <DropdownMenuLabel className="flex gap-2">
           <Avatar>
-            <AvatarImage src={userData?.avatar} alt="Avatar" />
+            <AvatarImage src={userAvatar} alt="Avatar" />
             <AvatarFallback className="bg-transparent">
-              {userData?.name && getInitials(userData.name)}
+              {getInitials(userDisplayName)}
             </AvatarFallback>
           </Avatar>
           <div className="flex flex-col overflow-hidden">
-            <p className="text-sm font-medium truncate">John Doe</p>
+            <p className="text-sm font-medium truncate">{userDisplayName}</p>
             <p className="text-xs text-muted-foreground font-semibold truncate">
-              {userData?.email}
+              {user.email}
             </p>
           </div>
         </DropdownMenuLabel>

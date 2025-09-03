@@ -12,94 +12,10 @@ interface TimelineEvent {
 }
 
 interface StockRequestTimelineProps {
-  stockRequest: {
-    id: string
-    status: string
-    createdAt: Date
-    reviewedAt?: Date | null
-    approvedAt?: Date | null
-    fulfilledAt?: Date | null
-    updatedAt: Date
-  }
+  timeline: TimelineEvent[]
 }
 
-export function StockRequestTimeline({ stockRequest }: StockRequestTimelineProps) {
-  const getTimelineEvents = (): TimelineEvent[] => {
-    const events: TimelineEvent[] = []
-
-    // Request created
-    events.push({
-      event: "REQUEST_CREATED",
-      title: "Request Created",
-      description: "Stock request was created and submitted for review",
-      timestamp: stockRequest.createdAt,
-      user: "System",
-      status: "PENDING",
-    })
-
-    // Request reviewed
-    if (stockRequest.reviewedAt) {
-      events.push({
-        event: "REQUEST_REVIEWED",
-        title: "Request Reviewed",
-        description: "Request has been reviewed by admin",
-        timestamp: stockRequest.reviewedAt,
-        user: "Admin",
-        status: "REVIEWING",
-      })
-    }
-
-    // Request approved
-    if (stockRequest.approvedAt) {
-      events.push({
-        event: "REQUEST_APPROVED",
-        title: "Request Approved",
-        description: "Request has been approved and ready for fulfillment",
-        timestamp: stockRequest.approvedAt,
-        user: "Admin",
-        status: "APPROVED",
-      })
-    }
-
-    // Request fulfilled
-    if (stockRequest.fulfilledAt) {
-      events.push({
-        event: "REQUEST_FULFILLED",
-        title: "Request Fulfilled",
-        description: "Request has been completed and items transferred",
-        timestamp: stockRequest.fulfilledAt,
-        user: "Admin",
-        status: "COMPLETED",
-      })
-    }
-
-    // Add current status if it's different from the last event
-    const lastEvent = events[events.length - 1]
-    if (lastEvent.status !== stockRequest.status) {
-      let title = `Status Updated`
-      let description = `Request status changed to ${stockRequest.status.toLowerCase()}`
-      
-      if (stockRequest.status === 'REJECTED') {
-        title = "Request Rejected"
-        description = "Request has been rejected"
-      } else if (stockRequest.status === 'CANCELLED') {
-        title = "Request Cancelled"
-        description = "Request has been cancelled"
-      }
-
-      events.push({
-        event: "STATUS_CHANGED",
-        title,
-        description,
-        timestamp: stockRequest.updatedAt,
-        user: "System",
-        status: stockRequest.status,
-      })
-    }
-
-    return events.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
-  }
-
+export function StockRequestTimeline({ timeline }: StockRequestTimelineProps) {
   const getEventIcon = (event: TimelineEvent, isCompleted: boolean, isCurrent: boolean) => {
     const iconClass = cn(
       "h-4 w-4",
@@ -126,13 +42,14 @@ export function StockRequestTimeline({ stockRequest }: StockRequestTimelineProps
     }
   }
 
-  const events = getTimelineEvents()
-  const currentStatusIndex = events.findIndex(event => event.status === stockRequest.status)
+  // Find the current status - use the last event in the timeline
+  const currentStatus = timeline.length > 0 ? timeline[timeline.length - 1].status : ''
+  const currentStatusIndex = timeline.findIndex(event => event.status === currentStatus)
 
   return (
     <div className="space-y-6">
-      {events.map((event, index) => {
-        const isCompleted = index < currentStatusIndex || (index === currentStatusIndex && stockRequest.status === 'COMPLETED')
+      {timeline.map((event, index) => {
+        const isCompleted = index < currentStatusIndex || (index === currentStatusIndex && currentStatus === 'COMPLETED')
         const isCurrent = index === currentStatusIndex
 
         return (
@@ -180,7 +97,7 @@ export function StockRequestTimeline({ stockRequest }: StockRequestTimelineProps
             </div>
 
             {/* Timeline Line */}
-            {index < events.length - 1 && (
+            {index < timeline.length - 1 && (
               <div className={cn(
                 "absolute left-4 mt-8 w-0.5 h-6",
                 isCompleted ? "bg-green-300" : "bg-gray-300"

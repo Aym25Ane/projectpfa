@@ -11,16 +11,52 @@ import type {  StockRequestCreationResult } from "../types"
 // Generate unique request number
 async function generateRequestNumber(): Promise<string> {
   const year = new Date().getFullYear()
-  const count = await db.stockRequest.count({
-    where: {
-      requestNumber: {
-        startsWith: `REQ-${year}-`
-      }
-    }
-  })
+  const maxRetries = 5
   
-  const nextNumber = (count + 1).toString().padStart(3, '0')
-  return `REQ-${year}-${nextNumber}`
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      // Get the count of existing requests for this year
+      const count = await db.stockRequest.count({
+        where: {
+          requestNumber: {
+            startsWith: `REQ-${year}-`
+          }
+        }
+      })
+      
+      // Generate the next sequential number with some randomness for concurrent requests
+      const nextNumber = (count + 1 + attempt).toString().padStart(3, '0')
+      const requestNumber = `REQ-${year}-${nextNumber}`
+      
+      // Check if this number already exists
+      const existing = await db.stockRequest.findUnique({
+        where: { requestNumber },
+        select: { id: true }
+      })
+      
+      if (!existing) {
+        return requestNumber
+      }
+      
+      // If it exists, increment and try again
+      continue
+      
+    } catch (error) {
+      console.error(`Request number generation attempt ${attempt + 1} failed:`, error)
+      
+      if (attempt === maxRetries - 1) {
+        // Final fallback with timestamp to ensure uniqueness
+        const timestamp = Date.now().toString().slice(-4)
+        return `REQ-${year}-T${timestamp}`
+      }
+      
+      // Wait a bit before retrying
+      await new Promise(resolve => setTimeout(resolve, 50 * (attempt + 1)))
+    }
+  }
+  
+  // This should never be reached
+  throw new Error('Failed to generate unique request number after all retries')
 }
 
 // Create new stock request
@@ -130,7 +166,7 @@ export async function createStockRequest(
     // Generate request number
     const requestNumber = await generateRequestNumber()
 
-    // Create stock request in transaction
+    // Create stock request in transaction with retry for unique constraint violations
     const result = await db.$transaction(async (tx) => {
       // Create the stock request
       const stockRequest = await tx.stockRequest.create({
@@ -244,6 +280,17 @@ export async function createStockRequest(
       return {
         success: false,
         error: "Invalid input data: " + error.errors.map(e => e.message).join(", ")
+      }
+    }
+
+    // Handle Prisma unique constraint violation
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
+      const meta = (error as any).meta
+      if (meta?.target?.includes('requestNumber')) {
+        return {
+          success: false,
+          error: "Request number conflict occurred. Please try again."
+        }
       }
     }
 

@@ -13,7 +13,8 @@ import {
   CalendarIcon,
   Check,
   X,
-  Package
+  Package,
+  Calculator,
 } from "lucide-react"
 
 import type { 
@@ -496,10 +497,80 @@ export function getStockRequestsTableColumns({
                 </DropdownMenuItem>
               )}
               
-              {/* Warehouse-only actions */}
+              {/* Warehouse-only actions for incoming requests */}
               {config.showWarehouseActions && (
                 <>
-                  {/* Add warehouse-specific actions here if needed */}
+                  {/* Review pending requests */}
+                  {status === "PENDING" && (
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        setRowAction({ row, variant: "review" })
+                        setShowDropdown(false)
+                      }}
+                    >
+                      <Check className="mr-2 size-4" aria-hidden="true" />
+                      Review Request
+                    </DropdownMenuItem>
+                  )}
+                  
+                  {/* Approve or reject reviewing requests */}
+                  {status === "REVIEWING" && (
+                    <>
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          setRowAction({ row, variant: "approve" })
+                          setShowDropdown(false)
+                        }}
+                      >
+                        <Check className="mr-2 size-4" aria-hidden="true" />
+                        Approve All
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          setRowAction({ row, variant: "partial" })
+                          setShowDropdown(false)
+                        }}
+                      >
+                        <Calculator className="mr-2 size-4" aria-hidden="true" />
+                        Partial Approval
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          setRowAction({ row, variant: "reject" })
+                          setShowDropdown(false)
+                        }}
+                      >
+                        <X className="mr-2 size-4" aria-hidden="true" />
+                        Reject
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                  
+                  {/* Start fulfillment for approved requests */}
+                  {(status === "APPROVED" || status === "PARTIALLY_APPROVED") && (
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        setRowAction({ row, variant: "fulfill" })
+                        setShowDropdown(false)
+                      }}
+                    >
+                      <Package className="mr-2 size-4" aria-hidden="true" />
+                      Start Fulfillment
+                    </DropdownMenuItem>
+                  )}
+                  
+                  {/* Complete fulfilling requests */}
+                  {status === "FULFILLING" && (
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        setRowAction({ row, variant: "complete" })
+                        setShowDropdown(false)
+                      }}
+                    >
+                      <Check className="mr-2 size-4" aria-hidden="true" />
+                      Mark Complete
+                    </DropdownMenuItem>
+                  )}
                 </>
               )}
               
