@@ -66,6 +66,8 @@ export function UpdateWarehouseSheet({ warehouse, ...props }: UpdateWarehouseShe
     }
   }, [warehouse, form])
 
+
+  //TODO: This must use a async await not a promise . 
   function onSubmit(input: UpdateWarehouseSchema) {
     setIsUpdatePending(true)
 
@@ -90,6 +92,7 @@ export function UpdateWarehouseSheet({ warehouse, ...props }: UpdateWarehouseShe
 
         // Show success message
         toast.success("Warehouse updated successfully")
+        setIsUpdatePending(false)
       })
       .catch((error) => {
         clearTimeout(timeoutId)

@@ -288,3 +288,25 @@ aside.EmojiPickerReact {
   border-radius: var(--radius);
   border-width: 1px;
 }
+
+/* QR Scanner animations */
+@keyframes scanLine {
+  0% {
+    top: 0;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+
+.animate-scan {
+  animation: scanLine 2.5s ease-in-out infinite;
+}

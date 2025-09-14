@@ -843,8 +843,12 @@ enum OrderStatus {
 
 enum PaymentMethod {
   CASH_ON_DELIVERY
+  CASH
   CREDIT_CARD
+  DEBIT_CARD
   BANK_TRANSFER
+  MOBILE_PAYMENT
+  CHEQUE
 }
 
 enum PaymentStatus {

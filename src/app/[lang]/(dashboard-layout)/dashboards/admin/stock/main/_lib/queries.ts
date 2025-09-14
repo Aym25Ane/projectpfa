@@ -234,7 +234,7 @@ export async function getMainStockProducts(input: GetMainStockSchema) {
               variantSku: variant.sku,
               quantity: stock.quantity,
               reservedQuantity: stock.reservedQuantity,
-              availableQuantity: stock.quantity - stock.reservedQuantity,
+              availableQuantity: stock.quantity - stock.reservedQuantity, // the available quantity sometimes return a number bigger than the stock quantity , which means  the reserved quantity has a negative number .
               buyPrice: product.buyPrice,
               stockValue: stock.quantity * product.buyPrice,
               color: variant.color ? {

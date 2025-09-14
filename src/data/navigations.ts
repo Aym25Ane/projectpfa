@@ -216,6 +216,11 @@ export const warehouseNavigationsData: NavigationType[] = [
     title: "Orders Sales",
     items: [
       {
+        title: "POS System",
+        href: "/dashboards/warehouse/pos",
+        iconName: "CreditCard",
+      },
+      {
         title: "Order Management",
         iconName: "ShoppingBasket",
         items: [

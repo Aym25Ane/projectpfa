@@ -497,8 +497,8 @@ export function getStockRequestsTableColumns({
                 </DropdownMenuItem>
               )}
               
-              {/* Warehouse-only actions for incoming requests */}
-              {config.showWarehouseActions && (
+              {/* All actions for both admin and warehouse contexts */}
+              {(config.showWarehouseActions || config.showAdminActions) && (
                 <>
                   {/* Review pending requests */}
                   {status === "PENDING" && (
@@ -512,7 +512,6 @@ export function getStockRequestsTableColumns({
                       Review Request
                     </DropdownMenuItem>
                   )}
-                  
                   {/* Approve or reject reviewing requests */}
                   {status === "REVIEWING" && (
                     <>
@@ -545,7 +544,6 @@ export function getStockRequestsTableColumns({
                       </DropdownMenuItem>
                     </>
                   )}
-                  
                   {/* Start fulfillment for approved requests */}
                   {(status === "APPROVED" || status === "PARTIALLY_APPROVED") && (
                     <DropdownMenuItem
@@ -558,7 +556,6 @@ export function getStockRequestsTableColumns({
                       Start Fulfillment
                     </DropdownMenuItem>
                   )}
-                  
                   {/* Complete fulfilling requests */}
                   {status === "FULFILLING" && (
                     <DropdownMenuItem

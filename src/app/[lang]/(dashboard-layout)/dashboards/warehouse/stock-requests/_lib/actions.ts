@@ -217,14 +217,18 @@ export async function reviewStockRequest(requestId: string) {
       }
     }
 
-    if (!hasRole(session.user.id, "manager")) {
+    // Check if user is admin or warehouse manager
+    const isAdmin = await hasRole(session.user.id, "admin")
+    const isManager = await hasRole(session.user.id, "manager")
+
+    if (!isAdmin && !isManager) {
       return { 
         success: false, 
         message: "Insufficient permissions" 
       }
     }
 
-    // Get the request to verify it's sent to this user's warehouse
+    // Get the request to verify details
     const request = await db.stockRequest.findUnique({
       where: { id: requestId },
       include: { 
@@ -241,24 +245,31 @@ export async function reviewStockRequest(requestId: string) {
       }
     }
 
-    // Get user's managed warehouse
-    const userWithWarehouse = await db.user.findUnique({
-      where: { id: session.user.id },
-      include: { managedWarehouse: true }
-    })
+    let userWarehouse = null
 
-    if (!userWithWarehouse?.managedWarehouse) {
-      return { 
-        success: false, 
-        message: "You are not assigned to manage any warehouse" 
+    // For warehouse managers, verify warehouse assignment and request routing
+    if (!isAdmin) {
+      // Get user's managed warehouse
+      const userWithWarehouse = await db.user.findUnique({
+        where: { id: session.user.id },
+        include: { managedWarehouse: true }
+      })
+
+      if (!userWithWarehouse?.managedWarehouse) {
+        return { 
+          success: false, 
+          message: "You are not assigned to manage any warehouse" 
+        }
       }
-    }
 
-    // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
-    if (request.sourceWarehouseId !== userWithWarehouse.managedWarehouse.id) {
-      return { 
-        success: false, 
-        message: "You can only review requests sent to your warehouse" 
+      userWarehouse = userWithWarehouse.managedWarehouse
+
+      // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
+      if (request.sourceWarehouseId !== userWarehouse.id) {
+        return { 
+          success: false, 
+          message: "You can only review requests sent to your warehouse" 
+        }
       }
     }
 
@@ -282,7 +293,9 @@ export async function reviewStockRequest(requestId: string) {
 
     // Invalidate cache
     revalidateTag("stock-requests")
-    revalidateTag(`warehouse-${userWithWarehouse.managedWarehouse.id}-incoming-requests`)
+    if (userWarehouse) {
+      revalidateTag(`warehouse-${userWarehouse.id}-incoming-requests`)
+    }
     revalidateTag("stock-request-status-counts")
     revalidateTag("stock-request-priority-counts")
     revalidateTag("stock-request-source-type-counts")
@@ -312,14 +325,18 @@ export async function approveStockRequest(requestId: string) {
       }
     }
 
-    if (!hasRole(session.user.id, "manager")) {
+    // Check if user is admin or warehouse manager
+    const isAdmin = await hasRole(session.user.id, "admin")
+    const isManager = await hasRole(session.user.id, "manager")
+
+    if (!isAdmin && !isManager) {
       return { 
         success: false, 
         message: "Insufficient permissions" 
       }
     }
 
-    // Get the request to verify it's sent to this user's warehouse
+    // Get the request to verify details
     const request = await db.stockRequest.findUnique({
       where: { id: requestId },
       include: { 
@@ -336,24 +353,31 @@ export async function approveStockRequest(requestId: string) {
       }
     }
 
-    // Get user's managed warehouse
-    const userWithWarehouse = await db.user.findUnique({
-      where: { id: session.user.id },
-      include: { managedWarehouse: true }
-    })
+    let userWarehouse = null
 
-    if (!userWithWarehouse?.managedWarehouse) {
-      return { 
-        success: false, 
-        message: "You are not assigned to manage any warehouse" 
+    // For warehouse managers, verify warehouse assignment and request routing
+    if (!isAdmin) {
+      // Get user's managed warehouse
+      const userWithWarehouse = await db.user.findUnique({
+        where: { id: session.user.id },
+        include: { managedWarehouse: true }
+      })
+
+      if (!userWithWarehouse?.managedWarehouse) {
+        return { 
+          success: false, 
+          message: "You are not assigned to manage any warehouse" 
+        }
       }
-    }
 
-    // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
-    if (request.sourceWarehouseId !== userWithWarehouse.managedWarehouse.id) {
-      return { 
-        success: false, 
-        message: "You can only approve requests sent to your warehouse" 
+      userWarehouse = userWithWarehouse.managedWarehouse
+
+      // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
+      if (request.sourceWarehouseId !== userWarehouse.id) {
+        return { 
+          success: false, 
+          message: "You can only approve requests sent to your warehouse" 
+        }
       }
     }
 
@@ -377,7 +401,9 @@ export async function approveStockRequest(requestId: string) {
 
     // Invalidate cache
     revalidateTag("stock-requests")
-    revalidateTag(`warehouse-${userWithWarehouse.managedWarehouse.id}-incoming-requests`)
+    if (userWarehouse) {
+      revalidateTag(`warehouse-${userWarehouse.id}-incoming-requests`)
+    }
     revalidateTag("stock-request-status-counts")
     revalidateTag("stock-request-priority-counts")
     revalidateTag("stock-request-source-type-counts")
@@ -407,7 +433,11 @@ export async function rejectStockRequest(requestId: string, rejectionReason: str
       }
     }
 
-    if (!hasRole(session.user.id, "manager")) {
+    // Check if user is admin or warehouse manager
+    const isAdmin = await hasRole(session.user.id, "admin")
+    const isManager = await hasRole(session.user.id, "manager")
+
+    if (!isAdmin && !isManager) {
       return { 
         success: false, 
         message: "Insufficient permissions" 
@@ -431,24 +461,31 @@ export async function rejectStockRequest(requestId: string, rejectionReason: str
       }
     }
 
-    // Get user's managed warehouse
-    const userWithWarehouse = await db.user.findUnique({
-      where: { id: session.user.id },
-      include: { managedWarehouse: true }
-    })
+    let userWarehouse = null
 
-    if (!userWithWarehouse?.managedWarehouse) {
-      return { 
-        success: false, 
-        message: "You are not assigned to manage any warehouse" 
+    // For warehouse managers, verify warehouse assignment and request routing
+    if (!isAdmin) {
+      // Get user's managed warehouse
+      const userWithWarehouse = await db.user.findUnique({
+        where: { id: session.user.id },
+        include: { managedWarehouse: true }
+      })
+
+      if (!userWithWarehouse?.managedWarehouse) {
+        return { 
+          success: false, 
+          message: "You are not assigned to manage any warehouse" 
+        }
       }
-    }
 
-    // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
-    if (request.sourceWarehouseId !== userWithWarehouse.managedWarehouse.id) {
-      return { 
-        success: false, 
-        message: "You can only reject requests sent to your warehouse" 
+      userWarehouse = userWithWarehouse.managedWarehouse
+
+      // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
+      if (request.sourceWarehouseId !== userWarehouse.id) {
+        return { 
+          success: false, 
+          message: "You can only reject requests sent to your warehouse" 
+        }
       }
     }
 
@@ -474,7 +511,9 @@ export async function rejectStockRequest(requestId: string, rejectionReason: str
 
     // Invalidate cache
     revalidateTag("stock-requests")
-    revalidateTag(`warehouse-${userWithWarehouse.managedWarehouse.id}-incoming-requests`)
+    if (userWarehouse) {
+      revalidateTag(`warehouse-${userWarehouse.id}-incoming-requests`)
+    }
     revalidateTag("stock-request-status-counts")
     revalidateTag("stock-request-priority-counts")
     revalidateTag("stock-request-source-type-counts")
@@ -504,7 +543,11 @@ export async function fulfillStockRequest(requestId: string) {
       }
     }
 
-    if (!hasRole(session.user.id, "manager")) {
+    // Check if user is admin or warehouse manager
+    const isAdmin = await hasRole(session.user.id, "admin")
+    const isManager = await hasRole(session.user.id, "manager")
+
+    if (!isAdmin && !isManager) {
       return { 
         success: false, 
         message: "Insufficient permissions" 
@@ -528,24 +571,31 @@ export async function fulfillStockRequest(requestId: string) {
       }
     }
 
-    // Get user's managed warehouse
-    const userWithWarehouse = await db.user.findUnique({
-      where: { id: session.user.id },
-      include: { managedWarehouse: true }
-    })
+    let userWarehouse = null
 
-    if (!userWithWarehouse?.managedWarehouse) {
-      return { 
-        success: false, 
-        message: "You are not assigned to manage any warehouse" 
+    // For warehouse managers, verify warehouse assignment and request routing
+    if (!isAdmin) {
+      // Get user's managed warehouse
+      const userWithWarehouse = await db.user.findUnique({
+        where: { id: session.user.id },
+        include: { managedWarehouse: true }
+      })
+
+      if (!userWithWarehouse?.managedWarehouse) {
+        return { 
+          success: false, 
+          message: "You are not assigned to manage any warehouse" 
+        }
       }
-    }
 
-    // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
-    if (request.sourceWarehouseId !== userWithWarehouse.managedWarehouse.id) {
-      return { 
-        success: false, 
-        message: "You can only fulfill requests sent to your warehouse" 
+      userWarehouse = userWithWarehouse.managedWarehouse
+
+      // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
+      if (request.sourceWarehouseId !== userWarehouse.id) {
+        return { 
+          success: false, 
+          message: "You can only fulfill requests sent to your warehouse" 
+        }
       }
     }
 
@@ -569,7 +619,9 @@ export async function fulfillStockRequest(requestId: string) {
 
     // Invalidate cache
     revalidateTag("stock-requests")
-    revalidateTag(`warehouse-${userWithWarehouse.managedWarehouse.id}-incoming-requests`)
+    if (userWarehouse) {
+      revalidateTag(`warehouse-${userWarehouse.id}-incoming-requests`)
+    }
     revalidateTag("stock-request-status-counts")
     revalidateTag("stock-request-priority-counts")
     revalidateTag("stock-request-source-type-counts")
@@ -599,14 +651,18 @@ export async function partialApproveStockRequest(requestId: string, itemApproval
       }
     }
 
-    if (!hasRole(session.user.id, "manager")) {
+    // Check if user is admin or warehouse manager
+    const isAdmin = await hasRole(session.user.id, "admin")
+    const isManager = await hasRole(session.user.id, "manager")
+
+    if (!isAdmin && !isManager) {
       return { 
         success: false, 
         message: "Insufficient permissions" 
       }
     }
 
-    // Get the request to verify it's sent to this user's warehouse
+    // Get the request to verify details
     const request = await db.stockRequest.findUnique({
       where: { id: requestId },
       include: { 
@@ -624,24 +680,31 @@ export async function partialApproveStockRequest(requestId: string, itemApproval
       }
     }
 
-    // Get user's managed warehouse
-    const userWithWarehouse = await db.user.findUnique({
-      where: { id: session.user.id },
-      include: { managedWarehouse: true }
-    })
+    let userWarehouse = null
 
-    if (!userWithWarehouse?.managedWarehouse) {
-      return { 
-        success: false, 
-        message: "You are not assigned to manage any warehouse" 
+    // For warehouse managers, verify warehouse assignment and request routing
+    if (!isAdmin) {
+      // Get user's managed warehouse
+      const userWithWarehouse = await db.user.findUnique({
+        where: { id: session.user.id },
+        include: { managedWarehouse: true }
+      })
+
+      if (!userWithWarehouse?.managedWarehouse) {
+        return { 
+          success: false, 
+          message: "You are not assigned to manage any warehouse" 
+        }
       }
-    }
 
-    // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
-    if (request.sourceWarehouseId !== userWithWarehouse.managedWarehouse.id) {
-      return { 
-        success: false, 
-        message: "You can only approve requests sent to your warehouse" 
+      userWarehouse = userWithWarehouse.managedWarehouse
+
+      // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
+      if (request.sourceWarehouseId !== userWarehouse.id) {
+        return { 
+          success: false, 
+          message: "You can only approve requests sent to your warehouse" 
+        }
       }
     }
 
@@ -683,7 +746,9 @@ export async function partialApproveStockRequest(requestId: string, itemApproval
 
     // Invalidate cache
     revalidateTag("stock-requests")
-    revalidateTag(`warehouse-${userWithWarehouse.managedWarehouse.id}-incoming-requests`)
+    if (userWarehouse) {
+      revalidateTag(`warehouse-${userWarehouse.id}-incoming-requests`)
+    }
     revalidateTag("stock-request-status-counts")
     revalidateTag("stock-request-priority-counts")
     revalidateTag("stock-request-source-type-counts")
@@ -713,7 +778,11 @@ export async function completeStockRequest(requestId: string) {
       }
     }
 
-    if (!hasRole(session.user.id, "manager")) {
+    // Check if user is admin or warehouse manager
+    const isAdmin = await hasRole(session.user.id, "admin")
+    const isManager = await hasRole(session.user.id, "manager")
+
+    if (!isAdmin && !isManager) {
       return { 
         success: false, 
         message: "Insufficient permissions" 
@@ -742,24 +811,31 @@ export async function completeStockRequest(requestId: string) {
       }
     }
 
-    // Get user's managed warehouse
-    const userWithWarehouse = await db.user.findUnique({
-      where: { id: session.user.id },
-      include: { managedWarehouse: true }
-    })
+    let userWarehouse = null
 
-    if (!userWithWarehouse?.managedWarehouse) {
-      return { 
-        success: false, 
-        message: "You are not assigned to manage any warehouse" 
+    // For warehouse managers, verify warehouse assignment and request routing
+    if (!isAdmin) {
+      // Get user's managed warehouse
+      const userWithWarehouse = await db.user.findUnique({
+        where: { id: session.user.id },
+        include: { managedWarehouse: true }
+      })
+
+      if (!userWithWarehouse?.managedWarehouse) {
+        return { 
+          success: false, 
+          message: "You are not assigned to manage any warehouse" 
+        }
       }
-    }
 
-    // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
-    if (request.sourceWarehouseId !== userWithWarehouse.managedWarehouse.id) {
-      return { 
-        success: false, 
-        message: "You can only complete requests sent to your warehouse" 
+      userWarehouse = userWithWarehouse.managedWarehouse
+
+      // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
+      if (request.sourceWarehouseId !== userWarehouse.id) {
+        return { 
+          success: false, 
+          message: "You can only complete requests sent to your warehouse" 
+        }
       }
     }
 
@@ -900,7 +976,9 @@ export async function completeStockRequest(requestId: string) {
 
     // Invalidate cache
     revalidateTag("stock-requests")
-    revalidateTag(`warehouse-${userWithWarehouse.managedWarehouse.id}-incoming-requests`)
+    if (userWarehouse) {
+      revalidateTag(`warehouse-${userWarehouse.id}-incoming-requests`)
+    }
     revalidateTag(`warehouse-${request.requestingWarehouseId}-outgoing-requests`)
     revalidateTag("stock-request-status-counts")
     revalidateTag("stock-request-priority-counts")

@@ -110,8 +110,8 @@ export function StockRequestsTable({ promises, config }: StockRequestsTableProps
         </>
       )}
       
-      {/* Warehouse-specific dialogs */}
-      {config.showWarehouseActions && (
+      {/* All action dialogs for both admin and warehouse contexts */}
+      {(config.showWarehouseActions || config.showAdminActions) && (
         <>
           {/* Review Dialog */}
           <ReviewStockRequestDialog

@@ -39,7 +39,7 @@ export const editOrderSchema = z.object({
   removedItemIds: z.array(z.number().int().positive()).optional().default([]),
   deliveryFeeId: z.number().int().positive(),
   deliveryFeeAmount: z.number().positive("Delivery fee amount must be positive"),
-  paymentMethod: z.enum(['CASH_ON_DELIVERY', 'CREDIT_CARD', 'BANK_TRANSFER']),
+  paymentMethod: z.enum(['CASH_ON_DELIVERY', 'CASH', 'CREDIT_CARD', 'DEBIT_CARD', 'BANK_TRANSFER', 'MOBILE_PAYMENT', 'CHEQUE']),
   status: z.enum(['PENDING', 'CONFIRMED']),
   paymentStatus: z.enum(['UNPAID', 'PAID', 'REFUNDED']),
   notes: z.string().optional(),
