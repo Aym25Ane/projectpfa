@@ -1,0 +1,301 @@
+"use server"
+
+import { auth } from "@/auth"
+import { db } from "@/lib/prisma"
+import type { 
+  SellerStats, 
+  OrderWithDetails, 
+  StockAlert, 
+  PerformanceData,
+  QuickActionItem 
+} from "../types"
+
+// Get current authenticated seller
+async function getCurrentSeller() {
+  const session = await auth()
+  if (!session?.user?.id) {
+    throw new Error("Unauthorized")
+  }
+  return session.user.id
+}
+
+// Get comprehensive seller statistics
+export async function getSellerStats(): Promise<SellerStats> {
+  try {
+    const sellerId = await getCurrentSeller()
+
+    // Get date ranges
+    const now = new Date()
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const weekStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+
+    // Parallel queries for better performance
+    const [
+      totalOrders,
+      pendingOrders,
+      confirmedOrders,
+      todaySales,
+      weekSales,
+      monthSales,
+      totalRevenue,
+      totalCommissions
+    ] = await Promise.all([
+      // Total orders by seller
+      db.order.count({
+        where: { sellerId }
+      }),
+
+      // Pending orders
+      db.order.count({
+        where: { 
+          sellerId,
+          status: "PENDING"
+        }
+      }),
+
+      // Confirmed orders
+      db.order.count({
+        where: { 
+          sellerId,
+          status: "CONFIRMED"
+        }
+      }),
+
+      // Today's sales
+      db.order.aggregate({
+        where: {
+          sellerId,
+          createdAt: { gte: todayStart }
+        },
+        _sum: { totalPrice: true },
+        _count: true
+      }),
+
+      // This week's sales
+      db.order.aggregate({
+        where: {
+          sellerId,
+          createdAt: { gte: weekStart }
+        },
+        _sum: { totalPrice: true }
+      }),
+
+      // This month's sales
+      db.order.aggregate({
+        where: {
+          sellerId,
+          createdAt: { gte: monthStart }
+        },
+        _sum: { totalPrice: true }
+      }),
+
+      // Total revenue (confirmed orders only)
+      db.order.aggregate({
+        where: {
+          sellerId,
+          status: "CONFIRMED"
+        },
+        _sum: { totalPrice: true }
+      }),
+
+      // Total commissions earned - handle if table doesn't exist yet
+      db.commission.aggregate({
+        where: { sellerId },
+        _sum: { amount: true }
+      }).catch(() => ({ _sum: { amount: null } }))
+    ])
+
+    return {
+      totalSales: confirmedOrders,
+      totalRevenue: totalRevenue._sum?.totalPrice || 0,
+      totalOrders,
+      totalCommissions: totalCommissions._sum?.amount || 0,
+      pendingOrders,
+      completedOrders: confirmedOrders,
+      todaySales: todaySales._sum?.totalPrice || 0,
+      thisWeekSales: weekSales._sum?.totalPrice || 0,
+      thisMonthSales: monthSales._sum?.totalPrice || 0,
+      availableProducts: 0, // Will implement later
+      lowStockProducts: 0,
+      outOfStockProducts: 0
+    }
+  } catch (error) {
+    console.error("Error fetching seller stats:", error)
+    // Return default values if there's an error
+    return {
+      totalSales: 0,
+      totalRevenue: 0,
+      totalOrders: 0,
+      totalCommissions: 0,
+      pendingOrders: 0,
+      completedOrders: 0,
+      todaySales: 0,
+      thisWeekSales: 0,
+      thisMonthSales: 0,
+      availableProducts: 0,
+      lowStockProducts: 0,
+      outOfStockProducts: 0
+    }
+  }
+}
+
+// Get recent orders for the seller
+export async function getRecentOrders(): Promise<OrderWithDetails[]> {
+  try {
+    const sellerId = await getCurrentSeller()
+
+    const orders = await db.order.findMany({
+      where: { sellerId },
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+      include: {
+        orderItems: {
+          include: {
+            productVariantAssignment: {
+              include: {
+                product: true
+              }
+            }
+          }
+        },
+        customer: {
+          select: {
+            name: true,
+            phone: true
+          }
+        }
+      }
+    })
+
+    return orders.map(order => ({
+      ...order,
+      items: order.orderItems.map(item => ({
+        id: item.id,
+        quantity: item.quantity,
+        priceAtTime: item.price,
+        productVariantAssignment: item.productVariantAssignment
+      })),
+      customer: {
+        ...order.customer,
+        city: "N/A" // Customer city not in current schema
+      }
+    })) as OrderWithDetails[]
+  } catch (error) {
+    console.error("Error fetching recent orders:", error)
+    return []
+  }
+}
+
+// Get stock alerts for products available to seller
+export async function getStockAlerts(): Promise<StockAlert[]> {
+  try {
+    // For now, return empty array until we implement complex product/stock queries
+    // This can be implemented later when the product variants are properly set up
+    return []
+  } catch (error) {
+    console.error("Error fetching stock alerts:", error)
+    return []
+  }
+}
+
+// Get performance data for charts
+export async function getPerformanceData(): Promise<PerformanceData[]> {
+  try {
+    const sellerId = await getCurrentSeller()
+
+    const last30Days = new Date()
+    last30Days.setDate(last30Days.getDate() - 30)
+
+    const orders = await db.order.findMany({
+      where: {
+        sellerId,
+        createdAt: { gte: last30Days },
+        status: "CONFIRMED"
+      },
+      select: {
+        totalPrice: true,
+        createdAt: true
+      }
+    })
+
+    // Group by date
+    const dataByDate = new Map<string, PerformanceData>()
+
+    orders.forEach(order => {
+      const dateKey = order.createdAt.toISOString().split('T')[0]
+      
+      if (!dataByDate.has(dateKey)) {
+        dataByDate.set(dateKey, {
+          period: dateKey,
+          sales: 0,
+          revenue: 0,
+          orders: 0,
+          date: new Date(dateKey)
+        })
+      }
+
+      const data = dataByDate.get(dateKey)!
+      data.sales += 1
+      data.revenue += order.totalPrice
+      data.orders += 1
+    })
+
+    return Array.from(dataByDate.values()).sort((a, b) => 
+      a.date.getTime() - b.date.getTime()
+    )
+  } catch (error) {
+    console.error("Error fetching performance data:", error)
+    return []
+  }
+}
+
+// Get quick actions available to seller
+export async function getQuickActions(): Promise<QuickActionItem[]> {
+  try {
+    const sellerId = await getCurrentSeller()
+    
+    const pendingOrdersCount = await db.order.count({
+      where: { sellerId, status: "PENDING" }
+    })
+
+    return [
+      {
+        id: "create-order",
+        title: "Create New Order",
+        description: "Add a new customer order",
+        icon: "Plus",
+        href: "/dashboards/seller/orders/new",
+        color: "blue"
+      },
+      {
+        id: "view-orders",
+        title: "View Orders",
+        description: "Manage your orders",
+        icon: "ShoppingBasket",
+        href: "/dashboards/seller/orders",
+        color: "green",
+        count: pendingOrdersCount > 0 ? pendingOrdersCount : undefined
+      },
+      {
+        id: "stock-overview",
+        title: "Stock Overview",
+        description: "Check product availability",
+        icon: "Warehouse",
+        href: "/dashboards/seller/inventory",
+        color: "orange"
+      },
+      {
+        id: "support",
+        title: "Support Tickets",
+        description: "Get help from admin",
+        icon: "LifeBuoy",
+        href: "/dashboards/seller/support",
+        color: "purple"
+      }
+    ]
+  } catch (error) {
+    console.error("Error fetching quick actions:", error)
+    return []
+  }
+}

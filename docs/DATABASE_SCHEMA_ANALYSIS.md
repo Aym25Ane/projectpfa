@@ -585,60 +585,6 @@ async function calculateCommission(orderId: number) {
 }
 ```
 
-## API Design Considerations
-
-### RESTful Endpoints Structure
-```
-/api/products
-  GET    /              # List products
-  POST   /              # Create product
-  GET    /:id           # Get product details
-  PUT    /:id           # Update product
-  DELETE /:id           # Delete product
-  
-  /variants
-    GET    /            # List available variants
-    POST   /            # Create new variant
-    GET    /:id         # Get variant details
-    PUT    /:id         # Update variant
-    DELETE /:id         # Delete variant
-  
-  /:id/variants
-    GET    /            # Get product's assigned variants
-    POST   /            # Assign variant to product
-    DELETE /:variantId  # Remove variant from product
-
-/api/warehouses
-  GET    /              # List warehouses
-  POST   /              # Create warehouse
-  GET    /:id           # Get warehouse details
-  PUT    /:id           # Update warehouse
-  DELETE /:id           # Delete warehouse
-  
-  /:id/stock
-    GET    /            # Get warehouse stock levels
-    POST   /transfer    # Transfer stock to/from warehouse
-    GET    /movements   # Get stock movement history
-
-/api/orders
-  GET    /              # List orders
-  POST   /              # Create order
-  GET    /:id           # Get order details
-  PUT    /:id           # Update order
-  
-  /:id/fulfill
-    POST   /            # Process order fulfillment
-
-/api/barcodes
-  POST   /generate      # Generate barcodes
-  POST   /scan          # Record barcode scan
-  GET    /:id/history   # Get scan history
-
-/api/stock
-  GET    /movements     # Stock movement audit trail
-  POST   /adjust        # Manual stock adjustment
-  GET    /levels        # Current stock levels
-```
 
 ### GraphQL Schema Considerations
 For complex queries involving multiple related entities, consider GraphQL:
