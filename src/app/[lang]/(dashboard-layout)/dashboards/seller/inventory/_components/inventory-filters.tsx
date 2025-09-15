@@ -25,7 +25,7 @@ interface InventoryFiltersProps {
   }
 }
 
-export function InventoryFilters({ categories, totalCount = 0, currentFilters }: InventoryFiltersProps) {
+export function InventoryFilters({ categories, currentFilters }: InventoryFiltersProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [searchValue, setSearchValue] = React.useState(currentFilters.search)
@@ -309,7 +309,7 @@ export function InventoryFilters({ categories, totalCount = 0, currentFilters }:
           <div className="flex flex-wrap gap-2">
             {currentFilters.search && (
               <Badge className="bg-primary/10 text-primary border-primary/20 rounded-lg px-3 py-1">
-                <DynamicIcon name="Search" className="h-3 w-3 mr-1" />"{currentFilters.search}"
+                <DynamicIcon name="Search" className="h-3 w-3 mr-1" />&quot;{currentFilters.search}&quot;
               </Badge>
             )}
             {currentFilters.category && currentFilters.category !== "all" && (

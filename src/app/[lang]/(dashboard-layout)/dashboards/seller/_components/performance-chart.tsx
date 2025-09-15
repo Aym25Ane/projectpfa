@@ -27,7 +27,7 @@ function SimpleChart({ data }: { data: PerformanceData[] }) {
       </div>
       
       <div className="space-y-2">
-        {data.slice(-7).map((item, index) => (
+        {data.slice(-7).map((item) => (
           <div key={item.period} className="flex items-center space-x-3">
             <div className="text-xs text-muted-foreground w-12 text-right">
               {formatDateShort(item.date)}

@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button"
 import { DynamicIcon } from "@/components/dynamic-icon"
 import { getSellerInventoryProducts, getInventoryCategories } from "../_lib/queries"
 import { toast } from "@/hooks/use-toast"
-import type { SellerInventorySearchParams } from "../types"
 
 interface InventoryContentProps {
   warehouseId: number

@@ -15,7 +15,6 @@ import {
   DollarSign,
   BarChart3,
   Clock,
-  Zap,
 } from "lucide-react"
 import { formatCurrency } from "@/lib/utils"
 
@@ -96,7 +95,6 @@ export function InventoryProductCard({ product, onRequestStock, onViewDetails }:
 
   const stockConfig = getStockConfig()
   const StatusIcon = stockConfig.icon
-  const totalValue = product.availableQuantity * product.sellingPrice
 
   return (
     <Card

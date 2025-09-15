@@ -5,7 +5,6 @@ import type {
   WarehouseStock,
   MainStock,
   Commission,
-  User
 } from "@prisma/client"
 
 // Seller Statistics Types

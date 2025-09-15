@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Badge } from "@/components/ui/badge"
 import { DynamicIcon } from "@/components/dynamic-icon"
 import { cn } from "@/lib/utils"
-import { WarehouseForSeller } from "../types"
+import type { WarehouseForSeller } from "../types"
 
 interface WarehouseSelectorProps {
   warehouses: WarehouseForSeller[]

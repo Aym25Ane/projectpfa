@@ -2,9 +2,6 @@ import * as React from "react"
 import type { Metadata } from "next"
 
 import { Shell } from "@/components/shell"
-import { getDictionary, type DictionaryType } from "@/lib/get-dictionary"
-import type { LocaleType } from "@/types"
-
 import { OverviewStats } from "./_components/overview-stats"
 import { QuickActions } from "./_components/quick-actions"
 import { RecentOrders } from "./_components/recent-orders"
@@ -23,13 +20,8 @@ export const metadata: Metadata = {
   description: "Seller dashboard overview with sales stats, orders, and stock alerts",
 }
 
-interface SellerPageProps {
-  params: Promise<{ lang: LocaleType }>
-}
 
-export default async function SellerOverviewPage(props: SellerPageProps) {
-  const params = await props.params
-  const dictionary = await getDictionary(params.lang)
+export default async function SellerOverviewPage() {
 
   // Parallel data fetching for better performance
   const [sellerStats, recentOrders, stockAlerts, performanceData, quickActions] = await Promise.all([
