@@ -1,0 +1,395 @@
+"use client"
+
+import * as React from "react"
+import { useRouter } from "next/navigation"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Card, CardContent } from "@/components/ui/card"
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  DropdownMenuLabel
+} from "@/components/ui/dropdown-menu"
+import { useToast } from "@/hooks/use-toast"
+import { DynamicIcon } from "@/components/dynamic-icon"
+import { formatCurrency } from "@/lib/utils"
+import { cn } from "@/lib/utils"
+import type { ProductHeaderProps } from "../types"
+import styles from "./product-header.module.css"
+
+export function ProductHeader({ product }: ProductHeaderProps) {
+  const router = useRouter()
+  const { toast } = useToast()
+
+  const getStatusInfo = (status: string) => {
+    switch (status) {
+      case 'AVAILABLE':
+        return {
+          label: 'Available',
+          icon: 'CircleCheck' as const
+        }
+      case 'SOLD_OUT':
+        return {
+          label: 'Sold Out',
+          icon: 'CircleX' as const
+        }
+      case 'DRAFT':
+        return {
+          label: 'Draft',
+          icon: 'Clock' as const
+        }
+      case 'PENDING':
+        return {
+          label: 'Pending Review',
+          icon: 'Clock' as const
+        }
+      default:
+        return {
+          label: status.replace('_', ' '),
+          icon: 'Info' as const
+        }
+    }
+  }
+
+  const statusInfo = getStatusInfo(product.status)
+
+  // Seller actions
+  const shareProductUrl = async () => {
+    try {
+      const url = window.location.href
+      
+      // Check if clipboard API is available
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url)
+        toast({
+          title: "Link Copied",
+          description: "Product link copied to clipboard",
+        })
+      } else {
+        // Fallback for older browsers
+        const textArea = document.createElement('textarea')
+        textArea.value = url
+        textArea.style.position = 'fixed'
+        textArea.style.opacity = '0'
+        document.body.appendChild(textArea)
+        textArea.focus()
+        textArea.select()
+        
+        try {
+          document.execCommand('copy')
+          toast({
+            title: "Link Copied",
+            description: "Product link copied to clipboard",
+          })
+        } catch (_err) {
+          toast({
+            title: "Error",
+            description: "Failed to copy link. Please copy manually: " + url,
+            variant: "destructive"
+          })
+        }
+        
+        document.body.removeChild(textArea)
+      }
+    } catch (error) {
+      console.error('Failed to copy link:', error)
+      toast({
+        title: "Error",
+        description: "Failed to copy link to clipboard",
+        variant: "destructive"
+      })
+    }
+  }
+
+  const exportProductData = () => {
+    try {
+      const productData = {
+        id: product.id,
+        name: product.name,
+        code: product.code,
+        category: product.category.name,
+        status: product.status,
+        sellerCost: product.sellerCost,
+        description: product.description,
+        totalStock: product.totalStock,
+        availableStock: product.availableStock,
+        variants: product.variants?.map(variant => ({
+          sku: variant.sku,
+          barcode: variant.barcode,
+          color: variant.variant.colorVariant?.name,
+          size: variant.variant.sizeVariant?.name,
+          stocks: variant.stocks?.map(stock => ({
+            warehouse: stock.warehouse?.name,
+            quantity: stock.quantity,
+            available: stock.availableQuantity
+          }))
+        })),
+        exportedAt: new Date().toISOString(),
+        exportedBy: 'Seller Dashboard'
+      }
+      
+      const blob = new Blob([JSON.stringify(productData, null, 2)], { 
+        type: 'application/json' 
+      })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `product_${product.code}_${new Date().toISOString().split('T')[0]}.json`
+      link.style.display = 'none'
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+      
+      toast({
+        title: "Export Complete",
+        description: `Product data exported as ${product.code}.json`,
+      })
+    } catch (error) {
+      console.error('Failed to export data:', error)
+      toast({
+        title: "Export Failed",
+        description: "Failed to export product data",
+        variant: "destructive"
+      })
+    }
+  }
+
+  const refreshData = () => {
+    try {
+      toast({
+        title: "Refreshing...",
+        description: "Updating product information",
+      })
+      
+      // Add a small delay to show the toast before reload
+      setTimeout(() => {
+        window.location.reload()
+      }, 500)
+    } catch (error) {
+      console.error('Failed to refresh:', error)
+      toast({
+        title: "Refresh Failed",
+        description: "Failed to refresh the page",
+        variant: "destructive"
+      })
+    }
+  }
+
+  const handlePrintDetails = () => {
+    try {
+      // Create a printable version of the product details
+      const printWindow = window.open('', '_blank')
+      if (printWindow) {
+        const printContent = `
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <title>Product Details - ${product.name}</title>
+              <style>
+                body { font-family: Arial, sans-serif; margin: 20px; }
+                .header { border-bottom: 2px solid #ccc; padding-bottom: 10px; margin-bottom: 20px; }
+                .section { margin-bottom: 20px; }
+                .label { font-weight: bold; }
+                table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+                th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                th { background-color: #f2f2f2; }
+              </style>
+            </head>
+            <body>
+              <div class="header">
+                <h1>${product.name}</h1>
+                <p><span class="label">Code:</span> ${product.code}</p>
+                <p><span class="label">Category:</span> ${product.category.name}</p>
+                <p><span class="label">Status:</span> ${product.status}</p>
+              </div>
+              
+              <div class="section">
+                <h3>Pricing & Stock</h3>
+                <p><span class="label">Seller Cost:</span> ${formatCurrency(product.sellerCost)}</p>
+                <p><span class="label">Total Stock:</span> ${product.totalStock}</p>
+                <p><span class="label">Available Stock:</span> ${product.availableStock}</p>
+                <p><span class="label">Reserved Stock:</span> ${product.totalStock - product.availableStock}</p>
+              </div>
+              
+              ${product.description ? `
+                <div class="section">
+                  <h3>Description</h3>
+                  <p>${product.description}</p>
+                </div>
+              ` : ''}
+              
+              <div class="section">
+                <p><small>Generated on: ${new Date().toLocaleString()}</small></p>
+              </div>
+            </body>
+          </html>
+        `
+        
+        printWindow.document.write(printContent)
+        printWindow.document.close()
+        printWindow.print()
+        
+        toast({
+          title: "Print Ready",
+          description: "Product details opened in print window",
+        })
+      } else {
+        // Fallback to regular print
+        window.print()
+      }
+    } catch (error) {
+      console.error('Failed to print:', error)
+      toast({
+        title: "Print Failed",
+        description: "Failed to open print window",
+        variant: "destructive"
+      })
+    }
+  }
+
+  return (
+    <Card className={cn("shadow-sm", styles.headerCard)}>
+      <CardContent className="p-4">
+        <div className="space-y-3">
+          {/* Top Row - Navigation & Actions */}
+          <div className="flex items-center justify-between">
+            <Button
+              variant="ghost"
+              size="sm"
+              className={cn("text-sm", styles.actionButton)}
+              onClick={() => router.back()}
+            >
+              <DynamicIcon name="ArrowLeft" className="h-4 w-4 mr-2" />
+              Back to Inventory
+            </Button>
+
+            <div className="flex items-center gap-1">
+              {/* Refresh Button */}
+              <Button
+                variant="ghost"
+                size="sm"
+                className={styles.actionButton}
+                onClick={refreshData}
+              >
+                <DynamicIcon name="RefreshCw" className="h-4 w-4" />
+              </Button>
+
+              {/* Actions Menu */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className={styles.actionButton}
+                  >
+                    <DynamicIcon name="Ellipsis" className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={shareProductUrl}>
+                    <DynamicIcon name="Share2" className="h-4 w-4 mr-2" />
+                    Copy Link
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={exportProductData}>
+                    <DynamicIcon name="Download" className="h-4 w-4 mr-2" />
+                    Export Data
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem 
+                    onClick={handlePrintDetails}
+                  >
+                    <DynamicIcon name="Printer" className="h-4 w-4 mr-2" />
+                    Print Details
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+
+          {/* Main Product Info */}
+          <div className="space-y-2">
+            {/* Product Title & Status */}
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex-1 min-w-0">
+                <h1 className={cn("text-xl font-semibold leading-tight", styles.productTitle)}>
+                  {product.name}
+                </h1>
+              </div>
+              <Badge 
+                variant={product.status === 'AVAILABLE' ? 'default' : 'secondary'}
+                className={cn("flex items-center gap-1.5", styles.statusBadge)}
+              >
+                <DynamicIcon name={statusInfo.icon} className="h-3 w-3" />
+                {statusInfo.label}
+              </Badge>
+            </div>
+
+            {/* Product Meta & Price */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              {/* Meta Information */}
+              <div className={cn("flex items-center gap-4 text-sm text-muted-foreground", styles.metaInfo)}>
+                <div className="flex items-center gap-1">
+                  <DynamicIcon name="Hash" className="h-3 w-3" />
+                  <span className="font-mono">{product.code}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <DynamicIcon name="Tag" className="h-3 w-3" />
+                  <span>{product.category.name}</span>
+                </div>
+                {product.variants && product.variants.length > 0 && (
+                  <div className="flex items-center gap-1">
+                    <DynamicIcon name="Layers" className="h-3 w-3" />
+                    <span>{product.variants.length} variants</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Stock Overview Bar */}
+          <div className={cn("bg-muted/50 rounded-md p-3 border", styles.stockOverview)}>
+            <div className="grid grid-cols-3 gap-3">
+              <div className={cn("flex items-center gap-2", styles.stockItem)}>
+                <div className="w-8 h-8 bg-primary/10 rounded-md flex items-center justify-center">
+                  <DynamicIcon name="Package" className="h-4 w-4 text-primary" />
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">Total</div>
+                  <div className="text-sm font-medium">{product.totalStock}</div>
+                </div>
+              </div>
+
+              <div className={cn("flex items-center gap-2", styles.stockItem)}>
+                <div className="w-8 h-8 bg-green-100 dark:bg-green-900/30 rounded-md flex items-center justify-center">
+                  <DynamicIcon name="CircleCheck" className="h-4 w-4 text-green-600 dark:text-green-400" />
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">Available</div>
+                  <div className="text-sm font-medium">{product.availableStock}</div>
+                </div>
+              </div>
+
+              <div className={cn("flex items-center gap-2", styles.stockItem)}>
+                <div className="w-8 h-8 bg-orange-100 dark:bg-orange-900/30 rounded-md flex items-center justify-center">
+                  <DynamicIcon name="Clock" className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground">Reserved</div>
+                  <div className="text-sm font-medium">
+                    {product.totalStock - product.availableStock}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}

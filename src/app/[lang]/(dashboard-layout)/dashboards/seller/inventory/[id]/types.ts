@@ -1,0 +1,102 @@
+import type { 
+  ProductVariant,
+  ColorVariant,
+  SizeVariant,
+  CustomVariantType,
+  ProductStatus,
+  VariantType
+} from "@prisma/client"
+
+// Main product detail type with all necessary relations
+export interface ProductDetail {
+  id: number
+  name: string
+  code: string
+  description: string | null
+  images: string[]
+  video: string | null
+  status: ProductStatus
+  variantType: VariantType
+  sellerCost: number // The price seller pays (admin's sellingPrice)
+  category: {
+    id: number
+    name: string
+    slug: string
+  }
+  variants: ProductVariantDetail[]
+  totalStock: number
+  availableStock: number
+}
+
+// Product variant with stock information
+export interface ProductVariantDetail {
+  variantAssignmentId: number
+  variantId: number
+  sku: string | null
+  barcode: string | null
+  variant: ProductVariant & {
+    colorVariant: ColorVariant | null
+    sizeVariant: SizeVariant | null
+    customVariantType: CustomVariantType | null
+  }
+  stocks: WarehouseStockInfo[]
+}
+
+// Warehouse stock information
+export interface WarehouseStockInfo {
+  warehouseId: number
+  warehouse?: {
+    id: number
+    name: string
+    city: string
+  }
+  quantity: number
+  reservedQuantity: number
+  availableQuantity: number
+  lastMovementAt: Date | null
+}
+
+// Props for product detail components
+export interface ProductHeaderProps {
+  product: ProductDetail
+}
+
+export interface ProductImageGalleryProps {
+  images: string[]
+  video: string | null
+  productName: string
+}
+
+export interface ProductInfoProps {
+  product: ProductDetail
+  warehouseId?: number
+}
+
+export interface ProductVariantsProps {
+  product: ProductDetail
+  warehouseId?: number
+}
+
+export interface ProductStockProps {
+  product: ProductDetail
+  warehouseId?: number
+}
+
+// Variant selection states
+export interface VariantSelection {
+  colorId?: number
+  sizeId?: number
+  customValues?: Record<string, string>
+}
+
+// Stock level indicators
+export type StockLevel = 'out-of-stock' | 'low-stock' | 'in-stock' | 'high-stock'
+
+export interface StockLevelInfo {
+  level: StockLevel
+  quantity: number
+  available: number
+  reserved: number
+  color: string
+  label: string
+}

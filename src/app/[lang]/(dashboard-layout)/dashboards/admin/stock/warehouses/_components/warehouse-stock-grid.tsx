@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { DataTablePagination } from "@/components/data-table/data-table-pagination"
+import { SimplePagination } from "@/components/data-table/simple-pagination"
 import type { WarehouseStockProduct } from "../types"
 import { WarehouseStockCard } from "./warehouse-stock-card"
 import { WarehouseStockDialog } from "./warehouse-stock-dialog"
@@ -69,13 +69,6 @@ export function WarehouseStockGrid({ products, pagination, warehouseId }: Wareho
 
   return (
     <div className="space-y-6">
-      {/* Results Count */}
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
-          Showing {((currentPage - 1) * perPage) + 1} to {Math.min(currentPage * perPage, pagination.total)} of {pagination.total} products
-        </p>
-      </div>
-
       {/* Products Grid */}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {products.map((product) => (
@@ -89,22 +82,13 @@ export function WarehouseStockGrid({ products, pagination, warehouseId }: Wareho
 
       {/* Pagination */}
       {pagination.totalPages > 1 && (
-        <DataTablePagination
-          table={{
-            getState: () => ({
-              pagination: {
-                pageIndex: currentPage - 1,
-                pageSize: perPage,
-              },
-            }),
-            getPageCount: () => pagination.totalPages,
-            setPageIndex: (pageIndex: number) => handlePageChange(pageIndex + 1),
-            setPageSize: handlePerPageChange,
-            getCanPreviousPage: () => currentPage > 1,
-            getCanNextPage: () => currentPage < pagination.totalPages,
-            previousPage: () => handlePageChange(currentPage - 1),
-            nextPage: () => handlePageChange(currentPage + 1),
-          } as any}
+        <SimplePagination
+          currentPage={currentPage}
+          totalPages={pagination.totalPages}
+          pageSize={perPage}
+          totalItems={pagination.total}
+          onPageChange={handlePageChange}
+          onPageSizeChange={handlePerPageChange}
         />
       )}
 

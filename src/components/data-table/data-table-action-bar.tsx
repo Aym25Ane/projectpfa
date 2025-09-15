@@ -55,7 +55,7 @@ function DataTableActionBar<TData>({
   if (!container) return null
 
   const visible =
-    visibleProp ?? table.getFilteredSelectedRowModel().rows.length > 0
+    visibleProp ?? (table.getFilteredSelectedRowModel ? table.getFilteredSelectedRowModel().rows.length > 0 : false)
 
   return ReactDOM.createPortal(
     <AnimatePresence>
@@ -141,7 +141,7 @@ function DataTableActionBarSelection<TData>({
   return (
     <div className="flex h-7 items-center rounded-md border pr-1 pl-2.5">
       <span className="whitespace-nowrap text-xs">
-        {table.getFilteredSelectedRowModel().rows.length} selected
+        {table.getFilteredSelectedRowModel ? table.getFilteredSelectedRowModel().rows.length : 0} selected
       </span>
       <Separator
         orientation="vertical"

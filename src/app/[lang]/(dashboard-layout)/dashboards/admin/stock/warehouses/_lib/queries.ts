@@ -193,24 +193,17 @@ export async function getWarehouseStockProducts(params: {
           : sort === 'value'
           ? { productVariantAssignment: { product: { sellingPrice: order } } }
           : { productVariantAssignment: { product: { [sort]: order } } },
-        skip: offset,
-        take: limitNum,
       })
 
-      // Get total count for pagination
-      const totalCount = await db.warehouseStock.count({
-        where: whereConditions,
-      })
-
-      // Group stocks by product
-      const productMap = new Map<number, any>()
+      // Group stocks by product to get unique products first
+      const allProductsMap = new Map<number, any>()
 
       stocks.forEach((stock: any) => {
         const { productVariantAssignment } = stock
         const { product, productVariant } = productVariantAssignment
         
-        if (!productMap.has(product.id)) {
-          productMap.set(product.id, {
+        if (!allProductsMap.has(product.id)) {
+          allProductsMap.set(product.id, {
             id: product.id,
             name: product.name,
             code: product.code,
@@ -226,7 +219,7 @@ export async function getWarehouseStockProducts(params: {
           })
         }
 
-        const productData = productMap.get(product.id)
+        const productData = allProductsMap.get(product.id)
         productData.totalQuantity += stock.quantity
         productData.availableQuantity += (stock.quantity - stock.reservedQuantity)
         productData.reservedQuantity += stock.reservedQuantity
@@ -249,15 +242,38 @@ export async function getWarehouseStockProducts(params: {
         })
       })
 
-      const products: WarehouseStockProduct[] = Array.from(productMap.values())
+      // Get all unique products and apply pagination
+      const allProducts: WarehouseStockProduct[] = Array.from(allProductsMap.values())
+      
+      // Sort products if needed
+      if (sort === 'name') {
+        allProducts.sort((a, b) => order === 'asc' 
+          ? a.name.localeCompare(b.name) 
+          : b.name.localeCompare(a.name)
+        )
+      } else if (sort === 'quantity') {
+        allProducts.sort((a, b) => order === 'asc' 
+          ? a.totalQuantity - b.totalQuantity 
+          : b.totalQuantity - a.totalQuantity
+        )
+      } else if (sort === 'value') {
+        allProducts.sort((a, b) => order === 'asc' 
+          ? a.sellingPrice - b.sellingPrice 
+          : b.sellingPrice - a.sellingPrice
+        )
+      }
+
+      // Apply pagination to the grouped products
+      const totalProductCount = allProducts.length
+      const paginatedProducts = allProducts.slice(offset, offset + limitNum)
 
       return {
-        products,
+        products: paginatedProducts,
         pagination: {
           page: pageNum,
           limit: limitNum,
-          total: totalCount,
-          totalPages: Math.ceil(totalCount / limitNum),
+          total: totalProductCount,
+          totalPages: Math.ceil(totalProductCount / limitNum),
         }
       }
     },
