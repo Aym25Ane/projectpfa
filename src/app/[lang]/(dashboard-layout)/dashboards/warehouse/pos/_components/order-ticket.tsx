@@ -392,16 +392,6 @@ interface ReceiptContentProps {
 }
 
 function ReceiptContent({ order }: ReceiptContentProps) {
-  const formatDateTime = (date: Date) => {
-    return new Intl.DateTimeFormat('en-US', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
-    }).format(new Date(date))
-  }
 
   const formatDateOnly = (date: Date) => {
     return new Intl.DateTimeFormat('en-US', {
