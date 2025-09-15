@@ -16,65 +16,258 @@ interface OrderTicketProps {
 
 export function OrderTicket({ order, onClose }: OrderTicketProps) {
   const ticketRef = React.useRef<HTMLDivElement>(null)
+  const [printerWidth, setPrinterWidth] = React.useState<"58mm" | "80mm">("80mm")
 
-  // Print functionality
+  // Detect preferred printer width (could be stored in localStorage or user preferences)
+  React.useEffect(() => {
+    const savedWidth = localStorage.getItem("thermal-printer-width") as "58mm" | "80mm"
+    if (savedWidth) {
+      setPrinterWidth(savedWidth)
+    }
+  }, [])
+
+  // Enhanced print functionality for thermal receipt printers
   const handlePrint = React.useCallback(() => {
     const printContent = ticketRef.current
     if (!printContent) return
 
-    const printWindow = window.open("", "_blank")
+    // Create a dedicated print window with thermal printer optimization
+    const printWindow = window.open("", "_blank", "width=350,height=600")
     if (!printWindow) return
+
+    // Get the CSS from our dedicated print stylesheet with dynamic width
+    const thermalCSS = `
+      /* Thermal Receipt Printer Optimized Styles - ${printerWidth} */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      
+      body {
+        font-family: 'Courier New', 'Liberation Mono', monospace;
+        font-size: ${printerWidth === '58mm' ? '12px' : '13px'};
+        font-weight: bold;
+        line-height: 1.4;
+        color: #000;
+        background: #fff;
+        margin: 0;
+        padding: 0;
+        width: ${printerWidth};
+        max-width: ${printerWidth === '58mm' ? '219px' : '302px'};
+      }
+      
+      .receipt {
+        width: 100%;
+        margin: 0;
+        padding: 3mm;
+        background: white;
+      }
+      
+      .center { text-align: center; }
+      .left { text-align: left; }
+      .right { text-align: right; }
+      .bold { font-weight: bold; }
+      .extra-bold { font-weight: 900; }
+      .large { 
+        font-size: ${printerWidth === '58mm' ? '16px' : '18px'}; 
+        font-weight: 900; 
+        letter-spacing: 1px;
+      }
+      .medium { 
+        font-size: ${printerWidth === '58mm' ? '13px' : '15px'}; 
+        font-weight: bold;
+      }
+      .small { 
+        font-size: ${printerWidth === '58mm' ? '11px' : '13px'}; 
+        font-weight: bold;
+      }
+      .tiny { 
+        font-size: ${printerWidth === '58mm' ? '10px' : '12px'}; 
+        font-weight: bold;
+      }
+      
+      .separator {
+        border-top: 1px dashed #333;
+        margin: 4px 0;
+        width: 100%;
+      }
+      
+      .thick-separator {
+        border-top: 2px solid #000;
+        margin: 6px 0;
+        width: 100%;
+      }
+      
+      .logo-area {
+        margin: 6px 0;
+        text-align: center;
+      }
+      
+      .logo-text {
+        font-size: ${printerWidth === '58mm' ? '20px' : '24px'};
+        font-weight: 900;
+        letter-spacing: 2px;
+        margin: 4px 0;
+      }
+      
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin: 1px 0;
+        width: 100%;
+      }
+      
+      .row-3 {
+        display: flex;
+        justify-content: space-between;
+        width: 100%;
+      }
+      
+      .row-3 > div {
+        flex: 1;
+      }
+      
+      .row-3 > div:nth-child(2) {
+        text-align: center;
+      }
+      
+      .row-3 > div:nth-child(3) {
+        text-align: right;
+      }
+      
+      .store-header {
+        margin-bottom: 6px;
+      }
+      
+      .order-info,
+      .customer-info,
+      .items-section,
+      .totals-section,
+      .payment-section {
+        margin: 6px 0;
+      }
+      
+      .footer-section {
+        margin-top: 8px;
+      }
+      
+      .item-name {
+        font-weight: 900;
+        margin-bottom: 2px;
+        font-size: ${printerWidth === '58mm' ? '13px' : '15px'};
+      }
+      
+      .item-details {
+        font-size: ${printerWidth === '58mm' ? '11px' : '13px'};
+        font-weight: bold;
+        color: #333;
+        margin: 0 0 2px 4px;
+      }
+      
+      .item-line {
+        margin-bottom: 6px;
+      }
+      
+      .total-line {
+        margin: 3px 0;
+      }
+      
+      .grand-total {
+        font-size: ${printerWidth === '58mm' ? '16px' : '18px'};
+        font-weight: 900;
+        margin: 6px 0;
+        letter-spacing: 1px;
+      }
+      
+      .print-timestamp {
+        margin-top: 4px;
+        padding-top: 4px;
+        border-top: 1px dotted #666;
+        font-size: 9px;
+        color: #666;
+      }
+      
+      .line-break {
+        white-space: pre-line;
+      }
+      
+      /* Critical print styles for thermal printers */
+      @media print {
+        body {
+          margin: 0 !important;
+          padding: 0 !important;
+          width: ${printerWidth} !important;
+          max-width: ${printerWidth} !important;
+        }
+        
+        .receipt {
+          width: ${printerWidth} !important;
+          max-width: ${printerWidth} !important;
+          margin: 0 !important;
+          padding: 1mm !important;
+        }
+        
+        /* Force black text on white background */
+        * {
+          color: #000 !important;
+          background: transparent !important;
+        }
+        
+        .separator,
+        .double-separator {
+          border-color: #000 !important;
+        }
+        
+        /* Prevent page breaks within items */
+        .item-line,
+        .row,
+        .total-line {
+          page-break-inside: avoid;
+        }
+        
+        /* Hide screen elements */
+        .no-print {
+          display: none !important;
+        }
+      }
+    `
 
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
       <head>
         <title>Receipt - ${order.orderNumber}</title>
-        <style>
-          * { margin: 0; padding: 0; box-sizing: border-box; }
-          body { 
-            font-family: 'Courier New', monospace;
-            font-size: 12px;
-            line-height: 1.4;
-            color: #000;
-            background: #fff;
-          }
-          .receipt { 
-            width: 80mm;
-            max-width: 300px;
-            margin: 0 auto;
-            padding: 10px;
-          }
-          .center { text-align: center; }
-          .bold { font-weight: bold; }
-          .large { font-size: 14px; }
-          .separator { 
-            border-top: 1px dashed #000; 
-            margin: 8px 0;
-          }
-          .row { 
-            display: flex; 
-            justify-content: space-between;
-            margin: 2px 0;
-          }
-          .item-name { font-weight: bold; }
-          .item-details { font-size: 10px; color: #666; }
-          @media print {
-            body { margin: 0; }
-            .no-print { display: none; }
-          }
-        </style>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <style>${thermalCSS}</style>
       </head>
       <body>
         ${printContent.innerHTML}
+        <script>
+          // Auto-print when window loads
+          window.onload = function() {
+            setTimeout(function() {
+              window.print();
+              // Close window after printing (optional)
+              setTimeout(function() {
+                window.close();
+              }, 100);
+            }, 250);
+          }
+          
+          // Handle print dialog result
+          window.onafterprint = function() {
+            window.close();
+          }
+        </script>
       </body>
       </html>
     `)
     
     printWindow.document.close()
     printWindow.focus()
-    printWindow.print()
-    printWindow.close()
   }, [order.orderNumber])
 
   // Download as image functionality (simplified)
@@ -83,7 +276,7 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
     // to convert the receipt to an image and download it
     alert("Download functionality would be implemented here")
   }, [])
-  
+
   return (
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col">
@@ -128,7 +321,38 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
         </div>
 
         {/* Actions */}
-        <div className="border-t p-6 space-y-3">
+        <div className="border-t p-6 space-y-4">
+          {/* Printer Settings */}
+          <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+            <div className="flex items-center gap-2">
+              <Printer className="h-4 w-4 text-gray-600" />
+              <span className="text-sm font-medium">Printer Width:</span>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant={printerWidth === "58mm" ? "default" : "outline"}
+                size="sm"
+                onClick={() => {
+                  setPrinterWidth("58mm")
+                  localStorage.setItem("thermal-printer-width", "58mm")
+                }}
+              >
+                58mm
+              </Button>
+              <Button
+                variant={printerWidth === "80mm" ? "default" : "outline"}
+                size="sm"
+                onClick={() => {
+                  setPrinterWidth("80mm")
+                  localStorage.setItem("thermal-printer-width", "80mm")
+                }}
+              >
+                80mm
+              </Button>
+            </div>
+          </div>
+
+          {/* Print Actions */}
           <div className="flex gap-3">
             <Button
               onClick={handlePrint}
@@ -136,7 +360,7 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
               size="lg"
             >
               <Printer className="h-5 w-5 mr-2" />
-              Print Receipt
+              Print Receipt ({printerWidth})
             </Button>
             
             <Button
@@ -181,125 +405,126 @@ function ReceiptContent({ order }: ReceiptContentProps) {
     }).format(new Date(date))
   }
 
+  const formatDateOnly = (date: Date) => {
+    return new Intl.DateTimeFormat('en-US', {
+      month: '2-digit',
+      day: '2-digit',
+      year: '2-digit'
+    }).format(new Date(date))
+  }
+
+  const formatTimeOnly = (date: Date) => {
+    return new Intl.DateTimeFormat('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    }).format(new Date(date))
+  }
+
   return (
     <div className="receipt font-mono text-sm space-y-4 bg-white p-6 border rounded-lg">
-      {/* Store Header */}
-      <div className="text-center space-y-1">
-        <div className="text-lg font-bold">{order.fulfillmentWarehouse.name}</div>
-        <div className="text-sm">{order.fulfillmentWarehouse.address}</div>
-        <div className="text-sm">{order.fulfillmentWarehouse.city}</div>
-      </div>
-
-      <Separator />
-
-      {/* Order Info */}
-      <div className="space-y-1">
-        <div className="flex justify-between">
-          <span>Order #:</span>
-          <span className="font-bold">{order.orderNumber}</span>
-        </div>
-        <div className="flex justify-between">
-          <span>Date:</span>
-          <span>{formatDateTime(order.createdAt)}</span>
-        </div>
-        <div className="flex justify-between">
-          <span>Status:</span>
-          <Badge variant="secondary" className="text-xs">
-            {order.status}
-          </Badge>
-        </div>
-      </div>
-
-      <Separator />
-
-      {/* Customer Info */}
-      <div className="space-y-1">
-        <div className="font-bold">Customer:</div>
-        <div>{order.customer.name || "Walk-in Customer"}</div>
-        {order.customer.phone !== "000-000-0000" && (
-          <div>{order.customer.phone}</div>
-        )}
-      </div>
-
-      <Separator />
-
-      {/* Order Items */}
-      <div className="space-y-3">
-        <div className="font-bold">Items:</div>
-        
-        {order.orderItems.map((item, index) => (
-          <div key={index} className="space-y-1">
-            <div className="font-semibold">
-              {item.productVariantAssignment.product.name}
-            </div>
-            <div className="text-sm text-gray-600 ml-2">
-              {item.productVariantAssignment.productVariant.name}
-            </div>
-            <div className="text-sm text-gray-600 ml-2">
-              SKU: {item.productVariantAssignment.productVariant.sku}
-            </div>
-            <div className="flex justify-between">
-              <span>{item.quantity} × ${item.price.toFixed(2)}</span>
-              <span className="font-medium">${item.totalPrice.toFixed(2)}</span>
-            </div>
+      {/* Thermal Printer Optimized Receipt */}
+      <div className="receipt">
+        {/* Logo and Store Header */}
+        <div className="store-header center">
+          <div className="logo-area">
+            <div className="logo-text">NOURHIJAB</div>
           </div>
-        ))}
-      </div>
-
-      <Separator />
-
-      {/* Totals */}
-      <div className="space-y-2">
-        <div className="flex justify-between">
-          <span>Subtotal:</span>
-          <span>${order.totalPrice.toFixed(2)}</span>
-        </div>
-        
-        <div className="flex justify-between">
-          <span>Delivery Fee:</span>
-          <span>${order.deliveryFeeAmount.toFixed(2)}</span>
+          <div className="medium">{order.fulfillmentWarehouse.name}</div>
+          <div className="small">{order.fulfillmentWarehouse.address}</div>
+          <div className="small">{order.fulfillmentWarehouse.city}</div>
         </div>
 
-        <Separator />
-        
-        <div className="flex justify-between text-lg font-bold">
-          <span>Total:</span>
-          <span>${(order.totalPrice + order.deliveryFeeAmount).toFixed(2)}</span>
-        </div>
-      </div>
+        <div className="separator"></div>
 
-      <Separator />
-
-      {/* Payment Info */}
-      <div className="space-y-1">
-        <div className="flex justify-between">
-          <span>Payment Method:</span>
-          <span>{order.paymentMethod.replace('_', ' ')}</span>
-        </div>
-        <div className="flex justify-between">
-          <span>Payment Status:</span>
-          <Badge variant={order.paymentStatus === "PAID" ? "default" : "secondary"} className="text-xs">
-            {order.paymentStatus}
-          </Badge>
-        </div>
-      </div>
-
-      <Separator />
-
-      {/* Footer */}
-      <div className="text-center text-sm space-y-1">
-        <div>Thank you for your purchase!</div>
-        <div>Visit us again soon</div>
-        {order.notes && (
-          <div className="mt-2 text-xs text-gray-600">
-            Note: {order.notes}
+        {/* Order Info Section */}
+        <div className="order-info">
+          <div className="row">
+            <span className="medium">Order #:</span>
+            <span className="medium extra-bold">{order.orderNumber}</span>
           </div>
-        )}
-      </div>
+          <div className="row">
+            <span className="medium">Date:</span>
+            <span className="medium">{formatDateOnly(order.createdAt)}</span>
+          </div>
+          <div className="row">
+            <span className="medium">Time:</span>
+            <span className="medium">{formatTimeOnly(order.createdAt)}</span>
+          </div>
+        </div>
 
-      {/* Print Timestamp */}
-      <div className="text-center text-xs text-gray-500 border-t pt-2">
-        Printed: {formatDateTime(new Date())}
+        <div className="separator"></div>
+
+        {/* Customer Info */}
+        <div className="customer-info">
+          <div className="medium extra-bold">CUSTOMER:</div>
+          <div className="medium">{order.customer.name || "Walk-in Customer"}</div>
+          {order.customer.phone !== "000-000-0000" && (
+            <div className="medium">Tel: {order.customer.phone}</div>
+          )}
+        </div>
+
+        <div className="separator"></div>
+
+        {/* Items Header */}
+        <div className="items-section">
+          <div className="medium extra-bold center">ITEMS</div>
+          <div className="separator"></div>
+          
+          {order.orderItems.map((item, index) => (
+            <div key={index} className="item-line">
+              {/* Item Name */}
+              <div className="medium extra-bold">{item.productVariantAssignment.product.name}</div>
+              
+              {/* Item Details - Removed SKU */}
+              <div className="small">
+                {item.productVariantAssignment.productVariant.name}
+              </div>
+              
+              {/* Quantity, Price, and Total */}
+              <div className="row-3">
+                <div className="medium">{item.quantity} x</div>
+                <div className="medium">${item.price.toFixed(2)}</div>
+                <div className="medium extra-bold">${item.totalPrice.toFixed(2)}</div>
+              </div>
+              
+              {index < order.orderItems.length - 1 && (
+                <div style={{ margin: '4px 0', borderBottom: '1px dotted #999' }}></div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <div className="separator"></div>
+
+        {/* Totals Section - Simplified */}
+        <div className="totals-section">
+          <div className="row grand-total">
+            <span className="large">TOTAL:</span>
+            <span className="large extra-bold">${(order.totalPrice + order.deliveryFeeAmount).toFixed(2)}</span>
+          </div>
+        </div>
+
+        <div className="separator"></div>
+
+        {/* Payment Section - Removed Status */}
+        <div className="payment-section">
+          <div className="row">
+            <span className="medium">Payment:</span>
+            <span className="medium extra-bold">{order.paymentMethod.replace('_', ' ')}</span>
+          </div>
+        </div>
+
+        <div className="separator"></div>
+
+        {/* Footer */}
+        <div className="footer-section center">
+          <div className="large extra-bold">THANK YOU!</div>
+          <div className="medium">Visit us again soon</div>
+          <div className="medium">www.nourhijab.com</div>
+        </div>
+
+        {/* Removed Print Timestamp */}
       </div>
     </div>
   )
