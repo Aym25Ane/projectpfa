@@ -12,7 +12,7 @@ import type {
   NavigationRootItem,
 } from "@/types"
 
-import { navigationsData, adminNavigationsData, warehouseNavigationsData } from "@/data/navigations"
+import { navigationsData, adminNavigationsData, warehouseNavigationsData, sellerNavigationsData } from "@/data/navigations"
 
 import { i18n } from "@/configs/i18n"
 import { ensureLocalizedPathname } from "@/lib/i18n"
@@ -63,6 +63,8 @@ export function Sidebar({ dictionary }: { dictionary: DictionaryType }) {
       return warehouseNavigationsData
     } else if (pathname.includes('/dashboards/admin')) {
       return adminNavigationsData
+    } else if (pathname.includes('/dashboards/seller')) {
+      return sellerNavigationsData
     }
     // Default fallback
     return navigationsData

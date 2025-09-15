@@ -47,10 +47,10 @@ export function NotificationDropdown({
         <Card className="border-0">
           <div className="flex items-center justify-between border-b border-border p-3">
             <h3 className="text-sm font-semibold">
-              {dictionary.navigation.notifications.notifications}
+              {dictionary.navigation.notificationsDropdown.notifications}
             </h3>
             <Button variant="link" className="text-primary h-auto p-0">
-              {dictionary.navigation.notifications.dismissAll}
+              {dictionary.navigation.notificationsDropdown.dismissAll}
             </Button>
           </div>
           <ul>
@@ -89,7 +89,7 @@ export function NotificationDropdown({
                 "text-primary text-center"
               )}
             >
-              {dictionary.navigation.notifications.seeAllNotifications}
+              {dictionary.navigation.notificationsDropdown.seeAllNotifications}
             </Link>
           </CardFooter>
         </Card>

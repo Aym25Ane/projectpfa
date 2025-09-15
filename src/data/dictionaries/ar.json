@@ -185,6 +185,11 @@
     "incomingStockRequests": "طلبات المخزون الواردة",
     "createStockRequest": "إنشاء طلب مخزون",
     "stockRequestManagement": "إدارة طلبات المخزون",
+  "financialReports": "المالية والتقارير",
+  "support": "الدعم",
+    "revenueReport": "تقرير الإيرادات",
+    "transactionHistory": "تاريخ المعاملات",
+    "supportTickets": "تذاكر الدعم",
     "language": {
       "language": "اللغة",
       "english": "الإنجليزية",
@@ -196,7 +201,7 @@
       "light": "فاتح",
       "system": "النظام"
     },
-    "notifications": {
+    "notificationsDropdown": {
       "notifications": "الإشعارات",
       "dismissAll": "إغلاق الكل",
       "seeAllNotifications": "عرض جميع الإشعارات"

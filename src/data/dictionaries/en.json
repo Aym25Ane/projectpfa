@@ -185,6 +185,11 @@
     "incomingStockRequests": "Incoming Stock Requests",
     "createStockRequest": "Create Stock Request",
     "stockRequestManagement": "Stock Request Management",
+  "financialReports": "Financial & Reports",
+  "support": "Support",
+    "revenueReport": "Revenue Report",
+    "transactionHistory": "Transaction History",
+    "supportTickets": "Support Tickets",
     "language": {
       "language": "Language",
       "english": "English",
@@ -196,7 +201,7 @@
       "light": "Light",
       "system": "System"
     },
-    "notifications": {
+    "notificationsDropdown": {
       "notifications": "Notifications",
       "dismissAll": "Dismiss All",
       "seeAllNotifications": "See All Notifications"

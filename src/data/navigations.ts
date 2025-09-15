@@ -279,5 +279,73 @@ export const warehouseNavigationsData: NavigationType[] = [
   },
 ]
 
+// Seller Dashboard Navigation
+export const sellerNavigationsData: NavigationType[] = [
+  {
+    title: "Dashboard",
+    items: [
+      {
+        title: "Overview",
+        href: "/dashboards/seller",
+        iconName: "LayoutDashboard",
+      },
+    ],
+  },
+  
+  {
+    title: "Inventory",
+    items: [
+      {
+        title: "Stock Overview",
+        href: "/dashboards/seller/inventory",
+        iconName: "Warehouse",
+      },
+    ],
+  },
+  
+  {
+    title: "Order Management",
+    items: [
+      {
+        title: "Order List",
+        href: "/dashboards/seller/orders",
+        iconName: "ShoppingBasket",
+      },
+      {
+        title: "Create Order",
+        href: "/dashboards/seller/orders/new",
+        iconName: "Plus",
+      },
+    ],
+  },
+  
+  {
+    title: "Financial Reports",
+    items: [
+      {
+        title: "Revenue Report",
+        href: "/dashboards/seller/reports/revenue",
+        iconName: "DollarSign",
+      },
+      {
+        title: "Transaction History",
+        href: "/dashboards/seller/transactions",
+        iconName: "Receipt",
+      },
+    ],
+  },
+  
+  {
+    title: "Support",
+    items: [
+      {
+        title: "Support Tickets",
+        href: "/dashboards/seller/support",
+        iconName: "LifeBuoy",
+      },
+    ],
+  },
+]
+
 // For backward compatibility - default to admin navigation
 export const navigationsData: NavigationType[] = adminNavigationsData
