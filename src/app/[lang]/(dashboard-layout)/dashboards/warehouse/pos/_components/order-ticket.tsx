@@ -4,8 +4,6 @@ import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { Separator } from "@/components/ui/separator"
-import { Badge } from "@/components/ui/badge"
 import { Printer, Receipt, CheckCircle, X, Download } from "lucide-react"
 import type { POSOrderWithDetails } from "../types"
 

@@ -60,19 +60,19 @@ export function ShoppingCartComponent({
 
       {/* Cart Summary and Checkout - Touch Optimized */}
       {cart.items.length > 0 && (
-        <div className="border-t bg-white p-2 space-y-4">
+        <div className="border-t bg-white p-4 space-y-4">
           {/* Summary */}
-          <div className="space-y-3">
+          <div className="space-y-4">
             <div className="flex justify-between items-center">
-              <span className="text-base font-medium text-gray-700">Items ({cart.totalItems})</span>
-              <span className="text-xl font-bold text-gray-900">${cart.totalPrice.toFixed(2)}</span>
+              <span className="text-lg font-semibold text-gray-700">Items ({cart.totalItems})</span>
+              <span className="text-2xl font-bold text-gray-900">${cart.totalPrice.toFixed(2)}</span>
             </div>
             
             <Separator />
             
             <div className="flex justify-between items-center">
-              <span className="text-lg font-semibold">Total</span>
-              <span className="text-2xl font-bold text-primary">${cart.totalPrice.toFixed(2)}</span>
+              <span className="text-xl font-bold">Total</span>
+              <span className="text-3xl font-bold text-primary">${cart.totalPrice.toFixed(2)}</span>
             </div>
           </div>
 
@@ -81,16 +81,16 @@ export function ShoppingCartComponent({
             onClick={onCheckout}
             disabled={cart.items.length === 0 || isProcessing}
             size="lg"
-            className="w-full h-14 text-lg font-semibold rounded-xl"
+            className="w-full h-16 text-xl font-bold rounded-2xl"
           >
             {isProcessing ? (
               <>
-                <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                <Loader2 className="h-6 w-6 mr-3 animate-spin" />
                 Processing...
               </>
             ) : (
               <>
-                <CreditCard className="h-5 w-5 mr-2" />
+                <CreditCard className="h-6 w-6 mr-3" />
                 Proceed to Checkout
               </>
             )}
@@ -165,13 +165,13 @@ function CartItemCard({ item, onRemove, onUpdateQuantity, onUpdatePrice }: CartI
 
   return (
     <Card className="transition-all duration-200 hover:shadow-md w-full">
-      <CardContent className="p-3">
-        {/* Top Section: Image, Product Info, and Price (flex between) */}
-        <div className="flex items-start justify-between gap-2 mb-3">
+      <CardContent className="p-4">
+        {/* Top Section: Image, Product Info, and Price - Touch Optimized */}
+        <div className="flex items-start justify-between gap-3 mb-4">
           {/* Left: Image and Product Info */}
-          <div className="flex items-start gap-2 flex-1 min-w-0">
-            {/* Product Image */}
-            <div className="w-14 h-14 bg-gray-100 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 border border-gray-200">
+          <div className="flex items-start gap-3 flex-1 min-w-0">
+            {/* Product Image - Larger for touch */}
+            <div className="w-20 h-20 bg-gray-100 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 border border-gray-200">
               {item.imageUrl ? (
                 <img 
                   src={item.imageUrl} 
@@ -183,93 +183,106 @@ function CartItemCard({ item, onRemove, onUpdateQuantity, onUpdatePrice }: CartI
                   }}
                 />
               ) : (
-                <Package className="h-5 w-5 text-gray-400" />
+                <Package className="h-8 w-8 text-gray-400" />
               )}
             </div>
 
-            {/* Product Details */}
+            {/* Product Details - Enhanced text sizes */}
             <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-gray-900 text-sm leading-tight mb-1 truncate">
+              <h3 className="font-semibold text-gray-900 text-lg leading-tight mb-2 line-clamp-2">
                 {item.productName}
               </h3>
-              <p className="text-xs text-gray-600 truncate">
+              <p className="text-sm text-gray-600 mb-1">
                 {item.variantName}
               </p>
             </div>
           </div>
 
-          {/* Right: Price and Remove Button */}
-          <div className="flex items-start gap-1 flex-shrink-0">
-            {/* Price Section */}
-            <div className="text-right">
-              <div className="text-base font-bold text-gray-900">
-                ${item.totalPrice.toFixed(2)}
-              </div>
-              <div className="flex items-center gap-1">
-                <span className="text-xs text-gray-500">@</span>
-                {isEditingPrice ? (
-                  <div className="flex items-center gap-1">
-                    <Input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={priceInput}
-                      onChange={(e) => setPriceInput(e.target.value)}
-                      onBlur={handlePriceSubmit}
-                      onKeyDown={handlePriceKeyDown}
-                      className="h-5 w-14 text-xs text-center border border-blue-300 focus:border-blue-500"
-                      autoFocus
-                    />
-                    <Button
-                      size="sm"
-                      onClick={handlePriceSubmit}
-                      className="h-5 w-5 p-0 text-xs bg-green-500 hover:bg-green-600"
-                    >
-                      ✓
-                    </Button>
-                  </div>
-                ) : (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setIsEditingPrice(true)}
-                    className="h-5 px-1 text-xs border border-dashed border-gray-300 hover:border-blue-400 hover:bg-blue-50"
-                  >
-                    ${item.price.toFixed(2)}
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            {/* Remove Button */}
+          {/* Right: Price and Remove Button - Touch Optimized */}
+          <div className="flex items-start gap-2 flex-shrink-0">
+            {/* Remove Button - Larger touch target */}
             <Button
               variant="ghost"
               size="sm"
               onClick={onRemove}
-              className="h-7 w-7 p-0 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg flex-shrink-0"
+              className="h-10 w-10 p-0 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg flex-shrink-0"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-5 w-5" />
             </Button>
           </div>
         </div>
 
-        {/* Bottom Section: Quantity Controls and Stock Status */}
+        {/* Price Section - Much Larger and Touch-Friendly */}
+        <div className="mb-4">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-lg font-bold text-gray-900">
+              Total: ${item.totalPrice.toFixed(2)}
+            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-gray-500">Unit Price:</span>
+              {isEditingPrice ? (
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={priceInput}
+                    onChange={(e) => setPriceInput(e.target.value)}
+                    onBlur={handlePriceSubmit}
+                    onKeyDown={handlePriceKeyDown}
+                    className="h-12 w-24 text-base text-center border-2 border-blue-300 focus:border-blue-500 rounded-lg font-bold"
+                    autoFocus
+                  />
+                  <Button
+                    size="sm"
+                    onClick={handlePriceSubmit}
+                    className="h-12 w-12 p-0 text-base bg-green-500 hover:bg-green-600 rounded-lg"
+                  >
+                    ✓
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setPriceInput(item.price.toString())
+                      setIsEditingPrice(false)
+                    }}
+                    className="h-12 w-12 p-0 text-base hover:bg-red-50 rounded-lg"
+                  >
+                    ✕
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsEditingPrice(true)}
+                  className="h-12 px-4 text-base border-2 border-dashed border-gray-300 hover:border-blue-400 hover:bg-blue-50 rounded-lg font-bold"
+                >
+                  ${item.price.toFixed(2)}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Section: Quantity Controls and Stock Status - Touch Optimized */}
         <div className="flex items-center justify-between">
-          {/* Quantity Controls */}
-          <div className="flex items-center gap-2">
+          {/* Quantity Controls - Much Larger */}
+          <div className="flex items-center gap-3">
             <Button
               variant="outline"
               size="sm"
               onClick={handleDecrement}
               disabled={item.quantity <= 1 || isUpdating}
-              className="h-8 w-8 p-0 rounded-lg border hover:bg-red-50 hover:border-red-300 disabled:opacity-50"
+              className="h-12 w-12 p-0 rounded-xl border-2 hover:bg-red-50 hover:border-red-300 disabled:opacity-50 text-lg font-bold"
             >
-              <Minus className="h-3 w-3" />
+              <Minus className="h-6 w-6" />
             </Button>
             
-            <div className="bg-gray-100 rounded-lg px-3 py-1 min-w-[40px] text-center">
+            <div className="bg-gray-100 rounded-xl px-6 py-3 min-w-[60px] text-center border-2">
               <span className={cn(
-                "text-sm font-bold text-gray-900",
+                "text-xl font-bold text-gray-900",
                 isUpdating && "opacity-50"
               )}>
                 {item.quantity}
@@ -281,17 +294,17 @@ function CartItemCard({ item, onRemove, onUpdateQuantity, onUpdatePrice }: CartI
               size="sm"
               onClick={handleIncrement}
               disabled={item.quantity >= item.availableQuantity || isUpdating}
-              className="h-8 w-8 p-0 rounded-lg border hover:bg-green-50 hover:border-green-300 disabled:opacity-50"
+              className="h-12 w-12 p-0 rounded-xl border-2 hover:bg-green-50 hover:border-green-300 disabled:opacity-50 text-lg font-bold"
             >
-              <Plus className="h-3 w-3" />
+              <Plus className="h-6 w-6" />
             </Button>
           </div>
 
-          {/* Stock Status */}
+          {/* Stock Status - Larger badge */}
           <div className="flex-shrink-0">
             <Badge 
               variant={item.quantity === item.availableQuantity ? "destructive" : "secondary"}
-              className="text-xs px-2 py-1"
+              className="text-sm px-4 py-2 font-semibold"
             >
               {item.quantity === item.availableQuantity 
                 ? "Max reached"
@@ -304,7 +317,7 @@ function CartItemCard({ item, onRemove, onUpdateQuantity, onUpdatePrice }: CartI
         {/* Loading Overlay */}
         {isUpdating && (
           <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center rounded-lg">
-            <Loader2 className="h-4 w-4 animate-spin text-primary" />
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
         )}
       </CardContent>
