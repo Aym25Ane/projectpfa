@@ -211,7 +211,7 @@ export function LandingPageClient({ dictionary }: LandingPageClientProps) {
               </div>
 
               <blockquote className="text-2xl md:text-3xl font-light text-foreground/90 italic leading-relaxed">
-                "{landingTexts.testimonial.quote}"
+                {landingTexts.testimonial.quote}
               </blockquote>
 
               <div className="flex items-center justify-center space-x-4 pt-6">
