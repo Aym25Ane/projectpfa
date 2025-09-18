@@ -340,7 +340,7 @@ export const sellerNavigationsData: NavigationType[] = [
     items: [
       {
         title: "Support Tickets",
-        href: "/dashboards/seller/support",
+        href: "/dashboards/seller/support/tickets",
         iconName: "LifeBuoy",
       },
     ],

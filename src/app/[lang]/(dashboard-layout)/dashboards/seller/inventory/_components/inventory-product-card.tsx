@@ -170,8 +170,6 @@ export function InventoryProductCard({ product, onRequestStock, onViewDetails }:
               <Progress
                 value={stockConfig.percentage}
                 className="h-2"
-                // @ts-ignore - Progress component accepts custom indicator class
-                indicatorClassName={stockConfig.color.replace("text-", "bg-")}
               />
             </div>
           </div>

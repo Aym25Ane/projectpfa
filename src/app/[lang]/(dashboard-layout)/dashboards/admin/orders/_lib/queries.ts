@@ -16,7 +16,7 @@ function parseFilterValue(value: string | string[] | undefined): string[] {
     .filter(Boolean)
 }
 
-export async function getOrders(input: GetOrdersSchema, filterWarehouseId?: number) {
+export async function getOrders(input: GetOrdersSchema, filterWarehouseId?: number, filterSellerId?: string) {
   return await unstable_cache(
     async () => {
       try {
@@ -29,6 +29,13 @@ export async function getOrders(input: GetOrdersSchema, filterWarehouseId?: numb
         if (filterWarehouseId) {
           filters.push({
             fulfillmentWarehouseId: filterWarehouseId,
+          })
+        }
+
+        // Add seller filter if provided (for seller-specific context)
+        if (filterSellerId) {
+          filters.push({
+            sellerId: filterSellerId,
           })
         }
 
@@ -137,8 +144,8 @@ export async function getOrders(input: GetOrdersSchema, filterWarehouseId?: numb
           }
         }
 
-        // Warehouse filter
-        if (input.warehouseId && input.warehouseId.length > 0) {
+        // Warehouse filter (only apply user filtering if no context filtering is active)
+        if (!filterWarehouseId && input.warehouseId && input.warehouseId.length > 0) {
           const warehouseIds = parseFilterValue(input.warehouseId).map(id => parseInt(id)).filter(id => !isNaN(id))
           if (warehouseIds.length > 0) {
             filters.push({
@@ -311,7 +318,7 @@ export async function getOrders(input: GetOrdersSchema, filterWarehouseId?: numb
         return { data: [], pageCount: 0 }
       }
     },
-    [JSON.stringify(input), filterWarehouseId?.toString() || "all"],
+    [JSON.stringify(input), filterWarehouseId?.toString() || "all", filterSellerId || "all"],
     {
       revalidate: 1,
       tags: ["orders"],
@@ -319,13 +326,16 @@ export async function getOrders(input: GetOrdersSchema, filterWarehouseId?: numb
   )()
 }
 
-export async function getOrderStatusCounts(filterWarehouseId?: number) {
+export async function getOrderStatusCounts(filterWarehouseId?: number, filterSellerId?: string) {
   return unstable_cache(
     async () => {
       try {
         const where: any = {}
         if (filterWarehouseId) {
           where.fulfillmentWarehouseId = filterWarehouseId
+        }
+        if (filterSellerId) {
+          where.sellerId = filterSellerId
         }
 
         const counts = await db.order.groupBy({
@@ -348,7 +358,7 @@ export async function getOrderStatusCounts(filterWarehouseId?: number) {
         return {}
       }
     },
-    ["order-status-counts", filterWarehouseId?.toString() || "all"],
+    ["order-status-counts", filterWarehouseId?.toString() || "all", filterSellerId || "all"],
     {
       revalidate: 60,
       tags: ["orders"],
@@ -356,13 +366,16 @@ export async function getOrderStatusCounts(filterWarehouseId?: number) {
   )()
 }
 
-export async function getOrderPaymentStatusCounts(filterWarehouseId?: number) {
+export async function getOrderPaymentStatusCounts(filterWarehouseId?: number, filterSellerId?: string) {
   return unstable_cache(
     async () => {
       try {
         const where: any = {}
         if (filterWarehouseId) {
           where.fulfillmentWarehouseId = filterWarehouseId
+        }
+        if (filterSellerId) {
+          where.sellerId = filterSellerId
         }
 
         const counts = await db.order.groupBy({
@@ -385,7 +398,7 @@ export async function getOrderPaymentStatusCounts(filterWarehouseId?: number) {
         return {}
       }
     },
-    ["order-payment-status-counts", filterWarehouseId?.toString() || "all"],
+    ["order-payment-status-counts", filterWarehouseId?.toString() || "all", filterSellerId || "all"],
     {
       revalidate: 60,
       tags: ["orders"],

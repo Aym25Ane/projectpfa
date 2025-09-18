@@ -25,11 +25,13 @@ interface OrderProductGridProps {
   warehouseId: number
   cartItems: OrderCartItem[]
   onViewProductDetails: (productId: number) => void
+  hideTotalValue?: boolean // Hide total value for sellers
 }
 
 export function OrderProductGrid({ 
   warehouseId, 
-  onViewProductDetails 
+  onViewProductDetails,
+  hideTotalValue = false
 }: OrderProductGridProps) {
   const [products, setProducts] = React.useState<ProductStockForOrder[]>([])
   const [categories, setCategories] = React.useState<Array<{ id: number; name: string; slug: string }>>([])
@@ -59,18 +61,26 @@ export function OrderProductGrid({
     const loadProducts = async () => {
       setLoading(true)
       try {
+        // Only show 2 products initially, more products require search
+        const limit = debouncedSearch || selectedCategory ? 20 : 2
+        
         const result = await getWarehouseProductsForOrder({
           warehouseId,
           search: debouncedSearch,
           category: selectedCategory,
           page,
-          limit: 20,
+          limit,
         })
         
         if (page === 1) {
           setProducts(result.products)
         } else {
-          setProducts(prev => [...prev, ...result.products])
+          setProducts(prev => {
+            // Filter out duplicates by checking existing product IDs
+            const existingIds = new Set(prev.map(p => p.id))
+            const newProducts = result.products.filter(p => !existingIds.has(p.id))
+            return [...prev, ...newProducts]
+          })
         }
         
         setHasMore(page < result.pagination.totalPages)
@@ -193,11 +203,11 @@ export function OrderProductGrid({
       ) : (
         <div className="space-y-6">
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 ">
-            {products.map((product) => {
+            {products.map((product, index) => {
               const statusConfig = getStockStatus(product)
               
               return (
-                <Card key={product.id} className={`transition-all duration-200 hover:shadow-lg hover:-translate-y-1 ${statusConfig.borderColor} border-2`}>
+                <Card key={`${product.id}-${index}`} className={`transition-all duration-200 hover:shadow-lg hover:-translate-y-1 ${statusConfig.borderColor} border-2`}>
                   <CardHeader className="pb-3">
                     {/* Product Image */}
                     <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-gray-100">
@@ -275,15 +285,17 @@ export function OrderProductGrid({
                     </div>
 
                     {/* Total Value */}
-                    <div className="flex items-center justify-between text-sm border-t pt-3">
-                      <span className="text-muted-foreground flex items-center gap-1">
-                        <TrendingUp className="h-3 w-3" />
-                        Total Value
-                      </span>
-                      <span className="font-semibold">
-                        {formatCurrency(product.totalQuantity * product.sellingPrice)}
-                      </span>
-                    </div>
+                    {!hideTotalValue && (
+                      <div className="flex items-center justify-between text-sm border-t pt-3">
+                        <span className="text-muted-foreground flex items-center gap-1">
+                          <TrendingUp className="h-3 w-3" />
+                          Total Value
+                        </span>
+                        <span className="font-semibold">
+                          {formatCurrency(product.totalQuantity * product.sellingPrice)}
+                        </span>
+                      </div>
+                    )}
 
                     {/* Actions */}
                     <Button 
@@ -300,8 +312,20 @@ export function OrderProductGrid({
             })}
           </div>
 
+          {/* Search Encouragement Message - Show only when displaying initial 2 products */}
+          {!debouncedSearch && !selectedCategory && products.length === 2 && (
+            <div className="bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+              <div className="flex items-center gap-2 text-blue-700 dark:text-blue-300">
+                <Search className="h-4 w-4" />
+                <p className="text-sm font-medium">
+                  Showing 2 sample products only. Use the search above to find specific products.
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Load More */}
-          {hasMore && (
+          {hasMore && (debouncedSearch || selectedCategory) && (
             <div className="flex justify-center">
               <Button 
                 onClick={loadMore}

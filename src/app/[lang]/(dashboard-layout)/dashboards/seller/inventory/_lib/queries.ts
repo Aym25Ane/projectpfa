@@ -118,7 +118,6 @@ export async function getSellerInventoryProducts(params: {
     async () => {
       const pageNum = parseInt(page)
       const limitNum = parseInt(limit)
-      const offset = (pageNum - 1) * limitNum
 
       // Build where conditions
       const whereConditions: any = {
@@ -166,9 +165,47 @@ export async function getSellerInventoryProducts(params: {
         }
       }
 
-      // Get warehouse stocks with product data
-      const stocks = await db.warehouseStock.findMany({
+      // FIXED: First get unique product IDs that match our criteria
+      const productsQuery = await db.warehouseStock.findMany({
         where: whereConditions,
+        select: {
+          productVariantAssignment: {
+            select: {
+              productId: true,
+              product: {
+                select: {
+                  id: true,
+                  name: true,
+                }
+              }
+            }
+          }
+        },
+        distinct: ['productVariantAssignmentId'],
+      })
+
+      // Extract unique product IDs
+      const uniqueProductIds = Array.from(
+        new Set(productsQuery.map(p => p.productVariantAssignment.productId))
+      )
+
+      // Apply pagination to unique products
+      const offset = (pageNum - 1) * limitNum
+      const paginatedProductIds = uniqueProductIds
+        .sort() // Ensure consistent ordering
+        .slice(offset, offset + limitNum)
+
+      // Now get all stocks for these paginated products
+      const stocks = await db.warehouseStock.findMany({
+        where: {
+          ...whereConditions,
+          productVariantAssignment: {
+            ...whereConditions.productVariantAssignment,
+            productId: {
+              in: paginatedProductIds
+            }
+          }
+        },
         include: {
           productVariantAssignment: {
             include: {
@@ -192,14 +229,10 @@ export async function getSellerInventoryProducts(params: {
           : sort === 'price'
           ? { productVariantAssignment: { product: { sellingPrice: order } } }
           : { productVariantAssignment: { product: { [sort]: order } } },
-        skip: offset,
-        take: limitNum,
       })
 
-      // Get total count for pagination
-      const totalCount = await db.warehouseStock.count({
-        where: whereConditions,
-      })
+      // Get total unique products count for pagination
+      const totalCount = uniqueProductIds.length
 
       // Group stocks by product
       const productMap = new Map<number, any>()

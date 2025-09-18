@@ -35,9 +35,10 @@ interface OrdersTableProps {
     ]
   >
   isWarehouseContext?: boolean
+  isSellerContext?: boolean
 }
 
-export function OrdersTable({ promises, isWarehouseContext = false }: OrdersTableProps) {
+export function OrdersTable({ promises, isWarehouseContext = false, isSellerContext = false }: OrdersTableProps) {
   const [{ data, pageCount }, statusCounts, paymentStatusCounts, warehouseOptions] =
     React.use(promises)
 
@@ -52,8 +53,9 @@ export function OrdersTable({ promises, isWarehouseContext = false }: OrdersTabl
         setRowAction,
         warehouseOptions,
         isWarehouseContext,
+        isSellerContext,
       }),
-    [statusCounts, paymentStatusCounts, warehouseOptions, isWarehouseContext]
+    [statusCounts, paymentStatusCounts, warehouseOptions, isWarehouseContext, isSellerContext]
   )
 
   const { table } = useDataTable({
@@ -78,7 +80,13 @@ export function OrdersTable({ promises, isWarehouseContext = false }: OrdersTabl
       >
         <DataTableToolbar table={table}>
           <Button asChild size="sm" className="h-8">
-            <Link href={isWarehouseContext ? "/dashboards/warehouse/orders/new" : "/dashboards/admin/orders/new"}>
+            <Link href={
+              isSellerContext 
+                ? "/dashboards/seller/orders/new" 
+                : isWarehouseContext 
+                ? "/dashboards/warehouse/orders/new" 
+                : "/dashboards/admin/orders/new"
+            }>
               <Plus className="mr-2 size-4" />
               Create Order
             </Link>

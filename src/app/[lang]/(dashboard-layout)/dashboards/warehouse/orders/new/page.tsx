@@ -8,7 +8,7 @@ import { auth } from "@/auth"
 import { db } from "@/lib/prisma"
 
 import { SinglePageOrderCreation } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/single-page-order-creation"
-import type { WarehouseForOrder } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/types"
+import { getWarehousesForOrder } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_lib/queries"
 
 export default async function WarehouseCreateOrderPage() {
   // Get current session
@@ -17,20 +17,10 @@ export default async function WarehouseCreateOrderPage() {
     redirect("/sign-in")
   }
 
-  // Get the warehouse managed by this user
+  // Check if the user manages a warehouse
   const warehouse = await db.warehouse.findUnique({
     where: {
       managerId: session.user.id,
-    },
-    include: {
-      stocks: {
-        where: {
-          quantity: {
-            gt: 0, // Only warehouses with available stock
-          },
-        },
-        take: 1, // Just check if any stock exists
-      },
     },
   })
 
@@ -38,22 +28,22 @@ export default async function WarehouseCreateOrderPage() {
     redirect("/dashboards/warehouse/no-warehouse")
   }
 
-  // Check if warehouse has any stock
-  const hasStock = warehouse.stocks.length > 0
+  // Get all warehouses with stock (not just the user's warehouse)
+  const warehouses = await getWarehousesForOrder()
 
-  if (!hasStock) {
+  if (warehouses.length === 0) {
     return (
       <Shell className="gap-6">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-destructive" />
-              No Stock Available
+              No Warehouses Available
             </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground">
-              Your warehouse {warehouse.name} currently has no available stock. Please add products to your warehouse before creating orders.
+              No active warehouses with stock found. Please contact your admin for assistance.
             </p>
           </CardContent>
         </Card>
@@ -61,28 +51,17 @@ export default async function WarehouseCreateOrderPage() {
     )
   }
 
-  // Transform warehouse to match the admin interface format
-  const warehouseForOrder: WarehouseForOrder = {
-    id: warehouse.id,
-    name: warehouse.name,
-    city: warehouse.city,
-    address: warehouse.address,
-    managerName: session.user.name || "Unknown Manager",
-    totalProducts: warehouse.stocks.length,
-    isActive: warehouse.isActive,
-  }
-
   return (
     <Shell className="gap-6">
       <div className="flex flex-col space-y-2">
         <h1 className="text-2xl font-bold tracking-tight">Create New Order</h1>
         <p className="text-muted-foreground">
-          Create a new order for your warehouse {warehouse.name}
+          Create a new order from any available warehouse
         </p>
       </div>
       
       <Suspense fallback={<CreateOrderPageSkeleton />}>
-        <SinglePageOrderCreation warehouses={[warehouseForOrder]} />
+        <SinglePageOrderCreation warehouses={warehouses} />
       </Suspense>
     </Shell>
   )

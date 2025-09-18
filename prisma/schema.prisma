@@ -119,6 +119,11 @@ model User {
   stockRequestsApproved   StockRequest[] @relation("StockRequestApprover")
   stockRequestsFulfilled  StockRequest[] @relation("StockRequestFulfiller")
   stockRequestNotifications StockRequestNotification[] @relation("StockRequestNotifications")
+  
+  // Support Ticket Relations
+  supportTickets         SupportTicket[] @relation("UserTickets")
+  assignedTickets        SupportTicket[] @relation("AssignedTickets")
+  ticketMessages         TicketMessage[] @relation("TicketMessages")
 }
 
 model Account {
@@ -855,4 +860,77 @@ enum PaymentStatus {
   UNPAID
   PAID
   REFUNDED
+}
+
+// --------------------------------------- Support Tickets -------------------------------------------
+
+model SupportTicket {
+  id          String              @id @default(cuid())
+  title       String
+  description String
+  status      TicketStatus        @default(OPEN)
+  priority    TicketPriority      @default(MEDIUM)
+  category    TicketCategory      @default(GENERAL)
+  
+  // Relations
+  userId      String              // User who created the ticket
+  user        User                @relation("UserTickets", fields: [userId], references: [id], onDelete: Cascade)
+  
+  assignedToId String?            // Admin/Support user assigned to this ticket
+  assignedTo   User?              @relation("AssignedTickets", fields: [assignedToId], references: [id], onDelete: SetNull)
+  
+  // Messages in the ticket
+  messages    TicketMessage[]
+  
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  closedAt    DateTime?
+  
+  @@index([userId])
+  @@index([status])
+  @@index([priority])
+  @@index([assignedToId])
+}
+
+model TicketMessage {
+  id        String        @id @default(cuid())
+  content   String
+  isInternal Boolean      @default(false) // Internal notes visible only to admin
+  
+  // Relations
+  ticketId  String
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  
+  authorId  String
+  author    User          @relation("TicketMessages", fields: [authorId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  
+  @@index([ticketId])
+  @@index([authorId])
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_FOR_USER
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum TicketCategory {
+  TECHNICAL
+  BILLING
+  GENERAL
+  FEATURE_REQUEST
+  BUG_REPORT
+  ACCOUNT_ISSUE
 }
