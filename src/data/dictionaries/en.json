@@ -220,5 +220,66 @@
     "search": "Search...",
     "noResults": "No results found.",
     "typeCommand": "Type a command or search..."
+  },
+  "landingPage": {
+    "badge": {
+      "new": "New",
+      "inventorySystemOut": "Your Premium Opportunity Awaits"
+    },
+    "hero": {
+      "readyToElevate": "Ready to",
+      "elevate": "Elevate",
+      "yourBusiness": "Your Business?",
+      "subtitle": "Join our exclusive platform and transform your business with premium tools, sophisticated analytics, and unparalleled opportunities for growth."
+    },
+    "cta": {
+      "startJourney": "Start Your Journey",
+      "watchDemo": "Watch Demo",
+      "signIn": "Sign In",
+      "signUp": "Sign Up"
+    },
+    "features": {
+      "lightningFast": {
+        "title": "Lightning Fast",
+        "description": "Experience unparalleled speed and performance with our optimized platform."
+      },
+      "enterpriseSecurity": {
+        "title": "Enterprise Security", 
+        "description": "Bank-level security protocols protect your data and business operations."
+      },
+      "growthAnalytics": {
+        "title": "Growth Analytics",
+        "description": "Advanced insights and analytics to accelerate your business growth."
+      },
+      "qrTracking": {
+        "title": "QR Code Tracking",
+        "description": "Real-time inventory tracking with barcode scanning across multiple locations."
+      },
+      "multiWarehouse": {
+        "title": "Multi-Warehouse",
+        "description": "Distribute inventory across multiple warehouses with smart fulfillment."
+      },
+      "commissionSystem": {
+        "title": "Commission System", 
+        "description": "Automated affiliate management with role-based access control."
+      },
+      "smartDistribution": {
+        "title": "Smart Distribution",
+        "description": "Optimize delivery costs with location-based order fulfillment."
+      },
+      "auditTrail": {
+        "title": "Audit Trail",
+        "description": "Complete traceability from provider to customer with detailed logs."
+      },
+      "roleBasedAccess": {
+        "title": "Role-Based Access",
+        "description": "Secure admin, warehouse, and seller permission systems."
+      }
+    },
+    "testimonial": {
+      "quote": "ShadBoard transformed our business operations completely. The elegance and functionality are unmatched.",
+      "author": "Sarah Chen",
+      "position": "CEO, TechVision Inc."
+    }
   }
 }
