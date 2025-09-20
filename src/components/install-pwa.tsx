@@ -25,30 +25,47 @@ export default function InstallPWA() {
       setSupportsPWA(true)
       setPromptInstall(e as BeforeInstallPromptEvent)
       setIsVisible(true)
+      console.log('PWA install prompt available')
     }
 
     window.addEventListener("beforeinstallprompt", handler)
 
-    return () => window.removeEventListener("beforeinstallprompt", handler)
+    // For testing purposes, show a demo install button after 3 seconds
+    // Remove this in production
+    const testTimeout = setTimeout(() => {
+      if (!supportsPWA && process.env.NODE_ENV === 'development') {
+        console.log('No PWA prompt detected - showing demo install button for testing')
+        setIsVisible(true)
+      }
+    }, 3000)
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handler)
+      clearTimeout(testTimeout)
+    }
   }, [])
 
-  const onClick = async (evt: React.MouseEvent<HTMLButtonElement>) => {
+    const onClick = (evt: React.MouseEvent) => {
     evt.preventDefault()
     if (!promptInstall) {
+      // For demo purposes in development
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Demo install button clicked - in production this would trigger actual install')
+        setIsVisible(false)
+        return
+      }
       return
     }
-    
-    await promptInstall.prompt()
-    const result = await promptInstall.userChoice
-    
-    if (result.outcome === "accepted") {
-      console.log("User accepted the install prompt")
-    } else {
-      console.log("User dismissed the install prompt")
-    }
-    
-    setPromptInstall(null)
-    setIsVisible(false)
+    promptInstall.prompt()
+    promptInstall.userChoice.then((choice) => {
+      if (choice.outcome === "accepted") {
+        setIsVisible(false)
+        setSupportsPWA(false)
+        console.log("User accepted the install prompt")
+      } else {
+        console.log("User dismissed the install prompt")
+      }
+    })
   }
 
   if (!supportsPWA || !isVisible) {

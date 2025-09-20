@@ -7,4 +7,10 @@ export const routeMap = new Map<string, RouteType>([
   ["/verify-email", { type: "guest" }],
   ["/new-password", { type: "guest" }],
   ["/", { type: "public" }],
+  // PWA-related files
+  ["/manifest.json", { type: "public" }],
+  ["/icons", { type: "public" }],
+  ["/sw.js", { type: "public" }],
+  ["/workbox-*.js", { type: "public" }],
+  ["/offline", { type: "public" }],
 ])

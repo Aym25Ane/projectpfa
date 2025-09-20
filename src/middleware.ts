@@ -138,9 +138,12 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico, sitemap.xml, robots.txt (metadata files)
+     * - manifest.json (PWA manifest)
+     * - sw.js, workbox-*.js (service worker files)
+     * - icons folder (PWA icons)
      * - images folder
      * - docs
      */
-    "/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|images|docs).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|manifest.json|sw.js|workbox-.*\\.js|icons|images|docs).*)",
   ],
 }
