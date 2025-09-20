@@ -1,4 +1,5 @@
 import createMDX from "@next/mdx"
+import withPWA from "next-pwa"
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -59,5 +60,110 @@ const withMDX = createMDX({
   // Add markdown plugins here, as desired
 })
 
-// Merge MDX config with Next.js config
-export default withMDX(nextConfig)
+const withPWAConfig = withPWA({
+  dest: "public",
+  disable: process.env.NODE_ENV === "development",
+  register: true,
+  skipWaiting: true,
+  runtimeCaching: [
+    {
+      urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+      handler: "CacheFirst",
+      options: {
+        cacheName: "google-fonts-cache",
+        expiration: {
+          maxEntries: 10,
+          maxAgeSeconds: 60 * 60 * 24 * 365, // <== 365 days
+        },
+        cacheableResponse: {
+          statuses: [0, 200],
+        },
+      },
+    },
+    {
+      urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+      handler: "CacheFirst",
+      options: {
+        cacheName: "gstatic-fonts-cache",
+        expiration: {
+          maxEntries: 10,
+          maxAgeSeconds: 60 * 60 * 24 * 365, // <== 365 days
+        },
+        cacheableResponse: {
+          statuses: [0, 200],
+        },
+      },
+    },
+    {
+      urlPattern: /^https:\/\/utfs\.io\/.*/i,
+      handler: "StaleWhileRevalidate",
+      options: {
+        cacheName: "uploadthing-images-cache",
+        expiration: {
+          maxEntries: 100,
+          maxAgeSeconds: 60 * 60 * 24 * 7, // <== 7 days
+        },
+        cacheableResponse: {
+          statuses: [0, 200],
+        },
+      },
+    },
+    {
+      urlPattern: /\.(?:png|gif|jpg|jpeg|svg|webp|ico)$/i,
+      handler: "StaleWhileRevalidate",
+      options: {
+        cacheName: "images-cache",
+        expiration: {
+          maxEntries: 100,
+          maxAgeSeconds: 60 * 60 * 24 * 7, // <== 7 days
+        },
+      },
+    },
+    {
+      urlPattern: /\/_next\/image\?url=.*/i,
+      handler: "StaleWhileRevalidate", 
+      options: {
+        cacheName: "next-image-cache",
+        expiration: {
+          maxEntries: 100,
+          maxAgeSeconds: 60 * 60 * 24 * 7, // <== 7 days
+        },
+      },
+    },
+    {
+      urlPattern: /\.(?:js|css|woff|woff2|ttf|otf)$/i,
+      handler: "StaleWhileRevalidate",
+      options: {
+        cacheName: "static-resources-cache",
+        expiration: {
+          maxEntries: 100,
+          maxAgeSeconds: 60 * 60 * 24 * 7, // <== 7 days
+        },
+      },
+    },
+    {
+      urlPattern: /^https:\/\/.*\.(?:json)$/i,
+      handler: "NetworkFirst",
+      options: {
+        cacheName: "api-cache",
+        networkTimeoutSeconds: 10,
+        expiration: {
+          maxEntries: 50,
+          maxAgeSeconds: 60 * 60 * 24, // <== 1 day
+        },
+        cacheableResponse: {
+          statuses: [0, 200],
+        },
+      },
+    },
+  ],
+  fallbacks: {
+    document: "/offline", // Fallback page for offline navigation
+  },
+  workboxOptions: {
+    disableDevLogs: true,
+  },
+})
+
+// Merge PWA, MDX, and Next.js configs
+export default withPWAConfig(withMDX(nextConfig))

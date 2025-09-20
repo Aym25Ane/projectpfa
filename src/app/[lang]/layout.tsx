@@ -9,11 +9,12 @@ import "../globals.css"
 import { Providers } from "@/providers"
 
 import type { LocaleType } from "@/types"
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import type { ReactNode } from "react"
 
 import { Toaster as Sonner } from "@/components/ui/sonner"
 import { Toaster } from "@/components/ui/toaster"
+import InstallPWA from "@/components/install-pwa"
 
 // UploadThing v7 SSR optimization
 import { NextSSRPlugin } from "@uploadthing/react/next-ssr-plugin"
@@ -27,8 +28,57 @@ export const metadata: Metadata = {
     template: "%s | Nourehijab",
     default: "Nourehijab",
   },
-  description: "",
+  description: "Professional affiliate and inventory management platform",
   metadataBase: new URL(process.env.BASE_URL as string),
+  applicationName: "Nourehijab",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Nourehijab",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  openGraph: {
+    type: "website",
+    siteName: "Nourehijab",
+    title: {
+      default: "Nourehijab",
+      template: "%s | Nourehijab",
+    },
+    description: "Professional affiliate and inventory management platform",
+  },
+  twitter: {
+    card: "summary",
+    title: {
+      default: "Nourehijab", 
+      template: "%s | Nourehijab",
+    },
+    description: "Professional affiliate and inventory management platform",
+  },
+  manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: "/icons/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      { url: "/icons/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: [
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
+}
+
+// Define viewport for the application (separate from metadata in Next.js 15+)
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
 }
 
 // Define fonts for the application
@@ -76,8 +126,9 @@ export default async function RootLayout(props: {
            */
           routerConfig={extractRouterConfig(ourFileRouter)}
         />
-        <Providers locale={params.lang} direction={direction} session={session}>
+                <Providers locale={params.lang} direction={direction} session={session}>
           {children}
+          <InstallPWA />
           <Toaster />
           <Sonner />
         </Providers>
