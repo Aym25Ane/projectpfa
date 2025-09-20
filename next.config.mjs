@@ -65,6 +65,7 @@ const withPWAConfig = withPWA({
   disable: process.env.NODE_ENV === "development",
   register: true,
   skipWaiting: true,
+  disableDevLogs: true,
   runtimeCaching: [
     {
       urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -159,9 +160,6 @@ const withPWAConfig = withPWA({
   ],
   fallbacks: {
     document: "/offline", // Fallback page for offline navigation
-  },
-  workboxOptions: {
-    disableDevLogs: true,
   },
 })
 
