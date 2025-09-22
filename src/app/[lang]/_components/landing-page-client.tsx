@@ -1,15 +1,18 @@
 "use client"
 
-import { ArrowRight, MoonStar, Sun, SunMoon, Sparkles, Star, Zap, Shield, TrendingUp, Users } from "lucide-react"
+import {MoonStar, Sun, SunMoon, Sparkles, Star, Zap, Shield, TrendingUp, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useSettings } from "@/hooks/use-settings"
-import type { ModeType } from "@/types"
+import type { ModeType, LocaleType } from "@/types"
 import type { DictionaryType } from "@/lib/get-dictionary"
+import type { Session } from "next-auth"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { LanguageDropdown } from "@/components/language-dropdown"
+import { SmartNavigation } from "@/components/layout/smart-navigation"
+import { SmartCTA } from "@/components/layout/smart-cta"
 
 const modeIcons = {
   light: Sun,
@@ -19,9 +22,11 @@ const modeIcons = {
 
 interface LandingPageClientProps {
   dictionary: DictionaryType
+  locale: LocaleType
+  session: Session | null
 }
 
-export function LandingPageClient({ dictionary }: LandingPageClientProps) {
+export function LandingPageClient({ dictionary, locale }: LandingPageClientProps) {
   const { settings, updateSettings } = useSettings()
   const [mounted, setMounted] = useState(false)
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 })
@@ -97,19 +102,7 @@ export function LandingPageClient({ dictionary }: LandingPageClientProps) {
                 {mounted && <ModeIcon className="h-4 w-4" />}
               </Button>
 
-              <Link href="/sign-in">
-                <Button variant="ghost" size="sm" className="hover:bg-primary/10 transition-all duration-300">
-                  {landingTexts.cta.signIn}
-                </Button>
-              </Link>
-              <Link href="/sign-up">
-                <Button
-                  size="sm"
-                  className="bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 shadow-lg hover:shadow-xl transition-all duration-300"
-                >
-                  {landingTexts.cta.signUp}
-                </Button>
-              </Link>
+              <SmartNavigation dictionary={dictionary} locale={locale} />
             </div>
 
             {/* Mobile Navigation */}
@@ -125,14 +118,9 @@ export function LandingPageClient({ dictionary }: LandingPageClientProps) {
                 {mounted && <ModeIcon className="h-3 w-3" />}
               </Button>
 
-              <Link href="/auth/sign-up">
-                <Button
-                  size="sm"
-                  className="bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 shadow-lg hover:shadow-xl transition-all duration-300 text-xs px-3 py-2"
-                >
-                  {landingTexts.cta.signUp}
-                </Button>
-              </Link>
+              <div className="md:hidden">
+                <SmartNavigation dictionary={dictionary} locale={locale} />
+              </div>
             </div>
           </div>
         </div>
@@ -170,26 +158,7 @@ export function LandingPageClient({ dictionary }: LandingPageClientProps) {
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 justify-center items-center w-full max-w-md sm:max-w-none mx-auto px-4 sm:px-0">
-              <Button
-                size="lg"
-                className="group bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 shadow-2xl hover:shadow-3xl transition-all duration-500 text-sm sm:text-base lg:text-lg px-6 sm:px-8 py-4 sm:py-6 rounded-xl sm:rounded-2xl w-full sm:w-auto min-h-[48px]"
-              >
-                <Link href="/sign-in" className="flex items-center justify-center w-full">
-                  <span>{landingTexts.cta.startJourney}</span>
-                  <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5 group-hover:translate-x-1 transition-transform duration-300" />
-                </Link>
-              </Button>
-
-              <Button
-                variant="outline"
-                size="lg"
-                className="group border-2 border-primary/20 hover:border-primary/40 bg-card/50 backdrop-blur-sm hover:bg-card/80 transition-all duration-300 text-sm sm:text-base lg:text-lg px-6 sm:px-8 py-4 sm:py-6 rounded-xl sm:rounded-2xl w-full sm:w-auto min-h-[48px]"
-              >
-                <span>{landingTexts.cta.watchDemo}</span>
-                <Sparkles className="ml-2 h-4 w-4 sm:h-5 sm:w-5 group-hover:rotate-12 transition-transform duration-300" />
-              </Button>
-            </div>
+            <SmartCTA dictionary={dictionary} />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 mt-16 sm:mt-20 w-full max-w-6xl px-4 sm:px-0">

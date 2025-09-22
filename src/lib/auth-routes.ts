@@ -7,7 +7,9 @@ const getBasePath = (route: string): string => {
 }
 
 function isRouteType(route: string, type: string) {
-  const basePath = getBasePath(route)
+  // Handle empty route as root route
+  const normalizedRoute = route === "" ? "/" : route
+  const basePath = getBasePath(normalizedRoute)
   const routeInfo = routeMap.get(basePath)
 
   // Check if route exists and matches the desired type
@@ -15,7 +17,7 @@ function isRouteType(route: string, type: string) {
     // Return false if route matches any exception, otherwise true.
     if (routeInfo.exceptions) {
       return !routeInfo.exceptions.some((exception) =>
-        route.startsWith(exception)
+        normalizedRoute.startsWith(exception)
       )
     }
     return true

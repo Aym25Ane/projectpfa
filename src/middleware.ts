@@ -84,7 +84,23 @@ export default auth(
         // Redirect authenticated users away from guest routes
         if (isAuthenticated && isGuest) {
           console.log(`[MIDDLEWARE] Redirecting authenticated user away from guest route`)
-          return redirect(process.env.HOME_PATHNAME || "/", request)
+          
+          // Dynamic redirect based on user's dashboard permissions
+          const dashboards = session.dashboards || {}
+          let redirectPath = "/"
+          
+          if (dashboards.admin) {
+            redirectPath = "/dashboards/admin/analytics"
+          } else if (dashboards.seller) {
+            redirectPath = "/dashboards/seller" 
+          } else if (dashboards.warehouse) {
+            redirectPath = "/dashboards/warehouse"
+          } else {
+            redirectPath = process.env.HOME_PATHNAME || "/"
+          }
+          
+          console.log(`[MIDDLEWARE] Dynamic redirect path: ${redirectPath}`)
+          return redirect(redirectPath, request)
         }
 
         // Redirect unauthenticated users from protected routes to sign-in
