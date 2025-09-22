@@ -90,13 +90,13 @@ export function getProductsTableColumns({
             className="flex items-center space-x-3 hover:bg-muted/50 rounded-md p-1 -m-1 transition-colors"
           >
             {firstImage ? (
-              <div className="flex h-10 w-10 items-center justify-center">
+              <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-md">
                 <Image
                   src={firstImage}
                   alt={row.original.name}
                   width={40}
                   height={40}
-                  className="rounded-md object-cover"
+                  className="h-full w-full object-cover"
                 />
               </div>
             ) : (

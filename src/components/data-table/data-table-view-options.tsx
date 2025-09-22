@@ -48,10 +48,10 @@ export function DataTableViewOptions<TData>({
           role="combobox"
           variant="outline"
           size="sm"
-          className="ml-auto hidden h-8 lg:flex"
+          className="ml-auto h-8 shrink-0"
         >
           <Settings2 className="size-4" />
-          View
+          <span className="hidden sm:inline">View</span>
           <ChevronsUpDown className="ml-auto size-4 opacity-50" />
         </Button>
       </PopoverTrigger>

@@ -269,7 +269,7 @@ export async function getProducts(input: GetProductsSchema) {
     [JSON.stringify(input)],
     {
       revalidate: 1,
-      tags: ["products"],
+      tags: ["products", "product-status-counts"],
     }
   )()
 }

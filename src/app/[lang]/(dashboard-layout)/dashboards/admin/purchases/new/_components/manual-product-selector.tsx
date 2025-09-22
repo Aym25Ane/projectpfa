@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Search, Package, Plus, ShoppingCart, Eye } from "lucide-react"
+import { Search, Package, Plus, ShoppingCart } from "lucide-react"
 import { toast } from "sonner"
 import { searchProducts, getCategories, getProviders, getProductWithVariants } from "../_lib/queries"
 import { addManualItems } from "../_lib/actions"
@@ -437,49 +437,45 @@ export function ManualProductSelector({
                 {products.map((product) => (
                   <div
                     key={product.id}
-                    className="flex gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors"
+                    className="flex flex-col sm:flex-row gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors items-stretch"
                   >
                     {product.images[0] && (
-                      <Image
-                        src={product.images[0]}
-                        alt={product.name}
-                        width={64}
-                        height={64}
-                        className="rounded-md object-cover"
-                      />
+                      <div className="flex-shrink-0 flex justify-center items-center mx-auto sm:mx-0">
+                        <Image
+                          src={product.images[0]}
+                          alt={product.name}
+                          width={64}
+                          height={64}
+                          className="rounded-md object-cover w-16 h-16"
+                        />
+                      </div>
                     )}
-                    <div className="flex-1">
-                      <h4 className="font-medium">{product.name}</h4>
-                      <p className="text-sm text-muted-foreground">
-                        Code: {product.code}
-                      </p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <Badge variant="outline">${product.buyPrice}</Badge>
-                        <Badge variant="secondary">
-                          {product.productVariantAssignments.length} variant(s)
-                        </Badge>
-                        <Badge variant={product.status === 'AVAILABLE' ? 'default' : 'secondary'}>
-                          {product.status}
-                        </Badge>
+                    <div className="flex-1 flex flex-col justify-between min-w-0">
+                      <div>
+                        <h4 className="font-medium truncate">{product.name}</h4>
+                        <p className="text-sm text-muted-foreground truncate">
+                          Code: {product.code}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 mt-1">
+                          <Badge variant="outline">${product.buyPrice}</Badge>
+                          <Badge variant="secondary">
+                            {product.productVariantAssignments.length} variant(s)
+                          </Badge>
+                          <Badge variant={product.status === 'AVAILABLE' ? 'default' : 'secondary'}>
+                            {product.status}
+                          </Badge>
+                        </div>
                       </div>
                     </div>
-                    <div className="flex flex-col gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleViewVariants(product.id)}
-                        disabled={isProcessing}
-                      >
-                        <Eye className="h-4 w-4 mr-1" />
-                        View
-                      </Button>
+                    <div className="flex flex-row sm:flex-col gap-2 mt-2 sm:mt-0 sm:ml-2">
                       <Button
                         size="sm"
                         onClick={() => handleViewVariants(product.id)}
                         disabled={isProcessing}
+                        className="w-full sm:w-auto"
                       >
                         <ShoppingCart className="h-4 w-4 mr-1" />
-                        Add
+                        Add to Cart
                       </Button>
                     </div>
                   </div>

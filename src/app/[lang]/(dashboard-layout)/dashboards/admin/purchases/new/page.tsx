@@ -299,11 +299,6 @@ export default function NewPurchasePage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left Column: Input Methods */}
         <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Purchase Method</CardTitle>
-            </CardHeader>
-            <CardContent>
               <Tabs value={purchaseMode} onValueChange={(value) => setPurchaseMode(value as PurchaseMode['mode'])}>
                 <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="SCANNER" className="flex items-center gap-2">
@@ -316,7 +311,7 @@ export default function NewPurchasePage() {
                   </TabsTrigger>
                 </TabsList>
                 
-                                <TabsContent value="SCANNER" className="mt-4">
+                <TabsContent value="SCANNER" className="mt-4">
                   <QRScannerInput
                     onItemScanned={handleItemScanned}
                     onError={handleError}
@@ -334,8 +329,6 @@ export default function NewPurchasePage() {
                   />
                 </TabsContent>
               </Tabs>
-            </CardContent>
-          </Card>
         </div>
 
         {/* Right Column: Cart */}
