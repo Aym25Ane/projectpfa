@@ -32,7 +32,8 @@ export function SignInForm() {
   const params = useParams()
   const searchParams = useSearchParams()
   const router = useRouter()
-  const [, setIsSubmitting] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isRedirecting, setIsRedirecting] = useState(false)
   const redirectPathname =
     searchParams.get("redirectTo") ||
     process.env.NEXT_PUBLIC_HOME_PATHNAME ||
@@ -47,8 +48,9 @@ export function SignInForm() {
   })
 
   const locale = params.lang as LocaleType
-  const { isSubmitting } = form.formState
-  const isDisabled = isSubmitting // Disable button if form is submitting
+  // Combine both loading states - disable form during submission AND redirect
+  const isLoading = isSubmitting || isRedirecting
+  const isDisabled = isLoading
 
   const onSubmit = async (data: SignInFormType) => {
     setIsSubmitting(true)
@@ -65,6 +67,7 @@ export function SignInForm() {
 
       if (result?.error) {
         console.log(`[SIGN-IN] Sign-in failed with error: ${result.error}`)
+        setIsRedirecting(false) // Reset redirect state on error
         toast({
           title: "Sign-in failed",
           description: result.error,
@@ -72,6 +75,9 @@ export function SignInForm() {
         })
       } else {
         console.log(`[SIGN-IN] Sign-in successful`)
+        
+        // Set redirecting state immediately after successful auth
+        setIsRedirecting(true)
         
         // Get the updated session to check dashboard permissions
         const session = await getSession()
@@ -139,6 +145,12 @@ export function SignInForm() {
         
         console.log(`[SIGN-IN] Final redirect path: ${redirectPath}`)
         
+        // Show success toast but keep UI in loading state during redirect
+        toast({
+          title: "Sign-in successful",
+          description: "Redirecting to your dashboard...",
+        })
+        
         // Force redirect using window.location for production compatibility
         if (typeof window !== 'undefined') {
           // Add a small delay to ensure the session is properly set
@@ -153,6 +165,7 @@ export function SignInForm() {
         }
       }
     } catch (error) {
+      setIsRedirecting(false) // Reset redirect state on error
       toast({
         title: "Sign-in failed",
         description: "An unexpected error occurred. Please try again.",
@@ -160,13 +173,24 @@ export function SignInForm() {
       })
       console.error("Sign-in error:", error)
     } finally {
+      // Only reset submission state - redirect state is handled in specific error cases
       setIsSubmitting(false)
     }
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-6">
+      <div className="relative">
+        {/* Overlay to prevent interaction during redirect */}
+        {isRedirecting && (
+          <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center">
+            <div className="text-center space-y-3">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+              <p className="text-sm text-muted-foreground font-medium">Redirecting to your dashboard...</p>
+            </div>
+          </div>
+        )}
+        <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-6">
         <div className="grid grow gap-2">
           <FormField
             control={form.control}
@@ -217,8 +241,8 @@ export function SignInForm() {
           />
         </div>
 
-        <ButtonLoading isLoading={isSubmitting} disabled={isDisabled}>
-          Sign In with Email
+        <ButtonLoading isLoading={isLoading} disabled={isDisabled}>
+          {isRedirecting ? "Redirecting..." : isSubmitting ? "Signing In..." : "Sign In with Email"}
         </ButtonLoading>
         <div className="-mt-4 text-center text-sm">
           Don&apos;t have an account?{" "}
@@ -238,6 +262,7 @@ export function SignInForm() {
         <SeparatorWithText>Or continue with</SeparatorWithText>
         <OAuthLinks />
       </form>
+      </div>
     </Form>
   )
 }

@@ -1,10 +1,8 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
-import { redirect } from "next/navigation"
 
 import { Shell } from "@/components/shell"
 import { WarehouseOverview } from "./_components/warehouse-overview"
-import { getCurrentManagedWarehouse } from "./_lib/queries"
 
 // Define metadata for the page
 export const metadata: Metadata = {
@@ -13,12 +11,7 @@ export const metadata: Metadata = {
 }
 
 export default async function WarehousePage() {
-  // Get current user's managed warehouse
-  const warehouse = await getCurrentManagedWarehouse()
-  
-  if (!warehouse) {
-    redirect("/dashboards/warehouse/no-warehouse")
-  }
+  // Note: Layout already ensures warehouse exists and user has proper access
 
   return (
     <Shell variant="sidebar" className=" container p-4 gap-4">

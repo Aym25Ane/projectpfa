@@ -3,7 +3,9 @@
 import Image from "next/image"
 import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
+import { useSession } from "next-auth/react"
 import { ChevronDown } from "lucide-react"
+import { useMemo } from "react"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
 import type {
@@ -49,6 +51,7 @@ import { CommandMenu } from "./command-menu"
 export function Sidebar({ dictionary }: { dictionary: DictionaryType }) {
   const pathname = usePathname()
   const params = useParams()
+  const { data: session, status } = useSession()
   const { openMobile, setOpenMobile, isMobile } = useSidebar()
   const { settings } = useSettings()
 
@@ -57,8 +60,23 @@ export function Sidebar({ dictionary }: { dictionary: DictionaryType }) {
   const isRTL = direction === "rtl"
   const isHoizontalAndDesktop = settings.layout === "horizontal" && !isMobile
 
-  // Determine which navigation data to use based on current route
-  const getNavigationData = () => {
+  // Determine which navigation data to use based on current route and session
+  const currentNavigationData = useMemo(() => {
+    // If session is loading or user is being signed out, preserve the current navigation
+    if (status === 'loading' || !session?.user) {
+      // During logout, maintain the navigation based on current pathname
+      if (pathname.includes('/dashboards/warehouse')) {
+        return warehouseNavigationsData
+      } else if (pathname.includes('/dashboards/admin')) {
+        return adminNavigationsData
+      } else if (pathname.includes('/dashboards/seller')) {
+        return sellerNavigationsData
+      }
+      return navigationsData // Only fallback for non-dashboard routes
+    }
+
+    // When user is authenticated, determine navigation based on route and user permissions
+    // Note: Users on warehouse routes should have warehouse assigned (enforced by layout)
     if (pathname.includes('/dashboards/warehouse')) {
       return warehouseNavigationsData
     } else if (pathname.includes('/dashboards/admin')) {
@@ -66,11 +84,10 @@ export function Sidebar({ dictionary }: { dictionary: DictionaryType }) {
     } else if (pathname.includes('/dashboards/seller')) {
       return sellerNavigationsData
     }
-    // Default fallback
+    
+    // Default fallback only for authenticated users on non-dashboard routes
     return navigationsData
-  }
-
-  const currentNavigationData = getNavigationData()
+  }, [pathname, session?.user, status])
 
   // If the layout is horizontal and not on mobile, don't render the sidebar. (We use a menubar for horizontal layout navigation.)
   if (isHoizontalAndDesktop) return null

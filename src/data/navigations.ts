@@ -347,5 +347,5 @@ export const sellerNavigationsData: NavigationType[] = [
   },
 ]
 
-// For backward compatibility - default to admin navigation
-export const navigationsData: NavigationType[] = adminNavigationsData
+// Empty navigation for unauthenticated users or during transitions
+export const navigationsData: NavigationType[] = []

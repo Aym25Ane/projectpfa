@@ -2,7 +2,8 @@
 
 import Link from "next/link"
 import { useSession, signOut } from "next-auth/react"
-import { LogOut, User, UserCog } from "lucide-react"
+import { LogOut, User, UserCog, Loader2 } from "lucide-react"
+import { useState } from "react"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
 import type { LocaleType } from "@/types"
@@ -30,6 +31,8 @@ export function UserDropdown({
   locale: LocaleType
 }) {
   const { data: session } = useSession()
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [isOpen, setIsOpen] = useState(false)
   
   if (!session?.user) {
     return null // User not authenticated
@@ -38,8 +41,28 @@ export function UserDropdown({
   const user = session.user
   const userDisplayName = user.name || "User"
   const userAvatar = user.avatar || "/images/avatars/male-01.svg"
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true)
+    
+    // Clear any callback URLs from browser history
+    if (typeof window !== 'undefined') {
+      window.history.replaceState({}, '', `/en/sign-in`)
+    }
+    
+    try {
+      await signOut({ callbackUrl: "/en/sign-in", redirect: true })
+    } catch (error) {
+      console.error("Logout error:", error)
+      setIsLoggingOut(false) // Reset on error
+    }
+  }
   return (
-    <DropdownMenu>
+    <DropdownMenu open={isOpen || isLoggingOut} onOpenChange={(open) => {
+      // Prevent closing during logout
+      if (isLoggingOut) return
+      setIsOpen(open)
+    }}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
@@ -55,7 +78,17 @@ export function UserDropdown({
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent forceMount>
+      <DropdownMenuContent forceMount className="relative">
+        {/* Loading overlay during logout */}
+        {isLoggingOut && (
+          <div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-10 flex items-center justify-center rounded-md">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" />
+              Signing out...
+            </div>
+          </div>
+        )}
+        
         <DropdownMenuLabel className="flex gap-2">
           <Avatar>
             <AvatarImage src={userAvatar} alt="Avatar" />
@@ -91,16 +124,16 @@ export function UserDropdown({
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem 
-          onClick={() => {
-            // Clear any callback URLs from browser history
-            if (typeof window !== 'undefined') {
-              window.history.replaceState({}, '', `/en/sign-in`)
-            }
-            signOut({ callbackUrl: "/en/sign-in" })
-          }}
+          onClick={handleLogout}
+          disabled={isLoggingOut}
+          className="cursor-pointer"
         >
-          <LogOut className="me-2 size-4" />
-          {dictionary.navigation.userNav.signOut}
+          {isLoggingOut ? (
+            <Loader2 className="me-2 size-4 animate-spin" />
+          ) : (
+            <LogOut className="me-2 size-4" />
+          )}
+          {isLoggingOut ? "Signing out..." : dictionary.navigation.userNav.signOut}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
