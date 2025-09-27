@@ -114,7 +114,20 @@ export const createUserSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
   email: z.string().email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: z
+    .string()
+    .min(8, {
+      message: "Password must contain at least 8 characters",
+    })
+    .max(250, {
+      message: "Password must contain at most 250 characters",
+    })
+    .regex(/(?=.*[a-zA-Z])/, {
+      message: "Password must contain at least one letter.",
+    })
+    .regex(/(?=.*[0-9])/, {
+      message: "Password must contain at least one number.",
+    }),
   phone: z.string().min(1, "Phone number is required"),
   roleId: z.string().min(1, "Role is required"),
   affiliateId: z.string().optional().nullable(),

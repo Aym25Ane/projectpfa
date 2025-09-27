@@ -126,8 +126,8 @@ async function main() {
     }
   }
 
-  // Create demo users with hashed passwords
-  const hashedPassword = await bcrypt.hash("password123", 12)
+  // Create demo users with hashed passwords (must meet validation: 8+ chars, letter, number)
+  const hashedPassword = await bcrypt.hash("Password123", 12)
   
   // Create admin user
   const demoEmail = "admin@example.com"
@@ -316,10 +316,10 @@ async function main() {
 
   console.log("Seeded roles, permissions, demo users, warehouse, and delivery fees ✅")
   console.log("\n📋 Test Users Created:")
-  console.log("👤 Admin: admin@example.com / password123")
-  console.log("👤 Seller: seller@example.com / password123")
-  console.log("👤 Affiliate: affiliate@example.com / password123")
-  console.log("🏢 Warehouse Manager: manager@example.com / password123")
+  console.log("👤 Admin: admin@example.com / Password123")
+  console.log("👤 Seller: seller@example.com / Password123")
+  console.log("👤 Affiliate: affiliate@example.com / Password123")
+  console.log("🏢 Warehouse Manager: manager@example.com / Password123")
 }
 
 main()
