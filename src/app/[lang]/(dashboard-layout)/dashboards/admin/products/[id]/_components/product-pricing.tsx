@@ -14,18 +14,18 @@ export function ProductPricing({ product }: ProductPricingProps) {
   const maxPrice = Math.max(
     product.buyPrice,
     product.sellingPrice,
-    product.affiliatePrice,
+    product.posPrice,
     product.wareHousePrice
   )
 
   const buyPercent = (product.buyPrice / maxPrice) * 100
   const sellingPercent = (product.sellingPrice / maxPrice) * 100
-  const affiliatePercent = (product.affiliatePrice / maxPrice) * 100
+  const posPercent = (product.posPrice / maxPrice) * 100
   const warehousePercent = (product.wareHousePrice / maxPrice) * 100
 
   // Calculate profit margins
   const sellingMargin = ((product.sellingPrice - product.buyPrice) / product.buyPrice) * 100
-  const affiliateMargin = ((product.affiliatePrice - product.buyPrice) / product.buyPrice) * 100
+  const posMargin = ((product.posPrice - product.buyPrice) / product.buyPrice) * 100
   const warehouseMargin = ((product.wareHousePrice - product.buyPrice) / product.buyPrice) * 100
 
   const priceData = [
@@ -44,11 +44,11 @@ export function ProductPricing({ product }: ProductPricingProps) {
       margin: sellingMargin,
     },
     {
-      label: "Affiliate Price",
-      amount: product.affiliatePrice,
-      percent: affiliatePercent,
+      label: "POS Price",
+      amount: product.posPrice,
+      percent: posPercent,
       color: "bg-purple-500",
-      margin: affiliateMargin,
+      margin: posMargin,
     },
     {
       label: "Warehouse Price",
@@ -59,10 +59,10 @@ export function ProductPricing({ product }: ProductPricingProps) {
     },
   ]
 
-  const highestMargin = Math.max(sellingMargin, affiliateMargin, warehouseMargin)
+  const highestMargin = Math.max(sellingMargin, posMargin, warehouseMargin)
   const highestMarginType = 
     sellingMargin === highestMargin ? "Selling Price" :
-    affiliateMargin === highestMargin ? "Affiliate Price" :
+    posMargin === highestMargin ? "POS Price" :
     "Warehouse Price"
 
   return (
@@ -136,13 +136,13 @@ export function ProductPricing({ product }: ProductPricingProps) {
             <div className="flex justify-between">
               <span className="text-muted-foreground">Markup Range:</span>
               <span className="font-medium">
-                {Math.min(sellingMargin, affiliateMargin, warehouseMargin).toFixed(1)}% - {highestMargin.toFixed(1)}%
+                {Math.min(sellingMargin, posMargin, warehouseMargin).toFixed(1)}% - {highestMargin.toFixed(1)}%
               </span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Revenue Range:</span>
               <span className="font-medium">
-                {formatCurrency(Math.min(product.sellingPrice, product.affiliatePrice, product.wareHousePrice))} - {formatCurrency(maxPrice)}
+                {formatCurrency(Math.min(product.sellingPrice, product.posPrice, product.wareHousePrice))} - {formatCurrency(maxPrice)}
               </span>
             </div>
           </div>

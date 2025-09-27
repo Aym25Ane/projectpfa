@@ -47,7 +47,7 @@ export async function getMainStockStatistics(role: UserRole = 'admin') {
                   select: {
                     buyPrice: true,
                     sellingPrice: true,
-                    affiliatePrice: true,
+                    posPrice: true,
                     wareHousePrice: true,
                     categoryId: true,
                   },

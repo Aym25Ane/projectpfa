@@ -116,7 +116,7 @@ export async function getProductEditRestrictions(productId: number) {
         canChangePrices: {
           buyPrice: true, // Can change but old values preserved
           sellingPrice: true,
-          affiliatePrice: true,
+          posPrice: true,
           wareHousePrice: true,
         },
         restrictions,

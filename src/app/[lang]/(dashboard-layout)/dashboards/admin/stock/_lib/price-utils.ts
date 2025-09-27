@@ -2,7 +2,7 @@
 // This ensures consistent price calculations across admin and warehouse contexts
 
 export type UserRole = 'admin' | 'warehouse'
-export type PriceType = 'buy' | 'selling' | 'affiliate' | 'warehouse'
+export type PriceType = 'buy' | 'selling' | 'pos' | 'warehouse'
 
 /**
  * Get the appropriate price field based on user role
@@ -13,7 +13,7 @@ export function getPriceForRole(
   product: {
     buyPrice: number
     sellingPrice: number
-    affiliatePrice: number
+    posPrice: number
     wareHousePrice: number
   },
   role: UserRole
@@ -38,7 +38,7 @@ export function calculateStockValue(
       product: {
         buyPrice: number
         sellingPrice: number
-        affiliatePrice: number
+        posPrice: number
         wareHousePrice: number
       }
     }

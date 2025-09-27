@@ -241,7 +241,7 @@ model Product {
   categoryId        Int // Foreign key to the Category table
   buyPrice          Float // Price at which admin buys the product from the provider
   sellingPrice      Float // selling price for normal sellers in the app 
-  affiliatePrice    Float // For SupSellers with multiple sellers under them 
+  posPrice          Float // Point of Sale price - price shops sell to walking customers
   wareHousePrice    Float // Shops will have their own unique prices, defined by the admin
   images            String[] // Array of image URLs
   video             String? // Optional video URL

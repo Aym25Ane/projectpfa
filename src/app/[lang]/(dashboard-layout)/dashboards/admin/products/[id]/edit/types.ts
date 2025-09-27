@@ -37,7 +37,7 @@ export interface EditProductFormData {
   categoryId: number
   buyPrice: number
   sellingPrice: number
-  affiliatePrice: number
+  posPrice: number
   wareHousePrice: number
   images: UploadedFile[]
   video?: UploadedFile[]
@@ -134,7 +134,7 @@ export type EditProductInput = {
   categoryId: number
   buyPrice: number
   sellingPrice: number
-  affiliatePrice: number
+  posPrice: number
   wareHousePrice: number
   images: UploadedFile[]
   video?: UploadedFile[]

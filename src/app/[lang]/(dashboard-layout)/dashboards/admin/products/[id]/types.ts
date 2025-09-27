@@ -79,10 +79,10 @@ export interface StockSummary {
 export interface PricingSummary {
   buyPrice: number
   sellingPrice: number
-  affiliatePrice: number
+  posPrice: number
   warehousePrice: number
   sellingMargin: number
-  affiliateMargin: number
+  posMargin: number
   warehouseMargin: number
   maxPrice: number
 }

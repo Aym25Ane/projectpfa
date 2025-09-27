@@ -29,7 +29,7 @@ export async function getWarehousesForSeller(): Promise<WarehouseForSeller[]> {
                     select: {
                       buyPrice: true,
                       sellingPrice: true, // This is what seller pays
-                      affiliatePrice: true,
+                      posPrice: true,
                       wareHousePrice: true,
                     }
                   }

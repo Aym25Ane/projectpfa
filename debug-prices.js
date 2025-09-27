@@ -10,7 +10,7 @@ async function checkPrices() {
         name: true,
         buyPrice: true,
         sellingPrice: true,
-        affiliatePrice: true,
+        posPrice: true,
         wareHousePrice: true,
       },
       take: 5 // Just check first 5 products
@@ -22,7 +22,7 @@ async function checkPrices() {
       console.log(`  Buy Price: $${product.buyPrice}`)
       console.log(`  Warehouse Price: $${product.wareHousePrice}`)
       console.log(`  Selling Price: $${product.sellingPrice}`)
-      console.log(`  Affiliate Price: $${product.affiliatePrice}`)
+      console.log(`  POS Price: $${product.posPrice}`)
       console.log('---')
     })
 

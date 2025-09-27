@@ -18,7 +18,7 @@ export const editProductSchema = z.object({
   categoryId: z.number().int().positive("Category is required"),
   buyPrice: z.number().positive("Buy price must be greater than 0"),
   sellingPrice: z.number().positive("Selling price must be greater than 0"),
-  affiliatePrice: z.number().positive("Affiliate price must be greater than 0"),
+  posPrice: z.number().positive("POS price must be greater than 0"),
   wareHousePrice: z.number().positive("Warehouse price must be greater than 0"),
   images: z.array(uploadedFileSchema).min(1, "At least one image is required"),
   video: z.array(uploadedFileSchema).optional(),
@@ -54,20 +54,20 @@ export function createEditProductSchemaWithContext(context: EditValidationContex
     }
   ).refine(
     (data) => {
-      // Affiliate price should be between buy price and selling price
-      return data.affiliatePrice >= data.buyPrice && data.affiliatePrice <= data.sellingPrice
+      // POS price should be between buy price and selling price
+      return data.posPrice >= data.buyPrice && data.posPrice <= data.sellingPrice
     },
     {
-      message: "Affiliate price must be between buy price and selling price",
-      path: ["affiliatePrice"],
+      message: "POS price must be between buy price and selling price",
+      path: ["posPrice"],
     }
   ).refine(
     (data) => {
-      // Warehouse price should be higher than affiliate price
-      return data.wareHousePrice >= data.affiliatePrice
+      // Warehouse price should be higher than POS price
+      return data.wareHousePrice >= data.posPrice
     },
     {
-      message: "Warehouse price must be at least equal to affiliate price",
+      message: "Warehouse price must be at least equal to POS price",
       path: ["wareHousePrice"],
     }
   ).refine(

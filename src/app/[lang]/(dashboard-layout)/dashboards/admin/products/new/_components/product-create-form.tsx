@@ -48,7 +48,7 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
       categoryId: 0,
       buyPrice: 0,
       sellingPrice: 0,
-      affiliatePrice: 0,
+      posPrice: 0,
       wareHousePrice: 0,
       images: [],
       video: [],
@@ -401,10 +401,10 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
 
                 <FormField
                   control={methods.control}
-                  name="affiliatePrice"
+                  name="posPrice"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Affiliate Price</FormLabel>
+                      <FormLabel>POS Price</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -414,7 +414,7 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                           onChange={(e) => field.onChange(Number.parseFloat(e.target.value) || 0)}
                         />
                       </FormControl>
-                      <FormDescription>Price for affiliates with multiple sellers.</FormDescription>
+                      <FormDescription>Point of sale price for retail transactions.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

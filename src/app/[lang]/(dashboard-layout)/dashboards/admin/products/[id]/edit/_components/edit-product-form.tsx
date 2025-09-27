@@ -40,7 +40,7 @@ type FormData = {
   categoryId: number
   buyPrice: number
   sellingPrice: number
-  affiliatePrice: number
+  posPrice: number
   wareHousePrice: number
   images: { url: string; name: string; key: string }[]
   video?: { url: string; name: string; key: string }[]
@@ -89,7 +89,7 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
       categoryId: product.categoryId,
       buyPrice: product.buyPrice,
       sellingPrice: product.sellingPrice,
-      affiliatePrice: product.affiliatePrice,
+      posPrice: product.posPrice,
       wareHousePrice: product.wareHousePrice,
       images: product.images.map((url, index) => ({ url, name: `image-${index}`, key: `key-${index}` })) || [],
       video: product.video ? [{ url: product.video, name: "video", key: "video-key" }] : [],
@@ -120,7 +120,7 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
           categoryId: data.categoryId,
           buyPrice: data.buyPrice,
           sellingPrice: data.sellingPrice,
-          affiliatePrice: data.affiliatePrice,
+          posPrice: data.posPrice,
           wareHousePrice: data.wareHousePrice,
           images: data.images,
           video: data.video,
@@ -356,10 +356,10 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
 
                   <FormField
                     control={methods.control}
-                    name="affiliatePrice"
+                    name="posPrice"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Affiliate Price</FormLabel>
+                        <FormLabel>POS Price</FormLabel>
                         <FormControl>
                           <Input 
                             type="number" 

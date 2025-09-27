@@ -46,7 +46,7 @@ Provider → Product Creation → QR Generation → Physical Labeling → Scanni
    - Defines pricing structure:
      - `buyPrice`: Cost from provider
      - `sellingPrice`: Standard seller price
-     - `affiliatePrice`: Affiliate/pro seller price
+     - `posPrice`: Point of sale price for retail transactions
      - `wareHousePrice`: Warehouse-specific pricing
    - **No stock is created at this stage**
 

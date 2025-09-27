@@ -31,7 +31,7 @@ export async function updateProductAction(input: EditProductInput): Promise<Upda
         categoryId: validatedData.categoryId,
         buyPrice: validatedData.buyPrice,
         sellingPrice: validatedData.sellingPrice,
-        affiliatePrice: validatedData.affiliatePrice,
+        posPrice: validatedData.posPrice,
         wareHousePrice: validatedData.wareHousePrice,
         images: validatedData.images.map(img => img.url),
         video: validatedData.video?.[0]?.url,

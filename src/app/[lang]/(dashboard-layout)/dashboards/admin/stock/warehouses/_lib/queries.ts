@@ -33,7 +33,7 @@ export async function getWarehousesWithStats(role: UserRole = 'admin'): Promise<
                     select: {
                       buyPrice: true,
                       sellingPrice: true,
-                      affiliatePrice: true,
+                      posPrice: true,
                       wareHousePrice: true,
                     }
                   }

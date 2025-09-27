@@ -19,7 +19,7 @@ export interface CreateProductFormData {
   categoryId: number
   buyPrice: number
   sellingPrice: number
-  affiliatePrice: number
+  posPrice: number
   wareHousePrice: number
   images: UploadedFile[]
   video?: UploadedFile[]

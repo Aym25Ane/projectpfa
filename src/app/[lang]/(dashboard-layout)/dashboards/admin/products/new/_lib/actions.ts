@@ -90,7 +90,7 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
           categoryId: validatedData.categoryId,
           buyPrice: validatedData.buyPrice,
           sellingPrice: validatedData.sellingPrice,
-          affiliatePrice: validatedData.affiliatePrice,
+          posPrice: validatedData.posPrice,
           wareHousePrice: validatedData.wareHousePrice,
           images: validatedData.images.map(img => img.url),
           video: validatedData.video?.[0]?.url,
