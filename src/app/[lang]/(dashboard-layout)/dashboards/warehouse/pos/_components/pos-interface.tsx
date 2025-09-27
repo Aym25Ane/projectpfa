@@ -74,7 +74,7 @@ export function POSInterface() {
         variantName,
         sku: variant.sku,
         quantity,
-        price: product.sellingPrice,
+        price: product.posPrice, // Use POS price for warehouse sales
         availableQuantity: warehouseStock.quantity - warehouseStock.reservedQuantity,
         warehouseStockId: warehouseStock.id,
         imageUrl: product.images?.[0]
