@@ -153,6 +153,22 @@ export const adminNavigationsData: NavigationType[] = [
       },
     ],
   },
+  
+  {
+    title: "Account",
+    items: [
+      {
+        title: "Profile",
+        href: "/dashboards/admin/profile",
+        iconName: "User",
+      },
+      {
+        title: "Settings",
+        href: "/dashboards/admin/settings",
+        iconName: "Settings",
+      },
+    ],
+  },
 ]
 
 // Warehouse Dashboard Navigation
@@ -277,6 +293,22 @@ export const warehouseNavigationsData: NavigationType[] = [
       },
     ],
   },
+  
+  {
+    title: "Account",
+    items: [
+      {
+        title: "Profile",
+        href: "/dashboards/warehouse/profile",
+        iconName: "User",
+      },
+      {
+        title: "Settings",
+        href: "/dashboards/warehouse/settings",
+        iconName: "Settings",
+      },
+    ],
+  },
 ]
 
 // Seller Dashboard Navigation
@@ -342,6 +374,22 @@ export const sellerNavigationsData: NavigationType[] = [
         title: "Support Tickets",
         href: "/dashboards/seller/support/tickets",
         iconName: "LifeBuoy",
+      },
+    ],
+  },
+  
+  {
+    title: "Account",
+    items: [
+      {
+        title: "Profile",
+        href: "/dashboards/seller/profile",
+        iconName: "User",
+      },
+      {
+        title: "Settings",
+        href: "/dashboards/seller/settings",
+        iconName: "Settings",
       },
     ],
   },

@@ -41,6 +41,18 @@ export function UserDropdown({
   const user = session.user
   const userDisplayName = user.name || "User"
   const userAvatar = user.avatar || "/images/avatars/male-01.svg"
+  
+  // Determine the appropriate dashboard prefix based on user permissions
+  const getDashboardPrefix = () => {
+    const dashboards = session.dashboards
+    if (dashboards?.admin) return "/dashboards/admin"
+    if (dashboards?.seller) return "/dashboards/seller"
+    if (dashboards?.warehouse) return "/dashboards/warehouse"
+    // Fallback to account pages if no dashboard access
+    return "/pages/account"
+  }
+  
+  const dashboardPrefix = getDashboardPrefix()
 
   const handleLogout = async () => {
     setIsLoggingOut(true)
@@ -107,7 +119,7 @@ export function UserDropdown({
         <DropdownMenuGroup className="max-w-48">
           <DropdownMenuItem asChild>
             <Link
-              href={ensureLocalizedPathname("/pages/account/profile", locale)}
+              href={ensureLocalizedPathname(`${dashboardPrefix}/profile`, locale)}
             >
               <User className="me-2 size-4" />
               {dictionary.navigation.userNav.profile}
@@ -115,7 +127,7 @@ export function UserDropdown({
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link
-              href={ensureLocalizedPathname("/pages/account/settings", locale)}
+              href={ensureLocalizedPathname(`${dashboardPrefix}/settings`, locale)}
             >
               <UserCog className="me-2 size-4" />
               {dictionary.navigation.userNav.settings}

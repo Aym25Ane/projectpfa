@@ -1,0 +1,444 @@
+"use server"
+
+import { revalidateTag } from "next/cache"
+
+import { auth } from "@/auth"
+import { db } from "@/lib/prisma"
+import {
+  updateProfileSchema,
+  updateBasicInfoSchema,
+  updateContactInfoSchema,
+  updateAddressInfoSchema,
+  updatePersonalInfoSchema,
+  updateBankingInfoSchema,
+  updatePreferencesSchema,
+  createBankSchema,
+  updateBankSchema,
+} from "./validations"
+
+
+import type {
+   UpdateProfileSchema,
+   UpdateBasicInfoSchema,
+   UpdateContactInfoSchema,
+   UpdateAddressInfoSchema,
+   UpdatePersonalInfoSchema,
+   UpdateBankingInfoSchema,
+   UpdatePreferencesSchema,
+   CreateBankSchema,
+   UpdateBankSchema,
+} from "./validations"
+// Helper function to calculate profile completeness
+async function calculateProfileCompleteness(userId: string): Promise<number> {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: {
+      firstName: true,
+      lastName: true,
+      email: true,
+      phone: true,
+      image: true,
+      secondaryPhone: true,
+      whatsappNumber: true,
+      address: true,
+      city: true,
+      country: true,
+      dateOfBirth: true,
+      gender: true,
+      bankAccountNumber: true,
+      bankName: true,
+      language: true,
+      timezone: true,
+    }
+  })
+
+  if (!user) return 0
+
+  const profileFields = [
+    user.firstName,
+    user.lastName,
+    user.email,
+    user.phone,
+    user.image,
+    user.secondaryPhone,
+    user.whatsappNumber,
+    user.address,
+    user.city,
+    user.country,
+    user.dateOfBirth,
+    user.gender,
+    user.bankAccountNumber,
+    user.bankName,
+    user.language,
+    user.timezone,
+  ]
+
+  const completedFields = profileFields.filter(field => 
+    field !== null && field !== undefined && field !== ""
+  ).length
+
+  return Math.round((completedFields / profileFields.length) * 100)
+}
+
+// Update complete profile
+export async function updateProfile(input: UpdateProfileSchema) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      throw new Error("Unauthorized")
+    }
+
+    const validatedInput = updateProfileSchema.parse(input)
+    
+    // Calculate new completeness
+    const completeness = await calculateProfileCompleteness(session.user.id)
+
+    const updatedUser = await db.user.update({
+      where: { id: session.user.id },
+      data: {
+        ...validatedInput,
+        profileCompleteness: completeness,
+        updatedAt: new Date(),
+      },
+    })
+
+    // Revalidate cache
+    revalidateTag(`user-${session.user.id}`)
+    revalidateTag("user-profiles")
+    revalidateTag(`user-profile-stats-${session.user.id}`)
+
+    return {
+      success: true,
+      data: updatedUser,
+      message: "Profile updated successfully",
+    }
+  } catch (error) {
+    console.error("Profile update error:", error)
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to update profile",
+    }
+  }
+}
+
+// Section-specific updates
+export async function updateBasicInfo(input: UpdateBasicInfoSchema) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      throw new Error("Unauthorized")
+    }
+
+    const validatedInput = updateBasicInfoSchema.parse(input)
+    
+    const updatedUser = await db.user.update({
+      where: { id: session.user.id },
+      data: {
+        ...validatedInput,
+        updatedAt: new Date(),
+      },
+    })
+
+    const completeness = await calculateProfileCompleteness(session.user.id)
+    await db.user.update({
+      where: { id: session.user.id },
+      data: { profileCompleteness: completeness },
+    })
+
+    // Revalidate cache
+    revalidateTag(`user-${session.user.id}`)
+    revalidateTag("user-profiles")
+    revalidateTag(`user-profile-stats-${session.user.id}`)
+
+    return {
+      success: true,
+      data: updatedUser,
+      message: "Basic information updated successfully",
+    }
+  } catch (error) {
+    console.error("Basic info update error:", error)
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to update basic information",
+    }
+  }
+}
+
+export async function updateContactInfo(input: UpdateContactInfoSchema) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      throw new Error("Unauthorized")
+    }
+
+    const validatedInput = updateContactInfoSchema.parse(input)
+    
+    const updatedUser = await db.user.update({
+      where: { id: session.user.id },
+      data: {
+        ...validatedInput,
+        updatedAt: new Date(),
+      },
+    })
+
+    const completeness = await calculateProfileCompleteness(session.user.id)
+    await db.user.update({
+      where: { id: session.user.id },
+      data: { profileCompleteness: completeness },
+    })
+
+    revalidateTag(`user-${session.user.id}`)
+    revalidateTag("user-profiles")
+    revalidateTag(`user-profile-stats-${session.user.id}`)
+
+    return {
+      success: true,
+      data: updatedUser,
+      message: "Contact information updated successfully",
+    }
+  } catch (error) {
+    console.error("Contact info update error:", error)
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to update contact information",
+    }
+  }
+}
+
+export async function updateAddressInfo(input: UpdateAddressInfoSchema) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      throw new Error("Unauthorized")
+    }
+
+    const validatedInput = updateAddressInfoSchema.parse(input)
+    
+    const updatedUser = await db.user.update({
+      where: { id: session.user.id },
+      data: {
+        ...validatedInput,
+        updatedAt: new Date(),
+      },
+    })
+
+    const completeness = await calculateProfileCompleteness(session.user.id)
+    await db.user.update({
+      where: { id: session.user.id },
+      data: { profileCompleteness: completeness },
+    })
+
+    revalidateTag(`user-${session.user.id}`)
+    revalidateTag("user-profiles")
+    revalidateTag(`user-profile-stats-${session.user.id}`)
+
+    return {
+      success: true,
+      data: updatedUser,
+      message: "Address information updated successfully",
+    }
+  } catch (error) {
+    console.error("Address info update error:", error)
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to update address information",
+    }
+  }
+}
+
+export async function updatePersonalInfo(input: UpdatePersonalInfoSchema) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      throw new Error("Unauthorized")
+    }
+
+    const validatedInput = updatePersonalInfoSchema.parse(input)
+    
+    const updatedUser = await db.user.update({
+      where: { id: session.user.id },
+      data: {
+        ...validatedInput,
+        updatedAt: new Date(),
+      },
+    })
+
+    const completeness = await calculateProfileCompleteness(session.user.id)
+    await db.user.update({
+      where: { id: session.user.id },
+      data: { profileCompleteness: completeness },
+    })
+
+    revalidateTag(`user-${session.user.id}`)
+    revalidateTag("user-profiles")
+    revalidateTag(`user-profile-stats-${session.user.id}`)
+
+    return {
+      success: true,
+      data: updatedUser,
+      message: "Personal information updated successfully",
+    }
+  } catch (error) {
+    console.error("Personal info update error:", error)
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to update personal information",
+    }
+  }
+}
+
+export async function updateBankingInfo(input: UpdateBankingInfoSchema) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      throw new Error("Unauthorized")
+    }
+
+    const validatedInput = updateBankingInfoSchema.parse(input)
+    
+    const updatedUser = await db.user.update({
+      where: { id: session.user.id },
+      data: {
+        ...validatedInput,
+        updatedAt: new Date(),
+      },
+    })
+
+    const completeness = await calculateProfileCompleteness(session.user.id)
+    await db.user.update({
+      where: { id: session.user.id },
+      data: { profileCompleteness: completeness },
+    })
+
+    revalidateTag(`user-${session.user.id}`)
+    revalidateTag("user-profiles")
+    revalidateTag(`user-profile-stats-${session.user.id}`)
+
+    return {
+      success: true,
+      data: updatedUser,
+      message: "Banking information updated successfully",
+    }
+  } catch (error) {
+    console.error("Banking info update error:", error)
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to update banking information",
+    }
+  }
+}
+
+export async function updatePreferences(input: UpdatePreferencesSchema) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      throw new Error("Unauthorized")
+    }
+
+    const validatedInput = updatePreferencesSchema.parse(input)
+    
+    const updatedUser = await db.user.update({
+      where: { id: session.user.id },
+      data: {
+        ...validatedInput,
+        updatedAt: new Date(),
+      },
+    })
+
+    const completeness = await calculateProfileCompleteness(session.user.id)
+    await db.user.update({
+      where: { id: session.user.id },
+      data: { profileCompleteness: completeness },
+    })
+
+    revalidateTag(`user-${session.user.id}`)
+    revalidateTag("user-profiles")
+    revalidateTag(`user-profile-stats-${session.user.id}`)
+
+    return {
+      success: true,
+      data: updatedUser,
+      message: "Preferences updated successfully",
+    }
+  } catch (error) {
+    console.error("Preferences update error:", error)
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to update preferences",
+    }
+  }
+}
+
+// Bank management actions (for admin)
+export async function createBank(input: CreateBankSchema) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      throw new Error("Unauthorized")
+    }
+
+    // TODO: Add admin permission check here
+    // const hasPermission = await hasPermission(session.user.id, "manage:banks")
+    // if (!hasPermission) {
+    //   throw new Error("Insufficient permissions")
+    // }
+
+    const validatedInput = createBankSchema.parse(input)
+    
+    const bank = await db.bank.create({
+      data: validatedInput,
+    })
+
+    revalidateTag("banks")
+
+    return {
+      success: true,
+      data: bank,
+      message: "Bank created successfully",
+    }
+  } catch (error) {
+    console.error("Bank creation error:", error)
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to create bank",
+    }
+  }
+}
+
+export async function updateBank(input: UpdateBankSchema) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      throw new Error("Unauthorized")
+    }
+
+    // TODO: Add admin permission check here
+
+    const validatedInput = updateBankSchema.parse(input)
+    
+    const bank = await db.bank.update({
+      where: { id: validatedInput.id },
+      data: {
+        name: validatedInput.name,
+        code: validatedInput.code,
+        country: validatedInput.country,
+        isActive: validatedInput.isActive,
+        updatedAt: new Date(),
+      },
+    })
+
+    revalidateTag("banks")
+
+    return {
+      success: true,
+      data: bank,
+      message: "Bank updated successfully",
+    }
+  } catch (error) {
+    console.error("Bank update error:", error)
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to update bank",
+    }
+  }
+}

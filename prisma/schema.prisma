@@ -75,7 +75,33 @@ model User {
   image                 String?
   phone                 String
   isVerifiedByAdmin     Boolean                @default(false)
-  //TODO: some missed fields : RIB ....
+  
+  // Banking/Payment Information
+  bankName              String? // Will reference bank names added by admin
+  bankAccountNumber     String? // RIB/Account number
+  bankAccountHolderName String? // Name on the bank account
+  iban                  String? // Optional international bank account number
+  
+  // Address Information
+  address               String? // Street address
+  city                  String? // City
+  postalCode            String? // Postal/zip code
+  country               String? // Country
+  
+  // Additional Contact Information
+  secondaryPhone        String? // Backup phone number
+  whatsappNumber        String? // WhatsApp contact
+  
+  // Profile Enhancement
+  dateOfBirth           DateTime? // For age verification/marketing
+  gender                Gender? // Gender enum
+  profileCompleteness   Float @default(0) // Percentage of completed profile
+  
+  // Profile Settings
+  notifications         Json? // Notification preferences
+  language              String @default("en") // Preferred language
+  timezone              String? // User's timezone
+  
   // Remove the fixed role field and replace with the many-to-many UserRole relation
   userRoles             UserRole[]
   isTwoFactorEnable     Boolean                @default(false)
@@ -933,4 +959,25 @@ enum TicketCategory {
   FEATURE_REQUEST
   BUG_REPORT
   ACCOUNT_ISSUE
+}
+
+// Gender enum for user profile
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+// --------------------------------------- Bank Management -------------------------------------------
+
+// Bank model for admin-managed bank options
+model Bank {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique // e.g., "Bank of Morocco", "Attijariwafa Bank"
+  code      String?  @unique // Bank code (optional)
+  country   String   @default("Morocco") // Country where bank operates
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
