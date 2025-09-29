@@ -11,6 +11,7 @@ const PERMISSIONS = [
   { name: "dashboard:admin:access", module: "dashboard" },
   { name: "dashboard:seller:access", module: "dashboard" },
   { name: "dashboard:warehouse:access", module: "dashboard" },
+  { name: "dashboard:provider:access", module: "dashboard" },
   // products
   { name: "products:view", module: "products" },
   { name: "products:create", module: "products" },
@@ -46,6 +47,7 @@ const ROLES = [
   { name: "manager", description: "Operational manager", isSystem: true },
   { name: "seller", description: "Seller user", isSystem: true },
   { name: "affiliate", description: "Affiliate supervisor", isSystem: true },
+  { name: "provider", description: "Inventory provider", isSystem: true },
 ]
 
 const ROLE_POLICIES = {
@@ -73,6 +75,18 @@ const ROLE_POLICIES = {
     "orders:view",
   ]),
   affiliate: new Set(["orders:view", "commissions:view"]),
+  provider: new Set([
+    "dashboard:provider:access",
+    "products:view",
+    "products:create",
+    "products:update",
+    "categories:view",
+    "purchases:view",
+    "purchases:create",
+    "warehouses:view",
+    "warehouse-stock:view",
+    "warehouse-stock:manage",
+  ]),
 }
 
 async function main() {
@@ -272,6 +286,37 @@ async function main() {
     }
   }
 
+  // Create provider user
+  const providerEmail = "provider@example.com"
+  const providerRole = roles.find((r) => r.name === "provider")
+  if (providerRole) {
+    await prisma.user.upsert({
+      where: { email: providerEmail },
+      update: {
+        password: hashedPassword,
+        isVerifiedByAdmin: true,
+      },
+      create: {
+        firstName: "Inventory",
+        lastName: "Provider",
+        email: providerEmail,
+        password: hashedPassword,
+        phone: "+1234567894",
+        isVerifiedByAdmin: true,
+        image: "/images/avatars/male-03.svg",
+      },
+    })
+
+    const providerUser = await prisma.user.findUnique({ where: { email: providerEmail } })
+    if (providerUser) {
+      await prisma.userRole.upsert({
+        where: { userId_roleId: { userId: providerUser.id, roleId: providerRole.id } },
+        update: {},
+        create: { userId: providerUser.id, roleId: providerRole.id },
+      })
+    }
+  }
+
   // Create demo delivery fees
   const warehouse = await prisma.warehouse.findFirst()
   if (warehouse) {
@@ -320,6 +365,7 @@ async function main() {
   console.log("👤 Seller: seller@example.com / Password123")
   console.log("👤 Affiliate: affiliate@example.com / Password123")
   console.log("🏢 Warehouse Manager: manager@example.com / Password123")
+  console.log("📦 Inventory Provider: provider@example.com / Password123")
 }
 
 main()

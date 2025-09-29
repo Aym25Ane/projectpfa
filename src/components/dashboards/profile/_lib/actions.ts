@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidateTag } from "next/cache"
+import bcrypt from "bcryptjs"
 
 import { auth } from "@/auth"
 import { db } from "@/lib/prisma"
@@ -14,6 +15,9 @@ import {
   updatePreferencesSchema,
   createBankSchema,
   updateBankSchema,
+  changePasswordSchema,
+  toggleTwoFactorSchema,
+  updateSettingsSchema,
 } from "./validations"
 
 
@@ -27,6 +31,9 @@ import type {
    UpdatePreferencesSchema,
    CreateBankSchema,
    UpdateBankSchema,
+   ChangePasswordSchema,
+   ToggleTwoFactorSchema,
+   UpdateSettingsSchema,
 } from "./validations"
 // Helper function to calculate profile completeness
 async function calculateProfileCompleteness(userId: string): Promise<number> {
@@ -439,6 +446,194 @@ export async function updateBank(input: UpdateBankSchema) {
     return {
       success: false,
       message: error instanceof Error ? error.message : "Failed to update bank",
+    }
+  }
+}
+
+// Security Actions
+export async function changePassword(input: ChangePasswordSchema) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, message: "Authentication required" }
+    }
+
+    const validatedInput = changePasswordSchema.parse(input)
+
+    // Get the current user with password
+    const currentUser = await db.user.findUnique({
+      where: { id: session.user.id },
+      select: { password: true },
+    })
+
+    if (!currentUser) {
+      return { success: false, message: "User not found" }
+    }
+
+    // Verify current password
+    const isCurrentPasswordValid = await bcrypt.compare(
+      validatedInput.currentPassword,
+      currentUser.password
+    )
+
+    if (!isCurrentPasswordValid) {
+      return { success: false, message: "Current password is incorrect" }
+    }
+
+    // Hash new password
+    const hashedNewPassword = await bcrypt.hash(validatedInput.newPassword, 12)
+
+    // Update password and increment session version to force re-login
+    await db.user.update({
+      where: { id: session.user.id },
+      data: {
+        password: hashedNewPassword,
+        sessionVersion: { increment: 1 },
+        updatedAt: new Date(),
+      },
+    })
+
+    return {
+      success: true,
+      message: "Password updated successfully",
+    }
+  } catch (error) {
+    console.error("Change password error:", error)
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to change password",
+    }
+  }
+}
+
+export async function toggleTwoFactor(input: ToggleTwoFactorSchema) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, message: "Authentication required" }
+    }
+
+    const validatedInput = toggleTwoFactorSchema.parse(input)
+
+    // For now, we'll implement a simple toggle
+    // In a production app, you'd want to:
+    // 1. Generate and send a QR code for setup
+    // 2. Verify the TOTP code before enabling
+    // 3. Generate backup codes
+
+    await db.user.update({
+      where: { id: session.user.id },
+      data: {
+        isTwoFactorEnable: validatedInput.enabled,
+        sessionVersion: { increment: 1 }, // Force session refresh
+        updatedAt: new Date(),
+      },
+    })
+
+    // If disabling 2FA, clean up any existing confirmation
+    if (!validatedInput.enabled) {
+      await db.twoFactorConfirmation.deleteMany({
+        where: { userId: session.user.id },
+      })
+    }
+
+    // Revalidate cache to ensure UI reflects the changes
+    revalidateTag(`user-${session.user.id}`)
+    revalidateTag("user-profiles")
+    revalidateTag(`user-profile-stats-${session.user.id}`)
+
+    return {
+      success: true,
+      message: validatedInput.enabled 
+        ? "Two-factor authentication enabled successfully" 
+        : "Two-factor authentication disabled successfully",
+    }
+  } catch (error) {
+    console.error("Toggle 2FA error:", error)
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to update two-factor authentication",
+    }
+  }
+}
+
+// Separate action for updating just the image (used by upload/delete operations)
+export async function updateUserImage(imageUrl: string | null) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, message: "Authentication required" }
+    }
+
+    const updatedUser = await db.user.update({
+      where: { id: session.user.id },
+      data: {
+        image: imageUrl,
+        updatedAt: new Date(),
+      },
+    })
+
+    const completeness = await calculateProfileCompleteness(session.user.id)
+    await db.user.update({
+      where: { id: session.user.id },
+      data: { profileCompleteness: completeness },
+    })
+
+    revalidateTag(`user-${session.user.id}`)
+    revalidateTag("user-profiles")
+    revalidateTag(`user-profile-stats-${session.user.id}`)
+
+    return {
+      success: true,
+      data: updatedUser,
+      message: imageUrl ? "Profile image updated successfully" : "Profile image removed successfully",
+    }
+  } catch (error) {
+    console.error("Image update error:", error)
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to update profile image",
+    }
+  }
+}
+
+export async function updateSettings(input: UpdateSettingsSchema) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, message: "Authentication required" }
+    }
+
+    const validatedInput = updateSettingsSchema.parse(input)
+    
+    const updatedUser = await db.user.update({
+      where: { id: session.user.id },
+      data: {
+        ...validatedInput,
+        updatedAt: new Date(),
+      },
+    })
+
+    const completeness = await calculateProfileCompleteness(session.user.id)
+    await db.user.update({
+      where: { id: session.user.id },
+      data: { profileCompleteness: completeness },
+    })
+
+    revalidateTag(`user-${session.user.id}`)
+    revalidateTag("user-profiles")
+    revalidateTag(`user-profile-stats-${session.user.id}`)
+
+    return {
+      success: true,
+      data: updatedUser,
+      message: "Settings updated successfully",
+    }
+  } catch (error) {
+    console.error("Settings update error:", error)
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Failed to update settings",
     }
   }
 }

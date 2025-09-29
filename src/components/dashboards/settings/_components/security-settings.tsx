@@ -4,7 +4,6 @@ import * as React from "react"
 import { useState, useTransition } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -14,17 +13,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Shield, Key, Smartphone, AlertTriangle, CheckCircle2 } from "lucide-react"
-
-const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, "Current password is required"),
-  newPassword: z.string().min(8, "Password must be at least 8 characters"),
-  confirmPassword: z.string().min(1, "Please confirm your password"),
-}).refine((data) => data.newPassword === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ["confirmPassword"],
-})
-
-type ChangePasswordData = z.infer<typeof changePasswordSchema>
+import { changePassword, toggleTwoFactor } from "@/components/dashboards/profile/_lib/actions"
+import { changePasswordSchema } from "@/components/dashboards/profile/_lib/validations"
+import type { ChangePasswordSchema} from "@/components/dashboards/profile/_lib/validations"
 
 interface SecuritySettingsProps {
   user?: {
@@ -38,7 +29,12 @@ export function SecuritySettings({ user }: SecuritySettingsProps) {
   const [isPending, startTransition] = useTransition()
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(user?.isTwoFactorEnable || false)
 
-  const form = useForm<ChangePasswordData>({
+  // Sync local state with user prop changes (important for cache updates)
+  React.useEffect(() => {
+    setTwoFactorEnabled(user?.isTwoFactorEnable || false)
+  }, [user?.isTwoFactorEnable])
+
+  const form = useForm<ChangePasswordSchema>({
     resolver: zodResolver(changePasswordSchema),
     defaultValues: {
       currentPassword: "",
@@ -47,17 +43,38 @@ export function SecuritySettings({ user }: SecuritySettingsProps) {
     },
   })
 
-  const onSubmit = async () => {
+  const onSubmit = async (data: ChangePasswordSchema) => {
     startTransition(async () => {
       try {
-        // TODO: Implement password change logic
-        await new Promise(resolve => setTimeout(resolve, 1000))
-        toast.success("Password updated successfully")
-        form.reset()
-      } catch (_error) {
+        const result = await changePassword(data)
+        
+        if (result.success) {
+          toast.success(result.message || "Password updated successfully")
+          form.reset()
+        } else {
+          toast.error(result.message || "Failed to update password")
+        }
+      } catch (error) {
+        console.error("Password change error:", error)
         toast.error("Failed to update password")
       }
     })
+  }
+
+  const handleTwoFactorToggle = async (enabled: boolean) => {
+    try {
+      const result = await toggleTwoFactor({ enabled })
+      
+      if (result.success) {
+        setTwoFactorEnabled(enabled)
+        toast.success(result.message || "Two-factor authentication updated successfully")
+      } else {
+        toast.error(result.message || "Failed to update two-factor authentication")
+      }
+    } catch (error) {
+      console.error("2FA toggle error:", error)
+      toast.error("Failed to update two-factor authentication")
+    }
   }
 
   return (
@@ -160,7 +177,7 @@ export function SecuritySettings({ user }: SecuritySettingsProps) {
             </div>
             <Switch
               checked={twoFactorEnabled}
-              onCheckedChange={setTwoFactorEnabled}
+              onCheckedChange={handleTwoFactorToggle}
             />
           </div>
 

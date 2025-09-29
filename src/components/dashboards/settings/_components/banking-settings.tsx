@@ -1,22 +1,44 @@
 "use client"
 
 import * as React from "react"
-import { useState, useTransition, useEffect } from "react"
+import { useState, useTransition } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
-import { CreditCard, Building, AlertTriangle, CheckCircle2, Shield } from "lucide-react"
+import { CreditCard, Building, AlertTriangle, CheckCircle2, Shield, Check, ChevronsUpDown } from "lucide-react"
 import { updateBankingInfo } from "@/components/dashboards/profile/_lib/actions"
 import { updateBankingInfoSchema } from "@/components/dashboards/profile/_lib/validations"
-import { getAllBanks } from "@/components/dashboards/profile/_lib/queries"
 import type { UpdateBankingInfoSchema } from "@/components/dashboards/profile/_lib/validations"
+import { cn } from "@/lib/utils"
+
+// Predefined list of Moroccan banks
+const MOROCCAN_BANKS = [
+  // Commercial Banks
+  "Attijariwafa Bank",
+  "Bank of Africa", 
+  "Banque Populaire du Maroc",
+  "BMCI (Banque Marocaine pour le Commerce et l'Industrie)",
+  "Crédit du Maroc",
+  "CIH Bank (Crédit Immobilier et Hôtelier)",
+  "Crédit Agricole du Maroc",
+  "Arab Bank PLC (Morocco branch)",
+  "Citibank Morocco",
+  "Société Générale Marocaine de Banques",
+  
+  // Participatory / Islamic Banks
+  "Al Akhdar Bank",
+  "Bank Al-Yousr",
+  "Bank Al-Tamweel wa Al-Inma", 
+  "Bank As-Safa",
+  "Umnia Bank",
+]
 
 interface BankingSettingsProps {
   user?: {
@@ -27,18 +49,9 @@ interface BankingSettingsProps {
   }
 }
 
-interface Bank {
-  id: number
-  name: string
-  code?: string | null
-  country: string
-  isActive: boolean
-}
-
 export function BankingSettings({ user }: BankingSettingsProps) {
   const [isPending, startTransition] = useTransition()
-  const [banks, setBanks] = useState<Bank[]>([])
-  const [loadingBanks, setLoadingBanks] = useState(true)
+  const [open, setOpen] = useState(false)
 
   const form = useForm<UpdateBankingInfoSchema>({
     resolver: zodResolver(updateBankingInfoSchema),
@@ -50,22 +63,7 @@ export function BankingSettings({ user }: BankingSettingsProps) {
     },
   })
 
-  // Load banks on mount
-  useEffect(() => {
-    async function loadBanks() {
-      try {
-        const banksData = await getAllBanks()
-        setBanks(banksData)
-      } catch (error) {
-        console.error("Failed to load banks:", error)
-        toast.error("Failed to load bank options")
-      } finally {
-        setLoadingBanks(false)
-      }
-    }
-    
-    loadBanks()
-  }, [])
+
 
   const onSubmit = async (data: UpdateBankingInfoSchema) => {
     startTransition(async () => {
@@ -129,30 +127,57 @@ export function BankingSettings({ user }: BankingSettingsProps) {
           {/* Bank Selection */}
           <div className="space-y-2">
             <Label htmlFor="bankName">Bank Name</Label>
-            <Select 
-              value={form.watch("bankName") || ""}
-              onValueChange={(value) => form.setValue("bankName", value)}
-              disabled={loadingBanks}
-            >
-              <SelectTrigger className="h-11">
-                <SelectValue placeholder={loadingBanks ? "Loading banks..." : "Select your bank"} />
-              </SelectTrigger>
-              <SelectContent>
-                {banks.map((bank) => (
-                  <SelectItem key={bank.id} value={bank.name}>
+            <Popover open={open} onOpenChange={setOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={open}
+                  className="w-full justify-between h-11"
+                >
+                  {form.watch("bankName") ? (
                     <div className="flex items-center gap-2">
                       <Building className="h-4 w-4 text-muted-foreground" />
-                      <span>{bank.name}</span>
-                      {bank.code && (
-                        <Badge variant="outline" className="text-xs">
-                          {bank.code}
-                        </Badge>
-                      )}
+                      <span>{form.watch("bankName")}</span>
                     </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                  ) : (
+                    "Select your bank..."
+                  )}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-full p-0" align="start">
+                <Command>
+                  <CommandInput placeholder="Search banks..." />
+                  <CommandList>
+                    <CommandEmpty>No bank found.</CommandEmpty>
+                    <CommandGroup>
+                      {MOROCCAN_BANKS.map((bank) => (
+                        <CommandItem
+                          key={bank}
+                          value={bank}
+                          onSelect={(currentValue) => {
+                            form.setValue("bankName", currentValue === form.watch("bankName") ? "" : currentValue)
+                            setOpen(false)
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              "mr-2 h-4 w-4",
+                              form.watch("bankName") === bank ? "opacity-100" : "opacity-0"
+                            )}
+                          />
+                          <div className="flex items-center gap-2">
+                            <Building className="h-4 w-4 text-muted-foreground" />
+                            <span>{bank}</span>
+                          </div>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
             {form.formState.errors.bankName && (
               <p className="text-sm text-destructive">
                 {form.formState.errors.bankName.message}

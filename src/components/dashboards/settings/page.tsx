@@ -58,6 +58,14 @@ interface SettingsPageProps {
     bankAccountHolderName?: string | null
     iban?: string | null
     notifications?: any
+    // Security fields
+    isTwoFactorEnable?: boolean
+    emailVerified?: Date | null
+    // Personal fields for comprehensive settings
+    secondaryPhone?: string | null
+    whatsappNumber?: string | null
+    dateOfBirth?: Date | null
+    gender?: "MALE" | "FEMALE" | null
   }
 }
 
