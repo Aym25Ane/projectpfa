@@ -50,15 +50,6 @@ export const createProductSchemaRefined = createProductSchema.refine(
     message: "Selling price must be higher than buy price",
     path: ["sellingPrice"],
   }
-).refine(
-  (data) => {
-    // POS price should be between buy price and selling price
-    return data.posPrice >= data.buyPrice && data.posPrice <= data.sellingPrice
-  },
-  {
-    message: "POS price must be between buy price and selling price",
-    path: ["posPrice"],
-  }
 )
 
 // Export types
