@@ -165,7 +165,7 @@ Customer Order → Seller Processes → Stock Fulfillment → Delivery
 ### Custom Roles
 - Admin can create custom roles with specific permission sets
 - Roles are assigned through many-to-many relationship
-- Users can have multiple roles (TODO: implement)
+- Users can have multiple roles 
 
 ### Permission System
 - Module-based permissions (products, orders, users, etc.)
