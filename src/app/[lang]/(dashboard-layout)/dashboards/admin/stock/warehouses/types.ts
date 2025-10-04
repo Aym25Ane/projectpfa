@@ -20,6 +20,7 @@ export interface WarehouseStockVariant {
   variantName: string
   sku: string
   colorName?: string
+  colorHex?: string
   sizeName?: string
   customType?: string
   customValue?: string
@@ -53,19 +54,19 @@ export interface WarehouseStockSearchParams {
   warehouseId?: string
   search?: string
   category?: string
-  stockLevel?: 'all' | 'in-stock' | 'low-stock' | 'out-of-stock'
+  stockLevel?: "all" | "in-stock" | "low-stock" | "out-of-stock"
   page?: string
   limit?: string
   sort?: string
-  order?: 'asc' | 'desc'
+  order?: "asc" | "desc"
 }
 
 export interface WarehouseStockFilters {
   search: string
   category: string
-  stockLevel: 'all' | 'in-stock' | 'low-stock' | 'out-of-stock'
+  stockLevel: "all" | "in-stock" | "low-stock" | "out-of-stock"
   sort: string
-  order: 'asc' | 'desc'
+  order: "asc" | "desc"
 }
 
 export interface WarehouseStockStats {
@@ -81,7 +82,7 @@ export interface WarehouseStockStats {
 
 export interface StockMovementHistory {
   id: string
-  type: 'TRANSFER' | 'SALE' | 'ADJUSTMENT' | 'RETURN'
+  type: "TRANSFER" | "SALE" | "ADJUSTMENT" | "RETURN"
   quantity: number
   fromLocation?: string
   toLocation?: string

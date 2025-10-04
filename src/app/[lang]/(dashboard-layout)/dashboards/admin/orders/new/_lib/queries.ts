@@ -1,13 +1,15 @@
 "use server"
 
 import { unstable_cache } from "next/cache"
-import { db } from "@/lib/prisma"
-import type { 
-  WarehouseForOrder, 
-  ProductStockForOrder, 
+
+import type {
   CustomerWithHistory,
-  DeliveryFeeInfo 
+  DeliveryFeeInfo,
+  ProductStockForOrder,
+  WarehouseForOrder,
 } from "../types"
+
+import { db } from "@/lib/prisma"
 
 // Get warehouses available for order creation
 export async function getWarehousesForOrder(): Promise<WarehouseForOrder[]> {
@@ -20,7 +22,7 @@ export async function getWarehousesForOrder(): Promise<WarehouseForOrder[]> {
             select: {
               firstName: true,
               lastName: true,
-            }
+            },
           },
           stocks: {
             where: {
@@ -30,17 +32,19 @@ export async function getWarehousesForOrder(): Promise<WarehouseForOrder[]> {
               productVariantAssignment: {
                 include: {
                   product: true,
-                }
-              }
-            }
-          }
+                },
+              },
+            },
+          },
         },
-        orderBy: { name: 'asc' }
+        orderBy: { name: "asc" },
       })
 
       return warehouses.map((warehouse: any) => {
         const uniqueProducts = new Set(
-          warehouse.stocks.map((stock: any) => stock.productVariantAssignment.productId)
+          warehouse.stocks.map(
+            (stock: any) => stock.productVariantAssignment.productId
+          )
         ).size
 
         return {
@@ -57,7 +61,7 @@ export async function getWarehousesForOrder(): Promise<WarehouseForOrder[]> {
     ["warehouses-for-order"],
     {
       revalidate: 300, // 5 minutes
-      tags: ["warehouses", "warehouse-stock"]
+      tags: ["warehouses", "warehouse-stock"],
     }
   )()
 }
@@ -70,7 +74,7 @@ export async function getWarehouseProductsForOrder(params: {
   page?: number
   limit?: number
   sort?: string
-  order?: 'asc' | 'desc'
+  order?: "asc" | "desc"
 }) {
   const {
     warehouseId,
@@ -78,8 +82,8 @@ export async function getWarehouseProductsForOrder(params: {
     category,
     page = 1,
     limit = 20,
-    sort = 'name',
-    order = 'asc'
+    sort = "name",
+    order = "asc",
   } = params
 
   return await unstable_cache(
@@ -94,10 +98,10 @@ export async function getWarehouseProductsForOrder(params: {
         whereConditions.productVariantAssignment = {
           product: {
             OR: [
-              { name: { contains: search, mode: 'insensitive' } },
-              { code: { contains: search, mode: 'insensitive' } },
-            ]
-          }
+              { name: { contains: search, mode: "insensitive" } },
+              { code: { contains: search, mode: "insensitive" } },
+            ],
+          },
         }
       }
 
@@ -107,9 +111,9 @@ export async function getWarehouseProductsForOrder(params: {
           product: {
             ...whereConditions.productVariantAssignment?.product,
             category: {
-              slug: category
-            }
-          }
+              slug: category,
+            },
+          },
         }
       }
 
@@ -124,17 +128,17 @@ export async function getWarehouseProductsForOrder(params: {
                 select: {
                   id: true,
                   name: true,
-                }
-              }
-            }
-          }
+                },
+              },
+            },
+          },
         },
-        distinct: ['productVariantAssignmentId'],
+        distinct: ["productVariantAssignmentId"],
       })
 
       // Extract unique product IDs
       const uniqueProductIds = Array.from(
-        new Set(productsQuery.map(p => p.productVariantAssignment.productId))
+        new Set(productsQuery.map((p) => p.productVariantAssignment.productId))
       )
 
       // Apply pagination to unique products
@@ -150,9 +154,9 @@ export async function getWarehouseProductsForOrder(params: {
           productVariantAssignment: {
             ...whereConditions.productVariantAssignment,
             productId: {
-              in: paginatedProductIds
-            }
-          }
+              in: paginatedProductIds,
+            },
+          },
         },
         include: {
           productVariantAssignment: {
@@ -160,23 +164,28 @@ export async function getWarehouseProductsForOrder(params: {
               product: {
                 include: {
                   category: true,
-                }
+                },
               },
               productVariant: {
                 include: {
                   color: true,
                   size: true,
                   customType: true,
-                }
-              }
-            }
-          }
+                },
+              },
+            },
+          },
         },
-        orderBy: sort === 'stock' 
-          ? { quantity: order }
-          : sort === 'price'
-          ? { productVariantAssignment: { product: { sellingPrice: order } } }
-          : { productVariantAssignment: { product: { [sort]: order } } },
+        orderBy:
+          sort === "stock"
+            ? { quantity: order }
+            : sort === "price"
+              ? {
+                  productVariantAssignment: {
+                    product: { sellingPrice: order },
+                  },
+                }
+              : { productVariantAssignment: { product: { [sort]: order } } },
       })
 
       // Get total unique products count for pagination
@@ -187,8 +196,8 @@ export async function getWarehouseProductsForOrder(params: {
 
       stocks.forEach((stock: any) => {
         const { productVariantAssignment } = stock
-        const { product, } = productVariantAssignment
-        
+        const { product } = productVariantAssignment
+
         if (!productMap.has(product.id)) {
           productMap.set(product.id, {
             id: product.id,
@@ -206,7 +215,7 @@ export async function getWarehouseProductsForOrder(params: {
 
         const productData = productMap.get(product.id)
         productData.totalQuantity += stock.quantity
-        productData.availableQuantity += (stock.quantity - stock.reservedQuantity)
+        productData.availableQuantity += stock.quantity - stock.reservedQuantity
         productData.reservedQuantity += stock.reservedQuantity
         productData.variantCount += 1
       })
@@ -220,19 +229,24 @@ export async function getWarehouseProductsForOrder(params: {
           limit,
           total: totalCount,
           totalPages: Math.ceil(totalCount / limit),
-        }
+        },
       }
     },
-    [`warehouse-products-order-${warehouseId}-${JSON.stringify({ search, category, page, limit, sort, order })}`],
+    [
+      `warehouse-products-order-${warehouseId}-${JSON.stringify({ search, category, page, limit, sort, order })}`,
+    ],
     {
       revalidate: 60, // 1 minute for stock data
-      tags: ["warehouse-stock", `warehouse-${warehouseId}`, "products"]
+      tags: ["warehouse-stock", `warehouse-${warehouseId}`, "products"],
     }
   )()
 }
 
 // Get detailed product variants for order selection (for dialog)
-export async function getProductVariantsForOrder(productId: number, warehouseId: number) {
+export async function getProductVariantsForOrder(
+  productId: number,
+  warehouseId: number
+) {
   return await unstable_cache(
     async () => {
       // Get warehouse stocks for this specific product
@@ -250,17 +264,17 @@ export async function getProductVariantsForOrder(productId: number, warehouseId:
               product: {
                 include: {
                   category: true,
-                }
+                },
               },
               productVariant: {
                 include: {
                   color: true,
                   size: true,
                   customType: true,
-                }
-              }
-            }
-          }
+                },
+              },
+            },
+          },
         },
       })
 
@@ -290,6 +304,7 @@ export async function getProductVariantsForOrder(productId: number, warehouseId:
           variantName: string
           sku: string
           colorName?: string
+          colorHex?: string
           sizeName?: string
           customType?: string
           customValue?: string
@@ -297,7 +312,7 @@ export async function getProductVariantsForOrder(productId: number, warehouseId:
           reservedQuantity: number
           availableQuantity: number
           isOrderable: boolean
-        }>
+        }>,
       }
 
       stocks.forEach((stock) => {
@@ -305,13 +320,13 @@ export async function getProductVariantsForOrder(productId: number, warehouseId:
         const { productVariant } = productVariantAssignment
 
         productData.totalQuantity += stock.quantity
-        productData.availableQuantity += (stock.quantity - stock.reservedQuantity)
+        productData.availableQuantity += stock.quantity - stock.reservedQuantity
         productData.reservedQuantity += stock.reservedQuantity
         productData.variantCount += 1
 
         const availableStock = stock.quantity - stock.reservedQuantity
-        const isOrderable = availableStock > 0 && 
-                           productVariantAssignment.isActive
+        const isOrderable =
+          availableStock > 0 && productVariantAssignment.isActive
 
         productData.variants.push({
           variantAssignmentId: productVariantAssignment.id,
@@ -320,6 +335,7 @@ export async function getProductVariantsForOrder(productId: number, warehouseId:
           variantName: productVariant.name,
           sku: productVariant.sku,
           colorName: productVariant.color?.name,
+          colorHex: productVariant.color?.hexCode || undefined,
           sizeName: productVariant.size?.name,
           customType: productVariant.customType?.name,
           customValue: productVariant.customValue || undefined,
@@ -335,17 +351,24 @@ export async function getProductVariantsForOrder(productId: number, warehouseId:
     [`product-variants-order-${productId}-${warehouseId}`],
     {
       revalidate: 30, // 30 seconds for real-time stock
-      tags: ["warehouse-stock", `warehouse-${warehouseId}`, `product-${productId}`]
+      tags: [
+        "warehouse-stock",
+        `warehouse-${warehouseId}`,
+        `product-${productId}`,
+      ],
     }
   )()
 }
 
 // Get product by QR code for order creation (similar to purchase but for warehouse stock)
-export async function getProductByQRCodeForOrder(qrCode: string, warehouseId: number) {
+export async function getProductByQRCodeForOrder(
+  qrCode: string,
+  warehouseId: number
+) {
   return await unstable_cache(
     async () => {
       // Parse QR code format: PRODUCTCODE-VARIANTID-ASSIGNMENTID
-      const parts = qrCode.split('-')
+      const parts = qrCode.split("-")
       if (parts.length !== 3) {
         return null
       }
@@ -374,11 +397,11 @@ export async function getProductByQRCodeForOrder(qrCode: string, warehouseId: nu
                   color: true,
                   size: true,
                   customType: true,
-                }
-              }
-            }
-          }
-        }
+                },
+              },
+            },
+          },
+        },
       })
 
       if (!warehouseStock) {
@@ -394,12 +417,16 @@ export async function getProductByQRCodeForOrder(qrCode: string, warehouseId: nu
       }
 
       // Verify product is available for sale
-      if (product.status !== 'AVAILABLE' || !productVariantAssignment.isActive) {
+      if (
+        product.status !== "AVAILABLE" ||
+        !productVariantAssignment.isActive
+      ) {
         return null
       }
 
       // Check available stock after reserved quantities
-      const availableStock = warehouseStock.quantity - warehouseStock.reservedQuantity
+      const availableStock =
+        warehouseStock.quantity - warehouseStock.reservedQuantity
       if (availableStock <= 0) {
         return null
       }
@@ -414,7 +441,7 @@ export async function getProductByQRCodeForOrder(qrCode: string, warehouseId: nu
     [`qr-code-order-${qrCode}-${warehouseId}`],
     {
       revalidate: 30, // 30 seconds for real-time stock
-      tags: ["warehouse-stock", `warehouse-${warehouseId}`, "qr-codes"]
+      tags: ["warehouse-stock", `warehouse-${warehouseId}`, "qr-codes"],
     }
   )()
 }
@@ -439,11 +466,11 @@ export async function validateProductVariantAssignmentForOrder(
               color: true,
               size: true,
               customType: true,
-            }
-          }
-        }
-      }
-    }
+            },
+          },
+        },
+      },
+    },
   })
 
   if (!warehouseStock) {
@@ -493,7 +520,8 @@ export async function validateProductVariantAssignmentForOrder(
   //   }
   // }
 
-  const availableStock = warehouseStock.quantity - warehouseStock.reservedQuantity
+  const availableStock =
+    warehouseStock.quantity - warehouseStock.reservedQuantity
   if (availableStock <= 0) {
     return {
       valid: false,
@@ -516,7 +544,9 @@ export async function validateProductVariantAssignmentForOrder(
 }
 
 // Get customer by phone number - simplified for better performance
-export async function getCustomerByPhone(phone: string): Promise<CustomerWithHistory | null> {
+export async function getCustomerByPhone(
+  phone: string
+): Promise<CustomerWithHistory | null> {
   return await unstable_cache(
     async () => {
       const customer = await db.customer.findUnique({
@@ -530,9 +560,9 @@ export async function getCustomerByPhone(phone: string): Promise<CustomerWithHis
           _count: {
             select: {
               orders: true,
-            }
-          }
-        }
+            },
+          },
+        },
       })
 
       if (!customer) {
@@ -541,7 +571,7 @@ export async function getCustomerByPhone(phone: string): Promise<CustomerWithHis
 
       return {
         id: customer.id,
-        name: customer.name || 'Unknown Customer',
+        name: customer.name || "Unknown Customer",
         phone: customer.phone,
         isBlacklisted: customer.isBlacklisted,
         blacklistReason: customer.blacklistReason,
@@ -554,26 +584,28 @@ export async function getCustomerByPhone(phone: string): Promise<CustomerWithHis
     [`customer-phone-${phone}`],
     {
       revalidate: 300, // 5 minutes - longer cache since this is basic data
-      tags: ["customers", `customer-phone-${phone}`]
+      tags: ["customers", `customer-phone-${phone}`],
     }
   )()
 }
 
 // Get delivery fees for a warehouse (now includes all available cities)
-export async function getDeliveryFeesForWarehouse(warehouseId: number): Promise<DeliveryFeeInfo[]> {
+export async function getDeliveryFeesForWarehouse(
+  warehouseId: number
+): Promise<DeliveryFeeInfo[]> {
   return await unstable_cache(
     async () => {
       const deliveryFees = await db.deliveryFee.findMany({
-        where: { 
+        where: {
           OR: [
             { warehouseId }, // Specific warehouse fees
-            { warehouseId: null, isDefault: true } // Default fees for inter-city
-          ]
+            { warehouseId: null, isDefault: true }, // Default fees for inter-city
+          ],
         },
-        orderBy: { city: 'asc' },
+        orderBy: { city: "asc" },
       })
 
-      return deliveryFees.map(fee => ({
+      return deliveryFees.map((fee) => ({
         id: fee.id,
         city: fee.city,
         fee: fee.fee,
@@ -585,26 +617,28 @@ export async function getDeliveryFeesForWarehouse(warehouseId: number): Promise<
     [`delivery-fees-warehouse-${warehouseId}`],
     {
       revalidate: 3600, // 1 hour
-      tags: ["delivery-fees", `warehouse-${warehouseId}`]
+      tags: ["delivery-fees", `warehouse-${warehouseId}`],
     }
   )()
 }
 
 // Get all available delivery cities (for combobox search)
-export async function getAllDeliveryCities(): Promise<Array<{ city: string; totalFees: number }>> {
+export async function getAllDeliveryCities(): Promise<
+  Array<{ city: string; totalFees: number }>
+> {
   return await unstable_cache(
     async () => {
       const cities = await db.deliveryFee.groupBy({
-        by: ['city'],
+        by: ["city"],
         _count: {
           id: true,
         },
         orderBy: {
-          city: 'asc',
+          city: "asc",
         },
       })
 
-      return cities.map(city => ({
+      return cities.map((city) => ({
         city: city.city,
         totalFees: city._count.id,
       }))
@@ -612,7 +646,7 @@ export async function getAllDeliveryCities(): Promise<Array<{ city: string; tota
     ["delivery-cities-all"],
     {
       revalidate: 3600, // 1 hour
-      tags: ["delivery-fees"]
+      tags: ["delivery-fees"],
     }
   )()
 }
@@ -627,13 +661,13 @@ export async function getCategoriesForOrder() {
           name: true,
           slug: true,
         },
-        orderBy: { name: 'asc' }
+        orderBy: { name: "asc" },
       })
     },
     ["categories-order"],
     {
       revalidate: 3600, // 1 hour
-      tags: ["categories"]
+      tags: ["categories"],
     }
   )()
 }

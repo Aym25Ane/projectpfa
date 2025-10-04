@@ -1,18 +1,22 @@
 "use server"
 
 import { unstable_cache } from "next/cache"
-import { db } from "@/lib/prisma"
-import { calculateStockValue} from "../../_lib/price-utils"
-import type {UserRole} from "../../_lib/price-utils"
 
-import type { 
-  WarehouseWithStats, 
+import type { UserRole } from "../../_lib/price-utils"
+import type {
+  StockMovementHistory,
   WarehouseStockProduct,
-  StockMovementHistory 
+  WarehouseWithStats,
 } from "../types"
 
+import { db } from "@/lib/prisma"
+
+import { calculateStockValue } from "../../_lib/price-utils"
+
 // Get all warehouses with basic stats
-export async function getWarehousesWithStats(role: UserRole = 'admin'): Promise<WarehouseWithStats[]> {
+export async function getWarehousesWithStats(
+  role: UserRole = "admin"
+): Promise<WarehouseWithStats[]> {
   return await unstable_cache(
     async () => {
       const warehouses = await db.warehouse.findMany({
@@ -23,7 +27,7 @@ export async function getWarehousesWithStats(role: UserRole = 'admin'): Promise<
               firstName: true,
               lastName: true,
               email: true,
-            }
+            },
           },
           stocks: {
             include: {
@@ -35,35 +39,43 @@ export async function getWarehousesWithStats(role: UserRole = 'admin'): Promise<
                       sellingPrice: true,
                       posPrice: true,
                       wareHousePrice: true,
-                    }
-                  }
-                }
-              }
-            }
-          }
+                    },
+                  },
+                },
+              },
+            },
+          },
         },
-        orderBy: { name: 'asc' }
+        orderBy: { name: "asc" },
       })
 
       return warehouses.map((warehouse: any) => {
-        const totalQuantity = warehouse.stocks.reduce((sum: number, stock: any) => sum + stock.quantity, 0)
-        const reservedQuantity = warehouse.stocks.reduce((sum: number, stock: any) => sum + stock.reservedQuantity, 0)
+        const totalQuantity = warehouse.stocks.reduce(
+          (sum: number, stock: any) => sum + stock.quantity,
+          0
+        )
+        const reservedQuantity = warehouse.stocks.reduce(
+          (sum: number, stock: any) => sum + stock.reservedQuantity,
+          0
+        )
         const availableQuantity = totalQuantity - reservedQuantity
-        
+
         // Calculate total value based on user role
         const totalValue = calculateStockValue(warehouse.stocks, role)
 
-        const lowStockCount = warehouse.stocks.filter((stock: any) => 
-          stock.quantity > 0 && stock.quantity <= 5
+        const lowStockCount = warehouse.stocks.filter(
+          (stock: any) => stock.quantity > 0 && stock.quantity <= 5
         ).length
 
-        const outOfStockCount = warehouse.stocks.filter((stock: any) => 
-          stock.quantity === 0
+        const outOfStockCount = warehouse.stocks.filter(
+          (stock: any) => stock.quantity === 0
         ).length
 
-        const uniqueProducts = new Set(warehouse.stocks.map((stock: any) => 
-          stock.productVariantAssignment.productId
-        )).size
+        const uniqueProducts = new Set(
+          warehouse.stocks.map(
+            (stock: any) => stock.productVariantAssignment.productId
+          )
+        ).size
 
         return {
           id: warehouse.id,
@@ -82,14 +94,14 @@ export async function getWarehousesWithStats(role: UserRole = 'admin'): Promise<
             totalValue,
             lowStockCount,
             outOfStockCount,
-          }
+          },
         }
       })
     },
     [`warehouses-with-stats-${role}`],
     {
       revalidate: 300, // 5 minutes
-      tags: ["warehouses", "warehouse-stock"]
+      tags: ["warehouses", "warehouse-stock"],
     }
   )()
 }
@@ -99,21 +111,21 @@ export async function getWarehouseStockProducts(params: {
   warehouseId: number
   search?: string
   category?: string
-  stockLevel?: 'all' | 'in-stock' | 'low-stock' | 'out-of-stock'
+  stockLevel?: "all" | "in-stock" | "low-stock" | "out-of-stock"
   page?: string
   limit?: string
   sort?: string
-  order?: 'asc' | 'desc'
+  order?: "asc" | "desc"
 }) {
   const {
     warehouseId,
     search,
     category,
     stockLevel,
-    page = '1',
-    limit = '20',
-    sort = 'name',
-    order = 'asc'
+    page = "1",
+    limit = "20",
+    sort = "name",
+    order = "asc",
   } = params
   return await unstable_cache(
     async () => {
@@ -130,10 +142,10 @@ export async function getWarehouseStockProducts(params: {
         whereConditions.productVariantAssignment = {
           product: {
             OR: [
-              { name: { contains: search, mode: 'insensitive' } },
-              { code: { contains: search, mode: 'insensitive' } },
-            ]
-          }
+              { name: { contains: search, mode: "insensitive" } },
+              { code: { contains: search, mode: "insensitive" } },
+            ],
+          },
         }
       }
 
@@ -143,25 +155,25 @@ export async function getWarehouseStockProducts(params: {
           product: {
             ...whereConditions.productVariantAssignment?.product,
             category: {
-              slug: category
-            }
-          }
+              slug: category,
+            },
+          },
         }
       }
 
       // Stock level filters
-      if (stockLevel !== 'all') {
+      if (stockLevel !== "all") {
         switch (stockLevel) {
-          case 'out-of-stock':
+          case "out-of-stock":
             whereConditions.quantity = 0
             break
-          case 'low-stock':
+          case "low-stock":
             whereConditions.AND = [
               { quantity: { gt: 0 } },
-              { quantity: { lte: 5 } }
+              { quantity: { lte: 5 } },
             ]
             break
-          case 'in-stock':
+          case "in-stock":
             whereConditions.quantity = { gt: 5 }
             break
         }
@@ -176,23 +188,28 @@ export async function getWarehouseStockProducts(params: {
               product: {
                 include: {
                   category: true,
-                }
+                },
               },
               productVariant: {
                 include: {
                   color: true,
                   size: true,
                   customType: true,
-                }
-              }
-            }
-          }
+                },
+              },
+            },
+          },
         },
-        orderBy: sort === 'quantity' 
-          ? { quantity: order }
-          : sort === 'value'
-          ? { productVariantAssignment: { product: { sellingPrice: order } } }
-          : { productVariantAssignment: { product: { [sort]: order } } },
+        orderBy:
+          sort === "quantity"
+            ? { quantity: order }
+            : sort === "value"
+              ? {
+                  productVariantAssignment: {
+                    product: { sellingPrice: order },
+                  },
+                }
+              : { productVariantAssignment: { product: { [sort]: order } } },
       })
 
       // Group stocks by product to get unique products first
@@ -201,7 +218,7 @@ export async function getWarehouseStockProducts(params: {
       stocks.forEach((stock: any) => {
         const { productVariantAssignment } = stock
         const { product, productVariant } = productVariantAssignment
-        
+
         if (!allProductsMap.has(product.id)) {
           allProductsMap.set(product.id, {
             id: product.id,
@@ -215,13 +232,13 @@ export async function getWarehouseStockProducts(params: {
             availableQuantity: 0,
             reservedQuantity: 0,
             variantCount: 0,
-            variants: []
+            variants: [],
           })
         }
 
         const productData = allProductsMap.get(product.id)
         productData.totalQuantity += stock.quantity
-        productData.availableQuantity += (stock.quantity - stock.reservedQuantity)
+        productData.availableQuantity += stock.quantity - stock.reservedQuantity
         productData.reservedQuantity += stock.reservedQuantity
         productData.variantCount += 1
 
@@ -232,6 +249,7 @@ export async function getWarehouseStockProducts(params: {
           variantName: productVariant.name,
           sku: productVariant.sku,
           colorName: productVariant.color?.name,
+          colorHex: productVariant.color?.hexCode || undefined,
           sizeName: productVariant.size?.name,
           customType: productVariant.customType?.name,
           customValue: productVariant.customValue,
@@ -243,23 +261,28 @@ export async function getWarehouseStockProducts(params: {
       })
 
       // Get all unique products and apply pagination
-      const allProducts: WarehouseStockProduct[] = Array.from(allProductsMap.values())
-      
+      const allProducts: WarehouseStockProduct[] = Array.from(
+        allProductsMap.values()
+      )
+
       // Sort products if needed
-      if (sort === 'name') {
-        allProducts.sort((a, b) => order === 'asc' 
-          ? a.name.localeCompare(b.name) 
-          : b.name.localeCompare(a.name)
+      if (sort === "name") {
+        allProducts.sort((a, b) =>
+          order === "asc"
+            ? a.name.localeCompare(b.name)
+            : b.name.localeCompare(a.name)
         )
-      } else if (sort === 'quantity') {
-        allProducts.sort((a, b) => order === 'asc' 
-          ? a.totalQuantity - b.totalQuantity 
-          : b.totalQuantity - a.totalQuantity
+      } else if (sort === "quantity") {
+        allProducts.sort((a, b) =>
+          order === "asc"
+            ? a.totalQuantity - b.totalQuantity
+            : b.totalQuantity - a.totalQuantity
         )
-      } else if (sort === 'value') {
-        allProducts.sort((a, b) => order === 'asc' 
-          ? a.sellingPrice - b.sellingPrice 
-          : b.sellingPrice - a.sellingPrice
+      } else if (sort === "value") {
+        allProducts.sort((a, b) =>
+          order === "asc"
+            ? a.sellingPrice - b.sellingPrice
+            : b.sellingPrice - a.sellingPrice
         )
       }
 
@@ -274,13 +297,15 @@ export async function getWarehouseStockProducts(params: {
           limit: limitNum,
           total: totalProductCount,
           totalPages: Math.ceil(totalProductCount / limitNum),
-        }
+        },
       }
     },
-    [`warehouse-stock-${warehouseId}-${JSON.stringify({ search, category, stockLevel, page, limit, sort, order })}`],
+    [
+      `warehouse-stock-${warehouseId}-${JSON.stringify({ search, category, stockLevel, page, limit, sort, order })}`,
+    ],
     {
       revalidate: 60, // 1 minute for stock data
-      tags: ["warehouse-stock", `warehouse-${warehouseId}`]
+      tags: ["warehouse-stock", `warehouse-${warehouseId}`],
     }
   )()
 }
@@ -295,13 +320,13 @@ export async function getCategories() {
           name: true,
           slug: true,
         },
-        orderBy: { name: 'asc' }
+        orderBy: { name: "asc" },
       })
     },
     ["categories"],
     {
       revalidate: 3600, // 1 hour
-      tags: ["categories"]
+      tags: ["categories"],
     }
   )()
 }
@@ -319,15 +344,15 @@ export async function getWarehouseById(warehouseId: number) {
               lastName: true,
               email: true,
               phone: true,
-            }
-          }
-        }
+            },
+          },
+        },
       })
     },
     [`warehouse-${warehouseId}`],
     {
       revalidate: 300, // 5 minutes
-      tags: ["warehouses", `warehouse-${warehouseId}`]
+      tags: ["warehouses", `warehouse-${warehouseId}`],
     }
   )()
 }
@@ -337,7 +362,7 @@ export async function getWarehouseStockHistory(
   warehouseId: number,
   page = 1,
   limit = 20
-): Promise<{ movements: StockMovementHistory[], pagination: any }> {
+): Promise<{ movements: StockMovementHistory[]; pagination: any }> {
   return await unstable_cache(
     async () => {
       const offset = (page - 1) * limit
@@ -346,8 +371,8 @@ export async function getWarehouseStockHistory(
         where: {
           OR: [
             { fromWarehouseId: warehouseId },
-            { toWarehouseId: warehouseId }
-          ]
+            { toWarehouseId: warehouseId },
+          ],
         },
         include: {
           user: {
@@ -355,7 +380,7 @@ export async function getWarehouseStockHistory(
               firstName: true,
               lastName: true,
               email: true,
-            }
+            },
           },
           productVariantAssignment: {
             include: {
@@ -363,18 +388,18 @@ export async function getWarehouseStockHistory(
                 select: {
                   name: true,
                   code: true,
-                }
+                },
               },
               productVariant: {
                 select: {
                   name: true,
                   sku: true,
-                }
-              }
-            }
-          }
+                },
+              },
+            },
+          },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: "desc" },
         skip: offset,
         take: limit,
       })
@@ -383,21 +408,23 @@ export async function getWarehouseStockHistory(
         where: {
           OR: [
             { fromWarehouseId: warehouseId },
-            { toWarehouseId: warehouseId }
-          ]
-        }
+            { toWarehouseId: warehouseId },
+          ],
+        },
       })
 
-      const formattedMovements: StockMovementHistory[] = movements.map((movement: any) => ({
-        id: movement.id,
-        type: movement.type as any,
-        quantity: movement.quantity,
-        fromLocation: movement.fromLocation || undefined,
-        toLocation: movement.toLocation || undefined,
-        notes: movement.notes || undefined,
-        user: movement.user,
-        createdAt: movement.createdAt,
-      }))
+      const formattedMovements: StockMovementHistory[] = movements.map(
+        (movement: any) => ({
+          id: movement.id,
+          type: movement.type as any,
+          quantity: movement.quantity,
+          fromLocation: movement.fromLocation || undefined,
+          toLocation: movement.toLocation || undefined,
+          notes: movement.notes || undefined,
+          user: movement.user,
+          createdAt: movement.createdAt,
+        })
+      )
 
       return {
         movements: formattedMovements,
@@ -406,13 +433,13 @@ export async function getWarehouseStockHistory(
           limit,
           total: totalCount,
           totalPages: Math.ceil(totalCount / limit),
-        }
+        },
       }
     },
     [`warehouse-stock-history-${warehouseId}-${page}-${limit}`],
     {
       revalidate: 300, // 5 minutes
-      tags: ["stock-movements", `warehouse-${warehouseId}`]
+      tags: ["stock-movements", `warehouse-${warehouseId}`],
     }
   )()
 }

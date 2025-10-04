@@ -423,44 +423,34 @@ export function ProductStockDialog({
                                           )
                                         }
 
-                                        const hasReserved =
-                                          variant.reservedQuantity > 0
-                                        const hasAvailability =
-                                          variant.availableQuantity > 0
+                                        const availableQuantity =
+                                          variant.availableQuantity ?? 0
+                                        const reservedQuantity =
+                                          variant.reservedQuantity ?? 0
 
                                         return (
                                           <TableCell
                                             key={size}
                                             className="p-2 text-center align-top sm:p-3"
                                           >
-                                            <div className="flex flex-col items-center gap-1">
+                                            <div className="flex flex-wrap items-center justify-center gap-2">
                                               <Badge
-                                                variant={
-                                                  hasAvailability
-                                                    ? "default"
-                                                    : "secondary"
-                                                }
-                                                className="px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide sm:text-xs"
+                                                className="bg-black text-white px-2 py-0.5 text-[11px] font-semibold tracking-wide sm:text-xs"
+                                                title="Available quantity"
+                                                aria-label={`Available quantity ${formatNumber(availableQuantity)}`}
                                               >
-                                                Qty:{" "}
-                                                {formatNumber(variant.quantity)}
-                                              </Badge>
-                                              <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] text-muted-foreground sm:text-xs">
-                                                <span>
-                                                  Avail:{" "}
-                                                  {formatNumber(
-                                                    variant.availableQuantity
-                                                  )}
-                                                </span>
-                                                {hasReserved && (
-                                                  <span>
-                                                    Res:{" "}
-                                                    {formatNumber(
-                                                      variant.reservedQuantity
-                                                    )}
-                                                  </span>
+                                                {formatNumber(
+                                                  availableQuantity
                                                 )}
-                                              </div>
+                                              </Badge>
+                                              <Badge
+                                                variant="secondary"
+                                                className="px-2 py-0.5 text-[11px] font-semibold tracking-wide sm:text-xs"
+                                                title="Reserved quantity"
+                                                aria-label={`Reserved quantity ${formatNumber(reservedQuantity)}`}
+                                              >
+                                                {formatNumber(reservedQuantity)}
+                                              </Badge>
                                             </div>
                                           </TableCell>
                                         )

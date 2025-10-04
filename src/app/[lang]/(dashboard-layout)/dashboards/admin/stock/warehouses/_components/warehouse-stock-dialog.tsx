@@ -2,9 +2,25 @@
 
 import * as React from "react"
 import { useState } from "react"
-import { Loader2, Package2, TrendingUp, AlertTriangle, Warehouse } from "lucide-react"
 import Image from "next/image"
+import {
+  AlertTriangle,
+  Loader2,
+  Package2,
+  TrendingUp,
+  Warehouse,
+} from "lucide-react"
 
+import type { WarehouseStockProduct, WarehouseStockVariant } from "../types"
+
+import {
+  buildVariantMatrix,
+  resolveVariantColorHex,
+} from "@/lib/variant-display"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Dialog,
   DialogContent,
@@ -12,10 +28,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   Table,
   TableBody,
@@ -24,9 +36,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-
 import { getWarehouseStockProducts } from "../_lib/queries"
-import type { WarehouseStockProduct } from "../types"
 
 interface WarehouseStockDialogProps {
   productId: number
@@ -36,37 +46,41 @@ interface WarehouseStockDialogProps {
   onClose: () => void
 }
 
-export function WarehouseStockDialog({ 
-  productId, 
-  warehouseId, 
-  productData: initialProductData, 
-  isOpen, 
-  onClose 
+export function WarehouseStockDialog({
+  productId,
+  warehouseId,
+  productData: initialProductData,
+  isOpen,
+  onClose,
 }: WarehouseStockDialogProps) {
-  const [productData, setProductData] = useState<WarehouseStockProduct | null>(initialProductData || null)
+  const [productData, setProductData] = useState<WarehouseStockProduct | null>(
+    initialProductData || null
+  )
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const fetchProductData = React.useCallback(async () => {
     setLoading(true)
     setError(null)
-    
+
     try {
-      const data = await getWarehouseStockProducts({ 
+      const data = await getWarehouseStockProducts({
         warehouseId,
-        search: '',
-        page: '1',
-        limit: '1000'
+        search: "",
+        page: "1",
+        limit: "1000",
       })
-      
-      const product = data.products.find(p => p.id === productId)
+
+      const product = data.products.find((p) => p.id === productId)
       if (product) {
         setProductData(product)
       } else {
         setError("Product not found in this warehouse")
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load product data")
+      setError(
+        err instanceof Error ? err.message : "Failed to load product data"
+      )
     } finally {
       setLoading(false)
     }
@@ -85,50 +99,39 @@ export function WarehouseStockDialog({
   }, [isOpen, productId, initialProductData, fetchProductData])
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
     }).format(amount)
   }
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat('en-US').format(num)
+    return new Intl.NumberFormat("en-US").format(num)
   }
 
-  // Simple color mapping function
-  const getColorFromName = (colorName: string): string => {
-    const colorMap: Record<string, string> = {
-      'NOIR': '#000000',
-      'VERT': '#008000', 
-      'Bleu': '#0000FF',
-      'Red': '#FF0000',
-      'Blue': '#0000FF',
-      'Green': '#008000',
-      'Black': '#000000',
-      'White': '#FFFFFF',
-      'Yellow': '#FFFF00',
-      'Purple': '#800080',
-      'Orange': '#FFA500',
-      'Pink': '#FFC0CB',
-      'Standard': '#CCCCCC'
-    }
-    return colorMap[colorName] || '#CCCCCC'
-  }
+  const variantMatrix = React.useMemo(
+    () => buildVariantMatrix<WarehouseStockVariant>(productData?.variants),
+    [productData?.variants]
+  )
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="min-w-7xl max-h-[90vh]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+      <DialogContent className="w-full max-w-[95vw] sm:max-w-5xl lg:max-w-6xl xl:max-w-7xl max-h-[90vh] overflow-hidden p-0">
+        <DialogHeader className="px-3 pt-4 sm:px-6 sm:pt-6">
+          <DialogTitle className="flex flex-wrap items-center justify-center gap-2 text-center sm:justify-start sm:text-left">
             <Warehouse className="h-5 w-5" />
-            {productData ? `${productData.name} - Warehouse Stock Details` : "Loading..."}
+            {productData
+              ? `${productData.name} - Warehouse Stock Details`
+              : "Loading..."}
           </DialogTitle>
-          <DialogDescription>
-            {productData ? `View warehouse stock for ${productData.code}` : "Loading product information..."}
+          <DialogDescription className="text-center text-sm text-muted-foreground sm:text-left">
+            {productData
+              ? `View warehouse stock for ${productData.code}`
+              : "Loading product information..."}
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="max-h-[70vh]">
+        <div className="max-h-[70vh] overflow-y-auto px-2 pb-6 sm:px-6">
           <div className="space-y-6">
             {loading && (
               <div className="flex items-center justify-center py-12">
@@ -138,15 +141,15 @@ export function WarehouseStockDialog({
 
             {error && (
               <Card className="border-red-200">
-                <CardContent className="pt-6">
+                <CardContent className="px-3 pt-6 sm:px-6">
                   <div className="flex items-center gap-2 text-red-600">
                     <AlertTriangle className="h-5 w-5" />
                     <span>{error}</span>
                   </div>
-                  <Button 
-                    onClick={fetchProductData} 
-                    variant="outline" 
-                    size="sm" 
+                  <Button
+                    onClick={fetchProductData}
+                    variant="outline"
+                    size="sm"
                     className="mt-4"
                   >
                     Try Again
@@ -159,10 +162,10 @@ export function WarehouseStockDialog({
               <>
                 {/* Product Header */}
                 <Card>
-                  <CardContent className="pt-6">
-                    <div className="flex gap-6">
+                  <CardContent className="px-3 pt-6 sm:px-6">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
                       {/* Product Image */}
-                      <div className="relative h-24 w-24 overflow-hidden rounded-lg bg-gray-100 flex-shrink-0">
+                      <div className="relative h-24 w-24 overflow-hidden rounded-lg bg-gray-100 flex-shrink-0 self-center sm:self-start">
                         {productData.image ? (
                           <Image
                             src={productData.image}
@@ -179,19 +182,29 @@ export function WarehouseStockDialog({
                       </div>
 
                       {/* Product Info */}
-                      <div className="flex-1 space-y-2">
+                      <div className="flex-1 space-y-2 text-center sm:text-left">
                         <div>
-                          <h3 className="text-lg font-semibold">{productData.name}</h3>
-                          <p className="text-sm text-muted-foreground">{productData.code}</p>
+                          <h3 className="text-lg font-semibold">
+                            {productData.name}
+                          </h3>
+                          <p className="text-sm text-muted-foreground">
+                            {productData.code}
+                          </p>
                         </div>
-                        
-                        <div className="flex items-center gap-4 text-sm">
-                          <Badge variant="outline">{productData.categoryName}</Badge>
+
+                        <div className="flex flex-wrap items-center justify-center gap-2 text-sm sm:justify-start sm:gap-4">
+                          <Badge
+                            variant="outline"
+                            className="w-fit text-xs sm:text-sm"
+                          >
+                            {productData.categoryName}
+                          </Badge>
                           <span className="text-muted-foreground">
                             Buy Price: {formatCurrency(productData.buyPrice)}
                           </span>
                           <span className="text-muted-foreground">
-                            Sell Price: {formatCurrency(productData.sellingPrice)}
+                            Sell Price:{" "}
+                            {formatCurrency(productData.sellingPrice)}
                           </span>
                         </div>
                       </div>
@@ -200,13 +213,15 @@ export function WarehouseStockDialog({
                 </Card>
 
                 {/* Stock Summary */}
-                <div className="grid gap-4 md:grid-cols-3">
+                <div className="grid grid-cols-3 gap-3 sm:gap-4">
                   <Card>
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-sm font-medium">Total Items</CardTitle>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-xs font-medium uppercase tracking-wide sm:text-sm">
+                        Total Items
+                      </CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <div className="text-2xl font-bold">
+                      <div className="text-lg font-bold sm:text-2xl">
                         {formatNumber(productData.totalQuantity)}
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -216,11 +231,13 @@ export function WarehouseStockDialog({
                   </Card>
 
                   <Card>
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-sm font-medium">Available</CardTitle>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-xs font-medium uppercase tracking-wide sm:text-sm">
+                        Available
+                      </CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <div className="text-2xl font-bold text-green-600">
+                      <div className="text-lg font-bold text-green-600 sm:text-2xl">
                         {formatNumber(productData.availableQuantity)}
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -230,15 +247,17 @@ export function WarehouseStockDialog({
                   </Card>
 
                   <Card>
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-sm font-medium flex items-center gap-1">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide sm:text-sm">
                         <TrendingUp className="h-4 w-4" />
                         Total Value
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <div className="text-2xl font-bold">
-                        {formatCurrency(productData.totalQuantity * productData.sellingPrice)}
+                      <div className="text-lg font-bold sm:text-2xl">
+                        {formatCurrency(
+                          productData.totalQuantity * productData.sellingPrice
+                        )}
                       </div>
                       <p className="text-xs text-muted-foreground">
                         Inventory valuation
@@ -249,14 +268,15 @@ export function WarehouseStockDialog({
 
                 {productData.reservedQuantity > 0 && (
                   <Card className="border-orange-200">
-                    <CardContent className="pt-6">
+                    <CardContent className="px-3 pt-6 sm:px-6">
                       <div className="flex items-center gap-2 text-orange-600">
                         <AlertTriangle className="h-5 w-5" />
                         <span className="font-medium">
-                          {formatNumber(productData.reservedQuantity)} items reserved
+                          {formatNumber(productData.reservedQuantity)} items
+                          reserved
                         </span>
                       </div>
-                      <p className="text-sm text-muted-foreground mt-1">
+                      <p className="mt-1 text-sm text-muted-foreground">
                         These items are reserved for pending orders
                       </p>
                     </CardContent>
@@ -265,125 +285,123 @@ export function WarehouseStockDialog({
 
                 {/* Variants Matrix */}
                 <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center justify-between">
-                      <span>Variants Matrix (Color × Size)</span>
-                      <Badge variant="outline">
-                        {productData.variantCount} variants
-                      </Badge>
+                  <CardHeader className="space-y-2 px-3 pt-6 sm:flex sm:items-center sm:justify-between sm:space-y-0 sm:px-6">
+                    <CardTitle className="text-base font-semibold sm:text-lg">
+                      Variants Matrix (Color × Size)
                     </CardTitle>
+                    <Badge
+                      variant="outline"
+                      className="w-fit text-xs sm:text-sm"
+                    >
+                      {productData.variantCount} variants
+                    </Badge>
                   </CardHeader>
-                  <CardContent>
-                    {productData.variants.length === 0 ? (
-                      <div className="text-center py-8">
-                        <Package2 className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                        <div className="text-lg font-medium mb-2">No Variants Found</div>
+                  <CardContent className="px-3 pb-6 sm:px-6">
+                    {!variantMatrix.hasVariants ? (
+                      <div className="py-8 text-center">
+                        <Package2 className="mb-4 mx-auto h-12 w-12 text-muted-foreground" />
+                        <div className="mb-2 text-lg font-medium">
+                          No Variants Found
+                        </div>
                         <div className="text-muted-foreground">
-                          This product doesn&apos;t have any variants in this warehouse.
+                          This product doesn&apos;t have any variants in this
+                          warehouse.
                         </div>
                       </div>
                     ) : (
-                      <div className="overflow-x-auto">
-                        {(() => {
-                          // Group variants by color for matrix display
-                          const variantsByColor = productData.variants.reduce((acc: any, variant) => {
-                            // Use colorName if available, otherwise extract from variant name
-                            const colorName = variant.colorName || variant.variantName.split(' - ')[0] || "Standard"
-                            
-                            if (!acc[colorName]) {
-                              acc[colorName] = []
-                            }
-                            acc[colorName].push(variant)
-                            return acc
-                          }, {})
+                      <div className="-mx-3 overflow-x-auto px-3 touch-pan-x sm:mx-0 sm:px-0">
+                        <div className="min-w-max">
+                          <Table className="min-w-full border-collapse">
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead className="w-28 whitespace-nowrap bg-background text-center text-xs font-semibold sm:sticky sm:left-0 sm:z-20 sm:w-36 sm:text-sm">
+                                  Color / Size
+                                </TableHead>
+                                {variantMatrix.allSizes.map((size) => (
+                                  <TableHead
+                                    key={size}
+                                    className="min-w-[80px] whitespace-nowrap text-center text-xs font-semibold sm:min-w-[120px] sm:text-sm"
+                                  >
+                                    {size}
+                                  </TableHead>
+                                ))}
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {Array.from(
+                                variantMatrix.variantsByColor.entries()
+                              ).map(([colorName, colorEntry]) => {
+                                const colorHex = resolveVariantColorHex(
+                                  colorEntry.sample
+                                )
 
-                          // Get all unique sizes from variants
-                          const allSizes: string[] = Array.from(
-                            new Set<string>(
-                              productData.variants
-                                .map((v) => {
-                                  // Use sizeName if available, otherwise extract from variant name
-                                  if (v.sizeName) return v.sizeName
-                                  const parts = v.variantName.split(' - ')
-                                  return parts.length > 1 ? parts[1] : 'Standard'
-                                })
-                                .filter((s: string): s is string => Boolean(s))
-                            )
-                          ).sort()
+                                return (
+                                  <TableRow key={colorName}>
+                                    <TableCell className="bg-background align-top font-medium sm:sticky sm:left-0 sm:z-10">
+                                      <div className="flex flex-col items-center gap-2 sm:gap-3">
+                                        <span
+                                          className="h-8 w-8 flex-shrink-0 rounded-full border border-border sm:h-10 sm:w-10"
+                                          style={{ backgroundColor: colorHex }}
+                                        />
+                                        <span className="text-center text-[11px] font-medium sm:text-sm">
+                                          {colorName}
+                                        </span>
+                                      </div>
+                                    </TableCell>
 
-                          return (
-                            <Table className="border-collapse min-w-full">
-                              <TableHeader>
-                                <TableRow>
-                                  <TableHead className="w-32 sm:w-40 font-bold text-xs sm:text-sm">Color / Size</TableHead>
-                                  {allSizes.map((size: string) => (
-                                    <TableHead key={size} className="text-center font-bold min-w-[100px] sm:min-w-[120px] text-xs sm:text-sm">
-                                      {size}
-                                    </TableHead>
-                                  ))}
-                                </TableRow>
-                              </TableHeader>
-                              <TableBody>
-                                {Object.entries(variantsByColor).map(([colorName, variants]: [string, any]) => {
-                                  return (
-                                    <TableRow key={colorName}>
-                                      <TableCell className="font-medium">
-                                        <div className="flex items-center gap-2 sm:gap-3">
-                                          <div 
-                                            className="w-4 h-4 sm:w-6 sm:h-6 rounded-full border border-border flex-shrink-0"
-                                            style={{ backgroundColor: getColorFromName(colorName) }}
-                                          />
-                                          <span className="text-xs sm:text-sm truncate">{colorName}</span>
-                                        </div>
-                                      </TableCell>
+                                    {variantMatrix.allSizes.map((size) => {
+                                      const variant =
+                                        colorEntry.bySize.get(size)
 
-                                      {allSizes.map((size: string) => {
-                                        const variant = variants.find(
-                                          (v: any) => {
-                                            // Match by sizeName if available, otherwise by variant name
-                                            if (v.sizeName) return v.sizeName === size
-                                            const parts = v.variantName.split(' - ')
-                                            const variantSize = parts.length > 1 ? parts[1] : 'Standard'
-                                            return variantSize === size
-                                          }
-                                        )
-
-                                        if (!variant) {
-                                          return (
-                                            <TableCell key={size} className="text-center p-1 sm:p-2">
-                                              <div className="text-muted-foreground text-xs sm:text-sm">—</div>
-                                            </TableCell>
-                                          )
-                                        }
-
+                                      if (!variant) {
                                         return (
-                                          <TableCell key={size} className="text-center p-1 sm:p-2">
-                                            <div className="space-y-1 sm:space-y-2">
-                                              {/* Stock Information */}
-                                              <div className="space-y-1">
-                                                <Badge 
-                                                  variant={variant.availableQuantity > 0 ? "default" : "secondary"}
-                                                  className="text-xs"
-                                                >
-                                                  {variant.quantity}
-                                                </Badge>
-                                                {variant.reservedQuantity > 0 && (
-                                                  <Badge variant="outline" className="text-xs">
-                                                    R: {variant.reservedQuantity}
-                                                  </Badge>
-                                                )}
-                                              </div>
-                                            </div>
+                                          <TableCell
+                                            key={size}
+                                            className="p-2 text-center align-top sm:p-3"
+                                          >
+                                            <span className="text-xs text-muted-foreground sm:text-sm">
+                                              —
+                                            </span>
                                           </TableCell>
                                         )
-                                      })}
-                                    </TableRow>
-                                  )
-                                })}
-                              </TableBody>
-                            </Table>
-                          )
-                        })()}
+                                      }
+
+                                      const availableQuantity =
+                                        variant.availableQuantity ?? 0
+                                      const reservedQuantity =
+                                        variant.reservedQuantity ?? 0
+
+                                      return (
+                                        <TableCell
+                                          key={size}
+                                          className="p-2 text-center align-top sm:p-3"
+                                        >
+                                          <div className="flex flex-wrap items-center justify-center gap-2">
+                                            <Badge
+                                              className="bg-black text-white px-2 py-0.5 text-[11px] font-semibold tracking-wide sm:text-xs"
+                                              title="Available quantity"
+                                              aria-label={`Available quantity ${formatNumber(availableQuantity)}`}
+                                            >
+                                              {formatNumber(availableQuantity)}
+                                            </Badge>
+                                            <Badge
+                                              variant="secondary"
+                                              className="px-2 py-0.5 text-[11px] font-semibold tracking-wide sm:text-xs"
+                                              title="Reserved quantity"
+                                              aria-label={`Reserved quantity ${formatNumber(reservedQuantity)}`}
+                                            >
+                                              {formatNumber(reservedQuantity)}
+                                            </Badge>
+                                          </div>
+                                        </TableCell>
+                                      )
+                                    })}
+                                  </TableRow>
+                                )
+                              })}
+                            </TableBody>
+                          </Table>
+                        </div>
                       </div>
                     )}
                   </CardContent>
@@ -391,16 +409,16 @@ export function WarehouseStockDialog({
 
                 {/* Quick Actions */}
                 <Card>
-                  <CardHeader>
+                  <CardHeader className="px-3 pt-6 sm:px-6">
                     <CardTitle>Quick Actions</CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="px-3 pb-6 sm:px-6">
                     <div className="flex flex-wrap gap-3">
                       <Button variant="outline" disabled>
                         <Package2 className="mr-2 h-4 w-4" />
                         Transfer Stock
                       </Button>
-                      
+
                       <Button variant="outline" disabled>
                         <TrendingUp className="mr-2 h-4 w-4" />
                         Adjust Stock
@@ -411,7 +429,7 @@ export function WarehouseStockDialog({
               </>
             )}
           </div>
-        </ScrollArea>
+        </div>
       </DialogContent>
     </Dialog>
   )
