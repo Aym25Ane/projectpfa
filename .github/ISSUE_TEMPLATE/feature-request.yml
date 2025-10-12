@@ -1,0 +1,76 @@
+name: Feature request
+description: Capture high-level product enhancements that require design and engineering effort.
+title: "Feature: "
+labels:
+  - Feature
+projects: []
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for proposing a feature! Please fill in the details below so the team can evaluate and plan the work.
+  - type: input
+    id: summary
+    attributes:
+      label: Summary
+      description: Short elevator pitch for the feature.
+      placeholder: Enable seller-specific pricing overrides
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Business rationale
+      description: Why is this feature needed? Who benefits?
+      placeholder: Describe the business value, customers impacted, and KPIs.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope outline
+      description: Outline the major components, systems, or flows that need to change.
+      placeholder: >-
+        * Admin UI flow for assigning custom prices
+        * Database fields for per-seller pricing
+        * API updates for checkout pricing resolution
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Bullet out the conditions that must be met for sign-off.
+      placeholder: >-
+        * Admin can select sellers and set overrides
+        * Seller storefront shows negotiated price
+        * Audit log records who changed pricing
+    validations:
+      required: true
+  - type: textarea
+    id: rollout
+    attributes:
+      label: Rollout considerations
+      description: Dependencies, migrations, or coordination steps.
+      placeholder: Feature flag, migration plan, release comms
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks and open questions
+      description: Known risks or decisions that need resolution.
+      placeholder: Interactions with promotions, compatibility with returns
+  - type: input
+    id: owner
+    attributes:
+      label: Primary owner
+      description: GitHub handle of the developer who will lead the work.
+      placeholder: dev-handle
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: Links to product docs, mocks, or related issues/PRs.
+      placeholder: >-
+        - Product brief: …
+        - Design mocks: …
