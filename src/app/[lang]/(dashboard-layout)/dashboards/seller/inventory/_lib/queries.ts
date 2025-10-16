@@ -1,11 +1,16 @@
 "use server"
 
 import { unstable_cache } from "next/cache"
+import { auth } from "@/auth"
+
+import type { Prisma } from "@prisma/client"
+import type { SellerInventoryProduct, WarehouseForSeller } from "../types"
+
 import { db } from "@/lib/prisma"
-import type { 
-  WarehouseForSeller, 
-  SellerInventoryProduct
-} from "../types"
+import {
+  buildProductVisibilityWhere,
+  loadSellerVisibilityContext,
+} from "@/lib/seller-visibility"
 
 // Get warehouses optimized for seller view (showing selling price as their cost)
 export async function getWarehousesForSeller(): Promise<WarehouseForSeller[]> {
@@ -19,7 +24,7 @@ export async function getWarehousesForSeller(): Promise<WarehouseForSeller[]> {
               firstName: true,
               lastName: true,
               email: true,
-            }
+            },
           },
           stocks: {
             include: {
@@ -31,37 +36,52 @@ export async function getWarehousesForSeller(): Promise<WarehouseForSeller[]> {
                       sellingPrice: true, // This is what seller pays
                       posPrice: true,
                       wareHousePrice: true,
-                    }
-                  }
-                }
-              }
-            }
-          }
+                    },
+                  },
+                },
+              },
+            },
+          },
         },
-        orderBy: { name: 'asc' }
+        orderBy: { name: "asc" },
       })
 
       return warehouses.map((warehouse: any) => {
-        const totalQuantity = warehouse.stocks.reduce((sum: number, stock: any) => sum + stock.quantity, 0)
-        const reservedQuantity = warehouse.stocks.reduce((sum: number, stock: any) => sum + stock.reservedQuantity, 0)
+        const totalQuantity = warehouse.stocks.reduce(
+          (sum: number, stock: any) => sum + stock.quantity,
+          0
+        )
+        const reservedQuantity = warehouse.stocks.reduce(
+          (sum: number, stock: any) => sum + stock.reservedQuantity,
+          0
+        )
         const availableQuantity = totalQuantity - reservedQuantity
-        
+
         // Calculate total inventory value based on selling price (what seller pays)
-        const totalInventoryValue = warehouse.stocks.reduce((sum: number, stock: any) => {
-          return sum + (stock.quantity * stock.productVariantAssignment.product.sellingPrice)
-        }, 0)
+        const totalInventoryValue = warehouse.stocks.reduce(
+          (sum: number, stock: any) => {
+            return (
+              sum +
+              stock.quantity *
+                stock.productVariantAssignment.product.sellingPrice
+            )
+          },
+          0
+        )
 
-        const lowStockCount = warehouse.stocks.filter((stock: any) => 
-          stock.quantity > 0 && stock.quantity <= 5
+        const lowStockCount = warehouse.stocks.filter(
+          (stock: any) => stock.quantity > 0 && stock.quantity <= 5
         ).length
 
-        const outOfStockCount = warehouse.stocks.filter((stock: any) => 
-          stock.quantity === 0
+        const outOfStockCount = warehouse.stocks.filter(
+          (stock: any) => stock.quantity === 0
         ).length
 
-        const uniqueProducts = new Set(warehouse.stocks.map((stock: any) => 
-          stock.productVariantAssignment.productId
-        )).size
+        const uniqueProducts = new Set(
+          warehouse.stocks.map(
+            (stock: any) => stock.productVariantAssignment.productId
+          )
+        ).size
 
         return {
           id: warehouse.id,
@@ -80,14 +100,14 @@ export async function getWarehousesForSeller(): Promise<WarehouseForSeller[]> {
             totalInventoryValue, // Based on selling price
             lowStockCount,
             outOfStockCount,
-          }
+          },
         }
       })
     },
     [`seller-warehouses`],
     {
       revalidate: 300, // 5 minutes
-      tags: ["warehouses", "seller-inventory"]
+      tags: ["warehouses", "seller-inventory"],
     }
   )()
 }
@@ -97,114 +117,161 @@ export async function getSellerInventoryProducts(params: {
   warehouseId: number
   search?: string
   category?: string
-  stockLevel?: 'all' | 'in-stock' | 'low-stock' | 'out-of-stock'
+  stockLevel?: "all" | "in-stock" | "low-stock" | "out-of-stock"
   page?: string
   limit?: string
   sort?: string
-  order?: 'asc' | 'desc'
+  order?: "asc" | "desc"
 }) {
   const {
     warehouseId,
     search,
     category,
     stockLevel,
-    page = '1',
-    limit = '20',
-    sort = 'name',
-    order = 'asc'
+    page = "1",
+    limit = "20",
+    sort = "name",
+    order = "asc",
   } = params
-  
+
+  const session = await auth()
+  if (!session?.user?.id) {
+    throw new Error("Unauthorized")
+  }
+
+  const sellerContext = await loadSellerVisibilityContext(session.user.id)
+
+  const cacheDescriptor = {
+    search,
+    category,
+    stockLevel,
+    page,
+    limit,
+    sort,
+    order,
+    sellerId: sellerContext.sellerId,
+    sellerType: sellerContext.sellerType,
+  }
+
   return await unstable_cache(
     async () => {
-      const pageNum = parseInt(page)
-      const limitNum = parseInt(limit)
+      const pageNum = Number.parseInt(page, 10)
+      const limitNum = Number.parseInt(limit, 10)
 
-      // Build where conditions
-      const whereConditions: any = {
+      const trimmedSearch = search?.trim()
+      const categorySlug = category?.trim()
+
+      const productFilters: Prisma.ProductWhereInput[] = [
+        buildProductVisibilityWhere(sellerContext),
+      ]
+
+      if (trimmedSearch) {
+        productFilters.push({
+          OR: [
+            { name: { contains: trimmedSearch, mode: "insensitive" } },
+            { code: { contains: trimmedSearch, mode: "insensitive" } },
+          ],
+        })
+      }
+
+      if (categorySlug) {
+        productFilters.push({
+          category: {
+            slug: categorySlug,
+          },
+        })
+      }
+
+      const combinedProductWhere: Prisma.ProductWhereInput =
+        productFilters.length === 1
+          ? productFilters[0]
+          : { AND: productFilters }
+
+      const warehouseStockWhere: Prisma.WarehouseStockWhereInput = {
         warehouseId,
+        productVariantAssignment: {
+          product: combinedProductWhere,
+        },
       }
 
-      if (search) {
-        whereConditions.productVariantAssignment = {
-          product: {
-            OR: [
-              { name: { contains: search, mode: 'insensitive' } },
-              { code: { contains: search, mode: 'insensitive' } },
-            ]
-          }
-        }
-      }
-
-      if (category) {
-        whereConditions.productVariantAssignment = {
-          ...whereConditions.productVariantAssignment,
-          product: {
-            ...whereConditions.productVariantAssignment?.product,
-            category: {
-              slug: category
-            }
-          }
-        }
-      }
-
-      // Stock level filters
-      if (stockLevel !== 'all') {
+      if (stockLevel && stockLevel !== "all") {
         switch (stockLevel) {
-          case 'out-of-stock':
-            whereConditions.quantity = 0
+          case "out-of-stock":
+            warehouseStockWhere.quantity = 0
             break
-          case 'low-stock':
-            whereConditions.AND = [
-              { quantity: { gt: 0 } },
-              { quantity: { lte: 5 } }
-            ]
+          case "low-stock":
+            {
+              const existing = warehouseStockWhere.AND
+              const asArray = Array.isArray(existing)
+                ? existing
+                : existing
+                  ? [existing]
+                  : []
+
+              warehouseStockWhere.AND = [
+                ...asArray,
+                { quantity: { gt: 0 } },
+                { quantity: { lte: 5 } },
+              ]
+            }
             break
-          case 'in-stock':
-            whereConditions.quantity = { gt: 5 }
+          case "in-stock":
+            warehouseStockWhere.quantity = { gt: 5 }
             break
         }
       }
 
-      // FIXED: First get unique product IDs that match our criteria
       const productsQuery = await db.warehouseStock.findMany({
-        where: whereConditions,
+        where: warehouseStockWhere,
         select: {
           productVariantAssignment: {
             select: {
               productId: true,
-              product: {
-                select: {
-                  id: true,
-                  name: true,
-                }
-              }
-            }
-          }
+            },
+          },
         },
-        distinct: ['productVariantAssignmentId'],
+        distinct: ["productVariantAssignmentId"],
       })
 
-      // Extract unique product IDs
       const uniqueProductIds = Array.from(
-        new Set(productsQuery.map(p => p.productVariantAssignment.productId))
+        new Set(
+          productsQuery.map(
+            (product) => product.productVariantAssignment.productId
+          )
+        )
       )
 
-      // Apply pagination to unique products
+      const totalCount = uniqueProductIds.length
+
+      if (totalCount === 0) {
+        return {
+          products: [],
+          pagination: {
+            page: pageNum,
+            limit: limitNum,
+            total: 0,
+            totalPages: 0,
+          },
+        }
+      }
+
       const offset = (pageNum - 1) * limitNum
       const paginatedProductIds = uniqueProductIds
-        .sort() // Ensure consistent ordering
+        .sort()
         .slice(offset, offset + limitNum)
 
-      // Now get all stocks for these paginated products
+      const baseProductVariantAssignmentWhere: Prisma.ProductVariantAssignmentWhereInput =
+        warehouseStockWhere.productVariantAssignment ?? {}
+
       const stocks = await db.warehouseStock.findMany({
         where: {
-          ...whereConditions,
+          ...warehouseStockWhere,
           productVariantAssignment: {
-            ...whereConditions.productVariantAssignment,
+            ...baseProductVariantAssignmentWhere,
             productId: {
-              in: paginatedProductIds
-            }
-          }
+              in: paginatedProductIds,
+            },
+          },
         },
         include: {
           productVariantAssignment: {
@@ -212,35 +279,36 @@ export async function getSellerInventoryProducts(params: {
               product: {
                 include: {
                   category: true,
-                }
+                },
               },
               productVariant: {
                 include: {
                   color: true,
                   size: true,
                   customType: true,
-                }
-              }
-            }
-          }
+                },
+              },
+            },
+          },
         },
-        orderBy: sort === 'quantity' 
-          ? { quantity: order }
-          : sort === 'price'
-          ? { productVariantAssignment: { product: { sellingPrice: order } } }
-          : { productVariantAssignment: { product: { [sort]: order } } },
+        orderBy:
+          sort === "quantity"
+            ? { quantity: order }
+            : sort === "price"
+              ? {
+                  productVariantAssignment: {
+                    product: { sellingPrice: order },
+                  },
+                }
+              : { productVariantAssignment: { product: { [sort]: order } } },
       })
 
-      // Get total unique products count for pagination
-      const totalCount = uniqueProductIds.length
-
-      // Group stocks by product
       const productMap = new Map<number, any>()
 
       stocks.forEach((stock: any) => {
         const { productVariantAssignment } = stock
         const { product, productVariant } = productVariantAssignment
-        
+
         if (!productMap.has(product.id)) {
           productMap.set(product.id, {
             id: product.id,
@@ -248,23 +316,22 @@ export async function getSellerInventoryProducts(params: {
             code: product.code,
             categoryName: product.category.name,
             buyPrice: product.buyPrice,
-            sellingPrice: product.sellingPrice, // What seller pays
+            sellingPrice: product.sellingPrice,
             image: product.images?.[0],
             totalQuantity: 0,
             availableQuantity: 0,
             reservedQuantity: 0,
             variantCount: 0,
-            variants: []
+            variants: [],
           })
         }
 
         const productData = productMap.get(product.id)
         productData.totalQuantity += stock.quantity
-        productData.availableQuantity += (stock.quantity - stock.reservedQuantity)
+        productData.availableQuantity += stock.quantity - stock.reservedQuantity
         productData.reservedQuantity += stock.reservedQuantity
         productData.variantCount += 1
 
-        // Add variant information
         productData.variants.push({
           variantAssignmentId: productVariantAssignment.id,
           variantId: productVariant.id,
@@ -290,13 +357,17 @@ export async function getSellerInventoryProducts(params: {
           limit: limitNum,
           total: totalCount,
           totalPages: Math.ceil(totalCount / limitNum),
-        }
+        },
       }
     },
-    [`seller-inventory-${warehouseId}-${JSON.stringify({ search, category, stockLevel, page, limit, sort, order })}`],
+    [`seller-inventory-${warehouseId}-${JSON.stringify(cacheDescriptor)}`],
     {
-      revalidate: 60, // 1 minute for stock data
-      tags: ["seller-inventory", `warehouse-${warehouseId}`]
+      revalidate: 60,
+      tags: [
+        "seller-inventory",
+        `warehouse-${warehouseId}`,
+        `seller-${sellerContext.sellerId}`,
+      ],
     }
   )()
 }
@@ -311,13 +382,13 @@ export async function getInventoryCategories() {
           name: true,
           slug: true,
         },
-        orderBy: { name: 'asc' }
+        orderBy: { name: "asc" },
       })
     },
     ["inventory-categories"],
     {
       revalidate: 3600, // 1 hour
-      tags: ["categories"]
+      tags: ["categories"],
     }
   )()
 }

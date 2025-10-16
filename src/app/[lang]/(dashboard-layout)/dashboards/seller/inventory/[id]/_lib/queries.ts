@@ -1,34 +1,40 @@
 "use server"
 
-import { db } from "@/lib/prisma"
 import { unstable_cache } from "next/cache"
-import { auth } from "@/auth"
 import { redirect } from "next/navigation"
+import { auth } from "@/auth"
 
-export async function getProductDetails(productId: number, warehouseId?: number) {
+import { db } from "@/lib/prisma"
+import {
+  buildProductVisibilityWhere,
+  loadSellerVisibilityContext,
+} from "@/lib/seller-visibility"
+
+export async function getProductDetails(
+  productId: number,
+  warehouseId?: number
+) {
   const session = await auth()
   if (!session?.user?.id) {
     redirect("/signin")
   }
+
+  const sellerContext = await loadSellerVisibilityContext(session.user.id)
 
   return await unstable_cache(
     async () => {
       const product = await db.product.findFirst({
         where: {
           id: productId,
-          // Ensure seller can access this product
-          OR: [
-            { isPublic: true },
-            { allowedSellerIds: { has: session.user.id } }
-          ]
+          ...buildProductVisibilityWhere(sellerContext),
         },
         include: {
           category: {
             select: {
               id: true,
               name: true,
-              slug: true
-            }
+              slug: true,
+            },
           },
           productVariantAssignments: {
             include: {
@@ -36,36 +42,38 @@ export async function getProductDetails(productId: number, warehouseId?: number)
                 include: {
                   color: true,
                   size: true,
-                  customType: true
-                }
-              },
-              warehouseStocks: warehouseId ? {
-                where: {
-                  warehouseId: warehouseId
+                  customType: true,
                 },
-                include: {
-                  warehouse: {
-                    select: {
-                      id: true,
-                      name: true,
-                      city: true
-                    }
+              },
+              warehouseStocks: warehouseId
+                ? {
+                    where: {
+                      warehouseId: warehouseId,
+                    },
+                    include: {
+                      warehouse: {
+                        select: {
+                          id: true,
+                          name: true,
+                          city: true,
+                        },
+                      },
+                    },
                   }
-                }
-              } : {
-                include: {
-                  warehouse: {
-                    select: {
-                      id: true,
-                      name: true,
-                      city: true
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
+                : {
+                    include: {
+                      warehouse: {
+                        select: {
+                          id: true,
+                          name: true,
+                          city: true,
+                        },
+                      },
+                    },
+                  },
+            },
+          },
+        },
       })
 
       if (!product) return null
@@ -86,69 +94,112 @@ export async function getProductDetails(productId: number, warehouseId?: number)
         // Seller sees sellingPrice as their cost
         sellerCost: productWithRelations.sellingPrice,
         category: productWithRelations.category,
-        variants: productWithRelations.productVariantAssignments.map((assignment: any) => ({
-          variantAssignmentId: assignment.id,
-          variantId: assignment.productVariantId,
-          sku: null, // SKU is in barcode relationship, simplify for now
-          barcode: null, // Barcode is separate model, simplify for now
-          variant: assignment.productVariant,
-          // Stock info for the selected warehouse or all warehouses
-          stocks: assignment.warehouseStocks.map((stock: any) => ({
-            warehouseId: stock.warehouseId,
-            quantity: stock.quantity,
-            reservedQuantity: stock.reservedQuantity,
-            availableQuantity: stock.quantity - stock.reservedQuantity,
-            lastMovementAt: stock.updatedAt, // Use updatedAt as proxy for last movement
-            warehouse: stock.warehouse
-          }))
-        })),
+        variants: productWithRelations.productVariantAssignments.map(
+          (assignment: any) => ({
+            variantAssignmentId: assignment.id,
+            variantId: assignment.productVariantId,
+            sku: null, // SKU is in barcode relationship, simplify for now
+            barcode: null, // Barcode is separate model, simplify for now
+            variant: assignment.productVariant,
+            // Stock info for the selected warehouse or all warehouses
+            stocks: assignment.warehouseStocks.map((stock: any) => ({
+              warehouseId: stock.warehouseId,
+              quantity: stock.quantity,
+              reservedQuantity: stock.reservedQuantity,
+              availableQuantity: stock.quantity - stock.reservedQuantity,
+              lastMovementAt: stock.updatedAt, // Use updatedAt as proxy for last movement
+              warehouse: stock.warehouse,
+            })),
+          })
+        ),
         // Calculate totals
-        totalStock: productWithRelations.productVariantAssignments.reduce((total: number, assignment: any) => {
-          return total + assignment.warehouseStocks.reduce((stockTotal: number, stock: any) => {
-            return warehouseId 
-              ? (stock.warehouseId === warehouseId ? stockTotal + stock.quantity : stockTotal)
-              : stockTotal + stock.quantity
-          }, 0)
-        }, 0),
-        availableStock: productWithRelations.productVariantAssignments.reduce((total: number, assignment: any) => {
-          return total + assignment.warehouseStocks.reduce((stockTotal: number, stock: any) => {
-            return warehouseId 
-              ? (stock.warehouseId === warehouseId ? stockTotal + (stock.quantity - stock.reservedQuantity) : stockTotal)
-              : stockTotal + (stock.quantity - stock.reservedQuantity)
-          }, 0)
-        }, 0)
+        totalStock: productWithRelations.productVariantAssignments.reduce(
+          (total: number, assignment: any) => {
+            return (
+              total +
+              assignment.warehouseStocks.reduce(
+                (stockTotal: number, stock: any) => {
+                  return warehouseId
+                    ? stock.warehouseId === warehouseId
+                      ? stockTotal + stock.quantity
+                      : stockTotal
+                    : stockTotal + stock.quantity
+                },
+                0
+              )
+            )
+          },
+          0
+        ),
+        availableStock: productWithRelations.productVariantAssignments.reduce(
+          (total: number, assignment: any) => {
+            return (
+              total +
+              assignment.warehouseStocks.reduce(
+                (stockTotal: number, stock: any) => {
+                  return warehouseId
+                    ? stock.warehouseId === warehouseId
+                      ? stockTotal + (stock.quantity - stock.reservedQuantity)
+                      : stockTotal
+                    : stockTotal + (stock.quantity - stock.reservedQuantity)
+                },
+                0
+              )
+            )
+          },
+          0
+        ),
       }
     },
-    [`product-details-${productId}-${warehouseId}-${session.user.id}`],
+    [
+      `product-details-${productId}-${warehouseId}-${session.user.id}-${sellerContext.sellerType}`,
+    ],
     {
       tags: [`product-${productId}`, `user-${session.user.id}`],
-      revalidate: 300 // 5 minutes
+      revalidate: 300, // 5 minutes
     }
   )()
 }
 
-export async function getProductVariantStock(variantAssignmentId: number, warehouseId?: number) {
+export async function getProductVariantStock(
+  variantAssignmentId: number,
+  warehouseId?: number
+) {
   const session = await auth()
   if (!session?.user?.id) {
     redirect("/signin")
   }
 
+  const sellerContext = await loadSellerVisibilityContext(session.user.id)
+
   return await unstable_cache(
     async () => {
+      const productAssignment = await db.productVariantAssignment.findFirst({
+        where: {
+          id: variantAssignmentId,
+          product: buildProductVisibilityWhere(sellerContext),
+        },
+        select: { id: true },
+      })
+
+      if (!productAssignment) {
+        return []
+      }
+
       const stocks = await db.warehouseStock.findMany({
         where: {
           productVariantAssignmentId: variantAssignmentId,
-          ...(warehouseId && { warehouseId })
+          ...(warehouseId && { warehouseId }),
         },
         include: {
           warehouse: {
             select: {
               id: true,
               name: true,
-              city: true
-            }
-          }
-        }
+              city: true,
+            },
+          },
+        },
       })
 
       return stocks.map((stock: any) => ({
@@ -157,13 +208,18 @@ export async function getProductVariantStock(variantAssignmentId: number, wareho
         quantity: stock.quantity,
         reservedQuantity: stock.reservedQuantity,
         availableQuantity: stock.quantity - stock.reservedQuantity,
-        lastMovementAt: stock.updatedAt // Use updatedAt as proxy for last movement
+        lastMovementAt: stock.updatedAt, // Use updatedAt as proxy for last movement
       }))
     },
-    [`variant-stock-${variantAssignmentId}-${warehouseId}`],
+    [
+      `variant-stock-${variantAssignmentId}-${warehouseId}-${sellerContext.sellerType}-${sellerContext.sellerId}`,
+    ],
     {
-      tags: [`variant-${variantAssignmentId}`],
-      revalidate: 300
+      tags: [
+        `variant-${variantAssignmentId}`,
+        `seller-${sellerContext.sellerId}`,
+      ],
+      revalidate: 300,
     }
   )()
 }
