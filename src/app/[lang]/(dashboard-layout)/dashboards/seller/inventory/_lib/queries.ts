@@ -11,6 +11,7 @@ import {
   buildProductVisibilityWhere,
   loadSellerVisibilityContext,
 } from "@/lib/seller-visibility"
+import { validateWarehouse } from "@/lib/warehouse-validation"
 
 // Get warehouses optimized for seller view (showing selling price as their cost)
 export async function getWarehousesForSeller(): Promise<WarehouseForSeller[]> {
@@ -137,6 +138,12 @@ export async function getSellerInventoryProducts(params: {
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Unauthorized")
+  }
+
+  // Validate warehouse
+  const validWarehouse = await validateWarehouse(warehouseId)
+  if (!validWarehouse) {
+    throw new Error("Invalid or inactive warehouse")
   }
 
   const sellerContext = await loadSellerVisibilityContext(session.user.id)
