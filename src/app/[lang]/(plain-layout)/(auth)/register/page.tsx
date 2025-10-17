@@ -1,7 +1,7 @@
-import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
 import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 
 import { Register } from "@/components/auth/register"
 
@@ -11,11 +11,14 @@ export const metadata: Metadata = {
   title: "Register",
 }
 
-export default async function RegisterPage(props: {
-  params: Promise<{ lang: LocaleType }>
+export default async function RegisterPage({
+  params,
+}: {
+  params: Promise<{ lang: string }>
 }) {
-  const params = await props.params
-  const dictionary = await getDictionary(params.lang)
+  const { lang } = await params
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
 
   return <Register dictionary={dictionary} />
 }

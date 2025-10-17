@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { ArrowLeft, Edit, Share2, MoreHorizontal } from "lucide-react"
 import Link from "next/link"
-import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 import { getProductById, getProductStockSummary } from "./_lib/queries"
 import { ProductImageGallery } from "./_components/product-image-gallery"
 import { ProductDetailTabs } from "./_components/product-detail-tabs"
@@ -39,7 +39,7 @@ export default async function ProductDetailPage({
   params: Promise<{ lang: string; id: string }>
 }) {
   const { lang, id } = await params
-  const _dictionary = await getDictionary(lang as "en" | "ar")
+  const locale = resolveLocaleParam(lang)
   const productId = parseInt(id)
 
   if (isNaN(productId)) {
@@ -64,7 +64,7 @@ export default async function ProductDetailPage({
       <div className="flex flex-col gap-4">
         {/* Top Row - Back button and Actions */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <Link href={`/${lang}/dashboards/admin/products`}>
+          <Link href={`/${locale}/dashboards/admin/products`}>
             <Button variant="outline" size="sm" className="text-xs sm:text-sm w-full sm:w-auto">
               <ArrowLeft className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
               Back to Products
@@ -76,7 +76,10 @@ export default async function ProductDetailPage({
               <Share2 className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
               <span className="hidden xs:inline">Share</span>
             </Button>
-            <Link href={`/${lang}/dashboards/admin/products/${product.id}/edit`} className="flex-1 sm:flex-initial">
+            <Link
+              href={`/${locale}/dashboards/admin/products/${product.id}/edit`}
+              className="flex-1 sm:flex-initial"
+            >
               <Button variant="default" size="sm" className="w-full text-xs sm:text-sm">
                 <Edit className="mr-1 sm:mr-2 h-3 w-3 sm:h-4 sm:w-4" />
                 <span className="hidden xs:inline">Edit</span>

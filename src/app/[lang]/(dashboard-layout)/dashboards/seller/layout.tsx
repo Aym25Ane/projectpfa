@@ -1,20 +1,23 @@
 import { redirect } from "next/navigation"
 import { auth } from "@/auth"
 
-import type { LocaleType } from "@/types"
 import type { ReactNode } from "react"
 
 import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 import { hasPermission } from "@/lib/rbac"
 
 import { Layout } from "@/components/layout"
 
-export default async function SellerDashboardLayout(props: {
+export default async function SellerDashboardLayout({
+  children,
+  params,
+}: {
   children: ReactNode
-  params: Promise<{ lang: LocaleType }>
+  params: Promise<{ lang: string }>
 }) {
-  const params = await props.params
-  const { children } = props
+  const { lang } = await params
+  const locale = resolveLocaleParam(lang)
 
   // RBAC gate: require seller dashboard access
   const session = await auth()
@@ -23,10 +26,10 @@ export default async function SellerDashboardLayout(props: {
     ? await hasPermission(userId, "dashboard:seller:access")
     : false
   if (!allowed) {
-    redirect(`/${params.lang}/pages/unauthorized-401`)
+    redirect(`/${locale}/pages/unauthorized-401`)
   }
 
-  const dictionary = await getDictionary(params.lang)
+  const dictionary = await getDictionary(locale)
 
   return <Layout dictionary={dictionary}>{children}</Layout>
 }

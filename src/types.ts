@@ -1,5 +1,5 @@
 import type { i18n } from "@/configs/i18n"
-import type { DictionaryType } from "@/lib/get-dictionary"
+import type enSellerDictionary from "@/data/dictionaries/en/dashboards/seller.json"
 import type { LucideIcon, icons } from "lucide-react"
 import type { ComponentType, SVGAttributes } from "react"
 import type { z } from "zod"
@@ -33,7 +33,8 @@ export type SettingsType = {
   locale: LocaleType
 }
 
-export type SellerDashboardDictionary = DictionaryType["sellerDashboard"]
+export type SellerDashboardDictionary =
+  (typeof enSellerDictionary)["sellerDashboard"]
 
 export interface IconProps extends SVGAttributes<SVGElement> {
   children?: never

@@ -2,13 +2,13 @@ import { Cairo, Lato } from "next/font/google"
 import { auth } from "@/auth"
 
 import { i18n } from "@/configs/i18n"
+import { resolveLocaleParam } from "@/lib/locale"
 import { cn } from "@/lib/utils"
 
 import "../globals.css"
 
 import { Providers } from "@/providers"
 
-import type { LocaleType } from "@/types"
 import type { Metadata, Viewport } from "next"
 import type { ReactNode } from "react"
 
@@ -96,19 +96,21 @@ const cairoFont = Cairo({
   variable: "--font-cairo",
 })
 
-export default async function RootLayout(props: {
+export default async function RootLayout({
+  children,
+  params,
+}: {
   children: ReactNode
-  params: Promise<{ lang: LocaleType }>
+  params: Promise<{ lang: string }>
 }) {
-  const params = await props.params
-
-  const { children } = props
+  const { lang } = await params
+  const locale = resolveLocaleParam(lang)
 
   const session = await auth()
-  const direction = i18n.localeDirection[params.lang]
+  const direction = i18n.localeDirection[locale]
 
   return (
-    <html lang={params.lang} dir={direction} suppressHydrationWarning>
+    <html lang={locale} dir={direction} suppressHydrationWarning>
       <body
         className={cn(
           "[&:lang(en)]:font-lato [&:lang(ar)]:font-cairo", // Set font styles based on the language
@@ -117,7 +119,7 @@ export default async function RootLayout(props: {
           cairoFont.variable // Include Cairo font variable
         )}
       >
-        <NextSSRPlugin
+      <NextSSRPlugin
           /**
            * The `extractRouterConfig` will extract **only** the route configs
            * from the router to prevent additional information from being
@@ -125,8 +127,8 @@ export default async function RootLayout(props: {
            * as if you were to fetch `/api/uploadthing` directly.
            */
           routerConfig={extractRouterConfig(ourFileRouter)}
-        />
-                <Providers locale={params.lang} direction={direction} session={session}>
+      />
+      <Providers locale={locale} direction={direction} session={session}>
           {children}
           <InstallPWA />
           <Toaster />

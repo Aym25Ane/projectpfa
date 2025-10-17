@@ -1,9 +1,9 @@
 import * as React from "react"
 
-import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
 import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 
 import { OverviewStats } from "./_components/overview-stats"
 import { PerformanceChart } from "./_components/performance-chart"
@@ -26,13 +26,14 @@ export const metadata: Metadata = {
 }
 
 interface SellerOverviewPageProps {
-  params: Promise<{ lang: LocaleType }>
+  params: Promise<{ lang: string }>
 }
 
 export default async function SellerOverviewPage({
   params,
 }: SellerOverviewPageProps) {
-  const { lang: locale } = await params
+  const { lang } = await params
+  const locale = resolveLocaleParam(lang)
   const [
     dictionary,
     sellerStats,

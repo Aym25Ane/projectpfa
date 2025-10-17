@@ -1,19 +1,21 @@
-import type { LocaleType } from "@/types"
 import type { ReactNode } from "react"
 
 import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 
 import { Layout } from "./_components/layout"
 
-export default async function LandingLayout(props: {
+export default async function LandingLayout({
+  children,
+  params,
+}: {
   children: ReactNode
-  params: Promise<{ lang: LocaleType }>
+  params: Promise<{ lang: string }>
 }) {
-  const params = await props.params
+  const { lang } = await params
+  const locale = resolveLocaleParam(lang)
 
-  const { children } = props
-
-  const dictionary = await getDictionary(params.lang)
+  const dictionary = await getDictionary(locale)
 
   return <Layout dictionary={dictionary}>{children}</Layout>
 }

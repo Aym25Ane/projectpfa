@@ -4,11 +4,15 @@ import "server-only"
 import { readFile, readdir } from "node:fs/promises"
 import path from "node:path"
 
+import type enCommon from "@/data/dictionaries/en/common.json"
+import type enSeller from "@/data/dictionaries/en/dashboards/seller.json"
 import type { LocaleType } from "@/types"
 
 type DictionaryObject = Record<string, unknown>
 
-const dictionaryCache = new Map<LocaleType, DictionaryObject>()
+type DictionaryType = typeof enCommon & typeof enSeller
+
+const dictionaryCache = new Map<LocaleType, DictionaryType>()
 
 function isPlainObject(value: unknown): value is DictionaryObject {
   return (
@@ -73,14 +77,14 @@ export async function getDictionary(locale: LocaleType) {
 
   const dictionary = modules.reduce<DictionaryObject>((accumulator, module) => {
     return deepMerge(accumulator, module)
-  }, {})
+  }, {}) as DictionaryType
 
   dictionaryCache.set(locale, dictionary)
 
   return dictionary
 }
 
-export type DictionaryType = Awaited<ReturnType<typeof getDictionary>>
+export type { DictionaryType }
 
 async function collectJsonFiles(directory: string): Promise<string[]> {
   let dirEntries
