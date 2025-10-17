@@ -1,0 +1,135 @@
+{
+  "sellerDashboard": {
+    "overviewStats": {
+      "title": "Overview",
+      "pendingBadge": "{count} pending",
+      "cards": {
+        "totalSales": {
+          "title": "Total Sales",
+          "description": "Confirmed orders"
+        },
+        "revenue": {
+          "title": "Revenue",
+          "description": "Total earnings"
+        },
+        "totalOrders": {
+          "title": "Total Orders",
+          "description": "All orders"
+        },
+        "commissions": {
+          "title": "Commissions",
+          "description": "Earned commissions"
+        },
+        "pending": {
+          "title": "Pending",
+          "description": "Awaiting confirmation"
+        },
+        "completed": {
+          "title": "Completed",
+          "description": "Successfully processed"
+        },
+        "todaysSales": {
+          "title": "Today's Sales",
+          "description": "Sales today"
+        },
+        "thisMonth": {
+          "title": "This Month",
+          "description": "Monthly sales"
+        }
+      },
+      "weeklySummary": {
+        "title": "This Week",
+        "comparison": "vs last week",
+        "growthIndicator": "+12% ↗"
+      }
+    },
+    "quickActions": {
+      "title": "Quick Actions",
+      "items": {
+        "create-order": {
+          "title": "Create New Order",
+          "description": "Add a new customer order"
+        },
+        "view-orders": {
+          "title": "View Orders",
+          "description": "Manage your orders"
+        },
+        "stock-overview": {
+          "title": "Stock Overview",
+          "description": "Check product availability"
+        },
+        "support": {
+          "title": "Support Tickets",
+          "description": "Get help from admin"
+        }
+      },
+      "buttons": {
+        "viewReports": "View Reports",
+        "settings": "Settings"
+      }
+    },
+    "stockAlerts": {
+      "title": "Stock Alerts",
+      "emptyState": {
+        "description": "All products have adequate stock",
+        "cta": "View Inventory"
+      },
+      "alertsBadge": {
+        "singular": "{count} alert",
+        "plural": "{count} alerts"
+      },
+      "alertLevels": {
+        "OUT_OF_STOCK": "Out of stock",
+        "CRITICAL": "Critical",
+        "LOW": "Low stock"
+      },
+      "minLabel": "min",
+      "viewInventory": "View Inventory",
+      "requestRestock": "Request Restock",
+      "viewAll": "View all {count} stock alerts"
+    },
+    "recentOrders": {
+      "title": "Recent Orders",
+      "emptyState": {
+        "description": "No recent orders",
+        "cta": "Create New Order"
+      },
+      "viewAll": "View All",
+      "viewAllSuffix": "View All Orders ({count})",
+      "itemsLabel": "Items:",
+      "moreItems": "+{count} more",
+      "itemCountSingular": "{count} item",
+      "itemCountPlural": "{count} items",
+      "orderStatus": {
+        "PENDING": "Pending",
+        "CONFIRMED": "Confirmed",
+        "CANCELLED": "Cancelled",
+        "PROCESSING": "Processing"
+      }
+    },
+    "performance": {
+      "title": "Performance",
+      "emptyState": {
+        "description": "No performance data available",
+        "cta": "Create Your First Order"
+      },
+      "chart": {
+        "subtitle": "Daily Performance (Last 7 days)",
+        "revenueLabel": "Revenue",
+        "ordersLabel": "Orders",
+        "orderSingular": "order",
+        "orderPlural": "orders"
+      },
+      "metrics": {
+        "totalRevenue": "Total Revenue",
+        "totalOrders": "Total Orders",
+        "avgOrderValue": "Avg Order Value",
+        "totalSales": "Total Sales"
+      },
+      "actions": {
+        "dashboardOverview": "Dashboard Overview",
+        "exportReport": "Export Report"
+      }
+    }
+  }
+}

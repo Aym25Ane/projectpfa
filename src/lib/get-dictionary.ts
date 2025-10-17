@@ -1,17 +1,131 @@
 // More info: https://nextjs.org/docs/app/building-your-application/routing/internationalization#localization
 import "server-only"
 
+import { readFile, readdir } from "node:fs/promises"
+import path from "node:path"
+
 import type { LocaleType } from "@/types"
 
-const dictionaries = {
-  en: () =>
-    import("@/data/dictionaries/en.json").then((module) => module.default),
-  ar: () =>
-    import("@/data/dictionaries/ar.json").then((module) => module.default),
+type DictionaryObject = Record<string, unknown>
+
+const dictionaryCache = new Map<LocaleType, DictionaryObject>()
+
+function isPlainObject(value: unknown): value is DictionaryObject {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Object.prototype.toString.call(value) === "[object Object]"
+  )
+}
+
+function deepMerge<T extends DictionaryObject, S extends DictionaryObject>(
+  target: T,
+  source: S
+): T & S {
+  const output = { ...target } as DictionaryObject
+
+  for (const [key, value] of Object.entries(source)) {
+    const existingValue = output[key]
+
+    if (Array.isArray(existingValue) && Array.isArray(value)) {
+      output[key] = [...existingValue, ...value]
+      continue
+    }
+
+    if (isPlainObject(existingValue) && isPlainObject(value)) {
+      output[key] = deepMerge(existingValue, value)
+      continue
+    }
+
+    output[key] = value
+  }
+
+  return output as T & S
 }
 
 export async function getDictionary(locale: LocaleType) {
-  return dictionaries[locale]()
+  const cached = dictionaryCache.get(locale)
+
+  if (cached) {
+    return cached
+  }
+
+  const localeBasePath = path.join(
+    process.cwd(),
+    "src",
+    "data",
+    "dictionaries",
+    locale
+  )
+
+  const jsonFilePaths = await collectJsonFiles(localeBasePath)
+
+  if (jsonFilePaths.length === 0) {
+    throw new Error(`No dictionary modules found for locale "${locale}"`)
+  }
+
+  const modules = await Promise.all(
+    jsonFilePaths
+      .sort((fileA, fileB) => fileA.localeCompare(fileB))
+      .map(async (filePath) => parseJsonFile(filePath))
+  )
+
+  const dictionary = modules.reduce<DictionaryObject>((accumulator, module) => {
+    return deepMerge(accumulator, module)
+  }, {})
+
+  dictionaryCache.set(locale, dictionary)
+
+  return dictionary
 }
 
 export type DictionaryType = Awaited<ReturnType<typeof getDictionary>>
+
+async function collectJsonFiles(directory: string): Promise<string[]> {
+  let dirEntries
+
+  try {
+    dirEntries = await readdir(directory, { withFileTypes: true })
+  } catch (error: unknown) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      throw new Error(
+        `Dictionary directory not found for locale at: ${directory}`
+      )
+    }
+
+    throw error
+  }
+
+  const discoveredFiles = await Promise.all(
+    dirEntries.map(async (entry) => {
+      const entryPath = path.join(directory, entry.name)
+
+      if (entry.isDirectory()) {
+        return collectJsonFiles(entryPath)
+      }
+
+      if (entry.isFile() && entry.name.endsWith(".json")) {
+        return [entryPath]
+      }
+
+      return []
+    })
+  )
+
+  return discoveredFiles.flat()
+}
+
+async function parseJsonFile(filePath: string): Promise<DictionaryObject> {
+  const fileContents = await readFile(filePath, "utf-8")
+
+  try {
+    return JSON.parse(fileContents) as DictionaryObject
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "Unknown error"
+
+    throw new Error(
+      `Failed to parse dictionary JSON file: ${filePath}. ${reason}`
+    )
+  }
+}

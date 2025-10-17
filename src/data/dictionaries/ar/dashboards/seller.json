@@ -1,0 +1,135 @@
+{
+  "sellerDashboard": {
+    "overviewStats": {
+      "title": "نظرة عامة",
+      "pendingBadge": "{count} قيد الانتظار",
+      "cards": {
+        "totalSales": {
+          "title": "إجمالي المبيعات",
+          "description": "الطلبات المؤكدة"
+        },
+        "revenue": {
+          "title": "الإيرادات",
+          "description": "إجمالي الأرباح"
+        },
+        "totalOrders": {
+          "title": "إجمالي الطلبات",
+          "description": "جميع الطلبات"
+        },
+        "commissions": {
+          "title": "العمولات",
+          "description": "العمولات المكتسبة"
+        },
+        "pending": {
+          "title": "معلّق",
+          "description": "في انتظار التأكيد"
+        },
+        "completed": {
+          "title": "مكتمل",
+          "description": "تمت معالجته بنجاح"
+        },
+        "todaysSales": {
+          "title": "مبيعات اليوم",
+          "description": "مبيعات اليوم"
+        },
+        "thisMonth": {
+          "title": "هذا الشهر",
+          "description": "مبيعات هذا الشهر"
+        }
+      },
+      "weeklySummary": {
+        "title": "هذا الأسبوع",
+        "comparison": "مقارنة بالأسبوع الماضي",
+        "growthIndicator": "+12% ↗"
+      }
+    },
+    "quickActions": {
+      "title": "إجراءات سريعة",
+      "items": {
+        "create-order": {
+          "title": "إنشاء طلب جديد",
+          "description": "إضافة طلب عميل جديد"
+        },
+        "view-orders": {
+          "title": "عرض الطلبات",
+          "description": "إدارة طلباتك"
+        },
+        "stock-overview": {
+          "title": "نظرة على المخزون",
+          "description": "تحقق من توفر المنتجات"
+        },
+        "support": {
+          "title": "تذاكر الدعم",
+          "description": "احصل على مساعدة من الإدارة"
+        }
+      },
+      "buttons": {
+        "viewReports": "عرض التقارير",
+        "settings": "الإعدادات"
+      }
+    },
+    "stockAlerts": {
+      "title": "تنبيهات المخزون",
+      "emptyState": {
+        "description": "جميع المنتجات لديها مخزون كافٍ",
+        "cta": "عرض المخزون"
+      },
+      "alertsBadge": {
+        "singular": "{count} تنبيه",
+        "plural": "{count} تنبيهات"
+      },
+      "alertLevels": {
+        "OUT_OF_STOCK": "نفد المخزون",
+        "CRITICAL": "حرج",
+        "LOW": "منخفض"
+      },
+      "minLabel": "حد أدنى",
+      "viewInventory": "عرض المخزون",
+      "requestRestock": "طلب إعادة التوريد",
+      "viewAll": "عرض جميع تنبيهات المخزون ({count})"
+    },
+    "recentOrders": {
+      "title": "الطلبات الأخيرة",
+      "emptyState": {
+        "description": "لا توجد طلبات حديثة",
+        "cta": "إنشاء طلب جديد"
+      },
+      "viewAll": "عرض الكل",
+      "viewAllSuffix": "عرض جميع الطلبات ({count})",
+      "itemsLabel": "العناصر:",
+      "moreItems": "+{count} أخرى",
+      "itemCountSingular": "{count} عنصر",
+      "itemCountPlural": "{count} عناصر",
+      "orderStatus": {
+        "PENDING": "قيد الانتظار",
+        "CONFIRMED": "مؤكد",
+        "CANCELLED": "ملغى",
+        "PROCESSING": "قيد المعالجة"
+      }
+    },
+    "performance": {
+      "title": "الأداء",
+      "emptyState": {
+        "description": "لا توجد بيانات أداء متاحة",
+        "cta": "أنشئ أول طلب لك"
+      },
+      "chart": {
+        "subtitle": "أداء يومي (آخر 7 أيام)",
+        "revenueLabel": "الإيراد",
+        "ordersLabel": "الطلبات",
+        "orderSingular": "طلب",
+        "orderPlural": "طلبات"
+      },
+      "metrics": {
+        "totalRevenue": "إجمالي الإيرادات",
+        "totalOrders": "إجمالي الطلبات",
+        "avgOrderValue": "متوسط قيمة الطلب",
+        "totalSales": "إجمالي المبيعات"
+      },
+      "actions": {
+        "dashboardOverview": "نظرة عامة على لوحة التحكم",
+        "exportReport": "تصدير التقرير"
+      }
+    }
+  }
+}

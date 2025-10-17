@@ -1,55 +1,93 @@
 import * as React from "react"
+
+import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
-import { Shell } from "@/components/shell"
+import { getDictionary } from "@/lib/get-dictionary"
+
 import { OverviewStats } from "./_components/overview-stats"
+import { PerformanceChart } from "./_components/performance-chart"
 import { QuickActions } from "./_components/quick-actions"
 import { RecentOrders } from "./_components/recent-orders"
 import { StockAlerts } from "./_components/stock-alerts"
-import { PerformanceChart } from "./_components/performance-chart"
-import { 
-  getSellerStats, 
-  getRecentOrders, 
-  getStockAlerts,
+import { Shell } from "@/components/shell"
+import {
   getPerformanceData,
-  getQuickActions 
+  getQuickActions,
+  getRecentOrders,
+  getSellerStats,
+  getStockAlerts,
 } from "./_lib/queries"
 
 export const metadata: Metadata = {
   title: "Seller Overview",
-  description: "Seller dashboard overview with sales stats, orders, and stock alerts",
+  description:
+    "Seller dashboard overview with sales stats, orders, and stock alerts",
 }
 
+interface SellerOverviewPageProps {
+  params: Promise<{ lang: LocaleType }>
+}
 
-export default async function SellerOverviewPage() {
-
-  // Parallel data fetching for better performance
-  const [sellerStats, recentOrders, stockAlerts, performanceData, quickActions] = await Promise.all([
+export default async function SellerOverviewPage({
+  params,
+}: SellerOverviewPageProps) {
+  const { lang: locale } = await params
+  const [
+    dictionary,
+    sellerStats,
+    recentOrders,
+    stockAlerts,
+    performanceData,
+    quickActions,
+  ] = await Promise.all([
+    getDictionary(locale),
     getSellerStats(),
     getRecentOrders(),
     getStockAlerts(),
     getPerformanceData(),
     getQuickActions(),
   ])
+  const sellerDictionary = dictionary.sellerDashboard
 
   return (
     <Shell className="gap-4 p-2 sm:p-4">
       {/* Mobile-first: Stack components vertically */}
       <div className="space-y-4">
         {/* Overview Statistics - Mobile optimized cards */}
-        <OverviewStats stats={sellerStats} />
+        <OverviewStats
+          stats={sellerStats}
+          dictionary={sellerDictionary.overviewStats}
+          locale={locale}
+        />
 
         {/* Quick Actions - Prominent mobile buttons */}
-        <QuickActions actions={quickActions} />
+        <QuickActions
+          actions={quickActions}
+          dictionary={sellerDictionary.quickActions}
+          locale={locale}
+        />
 
         {/* Performance Chart - Responsive chart */}
-        <PerformanceChart data={performanceData} />
+        <PerformanceChart
+          data={performanceData}
+          dictionary={sellerDictionary.performance}
+          locale={locale}
+        />
 
         {/* Stock Alerts - Critical for sellers */}
-        <StockAlerts alerts={stockAlerts} />
+        <StockAlerts
+          alerts={stockAlerts}
+          dictionary={sellerDictionary.stockAlerts}
+          locale={locale}
+        />
 
         {/* Recent Orders - Mobile-friendly table */}
-        <RecentOrders orders={recentOrders} />
+        <RecentOrders
+          orders={recentOrders}
+          dictionary={sellerDictionary.recentOrders}
+          locale={locale}
+        />
       </div>
     </Shell>
   )
