@@ -25,7 +25,7 @@ export async function validateWarehouse(warehouseId: number) {
 
     return null
   } catch (error) {
-    console.error(`Error validating warehouse ${warehouseId}:`, error)
+    console.error("Error validating warehouse:", error)
     return null
   }
 }
