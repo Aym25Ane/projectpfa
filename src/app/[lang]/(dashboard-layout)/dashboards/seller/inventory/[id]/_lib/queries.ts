@@ -9,6 +9,7 @@ import {
   buildProductVisibilityWhere,
   loadSellerVisibilityContext,
 } from "@/lib/seller-visibility"
+import { validateWarehouse } from "@/lib/warehouse-validation"
 
 export async function getProductDetails(
   productId: number,
@@ -17,6 +18,15 @@ export async function getProductDetails(
   const session = await auth()
   if (!session?.user?.id) {
     redirect("/signin")
+  }
+
+  // Validate warehouse if warehouseId is provided
+  if (warehouseId !== undefined) {
+    const validWarehouse = await validateWarehouse(warehouseId)
+    if (!validWarehouse) {
+      // Warehouse doesn't exist or is not active, return null to trigger 404
+      return null
+    }
   }
 
   const sellerContext = await loadSellerVisibilityContext(session.user.id)
@@ -168,6 +178,15 @@ export async function getProductVariantStock(
   const session = await auth()
   if (!session?.user?.id) {
     redirect("/signin")
+  }
+
+  // Validate warehouse if warehouseId is provided
+  if (warehouseId !== undefined) {
+    const validWarehouse = await validateWarehouse(warehouseId)
+    if (!validWarehouse) {
+      // Warehouse doesn't exist or is not active, return empty array
+      return []
+    }
   }
 
   const sellerContext = await loadSellerVisibilityContext(session.user.id)
