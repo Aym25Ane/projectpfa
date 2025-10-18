@@ -11,33 +11,7 @@ import { GeneralSettings } from "./_components/general-settings"
 import { BankingSettings } from "./_components/banking-settings"
 import { NotificationSettings } from "./_components/notification-settings"
 import { SecuritySettings } from "./_components/security-settings"
-
-const settingsSections: SettingsSection[] = [
-  {
-    id: "general",
-    title: "General", 
-    description: "Basic account information",
-    icon: Settings,
-  },
-  {
-    id: "security",
-    title: "Security",
-    description: "Password and authentication",
-    icon: Shield,
-  },
-  {
-    id: "banking",
-    title: "Banking Information",
-    description: "Payment details",
-    icon: CreditCard,
-  },
-  {
-    id: "notifications",
-    title: "Notifications",
-    description: "Email and SMS preferences",
-    icon: Bell,
-  },
-]
+import type { LocaleType } from "@/types"
 
 interface SettingsPageProps {
   user?: {
@@ -67,23 +41,64 @@ interface SettingsPageProps {
     dateOfBirth?: Date | null
     gender?: "MALE" | "FEMALE" | null
   }
+  dictionary: {
+    pageTitle: string
+    sections: {
+      general: { title: string; description: string }
+      security: { title: string; description: string }
+      banking: { title: string; description: string }
+      notifications: { title: string; description: string }
+    }
+    general: any
+    security: any
+    banking: any
+    notifications: any
+  }
+  locale: LocaleType
 }
 
-export default function SettingsPage({ user }: SettingsPageProps) {
+export default function SettingsPage({ user, dictionary, locale }: SettingsPageProps) {
   const [activeSection, setActiveSection] = useState("general")
+
+  const settingsSections: SettingsSection[] = [
+    {
+      id: "general",
+      title: dictionary.sections.general.title,
+      description: dictionary.sections.general.description,
+      icon: Settings,
+    },
+    {
+      id: "security",
+      title: dictionary.sections.security.title,
+      description: dictionary.sections.security.description,
+      icon: Shield,
+    },
+    {
+      id: "banking",
+      title: dictionary.sections.banking.title,
+      description: dictionary.sections.banking.description,
+      icon: CreditCard,
+    },
+    {
+      id: "notifications",
+      title: dictionary.sections.notifications.title,
+      description: dictionary.sections.notifications.description,
+      icon: Bell,
+    },
+  ]
 
   const renderSection = () => {
     switch (activeSection) {
       case "general":
-        return <GeneralSettings user={user} />
+        return <GeneralSettings user={user} dictionary={dictionary.general} locale={locale} />
       case "security":
-        return <SecuritySettings user={user} />
+        return <SecuritySettings user={user} dictionary={dictionary.security} locale={locale} />
       case "banking":
-        return <BankingSettings user={user} />
+        return <BankingSettings user={user} dictionary={dictionary.banking} locale={locale} />
       case "notifications":
-        return <NotificationSettings  />
+        return <NotificationSettings dictionary={dictionary.notifications} locale={locale} />
       default:
-        return <GeneralSettings user={user} />
+        return <GeneralSettings user={user} dictionary={dictionary.general} locale={locale} />
     }
   }
 
@@ -92,7 +107,7 @@ export default function SettingsPage({ user }: SettingsPageProps) {
       <div className="w-full px-3 sm:px-4 lg:px-8 py-4 sm:py-6 max-w-none mobile-padding">
         {/* Header */}
         <div className="mb-6 sm:mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Settings</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{dictionary.pageTitle}</h1>
         </div>
 
         {/* Mobile Navigation */}

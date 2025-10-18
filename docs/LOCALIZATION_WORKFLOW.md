@@ -91,6 +91,64 @@ The `sellerDashboard.inventory` branch includes:
 
 Following this pattern keeps the seller dashboard fully localized and makes future language additions straightforward.
 
+## Settings Pages Structure
+
+The settings pages (seller, admin, warehouse) follow the same localization pattern, with dictionary branches under `sellerDashboard.settings`:
+
+### Settings Pages (`/dashboards/{role}/settings`)
+- **Page** → Passes `dictionary.sellerDashboard.settings` to child components
+- **SettingsPage** → Container component that orchestrates the settings sections and navigation
+- **GeneralSettings** → `dictionary.general` for profile information, personal details, address, and preferences
+- **SecuritySettings** → `dictionary.security` for password changes, two-factor authentication, and email verification
+- **BankingSettings** → `dictionary.banking` for bank information, account details, and IBAN
+- **NotificationSettings** → `dictionary.notifications` for notification preferences by category
+
+All settings components receive both `dictionary` and `locale` props to ensure type-safety and proper localization.
+
+### Settings Dictionary Structure
+
+The `sellerDashboard.settings` branch includes:
+
+#### Top-level keys
+- `pageTitle`, `pageDescription` – Page metadata for seller dashboard
+- `adminPageDescription` – Specific description for admin dashboard
+- `warehousePageDescription` – Specific description for warehouse dashboard
+- `sections` – Navigation section titles and descriptions (general, security, banking, notifications)
+
+#### General settings (`general`)
+- `title`, `description` – Section header
+- `profileImage` – Profile image upload/remove labels and messages
+- `basicInfo` – First name, last name, email, phone labels and placeholders
+- `personalInfo` – Date of birth, gender, secondary phone, WhatsApp labels
+- `addressInfo` – Address, city, postal code, country labels and options
+- `preferences` – Language and timezone labels and options
+- `actions` – Save, reset button labels
+- `toasts` – Success/failure messages for all actions
+
+#### Security settings (`security`)
+- `title`, `description` – Section header
+- `changePassword` – Current, new, confirm password fields, requirements, actions
+- `twoFactor` – 2FA enable/disable labels, descriptions, status
+- `emailVerification` – Email verification status messages
+- `toasts` – Password and 2FA update messages
+
+#### Banking settings (`banking`)
+- `title`, `description` – Section header
+- `info` – Banking info description and security notice
+- `form` – Bank name, account number, account holder, IBAN labels and placeholders
+- `status` – Complete/incomplete banking information messages
+- `actions` – Save, clear button labels
+- `toasts` – Update success/failure messages
+
+#### Notifications settings (`notifications`)
+- `title`, `description` – Section header
+- `categories` – Communication, business, system category labels
+- `preferences` – Individual notification preference titles and descriptions
+- `actions` – Save button labels
+- `toasts` – Save success/failure messages
+
+This structure ensures all user-facing text in settings pages is localized and maintainable across all supported languages.
+
 ## Profile Pages Structure
 
 The profile pages (seller, admin, warehouse) follow the same localization pattern, with dictionary branches under `sellerDashboard.profile`:

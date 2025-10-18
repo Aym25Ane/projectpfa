@@ -23,9 +23,11 @@ interface SecuritySettingsProps {
     isTwoFactorEnable?: boolean
     emailVerified?: Date | null
   }
+  dictionary: any
+  locale: string
 }
 
-export function SecuritySettings({ user }: SecuritySettingsProps) {
+export function SecuritySettings({ user, dictionary, locale: _locale }: SecuritySettingsProps) {
   const [isPending, startTransition] = useTransition()
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(user?.isTwoFactorEnable || false)
 
@@ -49,14 +51,14 @@ export function SecuritySettings({ user }: SecuritySettingsProps) {
         const result = await changePassword(data)
         
         if (result.success) {
-          toast.success(result.message || "Password updated successfully")
+          toast.success(result.message || dictionary.toasts.passwordUpdateSuccess)
           form.reset()
         } else {
-          toast.error(result.message || "Failed to update password")
+          toast.error(result.message || dictionary.toasts.passwordUpdateFailed)
         }
       } catch (error) {
         console.error("Password change error:", error)
-        toast.error("Failed to update password")
+        toast.error(dictionary.toasts.passwordUpdateFailed)
       }
     })
   }
@@ -67,22 +69,22 @@ export function SecuritySettings({ user }: SecuritySettingsProps) {
       
       if (result.success) {
         setTwoFactorEnabled(enabled)
-        toast.success(result.message || "Two-factor authentication updated successfully")
+        toast.success(result.message || dictionary.toasts.twoFactorUpdateSuccess)
       } else {
-        toast.error(result.message || "Failed to update two-factor authentication")
+        toast.error(result.message || dictionary.toasts.twoFactorUpdateFailed)
       }
     } catch (error) {
       console.error("2FA toggle error:", error)
-      toast.error("Failed to update two-factor authentication")
+      toast.error(dictionary.toasts.twoFactorUpdateFailed)
     }
   }
 
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight mb-2">Security</h2>
+        <h2 className="text-2xl font-bold tracking-tight mb-2">{dictionary.title}</h2>
         <p className="text-muted-foreground">
-          Manage your password and two-factor authentication settings
+          {dictionary.description}
         </p>
       </div>
 
@@ -91,21 +93,21 @@ export function SecuritySettings({ user }: SecuritySettingsProps) {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Key className="h-5 w-5" />
-            Change Password
+            {dictionary.changePassword.title}
           </CardTitle>
           <CardDescription>
-            Update your password to keep your account secure
+            {dictionary.changePassword.description}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <div className="space-y-4">
               <div>
-                <Label htmlFor="currentPassword">Current Password</Label>
+                <Label htmlFor="currentPassword">{dictionary.changePassword.currentPassword.label}</Label>
                 <Input
                   id="currentPassword"
                   type="password"
-                  placeholder="Enter your current password"
+                  placeholder={dictionary.changePassword.currentPassword.placeholder}
                   {...form.register("currentPassword")}
                   className="mt-1"
                 />
@@ -117,11 +119,11 @@ export function SecuritySettings({ user }: SecuritySettingsProps) {
               </div>
 
               <div>
-                <Label htmlFor="newPassword">New Password</Label>
+                <Label htmlFor="newPassword">{dictionary.changePassword.newPassword.label}</Label>
                 <Input
                   id="newPassword"
                   type="password"
-                  placeholder="Enter your new password"
+                  placeholder={dictionary.changePassword.newPassword.placeholder}
                   {...form.register("newPassword")}
                   className="mt-1"
                 />
@@ -133,11 +135,11 @@ export function SecuritySettings({ user }: SecuritySettingsProps) {
               </div>
 
               <div>
-                <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                <Label htmlFor="confirmPassword">{dictionary.changePassword.confirmPassword.label}</Label>
                 <Input
                   id="confirmPassword"
                   type="password"
-                  placeholder="Confirm your new password"
+                  placeholder={dictionary.changePassword.confirmPassword.placeholder}
                   {...form.register("confirmPassword")}
                   className="mt-1"
                 />
@@ -150,7 +152,7 @@ export function SecuritySettings({ user }: SecuritySettingsProps) {
             </div>
 
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Updating..." : "Update Password"}
+              {isPending ? dictionary.changePassword.actions.updating : dictionary.changePassword.actions.update}
             </Button>
           </form>
         </CardContent>
@@ -161,18 +163,20 @@ export function SecuritySettings({ user }: SecuritySettingsProps) {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Smartphone className="h-5 w-5" />
-            Two-Factor Authentication
+            {dictionary.twoFactor.title}
           </CardTitle>
           <CardDescription>
-            Add an extra layer of security to your account
+            {dictionary.twoFactor.description}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="flex items-center justify-between">
             <div className="space-y-1">
-              <p className="font-medium">Enable 2FA</p>
+              <p className="font-medium">
+                {twoFactorEnabled ? dictionary.twoFactor.actions.disable : dictionary.twoFactor.actions.enable}
+              </p>
               <p className="text-sm text-muted-foreground">
-                Use an authentication app to generate verification codes
+                {twoFactorEnabled ? dictionary.twoFactor.disableDescription : dictionary.twoFactor.enableDescription}
               </p>
             </div>
             <Switch
@@ -185,7 +189,7 @@ export function SecuritySettings({ user }: SecuritySettingsProps) {
             <Alert>
               <Shield className="h-4 w-4" />
               <AlertDescription>
-                Two-factor authentication is enabled for your account.
+                {dictionary.twoFactor.status.enabled}
               </AlertDescription>
             </Alert>
           )}
@@ -197,7 +201,7 @@ export function SecuritySettings({ user }: SecuritySettingsProps) {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Shield className="h-5 w-5" />
-            Account Status
+            {dictionary.emailVerification.title}
           </CardTitle>
           <CardDescription>
             View your account security status and verification
@@ -212,9 +216,9 @@ export function SecuritySettings({ user }: SecuritySettingsProps) {
                 <AlertTriangle className="h-5 w-5 text-yellow-600" />
               )}
               <div>
-                <p className="font-medium">Email Verified</p>
+                <p className="font-medium">{dictionary.emailVerification.title}</p>
                 <p className="text-sm text-muted-foreground">
-                  {user?.emailVerified ? "Your email address has been verified" : "Email verification pending"}
+                  {user?.emailVerified ? dictionary.emailVerification.verified : dictionary.emailVerification.notVerified}
                 </p>
               </div>
             </div>

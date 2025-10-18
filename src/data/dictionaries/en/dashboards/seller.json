@@ -425,6 +425,294 @@
         "partial": "Partial",
         "empty": "Empty"
       }
+    },
+    "settings": {
+      "pageTitle": "Settings",
+      "pageDescription": "Manage your account settings and preferences",
+      "adminPageDescription": "Manage your admin account settings and preferences",
+      "warehousePageDescription": "Manage your warehouse manager account settings and preferences",
+      "sections": {
+        "general": {
+          "title": "General",
+          "description": "Basic account information"
+        },
+        "security": {
+          "title": "Security",
+          "description": "Password and authentication"
+        },
+        "banking": {
+          "title": "Banking Information",
+          "description": "Payment details"
+        },
+        "notifications": {
+          "title": "Notifications",
+          "description": "Email and SMS preferences"
+        }
+      },
+      "general": {
+        "title": "Profile Information",
+        "description": "Update your public profile details.",
+        "profileImage": {
+          "label": "Profile Image",
+          "uploadLabel": "Upload Photo",
+          "uploadingLabel": "Uploading...",
+          "removeLabel": "Remove Photo",
+          "removingLabel": "Removing...",
+          "uploadDescription": "PNG, JPG up to 8MB",
+          "gettingReady": "Getting ready..."
+        },
+        "basicInfo": {
+          "firstName": {
+            "label": "First Name",
+            "placeholder": "John"
+          },
+          "lastName": {
+            "label": "Last Name",
+            "placeholder": "Doe"
+          },
+          "email": {
+            "label": "Email",
+            "placeholder": "john.doe@example.com"
+          },
+          "phone": {
+            "label": "Phone Number",
+            "placeholder": "+1 555 867 5309"
+          }
+        },
+        "personalInfo": {
+          "title": "Personal Information",
+          "description": "Optional personal details",
+          "dateOfBirth": {
+            "label": "Date of Birth"
+          },
+          "gender": {
+            "label": "Gender",
+            "placeholder": "Select gender",
+            "male": "Male",
+            "female": "Female"
+          },
+          "secondaryPhone": {
+            "label": "Secondary Phone",
+            "placeholder": "Backup phone number"
+          },
+          "whatsappNumber": {
+            "label": "WhatsApp Number",
+            "placeholder": "WhatsApp contact number"
+          }
+        },
+        "addressInfo": {
+          "title": "Address Information",
+          "description": "Optional location details",
+          "address": {
+            "label": "Address",
+            "placeholder": "123 Main Street, Apt 4B"
+          },
+          "city": {
+            "label": "City",
+            "placeholder": "New York"
+          },
+          "postalCode": {
+            "label": "Zip Code",
+            "placeholder": "90210"
+          },
+          "country": {
+            "label": "Country",
+            "placeholder": "Select country",
+            "options": {
+              "morocco": "Morocco",
+              "france": "France",
+              "spain": "Spain",
+              "unitedStates": "United States",
+              "unitedKingdom": "United Kingdom",
+              "germany": "Germany"
+            }
+          }
+        },
+        "preferences": {
+          "title": "Preferences",
+          "description": "Language and regional settings",
+          "language": {
+            "label": "Preferred Language",
+            "options": {
+              "en": "English",
+              "fr": "Français",
+              "ar": "العربية",
+              "es": "Español"
+            }
+          },
+          "timezone": {
+            "label": "Time Zone",
+            "placeholder": "Select timezone",
+            "options": {
+              "utc": "GMT+00:00 (UTC)",
+              "morocco": "GMT+01:00 (Morocco)",
+              "centralEurope": "GMT+01:00 (Central Europe)",
+              "easternUs": "GMT-05:00 (Eastern US)",
+              "pacificUs": "GMT-08:00 (Pacific US)"
+            }
+          }
+        },
+        "actions": {
+          "save": "Save",
+          "saving": "Saving...",
+          "reset": "Reset"
+        },
+        "toasts": {
+          "updateSuccess": "Settings updated successfully",
+          "updateFailed": "Failed to update settings",
+          "resetSuccess": "Form reset to original values",
+          "imageUpdateSuccess": "Profile image updated successfully",
+          "imageUpdateFailed": "Failed to update profile image",
+          "imageRemoveSuccess": "Profile image removed successfully",
+          "imageRemoveFailed": "Failed to remove profile image",
+          "imageUploadFailed": "Failed to upload image. Please try again.",
+          "error": "Something went wrong. Please try again."
+        }
+      },
+      "security": {
+        "title": "Security",
+        "description": "Manage your password and two-factor authentication settings",
+        "changePassword": {
+          "title": "Change Password",
+          "description": "Update your password to keep your account secure",
+          "currentPassword": {
+            "label": "Current Password",
+            "placeholder": "Enter your current password"
+          },
+          "newPassword": {
+            "label": "New Password",
+            "placeholder": "Enter your new password"
+          },
+          "confirmPassword": {
+            "label": "Confirm New Password",
+            "placeholder": "Confirm your new password"
+          },
+          "requirements": {
+            "title": "Password Requirements",
+            "minLength": "At least 8 characters long",
+            "uppercase": "Contains at least one uppercase letter",
+            "lowercase": "Contains at least one lowercase letter",
+            "number": "Contains at least one number",
+            "special": "Contains at least one special character"
+          },
+          "actions": {
+            "update": "Update Password",
+            "updating": "Updating..."
+          }
+        },
+        "twoFactor": {
+          "title": "Two-Factor Authentication",
+          "description": "Add an extra layer of security to your account",
+          "status": {
+            "enabled": "Enabled",
+            "disabled": "Disabled"
+          },
+          "enableDescription": "Two-factor authentication adds an extra layer of security to your account. When enabled, you'll need to enter a code from your phone in addition to your password.",
+          "disableDescription": "You currently have two-factor authentication enabled. Disabling it will make your account less secure.",
+          "actions": {
+            "enable": "Enable 2FA",
+            "disable": "Disable 2FA"
+          }
+        },
+        "emailVerification": {
+          "title": "Email Verification",
+          "verified": "Your email address is verified",
+          "notVerified": "Your email address is not verified. Please check your inbox for a verification email.",
+          "resend": "Resend verification email"
+        },
+        "toasts": {
+          "passwordUpdateSuccess": "Password updated successfully",
+          "passwordUpdateFailed": "Failed to update password",
+          "twoFactorUpdateSuccess": "Two-factor authentication updated successfully",
+          "twoFactorUpdateFailed": "Failed to update two-factor authentication"
+        }
+      },
+      "banking": {
+        "title": "Banking Information",
+        "description": "Manage your payment details",
+        "info": {
+          "title": "Banking Information",
+          "description": "Add or update your banking information for receiving payments",
+          "securityNote": "Your banking information is securely encrypted and will only be used for payment processing."
+        },
+        "form": {
+          "bankName": {
+            "label": "Bank Name",
+            "placeholder": "Select your bank",
+            "noResults": "No bank found.",
+            "searchPlaceholder": "Search banks..."
+          },
+          "accountNumber": {
+            "label": "Account Number",
+            "placeholder": "Enter your account number"
+          },
+          "accountHolder": {
+            "label": "Account Holder Name",
+            "placeholder": "Full name as it appears on your account"
+          },
+          "iban": {
+            "label": "IBAN (Optional)",
+            "placeholder": "Enter your IBAN"
+          }
+        },
+        "status": {
+          "complete": "Your banking information is complete and verified",
+          "incomplete": "Please complete your banking information to receive payments"
+        },
+        "actions": {
+          "save": "Save Banking Information",
+          "saving": "Saving...",
+          "clear": "Clear All"
+        },
+        "toasts": {
+          "updateSuccess": "Banking information updated successfully",
+          "updateFailed": "Failed to update banking information",
+          "error": "Something went wrong. Please try again."
+        }
+      },
+      "notifications": {
+        "title": "Notification Preferences",
+        "description": "Manage how you receive notifications and updates",
+        "categories": {
+          "communication": "Communication",
+          "business": "Business",
+          "system": "System"
+        },
+        "preferences": {
+          "emailNotifications": {
+            "title": "Email Notifications",
+            "description": "Receive important updates via email"
+          },
+          "smsNotifications": {
+            "title": "SMS Notifications",
+            "description": "Get urgent alerts via text message"
+          },
+          "orderUpdates": {
+            "title": "Order Updates",
+            "description": "Notifications for new orders, status changes, and deliveries"
+          },
+          "promotionalEmails": {
+            "title": "Promotional Emails",
+            "description": "Marketing emails about new products and special offers"
+          },
+          "weeklyReports": {
+            "title": "Weekly Reports",
+            "description": "Summary of your sales performance and statistics"
+          },
+          "systemAlerts": {
+            "title": "System Alerts",
+            "description": "Important system maintenance and security notifications"
+          }
+        },
+        "actions": {
+          "save": "Save Preferences",
+          "saving": "Saving..."
+        },
+        "toasts": {
+          "saveSuccess": "Notification preferences saved successfully",
+          "saveFailed": "Failed to save notification preferences"
+        }
+      }
     }
   }
 }

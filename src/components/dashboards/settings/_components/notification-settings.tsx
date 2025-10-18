@@ -26,22 +26,27 @@ interface NotificationPreference {
 //   }
 // }
 
-export function NotificationSettings() {
+interface NotificationSettingsProps {
+  dictionary: any
+  locale: string
+}
+
+export function NotificationSettings({ dictionary, locale: _locale }: NotificationSettingsProps) {
   const [isPending, startTransition] = useTransition()
   const [preferences, setPreferences] = useState<NotificationPreference[]>([
     // Communication Notifications
     {
       id: 'emailNotifications',
-      title: 'Email Notifications',
-      description: 'Receive important updates via email',
+      title: dictionary.preferences.emailNotifications.title,
+      description: dictionary.preferences.emailNotifications.description,
       icon: Mail,
       enabled: true,
       category: 'communication'
     },
     {
       id: 'smsNotifications', 
-      title: 'SMS Notifications',
-      description: 'Get urgent alerts via text message',
+      title: dictionary.preferences.smsNotifications.title,
+      description: dictionary.preferences.smsNotifications.description,
       icon: MessageSquare,
       enabled: false,
       category: 'communication'
@@ -50,24 +55,24 @@ export function NotificationSettings() {
     // Business Notifications
     {
       id: 'orderUpdates',
-      title: 'Order Updates',
-      description: 'Notifications for new orders, status changes, and deliveries',
+      title: dictionary.preferences.orderUpdates.title,
+      description: dictionary.preferences.orderUpdates.description,
       icon: ShoppingCart,
       enabled: true,
       category: 'business'
     },
     {
       id: 'promotionalEmails',
-      title: 'Promotional Emails', 
-      description: 'Marketing emails about new products and special offers',
+      title: dictionary.preferences.promotionalEmails.title, 
+      description: dictionary.preferences.promotionalEmails.description,
       icon: Bell,
       enabled: false,
       category: 'business'
     },
     {
       id: 'weeklyReports',
-      title: 'Weekly Reports',
-      description: 'Summary of your sales performance and statistics',
+      title: dictionary.preferences.weeklyReports.title,
+      description: dictionary.preferences.weeklyReports.description,
       icon: BarChart3,
       enabled: true,
       category: 'business'
@@ -76,8 +81,8 @@ export function NotificationSettings() {
     // System Notifications
     {
       id: 'systemAlerts',
-      title: 'System Alerts',
-      description: 'Important system maintenance and security notifications',
+      title: dictionary.preferences.systemAlerts.title,
+      description: dictionary.preferences.systemAlerts.description,
       icon: AlertTriangle,
       enabled: true,
       category: 'system'
@@ -101,10 +106,10 @@ export function NotificationSettings() {
         // Simulate API call
         await new Promise(resolve => setTimeout(resolve, 1000))
         
-        toast.success("Notification preferences saved successfully")
+        toast.success(dictionary.toasts.saveSuccess)
       } catch (error) {
         console.error("Save preferences error:", error)
-        toast.error("Failed to save preferences. Please try again.")
+        toast.error(dictionary.toasts.saveFailed)
       }
     })
   }
@@ -116,7 +121,7 @@ export function NotificationSettings() {
         enabled: ['emailNotifications', 'orderUpdates', 'weeklyReports', 'systemAlerts'].includes(pref.id)
       }))
     )
-    toast.success("Reset to default settings")
+    toast.success(dictionary.toasts.saveSuccess)
   }
 
   const communicationPrefs = preferences.filter(p => p.category === 'communication')
@@ -130,10 +135,10 @@ export function NotificationSettings() {
       <CardHeader className="px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-4 sm:pb-6">
         <CardTitle className="text-xl sm:text-2xl font-semibold flex items-center gap-2">
           <Bell className="h-5 w-5 sm:h-6 sm:w-6" />
-          Notification Settings
+          {dictionary.title}
         </CardTitle>
         <CardDescription className="text-sm sm:text-base">
-          Customize how and when you receive notifications. ({enabledCount} of {preferences.length} enabled)
+          {dictionary.description} ({enabledCount} of {preferences.length} enabled)
         </CardDescription>
       </CardHeader>
 
@@ -143,7 +148,7 @@ export function NotificationSettings() {
           <div>
             <h3 className="text-lg font-medium flex items-center gap-2 mb-1">
               <MessageSquare className="h-5 w-5" />
-              Communication Methods
+              {dictionary.categories.communication}
             </h3>
             <p className="text-sm text-muted-foreground">
               Choose how you want to receive notifications
