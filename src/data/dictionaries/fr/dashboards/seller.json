@@ -1,0 +1,718 @@
+{
+  "sellerDashboard": {
+    "overviewStats": {
+      "title": "Aperçu",
+      "pendingBadge": "{count} en attente",
+      "cards": {
+        "totalSales": {
+          "title": "Ventes totales",
+          "description": "Commandes confirmées"
+        },
+        "revenue": {
+          "title": "Revenus",
+          "description": "Gains totaux"
+        },
+        "totalOrders": {
+          "title": "Commandes totales",
+          "description": "Toutes les commandes"
+        },
+        "commissions": {
+          "title": "Commissions",
+          "description": "Commissions perçues"
+        },
+        "pending": {
+          "title": "En attente",
+          "description": "En attente de confirmation"
+        },
+        "completed": {
+          "title": "Terminées",
+          "description": "Traitées avec succès"
+        },
+        "todaysSales": {
+          "title": "Ventes du jour",
+          "description": "Ventes aujourd'hui"
+        },
+        "thisMonth": {
+          "title": "Ce mois-ci",
+          "description": "Ventes mensuelles"
+        }
+      },
+      "weeklySummary": {
+        "title": "Cette semaine",
+        "comparison": "vs semaine dernière",
+        "growthIndicator": "+12% ↗"
+      }
+    },
+    "quickActions": {
+      "title": "Actions rapides",
+      "items": {
+        "create-order": {
+          "title": "Créer une nouvelle commande",
+          "description": "Ajouter une commande client"
+        },
+        "view-orders": {
+          "title": "Voir les commandes",
+          "description": "Gérer vos commandes"
+        },
+        "stock-overview": {
+          "title": "Aperçu du stock",
+          "description": "Vérifier la disponibilité des produits"
+        },
+        "support": {
+          "title": "Tickets de support",
+          "description": "Obtenir de l'aide de l'admin"
+        }
+      },
+      "buttons": {
+        "viewReports": "Voir les rapports",
+        "settings": "Paramètres"
+      }
+    },
+    "stockAlerts": {
+      "title": "Alertes de stock",
+      "emptyState": {
+        "description": "Tous les produits ont un stock suffisant",
+        "cta": "Voir l'inventaire"
+      },
+      "alertsBadge": {
+        "singular": "{count} alerte",
+        "plural": "{count} alertes"
+      },
+      "alertLevels": {
+        "OUT_OF_STOCK": "Rupture de stock",
+        "CRITICAL": "Critique",
+        "LOW": "Stock faible"
+      },
+      "minLabel": "min",
+      "viewInventory": "Voir l'inventaire",
+      "requestRestock": "Demander un réapprovisionnement",
+      "viewAll": "Voir les {count} alertes de stock"
+    },
+    "recentOrders": {
+      "title": "Commandes récentes",
+      "emptyState": {
+        "description": "Aucune commande récente",
+        "cta": "Créer une nouvelle commande"
+      },
+      "viewAll": "Tout voir",
+      "viewAllSuffix": "Voir toutes les commandes ({count})",
+      "itemsLabel": "Articles :",
+      "moreItems": "+{count} de plus",
+      "itemCountSingular": "{count} article",
+      "itemCountPlural": "{count} articles",
+      "orderStatus": {
+        "PENDING": "En attente",
+        "CONFIRMED": "Confirmée",
+        "CANCELLED": "Annulée",
+        "PROCESSING": "En traitement"
+      }
+    },
+    "performance": {
+      "title": "Performance",
+      "emptyState": {
+        "description": "Aucune donnée de performance",
+        "cta": "Créez votre première commande"
+      },
+      "chart": {
+        "subtitle": "Performance quotidienne (7 derniers jours)",
+        "revenueLabel": "Revenus",
+        "ordersLabel": "Commandes",
+        "orderSingular": "commande",
+        "orderPlural": "commandes"
+      },
+      "metrics": {
+        "totalRevenue": "Revenus totaux",
+        "totalOrders": "Commandes totales",
+        "avgOrderValue": "Panier moyen",
+        "totalSales": "Ventes totales"
+      },
+      "actions": {
+        "dashboardOverview": "Aperçu du tableau de bord",
+        "exportReport": "Exporter le rapport"
+      }
+    },
+    "inventory": {
+      "pageTitle": "Inventaire des produits",
+      "pageDescription": "Consultez et demandez des produits disponibles dans les entrepôts",
+      "emptyStates": {
+        "noWarehouses": {
+          "title": "Aucun entrepôt disponible",
+          "description": "Contactez votre administrateur pour obtenir l'accès aux entrepôts."
+        },
+        "noProducts": {
+          "title": "Aucun produit trouvé",
+          "description": "Aucun produit ne correspond à vos filtres. Essayez d'ajuster vos critères ou choisissez un autre entrepôt.",
+          "cta": "Actualiser"
+        }
+      },
+      "warehouseSelector": {
+        "label": "Entrepôt",
+        "placeholder": "Sélectionner un entrepôt...",
+        "searchPlaceholder": "Rechercher des entrepôts...",
+        "noWarehouse": "Aucun entrepôt trouvé.",
+        "productsCount": "{count} produits",
+        "availableCount": "{count} disponibles",
+        "noWarehousesAvailable": "Aucun entrepôt disponible"
+      },
+      "filters": {
+        "searchPlaceholder": "Rechercher des produits, codes ou catégories...",
+        "activeFiltersCount": "{count} filtres actifs",
+        "categoryLabel": "Catégorie",
+        "allCategories": "Toutes les catégories",
+        "stockStatusLabel": "Statut du stock",
+        "allStockLevels": "Tous les niveaux",
+        "sortByLabel": "Trier par",
+        "orderLabel": "Ordre",
+        "resetFilters": "Réinitialiser tous les filtres",
+        "stockLevels": {
+          "all": "Tous les articles",
+          "inStock": "En stock",
+          "lowStock": "Stock faible",
+          "outOfStock": "Rupture de stock"
+        },
+        "sortOptions": {
+          "name": "Nom",
+          "price": "Prix",
+          "quantity": "Stock",
+          "code": "Code"
+        },
+        "orderOptions": {
+          "asc": "Croissant",
+          "desc": "Décroissant"
+        }
+      },
+      "productCard": {
+        "unitPrice": "Prix unitaire",
+        "available": "Disponible",
+        "stockStatus": {
+          "outOfStock": "Rupture de stock",
+          "criticalStock": "Stock critique",
+          "lowStock": "Stock faible",
+          "inStock": "En stock"
+        },
+        "unitsReserved": "{count} unités réservées",
+        "requestStock": "Demander du stock",
+        "notifyRestock": "Notifier le réassort",
+        "variantsCount": {
+          "singular": "{count} variante",
+          "plural": "{count} variantes"
+        }
+      },
+      "overview": {
+        "products": "Produits",
+        "variants": "variantes",
+        "available": "Disponible",
+        "inStock": "{percent}% en stock",
+        "reserved": "Réservé",
+        "unitsReserved": "unités réservées",
+        "yourCost": "Votre coût",
+        "inventoryValue": "valeur d'inventaire",
+        "lowStock": "Stock faible",
+        "itemsRunningLow": "articles bientôt en rupture",
+        "outOfStock": "Rupture de stock",
+        "itemsUnavailable": "articles indisponibles",
+        "health": "Santé",
+        "stockStatus": "statut du stock",
+        "healthStatus": {
+          "excellent": "Excellent",
+          "good": "Bon",
+          "needsAttention": "À surveiller"
+        },
+        "summaryBar": {
+          "available": "Disponible : {count}",
+          "reserved": "Réservé : {count}",
+          "total": "Total : {count} unités"
+        }
+      },
+      "loadMore": {
+        "loading": "Chargement...",
+        "loadMore": "Voir plus",
+        "showingCount": {
+          "singular": "{count} produit affiché",
+          "plural": "{count} produits affichés"
+        },
+        "scrollHint": "Faites défiler ou cliquez sur \"Voir plus\" pour charger d'autres articles"
+      },
+      "productDetail": {
+        "backToInventory": "Retour à l'inventaire",
+        "actions": {
+          "refresh": "Actualiser",
+          "actionsMenu": "Actions",
+          "copyLink": "Copier le lien",
+          "exportData": "Exporter les données",
+          "printDetails": "Imprimer les détails"
+        },
+        "status": {
+          "available": "Disponible",
+          "soldOut": "Épuisé",
+          "draft": "Brouillon",
+          "pendingReview": "En attente de validation"
+        },
+        "stockOverview": {
+          "total": "Total",
+          "available": "Disponible",
+          "reserved": "Réservé"
+        },
+        "info": {
+          "title": "Détails du produit",
+          "code": "Code",
+          "category": "Catégorie",
+          "variants": "Variantes",
+          "stockStatus": "Statut du stock",
+          "stockLevels": {
+            "outOfStock": "Rupture de stock",
+            "lowStock": "Stock faible",
+            "inStock": "En stock",
+            "highStock": "Stock élevé"
+          },
+          "variantTypes": {
+            "colorSize": "Couleur & Taille",
+            "custom": "Personnalisé",
+            "standard": "Standard"
+          }
+        },
+        "pricing": {
+          "yourCost": "Votre coût",
+          "perUnit": "par unité"
+        },
+        "description": {
+          "title": "Description"
+        },
+        "quickStats": {
+          "totalUnits": "Unités totales",
+          "available": "Disponible"
+        },
+        "variants": {
+          "title": "Variantes du produit",
+          "variantsCount": "{count} variantes",
+          "colorSize": "Couleur / Taille",
+          "sku": "SKU",
+          "barcode": "Code-barres",
+          "totalStock": "Stock total",
+          "available": "Disponible",
+          "reserved": "Réservé",
+          "variant": "Variante",
+          "total": "Total",
+          "notAvailable": "N/D"
+        },
+        "toasts": {
+          "linkCopied": {
+            "title": "Lien copié",
+            "description": "Lien du produit copié dans le presse-papiers"
+          },
+          "linkCopyFailed": {
+            "title": "Erreur",
+            "description": "Impossible de copier le lien"
+          },
+          "exportComplete": {
+            "title": "Export terminé",
+            "description": "Données exportées sous {filename}"
+          },
+          "exportFailed": {
+            "title": "Échec de l'export",
+            "description": "Impossible d'exporter les données"
+          },
+          "refreshing": {
+            "title": "Actualisation...",
+            "description": "Mise à jour des informations produit"
+          },
+          "refreshFailed": {
+            "title": "Échec de l'actualisation",
+            "description": "Impossible de rafraîchir la page"
+          },
+          "printReady": {
+            "title": "Prêt à imprimer",
+            "description": "Détails du produit ouverts pour impression"
+          },
+          "printFailed": {
+            "title": "Échec de l'impression",
+            "description": "Impossible d'ouvrir la fenêtre d'impression"
+          }
+        }
+      },
+      "errors": {
+        "loadProductsFailed": {
+          "title": "Erreur",
+          "description": "Échec du chargement des produits. Veuillez réessayer."
+        },
+        "productNotFound": {
+          "title": "Erreur",
+          "description": "Produit introuvable."
+        }
+      }
+    },
+    "profile": {
+      "pageTitle": "Mon profil",
+      "pageDescription": "Consultez et gérez vos informations",
+      "adminPageDescription": "Gérez vos informations personnelles et paramètres de compte",
+      "warehousePageDescription": "Gérez votre profil de responsable d'entrepôt et vos paramètres",
+      "overview": {
+        "verifiedAccount": "Compte vérifié",
+        "pendingVerification": "Vérification en cours",
+        "editProfile": "Modifier le profil",
+        "profileCompletion": "Complétion du profil",
+        "sectionsCompleted": "{completed} sur {total} sections complétées",
+        "contactInformation": "Informations de contact",
+        "email": "Email :",
+        "phone": "Téléphone :",
+        "whatsapp": "WhatsApp :",
+        "location": "Localisation",
+        "address": "Adresse :",
+        "noAddress": "Aucune adresse renseignée",
+        "accountDetails": "Détails du compte",
+        "memberSince": "Membre depuis :",
+        "lastUpdated": "Dernière mise à jour :",
+        "language": "Langue :",
+        "bankingInformation": "Informations bancaires",
+        "bank": "Banque :",
+        "account": "Compte :",
+        "notSpecified": "Non renseigné",
+        "notSet": "Non défini"
+      },
+      "sections": {
+        "title": "Informations du profil",
+        "description": "Complétez votre profil pour débloquer toutes les fonctionnalités et améliorer votre expérience.",
+        "basic": {
+          "title": "Informations de base",
+          "description": "Détails personnels et contact",
+          "firstName": "Prénom",
+          "lastName": "Nom",
+          "email": "Email",
+          "profileImage": "Photo de profil",
+          "set": "Définir",
+          "notSet": "Non défini"
+        },
+        "contact": {
+          "title": "Coordonnées",
+          "description": "Numéros de téléphone et préférences de communication",
+          "primaryPhone": "Téléphone principal",
+          "secondaryPhone": "Téléphone secondaire",
+          "whatsapp": "WhatsApp"
+        },
+        "address": {
+          "title": "Adresse",
+          "description": "Détails de localisation et d'expédition",
+          "address": "Adresse",
+          "city": "Ville",
+          "postalCode": "Code postal",
+          "country": "Pays"
+        },
+        "personal": {
+          "title": "Informations personnelles",
+          "description": "Date de naissance et autres informations",
+          "dateOfBirth": "Date de naissance",
+          "gender": "Genre"
+        },
+        "banking": {
+          "title": "Informations bancaires",
+          "description": "Détails de paiement",
+          "bankName": "Nom de la banque",
+          "accountNumber": "Numéro de compte",
+          "accountHolder": "Titulaire du compte",
+          "iban": "IBAN"
+        },
+        "preferences": {
+          "title": "Préférences & paramètres",
+          "description": "Langue, fuseau horaire et notifications",
+          "language": "Langue",
+          "timezone": "Fuseau horaire",
+          "notifications": "Notifications",
+          "configured": "Configuré",
+          "default": "Par défaut"
+        },
+        "completion": "Achèvement",
+        "complete": "Complet",
+        "partial": "Partiel",
+        "empty": "Vide"
+      }
+    },
+    "settings": {
+      "pageTitle": "Paramètres",
+      "pageDescription": "Gérez vos paramètres et préférences",
+      "adminPageDescription": "Gérez vos paramètres d'administrateur",
+      "warehousePageDescription": "Gérez vos paramètres de responsable d'entrepôt",
+      "sections": {
+        "general": {
+          "title": "Général",
+          "description": "Informations de base du compte"
+        },
+        "security": {
+          "title": "Sécurité",
+          "description": "Mot de passe et authentification"
+        },
+        "banking": {
+          "title": "Informations bancaires",
+          "description": "Détails de paiement"
+        },
+        "notifications": {
+          "title": "Notifications",
+          "description": "Préférences email et SMS"
+        }
+      },
+      "general": {
+        "title": "Informations du profil",
+        "description": "Mettez à jour votre profil public.",
+        "profileImage": {
+          "label": "Photo de profil",
+          "uploadLabel": "Télécharger une photo",
+          "uploadingLabel": "Téléchargement...",
+          "removeLabel": "Supprimer la photo",
+          "removingLabel": "Suppression...",
+          "uploadDescription": "PNG, JPG jusqu'à 8 Mo",
+          "gettingReady": "Préparation..."
+        },
+        "basicInfo": {
+          "firstName": {
+            "label": "Prénom",
+            "placeholder": "Jean"
+          },
+          "lastName": {
+            "label": "Nom",
+            "placeholder": "Dupont"
+          },
+          "email": {
+            "label": "Email",
+            "placeholder": "jean.dupont@example.com"
+          },
+          "phone": {
+            "label": "Numéro de téléphone",
+            "placeholder": "+33 6 12 34 56 78"
+          }
+        },
+        "personalInfo": {
+          "title": "Informations personnelles",
+          "description": "Détails personnels optionnels",
+          "dateOfBirth": {
+            "label": "Date de naissance"
+          },
+          "gender": {
+            "label": "Genre",
+            "placeholder": "Sélectionner le genre",
+            "male": "Homme",
+            "female": "Femme"
+          },
+          "secondaryPhone": {
+            "label": "Téléphone secondaire",
+            "placeholder": "Numéro de secours"
+          },
+          "whatsappNumber": {
+            "label": "Numéro WhatsApp",
+            "placeholder": "Contact WhatsApp"
+          }
+        },
+        "addressInfo": {
+          "title": "Adresse",
+          "description": "Détails de localisation optionnels",
+          "address": {
+            "label": "Adresse",
+            "placeholder": "123 rue Principale, Apt 4B"
+          },
+          "city": {
+            "label": "Ville",
+            "placeholder": "Paris"
+          },
+          "postalCode": {
+            "label": "Code postal",
+            "placeholder": "75001"
+          },
+          "country": {
+            "label": "Pays",
+            "placeholder": "Sélectionner un pays",
+            "options": {
+              "morocco": "Maroc",
+              "france": "France",
+              "spain": "Espagne",
+              "unitedStates": "États-Unis",
+              "unitedKingdom": "Royaume-Uni",
+              "germany": "Allemagne"
+            }
+          }
+        },
+        "preferences": {
+          "title": "Préférences",
+          "description": "Paramètres linguistiques et régionaux",
+          "language": {
+            "label": "Langue préférée",
+            "options": {
+              "en": "English",
+              "fr": "Français",
+              "ar": "العربية",
+              "es": "Español"
+            }
+          },
+          "timezone": {
+            "label": "Fuseau horaire",
+            "placeholder": "Sélectionner un fuseau",
+            "options": {
+              "utc": "GMT+00:00 (UTC)",
+              "morocco": "GMT+01:00 (Maroc)",
+              "centralEurope": "GMT+01:00 (Europe centrale)",
+              "easternUs": "GMT-05:00 (États-Unis de l'Est)",
+              "pacificUs": "GMT-08:00 (États-Unis de l'Ouest)"
+            }
+          }
+        },
+        "actions": {
+          "save": "Enregistrer",
+          "saving": "Enregistrement...",
+          "reset": "Réinitialiser"
+        },
+        "toasts": {
+          "updateSuccess": "Paramètres mis à jour avec succès",
+          "updateFailed": "Échec de la mise à jour des paramètres",
+          "resetSuccess": "Formulaire réinitialisé",
+          "imageUpdateSuccess": "Photo de profil mise à jour",
+          "imageUpdateFailed": "Échec de la mise à jour de la photo",
+          "imageRemoveSuccess": "Photo de profil supprimée",
+          "imageRemoveFailed": "Échec de la suppression de la photo",
+          "imageUploadFailed": "Échec du téléversement. Veuillez réessayer.",
+          "error": "Une erreur est survenue. Veuillez réessayer."
+        }
+      },
+      "security": {
+        "title": "Sécurité",
+        "description": "Gérez votre mot de passe et l'authentification à deux facteurs",
+        "changePassword": {
+          "title": "Changer le mot de passe",
+          "description": "Mettez à jour votre mot de passe pour sécuriser votre compte",
+          "currentPassword": {
+            "label": "Mot de passe actuel",
+            "placeholder": "Entrez votre mot de passe"
+          },
+          "newPassword": {
+            "label": "Nouveau mot de passe",
+            "placeholder": "Entrez un nouveau mot de passe"
+          },
+          "confirmPassword": {
+            "label": "Confirmer le mot de passe",
+            "placeholder": "Confirmez le nouveau mot de passe"
+          },
+          "requirements": {
+            "title": "Exigences",
+            "minLength": "Au moins 8 caractères",
+            "uppercase": "Au moins une majuscule",
+            "lowercase": "Au moins une minuscule",
+            "number": "Au moins un chiffre",
+            "special": "Au moins un caractère spécial"
+          },
+          "actions": {
+            "update": "Mettre à jour",
+            "updating": "Mise à jour..."
+          }
+        },
+        "twoFactor": {
+          "title": "Authentification à deux facteurs",
+          "description": "Ajoutez un niveau de sécurité supplémentaire",
+          "status": {
+            "enabled": "Activée",
+            "disabled": "Désactivée"
+          },
+          "enableDescription": "Activez la double authentification pour sécuriser davantage votre compte.",
+          "disableDescription": "La désactivation rendra votre compte moins sécurisé.",
+          "actions": {
+            "enable": "Activer la 2FA",
+            "disable": "Désactiver la 2FA"
+          }
+        },
+        "emailVerification": {
+          "title": "Vérification de l'email",
+          "verified": "Votre adresse email est vérifiée",
+          "notVerified": "Votre adresse email n'est pas vérifiée. Vérifiez votre boîte de réception.",
+          "resend": "Renvoyer l'email de vérification"
+        },
+        "toasts": {
+          "passwordUpdateSuccess": "Mot de passe mis à jour",
+          "passwordUpdateFailed": "Échec de la mise à jour du mot de passe",
+          "twoFactorUpdateSuccess": "Double authentification mise à jour",
+          "twoFactorUpdateFailed": "Échec de la mise à jour de la 2FA"
+        }
+      },
+      "banking": {
+        "title": "Informations bancaires",
+        "description": "Gérez vos informations de paiement",
+        "info": {
+          "title": "Informations bancaires",
+          "description": "Ajoutez ou mettez à jour vos informations pour recevoir des paiements",
+          "securityNote": "Vos données bancaires sont chiffrées et utilisées uniquement pour les paiements."
+        },
+        "form": {
+          "bankName": {
+            "label": "Banque",
+            "placeholder": "Sélectionnez votre banque",
+            "noResults": "Aucune banque trouvée.",
+            "searchPlaceholder": "Rechercher une banque..."
+          },
+          "accountNumber": {
+            "label": "Numéro de compte",
+            "placeholder": "Saisissez votre numéro de compte"
+          },
+          "accountHolder": {
+            "label": "Titulaire du compte",
+            "placeholder": "Nom tel qu'il apparaît sur le compte"
+          },
+          "iban": {
+            "label": "IBAN (optionnel)",
+            "placeholder": "Saisissez votre IBAN"
+          }
+        },
+        "status": {
+          "complete": "Vos informations bancaires sont complètes et vérifiées",
+          "incomplete": "Complétez vos informations bancaires pour recevoir des paiements"
+        },
+        "actions": {
+          "save": "Enregistrer",
+          "saving": "Enregistrement...",
+          "clear": "Tout effacer"
+        },
+        "toasts": {
+          "updateSuccess": "Informations bancaires mises à jour",
+          "updateFailed": "Échec de la mise à jour",
+          "error": "Une erreur est survenue. Veuillez réessayer."
+        }
+      },
+      "notifications": {
+        "title": "Préférences de notification",
+        "description": "Gérez vos notifications et alertes",
+        "categories": {
+          "communication": "Communication",
+          "business": "Business",
+          "system": "Système"
+        },
+        "preferences": {
+          "emailNotifications": {
+            "title": "Notifications email",
+            "description": "Recevoir les mises à jour importantes par email"
+          },
+          "smsNotifications": {
+            "title": "Notifications SMS",
+            "description": "Recevoir les alertes urgentes par SMS"
+          },
+          "orderUpdates": {
+            "title": "Mises à jour de commande",
+            "description": "Notifications des nouvelles commandes et changements de statut"
+          },
+          "promotionalEmails": {
+            "title": "Emails promotionnels",
+            "description": "Offres spéciales et nouveaux produits"
+          },
+          "weeklyReports": {
+            "title": "Rapports hebdomadaires",
+            "description": "Résumé de vos performances"
+          },
+          "systemAlerts": {
+            "title": "Alertes système",
+            "description": "Maintenance et sécurité"
+          }
+        },
+        "actions": {
+          "save": "Enregistrer les préférences",
+          "saving": "Enregistrement..."
+        },
+        "toasts": {
+          "saveSuccess": "Préférences enregistrées",
+          "saveFailed": "Échec de l'enregistrement des préférences"
+        }
+      }
+    }
+  }
+}

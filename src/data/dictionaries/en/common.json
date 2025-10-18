@@ -194,7 +194,8 @@
     "language": {
       "language": "Language",
       "english": "English",
-      "arabic": "Arabic"
+      "arabic": "Arabic",
+      "french": "French"
     },
     "mode": {
       "mode": "Mode",

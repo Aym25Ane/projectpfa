@@ -49,10 +49,14 @@ function deepMerge<T extends DictionaryObject, S extends DictionaryObject>(
 }
 
 export async function getDictionary(locale: LocaleType) {
-  const cached = dictionaryCache.get(locale)
+  const isProduction = process.env.NODE_ENV === "production"
 
-  if (cached) {
-    return cached
+  if (isProduction) {
+    const cached = dictionaryCache.get(locale)
+
+    if (cached) {
+      return cached
+    }
   }
 
   const localeBasePath = path.join(
@@ -79,7 +83,9 @@ export async function getDictionary(locale: LocaleType) {
     return deepMerge(accumulator, module)
   }, {}) as DictionaryType
 
-  dictionaryCache.set(locale, dictionary)
+  if (isProduction) {
+    dictionaryCache.set(locale, dictionary)
+  }
 
   return dictionary
 }
