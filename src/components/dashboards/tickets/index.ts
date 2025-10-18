@@ -1,25 +1,37 @@
-export { TicketsTable, CreateTicketDialog, CreateTicketForm, TicketStatusBadge, TicketPriorityBadge, TicketCategoryBadge } from "./_components"
-export type { 
-  TicketWithRelations, 
-  TicketSearchParams, 
+export {
+  TicketsTable,
+  CreateTicketDialog,
+  CreateTicketForm,
+  TicketStatusBadge,
+  TicketPriorityBadge,
+  TicketCategoryBadge,
+  CloseTicketButton,
+  TicketDetailHeader,
+  TicketMessageThread,
+  TicketReplyForm,
+} from "./_components"
+export type {
+  TicketWithRelations,
+  TicketSearchParams,
   TicketTableProps,
-  TicketContextType 
+  TicketContextType,
+  TicketDetail,
 } from "./types"
-export { 
-  createTicketSchema, 
-  updateTicketSchema, 
+export {
+  createTicketSchema,
+  updateTicketSchema,
   assignTicketSchema,
-  createMessageSchema 
+  createMessageSchema,
 } from "./_lib/validations"
-export { 
-  getTickets, 
-  getTicketStatusCounts, 
+export {
+  getTickets,
+  getTicketStatusCounts,
   getTicketPriorityCounts,
-  getTicketById 
+  getTicketById,
 } from "./_lib/queries"
-export { 
-  createTicket, 
-  updateTicket, 
+export {
+  createTicket,
+  updateTicket,
   assignTicket,
-  createMessage 
+  createMessage,
 } from "./_lib/actions"

@@ -14,6 +14,8 @@ export type TicketWithRelations = SupportTicket & {
 
 export type TicketRow = TicketWithRelations
 
+export type TicketDetail = TicketWithRelations
+
 // Input/Output types
 export interface TicketSearchParams {
   page: number
@@ -34,12 +36,14 @@ export interface TicketCardProps {
 }
 
 export interface TicketTableProps {
-  promises: Promise<[
-    Awaited<ReturnType<any>>, // tickets data
-    Record<string, number>, // status counts
-    Record<string, number>, // priority counts
-    Array<{ id: string; name: string; email: string }> // assignable users
-  ]>
+  promises: Promise<
+    [
+      Awaited<ReturnType<any>>, // tickets data
+      Record<string, number>, // status counts
+      Record<string, number>, // priority counts
+      Array<{ id: string; name: string; email: string }>, // assignable users
+    ]
+  >
   isAdminContext?: boolean
 }
 
@@ -81,7 +85,7 @@ export interface TicketStats {
 // Context types
 export interface TicketContextType {
   currentUserId?: string
-  userRole?: 'ADMIN' | 'SELLER' | 'WAREHOUSE'
+  userRole?: "ADMIN" | "SELLER" | "WAREHOUSE"
   canAssignTickets?: boolean
   canViewAllTickets?: boolean
   canAddInternalNotes?: boolean
