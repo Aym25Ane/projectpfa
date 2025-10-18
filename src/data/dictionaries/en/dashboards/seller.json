@@ -340,6 +340,91 @@
           "description": "Product not found."
         }
       }
+    },
+    "profile": {
+      "pageTitle": "My Profile",
+      "pageDescription": "View and manage your profile information",
+      "adminPageDescription": "Manage your personal information and account settings",
+      "warehousePageDescription": "Manage your warehouse manager profile and account settings",
+      "overview": {
+        "verifiedAccount": "Verified Account",
+        "pendingVerification": "Pending Verification",
+        "editProfile": "Edit Profile",
+        "profileCompletion": "Profile Completion",
+        "sectionsCompleted": "{completed} of {total} sections completed",
+        "contactInformation": "Contact Information",
+        "email": "Email:",
+        "phone": "Phone:",
+        "whatsapp": "WhatsApp:",
+        "location": "Location",
+        "address": "Address:",
+        "noAddress": "No address information",
+        "accountDetails": "Account Details",
+        "memberSince": "Member since:",
+        "lastUpdated": "Last updated:",
+        "language": "Language:",
+        "bankingInformation": "Banking Information",
+        "bank": "Bank:",
+        "account": "Account:",
+        "notSpecified": "Not specified",
+        "notSet": "Not set"
+      },
+      "sections": {
+        "title": "Profile Information",
+        "description": "Complete your profile sections to unlock all features and improve your experience.",
+        "basic": {
+          "title": "Basic Information",
+          "description": "Personal details and contact information",
+          "firstName": "First Name",
+          "lastName": "Last Name",
+          "email": "Email",
+          "profileImage": "Profile Image",
+          "set": "Set",
+          "notSet": "Not set"
+        },
+        "contact": {
+          "title": "Contact Details",
+          "description": "Phone numbers and communication preferences",
+          "primaryPhone": "Primary Phone",
+          "secondaryPhone": "Secondary Phone",
+          "whatsapp": "WhatsApp"
+        },
+        "address": {
+          "title": "Address Information",
+          "description": "Location and shipping details",
+          "address": "Address",
+          "city": "City",
+          "postalCode": "Postal Code",
+          "country": "Country"
+        },
+        "personal": {
+          "title": "Personal Details",
+          "description": "Date of birth and other personal information",
+          "dateOfBirth": "Date of Birth",
+          "gender": "Gender"
+        },
+        "banking": {
+          "title": "Banking Information",
+          "description": "Payment and financial details",
+          "bankName": "Bank Name",
+          "accountNumber": "Account Number",
+          "accountHolder": "Account Holder",
+          "iban": "IBAN"
+        },
+        "preferences": {
+          "title": "Preferences & Settings",
+          "description": "Language, timezone, and notification settings",
+          "language": "Language",
+          "timezone": "Timezone",
+          "notifications": "Notifications",
+          "configured": "Configured",
+          "default": "Default"
+        },
+        "completion": "Completion",
+        "complete": "Complete",
+        "partial": "Partial",
+        "empty": "Empty"
+      }
     }
   }
 }

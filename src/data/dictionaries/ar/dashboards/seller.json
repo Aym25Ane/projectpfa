@@ -340,6 +340,91 @@
           "description": "لم يتم العثور على المنتج."
         }
       }
+    },
+    "profile": {
+      "pageTitle": "ملفي الشخصي",
+      "pageDescription": "عرض وإدارة معلومات ملفك الشخصي",
+      "adminPageDescription": "إدارة معلوماتك الشخصية وإعدادات الحساب",
+      "warehousePageDescription": "إدارة ملف مدير المستودع وإعدادات الحساب",
+      "overview": {
+        "verifiedAccount": "حساب موثق",
+        "pendingVerification": "في انتظار التحقق",
+        "editProfile": "تعديل الملف الشخصي",
+        "profileCompletion": "اكتمال الملف الشخصي",
+        "sectionsCompleted": "{completed} من {total} أقسام مكتملة",
+        "contactInformation": "معلومات الاتصال",
+        "email": "البريد الإلكتروني:",
+        "phone": "الهاتف:",
+        "whatsapp": "واتساب:",
+        "location": "الموقع",
+        "address": "العنوان:",
+        "noAddress": "لا توجد معلومات عنوان",
+        "accountDetails": "تفاصيل الحساب",
+        "memberSince": "عضو منذ:",
+        "lastUpdated": "آخر تحديث:",
+        "language": "اللغة:",
+        "bankingInformation": "المعلومات المصرفية",
+        "bank": "البنك:",
+        "account": "الحساب:",
+        "notSpecified": "غير محدد",
+        "notSet": "غير محدد"
+      },
+      "sections": {
+        "title": "معلومات الملف الشخصي",
+        "description": "أكمل أقسام ملفك الشخصي لفتح جميع الميزات وتحسين تجربتك.",
+        "basic": {
+          "title": "المعلومات الأساسية",
+          "description": "التفاصيل الشخصية ومعلومات الاتصال",
+          "firstName": "الاسم الأول",
+          "lastName": "الاسم الأخير",
+          "email": "البريد الإلكتروني",
+          "profileImage": "صورة الملف الشخصي",
+          "set": "محدد",
+          "notSet": "غير محدد"
+        },
+        "contact": {
+          "title": "تفاصيل الاتصال",
+          "description": "أرقام الهاتف وتفضيلات الاتصال",
+          "primaryPhone": "الهاتف الأساسي",
+          "secondaryPhone": "الهاتف الثانوي",
+          "whatsapp": "واتساب"
+        },
+        "address": {
+          "title": "معلومات العنوان",
+          "description": "تفاصيل الموقع والشحن",
+          "address": "العنوان",
+          "city": "المدينة",
+          "postalCode": "الرمز البريدي",
+          "country": "البلد"
+        },
+        "personal": {
+          "title": "التفاصيل الشخصية",
+          "description": "تاريخ الميلاد ومعلومات شخصية أخرى",
+          "dateOfBirth": "تاريخ الميلاد",
+          "gender": "الجنس"
+        },
+        "banking": {
+          "title": "المعلومات المصرفية",
+          "description": "تفاصيل الدفع والمالية",
+          "bankName": "اسم البنك",
+          "accountNumber": "رقم الحساب",
+          "accountHolder": "صاحب الحساب",
+          "iban": "رقم الآيبان"
+        },
+        "preferences": {
+          "title": "التفضيلات والإعدادات",
+          "description": "اللغة والمنطقة الزمنية وإعدادات الإشعارات",
+          "language": "اللغة",
+          "timezone": "المنطقة الزمنية",
+          "notifications": "الإشعارات",
+          "configured": "مكونة",
+          "default": "افتراضي"
+        },
+        "completion": "الاكتمال",
+        "complete": "مكتمل",
+        "partial": "جزئي",
+        "empty": "فارغ"
+      }
     }
   }
 }
