@@ -1,5 +1,5 @@
 import type { User, Gender } from "@prisma/client"
-import type { LocaleType, SellerDashboardDictionary } from "@/types"
+import type { SellerDashboardDictionary } from "@/types"
 
 export interface UserProfile extends User {
   _count: {

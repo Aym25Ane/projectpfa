@@ -90,3 +90,44 @@ The `sellerDashboard.inventory` branch includes:
 - `toasts` – Toast notification messages for user actions
 
 Following this pattern keeps the seller dashboard fully localized and makes future language additions straightforward.
+
+## Profile Pages Structure
+
+The profile pages (seller, admin, warehouse) follow the same localization pattern, with dictionary branches under `sellerDashboard.profile`:
+
+### Profile Pages (`/dashboards/{role}/profile`)
+- **Page** → Passes `dictionary.sellerDashboard.profile` to child components
+- **ProfileOverview** → `dictionary.overview` for profile header, stats, badges, contact info, and account details
+- **ProfileSections** → `dictionary.sections` for section titles, descriptions, completion states, and field labels
+
+All profile components receive both `dictionary` and `locale` props to ensure type-safety and proper number/date formatting.
+
+### Profile Dictionary Structure
+
+The `sellerDashboard.profile` branch includes:
+
+#### Top-level keys
+- `pageTitle`, `pageDescription` – Page metadata for all dashboards
+- `adminPageDescription` – Specific description for admin dashboard profile
+- `warehousePageDescription` – Specific description for warehouse dashboard profile
+
+#### Overview section (`overview`)
+- `verifiedAccount`, `pendingVerification` – Account verification status badges
+- `editProfile` – Edit profile button label
+- `profileCompletion` – Profile completion heading
+- `sectionsCompleted` – Template for completion status (e.g., "{completed} of {total} sections completed")
+- `contactInformation`, `email`, `phone`, `whatsapp` – Contact section labels
+- `location`, `address`, `noAddress` – Location section labels
+- `accountDetails`, `memberSince`, `lastUpdated`, `language` – Account info labels
+- `bankingInformation`, `bank`, `account` – Banking section labels
+- `notSpecified`, `notSet` – Fallback values for missing data
+
+#### Sections dictionary (`sections`)
+- `title`, `description` – Main heading and description for profile sections area
+- `basic`, `contact`, `address`, `personal`, `banking`, `preferences` – Nested objects for each section containing:
+  - `title` – Section title
+  - `description` – Section description
+  - Field-specific labels (e.g., `firstName`, `lastName`, `email`, `primaryPhone`, etc.)
+- `completion`, `complete`, `partial`, `empty` – Completion status labels
+
+This structure ensures all user-facing text in profile pages is localized and maintainable across all supported languages.
