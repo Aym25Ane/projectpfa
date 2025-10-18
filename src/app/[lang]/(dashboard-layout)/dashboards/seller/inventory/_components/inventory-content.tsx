@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useSearchParams, usePathname } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { InventoryFilters } from "./inventory-filters"
 import { InventoryGrid } from "./inventory-grid"
 import { Button } from "@/components/ui/button"
@@ -19,7 +19,6 @@ interface InventoryContentProps {
 
 export function InventoryContent({ warehouseId, dictionary, locale }: InventoryContentProps) {
   const searchParams = useSearchParams()
-  const pathname = usePathname()
   const [products, setProducts] = React.useState<any[]>([])
   const [pagination, setPagination] = React.useState<any>({ page: 1, total: 0, totalPages: 1 })
   const [categories, setCategories] = React.useState<any[]>([])

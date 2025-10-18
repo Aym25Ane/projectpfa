@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useRouter, usePathname } from "next/navigation"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
@@ -17,7 +17,6 @@ import { useToast } from "@/hooks/use-toast"
 import { DynamicIcon } from "@/components/dynamic-icon"
 import { formatCurrency } from "@/lib/utils"
 import { cn } from "@/lib/utils"
-import { ensureLocalizedPathname } from "@/lib/i18n"
 import type { ProductHeaderProps } from "../types"
 import type { LocaleType, SellerDashboardDictionary } from "@/types"
 import styles from "./product-header.module.css"
@@ -29,7 +28,6 @@ interface ExtendedProductHeaderProps extends ProductHeaderProps {
 
 export function ProductHeader({ product, dictionary, locale }: ExtendedProductHeaderProps) {
   const router = useRouter()
-  const pathname = usePathname()
   const { toast } = useToast()
 
   const getStatusInfo = (status: string) => {

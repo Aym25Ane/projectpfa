@@ -15,7 +15,7 @@ interface ExtendedProductVariantsProps extends ProductVariantsProps {
   locale: LocaleType
 }
 
-export function ProductVariants({ product, warehouseId, dictionary, locale }: ExtendedProductVariantsProps) {
+export function ProductVariants({ product, warehouseId, dictionary }: ExtendedProductVariantsProps) {
   // Helper: get stock info for a variant
   const getVariantStockInfo = (variant: ProductVariantDetail) => {
     let totalQuantity = 0

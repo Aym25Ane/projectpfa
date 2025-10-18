@@ -22,6 +22,26 @@ This document explains how localization is wired through the seller dashboard so
    - `RecentOrders` → `dictionary.recentOrders`
 4. Each component formats numbers, amounts, and dates with the locale-aware helpers and builds localized routes with `ensureLocalizedPathname`.
 
+## Inventory Pages Structure
+
+The inventory list and detail pages follow the same pattern, with dictionary branches under `sellerDashboard.inventory`:
+
+### Inventory List (`/dashboards/seller/inventory`)
+- **Page** → Passes `dictionary.sellerDashboard.inventory` to child components
+- **WarehouseSelector** → `dictionary.warehouseSelector` for warehouse selection UI
+- **InventoryContent** → Orchestrates filters and grid display
+- **InventoryFilters** → `dictionary.filters` for search, category, stock level, and sort controls
+- **InventoryGrid** → `dictionary.emptyStates`, `dictionary.loadMore` for grid and pagination
+- **InventoryProductCard** → `dictionary.productCard` for individual product cards with stock status, pricing, and action buttons
+
+### Product Detail (`/dashboards/seller/inventory/[id]`)
+- **Page** → Passes `dictionary.sellerDashboard.inventory.productDetail` to child components
+- **ProductHeader** → `dictionary.productDetail` for navigation, actions menu, status badges, and stock overview
+- **ProductInfo** → `dictionary.productDetail` for pricing, details, description, and quick stats
+- **ProductVariants** → `dictionary.productDetail.variants` for variant tables (color/size matrix or custom variants)
+
+All components receive both `dictionary` and `locale` props to ensure type-safety and proper number/currency formatting.
+
 ## Adding or Updating Copy
 
 1. **Add keys to every dictionary** – Update each namespace within `src/data/dictionaries/<locale>/` with the new fields, maintaining the same nested structure across locales.
@@ -43,5 +63,30 @@ This document explains how localization is wired through the seller dashboard so
 - **Mismatched keys** – If one language file misses a key, the build still compiles but the UI will display fallbacks. Always keep dictionary shapes identical.
 - **Forgetting locale in formatters** – Helpers default to English; pass the active `locale` when formatting currency, counts, or compact numbers.
 - **Hard-coded URLs** – Unprefixed links break when users switch languages. Always route through `ensureLocalizedPathname` (or `relocalizePathname` for rewrites).
+
+## Dictionary Shape for Inventory
+
+The `sellerDashboard.inventory` branch includes:
+
+### Top-level keys
+- `pageTitle`, `pageDescription` – Meta information for the inventory list page
+- `emptyStates` – Messages for no warehouses, no products scenarios
+- `warehouseSelector` – Warehouse selection dropdown UI
+- `filters` – Search, category, stock level, and sort controls
+- `productCard` – Product card display (stock status, pricing, actions)
+- `overview` – Warehouse overview stats (if implemented)
+- `loadMore` – Pagination and "load more" UI
+- `errors` – Error messages for failed API calls
+
+### Product detail keys (`productDetail`)
+- `backToInventory`, `actions` – Navigation and action menu items
+- `status` – Product status labels (available, sold out, draft, pending)
+- `stockOverview` – Total, available, reserved labels
+- `info` – Product details section (code, category, variants, stock status)
+- `pricing` – Pricing display (your cost, per unit)
+- `description` – Description section title
+- `quickStats` – Quick stats display (total units, available)
+- `variants` – Variant table headers and labels
+- `toasts` – Toast notification messages for user actions
 
 Following this pattern keeps the seller dashboard fully localized and makes future language additions straightforward.

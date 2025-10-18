@@ -18,7 +18,7 @@ interface WarehouseSelectorProps {
   locale: LocaleType
 }
 
-export function WarehouseSelector({ warehouses, selectedWarehouseId, dictionary, locale }: WarehouseSelectorProps) {
+export function WarehouseSelector({ warehouses, selectedWarehouseId, dictionary }: WarehouseSelectorProps) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()

@@ -28,7 +28,7 @@ interface InventoryFiltersProps {
   locale: LocaleType
 }
 
-export function InventoryFilters({ categories, currentFilters, dictionary, locale }: InventoryFiltersProps) {
+export function InventoryFilters({ categories, currentFilters, dictionary }: InventoryFiltersProps) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
