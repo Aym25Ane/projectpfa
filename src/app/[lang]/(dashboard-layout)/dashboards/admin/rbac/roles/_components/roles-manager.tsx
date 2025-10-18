@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useState, useTransition } from "react"
+import { useCallback, useMemo, useState, useTransition } from "react"
 import {
   createRole,
   deleteRole,
@@ -10,103 +10,168 @@ import {
 } from "@/actions/rbac/roles"
 import { toast } from "sonner"
 
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Separator } from "@/components/ui/separator"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+import type { PermissionModuleGroup } from "./roles-manager/permissions-card"
+import type { InitialData, Permission, Role } from "./roles-manager/types"
 
-type Permission = { id: string; name: string; module: string }
-
-type Role = {
-  id: string
-  name: string
-  description: string | null
-  isSystem: boolean
-  users: { userId: string; roleId: string }[]
-  permissions: { permission: Permission }[]
-}
-
-type InitialData = { roles: Role[]; permissions: Permission[] }
+import { getDashboardMeta } from "./roles-manager/constants"
+import { DashboardAccessCard } from "./roles-manager/dashboard-access-card"
+import { PermissionsCard } from "./roles-manager/permissions-card"
+import { RoleOverviewCard } from "./roles-manager/role-overview-card"
+import { RolesSidebar } from "./roles-manager/roles-sidebar"
+import { StepIndicator } from "./roles-manager/step-indicator"
+import { usePermissionState } from "./roles-manager/use-permission-state"
+import { formatPermissionLabel } from "./roles-manager/utils"
 
 export function RolesManager({ initialData }: { initialData: InitialData }) {
   const [isPending, startTransition] = useTransition()
   const [filter, setFilter] = useState("")
+  const [permissionQuery, setPermissionQuery] = useState("")
+  const [roles, setRoles] = useState<Role[]>(initialData.roles)
   const [selectedRole, setSelectedRole] = useState<Role | null>(
     initialData.roles[0] ?? null
   )
-  const [roles, setRoles] = useState<Role[]>(initialData.roles)
 
-  const filteredRoles = roles.filter((r) =>
-    r.name.toLowerCase().includes(filter.toLowerCase())
-  )
-  // Guard against null selectedRole and optional-chain permissions safely
-  const selectedPermissionIds = new Set(
-    selectedRole?.permissions?.map((rp) => rp.permission.id) ?? []
+  const dashboardMeta = useMemo(
+    () => getDashboardMeta(initialData.permissions),
+    [initialData.permissions]
   )
 
-  function refresh(newRole?: Role) {
-    startTransition(() => {
-      // Soft refresh marker: replace state to allow server re-render on next load
-      window.history.replaceState(null, "", location.href)
-      if (newRole) setSelectedRole(newRole)
-    })
-  }
+  const dashboardPermissionIds = useMemo(
+    () => new Set(dashboardMeta.map((item) => item.permission.id)),
+    [dashboardMeta]
+  )
 
-  function onCreate(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    // Capture the form before entering async/transition boundaries
-    const form = e.currentTarget
-    const fd = new FormData(form)
-    startTransition(() => {
-      void (async () => {
-        const res = await createRole(fd)
-        if (!res?.ok || !res.role) {
-          toast.error(res?.error ?? "Failed to create role")
-          return
-        }
-        toast.success("Role created")
-        setRoles((prev) => [...prev, res.role as Role])
-        setSelectedRole(res.role as Role)
-        // Use captured form to avoid null currentTarget after async boundary
-        form.reset()
-        refresh(res.role as Role)
-      })()
-    })
-  }
+  const permissionModules = useMemo<PermissionModuleGroup[]>(() => {
+    const moduleMap = new Map<string, Permission[]>()
 
-  function onUpdate(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
+    for (const permission of initialData.permissions) {
+      if (permission.module === "dashboard") continue
+      const bucket = moduleMap.get(permission.module) ?? []
+      bucket.push(permission)
+      moduleMap.set(permission.module, bucket)
+    }
+
+    return Array.from(moduleMap.entries())
+      .map(([module, perms]) => ({
+        module,
+        permissions: perms.sort((a, b) => a.name.localeCompare(b.name)),
+      }))
+      .sort((a, b) => a.module.localeCompare(b.module))
+  }, [initialData.permissions])
+
+  const {
+    activeStep,
+    setActiveStep,
+    permissionSelection,
+    selectedDashboardCount,
+    togglePermission,
+    resetPermissionSelection,
+    hasPermissionChanges,
+  } = usePermissionState(selectedRole, dashboardPermissionIds)
+
+  const filteredRoles = useMemo(() => {
+    const query = filter.trim().toLowerCase()
+    if (!query) return roles
+
+    return roles.filter((role) =>
+      [role.name, role.description].some((field) =>
+        field?.toLowerCase().includes(query)
+      )
+    )
+  }, [filter, roles])
+
+  const filteredPermissionModules = useMemo(() => {
+    const query = permissionQuery.trim().toLowerCase()
+    if (!query) return permissionModules
+
+    return permissionModules
+      .map((group) => {
+        const matchesModule = group.module.toLowerCase().includes(query)
+        if (matchesModule) return group
+
+        const permissions = group.permissions.filter((permission) => {
+          const label = formatPermissionLabel(permission.name)
+          return (
+            permission.name.toLowerCase().includes(query) ||
+            label.toLowerCase().includes(query)
+          )
+        })
+
+        return permissions.length ? { module: group.module, permissions } : null
+      })
+      .filter((group): group is PermissionModuleGroup => Boolean(group))
+  }, [permissionModules, permissionQuery])
+
+  const setRoleWithData = useCallback((role: Role) => {
+    setRoles((prev) => prev.map((item) => (item.id === role.id ? role : item)))
+    setSelectedRole(role)
+  }, [])
+
+  const refresh = useCallback(
+    (role?: Role) => {
+      startTransition(() => {
+        window.history.replaceState(null, "", location.href)
+        if (role) setSelectedRole(role)
+      })
+    },
+    [setSelectedRole, startTransition]
+  )
+
+  const onCreate = useCallback(
+    (event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault()
+      const form = event.currentTarget
+      const fd = new FormData(form)
+
+      startTransition(() => {
+        void (async () => {
+          const res = await createRole(fd)
+          if (!res?.ok || !res.role) {
+            toast.error(res?.error ?? "Failed to create role")
+            return
+          }
+
+          const role = res.role as Role
+          toast.success("Role created")
+          setRoles((prev) => [...prev, role])
+          setSelectedRole(role)
+          form.reset()
+          refresh(role)
+        })()
+      })
+    },
+    [refresh, startTransition]
+  )
+
+  const onUpdate = useCallback(
+    (event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault()
+      if (!selectedRole) return
+
+      const fd = new FormData(event.currentTarget)
+      fd.set("id", selectedRole.id)
+
+      startTransition(() => {
+        void (async () => {
+          const res = await updateRole(fd)
+          if (!res?.ok || !res.role) {
+            toast.error(res?.error ?? "Failed to update role")
+            return
+          }
+
+          const role = res.role as Role
+          toast.success("Role updated")
+          setRoleWithData(role)
+          refresh(role)
+        })()
+      })
+    },
+    [refresh, selectedRole, setRoleWithData, startTransition]
+  )
+
+  const onDelete = useCallback(() => {
     if (!selectedRole) return
-    const fd = new FormData(e.currentTarget)
-    fd.set("id", selectedRole.id)
-    startTransition(() => {
-      void (async () => {
-        const res = await updateRole(fd)
-        if (!res?.ok || !res.role) {
-          toast.error(res?.error ?? "Failed to update role")
-          return
-        }
-        toast.success("Role updated")
-        const role = res.role as Role
-        setRoles((prev) => prev.map((r) => (r.id === role.id ? role : r)))
-        setSelectedRole((prev) => (prev && prev.id === role.id ? role : prev))
-        refresh(role)
-      })()
-    })
-  }
 
-  function onDelete() {
-    if (!selectedRole) return
     startTransition(() => {
       void (async () => {
         const res = await deleteRole(selectedRole.id)
@@ -114,176 +179,114 @@ export function RolesManager({ initialData }: { initialData: InitialData }) {
           toast.error(res?.error ?? "Failed to delete role")
           return
         }
+
         toast.success("Role deleted")
-        setRoles((prev) => prev.filter((r) => r.id !== selectedRole.id))
-        setSelectedRole((prev) =>
-          prev && prev.id === selectedRole.id ? null : prev
-        )
+        setRoles((prev) => {
+          const next = prev.filter((role) => role.id !== selectedRole.id)
+          const nextSelected = next[0] ?? null
+          setSelectedRole(nextSelected)
+          return next
+        })
         refresh()
       })()
     })
-  }
+  }, [refresh, selectedRole, startTransition])
 
-  function togglePermission(pid: string, checked: boolean | string) {
-    if (!selectedRole) return
-    const current = new Set(
-      selectedRole.permissions.map((rp) => rp.permission.id)
-    )
-    if (checked) current.add(pid)
-    else current.delete(pid)
+  const handleSavePermissions = useCallback(() => {
+    if (!selectedRole || !hasPermissionChanges) return
+
+    const permissionsToPersist = Array.from(permissionSelection)
+
     startTransition(() => {
       void (async () => {
         const res = await setRolePermissions(
           selectedRole.id,
-          Array.from(current)
+          permissionsToPersist
         )
         if (!res?.ok || !res.role) {
           toast.error(res?.error ?? "Failed to update permissions")
           return
         }
-        toast.success("Permissions updated")
+
         const role = res.role as Role
-        setSelectedRole(role)
-        setRoles((prev) => prev.map((r) => (r.id === role.id ? role : r)))
+        toast.success("Permissions updated")
+        setRoleWithData(role)
         refresh(role)
       })()
     })
-  }
+  }, [
+    hasPermissionChanges,
+    permissionSelection,
+    refresh,
+    selectedRole,
+    setRoleWithData,
+    startTransition,
+  ])
+
+  const handleResetPermissions = useCallback(() => {
+    resetPermissionSelection()
+  }, [resetPermissionSelection])
+
+  const handleResetFilters = useCallback(() => {
+    resetPermissionSelection()
+    setPermissionQuery("")
+  }, [resetPermissionSelection])
 
   return (
-    <div className="grid gap-6 md:grid-cols-3">
-      <Card className="md:col-span-1">
-        <CardHeader>
-          <CardTitle>Roles</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Input
-            placeholder="Filter roles…"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
+    <div className="grid gap-6 xl:grid-cols-[320px,1fr]">
+      <RolesSidebar
+        roles={roles}
+        filteredRoles={filteredRoles}
+        selectedRoleId={selectedRole?.id}
+        filter={filter}
+        onFilterChange={setFilter}
+        onSelectRole={setSelectedRole}
+        onCreateRole={onCreate}
+        isPending={isPending}
+      />
+
+      <div className="space-y-6">
+        <RoleOverviewCard
+          selectedRole={selectedRole}
+          isPending={isPending}
+          onUpdate={onUpdate}
+          onDelete={onDelete}
+          onResetFilters={handleResetFilters}
+        />
+
+        <section className="space-y-4">
+          <StepIndicator
+            activeStep={selectedRole ? activeStep : "dashboards"}
+            selectedDashboardCount={selectedDashboardCount}
+            permissionCount={permissionSelection.size}
           />
-          <div className="max-h-[420px] overflow-auto space-y-1">
-            {filteredRoles.map((r) => (
-              <button
-                key={r.id}
-                className={`w-full text-left px-3 py-2 rounded-md hover:bg-muted ${selectedRole?.id === r.id ? "bg-muted" : ""}`}
-                onClick={() => setSelectedRole(r)}
-              >
-                <div className="font-medium">{r.name}</div>
-                {r.description ? (
-                  <div className="text-xs text-muted-foreground">
-                    {r.description}
-                  </div>
-                ) : null}
-              </button>
-            ))}
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <DashboardAccessCard
+              dashboards={dashboardMeta}
+              permissionSelection={permissionSelection}
+              onToggle={togglePermission}
+              isPending={isPending}
+              onShowPermissions={() => setActiveStep("permissions")}
+              disabled={!selectedRole}
+              canManagePermissions={selectedDashboardCount > 0}
+            />
+
+            <PermissionsCard
+              modules={filteredPermissionModules}
+              permissionSelection={permissionSelection}
+              onToggle={togglePermission}
+              query={permissionQuery}
+              onQueryChange={setPermissionQuery}
+              isPending={isPending}
+              hasChanges={hasPermissionChanges}
+              onSave={handleSavePermissions}
+              onReset={handleResetPermissions}
+              disabled={!selectedRole || selectedDashboardCount === 0}
+            />
           </div>
-          <Separator />
-          <form onSubmit={onCreate} className="space-y-3">
-            <Label className="text-sm">Create new role</Label>
-            <Input
-              name="name"
-              placeholder="Role name"
-              required
-              disabled={isPending}
-            />
-            <Input
-              name="description"
-              placeholder="Optional description"
-              disabled={isPending}
-            />
-            <Button type="submit" disabled={isPending}>
-              Create
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-
-      <Card className="md:col-span-2">
-        <CardHeader>
-          <CardTitle>Role details</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {!selectedRole ? (
-            <div className="text-sm text-muted-foreground">
-              Select a role to view details
-            </div>
-          ) : (
-            <>
-              <form
-                onSubmit={onUpdate}
-                className="grid grid-cols-1 md:grid-cols-3 gap-3"
-              >
-                <div className="space-y-2">
-                  <Label>Name</Label>
-                  <Input
-                    name="name"
-                    defaultValue={selectedRole.name}
-                    disabled={isPending || selectedRole.isSystem}
-                  />
-                </div>
-                <div className="space-y-2 md:col-span-2">
-                  <Label>Description</Label>
-                  <Input
-                    name="description"
-                    defaultValue={selectedRole.description ?? ""}
-                    disabled={isPending}
-                  />
-                </div>
-                <div className="flex items-end gap-2">
-                  <Button type="submit" disabled={isPending}>
-                    Save
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    onClick={onDelete}
-                    disabled={isPending || selectedRole.isSystem}
-                  >
-                    Delete
-                  </Button>
-                </div>
-              </form>
-
-              <Separator />
-
-              <div className="space-y-3">
-                <div className="font-medium">Permissions</div>
-                <div className="border rounded-md overflow-hidden">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-10"></TableHead>
-                        <TableHead>Permission</TableHead>
-                        <TableHead className="hidden md:table-cell">
-                          Module
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {initialData.permissions.map((p) => (
-                        <TableRow key={p.id}>
-                          <TableCell className="w-10">
-                            <Checkbox
-                              checked={selectedPermissionIds.has(p.id)}
-                              onCheckedChange={(c) => togglePermission(p.id, c)}
-                              disabled={isPending}
-                            />
-                          </TableCell>
-                          <TableCell>{p.name}</TableCell>
-                          <TableCell className="hidden md:table-cell text-muted-foreground">
-                            {p.module}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+        </section>
+      </div>
     </div>
   )
 }
