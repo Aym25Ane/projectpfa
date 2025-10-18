@@ -8,11 +8,17 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { CreditCard, Building, AlertTriangle, CheckCircle2, Shield, Check, ChevronsUpDown } from "lucide-react"
+import { Building, Check, ChevronsUpDown, CreditCard } from "lucide-react"
 import { updateBankingInfo } from "@/components/dashboards/profile/_lib/actions"
 import { updateBankingInfoSchema } from "@/components/dashboards/profile/_lib/validations"
 import type { UpdateBankingInfoSchema } from "@/components/dashboards/profile/_lib/validations"
@@ -84,17 +90,6 @@ export function BankingSettings({ user, dictionary, locale: _locale }: BankingSe
     })
   }
 
-  const clearBankingInfo = () => {
-    form.reset({
-      bankName: "",
-      bankAccountNumber: "",
-      bankAccountHolderName: "",
-      iban: "",
-    })
-  }
-
-  const hasBankingInfo = user?.bankAccountNumber || user?.bankName || user?.bankAccountHolderName || user?.iban
-  
   return (
     <div className="w-full">
       <CardHeader className="px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-4 sm:pb-6">
@@ -108,23 +103,6 @@ export function BankingSettings({ user, dictionary, locale: _locale }: BankingSe
       </CardHeader>
 
       <CardContent className="px-4 sm:px-6 lg:px-8 pb-6 sm:pb-8 space-y-6 sm:space-y-8">
-        {/* Status Alert */}
-        {hasBankingInfo ? (
-          <Alert className="bg-green-50 border-green-200 dark:bg-green-950 dark:border-green-800">
-            <CheckCircle2 className="h-4 w-4 text-green-600" />
-            <AlertDescription className="text-green-800 dark:text-green-200">
-              {dictionary.status.complete}
-            </AlertDescription>
-          </Alert>
-        ) : (
-          <Alert className="bg-orange-50 border-orange-200 dark:bg-orange-950 dark:border-orange-800">
-            <AlertTriangle className="h-4 w-4 text-orange-600" />
-            <AlertDescription className="text-orange-800 dark:text-orange-200">
-              {dictionary.status.incomplete}
-            </AlertDescription>
-          </Alert>
-        )}
-
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
           {/* Bank Selection */}
           <div className="space-y-2">
@@ -228,9 +206,6 @@ export function BankingSettings({ user, dictionary, locale: _locale }: BankingSe
               className="h-11 font-mono"
               placeholder={dictionary.form.iban.placeholder}
             />
-            <p className="text-xs text-muted-foreground">
-              {dictionary.info.description}
-            </p>
             {form.formState.errors.iban && (
               <p className="text-sm text-destructive">
                 {form.formState.errors.iban.message}
@@ -238,79 +213,13 @@ export function BankingSettings({ user, dictionary, locale: _locale }: BankingSe
             )}
           </div>
 
-          {/* Security Notice */}
-          <div className="bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-            <div className="flex items-start gap-3">
-              <Shield className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
-              <div className="space-y-1">
-                <h4 className="font-medium text-blue-900 dark:text-blue-100 text-sm">
-                  {dictionary.info.title}
-                </h4>
-                <p className="text-sm text-blue-800 dark:text-blue-200">
-                  {dictionary.info.securityNote}
-                  It will only be used for legitimate payment transactions and commission transfers.
-                </p>
-              </div>
-            </div>
-          </div>
-
           {/* Action Buttons */}
-          <div className="flex justify-between pt-6 border-t">
-            <Button 
-              type="button" 
-              variant="outline" 
-              onClick={clearBankingInfo}
-              disabled={isPending}
-            >
-              {dictionary.actions.clear}
+          <div className="flex justify-end pt-6 border-t">
+            <Button type="submit" disabled={isPending} className="min-w-[140px]">
+              {isPending ? dictionary.actions.saving : dictionary.actions.save}
             </Button>
-            
-            <div className="flex gap-3">
-              <Button type="submit" disabled={isPending} className="min-w-[140px]">
-                {isPending ? dictionary.actions.saving : dictionary.actions.save}
-              </Button>
-              <Button type="submit" disabled={isPending} className="min-w-[100px]">
-                {isPending ? "Saving..." : "Save"}
-              </Button>
-            </div>
           </div>
         </form>
-
-        {/* Banking Tips */}
-        <div className="space-y-4 pt-6 border-t">
-          <h3 className="text-lg font-medium">Banking Requirements</h3>
-          <div className="space-y-3">
-            <div className="flex items-start gap-3 p-4 bg-muted/30 rounded-lg">
-              <Building className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
-              <div>
-                <h4 className="font-medium text-sm">Choose your bank</h4>
-                <p className="text-sm text-muted-foreground">
-                  Select from the list of supported banks managed by administrators.
-                </p>
-              </div>
-            </div>
-            
-            <div className="flex items-start gap-3 p-4 bg-muted/30 rounded-lg">
-              <CreditCard className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
-              <div>
-                <h4 className="font-medium text-sm">Accurate account details</h4>
-                <p className="text-sm text-muted-foreground">
-                  Ensure your account number and holder name match your bank records exactly.
-                </p>
-              </div>
-            </div>
-            
-            <div className="flex items-start gap-3 p-4 bg-muted/30 rounded-lg">
-              <Shield className="h-5 w-5 text-purple-600 mt-0.5 flex-shrink-0" />
-              <div>
-                <h4 className="font-medium text-sm">Verification required</h4>
-                <p className="text-sm text-muted-foreground">
-                  Banking information may require admin verification before first use.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
       </CardContent>
     </div>
   )

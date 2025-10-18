@@ -114,16 +114,6 @@ export function NotificationSettings({ dictionary, locale: _locale }: Notificati
     })
   }
 
-  const resetToDefaults = () => {
-    setPreferences(prev =>
-      prev.map(pref => ({
-        ...pref,
-        enabled: ['emailNotifications', 'orderUpdates', 'weeklyReports', 'systemAlerts'].includes(pref.id)
-      }))
-    )
-    toast.success(dictionary.toasts.saveSuccess)
-  }
-
   const communicationPrefs = preferences.filter(p => p.category === 'communication')
   const businessPrefs = preferences.filter(p => p.category === 'business')
   const systemPrefs = preferences.filter(p => p.category === 'system')
@@ -263,38 +253,6 @@ export function NotificationSettings({ dictionary, locale: _locale }: Notificati
             })}
           </div>
         </div>
-
-        {/* Quick Actions */}
-        <div className="space-y-4 pt-6 border-t">
-          <h3 className="text-lg font-medium">Quick Actions</h3>
-          <div className="flex gap-3">
-            <Button 
-              variant="outline" 
-              onClick={() => {
-                setPreferences(prev => prev.map(p => ({ ...p, enabled: true })))
-                toast.success("All notifications enabled")
-              }}
-            >
-              Enable All
-            </Button>
-            <Button 
-              variant="outline" 
-              onClick={() => {
-                setPreferences(prev => prev.map(p => ({ 
-                  ...p, 
-                  enabled: p.category === 'system' // Keep system alerts enabled
-                })))
-                toast.success("All optional notifications disabled")
-              }}
-            >
-              Disable All (Keep System)
-            </Button>
-            <Button variant="outline" onClick={resetToDefaults}>
-              Reset to Defaults
-            </Button>
-          </div>
-        </div>
-
         {/* Action Buttons */}
         <div className="flex justify-end gap-3 pt-6 border-t">
           <Button type="button" variant="outline">
