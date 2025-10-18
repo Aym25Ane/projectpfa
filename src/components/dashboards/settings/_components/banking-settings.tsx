@@ -47,9 +47,11 @@ interface BankingSettingsProps {
     bankAccountHolderName?: string | null
     iban?: string | null
   }
+  dictionary: any
+  locale: string
 }
 
-export function BankingSettings({ user }: BankingSettingsProps) {
+export function BankingSettings({ user, dictionary, locale }: BankingSettingsProps) {
   const [isPending, startTransition] = useTransition()
   const [open, setOpen] = useState(false)
 
@@ -71,13 +73,13 @@ export function BankingSettings({ user }: BankingSettingsProps) {
         const result = await updateBankingInfo(data)
 
         if (result.success) {
-          toast.success(result.message || "Banking information updated successfully")
+          toast.success(result.message || dictionary.toasts.updateSuccess)
         } else {
-          toast.error(result.message || "Failed to update banking information")
+          toast.error(result.message || dictionary.toasts.updateFailed)
         }
       } catch (error) {
         console.error("Banking info update error:", error)
-        toast.error("Something went wrong. Please try again.")
+        toast.error(dictionary.toasts.error)
       }
     })
   }
@@ -98,10 +100,10 @@ export function BankingSettings({ user }: BankingSettingsProps) {
       <CardHeader className="px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-4 sm:pb-6">
         <CardTitle className="text-xl sm:text-2xl font-semibold flex items-center gap-2">
           <CreditCard className="h-5 w-5 sm:h-6 sm:w-6" />
-          Banking Information
+          {dictionary.title}
         </CardTitle>
         <CardDescription>
-          Manage your payment and banking details for transactions.
+          {dictionary.description}
         </CardDescription>
       </CardHeader>
 
@@ -111,14 +113,14 @@ export function BankingSettings({ user }: BankingSettingsProps) {
           <Alert className="bg-green-50 border-green-200 dark:bg-green-950 dark:border-green-800">
             <CheckCircle2 className="h-4 w-4 text-green-600" />
             <AlertDescription className="text-green-800 dark:text-green-200">
-              Your banking information is configured and ready for transactions.
+              {dictionary.status.complete}
             </AlertDescription>
           </Alert>
         ) : (
           <Alert className="bg-orange-50 border-orange-200 dark:bg-orange-950 dark:border-orange-800">
             <AlertTriangle className="h-4 w-4 text-orange-600" />
             <AlertDescription className="text-orange-800 dark:text-orange-200">
-              Banking information is required to receive payments and commissions.
+              {dictionary.status.incomplete}
             </AlertDescription>
           </Alert>
         )}
@@ -126,7 +128,7 @@ export function BankingSettings({ user }: BankingSettingsProps) {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
           {/* Bank Selection */}
           <div className="space-y-2">
-            <Label htmlFor="bankName">Bank Name</Label>
+            <Label htmlFor="bankName">{dictionary.form.bankName.label}</Label>
             <Popover open={open} onOpenChange={setOpen}>
               <PopoverTrigger asChild>
                 <Button
@@ -141,16 +143,16 @@ export function BankingSettings({ user }: BankingSettingsProps) {
                       <span>{form.watch("bankName")}</span>
                     </div>
                   ) : (
-                    "Select your bank..."
+                    dictionary.form.bankName.placeholder
                   )}
                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-full p-0" align="start">
                 <Command>
-                  <CommandInput placeholder="Search banks..." />
+                  <CommandInput placeholder={dictionary.form.bankName.searchPlaceholder} />
                   <CommandList>
-                    <CommandEmpty>No bank found.</CommandEmpty>
+                    <CommandEmpty>{dictionary.form.bankName.noResults}</CommandEmpty>
                     <CommandGroup>
                       {MOROCCAN_BANKS.map((bank) => (
                         <CommandItem
@@ -187,12 +189,12 @@ export function BankingSettings({ user }: BankingSettingsProps) {
 
           {/* Account Holder Name */}
           <div className="space-y-2">
-            <Label htmlFor="bankAccountHolderName">Account Holder Name</Label>
+            <Label htmlFor="bankAccountHolderName">{dictionary.form.accountHolder.label}</Label>
             <Input
               id="bankAccountHolderName"
               {...form.register("bankAccountHolderName")}
               className="h-11"
-              placeholder="Full name as shown on bank account"
+              placeholder={dictionary.form.accountHolder.placeholder}
             />
             {form.formState.errors.bankAccountHolderName && (
               <p className="text-sm text-destructive">
@@ -203,12 +205,12 @@ export function BankingSettings({ user }: BankingSettingsProps) {
 
           {/* Account Number */}
           <div className="space-y-2">
-            <Label htmlFor="bankAccountNumber">Account Number / RIB</Label>
+            <Label htmlFor="bankAccountNumber">{dictionary.form.accountNumber.label}</Label>
             <Input
               id="bankAccountNumber"
               {...form.register("bankAccountNumber")}
               className="h-11 font-mono"
-              placeholder="Enter your bank account number or RIB"
+              placeholder={dictionary.form.accountNumber.placeholder}
             />
             {form.formState.errors.bankAccountNumber && (
               <p className="text-sm text-destructive">
@@ -219,15 +221,15 @@ export function BankingSettings({ user }: BankingSettingsProps) {
 
           {/* IBAN (Optional) */}
           <div className="space-y-2">
-            <Label htmlFor="iban">IBAN (Optional)</Label>
+            <Label htmlFor="iban">{dictionary.form.iban.label}</Label>
             <Input
               id="iban"
               {...form.register("iban")}
               className="h-11 font-mono"
-              placeholder="MA64 0114 0000 0000 0000 0000 00"
+              placeholder={dictionary.form.iban.placeholder}
             />
             <p className="text-xs text-muted-foreground">
-              International Bank Account Number for international transfers
+              {dictionary.info.description}
             </p>
             {form.formState.errors.iban && (
               <p className="text-sm text-destructive">
@@ -242,10 +244,10 @@ export function BankingSettings({ user }: BankingSettingsProps) {
               <Shield className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
               <div className="space-y-1">
                 <h4 className="font-medium text-blue-900 dark:text-blue-100 text-sm">
-                  Secure Banking Information
+                  {dictionary.info.title}
                 </h4>
                 <p className="text-sm text-blue-800 dark:text-blue-200">
-                  Your banking information is encrypted and stored securely. 
+                  {dictionary.info.securityNote}
                   It will only be used for legitimate payment transactions and commission transfers.
                 </p>
               </div>
@@ -260,12 +262,12 @@ export function BankingSettings({ user }: BankingSettingsProps) {
               onClick={clearBankingInfo}
               disabled={isPending}
             >
-              Clear All
+              {dictionary.actions.clear}
             </Button>
             
             <div className="flex gap-3">
-              <Button type="button" variant="outline">
-                Cancel
+              <Button type="submit" disabled={isPending} className="min-w-[140px]">
+                {isPending ? dictionary.actions.saving : dictionary.actions.save}
               </Button>
               <Button type="submit" disabled={isPending} className="min-w-[100px]">
                 {isPending ? "Saving..." : "Save"}
