@@ -3,12 +3,25 @@
 import * as React from "react"
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
+import {
+  AlertTriangle,
+  BarChart3,
+  Bell,
+  Mail,
+  MessageSquare,
+  ShoppingCart,
+} from "lucide-react"
+
 import { Button } from "@/components/ui/button"
+import {
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
-import { CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { Bell, Mail, MessageSquare, ShoppingCart, AlertTriangle, BarChart3 } from "lucide-react"
+import { Switch } from "@/components/ui/switch"
 
 interface NotificationPreference {
   id: string
@@ -16,7 +29,7 @@ interface NotificationPreference {
   description: string
   icon: React.ComponentType<{ className?: string }>
   enabled: boolean
-  category: 'communication' | 'business' | 'system'
+  category: "communication" | "business" | "system"
 }
 
 // interface NotificationSettingsProps {
@@ -31,67 +44,70 @@ interface NotificationSettingsProps {
   locale: string
 }
 
-export function NotificationSettings({ dictionary, locale: _locale }: NotificationSettingsProps) {
+export function NotificationSettings({
+  dictionary,
+  locale: _locale,
+}: NotificationSettingsProps) {
   const [isPending, startTransition] = useTransition()
   const [preferences, setPreferences] = useState<NotificationPreference[]>([
     // Communication Notifications
     {
-      id: 'emailNotifications',
+      id: "emailNotifications",
       title: dictionary.preferences.emailNotifications.title,
       description: dictionary.preferences.emailNotifications.description,
       icon: Mail,
       enabled: true,
-      category: 'communication'
+      category: "communication",
     },
     {
-      id: 'smsNotifications', 
+      id: "smsNotifications",
       title: dictionary.preferences.smsNotifications.title,
       description: dictionary.preferences.smsNotifications.description,
       icon: MessageSquare,
       enabled: false,
-      category: 'communication'
+      category: "communication",
     },
-    
+
     // Business Notifications
     {
-      id: 'orderUpdates',
+      id: "orderUpdates",
       title: dictionary.preferences.orderUpdates.title,
       description: dictionary.preferences.orderUpdates.description,
       icon: ShoppingCart,
       enabled: true,
-      category: 'business'
+      category: "business",
     },
     {
-      id: 'promotionalEmails',
-      title: dictionary.preferences.promotionalEmails.title, 
+      id: "promotionalEmails",
+      title: dictionary.preferences.promotionalEmails.title,
       description: dictionary.preferences.promotionalEmails.description,
       icon: Bell,
       enabled: false,
-      category: 'business'
+      category: "business",
     },
     {
-      id: 'weeklyReports',
+      id: "weeklyReports",
       title: dictionary.preferences.weeklyReports.title,
       description: dictionary.preferences.weeklyReports.description,
       icon: BarChart3,
       enabled: true,
-      category: 'business'
+      category: "business",
     },
-    
+
     // System Notifications
     {
-      id: 'systemAlerts',
+      id: "systemAlerts",
       title: dictionary.preferences.systemAlerts.title,
       description: dictionary.preferences.systemAlerts.description,
       icon: AlertTriangle,
       enabled: true,
-      category: 'system'
+      category: "system",
     },
   ])
 
   const togglePreference = (id: string) => {
-    setPreferences(prev => 
-      prev.map(pref => 
+    setPreferences((prev) =>
+      prev.map((pref) =>
         pref.id === id ? { ...pref, enabled: !pref.enabled } : pref
       )
     )
@@ -101,11 +117,11 @@ export function NotificationSettings({ dictionary, locale: _locale }: Notificati
     startTransition(async () => {
       try {
         // TODO: Implement save preferences action
-        console.log('Saving preferences:', preferences)
-        
+        console.log("Saving preferences:", preferences)
+
         // Simulate API call
-        await new Promise(resolve => setTimeout(resolve, 1000))
-        
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+
         toast.success(dictionary.toasts.saveSuccess)
       } catch (error) {
         console.error("Save preferences error:", error)
@@ -114,11 +130,13 @@ export function NotificationSettings({ dictionary, locale: _locale }: Notificati
     })
   }
 
-  const communicationPrefs = preferences.filter(p => p.category === 'communication')
-  const businessPrefs = preferences.filter(p => p.category === 'business')
-  const systemPrefs = preferences.filter(p => p.category === 'system')
+  const communicationPrefs = preferences.filter(
+    (p) => p.category === "communication"
+  )
+  const businessPrefs = preferences.filter((p) => p.category === "business")
+  const systemPrefs = preferences.filter((p) => p.category === "system")
 
-  const enabledCount = preferences.filter(p => p.enabled).length
+  const enabledCount = preferences.filter((p) => p.enabled).length
 
   return (
     <div className="w-full">
@@ -128,7 +146,8 @@ export function NotificationSettings({ dictionary, locale: _locale }: Notificati
           {dictionary.title}
         </CardTitle>
         <CardDescription className="text-sm sm:text-base">
-          {dictionary.description} ({enabledCount} of {preferences.length} enabled)
+          {dictionary.description} ({enabledCount} of {preferences.length}{" "}
+          enabled)
         </CardDescription>
       </CardHeader>
 
@@ -149,7 +168,10 @@ export function NotificationSettings({ dictionary, locale: _locale }: Notificati
             {communicationPrefs.map((pref) => {
               const IconComponent = pref.icon
               return (
-                <div key={pref.id} className="flex items-center justify-between p-4 border rounded-lg">
+                <div
+                  key={pref.id}
+                  className="flex items-center justify-between p-4 border rounded-lg"
+                >
                   <div className="flex items-start gap-3 flex-1">
                     <IconComponent className="h-5 w-5 text-muted-foreground mt-0.5 flex-shrink-0" />
                     <div className="min-w-0 flex-1">
@@ -190,7 +212,10 @@ export function NotificationSettings({ dictionary, locale: _locale }: Notificati
             {businessPrefs.map((pref) => {
               const IconComponent = pref.icon
               return (
-                <div key={pref.id} className="flex items-center justify-between p-4 border rounded-lg">
+                <div
+                  key={pref.id}
+                  className="flex items-center justify-between p-4 border rounded-lg"
+                >
                   <div className="flex items-start gap-3 flex-1">
                     <IconComponent className="h-5 w-5 text-muted-foreground mt-0.5 flex-shrink-0" />
                     <div className="min-w-0 flex-1">
@@ -231,7 +256,10 @@ export function NotificationSettings({ dictionary, locale: _locale }: Notificati
             {systemPrefs.map((pref) => {
               const IconComponent = pref.icon
               return (
-                <div key={pref.id} className="flex items-center justify-between p-4 border rounded-lg">
+                <div
+                  key={pref.id}
+                  className="flex items-center justify-between p-4 border rounded-lg"
+                >
                   <div className="flex items-start gap-3 flex-1">
                     <IconComponent className="h-5 w-5 text-muted-foreground mt-0.5 flex-shrink-0" />
                     <div className="min-w-0 flex-1">
@@ -258,7 +286,11 @@ export function NotificationSettings({ dictionary, locale: _locale }: Notificati
           <Button type="button" variant="outline">
             Cancel
           </Button>
-          <Button onClick={savePreferences} disabled={isPending} className="min-w-[100px]">
+          <Button
+            onClick={savePreferences}
+            disabled={isPending}
+            className="min-w-[100px]"
+          >
             {isPending ? "Saving..." : "Save Preferences"}
           </Button>
         </div>
