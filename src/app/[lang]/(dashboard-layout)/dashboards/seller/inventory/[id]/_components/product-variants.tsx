@@ -8,9 +8,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { DynamicIcon } from "@/components/dynamic-icon"
 import { cn } from "@/lib/utils"
 import type { ProductVariantsProps, ProductVariantDetail } from "../types"
+import type { LocaleType, SellerDashboardDictionary } from "@/types"
 
+interface ExtendedProductVariantsProps extends ProductVariantsProps {
+  dictionary: SellerDashboardDictionary["inventory"]["productDetail"]["variants"]
+  locale: LocaleType
+}
 
-export function ProductVariants({ product, warehouseId }: ProductVariantsProps) {
+export function ProductVariants({ product, warehouseId, dictionary }: ExtendedProductVariantsProps) {
   // Helper: get stock info for a variant
   const getVariantStockInfo = (variant: ProductVariantDetail) => {
     let totalQuantity = 0
@@ -69,9 +74,9 @@ export function ProductVariants({ product, warehouseId }: ProductVariantsProps) 
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <DynamicIcon name="Grid3x3" className="h-4 w-4" />
-            Product Variants
+            {dictionary.title}
             <Badge variant="outline" className="text-xs">
-              {product.variants.length} variants
+              {dictionary.variantsCount.replace("{count}", product.variants.length.toString())}
             </Badge>
           </CardTitle>
         </CardHeader>
@@ -80,7 +85,7 @@ export function ProductVariants({ product, warehouseId }: ProductVariantsProps) 
             <Table className="border-collapse min-w-full">
               <TableHeader>
                 <TableRow className="bg-gradient-to-r from-primary/5 via-primary/10 to-primary/5 border-primary/20">
-                  <TableHead className="w-32 sm:w-40 font-bold text-xs sm:text-sm">Color / Size</TableHead>
+                  <TableHead className="w-32 sm:w-40 font-bold text-xs sm:text-sm">{dictionary.colorSize}</TableHead>
                   {allSizes.map(size => (
                     <TableHead key={size} className="text-center font-bold min-w-[70px] sm:min-w-[100px] text-xs sm:text-sm">
                       {size}
@@ -153,9 +158,9 @@ export function ProductVariants({ product, warehouseId }: ProductVariantsProps) 
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <DynamicIcon name="Grid3x3" className="h-4 w-4" />
-            Product Variants
+            {dictionary.title}
             <Badge variant="outline" className="text-xs">
-              {product.variants.length} variants
+              {dictionary.variantsCount.replace("{count}", product.variants.length.toString())}
             </Badge>
           </CardTitle>
         </CardHeader>
@@ -164,34 +169,35 @@ export function ProductVariants({ product, warehouseId }: ProductVariantsProps) 
             {product.variants.map((variant) => {
               const stockInfo = getVariantStockInfo(variant)
               const v = variant.variant as any
+              const availableText = `${stockInfo.totalAvailable} ${dictionary.available.toLowerCase()}`
               return (
                 <div key={variant.variantAssignmentId} className="border rounded-lg p-3 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="space-y-1">
                       <Badge variant="outline" className="text-xs">
-                        {v.customType?.name}: {v.customValue || 'N/A'}
+                        {v.customType?.name}: {v.customValue || dictionary.notAvailable}
                       </Badge>
                       {variant.sku && (
                         <div className="text-xs text-muted-foreground font-mono">
-                          SKU: {variant.sku}
+                          {dictionary.sku}: {variant.sku}
                         </div>
                       )}
                     </div>
                     <Badge variant={stockInfo.totalAvailable === 0 ? "destructive" : stockInfo.totalAvailable <= 5 ? "secondary" : "default"} className="text-xs">
-                      {stockInfo.totalAvailable} available
+                      {availableText}
                     </Badge>
                   </div>
                   <div className="grid grid-cols-3 gap-3 text-xs">
                     <div className="text-center">
-                      <div className="text-muted-foreground">Total</div>
+                      <div className="text-muted-foreground">{dictionary.total}</div>
                       <div className="font-medium">{stockInfo.totalQuantity}</div>
                     </div>
                     <div className="text-center">
-                      <div className="text-muted-foreground">Available</div>
+                      <div className="text-muted-foreground">{dictionary.available}</div>
                       <div className={cn("font-medium", stockInfo.totalAvailable === 0 ? "text-red-600" : stockInfo.totalAvailable <= 5 ? "text-orange-600" : stockInfo.totalAvailable <= 20 ? "text-blue-600" : "text-green-600")}>{stockInfo.totalAvailable}</div>
                     </div>
                     <div className="text-center">
-                      <div className="text-muted-foreground">Reserved</div>
+                      <div className="text-muted-foreground">{dictionary.reserved}</div>
                       <div className="font-medium">{stockInfo.totalReserved}</div>
                     </div>
                   </div>
@@ -209,12 +215,12 @@ export function ProductVariants({ product, warehouseId }: ProductVariantsProps) 
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Variant</TableHead>
-                  <TableHead>SKU</TableHead>
-                  <TableHead>Barcode</TableHead>
-                  <TableHead className="text-right">Total Stock</TableHead>
-                  <TableHead className="text-right">Available</TableHead>
-                  <TableHead className="text-right">Reserved</TableHead>
+                  <TableHead>{dictionary.variant}</TableHead>
+                  <TableHead>{dictionary.sku}</TableHead>
+                  <TableHead>{dictionary.barcode}</TableHead>
+                  <TableHead className="text-right">{dictionary.totalStock}</TableHead>
+                  <TableHead className="text-right">{dictionary.available}</TableHead>
+                  <TableHead className="text-right">{dictionary.reserved}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -225,7 +231,7 @@ export function ProductVariants({ product, warehouseId }: ProductVariantsProps) 
                     <TableRow key={variant.variantAssignmentId}>
                       <TableCell>
                         <Badge variant="outline" className="text-xs">
-                          {v.customType?.name}: {v.customValue || 'N/A'}
+                          {v.customType?.name}: {v.customValue || dictionary.notAvailable}
                         </Badge>
                       </TableCell>
                       <TableCell>

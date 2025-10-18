@@ -8,6 +8,7 @@ import { DynamicIcon } from "@/components/dynamic-icon"
 import { formatCurrency } from "@/lib/utils"
 import { cn } from "@/lib/utils"
 import type { ProductInfoProps } from "../types"
+import type { LocaleType, SellerDashboardDictionary } from "@/types"
 import styles from "./product-info.module.css"
 import { ProductVariants } from "./product-variants"
 
@@ -24,7 +25,25 @@ function RichTextRenderer({ content }: { content: string }) {
   )
 }
 
-export function ProductInfo({ product, warehouseId }: ProductInfoProps) {
+interface ExtendedProductInfoProps extends ProductInfoProps {
+  dictionary: SellerDashboardDictionary["inventory"]["productDetail"]
+  locale: LocaleType
+}
+
+export function ProductInfo({ product, warehouseId, dictionary, locale }: ExtendedProductInfoProps) {
+  const getStockLevelLabel = () => {
+    if (product.availableStock === 0) return dictionary.info.stockLevels.outOfStock
+    if (product.availableStock <= 5) return dictionary.info.stockLevels.lowStock
+    if (product.availableStock <= 20) return dictionary.info.stockLevels.inStock
+    return dictionary.info.stockLevels.highStock
+  }
+
+  const getVariantTypeLabel = () => {
+    if (product.variantType === 'COLOR_SIZE') return dictionary.info.variantTypes.colorSize
+    if (product.variantType === 'CUSTOM') return dictionary.info.variantTypes.custom
+    return dictionary.info.variantTypes.standard
+  }
+
   return (
     <div className="space-y-4">
       {/* Pricing Card - Mobile First */}
@@ -33,13 +52,13 @@ export function ProductInfo({ product, warehouseId }: ProductInfoProps) {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <DynamicIcon name="DollarSign" className="h-4 w-4 text-primary" />
-              <span className="text-sm font-medium text-muted-foreground">Your Cost</span>
+              <span className="text-sm font-medium text-muted-foreground">{dictionary.pricing.yourCost}</span>
             </div>
             <div className="text-right">
               <div className="text-xl font-bold text-primary">
-                {formatCurrency(product.sellerCost)}
+                {formatCurrency(product.sellerCost, locale)}
               </div>
-              <div className="text-xs text-muted-foreground">per unit</div>
+              <div className="text-xs text-muted-foreground">{dictionary.pricing.perUnit}</div>
             </div>
           </div>
         </CardContent>
@@ -50,6 +69,8 @@ export function ProductInfo({ product, warehouseId }: ProductInfoProps) {
         <ProductVariants 
           product={product}
           warehouseId={warehouseId}
+          dictionary={dictionary.variants}
+          locale={locale}
         />
       )}
 
@@ -58,13 +79,13 @@ export function ProductInfo({ product, warehouseId }: ProductInfoProps) {
         <CardContent className="p-4 space-y-3">
           <div className="flex items-center gap-2 mb-3">
             <DynamicIcon name="Info" className="h-4 w-4 text-muted-foreground" />
-            <h3 className="text-sm font-medium">Product Details</h3>
+            <h3 className="text-sm font-medium">{dictionary.info.title}</h3>
           </div>
 
           <div className="space-y-3">
             {/* Product Code */}
             <div className="flex items-center justify-between py-1">
-              <span className="text-sm text-muted-foreground">Code</span>
+              <span className="text-sm text-muted-foreground">{dictionary.info.code}</span>
               <Badge variant="outline" className={cn("font-mono text-xs px-2 py-1", styles.infoBadge)}>
                 {product.code}
               </Badge>
@@ -74,7 +95,7 @@ export function ProductInfo({ product, warehouseId }: ProductInfoProps) {
 
             {/* Category */}
             <div className="flex items-center justify-between py-1">
-              <span className="text-sm text-muted-foreground">Category</span>
+              <span className="text-sm text-muted-foreground">{dictionary.info.category}</span>
               <Badge variant="secondary" className={cn("text-xs px-2 py-1", styles.infoBadge)}>
                 {product.category.name}
               </Badge>
@@ -86,14 +107,13 @@ export function ProductInfo({ product, warehouseId }: ProductInfoProps) {
             {product.variantType !== 'NONE' && product.variants.length > 0 && (
               <>
                 <div className="flex items-center justify-between py-1">
-                  <span className="text-sm text-muted-foreground">Variants</span>
+                  <span className="text-sm text-muted-foreground">{dictionary.info.variants}</span>
                   <div className="flex items-center gap-2">
                     <Badge variant="outline" className={cn("text-xs px-2 py-1", styles.infoBadge)}>
                       {product.variants.length}
                     </Badge>
                     <Badge variant="outline" className={cn("text-xs px-2 py-1", styles.infoBadge)}>
-                      {product.variantType === 'COLOR_SIZE' ? 'Color & Size' : 
-                       product.variantType === 'CUSTOM' ? 'Custom' : 'Standard'}
+                      {getVariantTypeLabel()}
                     </Badge>
                   </div>
                 </div>
@@ -103,7 +123,7 @@ export function ProductInfo({ product, warehouseId }: ProductInfoProps) {
 
             {/* Stock Status - Minimal */}
             <div className="flex items-center justify-between py-1">
-              <span className="text-sm text-muted-foreground">Stock Status</span>
+              <span className="text-sm text-muted-foreground">{dictionary.info.stockStatus}</span>
               <div className="flex items-center gap-2">
                 <div className={cn(`h-2 w-2 rounded-full ${
                   product.availableStock === 0 ? 'bg-red-500' :
@@ -111,9 +131,7 @@ export function ProductInfo({ product, warehouseId }: ProductInfoProps) {
                   product.availableStock <= 20 ? 'bg-blue-500' : 'bg-green-500'
                 }`, styles.statusIndicator)} />
                 <span className="text-sm font-medium">
-                  {product.availableStock === 0 ? 'Out of Stock' :
-                   product.availableStock <= 5 ? 'Low Stock' :
-                   product.availableStock <= 20 ? 'In Stock' : 'High Stock'}
+                  {getStockLevelLabel()}
                 </span>
                 <Badge variant="outline" className={cn("text-xs px-2 py-1", styles.infoBadge)}>
                   {product.availableStock}/{product.totalStock}
@@ -130,7 +148,7 @@ export function ProductInfo({ product, warehouseId }: ProductInfoProps) {
           <CardContent className="p-4">
             <div className="flex items-center gap-2 mb-4">
               <DynamicIcon name="FileText" className="h-4 w-4 text-muted-foreground" />
-              <h3 className="text-sm font-medium">Description</h3>
+              <h3 className="text-sm font-medium">{dictionary.description.title}</h3>
             </div>
             
             <div className={cn("bg-muted/30 rounded-lg p-3 border-l-4 border-primary/30", styles.richContent)}>
@@ -155,13 +173,13 @@ export function ProductInfo({ product, warehouseId }: ProductInfoProps) {
               <div className="text-lg font-semibold text-primary">
                 {product.totalStock}
               </div>
-              <div className="text-xs text-muted-foreground">Total Units</div>
+              <div className="text-xs text-muted-foreground">{dictionary.quickStats.totalUnits}</div>
             </div>
             <div className={cn("text-center", styles.statsItem)}>
               <div className="text-lg font-semibold text-green-600">
                 {product.availableStock}
               </div>
-              <div className="text-xs text-muted-foreground">Available</div>
+              <div className="text-xs text-muted-foreground">{dictionary.quickStats.available}</div>
             </div>
           </div>
         </CardContent>

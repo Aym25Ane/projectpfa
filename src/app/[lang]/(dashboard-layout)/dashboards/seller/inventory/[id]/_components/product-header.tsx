@@ -18,9 +18,15 @@ import { DynamicIcon } from "@/components/dynamic-icon"
 import { formatCurrency } from "@/lib/utils"
 import { cn } from "@/lib/utils"
 import type { ProductHeaderProps } from "../types"
+import type { LocaleType, SellerDashboardDictionary } from "@/types"
 import styles from "./product-header.module.css"
 
-export function ProductHeader({ product }: ProductHeaderProps) {
+interface ExtendedProductHeaderProps extends ProductHeaderProps {
+  dictionary: SellerDashboardDictionary["inventory"]["productDetail"]
+  locale: LocaleType
+}
+
+export function ProductHeader({ product, dictionary, locale }: ExtendedProductHeaderProps) {
   const router = useRouter()
   const { toast } = useToast()
 
@@ -28,22 +34,22 @@ export function ProductHeader({ product }: ProductHeaderProps) {
     switch (status) {
       case 'AVAILABLE':
         return {
-          label: 'Available',
+          label: dictionary.status.available,
           icon: 'CircleCheck' as const
         }
       case 'SOLD_OUT':
         return {
-          label: 'Sold Out',
+          label: dictionary.status.soldOut,
           icon: 'CircleX' as const
         }
       case 'DRAFT':
         return {
-          label: 'Draft',
+          label: dictionary.status.draft,
           icon: 'Clock' as const
         }
       case 'PENDING':
         return {
-          label: 'Pending Review',
+          label: dictionary.status.pendingReview,
           icon: 'Clock' as const
         }
       default:
@@ -65,8 +71,8 @@ export function ProductHeader({ product }: ProductHeaderProps) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(url)
         toast({
-          title: "Link Copied",
-          description: "Product link copied to clipboard",
+          title: dictionary.toasts.linkCopied.title,
+          description: dictionary.toasts.linkCopied.description,
         })
       } else {
         // Fallback for older browsers
@@ -81,13 +87,13 @@ export function ProductHeader({ product }: ProductHeaderProps) {
         try {
           document.execCommand('copy')
           toast({
-            title: "Link Copied",
-            description: "Product link copied to clipboard",
+            title: dictionary.toasts.linkCopied.title,
+            description: dictionary.toasts.linkCopied.description,
           })
         } catch (_err) {
           toast({
-            title: "Error",
-            description: "Failed to copy link. Please copy manually: " + url,
+            title: dictionary.toasts.linkCopyFailed.title,
+            description: dictionary.toasts.linkCopyFailed.description,
             variant: "destructive"
           })
         }
@@ -97,8 +103,8 @@ export function ProductHeader({ product }: ProductHeaderProps) {
     } catch (error) {
       console.error('Failed to copy link:', error)
       toast({
-        title: "Error",
-        description: "Failed to copy link to clipboard",
+        title: dictionary.toasts.linkCopyFailed.title,
+        description: dictionary.toasts.linkCopyFailed.description,
         variant: "destructive"
       })
     }
@@ -137,7 +143,8 @@ export function ProductHeader({ product }: ProductHeaderProps) {
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = `product_${product.code}_${new Date().toISOString().split('T')[0]}.json`
+      const filename = `product_${product.code}_${new Date().toISOString().split('T')[0]}.json`
+      link.download = filename
       link.style.display = 'none'
       document.body.appendChild(link)
       link.click()
@@ -145,14 +152,14 @@ export function ProductHeader({ product }: ProductHeaderProps) {
       URL.revokeObjectURL(url)
       
       toast({
-        title: "Export Complete",
-        description: `Product data exported as ${product.code}.json`,
+        title: dictionary.toasts.exportComplete.title,
+        description: dictionary.toasts.exportComplete.description.replace("{filename}", filename),
       })
     } catch (error) {
       console.error('Failed to export data:', error)
       toast({
-        title: "Export Failed",
-        description: "Failed to export product data",
+        title: dictionary.toasts.exportFailed.title,
+        description: dictionary.toasts.exportFailed.description,
         variant: "destructive"
       })
     }
@@ -161,8 +168,8 @@ export function ProductHeader({ product }: ProductHeaderProps) {
   const refreshData = () => {
     try {
       toast({
-        title: "Refreshing...",
-        description: "Updating product information",
+        title: dictionary.toasts.refreshing.title,
+        description: dictionary.toasts.refreshing.description,
       })
       
       // Add a small delay to show the toast before reload
@@ -172,8 +179,8 @@ export function ProductHeader({ product }: ProductHeaderProps) {
     } catch (error) {
       console.error('Failed to refresh:', error)
       toast({
-        title: "Refresh Failed",
-        description: "Failed to refresh the page",
+        title: dictionary.toasts.refreshFailed.title,
+        description: dictionary.toasts.refreshFailed.description,
         variant: "destructive"
       })
     }
@@ -209,7 +216,7 @@ export function ProductHeader({ product }: ProductHeaderProps) {
               
               <div class="section">
                 <h3>Pricing & Stock</h3>
-                <p><span class="label">Seller Cost:</span> ${formatCurrency(product.sellerCost)}</p>
+                <p><span class="label">Seller Cost:</span> ${formatCurrency(product.sellerCost, locale)}</p>
                 <p><span class="label">Total Stock:</span> ${product.totalStock}</p>
                 <p><span class="label">Available Stock:</span> ${product.availableStock}</p>
                 <p><span class="label">Reserved Stock:</span> ${product.totalStock - product.availableStock}</p>
@@ -223,7 +230,7 @@ export function ProductHeader({ product }: ProductHeaderProps) {
               ` : ''}
               
               <div class="section">
-                <p><small>Generated on: ${new Date().toLocaleString()}</small></p>
+                <p><small>Generated on: ${new Date().toLocaleString(locale)}</small></p>
               </div>
             </body>
           </html>
@@ -234,8 +241,8 @@ export function ProductHeader({ product }: ProductHeaderProps) {
         printWindow.print()
         
         toast({
-          title: "Print Ready",
-          description: "Product details opened in print window",
+          title: dictionary.toasts.printReady.title,
+          description: dictionary.toasts.printReady.description,
         })
       } else {
         // Fallback to regular print
@@ -244,8 +251,8 @@ export function ProductHeader({ product }: ProductHeaderProps) {
     } catch (error) {
       console.error('Failed to print:', error)
       toast({
-        title: "Print Failed",
-        description: "Failed to open print window",
+        title: dictionary.toasts.printFailed.title,
+        description: dictionary.toasts.printFailed.description,
         variant: "destructive"
       })
     }
@@ -264,7 +271,7 @@ export function ProductHeader({ product }: ProductHeaderProps) {
               onClick={() => router.back()}
             >
               <DynamicIcon name="ArrowLeft" className="h-4 w-4 mr-2" />
-              Back to Inventory
+              {dictionary.backToInventory}
             </Button>
 
             <div className="flex items-center gap-1">
@@ -274,6 +281,7 @@ export function ProductHeader({ product }: ProductHeaderProps) {
                 size="sm"
                 className={styles.actionButton}
                 onClick={refreshData}
+                title={dictionary.actions.refresh}
               >
                 <DynamicIcon name="RefreshCw" className="h-4 w-4" />
               </Button>
@@ -285,27 +293,28 @@ export function ProductHeader({ product }: ProductHeaderProps) {
                     variant="ghost"
                     size="sm"
                     className={styles.actionButton}
+                    title={dictionary.actions.actionsMenu}
                   >
                     <DynamicIcon name="Ellipsis" className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                  <DropdownMenuLabel>{dictionary.actions.actionsMenu}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={shareProductUrl}>
                     <DynamicIcon name="Share2" className="h-4 w-4 mr-2" />
-                    Copy Link
+                    {dictionary.actions.copyLink}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={exportProductData}>
                     <DynamicIcon name="Download" className="h-4 w-4 mr-2" />
-                    Export Data
+                    {dictionary.actions.exportData}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem 
                     onClick={handlePrintDetails}
                   >
                     <DynamicIcon name="Printer" className="h-4 w-4 mr-2" />
-                    Print Details
+                    {dictionary.actions.printDetails}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -345,7 +354,7 @@ export function ProductHeader({ product }: ProductHeaderProps) {
                 {product.variants && product.variants.length > 0 && (
                   <div className="flex items-center gap-1">
                     <DynamicIcon name="Layers" className="h-3 w-3" />
-                    <span>{product.variants.length} variants</span>
+                    <span>{product.variants.length} {dictionary.info.variants}</span>
                   </div>
                 )}
               </div>
@@ -360,7 +369,7 @@ export function ProductHeader({ product }: ProductHeaderProps) {
                   <DynamicIcon name="Package" className="h-4 w-4 text-primary" />
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Total</div>
+                  <div className="text-xs text-muted-foreground">{dictionary.stockOverview.total}</div>
                   <div className="text-sm font-medium">{product.totalStock}</div>
                 </div>
               </div>
@@ -370,7 +379,7 @@ export function ProductHeader({ product }: ProductHeaderProps) {
                   <DynamicIcon name="CircleCheck" className="h-4 w-4 text-green-600 dark:text-green-400" />
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Available</div>
+                  <div className="text-xs text-muted-foreground">{dictionary.stockOverview.available}</div>
                   <div className="text-sm font-medium">{product.availableStock}</div>
                 </div>
               </div>
@@ -380,7 +389,7 @@ export function ProductHeader({ product }: ProductHeaderProps) {
                   <DynamicIcon name="Clock" className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Reserved</div>
+                  <div className="text-xs text-muted-foreground">{dictionary.stockOverview.reserved}</div>
                   <div className="text-sm font-medium">
                     {product.totalStock - product.availableStock}
                   </div>

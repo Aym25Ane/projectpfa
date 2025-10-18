@@ -130,6 +130,216 @@
         "dashboardOverview": "نظرة عامة على لوحة التحكم",
         "exportReport": "تصدير التقرير"
       }
+    },
+    "inventory": {
+      "pageTitle": "مخزون المنتجات",
+      "pageDescription": "تصفح واطلب المنتجات من المستودعات المتاحة",
+      "emptyStates": {
+        "noWarehouses": {
+          "title": "لا توجد مستودعات متاحة",
+          "description": "اتصل بالإدارة للحصول على وصول إلى المستودعات."
+        },
+        "noProducts": {
+          "title": "لم يتم العثور على منتجات",
+          "description": "لا توجد منتجات تطابق معايير البحث الحالية. حاول تعديل معايير البحث أو اختيار مستودع مختلف.",
+          "cta": "تحديث"
+        }
+      },
+      "warehouseSelector": {
+        "label": "المستودع",
+        "placeholder": "اختر مستودع...",
+        "searchPlaceholder": "ابحث عن المستودعات...",
+        "noWarehouse": "لم يتم العثور على مستودع.",
+        "productsCount": "{count} منتجات",
+        "availableCount": "{count} متاح",
+        "noWarehousesAvailable": "لا توجد مستودعات متاحة"
+      },
+      "filters": {
+        "searchPlaceholder": "ابحث عن المنتجات أو الرموز أو الفئات...",
+        "activeFiltersCount": "{count} فلاتر نشطة",
+        "categoryLabel": "الفئة",
+        "allCategories": "جميع الفئات",
+        "stockStatusLabel": "حالة المخزون",
+        "allStockLevels": "جميع مستويات المخزون",
+        "sortByLabel": "الترتيب حسب",
+        "orderLabel": "الترتيب",
+        "resetFilters": "إعادة تعيين جميع الفلاتر",
+        "stockLevels": {
+          "all": "جميع العناصر",
+          "inStock": "متوفر",
+          "lowStock": "مخزون منخفض",
+          "outOfStock": "نفد المخزون"
+        },
+        "sortOptions": {
+          "name": "الاسم",
+          "price": "السعر",
+          "quantity": "المخزون",
+          "code": "الرمز"
+        },
+        "orderOptions": {
+          "asc": "تصاعدي",
+          "desc": "تنازلي"
+        }
+      },
+      "productCard": {
+        "unitPrice": "سعر الوحدة",
+        "available": "متاح",
+        "stockStatus": {
+          "outOfStock": "نفد المخزون",
+          "criticalStock": "مخزون حرج",
+          "lowStock": "مخزون منخفض",
+          "inStock": "متوفر"
+        },
+        "unitsReserved": "{count} وحدات محجوزة",
+        "requestStock": "طلب مخزون",
+        "notifyRestock": "إشعار بإعادة التوريد",
+        "variantsCount": {
+          "singular": "{count} نوع",
+          "plural": "{count} أنواع"
+        }
+      },
+      "overview": {
+        "products": "المنتجات",
+        "variants": "أنواع",
+        "available": "متاح",
+        "inStock": "{percent}% متوفر",
+        "reserved": "محجوز",
+        "unitsReserved": "وحدات محجوزة",
+        "yourCost": "تكلفتك",
+        "inventoryValue": "قيمة المخزون",
+        "lowStock": "مخزون منخفض",
+        "itemsRunningLow": "عناصر قليلة",
+        "outOfStock": "نفد المخزون",
+        "itemsUnavailable": "عناصر غير متاحة",
+        "health": "الحالة",
+        "stockStatus": "حالة المخزون",
+        "healthStatus": {
+          "excellent": "ممتاز",
+          "good": "جيد",
+          "needsAttention": "يحتاج اهتمام"
+        },
+        "summaryBar": {
+          "available": "متاح: {count}",
+          "reserved": "محجوز: {count}",
+          "total": "الإجمالي: {count} وحدة"
+        }
+      },
+      "loadMore": {
+        "loading": "جاري التحميل...",
+        "loadMore": "تحميل المزيد",
+        "showingCount": {
+          "singular": "عرض {count} منتج",
+          "plural": "عرض {count} منتجات"
+        },
+        "scrollHint": "قم بالتمرير لأسفل أو انقر على \"تحميل المزيد\" لرؤية عناصر إضافية"
+      },
+      "productDetail": {
+        "backToInventory": "العودة إلى المخزون",
+        "actions": {
+          "refresh": "تحديث",
+          "actionsMenu": "الإجراءات",
+          "copyLink": "نسخ الرابط",
+          "exportData": "تصدير البيانات",
+          "printDetails": "طباعة التفاصيل"
+        },
+        "status": {
+          "available": "متاح",
+          "soldOut": "نفد المخزون",
+          "draft": "مسودة",
+          "pendingReview": "قيد المراجعة"
+        },
+        "stockOverview": {
+          "total": "الإجمالي",
+          "available": "متاح",
+          "reserved": "محجوز"
+        },
+        "info": {
+          "title": "تفاصيل المنتج",
+          "code": "الرمز",
+          "category": "الفئة",
+          "variants": "الأنواع",
+          "stockStatus": "حالة المخزون",
+          "stockLevels": {
+            "outOfStock": "نفد المخزون",
+            "lowStock": "مخزون منخفض",
+            "inStock": "متوفر",
+            "highStock": "مخزون عالي"
+          },
+          "variantTypes": {
+            "colorSize": "اللون والمقاس",
+            "custom": "مخصص",
+            "standard": "قياسي"
+          }
+        },
+        "pricing": {
+          "yourCost": "تكلفتك",
+          "perUnit": "لكل وحدة"
+        },
+        "description": {
+          "title": "الوصف"
+        },
+        "quickStats": {
+          "totalUnits": "إجمالي الوحدات",
+          "available": "متاح"
+        },
+        "variants": {
+          "title": "أنواع المنتج",
+          "variantsCount": "{count} أنواع",
+          "colorSize": "اللون / المقاس",
+          "sku": "رمز المنتج",
+          "barcode": "الباركود",
+          "totalStock": "إجمالي المخزون",
+          "available": "متاح",
+          "reserved": "محجوز",
+          "variant": "النوع",
+          "total": "الإجمالي",
+          "notAvailable": "غير متاح"
+        },
+        "toasts": {
+          "linkCopied": {
+            "title": "تم نسخ الرابط",
+            "description": "تم نسخ رابط المنتج إلى الحافظة"
+          },
+          "linkCopyFailed": {
+            "title": "خطأ",
+            "description": "فشل نسخ الرابط إلى الحافظة"
+          },
+          "exportComplete": {
+            "title": "اكتمل التصدير",
+            "description": "تم تصدير بيانات المنتج كـ {filename}"
+          },
+          "exportFailed": {
+            "title": "فشل التصدير",
+            "description": "فشل تصدير بيانات المنتج"
+          },
+          "refreshing": {
+            "title": "جاري التحديث...",
+            "description": "تحديث معلومات المنتج"
+          },
+          "refreshFailed": {
+            "title": "فشل التحديث",
+            "description": "فشل تحديث الصفحة"
+          },
+          "printReady": {
+            "title": "جاهز للطباعة",
+            "description": "تم فتح تفاصيل المنتج في نافذة الطباعة"
+          },
+          "printFailed": {
+            "title": "فشلت الطباعة",
+            "description": "فشل فتح نافذة الطباعة"
+          }
+        }
+      },
+      "errors": {
+        "loadProductsFailed": {
+          "title": "خطأ",
+          "description": "فشل تحميل المنتجات. يرجى المحاولة مرة أخرى."
+        },
+        "productNotFound": {
+          "title": "خطأ",
+          "description": "لم يتم العثور على المنتج."
+        }
+      }
     }
   }
 }

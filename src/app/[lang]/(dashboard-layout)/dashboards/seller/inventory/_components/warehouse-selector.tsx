@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -9,14 +9,18 @@ import { Badge } from "@/components/ui/badge"
 import { DynamicIcon } from "@/components/dynamic-icon"
 import { cn } from "@/lib/utils"
 import type { WarehouseForSeller } from "../types"
+import type { LocaleType, SellerDashboardDictionary } from "@/types"
 
 interface WarehouseSelectorProps {
   warehouses: WarehouseForSeller[]
   selectedWarehouseId?: number
+  dictionary: SellerDashboardDictionary["inventory"]["warehouseSelector"]
+  locale: LocaleType
 }
 
-export function WarehouseSelector({ warehouses, selectedWarehouseId }: WarehouseSelectorProps) {
+export function WarehouseSelector({ warehouses, selectedWarehouseId, dictionary }: WarehouseSelectorProps) {
   const router = useRouter()
+  const pathname = usePathname()
   const searchParams = useSearchParams()
   const [open, setOpen] = React.useState(false)
 
@@ -27,7 +31,7 @@ export function WarehouseSelector({ warehouses, selectedWarehouseId }: Warehouse
     params.set("warehouseId", warehouseId.toString())
     // Reset page when changing warehouse
     params.delete("page")
-    router.push(`?${params.toString()}`)
+    router.push(`${pathname}?${params.toString()}`)
     setOpen(false)
   }
 
@@ -36,7 +40,7 @@ export function WarehouseSelector({ warehouses, selectedWarehouseId }: Warehouse
       <div className="flex items-center justify-center p-6 border border-dashed rounded-lg">
         <div className="text-center">
           <DynamicIcon name="Package" className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-          <p className="text-sm text-muted-foreground">No warehouses available</p>
+          <p className="text-sm text-muted-foreground">{dictionary.noWarehousesAvailable}</p>
         </div>
       </div>
     )
@@ -64,16 +68,16 @@ export function WarehouseSelector({ warehouses, selectedWarehouseId }: Warehouse
                 </Badge>
               </div>
             ) : (
-              "Select warehouse..."
+              dictionary.placeholder
             )}
             <DynamicIcon name="ChevronsUpDown" className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[400px] p-0" align="start">
           <Command>
-            <CommandInput placeholder="Search warehouses..." className="h-9" />
+            <CommandInput placeholder={dictionary.searchPlaceholder} className="h-9" />
             <CommandList>
-              <CommandEmpty>No warehouse found.</CommandEmpty>
+              <CommandEmpty>{dictionary.noWarehouse}</CommandEmpty>
               <CommandGroup>
                 {warehouses.map((warehouse) => (
                   <CommandItem
@@ -96,7 +100,7 @@ export function WarehouseSelector({ warehouses, selectedWarehouseId }: Warehouse
                     </div>
                     <div className="flex flex-col items-end gap-1 ml-3 shrink-0">
                       <Badge variant="secondary" className="text-xs">
-                        {warehouse.stats.totalProducts} products
+                        {dictionary.productsCount.replace("{count}", warehouse.stats.totalProducts.toString())}
                       </Badge>
                     </div>
                   </CommandItem>
@@ -108,7 +112,7 @@ export function WarehouseSelector({ warehouses, selectedWarehouseId }: Warehouse
       </Popover>
 
       <Badge variant="outline" className="text-xs">
-        {warehouses.length} available
+        {dictionary.availableCount.replace("{count}", warehouses.length.toString())}
       </Badge>
     </div>
   )
