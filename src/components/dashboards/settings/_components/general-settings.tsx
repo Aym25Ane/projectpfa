@@ -42,7 +42,7 @@ interface GeneralSettingsProps {
   locale: LocaleType
 }
 
-export function GeneralSettings({ user, dictionary, locale }: GeneralSettingsProps) {
+export function GeneralSettings({ user, dictionary, locale: _locale }: GeneralSettingsProps) {
   const [isPending, startTransition] = useTransition()
   const [profileImage, setProfileImage] = useState<string>(user?.image || "")
   const [isUploading, setIsUploading] = useState(false)

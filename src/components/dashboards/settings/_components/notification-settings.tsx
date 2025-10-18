@@ -31,7 +31,7 @@ interface NotificationSettingsProps {
   locale: string
 }
 
-export function NotificationSettings({ dictionary, locale }: NotificationSettingsProps) {
+export function NotificationSettings({ dictionary, locale: _locale }: NotificationSettingsProps) {
   const [isPending, startTransition] = useTransition()
   const [preferences, setPreferences] = useState<NotificationPreference[]>([
     // Communication Notifications

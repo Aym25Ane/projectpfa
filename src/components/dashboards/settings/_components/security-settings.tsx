@@ -27,7 +27,7 @@ interface SecuritySettingsProps {
   locale: string
 }
 
-export function SecuritySettings({ user, dictionary, locale }: SecuritySettingsProps) {
+export function SecuritySettings({ user, dictionary, locale: _locale }: SecuritySettingsProps) {
   const [isPending, startTransition] = useTransition()
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(user?.isTwoFactorEnable || false)
 

@@ -51,7 +51,7 @@ interface BankingSettingsProps {
   locale: string
 }
 
-export function BankingSettings({ user, dictionary, locale }: BankingSettingsProps) {
+export function BankingSettings({ user, dictionary, locale: _locale }: BankingSettingsProps) {
   const [isPending, startTransition] = useTransition()
   const [open, setOpen] = useState(false)
 
