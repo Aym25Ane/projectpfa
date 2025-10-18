@@ -1,27 +1,32 @@
 "use client"
-import { useRouter } from "next/navigation"
-import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
+
+import { useMemo } from "react"
+import { usePathname, useRouter } from "next/navigation"
 import {
-  Settings,
-  Shield,
-  Clock,
-  CheckCircle2,
   AlertCircle,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  CreditCard,
+  Globe2,
+  Mail,
   MapPin,
   Phone,
-  Mail,
-  Calendar,
-  Globe2,
-  CreditCard,
+  Settings,
+  Shield,
 } from "lucide-react"
-import { cn } from "@/lib/utils"
-import { ensureLocalizedPathname } from "@/lib/i18n"
+
 import type { LocaleType } from "@/types"
-import type { UserProfile, ProfileStats, ProfileDictionary } from "./types"
+import type { ProfileDictionary, ProfileStats, UserProfile } from "./types"
+
+import { ensureLocalizedPathname } from "@/lib/i18n"
+import { cn } from "@/lib/utils"
+
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Progress } from "@/components/ui/progress"
 
 interface ProfileOverviewProps {
   user: UserProfile
@@ -31,18 +36,33 @@ interface ProfileOverviewProps {
   isEditable?: boolean
 }
 
-export function ProfileOverview({ user, stats, dictionary, locale, isEditable = true }: ProfileOverviewProps) {
+export function ProfileOverview({
+  user,
+  stats,
+  dictionary,
+  locale,
+  isEditable = true,
+}: ProfileOverviewProps) {
   const router = useRouter()
+  const pathname = usePathname()
+  const dashboardPrefix = useMemo(() => {
+    if (!pathname) return "/dashboards/seller"
+    if (pathname.includes("/dashboards/admin")) return "/dashboards/admin"
+    if (pathname.includes("/dashboards/warehouse"))
+      return "/dashboards/warehouse"
+    if (pathname.includes("/dashboards/seller")) return "/dashboards/seller"
+    return "/dashboards/seller"
+  }, [pathname])
   const getInitials = (firstName: string, lastName: string) => {
     return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase()
   }
 
   const formatDate = (date: Date | string | null) => {
     if (!date) return dictionary.overview.notSet
-    return new Intl.DateTimeFormat(locale, { 
-      year: 'numeric', 
-      month: 'short', 
-      day: 'numeric' 
+    return new Intl.DateTimeFormat(locale, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
     }).format(new Date(date))
   }
 
@@ -68,7 +88,10 @@ export function ProfileOverview({ user, stats, dictionary, locale, isEditable = 
             {/* Left Column - Avatar and Basic Info */}
             <div className="flex flex-col items-center lg:items-start space-y-6">
               <Avatar className="h-32 w-32 ring-4 ring-background shadow-lg">
-                <AvatarImage src={user.image || undefined} alt={`${user.firstName} ${user.lastName}`} />
+                <AvatarImage
+                  src={user.image || undefined}
+                  alt={`${user.firstName} ${user.lastName}`}
+                />
                 <AvatarFallback className="text-2xl font-semibold bg-primary text-primary-foreground">
                   {getInitials(user.firstName, user.lastName)}
                 </AvatarFallback>
@@ -101,9 +124,16 @@ export function ProfileOverview({ user, stats, dictionary, locale, isEditable = 
 
               {/* Edit Profile Button */}
               {isEditable && (
-                <Button 
-                  onClick={() => router.push(ensureLocalizedPathname("/settings", locale))} 
-                  size="lg" 
+                <Button
+                  onClick={() =>
+                    router.push(
+                      ensureLocalizedPathname(
+                        `${dashboardPrefix}/settings`,
+                        locale
+                      )
+                    )
+                  }
+                  size="lg"
                   className="w-full lg:w-auto"
                 >
                   <Settings className="h-4 w-4 mr-2" />
@@ -118,18 +148,30 @@ export function ProfileOverview({ user, stats, dictionary, locale, isEditable = 
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <CompletionIcon className={cn("h-5 w-5", getCompletionColor(stats.completeness))} />
-                    <span className="font-semibold text-lg">{dictionary.overview.profileCompletion}</span>
+                    <CompletionIcon
+                      className={cn(
+                        "h-5 w-5",
+                        getCompletionColor(stats.completeness)
+                      )}
+                    />
+                    <span className="font-semibold text-lg">
+                      {dictionary.overview.profileCompletion}
+                    </span>
                   </div>
-                  <span className={cn("text-lg font-bold", getCompletionColor(stats.completeness))}>
+                  <span
+                    className={cn(
+                      "text-lg font-bold",
+                      getCompletionColor(stats.completeness)
+                    )}
+                  >
                     {Math.round(stats.completeness)}%
                   </span>
                 </div>
                 <Progress value={stats.completeness} className="h-3" />
                 <p className="text-sm text-muted-foreground">
                   {dictionary.overview.sectionsCompleted
-                    .replace('{completed}', stats.completedSections.toString())
-                    .replace('{total}', stats.totalSections.toString())}
+                    .replace("{completed}", stats.completedSections.toString())
+                    .replace("{total}", stats.totalSections.toString())}
                 </p>
               </div>
 
@@ -144,19 +186,27 @@ export function ProfileOverview({ user, stats, dictionary, locale, isEditable = 
                   <div className="space-y-3 text-sm">
                     <div className="flex items-center gap-3">
                       <Mail className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-muted-foreground">{dictionary.overview.email}</span>
+                      <span className="text-muted-foreground">
+                        {dictionary.overview.email}
+                      </span>
                       <span className="font-medium">{user.email}</span>
                     </div>
                     <div className="flex items-center gap-3">
                       <Phone className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-muted-foreground">{dictionary.overview.phone}</span>
+                      <span className="text-muted-foreground">
+                        {dictionary.overview.phone}
+                      </span>
                       <span className="font-medium">{user.phone}</span>
                     </div>
                     {user.whatsappNumber && (
                       <div className="flex items-center gap-3">
                         <Phone className="h-4 w-4 text-emerald-500" />
-                        <span className="text-muted-foreground">{dictionary.overview.whatsapp}</span>
-                        <span className="font-medium">{user.whatsappNumber}</span>
+                        <span className="text-muted-foreground">
+                          {dictionary.overview.whatsapp}
+                        </span>
+                        <span className="font-medium">
+                          {user.whatsappNumber}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -174,7 +224,9 @@ export function ProfileOverview({ user, stats, dictionary, locale, isEditable = 
                         <div className="flex items-start gap-3">
                           <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
                           <div>
-                            <span className="text-muted-foreground">{dictionary.overview.address}</span>
+                            <span className="text-muted-foreground">
+                              {dictionary.overview.address}
+                            </span>
                             <p className="font-medium">{user.address}</p>
                             {user.city && (
                               <p className="font-medium">
@@ -187,7 +239,9 @@ export function ProfileOverview({ user, stats, dictionary, locale, isEditable = 
                         </div>
                       </>
                     ) : (
-                      <p className="text-muted-foreground italic">{dictionary.overview.noAddress}</p>
+                      <p className="text-muted-foreground italic">
+                        {dictionary.overview.noAddress}
+                      </p>
                     )}
                   </div>
                 </div>
@@ -201,19 +255,31 @@ export function ProfileOverview({ user, stats, dictionary, locale, isEditable = 
                   <div className="space-y-3 text-sm">
                     <div className="flex items-center gap-3">
                       <Calendar className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-muted-foreground">{dictionary.overview.memberSince}</span>
-                      <span className="font-medium">{formatDate(stats.joinedDate)}</span>
+                      <span className="text-muted-foreground">
+                        {dictionary.overview.memberSince}
+                      </span>
+                      <span className="font-medium">
+                        {formatDate(stats.joinedDate)}
+                      </span>
                     </div>
                     <div className="flex items-center gap-3">
                       <Clock className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-muted-foreground">{dictionary.overview.lastUpdated}</span>
-                      <span className="font-medium">{formatDate(stats.lastUpdated)}</span>
+                      <span className="text-muted-foreground">
+                        {dictionary.overview.lastUpdated}
+                      </span>
+                      <span className="font-medium">
+                        {formatDate(stats.lastUpdated)}
+                      </span>
                     </div>
                     {user.language && (
                       <div className="flex items-center gap-3">
                         <Globe2 className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-muted-foreground">{dictionary.overview.language}</span>
-                        <span className="font-medium capitalize">{user.language}</span>
+                        <span className="text-muted-foreground">
+                          {dictionary.overview.language}
+                        </span>
+                        <span className="font-medium capitalize">
+                          {user.language}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -229,13 +295,21 @@ export function ProfileOverview({ user, stats, dictionary, locale, isEditable = 
                     <div className="space-y-3 text-sm">
                       <div className="flex items-center gap-3">
                         <CreditCard className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-muted-foreground">{dictionary.overview.bank}</span>
-                        <span className="font-medium">{user.bankName || dictionary.overview.notSpecified}</span>
+                        <span className="text-muted-foreground">
+                          {dictionary.overview.bank}
+                        </span>
+                        <span className="font-medium">
+                          {user.bankName || dictionary.overview.notSpecified}
+                        </span>
                       </div>
                       <div className="flex items-center gap-3">
                         <CreditCard className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-muted-foreground">{dictionary.overview.account}</span>
-                        <span className="font-medium font-mono">••••••••{user.bankAccountNumber.slice(-4)}</span>
+                        <span className="text-muted-foreground">
+                          {dictionary.overview.account}
+                        </span>
+                        <span className="font-medium font-mono">
+                          ••••••••{user.bankAccountNumber.slice(-4)}
+                        </span>
                       </div>
                     </div>
                   </div>
