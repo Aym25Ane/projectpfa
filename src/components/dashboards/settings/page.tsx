@@ -2,16 +2,25 @@
 
 import * as React from "react"
 import { useState } from "react"
-import { Card, CardContent } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
-import { Settings, Shield, CreditCard, Bell } from "lucide-react"
+import { Bell, CreditCard, Settings, Shield } from "lucide-react"
+
+import type { LocaleType } from "@/types"
 import type { SettingsSection } from "./types"
-import { GeneralSettings } from "./_components/general-settings"
+
+import { cn } from "@/lib/utils"
+
+import { Card, CardContent } from "@/components/ui/card"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { BankingSettings } from "./_components/banking-settings"
+import { GeneralSettings } from "./_components/general-settings"
 import { NotificationSettings } from "./_components/notification-settings"
 import { SecuritySettings } from "./_components/security-settings"
-import type { LocaleType } from "@/types"
 
 interface SettingsPageProps {
   user?: {
@@ -57,7 +66,11 @@ interface SettingsPageProps {
   locale: LocaleType
 }
 
-export default function SettingsPage({ user, dictionary, locale }: SettingsPageProps) {
+export default function SettingsPage({
+  user,
+  dictionary,
+  locale,
+}: SettingsPageProps) {
   const [activeSection, setActiveSection] = useState("general")
 
   const settingsSections: SettingsSection[] = [
@@ -87,18 +100,51 @@ export default function SettingsPage({ user, dictionary, locale }: SettingsPageP
     },
   ]
 
+  const activeSectionMeta = settingsSections.find(
+    (section) => section.id === activeSection
+  )
+
   const renderSection = () => {
     switch (activeSection) {
       case "general":
-        return <GeneralSettings user={user} dictionary={dictionary.general} locale={locale} />
+        return (
+          <GeneralSettings
+            user={user}
+            dictionary={dictionary.general}
+            locale={locale}
+          />
+        )
       case "security":
-        return <SecuritySettings user={user} dictionary={dictionary.security} locale={locale} />
+        return (
+          <SecuritySettings
+            user={user}
+            dictionary={dictionary.security}
+            locale={locale}
+          />
+        )
       case "banking":
-        return <BankingSettings user={user} dictionary={dictionary.banking} locale={locale} />
+        return (
+          <BankingSettings
+            user={user}
+            dictionary={dictionary.banking}
+            locale={locale}
+          />
+        )
       case "notifications":
-        return <NotificationSettings dictionary={dictionary.notifications} locale={locale} />
+        return (
+          <NotificationSettings
+            dictionary={dictionary.notifications}
+            locale={locale}
+          />
+        )
       default:
-        return <GeneralSettings user={user} dictionary={dictionary.general} locale={locale} />
+        return (
+          <GeneralSettings
+            user={user}
+            dictionary={dictionary.general}
+            locale={locale}
+          />
+        )
     }
   }
 
@@ -107,27 +153,72 @@ export default function SettingsPage({ user, dictionary, locale }: SettingsPageP
       <div className="w-full px-3 sm:px-4 lg:px-8 py-4 sm:py-6 max-w-none mobile-padding">
         {/* Header */}
         <div className="mb-6 sm:mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{dictionary.pageTitle}</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            {dictionary.pageTitle}
+          </h1>
         </div>
 
         {/* Mobile Navigation */}
         <div className="lg:hidden mb-4 sm:mb-6">
-          <div className="flex gap-1 overflow-x-auto pb-2 -mx-3 sm:-mx-4 px-3 sm:px-4 scrollbar-none">
-            {settingsSections.map((section) => {
-              const IconComponent = section.icon
-              return (
-                <Button
-                  key={section.id}
-                  variant={activeSection === section.id ? "default" : "outline"}
-                  size="sm"
-                  className="whitespace-nowrap flex-shrink-0 min-w-fit text-xs sm:text-sm"
-                  onClick={() => setActiveSection(section.id)}
-                >
-                  <IconComponent className="h-3 w-3 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
-                  {section.title}
-                </Button>
-              )
-            })}
+          <div className="space-y-2">
+            <Select
+              value={activeSection}
+              onValueChange={(value) => setActiveSection(value)}
+            >
+              <SelectTrigger className="w-full justify-start gap-2">
+                {activeSectionMeta ? (
+                  <>
+                    {(() => {
+                      const IconComponent = activeSectionMeta.icon
+                      return (
+                        <IconComponent className="h-4 w-4 text-muted-foreground" />
+                      )
+                    })()}
+                    <span className="flex flex-col text-left">
+                      <span className="text-sm font-medium leading-tight">
+                        {activeSectionMeta.title}
+                      </span>
+                      <span className="text-xs text-muted-foreground leading-tight truncate">
+                        {activeSectionMeta.description}
+                      </span>
+                    </span>
+                  </>
+                ) : (
+                  <SelectValue
+                    placeholder={dictionary.sections.general.title}
+                  />
+                )}
+              </SelectTrigger>
+              <SelectContent
+                align="start"
+                sideOffset={8}
+                className="w-[--radix-select-trigger-width]"
+              >
+                {settingsSections.map((section) => {
+                  const IconComponent = section.icon
+                  return (
+                    <SelectItem
+                      key={section.id}
+                      value={section.id}
+                      className="flex items-center gap-2"
+                    >
+                      <div className="flex items-center gap-2">
+                        <IconComponent className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-sm font-medium">
+                          {section.title}
+                        </span>
+                      </div>
+                    </SelectItem>
+                  )
+                })}
+              </SelectContent>
+            </Select>
+
+            {activeSectionMeta ? (
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                {activeSectionMeta.description}
+              </p>
+            ) : null}
           </div>
         </div>
 
@@ -135,12 +226,11 @@ export default function SettingsPage({ user, dictionary, locale }: SettingsPageP
           {/* Desktop Sidebar Navigation */}
           <div className="hidden lg:block w-64 flex-shrink-0">
             <div className="sticky top-16">
-
               <nav className="space-y-2">
                 {settingsSections.map((section) => {
                   const IconComponent = section.icon
                   const isActive = activeSection === section.id
-                  
+
                   return (
                     <button
                       key={section.id}
@@ -148,15 +238,19 @@ export default function SettingsPage({ user, dictionary, locale }: SettingsPageP
                       className={cn(
                         "w-full flex items-center px-4 py-3 text-left rounded-lg transition-all duration-200",
                         "hover:bg-muted/50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
-                        isActive 
-                          ? "bg-primary text-primary-foreground font-medium shadow-sm" 
+                        isActive
+                          ? "bg-primary text-primary-foreground font-medium shadow-sm"
                           : "text-muted-foreground hover:text-foreground"
                       )}
                     >
                       <IconComponent className="h-5 w-5 mr-3 flex-shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <div className="text-sm font-medium">{section.title}</div>
-                        <div className="text-xs opacity-80 truncate">{section.description}</div>
+                        <div className="text-sm font-medium">
+                          {section.title}
+                        </div>
+                        <div className="text-xs opacity-80 truncate">
+                          {section.description}
+                        </div>
                       </div>
                     </button>
                   )
@@ -168,9 +262,7 @@ export default function SettingsPage({ user, dictionary, locale }: SettingsPageP
           {/* Main Content */}
           <div className="flex-1 min-w-0 w-full overflow-hidden">
             <Card className="border-0 shadow-sm mobile-safe">
-              <CardContent className="p-0">
-                {renderSection()}
-              </CardContent>
+              <CardContent className="p-0">{renderSection()}</CardContent>
             </Card>
           </div>
         </div>
