@@ -425,6 +425,294 @@
         "partial": "جزئي",
         "empty": "فارغ"
       }
+    },
+    "settings": {
+      "pageTitle": "الإعدادات",
+      "pageDescription": "إدارة إعدادات وتفضيلات حسابك",
+      "adminPageDescription": "إدارة إعدادات وتفضيلات حساب المسؤول",
+      "warehousePageDescription": "إدارة إعدادات وتفضيلات حساب مدير المستودع",
+      "sections": {
+        "general": {
+          "title": "عام",
+          "description": "معلومات الحساب الأساسية"
+        },
+        "security": {
+          "title": "الأمان",
+          "description": "كلمة المرور والمصادقة"
+        },
+        "banking": {
+          "title": "المعلومات المصرفية",
+          "description": "تفاصيل الدفع"
+        },
+        "notifications": {
+          "title": "الإشعارات",
+          "description": "تفضيلات البريد الإلكتروني والرسائل النصية"
+        }
+      },
+      "general": {
+        "title": "معلومات الملف الشخصي",
+        "description": "تحديث تفاصيل ملفك الشخصي العام.",
+        "profileImage": {
+          "label": "صورة الملف الشخصي",
+          "uploadLabel": "تحميل صورة",
+          "uploadingLabel": "جاري التحميل...",
+          "removeLabel": "إزالة الصورة",
+          "removingLabel": "جاري الإزالة...",
+          "uploadDescription": "PNG، JPG حتى 8 ميجابايت",
+          "gettingReady": "جاري الاستعداد..."
+        },
+        "basicInfo": {
+          "firstName": {
+            "label": "الاسم الأول",
+            "placeholder": "محمد"
+          },
+          "lastName": {
+            "label": "اسم العائلة",
+            "placeholder": "أحمد"
+          },
+          "email": {
+            "label": "البريد الإلكتروني",
+            "placeholder": "mohammed.ahmed@example.com"
+          },
+          "phone": {
+            "label": "رقم الهاتف",
+            "placeholder": "+212 6 12 34 56 78"
+          }
+        },
+        "personalInfo": {
+          "title": "المعلومات الشخصية",
+          "description": "تفاصيل شخصية اختيارية",
+          "dateOfBirth": {
+            "label": "تاريخ الميلاد"
+          },
+          "gender": {
+            "label": "الجنس",
+            "placeholder": "اختر الجنس",
+            "male": "ذكر",
+            "female": "أنثى"
+          },
+          "secondaryPhone": {
+            "label": "الهاتف الثانوي",
+            "placeholder": "رقم هاتف احتياطي"
+          },
+          "whatsappNumber": {
+            "label": "رقم واتساب",
+            "placeholder": "رقم التواصل عبر واتساب"
+          }
+        },
+        "addressInfo": {
+          "title": "معلومات العنوان",
+          "description": "تفاصيل الموقع الاختيارية",
+          "address": {
+            "label": "العنوان",
+            "placeholder": "123 شارع الرئيسي، شقة 4ب"
+          },
+          "city": {
+            "label": "المدينة",
+            "placeholder": "الدار البيضاء"
+          },
+          "postalCode": {
+            "label": "الرمز البريدي",
+            "placeholder": "20000"
+          },
+          "country": {
+            "label": "البلد",
+            "placeholder": "اختر البلد",
+            "options": {
+              "morocco": "المغرب",
+              "france": "فرنسا",
+              "spain": "إسبانيا",
+              "unitedStates": "الولايات المتحدة",
+              "unitedKingdom": "المملكة المتحدة",
+              "germany": "ألمانيا"
+            }
+          }
+        },
+        "preferences": {
+          "title": "التفضيلات",
+          "description": "إعدادات اللغة والمنطقة",
+          "language": {
+            "label": "اللغة المفضلة",
+            "options": {
+              "en": "English",
+              "fr": "Français",
+              "ar": "العربية",
+              "es": "Español"
+            }
+          },
+          "timezone": {
+            "label": "المنطقة الزمنية",
+            "placeholder": "اختر المنطقة الزمنية",
+            "options": {
+              "utc": "GMT+00:00 (UTC)",
+              "morocco": "GMT+01:00 (المغرب)",
+              "centralEurope": "GMT+01:00 (وسط أوروبا)",
+              "easternUs": "GMT-05:00 (شرق الولايات المتحدة)",
+              "pacificUs": "GMT-08:00 (غرب الولايات المتحدة)"
+            }
+          }
+        },
+        "actions": {
+          "save": "حفظ",
+          "saving": "جاري الحفظ...",
+          "reset": "إعادة تعيين"
+        },
+        "toasts": {
+          "updateSuccess": "تم تحديث الإعدادات بنجاح",
+          "updateFailed": "فشل تحديث الإعدادات",
+          "resetSuccess": "تم إعادة تعيين النموذج إلى القيم الأصلية",
+          "imageUpdateSuccess": "تم تحديث صورة الملف الشخصي بنجاح",
+          "imageUpdateFailed": "فشل تحديث صورة الملف الشخصي",
+          "imageRemoveSuccess": "تم إزالة صورة الملف الشخصي بنجاح",
+          "imageRemoveFailed": "فشل إزالة صورة الملف الشخصي",
+          "imageUploadFailed": "فشل تحميل الصورة. يرجى المحاولة مرة أخرى.",
+          "error": "حدث خطأ ما. يرجى المحاولة مرة أخرى."
+        }
+      },
+      "security": {
+        "title": "الأمان",
+        "description": "إدارة كلمة المرور والمصادقة الثنائية",
+        "changePassword": {
+          "title": "تغيير كلمة المرور",
+          "description": "قم بتحديث كلمة المرور الخاصة بك للحفاظ على أمان حسابك",
+          "currentPassword": {
+            "label": "كلمة المرور الحالية",
+            "placeholder": "أدخل كلمة المرور الحالية"
+          },
+          "newPassword": {
+            "label": "كلمة المرور الجديدة",
+            "placeholder": "أدخل كلمة المرور الجديدة"
+          },
+          "confirmPassword": {
+            "label": "تأكيد كلمة المرور الجديدة",
+            "placeholder": "أكد كلمة المرور الجديدة"
+          },
+          "requirements": {
+            "title": "متطلبات كلمة المرور",
+            "minLength": "8 أحرف على الأقل",
+            "uppercase": "تحتوي على حرف كبير واحد على الأقل",
+            "lowercase": "تحتوي على حرف صغير واحد على الأقل",
+            "number": "تحتوي على رقم واحد على الأقل",
+            "special": "تحتوي على حرف خاص واحد على الأقل"
+          },
+          "actions": {
+            "update": "تحديث كلمة المرور",
+            "updating": "جاري التحديث..."
+          }
+        },
+        "twoFactor": {
+          "title": "المصادقة الثنائية",
+          "description": "أضف طبقة إضافية من الأمان لحسابك",
+          "status": {
+            "enabled": "مفعّل",
+            "disabled": "معطّل"
+          },
+          "enableDescription": "تضيف المصادقة الثنائية طبقة إضافية من الأمان لحسابك. عند التفعيل، ستحتاج إلى إدخال رمز من هاتفك بالإضافة إلى كلمة المرور.",
+          "disableDescription": "لديك حاليًا المصادقة الثنائية مفعلة. تعطيلها سيجعل حسابك أقل أمانًا.",
+          "actions": {
+            "enable": "تفعيل المصادقة الثنائية",
+            "disable": "تعطيل المصادقة الثنائية"
+          }
+        },
+        "emailVerification": {
+          "title": "التحقق من البريد الإلكتروني",
+          "verified": "تم التحقق من عنوان بريدك الإلكتروني",
+          "notVerified": "لم يتم التحقق من عنوان بريدك الإلكتروني. يرجى التحقق من صندوق الوارد الخاص بك للحصول على بريد التحقق.",
+          "resend": "إعادة إرسال بريد التحقق"
+        },
+        "toasts": {
+          "passwordUpdateSuccess": "تم تحديث كلمة المرور بنجاح",
+          "passwordUpdateFailed": "فشل تحديث كلمة المرور",
+          "twoFactorUpdateSuccess": "تم تحديث المصادقة الثنائية بنجاح",
+          "twoFactorUpdateFailed": "فشل تحديث المصادقة الثنائية"
+        }
+      },
+      "banking": {
+        "title": "المعلومات المصرفية",
+        "description": "إدارة تفاصيل الدفع الخاصة بك",
+        "info": {
+          "title": "المعلومات المصرفية",
+          "description": "إضافة أو تحديث معلوماتك المصرفية لتلقي المدفوعات",
+          "securityNote": "يتم تشفير معلوماتك المصرفية بشكل آمن وسيتم استخدامها فقط لمعالجة الدفع."
+        },
+        "form": {
+          "bankName": {
+            "label": "اسم البنك",
+            "placeholder": "اختر البنك الخاص بك",
+            "noResults": "لم يتم العثور على بنك.",
+            "searchPlaceholder": "البحث عن البنوك..."
+          },
+          "accountNumber": {
+            "label": "رقم الحساب",
+            "placeholder": "أدخل رقم حسابك"
+          },
+          "accountHolder": {
+            "label": "اسم صاحب الحساب",
+            "placeholder": "الاسم الكامل كما يظهر على حسابك"
+          },
+          "iban": {
+            "label": "الرقم الدولي للحساب البنكي (اختياري)",
+            "placeholder": "أدخل الرقم الدولي للحساب البنكي"
+          }
+        },
+        "status": {
+          "complete": "معلوماتك المصرفية مكتملة ومتحقق منها",
+          "incomplete": "يرجى إكمال معلوماتك المصرفية لتلقي المدفوعات"
+        },
+        "actions": {
+          "save": "حفظ المعلومات المصرفية",
+          "saving": "جاري الحفظ...",
+          "clear": "مسح الكل"
+        },
+        "toasts": {
+          "updateSuccess": "تم تحديث المعلومات المصرفية بنجاح",
+          "updateFailed": "فشل تحديث المعلومات المصرفية",
+          "error": "حدث خطأ ما. يرجى المحاولة مرة أخرى."
+        }
+      },
+      "notifications": {
+        "title": "تفضيلات الإشعارات",
+        "description": "إدارة كيفية تلقي الإشعارات والتحديثات",
+        "categories": {
+          "communication": "التواصل",
+          "business": "الأعمال",
+          "system": "النظام"
+        },
+        "preferences": {
+          "emailNotifications": {
+            "title": "إشعارات البريد الإلكتروني",
+            "description": "تلقي التحديثات المهمة عبر البريد الإلكتروني"
+          },
+          "smsNotifications": {
+            "title": "إشعارات الرسائل النصية",
+            "description": "الحصول على تنبيهات عاجلة عبر رسالة نصية"
+          },
+          "orderUpdates": {
+            "title": "تحديثات الطلبات",
+            "description": "إشعارات للطلبات الجديدة وتغييرات الحالة والتسليمات"
+          },
+          "promotionalEmails": {
+            "title": "رسائل البريد الترويجية",
+            "description": "رسائل البريد الإلكتروني التسويقية حول المنتجات الجديدة والعروض الخاصة"
+          },
+          "weeklyReports": {
+            "title": "التقارير الأسبوعية",
+            "description": "ملخص أداء المبيعات والإحصائيات الخاصة بك"
+          },
+          "systemAlerts": {
+            "title": "تنبيهات النظام",
+            "description": "صيانة النظام المهمة وإشعارات الأمان"
+          }
+        },
+        "actions": {
+          "save": "حفظ التفضيلات",
+          "saving": "جاري الحفظ..."
+        },
+        "toasts": {
+          "saveSuccess": "تم حفظ تفضيلات الإشعارات بنجاح",
+          "saveFailed": "فشل حفظ تفضيلات الإشعارات"
+        }
+      }
     }
   }
 }
