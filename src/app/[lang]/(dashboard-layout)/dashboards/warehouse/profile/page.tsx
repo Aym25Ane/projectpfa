@@ -3,6 +3,9 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { auth } from "@/auth"
 import { hasPermission } from "@/lib/rbac"
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
+import { ensureLocalizedPathname } from "@/lib/i18n"
 import { Shell } from "@/components/shell"
 import { ProfileOverview, ProfileSections } from "@/components/dashboards/profile"
 import { getUserProfile, getProfileStats } from "@/components/dashboards/profile/_lib/queries"
@@ -12,37 +15,46 @@ export const metadata: Metadata = {
   description: "View and manage your profile information",
 }
 
-export default async function WarehouseProfilePage() {
+interface WarehouseProfilePageProps {
+  params: Promise<{ lang: string }>
+}
+
+export default async function WarehouseProfilePage({ params }: WarehouseProfilePageProps) {
+  const { lang } = await params
+  const locale = resolveLocaleParam(lang)
   const session = await auth()
   
   if (!session?.user?.id) {
-    redirect("/en/sign-in")
+    redirect(ensureLocalizedPathname("/sign-in", locale))
   }
 
   // Check warehouse permissions
   const hasWarehouseAccess = await hasPermission(session.user.id, "dashboard:warehouse:access")
   if (!hasWarehouseAccess) {
-    redirect("/en/pages/unauthorized-401")
+    redirect(ensureLocalizedPathname("/pages/unauthorized-401", locale))
   }
 
-  // Fetch user data
-  const [user, stats] = await Promise.all([
+  // Fetch data in parallel
+  const [dictionary, user, stats] = await Promise.all([
+    getDictionary(locale),
     getUserProfile(session.user.id),
     getProfileStats(session.user.id)
   ])
 
   if (!user) {
-    redirect("/en/pages/not-found-404")
+    redirect(ensureLocalizedPathname("/pages/not-found-404", locale))
   }
+
+  const profileDict = dictionary.sellerDashboard.profile
 
   return (
     <Shell className="gap-4 pb-10">
       <div className="space-y-8">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">My Profile</h1>
+            <h1 className="text-2xl font-bold tracking-tight">{profileDict.pageTitle}</h1>
             <p className="text-muted-foreground">
-              Manage your warehouse manager profile and account settings
+              {profileDict.warehousePageDescription}
             </p>
           </div>
         </div>
@@ -51,12 +63,16 @@ export default async function WarehouseProfilePage() {
         <ProfileOverview 
           user={user} 
           stats={stats}
+          dictionary={profileDict}
+          locale={locale}
           isEditable={true}
         />
 
         {/* Detailed Sections */}
         <ProfileSections 
           user={user}
+          dictionary={profileDict}
+          locale={locale}
         />
       </div>
     </Shell>

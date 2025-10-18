@@ -1,4 +1,5 @@
 import type { User, Gender } from "@prisma/client"
+import type { SellerDashboardDictionary } from "@/types"
 
 export interface UserProfile extends User {
   _count: {
@@ -7,6 +8,8 @@ export interface UserProfile extends User {
     orders?: number
   }
 }
+
+export type ProfileDictionary = SellerDashboardDictionary["profile"]
 
 export interface ProfileFormData {
   // Basic Information
