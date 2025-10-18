@@ -17,6 +17,7 @@ import { updateSettings, updateUserImage } from "@/components/dashboards/profile
 import { updateSettingsSchema } from "@/components/dashboards/profile/_lib/validations"
 import type { UpdateSettingsSchema } from "@/components/dashboards/profile/_lib/validations"
 import { Gender } from "@prisma/client"
+import type { LocaleType } from "@/types"
 
 interface GeneralSettingsProps {
   user?: {
@@ -37,9 +38,11 @@ interface GeneralSettingsProps {
     language: string
     timezone?: string | null
   }
+  dictionary: any
+  locale: LocaleType
 }
 
-export function GeneralSettings({ user }: GeneralSettingsProps) {
+export function GeneralSettings({ user, dictionary, locale }: GeneralSettingsProps) {
   const [isPending, startTransition] = useTransition()
   const [profileImage, setProfileImage] = useState<string>(user?.image || "")
   const [isUploading, setIsUploading] = useState(false)
@@ -101,13 +104,13 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
         const result = await updateSettings(formData)
 
         if (result.success) {
-          toast.success(result.message || "Settings updated successfully")
+          toast.success(result.message || dictionary.toasts.updateSuccess)
         } else {
-          toast.error(result.message || "Failed to update settings")
+          toast.error(result.message || dictionary.toasts.updateFailed)
         }
       } catch (error) {
         console.error("Settings update error:", error)
-        toast.error("Something went wrong. Please try again.")
+        toast.error(dictionary.toasts.error)
       }
     })
   }
@@ -132,7 +135,7 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
     })
     setProfileImage(user?.image || "")
     setCurrentFileKey(user?.image ? getFileKeyFromUrl(user.image) : "")
-    toast.success("Form reset to original values")
+    toast.success(dictionary.toasts.resetSuccess)
   }
 
   const onUploadBegin = async () => {
@@ -169,7 +172,7 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
           setProfileImage(files[0].url)
           setCurrentFileKey(files[0].key)
           form.setValue("image", files[0].url)
-          toast.success("Profile image updated successfully")
+          toast.success(dictionary.toasts.imageUpdateSuccess)
         } else {
           // If database update fails, delete the uploaded file
           try {
@@ -183,7 +186,7 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
           } catch (deleteError) {
             console.error("Failed to cleanup uploaded file:", deleteError)
           }
-          toast.error(result.message || "Failed to update profile image")
+          toast.error(result.message || dictionary.toasts.imageUpdateFailed)
         }
       } catch (error) {
         console.error("Error updating profile image:", error)
@@ -199,7 +202,7 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
         } catch (deleteError) {
           console.error("Failed to cleanup uploaded file:", deleteError)
         }
-        toast.error("Failed to update profile image")
+        toast.error(dictionary.toasts.imageUpdateFailed)
       }
     }
     setIsUploading(false)
@@ -208,7 +211,7 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
   const onUploadError = (error: Error) => {
     setIsUploading(false)
     console.error("Upload error:", error)
-    toast.error("Failed to upload image. Please try again.")
+    toast.error(dictionary.toasts.imageUploadFailed)
   }
 
   const removeImage = async () => {
@@ -242,13 +245,13 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
         setProfileImage("")
         setCurrentFileKey("")
         form.setValue("image", "")
-        toast.success("Profile image removed successfully")
+        toast.success(dictionary.toasts.imageRemoveSuccess)
       } else {
-        toast.error(result.message || "Failed to remove profile image")
+        toast.error(result.message || dictionary.toasts.imageRemoveFailed)
       }
     } catch (error) {
       console.error("Error removing image:", error)
-      toast.error("Failed to remove image. Please try again.")
+      toast.error(dictionary.toasts.imageRemoveFailed)
     } finally {
       setIsDeleting(false)
     }
@@ -257,9 +260,9 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
   return (
     <div className="w-full">
       <CardHeader className="px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-4 sm:pb-6">
-        <CardTitle className="text-xl sm:text-2xl font-semibold">Profile Information</CardTitle>
+        <CardTitle className="text-xl sm:text-2xl font-semibold">{dictionary.title}</CardTitle>
         <CardDescription>
-          Update your public profile details.
+          {dictionary.description}
         </CardDescription>
       </CardHeader>
 
@@ -267,7 +270,7 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 sm:space-y-8">
           {/* Profile Image Section */}
           <div className="space-y-4">
-            <Label className="text-base font-medium">Profile Image</Label>
+            <Label className="text-base font-medium">{dictionary.profileImage.label}</Label>
             
             <div className="flex items-start gap-6">
               <div className="relative">
@@ -285,7 +288,7 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
                     <div className="flex flex-col items-center gap-1">
                       <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                       <span className="text-xs text-muted-foreground font-medium">
-                        {isUploading ? "Uploading" : "Deleting"}
+                        {isUploading ? dictionary.profileImage.uploadingLabel : dictionary.profileImage.removingLabel}
                       </span>
                     </div>
                   </div>
@@ -299,7 +302,7 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
                       <div className="absolute inset-0 bg-background/80 backdrop-blur-sm rounded-lg flex items-center justify-center z-10">
                         <div className="flex flex-col items-center gap-2 text-muted-foreground">
                           <Loader2 className="h-8 w-8 animate-spin" />
-                          <p className="text-sm font-medium">Uploading...</p>
+                          <p className="text-sm font-medium">{dictionary.profileImage.uploadingLabel}</p>
                         </div>
                       </div>
                     )}
@@ -317,8 +320,8 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
                       }}
                       content={{
                         uploadIcon: isUploading ? <Loader2 className="h-8 w-8 animate-spin" /> : <Upload className="h-8 w-8" />,
-                        label: isUploading ? "Uploading..." : "Upload Photo",
-                        allowedContent: "PNG, JPG up to 8MB",
+                        label: isUploading ? dictionary.profileImage.uploadingLabel : dictionary.profileImage.uploadLabel,
+                        allowedContent: dictionary.profileImage.uploadDescription,
                       }}
                     />
                   </div>
@@ -339,16 +342,16 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
                           if (isUploading) return (
                             <div className="flex items-center gap-2">
                               <Loader2 className="h-4 w-4 animate-spin" />
-                              Uploading...
+                              {dictionary.profileImage.uploadingLabel}
                             </div>
                           );
                           if (ready) return (
                             <div className="flex items-center gap-2">
                               <Upload className="h-4 w-4" />
-                              Upload Photo
+                              {dictionary.profileImage.uploadLabel}
                             </div>
                           );
-                          return "Getting ready...";
+                          return dictionary.profileImage.gettingReady;
                         },
                       }}
                     />
@@ -363,12 +366,12 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
                       {isDeleting ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" />
-                          Removing...
+                          {dictionary.profileImage.removingLabel}
                         </>
                       ) : (
                         <>
                           <X className="h-4 w-4" />
-                          Remove Photo
+                          {dictionary.profileImage.removeLabel}
                         </>
                       )}
                     </Button>
@@ -381,12 +384,12 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
           {/* Basic Information */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             <div className="space-y-2">
-              <Label htmlFor="firstName">First Name</Label>
+              <Label htmlFor="firstName">{dictionary.basicInfo.firstName.label}</Label>
               <Input
                 id="firstName"
                 {...form.register("firstName")}
                 className="h-11"
-                placeholder="John"
+                placeholder={dictionary.basicInfo.firstName.placeholder}
               />
               {form.formState.errors.firstName && (
                 <p className="text-sm text-destructive">
@@ -396,12 +399,12 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="lastName">Last Name</Label>
+              <Label htmlFor="lastName">{dictionary.basicInfo.lastName.label}</Label>
               <Input
                 id="lastName"
                 {...form.register("lastName")}
                 className="h-11"
-                placeholder="Doe"
+                placeholder={dictionary.basicInfo.lastName.placeholder}
               />
               {form.formState.errors.lastName && (
                 <p className="text-sm text-destructive">
@@ -412,13 +415,13 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{dictionary.basicInfo.email.label}</Label>
             <Input
               id="email"
               type="email"
               {...form.register("email")}
               className="h-11"
-              placeholder="john.doe@example.com"
+              placeholder={dictionary.basicInfo.email.placeholder}
             />
             {form.formState.errors.email && (
               <p className="text-sm text-destructive">
@@ -428,12 +431,12 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="phone">Phone Number</Label>
+            <Label htmlFor="phone">{dictionary.basicInfo.phone.label}</Label>
             <Input
               id="phone"
               {...form.register("phone")}
               className="h-11"
-              placeholder="+1 555 867 5309"
+              placeholder={dictionary.basicInfo.phone.placeholder}
             />
             {form.formState.errors.phone && (
               <p className="text-sm text-destructive">
@@ -445,15 +448,15 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
           {/* Personal Information */}
           <div className="space-y-6 pt-6 border-t">
             <div>
-              <h3 className="text-lg font-medium mb-2">Personal Information</h3>
-              <p className="text-sm text-muted-foreground">Optional personal details</p>
+              <h3 className="text-lg font-medium mb-2">{dictionary.personalInfo.title}</h3>
+              <p className="text-sm text-muted-foreground">{dictionary.personalInfo.description}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               <div className="space-y-2">
                 <Label htmlFor="dateOfBirth" className="flex items-center gap-2">
                   <Calendar className="h-4 w-4" />
-                  Date of Birth
+                  {dictionary.personalInfo.dateOfBirth.label}
                 </Label>
                 <Input
                   id="dateOfBirth"
@@ -469,7 +472,7 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="gender">Gender</Label>
+                <Label htmlFor="gender">{dictionary.personalInfo.gender.label}</Label>
                 <Controller
                   name="gender"
                   control={form.control}
@@ -479,11 +482,11 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
                       onValueChange={(value) => field.onChange(value || null)}
                     >
                       <SelectTrigger className="h-11">
-                        <SelectValue placeholder="Select gender" />
+                        <SelectValue placeholder={dictionary.personalInfo.gender.placeholder} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={Gender.MALE}>Male</SelectItem>
-                        <SelectItem value={Gender.FEMALE}>Female</SelectItem>
+                        <SelectItem value={Gender.MALE}>{dictionary.personalInfo.gender.male}</SelectItem>
+                        <SelectItem value={Gender.FEMALE}>{dictionary.personalInfo.gender.female}</SelectItem>
                       </SelectContent>
                     </Select>
                   )}
@@ -500,13 +503,13 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
               <div className="space-y-2">
                 <Label htmlFor="secondaryPhone" className="flex items-center gap-2">
                   <Phone className="h-4 w-4" />
-                  Secondary Phone
+                  {dictionary.personalInfo.secondaryPhone.label}
                 </Label>
                 <Input
                   id="secondaryPhone"
                   {...form.register("secondaryPhone")}
                   className="h-11"
-                  placeholder="Backup phone number"
+                  placeholder={dictionary.personalInfo.secondaryPhone.placeholder}
                 />
                 {form.formState.errors.secondaryPhone && (
                   <p className="text-sm text-destructive">
@@ -518,13 +521,13 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
               <div className="space-y-2">
                 <Label htmlFor="whatsappNumber" className="flex items-center gap-2">
                   <MessageCircle className="h-4 w-4" />
-                  WhatsApp Number
+                  {dictionary.personalInfo.whatsappNumber.label}
                 </Label>
                 <Input
                   id="whatsappNumber"
                   {...form.register("whatsappNumber")}
                   className="h-11"
-                  placeholder="WhatsApp contact number"
+                  placeholder={dictionary.personalInfo.whatsappNumber.placeholder}
                 />
                 {form.formState.errors.whatsappNumber && (
                   <p className="text-sm text-destructive">
@@ -538,17 +541,17 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
           {/* Address Information */}
           <div className="space-y-6 pt-6 border-t">
             <div>
-              <h3 className="text-lg font-medium mb-2">Address Information</h3>
-              <p className="text-sm text-muted-foreground">Optional location details</p>
+              <h3 className="text-lg font-medium mb-2">{dictionary.addressInfo.title}</h3>
+              <p className="text-sm text-muted-foreground">{dictionary.addressInfo.description}</p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="address">Address</Label>
+              <Label htmlFor="address">{dictionary.addressInfo.address.label}</Label>
               <Input
                 id="address"
                 {...form.register("address")}
                 className="h-11"
-                placeholder="123 Main Street, Apt 4B"
+                placeholder={dictionary.addressInfo.address.placeholder}
               />
               {form.formState.errors.address && (
                 <p className="text-sm text-destructive">
@@ -559,12 +562,12 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               <div className="space-y-2">
-                <Label htmlFor="city">City</Label>
+                <Label htmlFor="city">{dictionary.addressInfo.city.label}</Label>
                 <Input
                   id="city"
                   {...form.register("city")}
                   className="h-11"
-                  placeholder="New York"
+                  placeholder={dictionary.addressInfo.city.placeholder}
                 />
                 {form.formState.errors.city && (
                   <p className="text-sm text-destructive">
@@ -574,12 +577,12 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="postalCode">Zip Code</Label>
+                <Label htmlFor="postalCode">{dictionary.addressInfo.postalCode.label}</Label>
                 <Input
                   id="postalCode"
                   {...form.register("postalCode")}
                   className="h-11"
-                  placeholder="90210"
+                  placeholder={dictionary.addressInfo.postalCode.placeholder}
                 />
                 {form.formState.errors.postalCode && (
                   <p className="text-sm text-destructive">
@@ -590,22 +593,22 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="country">Country</Label>
+              <Label htmlFor="country">{dictionary.addressInfo.country.label}</Label>
               <Controller
                 name="country"
                 control={form.control}
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
                     <SelectTrigger className="h-11">
-                      <SelectValue placeholder="Select country" />
+                      <SelectValue placeholder={dictionary.addressInfo.country.placeholder} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Morocco">Morocco</SelectItem>
-                      <SelectItem value="France">France</SelectItem>
-                      <SelectItem value="Spain">Spain</SelectItem>
-                      <SelectItem value="United States">United States</SelectItem>
-                      <SelectItem value="United Kingdom">United Kingdom</SelectItem>
-                      <SelectItem value="Germany">Germany</SelectItem>
+                      <SelectItem value="Morocco">{dictionary.addressInfo.country.options.morocco}</SelectItem>
+                      <SelectItem value="France">{dictionary.addressInfo.country.options.france}</SelectItem>
+                      <SelectItem value="Spain">{dictionary.addressInfo.country.options.spain}</SelectItem>
+                      <SelectItem value="United States">{dictionary.addressInfo.country.options.unitedStates}</SelectItem>
+                      <SelectItem value="United Kingdom">{dictionary.addressInfo.country.options.unitedKingdom}</SelectItem>
+                      <SelectItem value="Germany">{dictionary.addressInfo.country.options.germany}</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
@@ -621,13 +624,13 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
           {/* Preferences */}
           <div className="space-y-6 pt-6 border-t">
             <div>
-              <h3 className="text-lg font-medium mb-2">Preferences</h3>
-              <p className="text-sm text-muted-foreground">Language and regional settings</p>
+              <h3 className="text-lg font-medium mb-2">{dictionary.preferences.title}</h3>
+              <p className="text-sm text-muted-foreground">{dictionary.preferences.description}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               <div className="space-y-2">
-                <Label htmlFor="language">Preferred Language</Label>
+                <Label htmlFor="language">{dictionary.preferences.language.label}</Label>
                 <Controller
                   name="language"
                   control={form.control}
@@ -637,10 +640,10 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="en">English</SelectItem>
-                        <SelectItem value="fr">Français</SelectItem>
-                        <SelectItem value="ar">العربية</SelectItem>
-                        <SelectItem value="es">Español</SelectItem>
+                        <SelectItem value="en">{dictionary.preferences.language.options.en}</SelectItem>
+                        <SelectItem value="fr">{dictionary.preferences.language.options.fr}</SelectItem>
+                        <SelectItem value="ar">{dictionary.preferences.language.options.ar}</SelectItem>
+                        <SelectItem value="es">{dictionary.preferences.language.options.es}</SelectItem>
                       </SelectContent>
                     </Select>
                   )}
@@ -653,21 +656,21 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="timezone">Time Zone</Label>
+                <Label htmlFor="timezone">{dictionary.preferences.timezone.label}</Label>
                 <Controller
                   name="timezone"
                   control={form.control}
                   render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger className="h-11">
-                        <SelectValue placeholder="Select timezone" />
+                        <SelectValue placeholder={dictionary.preferences.timezone.placeholder} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="GMT+00:00">GMT+00:00 (UTC)</SelectItem>
-                        <SelectItem value="Africa/Casablanca">GMT+01:00 (Morocco)</SelectItem>
-                        <SelectItem value="Europe/Paris">GMT+01:00 (Central Europe)</SelectItem>
-                        <SelectItem value="America/New_York">GMT-05:00 (Eastern US)</SelectItem>
-                        <SelectItem value="America/Los_Angeles">GMT-08:00 (Pacific US)</SelectItem>
+                        <SelectItem value="GMT+00:00">{dictionary.preferences.timezone.options.utc}</SelectItem>
+                        <SelectItem value="Africa/Casablanca">{dictionary.preferences.timezone.options.morocco}</SelectItem>
+                        <SelectItem value="Europe/Paris">{dictionary.preferences.timezone.options.centralEurope}</SelectItem>
+                        <SelectItem value="America/New_York">{dictionary.preferences.timezone.options.easternUs}</SelectItem>
+                        <SelectItem value="America/Los_Angeles">{dictionary.preferences.timezone.options.pacificUs}</SelectItem>
                       </SelectContent>
                     </Select>
                   )}
@@ -689,7 +692,7 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
               onClick={onReset} 
               disabled={isPending || isUploading || isDeleting}
             >
-              Reset
+              {dictionary.actions.reset}
             </Button>
             <Button 
               type="submit" 
@@ -699,10 +702,10 @@ export function GeneralSettings({ user }: GeneralSettingsProps) {
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Saving...
+                  {dictionary.actions.saving}
                 </>
               ) : (
-                "Save"
+                dictionary.actions.save
               )}
             </Button>
           </div>
