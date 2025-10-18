@@ -5,6 +5,7 @@ import { InventoryProductCard } from "./inventory-product-card"
 import { Button } from "@/components/ui/button"
 import { DynamicIcon } from "@/components/dynamic-icon"
 import type { SellerInventoryProduct } from "../types"
+import type { LocaleType, SellerDashboardDictionary } from "@/types"
 
 interface InventoryGridProps {
   products: SellerInventoryProduct[]
@@ -14,6 +15,8 @@ interface InventoryGridProps {
   onLoadMore?: () => void
   hasMore?: boolean
   isLoadingMore?: boolean
+  dictionary: SellerDashboardDictionary["inventory"]
+  locale: LocaleType
 }
 
 export function InventoryGrid({
@@ -24,6 +27,8 @@ export function InventoryGrid({
   onLoadMore,
   hasMore = false,
   isLoadingMore = false,
+  dictionary,
+  locale,
 }: InventoryGridProps) {
   if (isLoading) {
     return (
@@ -62,18 +67,22 @@ export function InventoryGrid({
       <div className="text-center py-16">
         <DynamicIcon name="Package" className="h-16 w-16 text-muted-foreground mx-auto mb-6" />
         <h3 className="text-lg font-semibold text-foreground mb-2">
-          No Products Found
+          {dictionary.emptyStates.noProducts.title}
         </h3>
         <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-          No products match your current filters. Try adjusting your search criteria or selecting a different warehouse.
+          {dictionary.emptyStates.noProducts.description}
         </p>
         <Button variant="outline" onClick={() => window.location.reload()}>
           <DynamicIcon name="RefreshCw" className="mr-2 h-4 w-4" />
-          Refresh
+          {dictionary.emptyStates.noProducts.cta}
         </Button>
       </div>
     )
   }
+
+  const showingText = products.length === 1
+    ? dictionary.loadMore.showingCount.singular.replace("{count}", products.length.toString())
+    : dictionary.loadMore.showingCount.plural.replace("{count}", products.length.toString())
 
   return (
     <div className="space-y-6">
@@ -85,6 +94,8 @@ export function InventoryGrid({
             product={product}
             onRequestStock={onRequestStock}
             onViewDetails={onViewDetails}
+            dictionary={dictionary.productCard}
+            locale={locale}
           />
         ))}
       </div>
@@ -102,12 +113,12 @@ export function InventoryGrid({
             {isLoadingMore ? (
               <>
                 <DynamicIcon name="RotateCcw" className="mr-2 h-4 w-4 animate-spin" />
-                Loading...
+                {dictionary.loadMore.loading}
               </>
             ) : (
               <>
                 <DynamicIcon name="Plus" className="mr-2 h-4 w-4" />
-                Load More Products
+                {dictionary.loadMore.loadMore}
               </>
             )}
           </Button>
@@ -116,8 +127,8 @@ export function InventoryGrid({
 
       {/* Mobile-optimized results summary */}
       <div className="text-center text-sm text-muted-foreground py-4 border-t">
-        Showing {products.length} product{products.length !== 1 ? 's' : ''}
-        {hasMore && ' • Scroll down or tap "Load More" to see additional items'}
+        {showingText}
+        {hasMore && ` • ${dictionary.loadMore.scrollHint}`}
       </div>
     </div>
   )

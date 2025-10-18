@@ -5,6 +5,8 @@ import { ProductHeader } from "./_components/product-header"
 import { ProductImageGallery } from "./_components/product-image-gallery"
 import { ProductInfo } from "./_components/product-info"
 import { getProductDetails } from "./_lib/queries"
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 
 interface ProductDetailPageProps {
   params: Promise<{ id: string; lang: string }>
@@ -17,16 +19,22 @@ export default async function ProductDetailPage(props: ProductDetailPageProps) {
   
   const productId = parseInt(params.id)
   const warehouseId = searchParams.warehouseId ? parseInt(searchParams.warehouseId) : undefined
+  const locale = resolveLocaleParam(params.lang)
 
   if (isNaN(productId)) {
     notFound()
   }
 
-  const productData = await getProductDetails(productId, warehouseId)
+  const [dictionary, productData] = await Promise.all([
+    getDictionary(locale),
+    getProductDetails(productId, warehouseId),
+  ])
 
   if (!productData) {
     notFound()
   }
+
+  const inventoryDict = dictionary.sellerDashboard.inventory
 
   // Check if product has media files
   const hasMedia = productData.images.length > 0 || (productData.video && productData.video.length > 0)
@@ -34,7 +42,11 @@ export default async function ProductDetailPage(props: ProductDetailPageProps) {
   return (
     <div className="container mx-auto py-4 sm:py-6 space-y-6 sm:space-y-8 px-4 sm:px-6">
       {/* Header */}
-      <ProductHeader product={productData} />
+      <ProductHeader 
+        product={productData} 
+        dictionary={inventoryDict.productDetail}
+        locale={locale}
+      />
 
       <Separator />
 
@@ -53,7 +65,12 @@ export default async function ProductDetailPage(props: ProductDetailPageProps) {
 
         {/* Right Column - Product Information */}
         <div className={hasMedia ? "lg:col-span-7" : "lg:col-span-12"}>
-          <ProductInfo product={productData} warehouseId={warehouseId} />
+          <ProductInfo 
+            product={productData} 
+            warehouseId={warehouseId}
+            dictionary={inventoryDict.productDetail}
+            locale={locale}
+          />
         </div>
       </div>
     </div>

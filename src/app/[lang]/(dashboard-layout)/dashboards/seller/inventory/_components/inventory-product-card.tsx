@@ -17,6 +17,7 @@ import {
   Clock,
 } from "lucide-react"
 import { formatCurrency } from "@/lib/utils"
+import type { LocaleType, SellerDashboardDictionary } from "@/types"
 
 interface SellerInventoryProduct {
   id: number
@@ -35,9 +36,11 @@ interface InventoryProductCardProps {
   product: SellerInventoryProduct
   onRequestStock: (productId: number) => void
   onViewDetails?: (productId: number) => void
+  dictionary: SellerDashboardDictionary["inventory"]["productCard"]
+  locale: LocaleType
 }
 
-export function InventoryProductCard({ product, onRequestStock, onViewDetails }: InventoryProductCardProps) {
+export function InventoryProductCard({ product, onRequestStock, onViewDetails, dictionary, locale }: InventoryProductCardProps) {
   const getStockConfig = () => {
     const stockPercentage = (product.availableQuantity / product.totalQuantity) * 100
 
@@ -48,7 +51,7 @@ export function InventoryProductCard({ product, onRequestStock, onViewDetails }:
         bgColor: "bg-destructive/5",
         borderColor: "border-destructive/20",
         icon: XCircle,
-        label: "Out of Stock",
+        label: dictionary.stockStatus.outOfStock,
         percentage: 0,
         textColor: "text-destructive-foreground",
         mutedTextColor: "text-destructive/80",
@@ -61,7 +64,7 @@ export function InventoryProductCard({ product, onRequestStock, onViewDetails }:
         bgColor: "bg-orange-50 dark:bg-orange-950/20",
         borderColor: "border-orange-200 dark:border-orange-800",
         icon: AlertTriangle,
-        label: "Critical Stock",
+        label: dictionary.stockStatus.criticalStock,
         percentage: stockPercentage,
         textColor: "text-orange-900 dark:text-orange-100",
         mutedTextColor: "text-orange-700 dark:text-orange-300",
@@ -74,7 +77,7 @@ export function InventoryProductCard({ product, onRequestStock, onViewDetails }:
         bgColor: "bg-yellow-50 dark:bg-yellow-950/20",
         borderColor: "border-yellow-200 dark:border-yellow-800",
         icon: TrendingUp,
-        label: "Low Stock",
+        label: dictionary.stockStatus.lowStock,
         percentage: stockPercentage,
         textColor: "text-yellow-900 dark:text-yellow-100",
         mutedTextColor: "text-yellow-700 dark:text-yellow-300",
@@ -86,7 +89,7 @@ export function InventoryProductCard({ product, onRequestStock, onViewDetails }:
       bgColor: "bg-primary/5",
       borderColor: "border-primary/20",
       icon: CheckCircle,
-      label: "In Stock",
+      label: dictionary.stockStatus.inStock,
       percentage: stockPercentage,
       textColor: "text-foreground",
       mutedTextColor: "text-muted-foreground",
@@ -95,6 +98,10 @@ export function InventoryProductCard({ product, onRequestStock, onViewDetails }:
 
   const stockConfig = getStockConfig()
   const StatusIcon = stockConfig.icon
+
+  const variantText = product.variantCount === 1
+    ? dictionary.variantsCount.singular.replace("{count}", product.variantCount.toString())
+    : dictionary.variantsCount.plural.replace("{count}", product.variantCount.toString())
 
   return (
     <Card
@@ -152,7 +159,7 @@ export function InventoryProductCard({ product, onRequestStock, onViewDetails }:
                 {product.categoryName}
               </Badge>
               <Badge variant="outline" className="text-xs">
-                {product.variantCount} variant{product.variantCount !== 1 ? "s" : ""}
+                {variantText}
               </Badge>
             </div>
 
@@ -180,17 +187,17 @@ export function InventoryProductCard({ product, onRequestStock, onViewDetails }:
           <div className="bg-card rounded-lg p-3 border border-border/50">
             <div className="flex items-center gap-2 mb-1">
               <BarChart3 className="h-4 w-4 text-primary" />
-              <span className="text-xs font-medium text-muted-foreground">Available</span>
+              <span className="text-xs font-medium text-muted-foreground">{dictionary.available}</span>
             </div>
-            <p className="text-xl font-bold text-primary">{product.availableQuantity.toLocaleString()}</p>
+            <p className="text-xl font-bold text-primary">{product.availableQuantity.toLocaleString(locale)}</p>
           </div>
 
           <div className="bg-card rounded-lg p-3 border border-border/50">
             <div className="flex items-center gap-2 mb-1">
               <DollarSign className="h-4 w-4 text-primary" />
-              <span className="text-xs font-medium text-muted-foreground">Unit Price</span>
+              <span className="text-xs font-medium text-muted-foreground">{dictionary.unitPrice}</span>
             </div>
-            <p className="text-xl font-bold text-primary">{formatCurrency(product.sellingPrice)}</p>
+            <p className="text-xl font-bold text-primary">{formatCurrency(product.sellingPrice, locale)}</p>
           </div>
         </div>
 
@@ -200,7 +207,7 @@ export function InventoryProductCard({ product, onRequestStock, onViewDetails }:
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-orange-600" />
               <span className="text-sm font-medium text-orange-600">
-                {product.reservedQuantity.toLocaleString()} units reserved
+                {dictionary.unitsReserved.replace("{count}", product.reservedQuantity.toLocaleString(locale))}
               </span>
             </div>
           </div>
@@ -215,7 +222,7 @@ export function InventoryProductCard({ product, onRequestStock, onViewDetails }:
             disabled={product.availableQuantity === 0}
           >
             <Plus className="mr-2 h-4 w-4" />
-            {product.availableQuantity === 0 ? "Notify Restock" : "Request Stock"}
+            {product.availableQuantity === 0 ? dictionary.notifyRestock : dictionary.requestStock}
           </Button>
 
           {onViewDetails && (
