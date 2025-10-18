@@ -130,6 +130,216 @@
         "dashboardOverview": "Dashboard Overview",
         "exportReport": "Export Report"
       }
+    },
+    "inventory": {
+      "pageTitle": "Product Inventory",
+      "pageDescription": "Browse and request products from available warehouses",
+      "emptyStates": {
+        "noWarehouses": {
+          "title": "No Warehouses Available",
+          "description": "Contact your admin to get access to warehouses."
+        },
+        "noProducts": {
+          "title": "No Products Found",
+          "description": "No products match your current filters. Try adjusting your search criteria or selecting a different warehouse.",
+          "cta": "Refresh"
+        }
+      },
+      "warehouseSelector": {
+        "label": "Warehouse",
+        "placeholder": "Select warehouse...",
+        "searchPlaceholder": "Search warehouses...",
+        "noWarehouse": "No warehouse found.",
+        "productsCount": "{count} products",
+        "availableCount": "{count} available",
+        "noWarehousesAvailable": "No warehouses available"
+      },
+      "filters": {
+        "searchPlaceholder": "Search products, codes, or categories...",
+        "activeFiltersCount": "{count} active filters",
+        "categoryLabel": "Category",
+        "allCategories": "All Categories",
+        "stockStatusLabel": "Stock Status",
+        "allStockLevels": "All Stock Levels",
+        "sortByLabel": "Sort By",
+        "orderLabel": "Order",
+        "resetFilters": "Reset All Filters",
+        "stockLevels": {
+          "all": "All Items",
+          "inStock": "In Stock",
+          "lowStock": "Low Stock",
+          "outOfStock": "Out of Stock"
+        },
+        "sortOptions": {
+          "name": "Name",
+          "price": "Price",
+          "quantity": "Stock",
+          "code": "Code"
+        },
+        "orderOptions": {
+          "asc": "Ascending",
+          "desc": "Descending"
+        }
+      },
+      "productCard": {
+        "unitPrice": "Unit Price",
+        "available": "Available",
+        "stockStatus": {
+          "outOfStock": "Out of Stock",
+          "criticalStock": "Critical Stock",
+          "lowStock": "Low Stock",
+          "inStock": "In Stock"
+        },
+        "unitsReserved": "{count} units reserved",
+        "requestStock": "Request Stock",
+        "notifyRestock": "Notify Restock",
+        "variantsCount": {
+          "singular": "{count} variant",
+          "plural": "{count} variants"
+        }
+      },
+      "overview": {
+        "products": "Products",
+        "variants": "variants",
+        "available": "Available",
+        "inStock": "{percent}% in stock",
+        "reserved": "Reserved",
+        "unitsReserved": "units reserved",
+        "yourCost": "Your Cost",
+        "inventoryValue": "inventory value",
+        "lowStock": "Low Stock",
+        "itemsRunningLow": "items running low",
+        "outOfStock": "Out of Stock",
+        "itemsUnavailable": "items unavailable",
+        "health": "Health",
+        "stockStatus": "stock status",
+        "healthStatus": {
+          "excellent": "Excellent",
+          "good": "Good",
+          "needsAttention": "Needs Attention"
+        },
+        "summaryBar": {
+          "available": "Available: {count}",
+          "reserved": "Reserved: {count}",
+          "total": "Total: {count} units"
+        }
+      },
+      "loadMore": {
+        "loading": "Loading...",
+        "loadMore": "Load More",
+        "showingCount": {
+          "singular": "Showing {count} product",
+          "plural": "Showing {count} products"
+        },
+        "scrollHint": "Scroll down or tap \"Load More\" to see additional items"
+      },
+      "productDetail": {
+        "backToInventory": "Back to Inventory",
+        "actions": {
+          "refresh": "Refresh",
+          "actionsMenu": "Actions",
+          "copyLink": "Copy Link",
+          "exportData": "Export Data",
+          "printDetails": "Print Details"
+        },
+        "status": {
+          "available": "Available",
+          "soldOut": "Sold Out",
+          "draft": "Draft",
+          "pendingReview": "Pending Review"
+        },
+        "stockOverview": {
+          "total": "Total",
+          "available": "Available",
+          "reserved": "Reserved"
+        },
+        "info": {
+          "title": "Product Details",
+          "code": "Code",
+          "category": "Category",
+          "variants": "Variants",
+          "stockStatus": "Stock Status",
+          "stockLevels": {
+            "outOfStock": "Out of Stock",
+            "lowStock": "Low Stock",
+            "inStock": "In Stock",
+            "highStock": "High Stock"
+          },
+          "variantTypes": {
+            "colorSize": "Color & Size",
+            "custom": "Custom",
+            "standard": "Standard"
+          }
+        },
+        "pricing": {
+          "yourCost": "Your Cost",
+          "perUnit": "per unit"
+        },
+        "description": {
+          "title": "Description"
+        },
+        "quickStats": {
+          "totalUnits": "Total Units",
+          "available": "Available"
+        },
+        "variants": {
+          "title": "Product Variants",
+          "variantsCount": "{count} variants",
+          "colorSize": "Color / Size",
+          "sku": "SKU",
+          "barcode": "Barcode",
+          "totalStock": "Total Stock",
+          "available": "Available",
+          "reserved": "Reserved",
+          "variant": "Variant",
+          "total": "Total",
+          "notAvailable": "N/A"
+        },
+        "toasts": {
+          "linkCopied": {
+            "title": "Link Copied",
+            "description": "Product link copied to clipboard"
+          },
+          "linkCopyFailed": {
+            "title": "Error",
+            "description": "Failed to copy link to clipboard"
+          },
+          "exportComplete": {
+            "title": "Export Complete",
+            "description": "Product data exported as {filename}"
+          },
+          "exportFailed": {
+            "title": "Export Failed",
+            "description": "Failed to export product data"
+          },
+          "refreshing": {
+            "title": "Refreshing...",
+            "description": "Updating product information"
+          },
+          "refreshFailed": {
+            "title": "Refresh Failed",
+            "description": "Failed to refresh the page"
+          },
+          "printReady": {
+            "title": "Print Ready",
+            "description": "Product details opened in print window"
+          },
+          "printFailed": {
+            "title": "Print Failed",
+            "description": "Failed to open print window"
+          }
+        }
+      },
+      "errors": {
+        "loadProductsFailed": {
+          "title": "Error",
+          "description": "Failed to load products. Please try again."
+        },
+        "productNotFound": {
+          "title": "Error",
+          "description": "Product not found."
+        }
+      }
     }
   }
 }

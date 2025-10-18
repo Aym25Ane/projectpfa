@@ -1,20 +1,25 @@
 "use client"
 
 import * as React from "react"
-import { useSearchParams } from "next/navigation"
+import { useSearchParams, usePathname } from "next/navigation"
 import { InventoryFilters } from "./inventory-filters"
 import { InventoryGrid } from "./inventory-grid"
 import { Button } from "@/components/ui/button"
 import { DynamicIcon } from "@/components/dynamic-icon"
 import { getSellerInventoryProducts, getInventoryCategories } from "../_lib/queries"
 import { toast } from "@/hooks/use-toast"
+import { ensureLocalizedPathname } from "@/lib/i18n"
+import type { LocaleType, SellerDashboardDictionary } from "@/types"
 
 interface InventoryContentProps {
   warehouseId: number
+  dictionary: SellerDashboardDictionary["inventory"]
+  locale: LocaleType
 }
 
-export function InventoryContent({ warehouseId }: InventoryContentProps) {
+export function InventoryContent({ warehouseId, dictionary, locale }: InventoryContentProps) {
   const searchParams = useSearchParams()
+  const pathname = usePathname()
   const [products, setProducts] = React.useState<any[]>([])
   const [pagination, setPagination] = React.useState<any>({ page: 1, total: 0, totalPages: 1 })
   const [categories, setCategories] = React.useState<any[]>([])
@@ -68,8 +73,8 @@ export function InventoryContent({ warehouseId }: InventoryContentProps) {
       } catch (error) {
         console.error('Failed to load products:', error)
         toast({
-          title: "Error",
-          description: "Failed to load products. Please try again.",
+          title: dictionary.errors.loadProductsFailed.title,
+          description: dictionary.errors.loadProductsFailed.description,
           variant: "destructive",
         })
       } finally {
@@ -78,29 +83,31 @@ export function InventoryContent({ warehouseId }: InventoryContentProps) {
     }
 
     loadProducts()
-  }, [warehouseId, currentFilters])
+  }, [warehouseId, currentFilters, dictionary.errors.loadProductsFailed])
 
   // Handle stock request
   const handleRequestStock = React.useCallback((productId: number) => {
     const product = products.find(p => p.id === productId)
     if (!product) {
       toast({
-        title: "Error",
-        description: "Product not found.",
+        title: dictionary.errors.productNotFound.title,
+        description: dictionary.errors.productNotFound.description,
         variant: "destructive",
       })
       return
     }
 
     // Navigate to create order page with pre-filled data
-    window.location.href = `/dashboards/seller/orders/new?productId=${productId}&warehouseId=${warehouseId}`
-  }, [products, warehouseId])
+    const targetPath = ensureLocalizedPathname(`/dashboards/seller/orders/new?productId=${productId}&warehouseId=${warehouseId}`, locale)
+    window.location.href = targetPath
+  }, [products, warehouseId, locale, dictionary.errors.productNotFound])
 
   // Handle view details
   const handleViewDetails = React.useCallback((productId: number) => {
     // Navigate to product detail page
-    window.location.href = `/dashboards/seller/inventory/${productId}?warehouseId=${warehouseId}`
-  }, [warehouseId])
+    const targetPath = ensureLocalizedPathname(`/dashboards/seller/inventory/${productId}?warehouseId=${warehouseId}`, locale)
+    window.location.href = targetPath
+  }, [warehouseId, locale])
 
   // Load more products
   const handleLoadMore = async () => {
@@ -124,8 +131,8 @@ export function InventoryContent({ warehouseId }: InventoryContentProps) {
     } catch (error) {
       console.error('Failed to load more products:', error)
       toast({
-        title: "Error",
-        description: "Failed to load more products. Please try again.",
+        title: dictionary.errors.loadProductsFailed.title,
+        description: dictionary.errors.loadProductsFailed.description,
         variant: "destructive",
       })
     } finally {
@@ -139,6 +146,8 @@ export function InventoryContent({ warehouseId }: InventoryContentProps) {
         categories={categories}
         currentFilters={currentFilters}
         totalCount={pagination.total}
+        dictionary={dictionary.filters}
+        locale={locale}
       />
       
       {isLoading ? (
@@ -152,6 +161,8 @@ export function InventoryContent({ warehouseId }: InventoryContentProps) {
           products={products}
           onRequestStock={handleRequestStock}
           onViewDetails={handleViewDetails}
+          dictionary={dictionary}
+          locale={locale}
         />
       )}
 
@@ -169,7 +180,7 @@ export function InventoryContent({ warehouseId }: InventoryContentProps) {
                   name="Loader"
                   className="mr-2 h-4 w-4 animate-spin"
                 />
-                Loading...
+                {dictionary.loadMore.loading}
               </>
             ) : (
               <>
@@ -177,7 +188,7 @@ export function InventoryContent({ warehouseId }: InventoryContentProps) {
                   name="ChevronDown"
                   className="mr-2 h-4 w-4"
                 />
-                Load More
+                {dictionary.loadMore.loadMore}
               </>
             )}
           </Button>

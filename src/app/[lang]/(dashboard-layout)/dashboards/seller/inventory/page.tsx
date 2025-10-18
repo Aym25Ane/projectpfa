@@ -6,6 +6,8 @@ import { InventoryContent } from "./_components/inventory-content"
 import { getWarehousesForSeller } from "./_lib/queries"
 import { sellerInventorySearchParamsSchema } from "./_lib/validations"
 import type { SellerInventorySearchParams } from "./types"
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 
 export const metadata: Metadata = {
   title: "Product Inventory",
@@ -13,25 +15,33 @@ export const metadata: Metadata = {
 }
 
 interface SellerInventoryPageProps {
+  params: Promise<{ lang: string }>
   searchParams: Promise<SellerInventorySearchParams>
 }
 
 export default async function SellerInventoryPage({ 
+  params,
   searchParams 
 }: SellerInventoryPageProps) {
+  const { lang } = await params
+  const locale = resolveLocaleParam(lang)
   const resolvedSearchParams = await searchParams
   const validatedParams = sellerInventorySearchParamsSchema.parse(resolvedSearchParams)
 
-  // Get available warehouses for the seller
-  const warehouses = await getWarehousesForSeller()
+  const [dictionary, warehouses] = await Promise.all([
+    getDictionary(locale),
+    getWarehousesForSeller(),
+  ])
+  
+  const inventoryDict = dictionary.sellerDashboard.inventory
   
   if (warehouses.length === 0) {
     return (
       <div className="container max-w-4xl mx-auto px-4 py-8">
         <div className="text-center space-y-4">
-          <h1 className="text-2xl font-bold">No Warehouses Available</h1>
+          <h1 className="text-2xl font-bold">{inventoryDict.emptyStates.noWarehouses.title}</h1>
           <p className="text-muted-foreground">
-            Contact your admin to get access to warehouses.
+            {inventoryDict.emptyStates.noWarehouses.description}
           </p>
         </div>
       </div>
@@ -54,6 +64,8 @@ export default async function SellerInventoryPage({
         <WarehouseSelector
           warehouses={warehouses}
           selectedWarehouseId={selectedWarehouseId}
+          dictionary={inventoryDict.warehouseSelector}
+          locale={locale}
         />
       </div>
 
@@ -70,7 +82,11 @@ export default async function SellerInventoryPage({
           </div>
         }
       >
-        <InventoryContent warehouseId={selectedWarehouseId} />
+        <InventoryContent 
+          warehouseId={selectedWarehouseId} 
+          dictionary={inventoryDict}
+          locale={locale}
+        />
       </Suspense>
     </div>
   )
