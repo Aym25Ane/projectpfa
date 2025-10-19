@@ -12,9 +12,14 @@ import { createMessage } from "../_lib/actions"
 interface TicketReplyFormProps {
   ticketId: string
   disabled?: boolean
+  placeholder?: string
 }
 
-export function TicketReplyForm({ ticketId, disabled }: TicketReplyFormProps) {
+export function TicketReplyForm({
+  ticketId,
+  disabled,
+  placeholder,
+}: TicketReplyFormProps) {
   const [content, setContent] = useState("")
   const [isPending, startTransition] = useTransition()
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
@@ -72,7 +77,9 @@ export function TicketReplyForm({ ticketId, disabled }: TicketReplyFormProps) {
             value={content}
             onChange={(event) => setContent(event.target.value)}
             placeholder={
-              disabled ? "This ticket is closed." : "Write a message"
+              disabled
+                ? "This ticket is closed."
+                : (placeholder ?? "Write a message")
             }
             disabled={disabled || isPending}
             rows={1}

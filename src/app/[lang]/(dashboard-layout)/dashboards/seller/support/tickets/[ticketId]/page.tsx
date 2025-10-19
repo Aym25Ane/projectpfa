@@ -138,7 +138,9 @@ export default async function SellerTicketDetailPage({
                   <p className="mt-1 text-base font-medium text-foreground">
                     {openedBy}
                   </p>
-                  <p className="text-xs text-muted-foreground">{ticket.user.email}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {ticket.user.email}
+                  </p>
                 </div>
               </CardContent>
             </Card>

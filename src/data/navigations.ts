@@ -12,7 +12,7 @@ export const adminNavigationsData: NavigationType[] = [
       },
     ],
   },
-  
+
   {
     title: "Inventory",
     items: [
@@ -153,7 +153,7 @@ export const adminNavigationsData: NavigationType[] = [
       },
     ],
   },
-  
+
   {
     title: "Account",
     items: [
@@ -183,7 +183,7 @@ export const warehouseNavigationsData: NavigationType[] = [
       },
     ],
   },
-  
+
   {
     title: "Stock Management",
     items: [
@@ -227,7 +227,7 @@ export const warehouseNavigationsData: NavigationType[] = [
       },
     ],
   },
-  
+
   {
     title: "Orders Sales",
     items: [
@@ -256,7 +256,7 @@ export const warehouseNavigationsData: NavigationType[] = [
       },
     ],
   },
-  
+
   {
     title: "Alerts Monitoring",
     items: [
@@ -272,7 +272,18 @@ export const warehouseNavigationsData: NavigationType[] = [
       },
     ],
   },
-  
+
+  {
+    title: "Support",
+    items: [
+      {
+        title: "Support Tickets",
+        href: "/dashboards/warehouse/support/tickets",
+        iconName: "LifeBuoy",
+      },
+    ],
+  },
+
   {
     title: "Reports Analytics",
     items: [
@@ -293,7 +304,7 @@ export const warehouseNavigationsData: NavigationType[] = [
       },
     ],
   },
-  
+
   {
     title: "Account",
     items: [
@@ -323,7 +334,7 @@ export const sellerNavigationsData: NavigationType[] = [
       },
     ],
   },
-  
+
   {
     title: "Inventory",
     items: [
@@ -334,7 +345,7 @@ export const sellerNavigationsData: NavigationType[] = [
       },
     ],
   },
-  
+
   {
     title: "Order Management",
     items: [
@@ -350,7 +361,7 @@ export const sellerNavigationsData: NavigationType[] = [
       },
     ],
   },
-  
+
   {
     title: "Financial Reports",
     items: [
@@ -366,7 +377,7 @@ export const sellerNavigationsData: NavigationType[] = [
       },
     ],
   },
-  
+
   {
     title: "Support",
     items: [
@@ -377,7 +388,7 @@ export const sellerNavigationsData: NavigationType[] = [
       },
     ],
   },
-  
+
   {
     title: "Account",
     items: [

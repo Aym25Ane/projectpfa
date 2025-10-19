@@ -1,16 +1,18 @@
 "use server"
 
 import { revalidateTag } from "next/cache"
+import { auth } from "@/auth"
+
 import type { z } from "zod"
 
 import { db } from "@/lib/prisma"
-import { auth } from "@/auth"
-import { 
-  createTicketSchema, 
-  updateTicketSchema, 
-  createMessageSchema,
+
+import {
   assignTicketSchema,
-  bulkUpdateTicketsSchema
+  bulkUpdateTicketsSchema,
+  createMessageSchema,
+  createTicketSchema,
+  updateTicketSchema,
 } from "./validations"
 
 export type ActionResult<T = any> = {
@@ -41,7 +43,7 @@ export async function createTicket(
     })
 
     revalidateTag("tickets")
-    
+
     return {
       success: true,
       data: { ticketId: ticket.id },
@@ -82,15 +84,22 @@ export async function updateTicket(
       include: { role: true },
     })
 
-    const isAdmin = userRoles.some(ur => ur.role.name === "ADMIN")
+  const roleNames = userRoles.map((ur) => ur.role.name?.toUpperCase() ?? "")
+  const isAdmin = roleNames.includes("ADMIN")
+  const isSupport = roleNames.includes("SUPPORT")
+    const canManage = isAdmin || isSupport
     const isOwner = ticket.userId === session.user.id
 
-    if (!isAdmin && !isOwner) {
+    if (!canManage && !isOwner) {
       return { success: false, error: "Not authorized to update this ticket" }
     }
 
     // Users can only close their own tickets, admins can do anything
-    if (!isAdmin && validatedData.status && validatedData.status !== "CLOSED") {
+    if (
+      !canManage &&
+      validatedData.status &&
+      validatedData.status !== "CLOSED"
+    ) {
       return { success: false, error: "Users can only close their own tickets" }
     }
 
@@ -104,8 +113,10 @@ export async function updateTicket(
         updateData.closedAt = null
       }
     }
-    if (validatedData.priority && isAdmin) updateData.priority = validatedData.priority
-    if (validatedData.category && isAdmin) updateData.category = validatedData.category
+    if (validatedData.priority && canManage)
+      updateData.priority = validatedData.priority
+    if (validatedData.category && canManage)
+      updateData.category = validatedData.category
     if (validatedData.assignedToId !== undefined && isAdmin) {
       updateData.assignedToId = validatedData.assignedToId
     }
@@ -155,16 +166,19 @@ export async function createMessage(
       include: { role: true },
     })
 
-    const isAdmin = userRoles.some(ur => ur.role.name === "ADMIN")
+  const roleNames = userRoles.map((ur) => ur.role.name?.toUpperCase() ?? "")
+  const isAdmin = roleNames.includes("ADMIN")
+  const isSupport = roleNames.includes("SUPPORT")
+    const isAgent = isAdmin || isSupport
     const isOwner = ticket.userId === session.user.id
     const isAssigned = ticket.assignedToId === session.user.id
 
-    if (!isAdmin && !isOwner && !isAssigned) {
+    if (!isAgent && !isOwner && !isAssigned) {
       return { success: false, error: "Not authorized to message this ticket" }
     }
 
     // Only admins can create internal notes
-    const isInternal = validatedData.isInternal && isAdmin
+    const isInternal = validatedData.isInternal && isAgent
 
     await db.ticketMessage.create({
       data: {
@@ -189,7 +203,8 @@ export async function createMessage(
     console.error("Error creating message:", error)
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to create message",
+      error:
+        error instanceof Error ? error.message : "Failed to create message",
     }
   }
 }
@@ -209,7 +224,9 @@ export async function assignTicket(
       include: { role: true },
     })
 
-    const isAdmin = userRoles.some(ur => ur.role.name === "ADMIN")
+    const isAdmin = userRoles.some(
+      (ur) => (ur.role.name?.toUpperCase() ?? "") === "ADMIN"
+    )
     if (!isAdmin) {
       return { success: false, error: "Only admins can assign tickets" }
     }
@@ -218,7 +235,7 @@ export async function assignTicket(
 
     await db.supportTicket.update({
       where: { id: validatedData.ticketId },
-      data: { 
+      data: {
         assignedToId: validatedData.assignedToId,
         status: validatedData.assignedToId ? "IN_PROGRESS" : "OPEN",
       },
@@ -252,7 +269,9 @@ export async function bulkUpdateTickets(
       include: { role: true },
     })
 
-    const isAdmin = userRoles.some(ur => ur.role.name === "ADMIN")
+    const isAdmin = userRoles.some(
+      (ur) => (ur.role.name?.toUpperCase() ?? "") === "ADMIN"
+    )
     if (!isAdmin) {
       return { success: false, error: "Only admins can bulk update tickets" }
     }
@@ -272,8 +291,8 @@ export async function bulkUpdateTickets(
     }
 
     await db.supportTicket.updateMany({
-      where: { 
-        id: { in: validatedData.ticketIds }
+      where: {
+        id: { in: validatedData.ticketIds },
       },
       data: updateData,
     })
@@ -285,7 +304,10 @@ export async function bulkUpdateTickets(
     console.error("Error bulk updating tickets:", error)
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to bulk update tickets",
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to bulk update tickets",
     }
   }
 }
@@ -303,7 +325,9 @@ export async function deleteTicket(ticketId: string): Promise<ActionResult> {
       include: { role: true },
     })
 
-    const isAdmin = userRoles.some(ur => ur.role.name === "ADMIN")
+    const isAdmin = userRoles.some(
+      (ur) => (ur.role.name?.toUpperCase() ?? "") === "ADMIN"
+    )
     if (!isAdmin) {
       return { success: false, error: "Only admins can delete tickets" }
     }

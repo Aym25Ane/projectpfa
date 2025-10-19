@@ -21,12 +21,10 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
-  TicketFilters,
-  TicketPaginationControls,
-} from "./_components/ticket-filters"
-import {
   CreateTicketDialog,
   TicketCategoryBadge,
+  TicketFilters,
+  TicketPaginationControls,
   TicketPriorityBadge,
   TicketStatusBadge,
   getTicketStatusCounts,
