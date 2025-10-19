@@ -9,7 +9,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import { useTransferCart } from "./transfer-cart-provider"
 import { TransferCheckoutDialog } from "./transfer-checkout-dialog"
@@ -120,124 +119,122 @@ export function TransferCartTable({ warehouses }: TransferCartTableProps) {
           </Button>
         </div>
 
-        <ScrollArea className="max-h-[60vh]">
-          <div className="rounded-md border">
-            <table className="min-w-full bg-card">
-              <thead className="bg-muted">
-                <tr>
-                  <th className="p-3 text-left font-medium">Product</th>
-                  <th className="p-3 text-left font-medium">Variant</th>
-                  <th className="p-3 text-left font-medium">Available</th>
-                  <th className="p-3 text-left font-medium">Reserved</th>
-                  <th className="p-3 text-left font-medium">Quantity</th>
-                  <th className="p-3 text-left font-medium">Price</th>
-                  <th className="p-3 text-left font-medium">Total</th>
-                  <th className="p-3 text-left font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {cart.items.map((item) => (
-                  <tr
-                    key={item.variantAssignmentId}
-                    className="border-b hover:bg-muted/50"
-                  >
-                    <td className="p-3 font-medium">{item.productName}</td>
-                    <td className="p-3">
-                      <div className="space-y-1">
-                        <div>{item.variantName}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {item.productCode}
-                        </div>
+        <div className="max-h-[60vh] overflow-auto rounded-md border">
+          <table className="min-w-[900px] w-full bg-card">
+            <thead className="bg-muted">
+              <tr>
+                <th className="p-3 text-left font-medium">Product</th>
+                <th className="p-3 text-left font-medium">Variant</th>
+                <th className="p-3 text-left font-medium">Available</th>
+                <th className="p-3 text-left font-medium">Reserved</th>
+                <th className="p-3 text-left font-medium">Quantity</th>
+                <th className="p-3 text-left font-medium">Price</th>
+                <th className="p-3 text-left font-medium">Total</th>
+                <th className="p-3 text-left font-medium">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cart.items.map((item) => (
+                <tr
+                  key={item.variantAssignmentId}
+                  className="border-b hover:bg-muted/50"
+                >
+                  <td className="p-3 font-medium">{item.productName}</td>
+                  <td className="p-3">
+                    <div className="space-y-1">
+                      <div>{item.variantName}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {item.productCode}
                       </div>
-                    </td>
-                    <td className="p-3">
-                      <Badge variant="outline">
-                        {formatNumber(item.availableStock)}
+                    </div>
+                  </td>
+                  <td className="p-3">
+                    <Badge variant="outline">
+                      {formatNumber(item.availableStock)}
+                    </Badge>
+                  </td>
+                  <td className="p-3">
+                    {item.reservedQuantity > 0 ? (
+                      <Badge variant="secondary">
+                        {formatNumber(item.reservedQuantity)}
                       </Badge>
-                    </td>
-                    <td className="p-3">
-                      {item.reservedQuantity > 0 ? (
-                        <Badge variant="secondary">
-                          {formatNumber(item.reservedQuantity)}
-                        </Badge>
-                      ) : (
-                        <span className="text-muted-foreground">-</span>
-                      )}
-                    </td>
-                    <td className="p-3">
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            updateQuantity(
-                              item.variantAssignmentId,
-                              item.quantity - 1
-                            )
-                          }
-                          disabled={item.quantity <= 1}
-                          className="h-8 w-8 p-0"
-                        >
-                          <Minus className="h-3 w-3" />
-                        </Button>
-
-                        <Input
-                          type="number"
-                          min={1}
-                          max={item.availableStock}
-                          value={item.quantity}
-                          onChange={(e) => {
-                            const newQty = Math.max(
-                              1,
-                              Math.min(
-                                item.availableStock,
-                                parseInt(e.target.value) || 1
-                              )
-                            )
-                            updateQuantity(item.variantAssignmentId, newQty)
-                          }}
-                          className="w-16 h-8 text-center text-sm"
-                        />
-
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            updateQuantity(
-                              item.variantAssignmentId,
-                              item.quantity + 1
-                            )
-                          }
-                          disabled={item.quantity >= item.availableStock}
-                          className="h-8 w-8 p-0"
-                        >
-                          <Plus className="h-3 w-3" />
-                        </Button>
-                      </div>
-                      <div className="text-xs text-muted-foreground mt-1">
-                        Max: {formatNumber(item.availableStock)}
-                      </div>
-                    </td>
-                    <td className="p-3">{formatPrice(item.buyPrice)}</td>
-                    <td className="p-3 font-semibold">
-                      {formatPrice(item.buyPrice * item.quantity)}
-                    </td>
-                    <td className="p-3">
+                    ) : (
+                      <span className="text-muted-foreground">-</span>
+                    )}
+                  </td>
+                  <td className="p-3">
+                    <div className="flex items-center gap-2">
                       <Button
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
-                        onClick={() => removeFromCart(item.variantAssignmentId)}
-                        className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+                        onClick={() =>
+                          updateQuantity(
+                            item.variantAssignmentId,
+                            item.quantity - 1
+                          )
+                        }
+                        disabled={item.quantity <= 1}
+                        className="h-8 w-8 p-0"
                       >
-                        <X className="h-4 w-4" />
+                        <Minus className="h-3 w-3" />
                       </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </ScrollArea>
+
+                      <Input
+                        type="number"
+                        min={1}
+                        max={item.availableStock}
+                        value={item.quantity}
+                        onChange={(e) => {
+                          const newQty = Math.max(
+                            1,
+                            Math.min(
+                              item.availableStock,
+                              parseInt(e.target.value) || 1
+                            )
+                          )
+                          updateQuantity(item.variantAssignmentId, newQty)
+                        }}
+                        className="w-16 h-8 text-center text-sm"
+                      />
+
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          updateQuantity(
+                            item.variantAssignmentId,
+                            item.quantity + 1
+                          )
+                        }
+                        disabled={item.quantity >= item.availableStock}
+                        className="h-8 w-8 p-0"
+                      >
+                        <Plus className="h-3 w-3" />
+                      </Button>
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-1">
+                      Max: {formatNumber(item.availableStock)}
+                    </div>
+                  </td>
+                  <td className="p-3">{formatPrice(item.buyPrice)}</td>
+                  <td className="p-3 font-semibold">
+                    {formatPrice(item.buyPrice * item.quantity)}
+                  </td>
+                  <td className="p-3">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => removeFromCart(item.variantAssignmentId)}
+                      className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Cart Actions */}

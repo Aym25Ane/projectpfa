@@ -18,7 +18,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import {
   Sheet,
@@ -162,137 +161,131 @@ export function TransferCart({ warehouses }: TransferCartProps) {
                 </div>
 
                 {/* Cart Items */}
-                <ScrollArea className="flex-1">
-                  <div className="space-y-3">
-                    {cart.items.map((item) => (
-                      <Card key={item.variantAssignmentId}>
-                        <CardContent className="p-4">
-                          <div className="flex items-start gap-3">
-                            {/* Product Image */}
-                            <div className="relative h-12 w-12 overflow-hidden rounded-lg bg-gray-100 flex-shrink-0">
-                              {item.image ? (
-                                <Image
-                                  src={item.image}
-                                  alt={item.productName}
-                                  fill
-                                  className="object-cover"
-                                  sizes="48px"
-                                />
-                              ) : (
-                                <div className="flex h-full items-center justify-center">
-                                  <Package2 className="h-4 w-4 text-muted-foreground" />
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Item Details */}
-                            <div className="flex-1 space-y-1">
-                              <div className="font-medium text-sm line-clamp-1">
-                                {item.productName}
+                <div className="flex-1 space-y-3 overflow-auto pr-1">
+                  {cart.items.map((item) => (
+                    <Card key={item.variantAssignmentId}>
+                      <CardContent className="p-4">
+                        <div className="flex items-start gap-3">
+                          {/* Product Image */}
+                          <div className="relative h-12 w-12 overflow-hidden rounded-lg bg-gray-100 flex-shrink-0">
+                            {item.image ? (
+                              <Image
+                                src={item.image}
+                                alt={item.productName}
+                                fill
+                                className="object-cover"
+                                sizes="48px"
+                              />
+                            ) : (
+                              <div className="flex h-full items-center justify-center">
+                                <Package2 className="h-4 w-4 text-muted-foreground" />
                               </div>
-
-                              <div className="text-xs text-muted-foreground">
-                                {item.productCode} • {item.variantName}
-                              </div>
-
-                              <div className="flex items-center gap-2">
-                                <Badge variant="outline" className="text-xs">
-                                  {formatNumber(item.availableStock)} available
-                                </Badge>
-                                {item.reservedQuantity > 0 && (
-                                  <Badge
-                                    variant="secondary"
-                                    className="text-xs"
-                                  >
-                                    {formatNumber(item.reservedQuantity)}{" "}
-                                    reserved
-                                  </Badge>
-                                )}
-                              </div>
-
-                              <div className="text-sm font-medium">
-                                {formatPrice(item.buyPrice)} × {item.quantity} ={" "}
-                                {formatPrice(item.buyPrice * item.quantity)}
-                              </div>
-                            </div>
-
-                            {/* Remove Button */}
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() =>
-                                removeFromCart(item.variantAssignmentId)
-                              }
-                              className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
-                            >
-                              <X className="h-4 w-4" />
-                            </Button>
+                            )}
                           </div>
 
-                          {/* Quantity Controls */}
-                          <div className="flex items-center justify-between mt-3">
-                            <div className="flex items-center gap-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() =>
-                                  updateQuantity(
-                                    item.variantAssignmentId,
-                                    item.quantity - 1
-                                  )
-                                }
-                                disabled={item.quantity <= 1}
-                                className="h-8 w-8 p-0"
-                              >
-                                <Minus className="h-3 w-3" />
-                              </Button>
-
-                              <Input
-                                type="number"
-                                min="1"
-                                max={item.availableStock}
-                                value={item.quantity}
-                                onChange={(e) => {
-                                  const newQuantity = Math.max(
-                                    1,
-                                    Math.min(
-                                      item.availableStock,
-                                      parseInt(e.target.value) || 1
-                                    )
-                                  )
-                                  updateQuantity(
-                                    item.variantAssignmentId,
-                                    newQuantity
-                                  )
-                                }}
-                                className="w-16 h-8 text-center text-sm"
-                              />
-
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() =>
-                                  updateQuantity(
-                                    item.variantAssignmentId,
-                                    item.quantity + 1
-                                  )
-                                }
-                                disabled={item.quantity >= item.availableStock}
-                                className="h-8 w-8 p-0"
-                              >
-                                <Plus className="h-3 w-3" />
-                              </Button>
+                          {/* Item Details */}
+                          <div className="flex-1 space-y-1">
+                            <div className="font-medium text-sm line-clamp-1">
+                              {item.productName}
                             </div>
 
                             <div className="text-xs text-muted-foreground">
-                              Max: {formatNumber(item.availableStock)}
+                              {item.productCode} • {item.variantName}
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <Badge variant="outline" className="text-xs">
+                                {formatNumber(item.availableStock)} available
+                              </Badge>
+                              {item.reservedQuantity > 0 && (
+                                <Badge variant="secondary" className="text-xs">
+                                  {formatNumber(item.reservedQuantity)} reserved
+                                </Badge>
+                              )}
+                            </div>
+
+                            <div className="text-sm font-medium">
+                              {formatPrice(item.buyPrice)} × {item.quantity} ={" "}
+                              {formatPrice(item.buyPrice * item.quantity)}
                             </div>
                           </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                </ScrollArea>
+
+                          {/* Remove Button */}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              removeFromCart(item.variantAssignmentId)
+                            }
+                            className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+
+                        {/* Quantity Controls */}
+                        <div className="flex items-center justify-between mt-3">
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                updateQuantity(
+                                  item.variantAssignmentId,
+                                  item.quantity - 1
+                                )
+                              }
+                              disabled={item.quantity <= 1}
+                              className="h-8 w-8 p-0"
+                            >
+                              <Minus className="h-3 w-3" />
+                            </Button>
+
+                            <Input
+                              type="number"
+                              min="1"
+                              max={item.availableStock}
+                              value={item.quantity}
+                              onChange={(e) => {
+                                const newQuantity = Math.max(
+                                  1,
+                                  Math.min(
+                                    item.availableStock,
+                                    parseInt(e.target.value) || 1
+                                  )
+                                )
+                                updateQuantity(
+                                  item.variantAssignmentId,
+                                  newQuantity
+                                )
+                              }}
+                              className="w-16 h-8 text-center text-sm"
+                            />
+
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                updateQuantity(
+                                  item.variantAssignmentId,
+                                  item.quantity + 1
+                                )
+                              }
+                              disabled={item.quantity >= item.availableStock}
+                              className="h-8 w-8 p-0"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </Button>
+                          </div>
+
+                          <div className="text-xs text-muted-foreground">
+                            Max: {formatNumber(item.availableStock)}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
 
                 {/* Cart Actions */}
                 <div className="space-y-3 pt-4">

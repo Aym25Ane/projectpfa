@@ -38,7 +38,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
 import { executeTransfer } from "../_lib/actions"
 
@@ -71,6 +70,14 @@ export function TransferCheckoutDialog({
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string>()
   const [success, setSuccess] = useState<string>()
+
+  React.useEffect(() => {
+    if (isOpen) {
+      setError(undefined)
+      setSuccess(undefined)
+      setIsLoading(false)
+    }
+  }, [isOpen])
 
   const formatPrice = (amount: number) =>
     formatCurrency(amount, {
@@ -143,219 +150,239 @@ export function TransferCheckoutDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="min-w-5xl min-h-[95vh]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ArrowRight className="h-5 w-5" />
-            Complete Transfer
-          </DialogTitle>
-          <DialogDescription>
-            Review your transfer details and select a destination warehouse
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent
+        className="flex w-full max-w-[95vw] flex-col overflow-hidden p-0 sm:max-w-4xl lg:max-w-5xl"
+        style={{ maxHeight: "90vh" }}
+      >
+        <div className="flex flex-1 flex-col">
+          <DialogHeader className="px-6 pt-6">
+            <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl">
+              <ArrowRight className="h-5 w-5" />
+              Complete Transfer
+            </DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
+              Review your transfer details and select a destination warehouse
+            </DialogDescription>
+          </DialogHeader>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          {/* Transfer Summary */}
-          <div className="space-y-4">
-            <div>
-              <h3 className="font-semibold mb-3">Transfer Summary</h3>
+          <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-6">
+            <div className="grid h-full gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+              {/* Transfer Summary */}
+              <div className="flex flex-col gap-4">
+                <div>
+                  <h3 className="mb-3 text-base font-semibold">
+                    Transfer Summary
+                  </h3>
 
-              {/* Summary Stats */}
-              <div className="grid grid-cols-3 gap-3 mb-4">
-                <Card>
-                  <CardContent className="pt-4">
-                    <div className="text-center">
-                      <div className="text-xl font-bold">
-                        {cartItems.length}
-                      </div>
-                      <div className="text-xs text-muted-foreground">Items</div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardContent className="pt-4">
-                    <div className="text-center">
-                      <div className="text-xl font-bold">
-                        {formatNumber(totalQuantity)}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        Quantity
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardContent className="pt-4">
-                    <div className="text-center">
-                      <div className="text-lg font-bold">
-                        {formatPrice(totalValue)}
-                      </div>
-                      <div className="text-xs text-muted-foreground">Value</div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-
-            {/* Items List */}
-            <div>
-              <h4 className="font-medium mb-2 text-sm">Items to Transfer</h4>
-              <ScrollArea className="h-48 border rounded-lg p-3">
-                <div className="space-y-3">
-                  {cartItems.map((item) => (
-                    <div
-                      key={item.variantAssignmentId}
-                      className="flex items-start gap-3"
-                    >
-                      <div className="relative h-10 w-10 overflow-hidden rounded bg-gray-100 flex-shrink-0">
-                        {item.image ? (
-                          <Image
-                            src={item.image}
-                            alt={item.productName}
-                            fill
-                            className="object-cover"
-                            sizes="40px"
-                          />
-                        ) : (
-                          <div className="flex h-full items-center justify-center">
-                            <Package2 className="h-3 w-3 text-muted-foreground" />
+                  {/* Summary Stats */}
+                  <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <Card>
+                      <CardContent className="pt-4">
+                        <div className="text-center">
+                          <div className="text-xl font-bold">
+                            {cartItems.length}
                           </div>
-                        )}
-                      </div>
+                          <div className="text-xs text-muted-foreground">
+                            Items
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
 
-                      <div className="flex-1 space-y-1">
-                        <div className="text-sm font-medium line-clamp-1">
-                          {item.productName}
+                    <Card>
+                      <CardContent className="pt-4">
+                        <div className="text-center">
+                          <div className="text-xl font-bold">
+                            {formatNumber(totalQuantity)}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            Quantity
+                          </div>
                         </div>
-                        <div className="text-xs text-muted-foreground">
-                          {item.variantName}
+                      </CardContent>
+                    </Card>
+
+                    <Card>
+                      <CardContent className="pt-4">
+                        <div className="text-center">
+                          <div className="text-lg font-bold">
+                            {formatPrice(totalValue)}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            Value
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Badge variant="outline" className="text-xs">
-                            Qty: {formatNumber(item.quantity)}
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">
-                            {formatPrice(item.buyPrice * item.quantity)}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
+                      </CardContent>
+                    </Card>
+                  </div>
                 </div>
-              </ScrollArea>
-            </div>
-          </div>
 
-          {/* Warehouse Selection */}
-          <div className="space-y-4">
-            <div>
-              <h3 className="font-semibold mb-3">Destination Warehouse</h3>
+                {/* Items List */}
+                <div>
+                  <h4 className="mb-2 text-sm font-medium">
+                    Items to Transfer
+                  </h4>
+                  <ScrollArea className="h-60 max-h-[45vh] rounded-lg border p-3 sm:h-56">
+                    <div className="space-y-3">
+                      {cartItems.map((item) => (
+                        <div
+                          key={item.variantAssignmentId}
+                          className="flex items-start gap-3"
+                        >
+                          <div className="relative h-10 w-10 flex-shrink-0 overflow-hidden rounded bg-gray-100">
+                            {item.image ? (
+                              <Image
+                                src={item.image}
+                                alt={item.productName}
+                                fill
+                                className="object-cover"
+                                sizes="40px"
+                              />
+                            ) : (
+                              <div className="flex h-full items-center justify-center">
+                                <Package2 className="h-3 w-3 text-muted-foreground" />
+                              </div>
+                            )}
+                          </div>
 
-              {/* Warehouse Selector */}
-              <div className="space-y-2">
-                <Label>Select Warehouse *</Label>
-                <Select
-                  value={selectedWarehouseId?.toString()}
-                  onValueChange={(value) =>
-                    setSelectedWarehouseId(parseInt(value))
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choose a warehouse" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {warehouses.map((warehouse) => (
-                      <SelectItem
-                        key={warehouse.id}
-                        value={warehouse.id.toString()}
-                      >
-                        <div className="flex items-center gap-2">
-                          <MapPin className="h-4 w-4 text-muted-foreground" />
-                          <div>
-                            <div className="font-medium">{warehouse.name}</div>
-                            <div className="text-sm text-muted-foreground">
-                              {warehouse.city} • {warehouse.managerName}
+                          <div className="flex-1 space-y-1">
+                            <div className="line-clamp-1 text-sm font-medium">
+                              {item.productName}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {item.variantName}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Badge variant="outline" className="text-xs">
+                                Qty: {formatNumber(item.quantity)}
+                              </Badge>
+                              <span className="text-xs text-muted-foreground">
+                                {formatPrice(item.buyPrice * item.quantity)}
+                              </span>
                             </div>
                           </div>
                         </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                </div>
               </div>
 
-              {/* Selected Warehouse Details */}
-              {selectedWarehouse && (
-                <Card className="mt-3">
-                  <CardContent className="pt-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4 text-muted-foreground" />
-                        <span className="font-medium">
-                          {selectedWarehouse.name}
-                        </span>
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        {selectedWarehouse.address}
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        {selectedWarehouse.city}
-                      </div>
-                      <div className="flex items-center gap-2 text-sm">
-                        <User className="h-3 w-3" />
-                        <span>Manager: {selectedWarehouse.managerName}</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
+              {/* Warehouse Selection */}
+              <div className="flex flex-col gap-4">
+                <div>
+                  <h3 className="mb-3 text-base font-semibold">
+                    Destination Warehouse
+                  </h3>
 
-            {/* Transfer Notes */}
-            <div className="space-y-2">
-              <Label>Transfer Notes (Optional)</Label>
-              <Textarea
-                placeholder="Add any notes about this transfer..."
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                rows={3}
-              />
-            </div>
+                  {/* Warehouse Selector */}
+                  <div className="space-y-2">
+                    <Label>Select Warehouse *</Label>
+                    <Select
+                      value={selectedWarehouseId?.toString()}
+                      onValueChange={(value) =>
+                        setSelectedWarehouseId(parseInt(value))
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Choose a warehouse" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {warehouses.map((warehouse) => (
+                          <SelectItem
+                            key={warehouse.id}
+                            value={warehouse.id.toString()}
+                          >
+                            <div className="flex items-center gap-2">
+                              <MapPin className="h-4 w-4 text-muted-foreground" />
+                              <div>
+                                <div className="font-medium">
+                                  {warehouse.name}
+                                </div>
+                                <div className="text-sm text-muted-foreground">
+                                  {warehouse.city} • {warehouse.managerName}
+                                </div>
+                              </div>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-            {/* Error Display */}
-            {error && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
+                  {/* Selected Warehouse Details */}
+                  {selectedWarehouse && (
+                    <Card className="mt-3">
+                      <CardContent className="pt-4">
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2">
+                            <MapPin className="h-4 w-4 text-muted-foreground" />
+                            <span className="font-medium">
+                              {selectedWarehouse.name}
+                            </span>
+                          </div>
+                          <div className="text-sm text-muted-foreground">
+                            {selectedWarehouse.address}
+                          </div>
+                          <div className="text-sm text-muted-foreground">
+                            {selectedWarehouse.city}
+                          </div>
+                          <div className="flex items-center gap-2 text-sm">
+                            <User className="h-3 w-3" />
+                            <span>
+                              Manager: {selectedWarehouse.managerName}
+                            </span>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                </div>
+
+                {/* Transfer Notes */}
+                <div className="space-y-2">
+                  <Label>Transfer Notes (Optional)</Label>
+                  <Textarea
+                    placeholder="Add any notes about this transfer..."
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+
+                {/* Error Display */}
+                {error && (
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
-        <Separator />
 
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={isLoading}>
-            Cancel
-          </Button>
-          <Button
-            onClick={handleTransfer}
-            disabled={!selectedWarehouseId || isLoading}
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Processing Transfer...
-              </>
-            ) : (
-              <>
-                <ArrowRight className="mr-2 h-4 w-4" />
-                Execute Transfer
-              </>
-            )}
-          </Button>
-        </DialogFooter>
+          <DialogFooter className="gap-2 border-t bg-background px-6 py-4">
+            <Button variant="outline" onClick={onClose} disabled={isLoading}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleTransfer}
+              disabled={!selectedWarehouseId || isLoading}
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Processing Transfer...
+                </>
+              ) : (
+                <>
+                  <ArrowRight className="mr-2 h-4 w-4" />
+                  Execute Transfer
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   )
