@@ -154,9 +154,9 @@ async function showSummary() {
   console.log(`Total delivery fees: ${stats._count}`)
   console.log(`Unique cities: ${citiesCount.length}`)
   console.log(`Default cities: ${defaultCount}`)
-  console.log(`Average delivery fee: ${stats._avg.fee?.toFixed(2)} MAD`)
-  console.log(`Average return fee: ${stats._avg.returnFee?.toFixed(2)} MAD`)
-  console.log(`Fee range: ${stats._min.fee} - ${stats._max.fee} MAD`)
+  console.log(`Average delivery fee: ${stats._avg.fee?.toFixed(2)} DH`)
+  console.log(`Average return fee: ${stats._avg.returnFee?.toFixed(2)} DH`)
+  console.log(`Fee range: ${stats._min.fee} - ${stats._max.fee} DH`)
   
   // Show top 10 most expensive cities
   const expensiveCities = await prisma.deliveryFee.findMany({
@@ -171,7 +171,7 @@ async function showSummary() {
   
   console.log('\n🏆 Top 10 Most Expensive Cities:')
   expensiveCities.forEach((city, index) => {
-    console.log(`${index + 1}. ${city.city}: ${city.fee} MAD (return: ${city.returnFee} MAD)`)
+    console.log(`${index + 1}. ${city.city}: ${city.fee} DH (return: ${city.returnFee} DH)`)
   })
 }
 

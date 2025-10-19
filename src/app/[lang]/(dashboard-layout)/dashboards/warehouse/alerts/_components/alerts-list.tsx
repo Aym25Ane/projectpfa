@@ -126,7 +126,7 @@ function AlertProductCard({ product }: AlertProductCardProps) {
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
-      currency: 'MAD',
+      currency: 'DH',
     }).format(amount)
   }
 

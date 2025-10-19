@@ -21,7 +21,7 @@ export const userData: UserType = {
   zipCode: "90210",
   language: "English",
   timeZone: "GMT+08:00",
-  currency: "MAD",
+  currency: "DH",
   organization: "Tech Innovations Inc.",
   twoFactorAuth: false,
   loginAlerts: true,
