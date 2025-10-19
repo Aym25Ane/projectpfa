@@ -16,11 +16,11 @@ import {
 import type { VariantDisplaySource } from "@/lib/variant-display"
 import type { OrderCartItem } from "../types"
 
+import { formatCurrency } from "@/lib/utils"
 import {
   buildVariantMatrix,
   resolveVariantColorHex,
 } from "@/lib/variant-display"
-import { formatCurrency } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

@@ -1,20 +1,22 @@
 "use client"
 
 import { useState } from "react"
-import { 
-  ShoppingCart, 
-  Minus, 
-  Plus, 
-  X, 
-  Package2, 
-  Trash2,
-  ArrowRight
-} from "lucide-react"
 import Image from "next/image"
+import {
+  ArrowRight,
+  Minus,
+  Package2,
+  Plus,
+  ShoppingCart,
+  Trash2,
+  X,
+} from "lucide-react"
 
+import { formatCurrency } from "@/lib/utils"
+
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
@@ -26,8 +28,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import { formatCurrency } from "@/lib/utils"
-
 import { useTransferCart } from "./transfer-cart-provider"
 import { TransferCheckoutDialog } from "./transfer-checkout-dialog"
 
@@ -43,15 +43,15 @@ interface TransferCartProps {
 }
 
 export function TransferCart({ warehouses }: TransferCartProps) {
-  const { 
-    cart, 
-    updateQuantity, 
-    removeFromCart, 
-    clearCart, 
-    getTotalItems, 
-    getTotalQuantity 
+  const {
+    cart,
+    updateQuantity,
+    removeFromCart,
+    clearCart,
+    getTotalItems,
+    getTotalQuantity,
   } = useTransferCart()
-  
+
   const [isSheetOpen, setIsSheetOpen] = useState(false)
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
 
@@ -62,10 +62,13 @@ export function TransferCart({ warehouses }: TransferCartProps) {
     })
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat('en-US').format(num)
+    return new Intl.NumberFormat("en-US").format(num)
   }
 
-  const totalValue = cart.items.reduce((sum, item) => sum + (item.buyPrice * item.quantity), 0)
+  const totalValue = cart.items.reduce(
+    (sum, item) => sum + item.buyPrice * item.quantity,
+    0
+  )
 
   const onCheckoutSuccess = () => {
     setIsCheckoutOpen(false)
@@ -82,8 +85,8 @@ export function TransferCart({ warehouses }: TransferCartProps) {
             <ShoppingCart className="mr-2 h-4 w-4" />
             Transfer Cart
             {getTotalItems() > 0 && (
-              <Badge 
-                variant="destructive" 
+              <Badge
+                variant="destructive"
                 className="absolute -top-2 -right-2 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs"
               >
                 {getTotalItems()}
@@ -107,7 +110,9 @@ export function TransferCart({ warehouses }: TransferCartProps) {
             {cart.items.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center text-center">
                 <ShoppingCart className="h-12 w-12 text-muted-foreground mb-4" />
-                <div className="text-lg font-medium mb-2">Your cart is empty</div>
+                <div className="text-lg font-medium mb-2">
+                  Your cart is empty
+                </div>
                 <div className="text-muted-foreground">
                   Add products to your cart to start a transfer
                 </div>
@@ -119,26 +124,38 @@ export function TransferCart({ warehouses }: TransferCartProps) {
                   <Card>
                     <CardContent className="pt-4">
                       <div className="text-center">
-                        <div className="text-2xl font-bold">{getTotalItems()}</div>
-                        <div className="text-xs text-muted-foreground">Items</div>
+                        <div className="text-2xl font-bold">
+                          {getTotalItems()}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          Items
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
-                  
+
                   <Card>
                     <CardContent className="pt-4">
                       <div className="text-center">
-                        <div className="text-2xl font-bold">{formatNumber(getTotalQuantity())}</div>
-                        <div className="text-xs text-muted-foreground">Quantity</div>
+                        <div className="text-2xl font-bold">
+                          {formatNumber(getTotalQuantity())}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          Quantity
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
-                  
+
                   <Card>
                     <CardContent className="pt-4">
                       <div className="text-center">
-                        <div className="text-xl font-bold">{formatPrice(totalValue)}</div>
-                        <div className="text-xs text-muted-foreground">Value</div>
+                        <div className="text-xl font-bold">
+                          {formatPrice(totalValue)}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          Value
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -173,24 +190,29 @@ export function TransferCart({ warehouses }: TransferCartProps) {
                               <div className="font-medium text-sm line-clamp-1">
                                 {item.productName}
                               </div>
-                              
+
                               <div className="text-xs text-muted-foreground">
                                 {item.productCode} • {item.variantName}
                               </div>
-                              
+
                               <div className="flex items-center gap-2">
                                 <Badge variant="outline" className="text-xs">
                                   {formatNumber(item.availableStock)} available
                                 </Badge>
                                 {item.reservedQuantity > 0 && (
-                                  <Badge variant="secondary" className="text-xs">
-                                    {formatNumber(item.reservedQuantity)} reserved
+                                  <Badge
+                                    variant="secondary"
+                                    className="text-xs"
+                                  >
+                                    {formatNumber(item.reservedQuantity)}{" "}
+                                    reserved
                                   </Badge>
                                 )}
                               </div>
 
                               <div className="text-sm font-medium">
-                                {formatPrice(item.buyPrice)} × {item.quantity} = {formatPrice(item.buyPrice * item.quantity)}
+                                {formatPrice(item.buyPrice)} × {item.quantity} ={" "}
+                                {formatPrice(item.buyPrice * item.quantity)}
                               </div>
                             </div>
 
@@ -198,7 +220,9 @@ export function TransferCart({ warehouses }: TransferCartProps) {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => removeFromCart(item.variantAssignmentId)}
+                              onClick={() =>
+                                removeFromCart(item.variantAssignmentId)
+                              }
                               className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
                             >
                               <X className="h-4 w-4" />
@@ -211,29 +235,48 @@ export function TransferCart({ warehouses }: TransferCartProps) {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => updateQuantity(item.variantAssignmentId, item.quantity - 1)}
+                                onClick={() =>
+                                  updateQuantity(
+                                    item.variantAssignmentId,
+                                    item.quantity - 1
+                                  )
+                                }
                                 disabled={item.quantity <= 1}
                                 className="h-8 w-8 p-0"
                               >
                                 <Minus className="h-3 w-3" />
                               </Button>
-                              
+
                               <Input
                                 type="number"
                                 min="1"
                                 max={item.availableStock}
                                 value={item.quantity}
                                 onChange={(e) => {
-                                  const newQuantity = Math.max(1, Math.min(item.availableStock, parseInt(e.target.value) || 1))
-                                  updateQuantity(item.variantAssignmentId, newQuantity)
+                                  const newQuantity = Math.max(
+                                    1,
+                                    Math.min(
+                                      item.availableStock,
+                                      parseInt(e.target.value) || 1
+                                    )
+                                  )
+                                  updateQuantity(
+                                    item.variantAssignmentId,
+                                    newQuantity
+                                  )
                                 }}
                                 className="w-16 h-8 text-center text-sm"
                               />
-                              
+
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => updateQuantity(item.variantAssignmentId, item.quantity + 1)}
+                                onClick={() =>
+                                  updateQuantity(
+                                    item.variantAssignmentId,
+                                    item.quantity + 1
+                                  )
+                                }
                                 disabled={item.quantity >= item.availableStock}
                                 className="h-8 w-8 p-0"
                               >
@@ -254,12 +297,15 @@ export function TransferCart({ warehouses }: TransferCartProps) {
                 {/* Cart Actions */}
                 <div className="space-y-3 pt-4">
                   <Separator />
-                  
+
                   <div className="flex items-center justify-between">
                     <div className="text-sm">
-                      <div className="font-medium">Total: {formatPrice(totalValue)}</div>
+                      <div className="font-medium">
+                        Total: {formatPrice(totalValue)}
+                      </div>
                       <div className="text-muted-foreground">
-                        {formatNumber(getTotalQuantity())} items across {getTotalItems()} products
+                        {formatNumber(getTotalQuantity())} items across{" "}
+                        {getTotalItems()} products
                       </div>
                     </div>
                   </div>
@@ -273,7 +319,7 @@ export function TransferCart({ warehouses }: TransferCartProps) {
                       <Trash2 className="mr-2 h-4 w-4" />
                       Clear Cart
                     </Button>
-                    
+
                     <Button
                       onClick={() => setIsCheckoutOpen(true)}
                       className="flex-1"

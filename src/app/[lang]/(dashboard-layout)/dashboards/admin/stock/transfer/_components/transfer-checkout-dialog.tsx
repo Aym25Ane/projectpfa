@@ -2,24 +2,25 @@
 
 import * as React from "react"
 import { useState } from "react"
-import { 
-  MapPin, 
-  Package2, 
-  CheckCircle2, 
-  AlertCircle, 
-  Loader2,
-  ArrowRight,
-  User
-} from "lucide-react"
 import Image from "next/image"
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Loader2,
+  MapPin,
+  Package2,
+  User,
+} from "lucide-react"
 
+import type { TransferCartItem } from "../types"
+
+import { formatCurrency } from "@/lib/utils"
+
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { Separator } from "@/components/ui/separator"
 import {
   Dialog,
   DialogContent,
@@ -28,6 +29,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   Select,
   SelectContent,
@@ -35,11 +38,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-
-import type { TransferCartItem } from "../types"
+import { Separator } from "@/components/ui/separator"
+import { Textarea } from "@/components/ui/textarea"
 import { executeTransfer } from "../_lib/actions"
-import { formatCurrency } from "@/lib/utils"
 
 interface Warehouse {
   id: number
@@ -78,12 +79,15 @@ export function TransferCheckoutDialog({
     })
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat('en-US').format(num)
+    return new Intl.NumberFormat("en-US").format(num)
   }
 
-  const selectedWarehouse = warehouses.find(w => w.id === selectedWarehouseId)
+  const selectedWarehouse = warehouses.find((w) => w.id === selectedWarehouseId)
   const totalQuantity = cartItems.reduce((sum, item) => sum + item.quantity, 0)
-  const totalValue = cartItems.reduce((sum, item) => sum + (item.buyPrice * item.quantity), 0)
+  const totalValue = cartItems.reduce(
+    (sum, item) => sum + item.buyPrice * item.quantity,
+    0
+  )
 
   const handleTransfer = async () => {
     if (!selectedWarehouseId) {
@@ -97,7 +101,7 @@ export function TransferCheckoutDialog({
     try {
       const result = await executeTransfer({
         warehouseId: selectedWarehouseId,
-        items: cartItems.map(item => ({
+        items: cartItems.map((item) => ({
           variantAssignmentId: item.variantAssignmentId,
           quantity: item.quantity,
         })),
@@ -126,11 +130,11 @@ export function TransferCheckoutDialog({
         <DialogContent className="max-w-md">
           <div className="flex flex-col items-center justify-center py-8 text-center">
             <CheckCircle2 className="h-16 w-16 text-green-500 mb-4" />
-            <div className="text-lg font-semibold mb-2">Transfer Successful!</div>
+            <div className="text-lg font-semibold mb-2">
+              Transfer Successful!
+            </div>
             <div className="text-muted-foreground mb-4">{success}</div>
-            <Button onClick={onSuccess}>
-              Continue
-            </Button>
+            <Button onClick={onSuccess}>Continue</Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -149,37 +153,45 @@ export function TransferCheckoutDialog({
             Review your transfer details and select a destination warehouse
           </DialogDescription>
         </DialogHeader>
-        
+
         <div className="grid gap-6 md:grid-cols-2">
           {/* Transfer Summary */}
           <div className="space-y-4">
             <div>
               <h3 className="font-semibold mb-3">Transfer Summary</h3>
-              
+
               {/* Summary Stats */}
               <div className="grid grid-cols-3 gap-3 mb-4">
                 <Card>
                   <CardContent className="pt-4">
                     <div className="text-center">
-                      <div className="text-xl font-bold">{cartItems.length}</div>
+                      <div className="text-xl font-bold">
+                        {cartItems.length}
+                      </div>
                       <div className="text-xs text-muted-foreground">Items</div>
                     </div>
                   </CardContent>
                 </Card>
-                
+
                 <Card>
                   <CardContent className="pt-4">
                     <div className="text-center">
-                      <div className="text-xl font-bold">{formatNumber(totalQuantity)}</div>
-                      <div className="text-xs text-muted-foreground">Quantity</div>
+                      <div className="text-xl font-bold">
+                        {formatNumber(totalQuantity)}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Quantity
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
-                
+
                 <Card>
                   <CardContent className="pt-4">
                     <div className="text-center">
-                      <div className="text-lg font-bold">{formatPrice(totalValue)}</div>
+                      <div className="text-lg font-bold">
+                        {formatPrice(totalValue)}
+                      </div>
                       <div className="text-xs text-muted-foreground">Value</div>
                     </div>
                   </CardContent>
@@ -193,7 +205,10 @@ export function TransferCheckoutDialog({
               <ScrollArea className="h-48 border rounded-lg p-3">
                 <div className="space-y-3">
                   {cartItems.map((item) => (
-                    <div key={item.variantAssignmentId} className="flex items-start gap-3">
+                    <div
+                      key={item.variantAssignmentId}
+                      className="flex items-start gap-3"
+                    >
                       <div className="relative h-10 w-10 overflow-hidden rounded bg-gray-100 flex-shrink-0">
                         {item.image ? (
                           <Image
@@ -209,7 +224,7 @@ export function TransferCheckoutDialog({
                           </div>
                         )}
                       </div>
-                      
+
                       <div className="flex-1 space-y-1">
                         <div className="text-sm font-medium line-clamp-1">
                           {item.productName}
@@ -237,17 +252,25 @@ export function TransferCheckoutDialog({
           <div className="space-y-4">
             <div>
               <h3 className="font-semibold mb-3">Destination Warehouse</h3>
-              
+
               {/* Warehouse Selector */}
               <div className="space-y-2">
                 <Label>Select Warehouse *</Label>
-                <Select value={selectedWarehouseId?.toString()} onValueChange={(value) => setSelectedWarehouseId(parseInt(value))}>
+                <Select
+                  value={selectedWarehouseId?.toString()}
+                  onValueChange={(value) =>
+                    setSelectedWarehouseId(parseInt(value))
+                  }
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Choose a warehouse" />
                   </SelectTrigger>
                   <SelectContent>
                     {warehouses.map((warehouse) => (
-                      <SelectItem key={warehouse.id} value={warehouse.id.toString()}>
+                      <SelectItem
+                        key={warehouse.id}
+                        value={warehouse.id.toString()}
+                      >
                         <div className="flex items-center gap-2">
                           <MapPin className="h-4 w-4 text-muted-foreground" />
                           <div>
@@ -270,7 +293,9 @@ export function TransferCheckoutDialog({
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
                         <MapPin className="h-4 w-4 text-muted-foreground" />
-                        <span className="font-medium">{selectedWarehouse.name}</span>
+                        <span className="font-medium">
+                          {selectedWarehouse.name}
+                        </span>
                       </div>
                       <div className="text-sm text-muted-foreground">
                         {selectedWarehouse.address}
@@ -314,8 +339,8 @@ export function TransferCheckoutDialog({
           <Button variant="outline" onClick={onClose} disabled={isLoading}>
             Cancel
           </Button>
-          <Button 
-            onClick={handleTransfer} 
+          <Button
+            onClick={handleTransfer}
             disabled={!selectedWarehouseId || isLoading}
           >
             {isLoading ? (

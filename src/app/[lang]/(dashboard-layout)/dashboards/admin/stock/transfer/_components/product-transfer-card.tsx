@@ -1,18 +1,19 @@
 "use client"
 
 import { useState } from "react"
-import { Package2, Plus, ShoppingCart } from "lucide-react"
 import Image from "next/image"
-
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { formatCurrency } from "@/lib/utils"
+import { Package2, Plus, ShoppingCart } from "lucide-react"
 
 import type { TransferProduct } from "../types"
-import { useTransferCart } from "./transfer-cart-provider"
+
+import { formatCurrency } from "@/lib/utils"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 import { ProductVariantsDialog } from "./product-variants-dialog"
+import { useTransferCart } from "./transfer-cart-provider"
 
 interface ProductTransferCardProps {
   product: TransferProduct
@@ -31,17 +32,32 @@ export function ProductTransferCard({ product }: ProductTransferCardProps) {
     })
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat('en-US').format(num)
+    return new Intl.NumberFormat("en-US").format(num)
   }
 
   const getStockStatusBadge = () => {
     if (product.totalAvailable <= 0) {
-      return <Badge variant="destructive" className="text-xs">Out of Stock</Badge>
+      return (
+        <Badge variant="destructive" className="text-xs">
+          Out of Stock
+        </Badge>
+      )
     }
     if (product.totalAvailable <= 5) {
-      return <Badge variant="secondary" className="bg-yellow-500 hover:bg-yellow-600 text-white text-xs">Low Stock</Badge>
+      return (
+        <Badge
+          variant="secondary"
+          className="bg-yellow-500 hover:bg-yellow-600 text-white text-xs"
+        >
+          Low Stock
+        </Badge>
+      )
     }
-    return <Badge className="bg-green-500 hover:bg-green-600 text-xs">In Stock</Badge>
+    return (
+      <Badge className="bg-green-500 hover:bg-green-600 text-xs">
+        In Stock
+      </Badge>
+    )
   }
 
   const handleQuickAdd = async () => {
@@ -49,7 +65,7 @@ export function ProductTransferCard({ product }: ProductTransferCardProps) {
     if (product.variants.length === 1) {
       const variant = product.variants[0]
       const maxQuantity = Math.min(quantity, variant.availableQuantity)
-      
+
       if (maxQuantity > 0) {
         setIsLoading(true)
         try {
@@ -76,7 +92,9 @@ export function ProductTransferCard({ product }: ProductTransferCardProps) {
   }
 
   // Check if any variants are in cart
-  const variantsInCart = product.variants.filter(v => isInCart(v.variantAssignmentId))
+  const variantsInCart = product.variants.filter((v) =>
+    isInCart(v.variantAssignmentId)
+  )
   const hasItemsInCart = variantsInCart.length > 0
 
   return (
@@ -103,10 +121,14 @@ export function ProductTransferCard({ product }: ProductTransferCardProps) {
 
             {/* Product Info */}
             <div className="flex-1 space-y-1">
-              <CardTitle className="text-sm line-clamp-2">{product.name}</CardTitle>
+              <CardTitle className="text-sm line-clamp-2">
+                {product.name}
+              </CardTitle>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span>{product.code}</span>
-                <Badge variant="outline" className="text-xs">{product.categoryName}</Badge>
+                <Badge variant="outline" className="text-xs">
+                  {product.categoryName}
+                </Badge>
               </div>
               <div className="text-xs text-muted-foreground">
                 {formatPrice(product.buyPrice)}
@@ -119,8 +141,12 @@ export function ProductTransferCard({ product }: ProductTransferCardProps) {
           {/* Stock Information */}
           <div className="flex items-center justify-between">
             <div className="space-y-1">
-              <div className="text-xs text-muted-foreground">Available Stock</div>
-              <div className="font-medium">{formatNumber(product.totalAvailable)} units</div>
+              <div className="text-xs text-muted-foreground">
+                Available Stock
+              </div>
+              <div className="font-medium">
+                {formatNumber(product.totalAvailable)} units
+              </div>
             </div>
             {getStockStatusBadge()}
           </div>
@@ -134,7 +160,8 @@ export function ProductTransferCard({ product }: ProductTransferCardProps) {
 
           {/* Variants Information */}
           <div className="text-xs text-muted-foreground">
-            {product.variants.length} variant{product.variants.length !== 1 ? 's' : ''} available
+            {product.variants.length} variant
+            {product.variants.length !== 1 ? "s" : ""} available
           </div>
 
           {/* Cart Status */}
@@ -142,7 +169,8 @@ export function ProductTransferCard({ product }: ProductTransferCardProps) {
             <div className="p-2 bg-green-50 border border-green-200 rounded-md">
               <div className="flex items-center gap-1 text-xs text-green-700">
                 <ShoppingCart className="w-3 h-3" />
-                {variantsInCart.length} variant{variantsInCart.length !== 1 ? 's' : ''} in cart
+                {variantsInCart.length} variant
+                {variantsInCart.length !== 1 ? "s" : ""} in cart
               </div>
             </div>
           )}
@@ -155,13 +183,17 @@ export function ProductTransferCard({ product }: ProductTransferCardProps) {
                 min={1}
                 max={product.variants[0].availableQuantity}
                 value={quantity}
-                onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+                onChange={(e) =>
+                  setQuantity(Math.max(1, parseInt(e.target.value) || 1))
+                }
                 className="w-20 h-8"
               />
               <Button
                 size="sm"
                 onClick={handleQuickAdd}
-                disabled={isLoading || isInCart(product.variants[0].variantAssignmentId)}
+                disabled={
+                  isLoading || isInCart(product.variants[0].variantAssignmentId)
+                }
                 className="flex-1 h-8"
               >
                 {isLoading ? (

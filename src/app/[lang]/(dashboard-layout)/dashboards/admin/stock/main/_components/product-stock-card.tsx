@@ -2,21 +2,25 @@
 
 import * as React from "react"
 import Image from "next/image"
-import { Eye, Package, AlertTriangle, XCircle, TrendingUp } from "lucide-react"
+import { AlertTriangle, Eye, Package, TrendingUp, XCircle } from "lucide-react"
+
+import type { ProductStockOverview } from "../types"
 
 import { formatCurrency } from "@/lib/utils"
 
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import type { ProductStockOverview } from "../types"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 
 interface ProductStockCardProps {
   product: ProductStockOverview
   onViewStock: (productId: number) => void
 }
 
-export function ProductStockCard({ product, onViewStock }: ProductStockCardProps) {
+export function ProductStockCard({
+  product,
+  onViewStock,
+}: ProductStockCardProps) {
   const formatPrice = (amount: number) =>
     formatCurrency(amount, {
       minimumFractionDigits: 2,
@@ -24,34 +28,45 @@ export function ProductStockCard({ product, onViewStock }: ProductStockCardProps
     })
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat('en-US').format(num)
+    return new Intl.NumberFormat("en-US").format(num)
   }
 
-  const getStatusConfig = (status: ProductStockOverview['stockStatus']) => {
+  const getStatusConfig = (status: ProductStockOverview["stockStatus"]) => {
     switch (status) {
-      case 'IN_STOCK':
+      case "IN_STOCK":
         return {
-          badge: <Badge className="bg-green-500 hover:bg-green-600">✅ In Stock</Badge>,
+          badge: (
+            <Badge className="bg-green-500 hover:bg-green-600">
+              ✅ In Stock
+            </Badge>
+          ),
           icon: <Package className="h-4 w-4 text-green-500" />,
-          borderColor: 'border-green-200',
+          borderColor: "border-green-200",
         }
-      case 'LOW_STOCK':
+      case "LOW_STOCK":
         return {
-          badge: <Badge variant="destructive" className="bg-yellow-500 hover:bg-yellow-600">⚠️ Low Stock</Badge>,
+          badge: (
+            <Badge
+              variant="destructive"
+              className="bg-yellow-500 hover:bg-yellow-600"
+            >
+              ⚠️ Low Stock
+            </Badge>
+          ),
           icon: <AlertTriangle className="h-4 w-4 text-yellow-500" />,
-          borderColor: 'border-yellow-200',
+          borderColor: "border-yellow-200",
         }
-      case 'OUT_OF_STOCK':
+      case "OUT_OF_STOCK":
         return {
           badge: <Badge variant="destructive">❌ No Stock</Badge>,
           icon: <XCircle className="h-4 w-4 text-red-500" />,
-          borderColor: 'border-red-200',
+          borderColor: "border-red-200",
         }
       default:
         return {
           badge: <Badge variant="secondary">Unknown</Badge>,
           icon: <Package className="h-4 w-4 text-gray-500" />,
-          borderColor: 'border-gray-200',
+          borderColor: "border-gray-200",
         }
     }
   }
@@ -59,7 +74,9 @@ export function ProductStockCard({ product, onViewStock }: ProductStockCardProps
   const statusConfig = getStatusConfig(product.stockStatus)
 
   return (
-    <Card className={`transition-all duration-200 hover:shadow-lg hover:-translate-y-1 ${statusConfig.borderColor} border-2`}>
+    <Card
+      className={`transition-all duration-200 hover:shadow-lg hover:-translate-y-1 ${statusConfig.borderColor} border-2`}
+    >
       <CardHeader className="pb-3">
         {/* Product Image */}
         <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-gray-100">
@@ -76,11 +93,9 @@ export function ProductStockCard({ product, onViewStock }: ProductStockCardProps
               <Package className="h-12 w-12 text-muted-foreground" />
             </div>
           )}
-          
+
           {/* Status Badge Overlay */}
-          <div className="absolute right-2 top-2">
-            {statusConfig.badge}
-          </div>
+          <div className="absolute right-2 top-2">{statusConfig.badge}</div>
         </div>
 
         {/* Product Info */}
@@ -90,13 +105,11 @@ export function ProductStockCard({ product, onViewStock }: ProductStockCardProps
               <h3 className="font-semibold truncate" title={product.name}>
                 {product.name}
               </h3>
-              <p className="text-sm text-muted-foreground">
-                {product.code}
-              </p>
+              <p className="text-sm text-muted-foreground">{product.code}</p>
             </div>
             {statusConfig.icon}
           </div>
-          
+
           <Badge variant="outline" className="text-xs">
             {product.categoryName}
           </Badge>
@@ -108,7 +121,9 @@ export function ProductStockCard({ product, onViewStock }: ProductStockCardProps
         <div className="grid grid-cols-2 gap-4 text-sm">
           <div>
             <p className="text-muted-foreground">Total Items</p>
-            <p className="font-semibold">{formatNumber(product.totalQuantity)}</p>
+            <p className="font-semibold">
+              {formatNumber(product.totalQuantity)}
+            </p>
           </div>
           <div>
             <p className="text-muted-foreground">Available</p>
@@ -132,7 +147,8 @@ export function ProductStockCard({ product, onViewStock }: ProductStockCardProps
         <div className="flex items-center justify-between text-sm">
           <span className="text-muted-foreground">Variants</span>
           <Badge variant="secondary" className="text-xs">
-            {product.variantCount} {product.variantCount === 1 ? 'variant' : 'variants'}
+            {product.variantCount}{" "}
+            {product.variantCount === 1 ? "variant" : "variants"}
           </Badge>
         </div>
 
@@ -148,7 +164,7 @@ export function ProductStockCard({ product, onViewStock }: ProductStockCardProps
         </div>
 
         {/* Actions */}
-        <Button 
+        <Button
           onClick={() => onViewStock(product.id)}
           className="w-full"
           size="sm"

@@ -4,9 +4,10 @@ import * as React from "react"
 import { useState } from "react"
 import Image from "next/image"
 import { AlertTriangle, Loader2, Package2, TrendingUp } from "lucide-react"
-import { formatCurrency } from "@/lib/utils"
 
 import type { ProductVariantStock } from "../types"
+
+import { formatCurrency } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

@@ -2,19 +2,49 @@
 
 import * as React from "react"
 import Image from "next/image"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
-import { Textarea } from "@/components/ui/textarea"
-import { Label } from "@/components/ui/label"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
-import { ShoppingCart, Minus, Plus, Trash2, RotateCcw, Package, Scan, User, FileText } from "lucide-react"
+import {
+  FileText,
+  Minus,
+  Package,
+  Plus,
+  RotateCcw,
+  Scan,
+  ShoppingCart,
+  Trash2,
+  User,
+} from "lucide-react"
+
+import type { PurchaseCart, ScannedItem } from "../types"
+
 import { formatCurrency } from "@/lib/utils"
-import type { ScannedItem, PurchaseCart } from "../types"
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { Separator } from "@/components/ui/separator"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { Textarea } from "@/components/ui/textarea"
 
 interface PurchaseCartProps {
   cart: PurchaseCart
@@ -61,7 +91,7 @@ export function PurchaseCartComponent({
   // Group items by provider for better organization
   const itemsByProvider = React.useMemo(() => {
     const groups: Record<string, ScannedItem[]> = {}
-    cart.items.forEach(item => {
+    cart.items.forEach((item) => {
       if (!groups[item.provider]) {
         groups[item.provider] = []
       }
@@ -76,16 +106,16 @@ export function PurchaseCartComponent({
       maximumFractionDigits: 2,
     })
 
-  const getMethodIcon = (method: 'SCANNER' | 'MANUAL') => {
-    return method === 'SCANNER' ? (
+  const getMethodIcon = (method: "SCANNER" | "MANUAL") => {
+    return method === "SCANNER" ? (
       <Scan className="h-3 w-3" />
     ) : (
       <User className="h-3 w-3" />
     )
   }
 
-  const getMethodColor = (method: 'SCANNER' | 'MANUAL') => {
-    return method === 'SCANNER' ? 'default' : 'secondary'
+  const getMethodColor = (method: "SCANNER" | "MANUAL") => {
+    return method === "SCANNER" ? "default" : "secondary"
   }
 
   return (
@@ -97,16 +127,12 @@ export function PurchaseCartComponent({
             Purchase Cart
           </CardTitle>
           <div className="flex items-center gap-2">
-            <Badge variant="outline">
-              {cart.totalItems} item(s)
-            </Badge>
-            <Badge variant="default">
-              {formatPrice(cart.totalValue)}
-            </Badge>
+            <Badge variant="outline">{cart.totalItems} item(s)</Badge>
+            <Badge variant="default">{formatPrice(cart.totalValue)}</Badge>
           </div>
         </div>
       </CardHeader>
-      
+
       <CardContent className="flex-1 flex flex-col space-y-4">
         {cart.items.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center py-8">
@@ -130,7 +156,7 @@ export function PurchaseCartComponent({
                         {items.length} item(s)
                       </Badge>
                     </div>
-                    
+
                     <div className="border rounded-lg">
                       <Table>
                         <TableHeader>
@@ -160,7 +186,9 @@ export function PurchaseCartComponent({
                               </TableCell>
                               <TableCell>
                                 <div>
-                                  <p className="font-medium text-sm">{item.productName}</p>
+                                  <p className="font-medium text-sm">
+                                    {item.productName}
+                                  </p>
                                   <p className="text-xs text-muted-foreground">
                                     {item.variantDetails}
                                   </p>
@@ -170,7 +198,7 @@ export function PurchaseCartComponent({
                                 </div>
                               </TableCell>
                               <TableCell>
-                                <Badge 
+                                <Badge
                                   variant={getMethodColor(item.addMethod)}
                                   className="text-xs flex items-center gap-1"
                                 >
@@ -189,7 +217,9 @@ export function PurchaseCartComponent({
                                     variant="outline"
                                     size="icon"
                                     className="h-8 w-8"
-                                    onClick={() => decrementQuantity(item.id, item.quantity)}
+                                    onClick={() =>
+                                      decrementQuantity(item.id, item.quantity)
+                                    }
                                     disabled={isProcessing}
                                   >
                                     <Minus className="h-3 w-3" />
@@ -210,7 +240,9 @@ export function PurchaseCartComponent({
                                     variant="outline"
                                     size="icon"
                                     className="h-8 w-8"
-                                    onClick={() => incrementQuantity(item.id, item.quantity)}
+                                    onClick={() =>
+                                      incrementQuantity(item.id, item.quantity)
+                                    }
                                     disabled={isProcessing}
                                   >
                                     <Plus className="h-3 w-3" />
@@ -248,11 +280,15 @@ export function PurchaseCartComponent({
             {/* Cart Summary */}
             <div className="space-y-3">
               <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">Total Items:</span>
+                <span className="text-sm text-muted-foreground">
+                  Total Items:
+                </span>
                 <Badge variant="outline">{cart.totalItems}</Badge>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">Providers:</span>
+                <span className="text-sm text-muted-foreground">
+                  Providers:
+                </span>
                 <Badge variant="outline">{cart.providers.length}</Badge>
               </div>
               <div className="flex justify-between items-center text-lg font-semibold">
@@ -265,7 +301,10 @@ export function PurchaseCartComponent({
 
             {/* Purchase Notes */}
             <div className="space-y-2">
-              <Label htmlFor="purchase-notes" className="flex items-center gap-2">
+              <Label
+                htmlFor="purchase-notes"
+                className="flex items-center gap-2"
+              >
                 <FileText className="h-4 w-4" />
                 Purchase Notes (Optional)
               </Label>
@@ -299,12 +338,13 @@ export function PurchaseCartComponent({
                   <AlertDialogHeader>
                     <AlertDialogTitle>Clear Cart</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Are you sure you want to clear all items from the cart? This action cannot be undone.
+                      Are you sure you want to clear all items from the cart?
+                      This action cannot be undone.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction 
+                    <AlertDialogAction
                       onClick={onClearCart}
                       className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     >
@@ -319,7 +359,9 @@ export function PurchaseCartComponent({
                 onClick={() => onProcessPurchase(notes)}
                 disabled={isProcessing}
               >
-                {isProcessing ? "Processing..." : `Purchase ${cart.totalItems} Items`}
+                {isProcessing
+                  ? "Processing..."
+                  : `Purchase ${cart.totalItems} Items`}
               </Button>
             </div>
           </>

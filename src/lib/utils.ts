@@ -3,9 +3,10 @@ import { format, formatDistanceToNow, intervalToDuration } from "date-fns"
 import { twMerge } from "tailwind-merge"
 import { z } from "zod"
 
-import { DEFAULT_CURRENCY, DEFAULT_CURRENCY_LOCALE } from "@/configs/currency"
 import type { FormatStyleType, LocaleType } from "@/types"
 import type { ClassValue } from "clsx"
+
+import { DEFAULT_CURRENCY, DEFAULT_CURRENCY_LOCALE } from "@/configs/currency"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -121,8 +122,11 @@ export function formatCurrency(
     }).format(value)
   }
 
-  const { locale = DEFAULT_CURRENCY_LOCALE, currency = DEFAULT_CURRENCY, ...options } =
-    localeOrOptions ?? {}
+  const {
+    locale = DEFAULT_CURRENCY_LOCALE,
+    currency = DEFAULT_CURRENCY,
+    ...options
+  } = localeOrOptions ?? {}
 
   const {
     maximumFractionDigits = options.minimumFractionDigits ?? 0,

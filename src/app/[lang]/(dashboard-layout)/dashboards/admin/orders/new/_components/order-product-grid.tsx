@@ -2,13 +2,26 @@
 
 import * as React from "react"
 import Image from "next/image"
-import { Search, Filter, Eye, Package, AlertTriangle, XCircle, TrendingUp } from "lucide-react"
 import { toast } from "sonner"
+import {
+  AlertTriangle,
+  Eye,
+  Filter,
+  Package,
+  Search,
+  TrendingUp,
+  XCircle,
+} from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import type { OrderCartItem, ProductStockForOrder } from "../types"
+
+import { formatCurrency } from "@/lib/utils"
+
+import { useDebounce } from "@/hooks/use-debounce"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -16,11 +29,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-
-import { useDebounce } from "@/hooks/use-debounce"
-import { getWarehouseProductsForOrder, getCategoriesForOrder } from "../_lib/queries"
-import type { ProductStockForOrder, OrderCartItem } from "../types"
-import { formatCurrency } from "@/lib/utils"
+import {
+  getCategoriesForOrder,
+  getWarehouseProductsForOrder,
+} from "../_lib/queries"
 
 interface OrderProductGridProps {
   warehouseId: number
@@ -32,10 +44,12 @@ interface OrderProductGridProps {
 export function OrderProductGrid({
   warehouseId,
   onViewProductDetails,
-  hideTotalValue = false
+  hideTotalValue = false,
 }: OrderProductGridProps) {
   const [products, setProducts] = React.useState<ProductStockForOrder[]>([])
-  const [categories, setCategories] = React.useState<Array<{ id: number; name: string; slug: string }>>([])
+  const [categories, setCategories] = React.useState<
+    Array<{ id: number; name: string; slug: string }>
+  >([])
   const [loading, setLoading] = React.useState(true)
   const [search, setSearch] = React.useState("")
   const [selectedCategory, setSelectedCategory] = React.useState("")
@@ -64,7 +78,7 @@ export function OrderProductGrid({
       try {
         // Only show 2 products initially, more products require search
         const limit = debouncedSearch || selectedCategory ? 20 : 2
-        
+
         const result = await getWarehouseProductsForOrder({
           warehouseId,
           search: debouncedSearch,
@@ -72,18 +86,20 @@ export function OrderProductGrid({
           page,
           limit,
         })
-        
+
         if (page === 1) {
           setProducts(result.products)
         } else {
-          setProducts(prev => {
+          setProducts((prev) => {
             // Filter out duplicates by checking existing product IDs
-            const existingIds = new Set(prev.map(p => p.id))
-            const newProducts = result.products.filter(p => !existingIds.has(p.id))
+            const existingIds = new Set(prev.map((p) => p.id))
+            const newProducts = result.products.filter(
+              (p) => !existingIds.has(p.id)
+            )
             return [...prev, ...newProducts]
           })
         }
-        
+
         setHasMore(page < result.pagination.totalPages)
       } catch (error) {
         console.error("Failed to load products:", error)
@@ -108,37 +124,46 @@ export function OrderProductGrid({
     })
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat('en-US').format(num)
+    return new Intl.NumberFormat("en-US").format(num)
   }
 
   const getStockStatus = (product: ProductStockForOrder) => {
     if (product.totalQuantity === 0) {
       return {
-        status: 'OUT_OF_STOCK',
+        status: "OUT_OF_STOCK",
         badge: <Badge variant="destructive">❌ No Stock</Badge>,
         icon: <XCircle className="h-4 w-4 text-red-500" />,
-        borderColor: 'border-red-200',
+        borderColor: "border-red-200",
       }
     }
     if (product.totalQuantity <= 5) {
       return {
-        status: 'LOW_STOCK',
-        badge: <Badge variant="destructive" className="bg-yellow-500 hover:bg-yellow-600">⚠️ Low Stock</Badge>,
+        status: "LOW_STOCK",
+        badge: (
+          <Badge
+            variant="destructive"
+            className="bg-yellow-500 hover:bg-yellow-600"
+          >
+            ⚠️ Low Stock
+          </Badge>
+        ),
         icon: <AlertTriangle className="h-4 w-4 text-yellow-500" />,
-        borderColor: 'border-yellow-200',
+        borderColor: "border-yellow-200",
       }
     }
     return {
-      status: 'IN_STOCK',
-      badge: <Badge className="bg-green-500 hover:bg-green-600">✅ In Stock</Badge>,
+      status: "IN_STOCK",
+      badge: (
+        <Badge className="bg-green-500 hover:bg-green-600">✅ In Stock</Badge>
+      ),
       icon: <Package className="h-4 w-4 text-green-500" />,
-      borderColor: 'border-green-200',
+      borderColor: "border-green-200",
     }
   }
 
   const loadMore = () => {
     if (!loading && hasMore) {
-      setPage(prev => prev + 1)
+      setPage((prev) => prev + 1)
     }
   }
 
@@ -155,10 +180,15 @@ export function OrderProductGrid({
             className="pl-10"
           />
         </div>
-        
+
         <div className="flex items-center gap-2">
           <Filter className="h-4 w-4 text-muted-foreground" />
-          <Select value={selectedCategory || "all"} onValueChange={(value) => setSelectedCategory(value === "all" ? "" : value)}>
+          <Select
+            value={selectedCategory || "all"}
+            onValueChange={(value) =>
+              setSelectedCategory(value === "all" ? "" : value)
+            }
+          >
             <SelectTrigger className="w-48">
               <SelectValue placeholder="All Categories" />
             </SelectTrigger>
@@ -205,9 +235,12 @@ export function OrderProductGrid({
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 ">
             {products.map((product, index) => {
               const statusConfig = getStockStatus(product)
-              
+
               return (
-                <Card key={`${product.id}-${index}`} className={`transition-all duration-200 hover:shadow-lg hover:-translate-y-1 ${statusConfig.borderColor} border-2`}>
+                <Card
+                  key={`${product.id}-${index}`}
+                  className={`transition-all duration-200 hover:shadow-lg hover:-translate-y-1 ${statusConfig.borderColor} border-2`}
+                >
                   <CardHeader className="pb-3">
                     {/* Product Image */}
                     <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-gray-100">
@@ -224,7 +257,7 @@ export function OrderProductGrid({
                           <Package className="h-12 w-12 text-muted-foreground" />
                         </div>
                       )}
-                      
+
                       {/* Status Badge Overlay */}
                       <div className="absolute right-2 top-2">
                         {statusConfig.badge}
@@ -235,7 +268,10 @@ export function OrderProductGrid({
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <h3 className="font-semibold truncate" title={product.name}>
+                          <h3
+                            className="font-semibold truncate"
+                            title={product.name}
+                          >
                             {product.name}
                           </h3>
                           <p className="text-sm text-muted-foreground">
@@ -244,7 +280,7 @@ export function OrderProductGrid({
                         </div>
                         {statusConfig.icon}
                       </div>
-                      
+
                       <Badge variant="outline" className="text-xs">
                         {product.categoryName}
                       </Badge>
@@ -256,7 +292,9 @@ export function OrderProductGrid({
                     <div className="grid grid-cols-2 gap-4 text-sm">
                       <div>
                         <p className="text-muted-foreground">Total Items</p>
-                        <p className="font-semibold">{formatNumber(product.totalQuantity)}</p>
+                        <p className="font-semibold">
+                          {formatNumber(product.totalQuantity)}
+                        </p>
                       </div>
                       <div>
                         <p className="text-muted-foreground">Available</p>
@@ -280,7 +318,8 @@ export function OrderProductGrid({
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground">Variants</span>
                       <Badge variant="secondary" className="text-xs">
-                        {product.variantCount} {product.variantCount === 1 ? 'variant' : 'variants'}
+                        {product.variantCount}{" "}
+                        {product.variantCount === 1 ? "variant" : "variants"}
                       </Badge>
                     </div>
 
@@ -292,13 +331,15 @@ export function OrderProductGrid({
                           Total Value
                         </span>
                         <span className="font-semibold">
-                          {formatPrice(product.totalQuantity * product.sellingPrice)}
+                          {formatPrice(
+                            product.totalQuantity * product.sellingPrice
+                          )}
                         </span>
                       </div>
                     )}
 
                     {/* Actions */}
-                    <Button 
+                    <Button
                       onClick={() => onViewProductDetails(product.id)}
                       className="w-full"
                       size="sm"
@@ -318,7 +359,8 @@ export function OrderProductGrid({
               <div className="flex items-center gap-2 text-blue-700 dark:text-blue-300">
                 <Search className="h-4 w-4" />
                 <p className="text-sm font-medium">
-                  Showing 2 sample products only. Use the search above to find specific products.
+                  Showing 2 sample products only. Use the search above to find
+                  specific products.
                 </p>
               </div>
             </div>
@@ -327,7 +369,7 @@ export function OrderProductGrid({
           {/* Load More */}
           {hasMore && (debouncedSearch || selectedCategory) && (
             <div className="flex justify-center">
-              <Button 
+              <Button
                 onClick={loadMore}
                 variant="outline"
                 disabled={loading}

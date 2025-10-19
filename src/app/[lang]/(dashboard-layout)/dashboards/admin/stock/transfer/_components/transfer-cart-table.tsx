@@ -1,14 +1,16 @@
 "use client"
 
 import { useState } from "react"
-import { X, Trash2, ArrowRight, Minus, Plus } from "lucide-react"
+import { ArrowRight, Minus, Plus, Trash2, X } from "lucide-react"
+
+import { formatCurrency } from "@/lib/utils"
+
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
-import { Card, CardContent } from "@/components/ui/card"
-import { formatCurrency } from "@/lib/utils"
 import { useTransferCart } from "./transfer-cart-provider"
 import { TransferCheckoutDialog } from "./transfer-checkout-dialog"
 
@@ -24,7 +26,14 @@ interface TransferCartTableProps {
 }
 
 export function TransferCartTable({ warehouses }: TransferCartTableProps) {
-  const { cart, updateQuantity, removeFromCart, getTotalItems, getTotalQuantity, clearCart } = useTransferCart()
+  const {
+    cart,
+    updateQuantity,
+    removeFromCart,
+    getTotalItems,
+    getTotalQuantity,
+    clearCart,
+  } = useTransferCart()
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
 
   const formatPrice = (amount: number) =>
@@ -34,10 +43,13 @@ export function TransferCartTable({ warehouses }: TransferCartTableProps) {
     })
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat('en-US').format(num)
+    return new Intl.NumberFormat("en-US").format(num)
   }
 
-  const totalValue = cart.items.reduce((sum, item) => sum + (item.buyPrice * item.quantity), 0)
+  const totalValue = cart.items.reduce(
+    (sum, item) => sum + item.buyPrice * item.quantity,
+    0
+  )
 
   const onCheckoutSuccess = () => {
     setIsCheckoutOpen(false)
@@ -47,7 +59,9 @@ export function TransferCartTable({ warehouses }: TransferCartTableProps) {
   if (cart.items.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center">
-        <Badge variant="secondary" className="mb-4">Cart is empty</Badge>
+        <Badge variant="secondary" className="mb-4">
+          Cart is empty
+        </Badge>
         <div className="text-lg font-medium mb-2">No items in your cart</div>
         <div className="text-muted-foreground max-w-md">
           Add products to your cart to start a transfer.
@@ -68,20 +82,26 @@ export function TransferCartTable({ warehouses }: TransferCartTableProps) {
             </div>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardContent className="pt-4">
             <div className="text-center">
-              <div className="text-2xl font-bold">{formatNumber(getTotalQuantity())}</div>
-              <div className="text-xs text-muted-foreground">Total Quantity</div>
+              <div className="text-2xl font-bold">
+                {formatNumber(getTotalQuantity())}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                Total Quantity
+              </div>
             </div>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardContent className="pt-4">
             <div className="text-center">
-              <div className="text-2xl font-bold">{formatPrice(totalValue)}</div>
+              <div className="text-2xl font-bold">
+                {formatPrice(totalValue)}
+              </div>
               <div className="text-xs text-muted-foreground">Total Value</div>
             </div>
           </CardContent>
@@ -99,7 +119,7 @@ export function TransferCartTable({ warehouses }: TransferCartTableProps) {
             Clear Cart
           </Button>
         </div>
-        
+
         <ScrollArea className="max-h-[60vh]">
           <div className="rounded-md border">
             <table className="min-w-full bg-card">
@@ -116,13 +136,18 @@ export function TransferCartTable({ warehouses }: TransferCartTableProps) {
                 </tr>
               </thead>
               <tbody>
-                {cart.items.map(item => (
-                  <tr key={item.variantAssignmentId} className="border-b hover:bg-muted/50">
+                {cart.items.map((item) => (
+                  <tr
+                    key={item.variantAssignmentId}
+                    className="border-b hover:bg-muted/50"
+                  >
                     <td className="p-3 font-medium">{item.productName}</td>
                     <td className="p-3">
                       <div className="space-y-1">
                         <div>{item.variantName}</div>
-                        <div className="text-xs text-muted-foreground">{item.productCode}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {item.productCode}
+                        </div>
                       </div>
                     </td>
                     <td className="p-3">
@@ -144,29 +169,45 @@ export function TransferCartTable({ warehouses }: TransferCartTableProps) {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => updateQuantity(item.variantAssignmentId, item.quantity - 1)}
+                          onClick={() =>
+                            updateQuantity(
+                              item.variantAssignmentId,
+                              item.quantity - 1
+                            )
+                          }
                           disabled={item.quantity <= 1}
                           className="h-8 w-8 p-0"
                         >
                           <Minus className="h-3 w-3" />
                         </Button>
-                        
+
                         <Input
                           type="number"
                           min={1}
                           max={item.availableStock}
                           value={item.quantity}
-                          onChange={e => {
-                            const newQty = Math.max(1, Math.min(item.availableStock, parseInt(e.target.value) || 1))
+                          onChange={(e) => {
+                            const newQty = Math.max(
+                              1,
+                              Math.min(
+                                item.availableStock,
+                                parseInt(e.target.value) || 1
+                              )
+                            )
                             updateQuantity(item.variantAssignmentId, newQty)
                           }}
                           className="w-16 h-8 text-center text-sm"
                         />
-                        
+
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => updateQuantity(item.variantAssignmentId, item.quantity + 1)}
+                          onClick={() =>
+                            updateQuantity(
+                              item.variantAssignmentId,
+                              item.quantity + 1
+                            )
+                          }
                           disabled={item.quantity >= item.availableStock}
                           className="h-8 w-8 p-0"
                         >
@@ -178,11 +219,13 @@ export function TransferCartTable({ warehouses }: TransferCartTableProps) {
                       </div>
                     </td>
                     <td className="p-3">{formatPrice(item.buyPrice)}</td>
-                    <td className="p-3 font-semibold">{formatPrice(item.buyPrice * item.quantity)}</td>
+                    <td className="p-3 font-semibold">
+                      {formatPrice(item.buyPrice * item.quantity)}
+                    </td>
                     <td className="p-3">
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => removeFromCart(item.variantAssignmentId)}
                         className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
                       >
@@ -200,12 +243,15 @@ export function TransferCartTable({ warehouses }: TransferCartTableProps) {
       {/* Cart Actions */}
       <div className="space-y-4">
         <Separator />
-        
+
         <div className="flex items-center justify-between">
           <div className="text-sm">
-            <div className="font-medium text-lg">Total: {formatPrice(totalValue)}</div>
+            <div className="font-medium text-lg">
+              Total: {formatPrice(totalValue)}
+            </div>
             <div className="text-muted-foreground">
-              {formatNumber(getTotalQuantity())} items across {getTotalItems()} products
+              {formatNumber(getTotalQuantity())} items across {getTotalItems()}{" "}
+              products
             </div>
           </div>
         </div>
@@ -220,7 +266,7 @@ export function TransferCartTable({ warehouses }: TransferCartTableProps) {
             <Trash2 className="mr-2 h-4 w-4" />
             Clear Cart
           </Button>
-          
+
           <Button
             onClick={() => setIsCheckoutOpen(true)}
             size="lg"
