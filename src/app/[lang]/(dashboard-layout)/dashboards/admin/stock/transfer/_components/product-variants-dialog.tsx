@@ -19,7 +19,6 @@ import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -345,10 +344,6 @@ export function ProductVariantsDialog({
             <DialogTitle className="text-lg sm:text-xl">
               Select Variants
             </DialogTitle>
-            <DialogDescription className="text-sm text-muted-foreground">
-              Pick the variants and quantities you want to transfer from
-              <span className="font-medium"> {product.name}</span>.
-            </DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col gap-4 px-6 pb-4">
@@ -393,7 +388,7 @@ export function ProductVariantsDialog({
                       value={bulkQuantity}
                       onChange={(event) =>
                         setBulkQuantity(
-                          Math.max(1, parseInt(event.target.value) || 1)
+                          Math.max(1, Number.parseInt(event.target.value) || 1)
                         )
                       }
                       className="h-9 w-24"
@@ -415,7 +410,7 @@ export function ProductVariantsDialog({
           </div>
 
           <div
-            className="relative flex-1 min-h-0 px-6 pb-6"
+            className="relative flex-1 min-h-0 overflow-auto px-6 pb-6"
             aria-busy={isLoading}
           >
             {isLoading && (
@@ -429,7 +424,7 @@ export function ProductVariantsDialog({
 
             <div className="hidden h-full md:flex md:flex-col">
               <div className="flex-1 overflow-hidden">
-                <div className="h-full overflow-auto rounded-lg border pb-24 pr-1">
+                <div className="h-full overflow-auto rounded-lg border">
                   <div className="min-w-[900px]">
                     <Table className="w-full">
                       <TableHeader className="sticky top-0 z-10 bg-card">
@@ -562,7 +557,7 @@ export function ProductVariantsDialog({
                                           type="button"
                                           variant="outline"
                                           size="icon"
-                                          className="h-8 w-8"
+                                          className="h-8 w-8 bg-transparent"
                                           disabled={
                                             !selection?.selected ||
                                             isOutOfStock ||
@@ -591,14 +586,18 @@ export function ProductVariantsDialog({
                                             handleVariantSelectionChange(
                                               variant.variantAssignmentId,
                                               "quantity",
-                                              parseInt(event.target.value) || 1
+                                              Number.parseInt(
+                                                event.target.value
+                                              ) || 1
                                             )
                                           }
                                           onBlur={(event) =>
                                             handleVariantSelectionChange(
                                               variant.variantAssignmentId,
                                               "quantity",
-                                              parseInt(event.target.value) || 1
+                                              Number.parseInt(
+                                                event.target.value
+                                              ) || 1
                                             )
                                           }
                                           disabled={
@@ -613,7 +612,7 @@ export function ProductVariantsDialog({
                                           type="button"
                                           variant="outline"
                                           size="icon"
-                                          className="h-8 w-8"
+                                          className="h-8 w-8 bg-transparent"
                                           disabled={
                                             !selection?.selected ||
                                             isOutOfStock ||
@@ -675,7 +674,7 @@ export function ProductVariantsDialog({
             </div>
 
             <div className="h-full md:hidden">
-              <div className="h-full min-h-0 overflow-auto rounded-lg border pb-24 pr-1">
+              <div className="h-full min-h-0 overflow-auto rounded-lg border">
                 <div className="space-y-3 p-3">
                   {filteredVariants.length === 0 ? (
                     <div className="py-12 text-center text-sm text-muted-foreground">
@@ -796,14 +795,14 @@ export function ProductVariantsDialog({
                                     handleVariantSelectionChange(
                                       variant.variantAssignmentId,
                                       "quantity",
-                                      parseInt(event.target.value) || 1
+                                      Number.parseInt(event.target.value) || 1
                                     )
                                   }
                                   onBlur={(event) =>
                                     handleVariantSelectionChange(
                                       variant.variantAssignmentId,
                                       "quantity",
-                                      parseInt(event.target.value) || 1
+                                      Number.parseInt(event.target.value) || 1
                                     )
                                   }
                                   disabled={
@@ -890,9 +889,7 @@ export function ProductVariantsDialog({
             )}
             Add
             {selectedVariants.length > 0
-              ? ` ${selectedVariants.length} variant${
-                  selectedVariants.length > 1 ? "s" : ""
-                }`
+              ? ` ${selectedVariants.length} variant${selectedVariants.length > 1 ? "s" : ""}`
               : " selected variants"}
             {selectedVariants.length > 0 &&
               ` • ${formatNumber(totalSelectedQuantity)} total qty`}

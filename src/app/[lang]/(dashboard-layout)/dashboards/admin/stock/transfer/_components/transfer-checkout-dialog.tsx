@@ -222,7 +222,7 @@ export function TransferCheckoutDialog({
                   <h4 className="mb-2 text-sm font-medium">
                     Items to Transfer
                   </h4>
-                  <ScrollArea className="h-60 max-h-[45vh] rounded-lg border p-3 sm:h-56">
+                  <ScrollArea className="h-56 rounded-lg border p-3">
                     <div className="space-y-3">
                       {cartItems.map((item) => (
                         <div
