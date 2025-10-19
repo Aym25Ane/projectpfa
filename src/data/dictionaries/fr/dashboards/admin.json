@@ -1,0 +1,173 @@
+{
+  "adminDashboard": {
+    "products": {
+      "create": {
+        "pageTitle": "Créer un produit",
+        "pageDescription": "Ajouter un nouveau produit à votre catalogue",
+        "basicInfo": {
+          "title": "Informations de base",
+          "description": "Saisissez les détails de base du produit.",
+          "nameLabel": "Nom du produit",
+          "namePlaceholder": "Entrez le nom du produit",
+          "providerLabel": "Fournisseur",
+          "providerPlaceholder": "Sélectionnez un fournisseur",
+          "categoryLabel": "Catégorie *",
+          "categoryPlaceholder": "Sélectionnez une catégorie",
+          "categoryDescription": "La catégorie à laquelle ce produit appartient.",
+          "descriptionLabel": "Description"
+        },
+        "pricing": {
+          "title": "Tarification",
+          "description": "Définissez la structure tarifaire pour différents types d'utilisateurs.",
+          "buyPriceLabel": "Prix d'achat",
+          "buyPricePlaceholder": "0,00",
+          "buyPriceDescription": "Le prix coûtant auquel vous achetez ce produit.",
+          "sellingPriceLabel": "Prix de vente",
+          "sellingPricePlaceholder": "0,00",
+          "sellingPriceDescription": "Prix pour les vendeurs normaux.",
+          "posPriceLabel": "Prix PDV",
+          "posPricePlaceholder": "0,00",
+          "posPriceDescription": "Prix au point de vente pour les transactions au détail.",
+          "warehousePriceLabel": "Prix entrepôt",
+          "warehousePricePlaceholder": "0,00",
+          "warehousePriceDescription": "Prix pour les propriétaires d'entrepôt/magasin."
+        },
+        "media": {
+          "title": "Médias",
+          "description": "Téléchargez des images et vidéos du produit.",
+          "imagesHeading": "Images du produit",
+          "videoHeading": "Vidéo du produit (Optionnel)",
+          "imagesLabel": "Images du produit",
+          "videoLabel": "Vidéo du produit",
+          "fileCount": "({current}/{max})",
+          "uploading": "Téléchargement...",
+          "maxFilesReached": "Nombre maximum de fichiers atteint ({max})",
+          "successUpload": "{count} fichiers téléchargés avec succès",
+          "fileRemoved": "Fichier supprimé",
+          "uploadError": "Erreur de téléchargement : {message}",
+          "uploadErrorBadRequest": "Échec du téléchargement : Mauvaise requête. Cela peut être dû au format de fichier ou à des problèmes de configuration du serveur.",
+          "uploadErrorCORS": "Échec du téléchargement : Requête cross-origin bloquée.",
+          "uploadErrorTimeout": "Échec du téléchargement : Délai d'attente dépassé. Veuillez réessayer."
+        },
+        "settings": {
+          "title": "Paramètres du produit",
+          "description": "Configurez le statut du produit, le type de variante et l'accès des vendeurs.",
+          "minimumSellerTypeLabel": "Type de vendeur minimum",
+          "variantTypeLabel": "Type de variante",
+          "variantTypes": {
+            "none": "Aucune variante",
+            "colorSize": "Couleur et taille",
+            "custom": "Personnalisé"
+          },
+          "sellerTypes": {
+            "normal": "Normal",
+            "pro": "Pro",
+            "vip": "VIP"
+          },
+          "publicProductLabel": "Produit public",
+          "publicProductDescription": "Si coché, ce produit sera visible pour tous les vendeurs en fonction de leur type de vendeur minimum. Si non coché, seuls les vendeurs spécifiques sélectionnés pourront voir ce produit.",
+          "allowedSellersLabel": "Vendeurs autorisés",
+          "allowedSellersPlaceholder": "Sélectionnez les vendeurs qui peuvent accéder à ce produit"
+        },
+        "variants": {
+          "title": "Variantes du produit",
+          "description": "Sélectionnez des variantes existantes ou créez-en de nouvelles pour ce produit. Les variantes sont filtrées en fonction du type de variante sélectionné.",
+          "availableVariantsHeading": "Variantes disponibles",
+          "availableVariantsDescription": "Sélectionnez des variantes existantes pour ce produit. Si vous devez créer de nouvelles variantes, utilisez la section de création de variante ci-dessous.",
+          "refreshButton": "Actualiser",
+          "loadingVariants": "Chargement des variantes...",
+          "selectPlaceholder": "Sélectionnez des variantes de produit",
+          "noVariantsPlaceholder": "Aucune variante disponible pour le type sélectionné",
+          "noVariantsFound": "Aucune variante trouvée pour le type de variante sélectionné.",
+          "noVariantsHelp": "Créez de nouvelles variantes en utilisant la section ci-dessous, puis cliquez sur le bouton Actualiser pour les voir ici.",
+          "selectedVariantsLabel": "Variantes sélectionnées ({count})",
+          "clearAllButton": "Tout effacer",
+          "noVariantLabel": "Aucune variante"
+        },
+        "variantCreator": {
+          "title": "Créer des variantes de produit",
+          "description": "Créez de nouvelles variantes de produit qui peuvent être utilisées lors de la création de produits. Ces variantes seront disponibles pour sélection dans toutes les créations de produits futures.",
+          "variantTypeLabel": "Type de variante",
+          "colorSizeType": "Couleur et taille",
+          "customType": "Personnalisé",
+          "nameLabel": "Nom de la variante",
+          "namePlaceholder": "par ex., Rouge - M, Bleu - L",
+          "skuLabel": "Code SKU",
+          "skuPlaceholder": "par ex., VAR-001",
+          "colorLabel": "Couleur",
+          "colorPlaceholder": "Sélectionnez une couleur...",
+          "sizeLabel": "Taille",
+          "sizePlaceholder": "Sélectionnez une taille...",
+          "customTypeLabel": "Type personnalisé",
+          "customTypePlaceholder": "Sélectionnez un type personnalisé...",
+          "customValueLabel": "Valeur personnalisée",
+          "customValuePlaceholder": "Entrez une valeur personnalisée",
+          "searchPlaceholder": "Rechercher...",
+          "noResultsFound": "Aucun résultat trouvé.",
+          "createNewColor": "Créer une nouvelle couleur",
+          "createNewSize": "Créer une nouvelle taille",
+          "createNewCustomType": "Créer un nouveau type personnalisé",
+          "createVariantButton": "Créer une variante",
+          "cancelButton": "Annuler",
+          "creatingVariant": "Création...",
+          "createColorDialogTitle": "Créer une nouvelle couleur",
+          "createColorDialogDescription": "Ajouter une nouvelle couleur au système.",
+          "colorNameLabel": "Nom de la couleur",
+          "colorNamePlaceholder": "par ex., Rouge",
+          "colorHexLabel": "Code couleur",
+          "createButton": "Créer",
+          "creating": "Création...",
+          "createSizeDialogTitle": "Créer une nouvelle taille",
+          "createSizeDialogDescription": "Ajouter une nouvelle taille au système.",
+          "sizeNameLabel": "Nom de la taille",
+          "sizeNamePlaceholder": "par ex., Moyen",
+          "sortOrderLabel": "Ordre de tri",
+          "sortOrderPlaceholder": "par ex., 10",
+          "createCustomTypeDialogTitle": "Créer un nouveau type personnalisé",
+          "createCustomTypeDialogDescription": "Ajouter un nouveau type personnalisé au système.",
+          "customTypeNameLabel": "Nom du type",
+          "customTypeNamePlaceholder": "par ex., Matériau, Motif",
+          "toasts": {
+            "incompleteConfiguration": "Veuillez compléter la configuration de la variante",
+            "selectColorAndSize": "Veuillez sélectionner à la fois la couleur et la taille",
+            "selectCustomType": "Veuillez sélectionner un type personnalisé",
+            "variantCreatedSuccess": "Variante créée avec succès !",
+            "variantCreatedError": "Échec de la création de la variante",
+            "enterColorName": "Veuillez saisir un nom de couleur",
+            "colorCreatedSuccess": "Couleur créée avec succès !",
+            "colorCreatedError": "Échec de la création de la couleur",
+            "enterSizeName": "Veuillez saisir un nom de taille",
+            "sizeCreatedSuccess": "Taille créée avec succès !",
+            "sizeCreatedError": "Échec de la création de la taille",
+            "enterCustomTypeName": "Veuillez saisir un nom de type personnalisé",
+            "customTypeCreatedSuccess": "Type personnalisé créé avec succès !",
+            "customTypeCreatedError": "Échec de la création du type personnalisé"
+          }
+        },
+        "actions": {
+          "cancelButton": "Annuler",
+          "createButton": "Créer le produit",
+          "creating": "Création..."
+        },
+        "toasts": {
+          "variantsLoadError": "Échec du chargement des variantes de produit",
+          "variantsLoadErrorGeneric": "Erreur lors du chargement des variantes de produit",
+          "validationFailed": "La validation du formulaire a échoué. Veuillez vérifier tous les champs obligatoires.",
+          "productCreatedSuccess": "Produit créé avec succès",
+          "productCreatedError": "Échec de la création du produit",
+          "somethingWentWrong": "Une erreur s'est produite. Veuillez réessayer.",
+          "variantsRefreshedSuccess": "Variantes actualisées avec succès !",
+          "variantsRefreshError": "Échec de l'actualisation des variantes",
+          "variantsRefreshErrorGeneric": "Erreur lors de l'actualisation des variantes"
+        },
+        "errors": {
+          "productCodeExists": "Le code produit existe déjà",
+          "invalidVariants": "Certaines variantes de produit sélectionnées n'existent pas",
+          "categoryNotFound": "La catégorie sélectionnée n'existe pas",
+          "invalidSellers": "Certains vendeurs sélectionnés n'existent pas ou ne sont pas des vendeurs valides",
+          "createFailed": "Échec de la création du produit"
+        }
+      }
+    }
+  }
+}

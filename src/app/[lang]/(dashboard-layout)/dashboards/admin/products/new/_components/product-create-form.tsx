@@ -26,12 +26,15 @@ import type { ProductFormOptions, ProductVariantWithRelations } from "../types"
 import UploadComponent from "./upload"
 import { MultiSelect } from "@/components/ui/multi-select"
 import RichTextEditor from "@/components/rich-text-editor"
+import type { AdminDashboardDictionary, LocaleType } from "@/types"
 
 interface ProductCreateFormProps {
   options: ProductFormOptions
+  dictionary: AdminDashboardDictionary["products"]["create"]
+  locale: LocaleType
 }
 
-export default function ProductCreateForm({ options }: ProductCreateFormProps) {
+export default function ProductCreateForm({ options, dictionary, locale }: ProductCreateFormProps) {
   const [isPending, startTransition] = useTransition()
   const [selectedVariants, setSelectedVariants] = useState<number[]>([])
   const [selectedSellers, setSelectedSellers] = useState<string[]>([])
@@ -97,18 +100,17 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
       
       try {
         const result = await getProductVariantsByType(variantType)
-        
         if (result.success && result.productVariants) {
           setFilteredVariants(result.productVariants)
         } else {
           console.error("Failed to fetch variants:", result.error)
           setFilteredVariants([])
-          toast.error("Failed to load product variants")
+          toast.error(dictionary.toasts.variantsLoadError)
         }
       } catch (error) {
         console.error("Error fetching variants:", error)
         setFilteredVariants([])
-        toast.error("Error loading product variants")
+        toast.error(dictionary.toasts.variantsLoadErrorGeneric)
       } finally {
         setLoadingVariants(false)
       }
@@ -155,7 +157,7 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
     if (!validationResult.success) {
       console.log("=== VALIDATION ERRORS ===")
       console.log("Validation failed with errors:", validationResult.error.errors)
-      toast.error("Form validation failed. Please check all required fields.")
+      toast.error(dictionary.toasts.validationFailed)
       return
     }
 
@@ -168,15 +170,15 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
         console.log("Action result:", result)
 
         if (result.success) {
-          toast.success(result.message || "Product created successfully")
+          toast.success(result.message || dictionary.toasts.productCreatedSuccess)
           // Navigate to products page after successful creation
           router.push("/dashboards/admin/products")
         } else {
-          toast.error(result.error || "Failed to create product")
+          toast.error(result.error || dictionary.toasts.productCreatedError)
         }
       } catch (error) {
         console.error("Form submission error:", error)
-        toast.error("Something went wrong. Please try again.")
+        toast.error(dictionary.toasts.somethingWentWrong)
       }
     })
   }
@@ -190,17 +192,16 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
     setLoadingVariants(true)
     try {
       const result = await getProductVariantsByType(variantType)
-      
       if (result.success && result.productVariants) {
         setFilteredVariants(result.productVariants)
-        toast.success("Variants refreshed successfully!")
+        toast.success(dictionary.toasts.variantsRefreshedSuccess)
       } else {
         console.error("Failed to refresh variants:", result.error)
-        toast.error("Failed to refresh variants")
+        toast.error(dictionary.toasts.variantsRefreshError)
       }
     } catch (error) {
       console.error("Error refreshing variants:", error)
-      toast.error("Error refreshing variants")
+      toast.error(dictionary.toasts.variantsRefreshErrorGeneric)
     } finally {
       setLoadingVariants(false)
     }
@@ -262,8 +263,8 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
             {/* Basic Information */}
             <Card>
               <CardHeader>
-                <CardTitle>Basic Information</CardTitle>
-                <CardDescription>Enter the basic details of the product.</CardDescription>
+                <CardTitle>{dictionary.basicInfo.title}</CardTitle>
+                <CardDescription>{dictionary.basicInfo.description}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <FormField
@@ -271,9 +272,9 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Product Name</FormLabel>
+                      <FormLabel>{dictionary.basicInfo.nameLabel}</FormLabel>
                       <FormControl>
-                        <Input placeholder="Enter product name" {...field} />
+                        <Input placeholder={dictionary.basicInfo.namePlaceholder} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -285,11 +286,11 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                   name="providerId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Provider</FormLabel>
+                      <FormLabel>{dictionary.basicInfo.providerLabel}</FormLabel>
                       <Select value={field.value} onValueChange={field.onChange}>
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select a provider" />
+                            <SelectValue placeholder={dictionary.basicInfo.providerPlaceholder} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -310,14 +311,14 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                   name="categoryId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Category *</FormLabel>
+                      <FormLabel>{dictionary.basicInfo.categoryLabel}</FormLabel>
                       <Select
                         value={field.value.toString()}
                         onValueChange={(value) => field.onChange(Number.parseInt(value))}
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select a category" />
+                            <SelectValue placeholder={dictionary.basicInfo.categoryPlaceholder} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -328,7 +329,7 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                           ))}
                         </SelectContent>
                       </Select>
-                      <FormDescription>The category to which this product belongs.</FormDescription>
+                      <FormDescription>{dictionary.basicInfo.categoryDescription}</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -339,7 +340,7 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                   name="description"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Description</FormLabel>
+                      <FormLabel>{dictionary.basicInfo.descriptionLabel}</FormLabel>
                       <FormControl>
                         <RichTextEditor value={field.value} onChange={field.onChange} />
                       </FormControl>
@@ -353,8 +354,8 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
             {/* Pricing */}
             <Card>
               <CardHeader>
-                <CardTitle>Pricing</CardTitle>
-                <CardDescription>Set the pricing structure for different user types.</CardDescription>
+                <CardTitle>{dictionary.pricing.title}</CardTitle>
+                <CardDescription>{dictionary.pricing.description}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <FormField
@@ -362,17 +363,17 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                   name="buyPrice"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Buy Price</FormLabel>
+                      <FormLabel>{dictionary.pricing.buyPriceLabel}</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
                           step="0.01"
-                          placeholder="0.00"
+                          placeholder={dictionary.pricing.buyPricePlaceholder}
                           {...field}
                           onChange={(e) => field.onChange(Number.parseFloat(e.target.value) || 0)}
                         />
                       </FormControl>
-                      <FormDescription>The cost price at which you purchase this product.</FormDescription>
+                      <FormDescription>{dictionary.pricing.buyPriceDescription}</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -383,17 +384,17 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                   name="sellingPrice"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Selling Price</FormLabel>
+                      <FormLabel>{dictionary.pricing.sellingPriceLabel}</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
                           step="0.01"
-                          placeholder="0.00"
+                          placeholder={dictionary.pricing.sellingPricePlaceholder}
                           {...field}
                           onChange={(e) => field.onChange(Number.parseFloat(e.target.value) || 0)}
                         />
                       </FormControl>
-                      <FormDescription>Price for normal sellers.</FormDescription>
+                      <FormDescription>{dictionary.pricing.sellingPriceDescription}</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -404,17 +405,17 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                   name="posPrice"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>POS Price</FormLabel>
+                      <FormLabel>{dictionary.pricing.posPriceLabel}</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
                           step="0.01"
-                          placeholder="0.00"
+                          placeholder={dictionary.pricing.posPricePlaceholder}
                           {...field}
                           onChange={(e) => field.onChange(Number.parseFloat(e.target.value) || 0)}
                         />
                       </FormControl>
-                      <FormDescription>Point of sale price for retail transactions.</FormDescription>
+                      <FormDescription>{dictionary.pricing.posPriceDescription}</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -425,17 +426,17 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                   name="wareHousePrice"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Warehouse Price</FormLabel>
+                      <FormLabel>{dictionary.pricing.warehousePriceLabel}</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
                           step="0.01"
-                          placeholder="0.00"
+                          placeholder={dictionary.pricing.warehousePricePlaceholder}
                           {...field}
                           onChange={(e) => field.onChange(Number.parseFloat(e.target.value) || 0)}
                         />
                       </FormControl>
-                      <FormDescription>Price for warehouse/shop owners.</FormDescription>
+                      <FormDescription>{dictionary.pricing.warehousePriceDescription}</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -447,26 +448,30 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
           {/* Media */}
           <Card>
             <CardHeader>
-              <CardTitle>Media</CardTitle>
-              <CardDescription>Upload product images and videos.</CardDescription>
+              <CardTitle>{dictionary.media.title}</CardTitle>
+              <CardDescription>{dictionary.media.description}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 <div>
-                  <h3 className="text-lg font-semibold mb-4">Product Images</h3>
+                  <h3 className="text-lg font-semibold mb-4">{dictionary.media.imagesHeading}</h3>
                   <UploadComponent
                     endpoint="imageUploader"
                     value={methods.watch("images")}
                     onChange={(files) => methods.setValue("images", files, { shouldValidate: true })}
+                    dictionary={dictionary.media}
+                    locale={locale}
                   />
                 </div>
 
                 <div>
-                  <h3 className="text-lg font-semibold mb-4">Product Video (Optional)</h3>
+                  <h3 className="text-lg font-semibold mb-4">{dictionary.media.videoHeading}</h3>
                   <UploadComponent
                     endpoint="videoUploader"
                     value={methods.watch("video")}
                     onChange={(files) => methods.setValue("video", files, { shouldValidate: true })}
+                    dictionary={dictionary.media}
+                    locale={locale}
                   />
                 </div>
               </div>
@@ -476,8 +481,8 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
           {/* Settings */}
           <Card>
             <CardHeader>
-              <CardTitle>Product Settings</CardTitle>
-              <CardDescription>Configure product status, variant type, and seller access.</CardDescription>
+              <CardTitle>{dictionary.settings.title}</CardTitle>
+              <CardDescription>{dictionary.settings.description}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -486,7 +491,7 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                   name="minimumSellerType"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Minimum Seller Type</FormLabel>
+                      <FormLabel>{dictionary.settings.minimumSellerTypeLabel}</FormLabel>
                       <Select value={field.value} onValueChange={field.onChange}>
                         <FormControl>
                           <SelectTrigger>
@@ -494,9 +499,9 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value={SellerType.NORMAL}>Normal</SelectItem>
-                          <SelectItem value={SellerType.PRO}>Pro</SelectItem>
-                          <SelectItem value={SellerType.VIP}>VIP</SelectItem>
+                          <SelectItem value={SellerType.NORMAL}>{dictionary.settings.sellerTypes.normal}</SelectItem>
+                          <SelectItem value={SellerType.PRO}>{dictionary.settings.sellerTypes.pro}</SelectItem>
+                          <SelectItem value={SellerType.VIP}>{dictionary.settings.sellerTypes.vip}</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -509,7 +514,7 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                   name="variantType"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Variant Type</FormLabel>
+                      <FormLabel>{dictionary.settings.variantTypeLabel}</FormLabel>
                       <Select value={field.value} onValueChange={field.onChange}>
                         <FormControl>
                           <SelectTrigger>
@@ -517,9 +522,9 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value={VariantType.NONE}>No Variants</SelectItem>
-                          <SelectItem value={VariantType.COLOR_SIZE}>Color & Size</SelectItem>
-                          <SelectItem value={VariantType.CUSTOM}>Custom</SelectItem>
+                          <SelectItem value={VariantType.NONE}>{dictionary.settings.variantTypes.none}</SelectItem>
+                          <SelectItem value={VariantType.COLOR_SIZE}>{dictionary.settings.variantTypes.colorSize}</SelectItem>
+                          <SelectItem value={VariantType.CUSTOM}>{dictionary.settings.variantTypes.custom}</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -541,10 +546,9 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                         <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                       </FormControl>
                       <div className="space-y-1 leading-none">
-                        <FormLabel>Public Product</FormLabel>
+                        <FormLabel>{dictionary.settings.publicProductLabel}</FormLabel>
                         <FormDescription>
-                          If checked, this product will be visible to all sellers based on their minimum seller type. If
-                          unchecked, only specific selected sellers can see this product.
+                          {dictionary.settings.publicProductDescription}
                         </FormDescription>
                       </div>
                     </FormItem>
@@ -553,12 +557,12 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
 
                 {!isPublic && (
                   <div className="space-y-2">
-                    <FormLabel>Allowed Sellers</FormLabel>
+                    <FormLabel>{dictionary.settings.allowedSellersLabel}</FormLabel>
                     <MultiSelect
                       options={sellerSelectOptions}
                       selected={selectedSellers}
                       onChange={setSelectedSellers}
-                      placeholder="Select sellers who can access this product"
+                      placeholder={dictionary.settings.allowedSellersPlaceholder}
                       className="w-full"
                     />
                     {selectedSellerItems.length > 0 && (
@@ -590,19 +594,18 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
           {/* Product Variants */}
           <Card>
             <CardHeader>
-              <CardTitle>Product Variants</CardTitle>
+              <CardTitle>{dictionary.variants.title}</CardTitle>
               <CardDescription>
-                Select existing variants or create new ones for this product. 
-                Variants are filtered based on the selected variant type.
+                {dictionary.variants.description}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Variant Selection Header with Refresh Button */}
               <div className="flex items-center justify-between">
                 <div className="space-y-1">
-                  <h4 className="text-sm font-medium">Available Variants</h4>
+                  <h4 className="text-sm font-medium">{dictionary.variants.availableVariantsHeading}</h4>
                   <p className="text-sm text-muted-foreground">
-                    Select existing variants for this product. If you need to create new variants, use the variant creation section below.
+                    {dictionary.variants.availableVariantsDescription}
                   </p>
                 </div>
                 <Button
@@ -618,14 +621,14 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                   ) : (
                     <RefreshCw className="h-4 w-4 mr-2" />
                   )}
-                  Refresh
+                  {dictionary.variants.refreshButton}
                 </Button>
               </div>
 
               {loadingVariants ? (
                 <div className="flex items-center justify-center p-8">
                   <Loader2 className="h-6 w-6 animate-spin mr-2" />
-                  <span>Loading variants...</span>
+                  <span>{dictionary.variants.loadingVariants}</span>
                 </div>
               ) : (
                 <>
@@ -635,8 +638,8 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                     onChange={(values) => setSelectedVariants(values.map(Number))}
                     placeholder={
                       filteredVariants.length === 0 
-                        ? "No variants available for selected type" 
-                        : "Select product variants"
+                        ? dictionary.variants.noVariantsPlaceholder
+                        : dictionary.variants.selectPlaceholder
                     }
                     className="w-full"
                   />
@@ -644,8 +647,8 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                   {filteredVariants.length === 0 && (
                     <div className="text-sm text-muted-foreground p-4 bg-muted rounded-md border border-dashed">
                       <div className="text-center">
-                        <p className="font-medium">No variants found for the selected variant type.</p>
-                        <p className="mt-1">Create new variants using the section below, then click the refresh button to see them here.</p>
+                        <p className="font-medium">{dictionary.variants.noVariantsFound}</p>
+                        <p className="mt-1">{dictionary.variants.noVariantsHelp}</p>
                       </div>
                     </div>
                   )}
@@ -653,7 +656,7 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                   {selectedVariantItems.length > 0 && (
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <FormLabel>Selected Variants ({selectedVariantItems.length})</FormLabel>
+                        <FormLabel>{dictionary.variants.selectedVariantsLabel.replace('{count}', selectedVariantItems.length.toString())}</FormLabel>
                         <Button
                           type="button"
                           variant="ghost"
@@ -661,7 +664,7 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                           onClick={() => setSelectedVariants([])}
                           className="text-xs"
                         >
-                          Clear All
+                          {dictionary.variants.clearAllButton}
                         </Button>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 max-h-60 overflow-y-auto">
@@ -675,7 +678,7 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
                           } else if (variant.customType && variant.customValue) {
                             description = `${variant.customType.name}: ${variant.customValue}`
                           } else {
-                            description = "No variant"
+                            description = dictionary.variants.noVariantLabel
                           }
 
                           return (
@@ -718,11 +721,11 @@ export default function ProductCreateForm({ options }: ProductCreateFormProps) {
           {/* Submit */}
           <div className="flex justify-end space-x-2">
             <Button type="button" variant="outline">
-              Cancel
+              {dictionary.actions.cancelButton}
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Create Product
+              {dictionary.actions.createButton}
             </Button>
           </div>
         </form>
