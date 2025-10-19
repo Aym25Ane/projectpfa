@@ -28,7 +28,7 @@ export default function UploadComponent({
   value = [], 
   onChange,
   dictionary,
-  locale
+  locale: _locale
 }: UploadComponentProps) {
   const [isUploading, setIsUploading] = useState(false)
   
