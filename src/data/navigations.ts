@@ -153,7 +153,16 @@ export const adminNavigationsData: NavigationType[] = [
       },
     ],
   },
-
+  {
+    title: "Support",
+    items: [
+      {
+        title: "Support Tickets",
+        href: "/dashboards/admin/support/tickets",
+        iconName: "LifeBuoy",
+      },
+    ],
+  },
   {
     title: "Account",
     items: [
