@@ -8,6 +8,21 @@ import type { ClassValue } from "clsx"
 
 import { DEFAULT_CURRENCY, DEFAULT_CURRENCY_LOCALE } from "@/configs/currency"
 
+const CURRENCY_ALIASES: Record<string, { intl: string; symbol?: string }> = {
+  DH: { intl: "MAD", symbol: "DH" },
+}
+
+const resolveCurrencyCode = (code?: string) => {
+  const normalized = (code ?? DEFAULT_CURRENCY).toUpperCase()
+  const alias = CURRENCY_ALIASES[normalized]
+
+  return {
+    intl: alias?.intl ?? normalized,
+    display: alias?.symbol,
+    original: normalized,
+  }
+}
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
@@ -114,12 +129,17 @@ export function formatCurrency(
   if (typeof localeOrOptions === "string" || localeOrOptions === undefined) {
     const locale = localeOrOptions ?? DEFAULT_CURRENCY_LOCALE
     const currency = currencyOverride ?? DEFAULT_CURRENCY
+    const { intl, display } = resolveCurrencyCode(currency)
 
-    return new Intl.NumberFormat(locale, {
+    const formatted = new Intl.NumberFormat(locale, {
       style: "currency",
-      currency,
+      currency: intl,
       maximumFractionDigits: 0,
     }).format(value)
+
+    return display
+      ? formatted.replace(new RegExp(intl, "g"), display)
+      : formatted
   }
 
   const {
@@ -134,12 +154,19 @@ export function formatCurrency(
     ...rest
   } = options
 
-  return new Intl.NumberFormat(locale, {
-    style: style ?? "currency",
-    currency,
+  const effectiveStyle = style ?? "currency"
+  const { intl, display } = resolveCurrencyCode(currency)
+
+  const formatted = new Intl.NumberFormat(locale, {
+    style: effectiveStyle,
+    ...(effectiveStyle === "currency" ? { currency: intl } : {}),
     maximumFractionDigits,
     ...rest,
   }).format(value)
+
+  return effectiveStyle === "currency" && display
+    ? formatted.replace(new RegExp(intl, "g"), display)
+    : formatted
 }
 
 export function formatPercent(value: number, locales: LocaleType = "en") {
