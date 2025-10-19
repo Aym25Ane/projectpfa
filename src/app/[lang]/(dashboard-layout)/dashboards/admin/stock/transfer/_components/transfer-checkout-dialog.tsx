@@ -154,7 +154,7 @@ export function TransferCheckoutDialog({
         className="flex w-full max-w-[95vw] flex-col overflow-hidden p-0 sm:max-w-4xl lg:max-w-5xl"
         style={{ maxHeight: "90vh" }}
       >
-        <div className="flex flex-1 flex-col">
+        <div className="flex flex-1 min-h-0 flex-col">
           <DialogHeader className="px-6 pt-6">
             <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl">
               <ArrowRight className="h-5 w-5" />
@@ -165,7 +165,7 @@ export function TransferCheckoutDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-6">
+          <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-24">
             <div className="grid h-full gap-6 lg:grid-cols-[1.1fr_0.9fr]">
               {/* Transfer Summary */}
               <div className="flex flex-col gap-4">
