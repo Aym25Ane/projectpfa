@@ -20,6 +20,7 @@ import {
   buildVariantMatrix,
   resolveVariantColorHex,
 } from "@/lib/variant-display"
+import { formatCurrency } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -107,12 +108,11 @@ export function OrderProductDialog({
     }
   }, [isOpen, productId, fetchProductData])
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount)
-  }
+  const formatPrice = (amount: number) =>
+    formatCurrency(amount, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
 
   const formatNumber = (num: number) => {
     return new Intl.NumberFormat("en-US").format(num)
@@ -279,7 +279,7 @@ export function OrderProductDialog({
                             {productData.categoryName}
                           </Badge>
                           <span className="text-muted-foreground">
-                            Price: {formatCurrency(productData.sellingPrice)}
+                            Price: {formatPrice(productData.sellingPrice)}
                           </span>
                         </div>
                       </div>
@@ -329,7 +329,7 @@ export function OrderProductDialog({
                     </CardHeader>
                     <CardContent>
                       <div className="text-lg font-bold sm:text-2xl">
-                        {formatCurrency(
+                        {formatPrice(
                           productData.totalQuantity * productData.sellingPrice
                         )}
                       </div>

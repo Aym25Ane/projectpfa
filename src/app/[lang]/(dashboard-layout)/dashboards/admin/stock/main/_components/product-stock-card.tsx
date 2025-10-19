@@ -4,6 +4,8 @@ import * as React from "react"
 import Image from "next/image"
 import { Eye, Package, AlertTriangle, XCircle, TrendingUp } from "lucide-react"
 
+import { formatCurrency } from "@/lib/utils"
+
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -15,12 +17,11 @@ interface ProductStockCardProps {
 }
 
 export function ProductStockCard({ product, onViewStock }: ProductStockCardProps) {
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount)
-  }
+  const formatPrice = (amount: number) =>
+    formatCurrency(amount, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
 
   const formatNumber = (num: number) => {
     return new Intl.NumberFormat('en-US').format(num)
@@ -142,7 +143,7 @@ export function ProductStockCard({ product, onViewStock }: ProductStockCardProps
             Total Value
           </span>
           <span className="font-semibold">
-            {formatCurrency(product.totalValue)}
+            {formatPrice(product.totalValue)}
           </span>
         </div>
 

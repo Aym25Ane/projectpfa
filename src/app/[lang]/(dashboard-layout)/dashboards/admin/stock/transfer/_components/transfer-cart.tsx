@@ -26,6 +26,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { formatCurrency } from "@/lib/utils"
 
 import { useTransferCart } from "./transfer-cart-provider"
 import { TransferCheckoutDialog } from "./transfer-checkout-dialog"
@@ -54,12 +55,11 @@ export function TransferCart({ warehouses }: TransferCartProps) {
   const [isSheetOpen, setIsSheetOpen] = useState(false)
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount)
-  }
+  const formatPrice = (amount: number) =>
+    formatCurrency(amount, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
 
   const formatNumber = (num: number) => {
     return new Intl.NumberFormat('en-US').format(num)
@@ -137,7 +137,7 @@ export function TransferCart({ warehouses }: TransferCartProps) {
                   <Card>
                     <CardContent className="pt-4">
                       <div className="text-center">
-                        <div className="text-xl font-bold">{formatCurrency(totalValue)}</div>
+                        <div className="text-xl font-bold">{formatPrice(totalValue)}</div>
                         <div className="text-xs text-muted-foreground">Value</div>
                       </div>
                     </CardContent>
@@ -190,7 +190,7 @@ export function TransferCart({ warehouses }: TransferCartProps) {
                               </div>
 
                               <div className="text-sm font-medium">
-                                {formatCurrency(item.buyPrice)} × {item.quantity} = {formatCurrency(item.buyPrice * item.quantity)}
+                                {formatPrice(item.buyPrice)} × {item.quantity} = {formatPrice(item.buyPrice * item.quantity)}
                               </div>
                             </div>
 
@@ -257,7 +257,7 @@ export function TransferCart({ warehouses }: TransferCartProps) {
                   
                   <div className="flex items-center justify-between">
                     <div className="text-sm">
-                      <div className="font-medium">Total: {formatCurrency(totalValue)}</div>
+                      <div className="font-medium">Total: {formatPrice(totalValue)}</div>
                       <div className="text-muted-foreground">
                         {formatNumber(getTotalQuantity())} items across {getTotalItems()} products
                       </div>

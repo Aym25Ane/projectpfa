@@ -20,6 +20,7 @@ import {
 import { useDebounce } from "@/hooks/use-debounce"
 import { getWarehouseProductsForOrder, getCategoriesForOrder } from "../_lib/queries"
 import type { ProductStockForOrder, OrderCartItem } from "../types"
+import { formatCurrency } from "@/lib/utils"
 
 interface OrderProductGridProps {
   warehouseId: number
@@ -28,8 +29,8 @@ interface OrderProductGridProps {
   hideTotalValue?: boolean // Hide total value for sellers
 }
 
-export function OrderProductGrid({ 
-  warehouseId, 
+export function OrderProductGrid({
+  warehouseId,
   onViewProductDetails,
   hideTotalValue = false
 }: OrderProductGridProps) {
@@ -100,12 +101,11 @@ export function OrderProductGrid({
     setPage(1)
   }, [debouncedSearch, selectedCategory])
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount)
-  }
+  const formatPrice = (amount: number) =>
+    formatCurrency(amount, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
 
   const formatNumber = (num: number) => {
     return new Intl.NumberFormat('en-US').format(num)
@@ -292,7 +292,7 @@ export function OrderProductGrid({
                           Total Value
                         </span>
                         <span className="font-semibold">
-                          {formatCurrency(product.totalQuantity * product.sellingPrice)}
+                          {formatPrice(product.totalQuantity * product.sellingPrice)}
                         </span>
                       </div>
                     )}

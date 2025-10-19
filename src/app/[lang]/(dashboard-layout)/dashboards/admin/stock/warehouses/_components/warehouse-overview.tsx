@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { 
+import { formatCurrency } from "@/lib/utils"
+import {
   Package, 
   PackageCheck, 
   PackageX, 
@@ -23,12 +24,11 @@ interface WarehouseOverviewProps {
 export function WarehouseOverview({ warehouse, role = 'admin', showValue = true }: WarehouseOverviewProps) {
   const { stats } = warehouse
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount)
-  }
+  const formatPrice = (amount: number) =>
+    formatCurrency(amount, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
 
   const stockPercentage = stats.totalQuantity > 0 
     ? Math.round((stats.availableQuantity / stats.totalQuantity) * 100)
@@ -120,7 +120,7 @@ export function WarehouseOverview({ warehouse, role = 'admin', showValue = true 
                 <span className="text-sm font-medium">{priceLabel}</span>
               </div>
               <p className="text-2xl font-bold text-purple-600">
-                {formatCurrency(stats.totalValue)}
+                {formatPrice(stats.totalValue)}
               </p>
               <p className="text-xs text-muted-foreground">
                 inventory value

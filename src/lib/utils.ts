@@ -3,6 +3,7 @@ import { format, formatDistanceToNow, intervalToDuration } from "date-fns"
 import { twMerge } from "tailwind-merge"
 import { z } from "zod"
 
+import { DEFAULT_CURRENCY, DEFAULT_CURRENCY_LOCALE } from "@/configs/currency"
 import type { FormatStyleType, LocaleType } from "@/types"
 import type { ClassValue } from "clsx"
 
@@ -99,15 +100,41 @@ export function ratingToPercentage(
   return result
 }
 
+export type FormatCurrencyOptions = Intl.NumberFormatOptions & {
+  locale?: LocaleType | string
+  currency?: string
+}
+
 export function formatCurrency(
   value: number,
-  locales: LocaleType = "en",
-  currency: string = "USD"
+  localeOrOptions?: LocaleType | string | FormatCurrencyOptions,
+  currencyOverride?: string
 ) {
-  return new Intl.NumberFormat(locales, {
-    style: "currency",
+  if (typeof localeOrOptions === "string" || localeOrOptions === undefined) {
+    const locale = localeOrOptions ?? DEFAULT_CURRENCY_LOCALE
+    const currency = currencyOverride ?? DEFAULT_CURRENCY
+
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 0,
+    }).format(value)
+  }
+
+  const { locale = DEFAULT_CURRENCY_LOCALE, currency = DEFAULT_CURRENCY, ...options } =
+    localeOrOptions ?? {}
+
+  const {
+    maximumFractionDigits = options.minimumFractionDigits ?? 0,
+    style,
+    ...rest
+  } = options
+
+  return new Intl.NumberFormat(locale, {
+    style: style ?? "currency",
     currency,
-    maximumFractionDigits: 0,
+    maximumFractionDigits,
+    ...rest,
   }).format(value)
 }
 

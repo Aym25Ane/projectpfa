@@ -1,3 +1,5 @@
+import { DEFAULT_CURRENCY, DEFAULT_CURRENCY_LOCALE } from "@/configs/currency"
+
 export function formatDate(
   date: Date | string | number | undefined,
   opts: Intl.DateTimeFormatOptions = {}
@@ -18,8 +20,8 @@ export function formatDate(
 
 export function formatPrice(
   price: number | undefined,
-  currency: string = "USD",
-  locale: string = "en-US"
+  currency: string = DEFAULT_CURRENCY,
+  locale: string = DEFAULT_CURRENCY_LOCALE
 ) {
   if (price === undefined || price === null) return ""
 
@@ -31,7 +33,7 @@ export function formatPrice(
       maximumFractionDigits: 2,
     }).format(price)
   } catch (_err) {
-    return `$${price.toFixed(2)}`
+    return `${currency} ${price.toFixed(2)}`
   }
 }
 

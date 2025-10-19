@@ -39,6 +39,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 
 import type { TransferCartItem } from "../types"
 import { executeTransfer } from "../_lib/actions"
+import { formatCurrency } from "@/lib/utils"
 
 interface Warehouse {
   id: number
@@ -70,12 +71,11 @@ export function TransferCheckoutDialog({
   const [error, setError] = useState<string>()
   const [success, setSuccess] = useState<string>()
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount)
-  }
+  const formatPrice = (amount: number) =>
+    formatCurrency(amount, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
 
   const formatNumber = (num: number) => {
     return new Intl.NumberFormat('en-US').format(num)
@@ -179,7 +179,7 @@ export function TransferCheckoutDialog({
                 <Card>
                   <CardContent className="pt-4">
                     <div className="text-center">
-                      <div className="text-lg font-bold">{formatCurrency(totalValue)}</div>
+                      <div className="text-lg font-bold">{formatPrice(totalValue)}</div>
                       <div className="text-xs text-muted-foreground">Value</div>
                     </div>
                   </CardContent>
@@ -222,7 +222,7 @@ export function TransferCheckoutDialog({
                             Qty: {formatNumber(item.quantity)}
                           </Badge>
                           <span className="text-xs text-muted-foreground">
-                            {formatCurrency(item.buyPrice * item.quantity)}
+                            {formatPrice(item.buyPrice * item.quantity)}
                           </span>
                         </div>
                       </div>

@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 import { ShoppingCart, Minus, Plus, Trash2, RotateCcw, Package, Scan, User, FileText } from "lucide-react"
+import { formatCurrency } from "@/lib/utils"
 import type { ScannedItem, PurchaseCart } from "../types"
 
 interface PurchaseCartProps {
@@ -69,12 +70,11 @@ export function PurchaseCartComponent({
     return groups
   }, [cart.items])
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount)
-  }
+  const formatPrice = (amount: number) =>
+    formatCurrency(amount, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
 
   const getMethodIcon = (method: 'SCANNER' | 'MANUAL') => {
     return method === 'SCANNER' ? (
@@ -101,7 +101,7 @@ export function PurchaseCartComponent({
               {cart.totalItems} item(s)
             </Badge>
             <Badge variant="default">
-              {formatCurrency(cart.totalValue)}
+              {formatPrice(cart.totalValue)}
             </Badge>
           </div>
         </div>
@@ -180,7 +180,7 @@ export function PurchaseCartComponent({
                               </TableCell>
                               <TableCell>
                                 <span className="font-medium">
-                                  {formatCurrency(item.buyPrice)}
+                                  {formatPrice(item.buyPrice)}
                                 </span>
                               </TableCell>
                               <TableCell>
@@ -219,7 +219,7 @@ export function PurchaseCartComponent({
                               </TableCell>
                               <TableCell>
                                 <span className="font-medium">
-                                  {formatCurrency(item.buyPrice * item.quantity)}
+                                  {formatPrice(item.buyPrice * item.quantity)}
                                 </span>
                               </TableCell>
                               <TableCell>
@@ -257,7 +257,7 @@ export function PurchaseCartComponent({
               </div>
               <div className="flex justify-between items-center text-lg font-semibold">
                 <span>Total Value:</span>
-                <span>{formatCurrency(cart.totalValue)}</span>
+                <span>{formatPrice(cart.totalValue)}</span>
               </div>
             </div>
 

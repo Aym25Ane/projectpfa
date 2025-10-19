@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import { Card, CardContent } from "@/components/ui/card"
+import { formatCurrency } from "@/lib/utils"
 import { useTransferCart } from "./transfer-cart-provider"
 import { TransferCheckoutDialog } from "./transfer-checkout-dialog"
 
@@ -26,12 +27,11 @@ export function TransferCartTable({ warehouses }: TransferCartTableProps) {
   const { cart, updateQuantity, removeFromCart, getTotalItems, getTotalQuantity, clearCart } = useTransferCart()
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount)
-  }
+  const formatPrice = (amount: number) =>
+    formatCurrency(amount, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
 
   const formatNumber = (num: number) => {
     return new Intl.NumberFormat('en-US').format(num)
@@ -81,7 +81,7 @@ export function TransferCartTable({ warehouses }: TransferCartTableProps) {
         <Card>
           <CardContent className="pt-4">
             <div className="text-center">
-              <div className="text-2xl font-bold">{formatCurrency(totalValue)}</div>
+              <div className="text-2xl font-bold">{formatPrice(totalValue)}</div>
               <div className="text-xs text-muted-foreground">Total Value</div>
             </div>
           </CardContent>
@@ -177,8 +177,8 @@ export function TransferCartTable({ warehouses }: TransferCartTableProps) {
                         Max: {formatNumber(item.availableStock)}
                       </div>
                     </td>
-                    <td className="p-3">{formatCurrency(item.buyPrice)}</td>
-                    <td className="p-3 font-semibold">{formatCurrency(item.buyPrice * item.quantity)}</td>
+                    <td className="p-3">{formatPrice(item.buyPrice)}</td>
+                    <td className="p-3 font-semibold">{formatPrice(item.buyPrice * item.quantity)}</td>
                     <td className="p-3">
                       <Button 
                         variant="ghost" 
@@ -203,7 +203,7 @@ export function TransferCartTable({ warehouses }: TransferCartTableProps) {
         
         <div className="flex items-center justify-between">
           <div className="text-sm">
-            <div className="font-medium text-lg">Total: {formatCurrency(totalValue)}</div>
+            <div className="font-medium text-lg">Total: {formatPrice(totalValue)}</div>
             <div className="text-muted-foreground">
               {formatNumber(getTotalQuantity())} items across {getTotalItems()} products
             </div>

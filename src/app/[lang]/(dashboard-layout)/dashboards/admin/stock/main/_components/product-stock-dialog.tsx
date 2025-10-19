@@ -4,6 +4,7 @@ import * as React from "react"
 import { useState } from "react"
 import Image from "next/image"
 import { AlertTriangle, Loader2, Package2, TrendingUp } from "lucide-react"
+import { formatCurrency } from "@/lib/utils"
 
 import type { ProductVariantStock } from "../types"
 
@@ -110,12 +111,11 @@ export function ProductStockDialog({
     }
   }, [isOpen, productId, fetchProductData])
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount)
-  }
+  const formatPrice = (amount: number) =>
+    formatCurrency(amount, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
 
   const formatNumber = (num: number) => {
     return new Intl.NumberFormat("en-US").format(num)
@@ -259,7 +259,7 @@ export function ProductStockDialog({
                             </Badge>
                             <span className="text-muted-foreground">
                               Buy Price:{" "}
-                              {formatCurrency(productData.product.buyPrice)}
+                              {formatPrice(productData.product.buyPrice)}
                             </span>
                           </div>
                         </div>
@@ -312,7 +312,7 @@ export function ProductStockDialog({
                       </CardHeader>
                       <CardContent>
                         <div className="text-lg font-bold sm:text-2xl">
-                          {formatCurrency(productData.mainStock.totalValue)}
+                          {formatPrice(productData.mainStock.totalValue)}
                         </div>
                         <p className="text-xs text-muted-foreground">
                           Inventory valuation

@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Package, Plus, ShoppingCart,Loader2 } from "lucide-react"
+import { Package, Plus, ShoppingCart, Loader2 } from "lucide-react"
+import { formatCurrency } from "@/lib/utils"
 import type { POSProduct } from "../types"
 
 interface ProductVariantDialogProps {
@@ -32,12 +33,11 @@ export function ProductVariantDialog({ product, isOpen, onClose, onVariantSelect
     }
   }, [isOpen])
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount)
-  }
+  const formatPrice = (amount: number) =>
+    formatCurrency(amount, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
 
 
   // Get available variants with stock
@@ -149,7 +149,7 @@ export function ProductVariantDialog({ product, isOpen, onClose, onVariantSelect
                       </Badge>
                       <span className="text-muted-foreground">
                         Price:{" "}
-                        <span className="text-primary font-bold text-lg">{formatCurrency(product.sellingPrice)}</span>
+                        <span className="text-primary font-bold text-lg">{formatPrice(product.sellingPrice)}</span>
                       </span>
                     </div>
                   </div>

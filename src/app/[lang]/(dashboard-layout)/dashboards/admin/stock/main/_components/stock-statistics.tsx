@@ -2,7 +2,8 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { 
+import { formatCurrency } from "@/lib/utils"
+import {
   Package, 
   AlertTriangle, 
   DollarSign,
@@ -17,12 +18,11 @@ interface StockStatisticsProps {
 }
 
 export function StockStatistics({ statistics, showValue = true }: StockStatisticsProps) {
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount)
-  }
+  const formatPrice = (amount: number) =>
+    formatCurrency(amount, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
 
   const formatNumber = (num: number) => {
     return new Intl.NumberFormat('en-US').format(num)
@@ -91,7 +91,7 @@ export function StockStatistics({ statistics, showValue = true }: StockStatistic
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(statistics.totalValue)}</div>
+            <div className="text-2xl font-bold">{formatPrice(statistics.totalValue)}</div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <TrendingUp className="h-3 w-3" />
               <span>Inventory valuation</span>

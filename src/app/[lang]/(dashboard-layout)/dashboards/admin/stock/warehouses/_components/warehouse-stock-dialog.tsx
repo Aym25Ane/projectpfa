@@ -17,6 +17,7 @@ import {
   buildVariantMatrix,
   resolveVariantColorHex,
 } from "@/lib/variant-display"
+import { formatCurrency } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -98,12 +99,11 @@ export function WarehouseStockDialog({
     }
   }, [isOpen, productId, initialProductData, fetchProductData])
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount)
-  }
+  const formatPrice = (amount: number) =>
+    formatCurrency(amount, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
 
   const formatNumber = (num: number) => {
     return new Intl.NumberFormat("en-US").format(num)
@@ -200,11 +200,10 @@ export function WarehouseStockDialog({
                             {productData.categoryName}
                           </Badge>
                           <span className="text-muted-foreground">
-                            Buy Price: {formatCurrency(productData.buyPrice)}
+                            Buy Price: {formatPrice(productData.buyPrice)}
                           </span>
                           <span className="text-muted-foreground">
-                            Sell Price:{" "}
-                            {formatCurrency(productData.sellingPrice)}
+                            Sell Price: {formatPrice(productData.sellingPrice)}
                           </span>
                         </div>
                       </div>

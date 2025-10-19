@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
+import { formatCurrency } from "@/lib/utils"
 
 import type { TransferProduct } from "../types"
 import { useTransferCart } from "./transfer-cart-provider"
@@ -23,12 +24,11 @@ export function ProductTransferCard({ product }: ProductTransferCardProps) {
   const [quantity, setQuantity] = useState(1)
   const [isLoading, setIsLoading] = useState(false)
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-    }).format(amount)
-  }
+  const formatPrice = (amount: number) =>
+    formatCurrency(amount, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
 
   const formatNumber = (num: number) => {
     return new Intl.NumberFormat('en-US').format(num)
@@ -109,7 +109,7 @@ export function ProductTransferCard({ product }: ProductTransferCardProps) {
                 <Badge variant="outline" className="text-xs">{product.categoryName}</Badge>
               </div>
               <div className="text-xs text-muted-foreground">
-                {formatCurrency(product.buyPrice)}
+                {formatPrice(product.buyPrice)}
               </div>
             </div>
           </div>
