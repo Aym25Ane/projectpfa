@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import Image from 'next/image'
 import { X, Loader2 } from 'lucide-react'
+import type { AdminDashboardDictionary, LocaleType } from '@/types'
 
 interface UploadedFile {
   url: string
@@ -18,9 +19,17 @@ interface UploadComponentProps {
   endpoint: 'imageUploader' | 'videoUploader'
   value?: UploadedFile[]
   onChange?: (files: UploadedFile[]) => void
+  dictionary: AdminDashboardDictionary["products"]["create"]["media"]
+  locale: LocaleType
 }
 
-export default function UploadComponent({ endpoint, value = [], onChange }: UploadComponentProps) {
+export default function UploadComponent({ 
+  endpoint, 
+  value = [], 
+  onChange,
+  dictionary,
+  locale: _locale
+}: UploadComponentProps) {
   const [isUploading, setIsUploading] = useState(false)
   
   const isImageUpload = endpoint === 'imageUploader'
@@ -48,8 +57,8 @@ export default function UploadComponent({ endpoint, value = [], onChange }: Uplo
     // Call onChange handler
     onChange?.(newFiles)
     
-    toast.success(`Successfully uploaded ${res.length} files`)
-  }, [value, onChange])
+    toast.success(dictionary.successUpload.replace('{count}', res.length.toString()))
+  }, [value, onChange, dictionary])
 
   const handleUploadError = useCallback((error: Error) => {
     setIsUploading(false)
@@ -64,15 +73,15 @@ export default function UploadComponent({ endpoint, value = [], onChange }: Uplo
     // More specific error messages
     let errorMessage = error.message
     if (error.message.includes('XHR failed 400')) {
-      errorMessage = 'Upload failed: Bad request. This might be due to file format or server configuration issues.'
+      errorMessage = dictionary.uploadErrorBadRequest
     } else if (error.message.includes('CORS')) {
-      errorMessage = 'Upload failed: Cross-origin request blocked.'
+      errorMessage = dictionary.uploadErrorCORS
     } else if (error.message.includes('timeout')) {
-      errorMessage = 'Upload failed: Request timed out. Please try again.'
+      errorMessage = dictionary.uploadErrorTimeout
     }
     
-    toast.error(`Upload error: ${errorMessage}`)
-  }, [])
+    toast.error(dictionary.uploadError.replace('{message}', errorMessage))
+  }, [dictionary])
 
   const removeFile = useCallback(async (indexToRemove: number) => {
     const fileToRemove = value[indexToRemove]
@@ -99,22 +108,22 @@ export default function UploadComponent({ endpoint, value = [], onChange }: Uplo
     // Remove from local state regardless of UploadThing deletion result
     const newFiles = value.filter((_, index) => index !== indexToRemove)
     onChange?.(newFiles)
-    toast.success('File removed')
-  }, [value, onChange])
+    toast.success(dictionary.fileRemoved)
+  }, [value, onChange, dictionary])
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <Label>
-          {isImageUpload ? 'Product Images' : 'Product Video'} 
+          {isImageUpload ? dictionary.imagesLabel : dictionary.videoLabel}
           <span className="text-muted-foreground ml-2">
-            ({value.length}/{maxFiles})
+            {dictionary.fileCount.replace('{current}', value.length.toString()).replace('{max}', maxFiles.toString())}
           </span>
         </Label>
         {isUploading && (
           <div className="flex items-center text-sm text-muted-foreground">
             <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            Uploading...
+            {dictionary.uploading}
           </div>
         )}
       </div>
@@ -197,7 +206,7 @@ export default function UploadComponent({ endpoint, value = [], onChange }: Uplo
 
       {remainingSlots === 0 && (
         <div className="text-center text-muted-foreground p-4 border border-dashed rounded-lg">
-          Maximum number of files reached ({maxFiles})
+          {dictionary.maxFilesReached.replace('{max}', maxFiles.toString())}
         </div>
       )}
     </div>

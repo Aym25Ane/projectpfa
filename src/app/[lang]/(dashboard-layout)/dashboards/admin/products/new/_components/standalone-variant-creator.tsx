@@ -1,5 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { InlineVariantCreator } from "./inline-variant-creator-improved"
+import type { AdminDashboardDictionary, LocaleType } from "@/types"
 
 interface StandaloneVariantCreatorProps {
   variantOptions: {
@@ -8,15 +9,22 @@ interface StandaloneVariantCreatorProps {
     customTypes: Array<{ id: number; name: string }>
   }
   onVariantCreated: (variant: any) => void
+  dictionary: AdminDashboardDictionary["products"]["create"]["variantCreator"]
+  locale: LocaleType
 }
 
-export function StandaloneVariantCreator({ variantOptions, onVariantCreated }: StandaloneVariantCreatorProps) {
+export function StandaloneVariantCreator({ 
+  variantOptions, 
+  onVariantCreated, 
+  dictionary,
+  locale 
+}: StandaloneVariantCreatorProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Create Product Variants</CardTitle>
+        <CardTitle>{dictionary.title}</CardTitle>
         <CardDescription>
-          Create new product variants that can be used when creating products. These variants will be available for selection in all future product creations.
+          {dictionary.description}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -24,6 +32,8 @@ export function StandaloneVariantCreator({ variantOptions, onVariantCreated }: S
           variantOptions={variantOptions}
           onVariantCreated={onVariantCreated}
           embedded={true}
+          dictionary={dictionary}
+          locale={locale}
         />
       </CardContent>
     </Card>

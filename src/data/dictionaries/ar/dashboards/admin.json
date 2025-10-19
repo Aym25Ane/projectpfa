@@ -1,0 +1,173 @@
+{
+  "adminDashboard": {
+    "products": {
+      "create": {
+        "pageTitle": "إنشاء منتج",
+        "pageDescription": "أضف منتجًا جديدًا إلى الكتالوج الخاص بك",
+        "basicInfo": {
+          "title": "المعلومات الأساسية",
+          "description": "أدخل التفاصيل الأساسية للمنتج.",
+          "nameLabel": "اسم المنتج",
+          "namePlaceholder": "أدخل اسم المنتج",
+          "providerLabel": "المورد",
+          "providerPlaceholder": "اختر مورداً",
+          "categoryLabel": "الفئة *",
+          "categoryPlaceholder": "اختر فئة",
+          "categoryDescription": "الفئة التي ينتمي إليها هذا المنتج.",
+          "descriptionLabel": "الوصف"
+        },
+        "pricing": {
+          "title": "التسعير",
+          "description": "حدد هيكل التسعير لأنواع المستخدمين المختلفة.",
+          "buyPriceLabel": "سعر الشراء",
+          "buyPricePlaceholder": "0.00",
+          "buyPriceDescription": "سعر التكلفة الذي تشتري به هذا المنتج.",
+          "sellingPriceLabel": "سعر البيع",
+          "sellingPricePlaceholder": "0.00",
+          "sellingPriceDescription": "السعر للبائعين العاديين.",
+          "posPriceLabel": "سعر نقطة البيع",
+          "posPricePlaceholder": "0.00",
+          "posPriceDescription": "سعر نقطة البيع للمعاملات بالتجزئة.",
+          "warehousePriceLabel": "سعر المستودع",
+          "warehousePricePlaceholder": "0.00",
+          "warehousePriceDescription": "السعر لأصحاب المستودعات/المتاجر."
+        },
+        "media": {
+          "title": "الوسائط",
+          "description": "تحميل صور وفيديوهات المنتج.",
+          "imagesHeading": "صور المنتج",
+          "videoHeading": "فيديو المنتج (اختياري)",
+          "imagesLabel": "صور المنتج",
+          "videoLabel": "فيديو المنتج",
+          "fileCount": "({current}/{max})",
+          "uploading": "جارٍ التحميل...",
+          "maxFilesReached": "تم الوصول إلى الحد الأقصى لعدد الملفات ({max})",
+          "successUpload": "تم تحميل {count} ملف بنجاح",
+          "fileRemoved": "تم حذف الملف",
+          "uploadError": "خطأ في التحميل: {message}",
+          "uploadErrorBadRequest": "فشل التحميل: طلب غير صالح. قد يكون هذا بسبب تنسيق الملف أو مشاكل تكوين الخادم.",
+          "uploadErrorCORS": "فشل التحميل: تم حظر الطلب عبر المصادر المتعددة.",
+          "uploadErrorTimeout": "فشل التحميل: انتهت مهلة الطلب. يرجى المحاولة مرة أخرى."
+        },
+        "settings": {
+          "title": "إعدادات المنتج",
+          "description": "تكوين حالة المنتج ونوع المتغير والوصول للبائعين.",
+          "minimumSellerTypeLabel": "الحد الأدنى لنوع البائع",
+          "variantTypeLabel": "نوع المتغير",
+          "variantTypes": {
+            "none": "بدون متغيرات",
+            "colorSize": "اللون والحجم",
+            "custom": "مخصص"
+          },
+          "sellerTypes": {
+            "normal": "عادي",
+            "pro": "محترف",
+            "vip": "VIP"
+          },
+          "publicProductLabel": "منتج عام",
+          "publicProductDescription": "إذا كان محددًا، سيكون هذا المنتج مرئيًا لجميع البائعين بناءً على الحد الأدنى لنوع البائع. إذا لم يكن محددًا، فإن البائعين المحددين فقط يمكنهم رؤية هذا المنتج.",
+          "allowedSellersLabel": "البائعون المسموح لهم",
+          "allowedSellersPlaceholder": "اختر البائعين الذين يمكنهم الوصول إلى هذا المنتج"
+        },
+        "variants": {
+          "title": "متغيرات المنتج",
+          "description": "اختر المتغيرات الموجودة أو أنشئ متغيرات جديدة لهذا المنتج. يتم تصفية المتغيرات بناءً على نوع المتغير المحدد.",
+          "availableVariantsHeading": "المتغيرات المتاحة",
+          "availableVariantsDescription": "اختر المتغيرات الموجودة لهذا المنتج. إذا كنت بحاجة إلى إنشاء متغيرات جديدة، استخدم قسم إنشاء المتغيرات أدناه.",
+          "refreshButton": "تحديث",
+          "loadingVariants": "جارٍ تحميل المتغيرات...",
+          "selectPlaceholder": "اختر متغيرات المنتج",
+          "noVariantsPlaceholder": "لا توجد متغيرات متاحة للنوع المحدد",
+          "noVariantsFound": "لم يتم العثور على متغيرات لنوع المتغير المحدد.",
+          "noVariantsHelp": "أنشئ متغيرات جديدة باستخدام القسم أدناه، ثم انقر فوق زر التحديث لرؤيتها هنا.",
+          "selectedVariantsLabel": "المتغيرات المحددة ({count})",
+          "clearAllButton": "مسح الكل",
+          "noVariantLabel": "لا يوجد متغير"
+        },
+        "variantCreator": {
+          "title": "إنشاء متغيرات المنتج",
+          "description": "أنشئ متغيرات منتج جديدة يمكن استخدامها عند إنشاء المنتجات. ستكون هذه المتغيرات متاحة للاختيار في جميع عمليات إنشاء المنتجات المستقبلية.",
+          "variantTypeLabel": "نوع المتغير",
+          "colorSizeType": "اللون والحجم",
+          "customType": "مخصص",
+          "nameLabel": "اسم المتغير",
+          "namePlaceholder": "على سبيل المثال، أحمر - M، أزرق - L",
+          "skuLabel": "رمز SKU",
+          "skuPlaceholder": "على سبيل المثال، VAR-001",
+          "colorLabel": "اللون",
+          "colorPlaceholder": "اختر لوناً...",
+          "sizeLabel": "الحجم",
+          "sizePlaceholder": "اختر حجماً...",
+          "customTypeLabel": "النوع المخصص",
+          "customTypePlaceholder": "اختر نوعاً مخصصاً...",
+          "customValueLabel": "القيمة المخصصة",
+          "customValuePlaceholder": "أدخل قيمة مخصصة",
+          "searchPlaceholder": "بحث...",
+          "noResultsFound": "لم يتم العثور على نتائج.",
+          "createNewColor": "إنشاء لون جديد",
+          "createNewSize": "إنشاء حجم جديد",
+          "createNewCustomType": "إنشاء نوع مخصص جديد",
+          "createVariantButton": "إنشاء متغير",
+          "cancelButton": "إلغاء",
+          "creatingVariant": "جارٍ الإنشاء...",
+          "createColorDialogTitle": "إنشاء لون جديد",
+          "createColorDialogDescription": "إضافة لون جديد إلى النظام.",
+          "colorNameLabel": "اسم اللون",
+          "colorNamePlaceholder": "على سبيل المثال، أحمر",
+          "colorHexLabel": "كود اللون",
+          "createButton": "إنشاء",
+          "creating": "جارٍ الإنشاء...",
+          "createSizeDialogTitle": "إنشاء حجم جديد",
+          "createSizeDialogDescription": "إضافة حجم جديد إلى النظام.",
+          "sizeNameLabel": "اسم الحجم",
+          "sizeNamePlaceholder": "على سبيل المثال، متوسط",
+          "sortOrderLabel": "ترتيب الفرز",
+          "sortOrderPlaceholder": "على سبيل المثال، 10",
+          "createCustomTypeDialogTitle": "إنشاء نوع مخصص جديد",
+          "createCustomTypeDialogDescription": "إضافة نوع مخصص جديد إلى النظام.",
+          "customTypeNameLabel": "اسم النوع",
+          "customTypeNamePlaceholder": "على سبيل المثال، المادة، النمط",
+          "toasts": {
+            "incompleteConfiguration": "يرجى إكمال تكوين المتغير",
+            "selectColorAndSize": "يرجى اختيار كل من اللون والحجم",
+            "selectCustomType": "يرجى اختيار نوع مخصص",
+            "variantCreatedSuccess": "تم إنشاء المتغير بنجاح!",
+            "variantCreatedError": "فشل إنشاء المتغير",
+            "enterColorName": "يرجى إدخال اسم اللون",
+            "colorCreatedSuccess": "تم إنشاء اللون بنجاح!",
+            "colorCreatedError": "فشل إنشاء اللون",
+            "enterSizeName": "يرجى إدخال اسم الحجم",
+            "sizeCreatedSuccess": "تم إنشاء الحجم بنجاح!",
+            "sizeCreatedError": "فشل إنشاء الحجم",
+            "enterCustomTypeName": "يرجى إدخال اسم النوع المخصص",
+            "customTypeCreatedSuccess": "تم إنشاء النوع المخصص بنجاح!",
+            "customTypeCreatedError": "فشل إنشاء النوع المخصص"
+          }
+        },
+        "actions": {
+          "cancelButton": "إلغاء",
+          "createButton": "إنشاء المنتج",
+          "creating": "جارٍ الإنشاء..."
+        },
+        "toasts": {
+          "variantsLoadError": "فشل تحميل متغيرات المنتج",
+          "variantsLoadErrorGeneric": "خطأ في تحميل متغيرات المنتج",
+          "validationFailed": "فشل التحقق من صحة النموذج. يرجى التحقق من جميع الحقول المطلوبة.",
+          "productCreatedSuccess": "تم إنشاء المنتج بنجاح",
+          "productCreatedError": "فشل إنشاء المنتج",
+          "somethingWentWrong": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+          "variantsRefreshedSuccess": "تم تحديث المتغيرات بنجاح!",
+          "variantsRefreshError": "فشل تحديث المتغيرات",
+          "variantsRefreshErrorGeneric": "خطأ في تحديث المتغيرات"
+        },
+        "errors": {
+          "productCodeExists": "رمز المنتج موجود بالفعل",
+          "invalidVariants": "بعض متغيرات المنتج المحددة غير موجودة",
+          "categoryNotFound": "الفئة المحددة غير موجودة",
+          "invalidSellers": "بعض البائعين المحددين غير موجودين أو ليسوا بائعين صالحين",
+          "createFailed": "فشل إنشاء المنتج"
+        }
+      }
+    }
+  }
+}

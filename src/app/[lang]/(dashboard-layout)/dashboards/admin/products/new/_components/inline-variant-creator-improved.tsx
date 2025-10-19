@@ -40,6 +40,7 @@ import { ColorPicker } from "@/components/ui/color-picker"
 import { Badge } from "@/components/ui/badge"
 
 import { createVariantOnFly, createColorVariant, createSizeVariant, createCustomVariantType } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/products-variants/_lib/actions"
+import type { AdminDashboardDictionary, LocaleType } from "@/types"
 
 interface VariantFormData {
   variantType: "color-size" | "custom"
@@ -61,6 +62,8 @@ interface InlineVariantCreatorProps {
     customTypes: Array<{ id: number; name: string }>
   }
   onClose?: () => void
+  dictionary?: AdminDashboardDictionary["products"]["create"]["variantCreator"]
+  locale?: LocaleType
 }
 
 export function InlineVariantCreator({ 
@@ -69,8 +72,72 @@ export function InlineVariantCreator({
   onVariantCreated, 
   embedded = false,
   variantOptions,
-  onClose
+  onClose,
+  dictionary,
+  locale: _locale
 }: InlineVariantCreatorProps) {
+  // Default English dictionary for backwards compatibility
+  const defaultDictionary = {
+    variantTypeLabel: "Variant Type",
+    colorSizeType: "Color & Size",
+    customType: "Custom",
+    nameLabel: "Variant Name",
+    namePlaceholder: "e.g., Red - M, Blue - L",
+    skuLabel: "SKU Code",
+    skuPlaceholder: "e.g., VAR-001",
+    colorLabel: "Color",
+    colorPlaceholder: "Select color...",
+    sizeLabel: "Size",
+    sizePlaceholder: "Select size...",
+    customTypeLabel: "Custom Type",
+    customTypePlaceholder: "Select custom type...",
+    customValueLabel: "Custom Value",
+    customValuePlaceholder: "Enter custom value",
+    searchPlaceholder: "Search...",
+    noResultsFound: "No results found.",
+    createNewColor: "Create new color",
+    createNewSize: "Create new size",
+    createNewCustomType: "Create new custom type",
+    createVariantButton: "Create Variant",
+    cancelButton: "Cancel",
+    creatingVariant: "Creating...",
+    createColorDialogTitle: "Create New Color",
+    createColorDialogDescription: "Add a new color to the system.",
+    colorNameLabel: "Color Name",
+    colorNamePlaceholder: "e.g., Red",
+    colorHexLabel: "Color Code",
+    createButton: "Create",
+    creating: "Creating...",
+    createSizeDialogTitle: "Create New Size",
+    createSizeDialogDescription: "Add a new size to the system.",
+    sizeNameLabel: "Size Name",
+    sizeNamePlaceholder: "e.g., Medium",
+    sortOrderLabel: "Sort Order",
+    sortOrderPlaceholder: "e.g., 10",
+    createCustomTypeDialogTitle: "Create New Custom Type",
+    createCustomTypeDialogDescription: "Add a new custom type to the system.",
+    customTypeNameLabel: "Type Name",
+    customTypeNamePlaceholder: "e.g., Material, Pattern",
+    toasts: {
+      incompleteConfiguration: "Please complete the variant configuration",
+      selectColorAndSize: "Please select both color and size",
+      selectCustomType: "Please select a custom type",
+      variantCreatedSuccess: "Variant created successfully!",
+      variantCreatedError: "Failed to create variant",
+      enterColorName: "Please enter a color name",
+      colorCreatedSuccess: "Color created successfully!",
+      colorCreatedError: "Failed to create color",
+      enterSizeName: "Please enter a size name",
+      sizeCreatedSuccess: "Size created successfully!",
+      sizeCreatedError: "Failed to create size",
+      enterCustomTypeName: "Please enter a custom type name",
+      customTypeCreatedSuccess: "Custom type created successfully!",
+      customTypeCreatedError: "Failed to create custom type"
+    }
+  }
+
+  const dict = dictionary || defaultDictionary
+  
   const [isLoading, setIsLoading] = useState(false)
   const [localVariantOptions, setLocalVariantOptions] = useState(variantOptions || { colors: [], sizes: [], customTypes: [] })
   
@@ -139,7 +206,7 @@ export function InlineVariantCreator({
 
   const handleSubmit = async () => {
     if (!formData.sku) {
-      toast.error("Please complete the variant configuration")
+      toast.error(dict.toasts.incompleteConfiguration)
       return
     }
 
@@ -152,14 +219,14 @@ export function InlineVariantCreator({
 
       if (formData.variantType === "color-size") {
         if (!formData.colorId || !formData.sizeId) {
-          toast.error("Please select both color and size")
+          toast.error(dict.toasts.selectColorAndSize)
           return
         }
         variantData.colorId = formData.colorId
         variantData.sizeId = formData.sizeId
       } else if (formData.variantType === "custom") {
         if (!formData.customTypeId) {
-          toast.error("Please select a custom type")
+          toast.error(dict.toasts.selectCustomType)
           return
         }
         variantData.customTypeId = formData.customTypeId
@@ -168,15 +235,15 @@ export function InlineVariantCreator({
       const result = await createVariantOnFly(variantData)
       
       if (result.success && result.data) {
-        toast.success("Variant created successfully!")
+        toast.success(dict.toasts.variantCreatedSuccess)
         onVariantCreated(result.data)
         handleClose()
       } else {
-        toast.error(result.error || "Failed to create variant")
+        toast.error(result.error || dict.toasts.variantCreatedError)
       }
     } catch (error) {
       console.error("Error creating variant:", error)
-      toast.error("Failed to create variant")
+      toast.error(dict.toasts.variantCreatedError)
     } finally {
       setIsLoading(false)
     }
@@ -185,7 +252,7 @@ export function InlineVariantCreator({
   // Create new color
   const handleCreateColor = async () => {
     if (!newColorName.trim()) {
-      toast.error("Please enter a color name")
+      toast.error(dict.toasts.enterColorName)
       return
     }
 
@@ -208,27 +275,27 @@ export function InlineVariantCreator({
         setNewColorName("")
         setNewColorHex("#000000")
         setCreateColorOpen(false)
-        toast.success("Color created successfully!")
+        toast.success(dict.toasts.colorCreatedSuccess)
       } else {
-        toast.error(result.error || "Failed to create color")
+        toast.error(result.error || dict.toasts.colorCreatedError)
       }
     } catch (error) {
       console.error("Error creating color:", error)
-      toast.error("Failed to create color")
+      toast.error(dict.toasts.colorCreatedError)
     }
   }
 
   // Create new size
   const handleCreateSize = async () => {
-    if (!newSizeName.trim() || !newSizeOrder.trim()) {
-      toast.error("Please fill in all size fields")
+    if (!newSizeName.trim()) {
+      toast.error(dict.toasts.enterSizeName)
       return
     }
 
     try {
       const result = await createSizeVariant({
         name: newSizeName.trim(),
-        sortOrder: parseInt(newSizeOrder),
+        sortOrder: parseInt(newSizeOrder) || 0,
       })
 
       if (result.success && result.data) {
@@ -244,20 +311,20 @@ export function InlineVariantCreator({
         setNewSizeName("")
         setNewSizeOrder("")
         setCreateSizeOpen(false)
-        toast.success("Size created successfully!")
+        toast.success(dict.toasts.sizeCreatedSuccess)
       } else {
-        toast.error(result.error || "Failed to create size")
+        toast.error(result.error || dict.toasts.sizeCreatedError)
       }
     } catch (error) {
       console.error("Error creating size:", error)
-      toast.error("Failed to create size")
+      toast.error(dict.toasts.sizeCreatedError)
     }
   }
 
   // Create new custom type
   const handleCreateCustomType = async () => {
     if (!newCustomTypeName.trim()) {
-      toast.error("Please enter a custom type name")
+      toast.error(dict.toasts.enterCustomTypeName)
       return
     }
 
@@ -278,13 +345,13 @@ export function InlineVariantCreator({
         
         setNewCustomTypeName("")
         setCreateCustomTypeOpen(false)
-        toast.success("Custom type created successfully!")
+        toast.success(dict.toasts.customTypeCreatedSuccess)
       } else {
-        toast.error(result.error || "Failed to create custom type")
+        toast.error(result.error || dict.toasts.customTypeCreatedError)
       }
     } catch (error) {
       console.error("Error creating custom type:", error)
-      toast.error("Failed to create custom type")
+      toast.error(dict.toasts.customTypeCreatedError)
     }
   }
 
@@ -304,11 +371,8 @@ export function InlineVariantCreator({
         <CardHeader className="pb-4">
           <CardTitle className="text-lg flex items-center gap-2">
             <Shield className="h-5 w-5" />
-            Variant Type
+            {dict.variantTypeLabel}
           </CardTitle>
-          <CardDescription>
-            Choose the type of variant you want to create
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <RadioGroup
@@ -339,8 +403,7 @@ export function InlineVariantCreator({
                     <div className="w-4 h-4 rounded-full bg-green-500"></div>
                   </div>
                   <div className="text-left">
-                    <div className="font-semibold">Color & Size</div>
-                    <div className="text-sm text-muted-foreground">Variants with color and size combinations</div>
+                    <div className="font-semibold">{dict.colorSizeType}</div>
                   </div>
                 </div>
               </Label>
@@ -354,8 +417,7 @@ export function InlineVariantCreator({
                 <div className="flex items-center gap-3">
                   <Tag className="h-6 w-6" />
                   <div className="text-left">
-                    <div className="font-semibold">Custom Type</div>
-                    <div className="text-sm text-muted-foreground">Variants with custom properties</div>
+                    <div className="font-semibold">{dict.customType}</div>
                   </div>
                 </div>
               </Label>
@@ -386,7 +448,7 @@ export function InlineVariantCreator({
                 <div className="flex items-center justify-between">
                   <Label className="text-sm font-medium flex items-center gap-2">
                     <Palette className="h-4 w-4" />
-                    Color
+                    {dict.colorLabel}
                   </Label>
                   <Button
                     variant="outline"
@@ -395,7 +457,7 @@ export function InlineVariantCreator({
                     className="h-8 px-3"
                   >
                     <Plus className="h-3 w-3 mr-1" />
-                    Add Color
+                    {dict.createNewColor}
                   </Button>
                 </div>
                 <Popover open={colorSearchOpen} onOpenChange={setColorSearchOpen}>
@@ -419,13 +481,13 @@ export function InlineVariantCreator({
                                       style={{ backgroundColor: color.hexCode }}
                                     />
                                   )}
-                                  <span>{color?.name || "Select color..."}</span>
+                                  <span>{color?.name || dict.colorPlaceholder}</span>
                                 </>
                               )
                             })()}
                           </>
                         ) : (
-                          "Select color..."
+                          dict.colorPlaceholder
                         )}
                       </div>
                       <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -433,11 +495,11 @@ export function InlineVariantCreator({
                   </PopoverTrigger>
                   <PopoverContent className="w-[300px] p-0">
                     <Command>
-                      <CommandInput placeholder="Search colors..." />
+                      <CommandInput placeholder={dict.searchPlaceholder} />
                       <CommandList>
                         <CommandEmpty>
                           <div className="p-4 text-center">
-                            <p className="text-sm text-muted-foreground mb-3">No colors found.</p>
+                            <p className="text-sm text-muted-foreground mb-3">{dict.noResultsFound}</p>
                             <Button
                               variant="ghost"
                               size="sm"
@@ -448,7 +510,7 @@ export function InlineVariantCreator({
                               }}
                             >
                               <Plus className="mr-2 h-4 w-4" />
-                              Create New Color
+                              {dict.createNewColor}
                             </Button>
                           </div>
                         </CommandEmpty>
@@ -490,7 +552,7 @@ export function InlineVariantCreator({
                 <div className="flex items-center justify-between">
                   <Label className="text-sm font-medium flex items-center gap-2">
                     <Ruler className="h-4 w-4" />
-                    Size
+                    {dict.sizeLabel}
                   </Label>
                   <Button
                     variant="outline"
@@ -499,7 +561,7 @@ export function InlineVariantCreator({
                     className="h-8 px-3"
                   >
                     <Plus className="h-3 w-3 mr-1" />
-                    Add Size
+                    {dict.createNewSize}
                   </Button>
                 </div>
                 <Popover open={sizeSearchOpen} onOpenChange={setSizeSearchOpen}>
@@ -511,18 +573,18 @@ export function InlineVariantCreator({
                       className="w-full justify-between h-11"
                     >
                       {formData.sizeId
-                        ? localVariantOptions.sizes.find(s => s.id === formData.sizeId)?.name || "Select size..."
-                        : "Select size..."}
+                        ? localVariantOptions.sizes.find(s => s.id === formData.sizeId)?.name || dict.sizePlaceholder
+                        : dict.sizePlaceholder}
                       <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-[300px] p-0">
                     <Command>
-                      <CommandInput placeholder="Search sizes..." />
+                      <CommandInput placeholder={dict.searchPlaceholder} />
                       <CommandList>
                         <CommandEmpty>
                           <div className="p-4 text-center">
-                            <p className="text-sm text-muted-foreground mb-3">No sizes found.</p>
+                            <p className="text-sm text-muted-foreground mb-3">{dict.noResultsFound}</p>
                             <Button
                               variant="ghost"
                               size="sm"
@@ -533,7 +595,7 @@ export function InlineVariantCreator({
                               }}
                             >
                               <Plus className="mr-2 h-4 w-4" />
-                              Create New Size
+                              {dict.createNewSize}
                             </Button>
                           </div>
                         </CommandEmpty>
@@ -574,18 +636,15 @@ export function InlineVariantCreator({
           <CardHeader className="pb-4">
             <CardTitle className="text-lg flex items-center gap-2">
               <Tag className="h-5 w-5" />
-              Custom Type Selection
+              {dict.customTypeLabel}
             </CardTitle>
-            <CardDescription>
-              Choose the custom type for this variant
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Label className="text-sm font-medium flex items-center gap-2">
                   <Tag className="h-4 w-4" />
-                  Custom Type
+                  {dict.customTypeLabel}
                 </Label>
                 <Button
                   variant="outline"
@@ -594,7 +653,7 @@ export function InlineVariantCreator({
                   className="h-8 px-3"
                 >
                   <Plus className="h-3 w-3 mr-1" />
-                  Add Type
+                  {dict.createNewCustomType}
                 </Button>
               </div>
               <Popover open={customTypeSearchOpen} onOpenChange={setCustomTypeSearchOpen}>
@@ -606,18 +665,18 @@ export function InlineVariantCreator({
                     className="w-full justify-between h-11"
                   >
                     {formData.customTypeId
-                      ? localVariantOptions.customTypes.find(ct => ct.id === formData.customTypeId)?.name || "Select type..."
-                      : "Select type..."}
+                      ? localVariantOptions.customTypes.find(ct => ct.id === formData.customTypeId)?.name || dict.customTypePlaceholder
+                      : dict.customTypePlaceholder}
                     <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-[300px] p-0">
                   <Command>
-                    <CommandInput placeholder="Search custom types..." />
+                    <CommandInput placeholder={dict.searchPlaceholder} />
                     <CommandList>
                       <CommandEmpty>
                         <div className="p-4 text-center">
-                          <p className="text-sm text-muted-foreground mb-3">No custom types found.</p>
+                          <p className="text-sm text-muted-foreground mb-3">{dict.noResultsFound}</p>
                           <Button
                             variant="ghost"
                             size="sm"
@@ -628,7 +687,7 @@ export function InlineVariantCreator({
                             }}
                           >
                             <Plus className="mr-2 h-4 w-4" />
-                            Create New Type
+                            {dict.createNewCustomType}
                           </Button>
                         </div>
                       </CommandEmpty>
@@ -676,11 +735,11 @@ export function InlineVariantCreator({
             <div className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-muted-foreground">Variant Name</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">{dict.nameLabel}</Label>
                   <div className="font-medium text-lg">{formData.name}</div>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-muted-foreground">SKU Code</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">{dict.skuLabel}</Label>
                   <Badge variant="outline" className="font-mono text-sm w-fit">
                     {formData.sku}
                   </Badge>
@@ -701,7 +760,7 @@ export function InlineVariantCreator({
             className="min-w-[200px]"
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {isLoading ? "Creating..." : "Create & Add Variant"}
+            {isLoading ? dict.creatingVariant : dict.createVariantButton}
           </Button>
         </div>
       )}
@@ -710,20 +769,20 @@ export function InlineVariantCreator({
       <Dialog open={createColorOpen} onOpenChange={setCreateColorOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create New Color</DialogTitle>
-            <DialogDescription>Add a new color variant option.</DialogDescription>
+            <DialogTitle>{dict.createColorDialogTitle}</DialogTitle>
+            <DialogDescription>{dict.createColorDialogDescription}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label>Color Name</Label>
+              <Label>{dict.colorNameLabel}</Label>
               <Input
                 value={newColorName}
                 onChange={(e) => setNewColorName(e.target.value)}
-                placeholder="e.g., Royal Blue"
+                placeholder={dict.colorNamePlaceholder}
               />
             </div>
             <div>
-              <Label>Hex Code</Label>
+              <Label>{dict.colorHexLabel}</Label>
               <div className="flex gap-2">
                 <Input
                   value={newColorHex}
@@ -739,9 +798,9 @@ export function InlineVariantCreator({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreateColorOpen(false)}>
-              Cancel
+              {dict.cancelButton}
             </Button>
-            <Button onClick={handleCreateColor}>Create Color</Button>
+            <Button onClick={handleCreateColor}>{dict.createButton}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -750,33 +809,33 @@ export function InlineVariantCreator({
       <Dialog open={createSizeOpen} onOpenChange={setCreateSizeOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create New Size</DialogTitle>
-            <DialogDescription>Add a new size variant option.</DialogDescription>
+            <DialogTitle>{dict.createSizeDialogTitle}</DialogTitle>
+            <DialogDescription>{dict.createSizeDialogDescription}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label>Size Name</Label>
+              <Label>{dict.sizeNameLabel}</Label>
               <Input
                 value={newSizeName}
                 onChange={(e) => setNewSizeName(e.target.value)}
-                placeholder="e.g., Large, XL, 42"
+                placeholder={dict.sizeNamePlaceholder}
               />
             </div>
             <div>
-              <Label>Sort Order</Label>
+              <Label>{dict.sortOrderLabel}</Label>
               <Input
                 type="number"
                 value={newSizeOrder}
                 onChange={(e) => setNewSizeOrder(e.target.value)}
-                placeholder="e.g., 3"
+                placeholder={dict.sortOrderPlaceholder}
               />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreateSizeOpen(false)}>
-              Cancel
+              {dict.cancelButton}
             </Button>
-            <Button onClick={handleCreateSize}>Create Size</Button>
+            <Button onClick={handleCreateSize}>{dict.createButton}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -785,24 +844,24 @@ export function InlineVariantCreator({
       <Dialog open={createCustomTypeOpen} onOpenChange={setCreateCustomTypeOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create New Custom Type</DialogTitle>
-            <DialogDescription>Add a new custom variant type.</DialogDescription>
+            <DialogTitle>{dict.createCustomTypeDialogTitle}</DialogTitle>
+            <DialogDescription>{dict.createCustomTypeDialogDescription}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label>Type Name</Label>
+              <Label>{dict.customTypeNameLabel}</Label>
               <Input
                 value={newCustomTypeName}
                 onChange={(e) => setNewCustomTypeName(e.target.value)}
-                placeholder="e.g., Material, Pattern"
+                placeholder={dict.customTypeNamePlaceholder}
               />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreateCustomTypeOpen(false)}>
-              Cancel
+              {dict.cancelButton}
             </Button>
-            <Button onClick={handleCreateCustomType}>Create Type</Button>
+            <Button onClick={handleCreateCustomType}>{dict.createButton}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -835,14 +894,14 @@ export function InlineVariantCreator({
 
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={handleClose} disabled={isLoading}>
-            Cancel
+            {dict.cancelButton}
           </Button>
           <Button 
             onClick={handleSubmit}
             disabled={isLoading || !formData.sku}
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Create & Use Variant
+            {dict.createVariantButton}
           </Button>
         </DialogFooter>
       </DialogContent>
