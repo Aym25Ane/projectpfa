@@ -1,87 +1,126 @@
 "use client"
 
-import { useState, useTransition, useEffect } from "react"
+import { useCallback, useEffect, useState, useTransition } from "react"
 import { toast } from "sonner"
-import { AlertTriangle, Plus, Trash2, Eye, EyeOff, RefreshCw, Loader2, Shield, Package } from "lucide-react"
+import {
+  AlertTriangle,
+  Eye,
+  EyeOff,
+  Loader2,
+  Package,
+  Plus,
+  RefreshCw,
+  Shield,
+  Trash2,
+} from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import type { AdminDashboardDictionary, LocaleType } from "@/types"
+import type { ProductWithRelations } from "../types"
+
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { MultiSelect } from "@/components/ui/multi-select"
-
-import { getAvailableVariantsAction, addVariantToProductAction, removeVariantFromProductAction, toggleVariantActiveAction } from "../_lib/actions"
-import type { ProductWithRelations } from "../types"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import {
+  addVariantToProductAction,
+  getAvailableVariantsAction,
+  removeVariantFromProductAction,
+  toggleVariantActiveAction,
+} from "../_lib/actions"
 
 interface VariantManagementSectionProps {
   product: ProductWithRelations
   onVariantsChange: () => void // Callback to refresh parent form
+  dictionary: AdminDashboardDictionary["products"]
+  locale: LocaleType
 }
 
-export function VariantManagementSection({ product, onVariantsChange }: VariantManagementSectionProps) {
+export function VariantManagementSection({
+  product,
+  onVariantsChange,
+  dictionary,
+}: VariantManagementSectionProps) {
   const [isPending, startTransition] = useTransition()
   const [availableVariants, setAvailableVariants] = useState<any[]>([])
   const [selectedNewVariants, setSelectedNewVariants] = useState<string[]>([])
   const [loadingAvailable, setLoadingAvailable] = useState(false)
   const [showAddSection, setShowAddSection] = useState(false)
+  const vmDict = dictionary.edit.variantManagement
+  const formatCountMessage = (template: string, count: number) =>
+    template.replace("{count}", count.toString())
 
   // Process current assignments with safety information
-  const currentVariants = product.productVariantAssignments.map(assignment => ({
-    id: assignment.id,
-    productVariantId: assignment.productVariantId,
-    productVariant: assignment.productVariant,
-    isActive: assignment.isActive,
-    // Safety check - variant cannot be deleted if it has barcodes
-    canDelete: assignment._count.barcodes === 0,
-    hasRelations: assignment._count.barcodes > 0 || 
-                 assignment._count.warehouseStocks > 0 || 
-                 assignment._count.purchases > 0 || 
-                 assignment._count.orderItems > 0 || 
-                 assignment._count.stockMovements > 0,
-    relationCounts: {
-      barcodes: assignment._count.barcodes,
-      mainStock: assignment.mainStock ? 1 : 0,
-      warehouseStocks: assignment._count.warehouseStocks,
-      purchases: assignment._count.purchases,
-      orderItems: assignment._count.orderItems,
-      stockMovements: assignment._count.stockMovements,
-    }
-  }))
+  const currentVariants = product.productVariantAssignments.map(
+    (assignment) => ({
+      id: assignment.id,
+      productVariantId: assignment.productVariantId,
+      productVariant: assignment.productVariant,
+      isActive: assignment.isActive,
+      // Safety check - variant cannot be deleted if it has barcodes
+      canDelete: assignment._count.barcodes === 0,
+      hasRelations:
+        assignment._count.barcodes > 0 ||
+        assignment._count.warehouseStocks > 0 ||
+        assignment._count.purchases > 0 ||
+        assignment._count.orderItems > 0 ||
+        assignment._count.stockMovements > 0,
+      relationCounts: {
+        barcodes: assignment._count.barcodes,
+        mainStock: assignment.mainStock ? 1 : 0,
+        warehouseStocks: assignment._count.warehouseStocks,
+        purchases: assignment._count.purchases,
+        orderItems: assignment._count.orderItems,
+        stockMovements: assignment._count.stockMovements,
+      },
+    })
+  )
 
-  const safeToDeleteCount = currentVariants.filter(v => v.canDelete).length
-  const protectedCount = currentVariants.filter(v => !v.canDelete).length
+  const safeToDeleteCount = currentVariants.filter((v) => v.canDelete).length
+  const protectedCount = currentVariants.filter((v) => !v.canDelete).length
 
   // Fetch available variants that can be added (not already assigned)
-  const fetchAvailableVariants = async () => {
+  const fetchAvailableVariants = useCallback(async () => {
     setLoadingAvailable(true)
     try {
       const result = await getAvailableVariantsAction({
         variantType: product.variantType,
-        excludeProductId: product.id
+        excludeProductId: product.id,
       })
-      
+
       if (result.success && result.data) {
         setAvailableVariants(result.data)
       } else {
         setAvailableVariants([])
-        if (result.error) {
-          toast.error(result.error)
-        }
+        toast.error(result.error ?? vmDict.toasts.fetchError)
       }
     } catch (error) {
       console.error("Error fetching available variants:", error)
       setAvailableVariants([])
-      toast.error("Failed to fetch available variants")
+      toast.error(vmDict.toasts.fetchError)
     } finally {
       setLoadingAvailable(false)
     }
-  }
+  }, [product.variantType, product.id, vmDict.toasts.fetchError])
 
   // Load available variants on mount
   useEffect(() => {
     fetchAvailableVariants()
-  }, [product.variantType, product.id])
+  }, [fetchAvailableVariants])
 
   const handleAddVariants = async () => {
     if (selectedNewVariants.length === 0) return
@@ -93,13 +132,13 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
 
         for (const variantIdString of selectedNewVariants) {
           const variantId = parseInt(variantIdString)
-          
+
           try {
             const result = await addVariantToProductAction({
               productId: product.id,
-              variantId: variantId
+              variantId: variantId,
             })
-            
+
             if (result.success) {
               successCount++
             } else {
@@ -113,7 +152,9 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
         }
 
         if (successCount > 0) {
-          toast.success(`Successfully added ${successCount} variant(s)`)
+          toast.success(
+            formatCountMessage(vmDict.toasts.addSuccess, successCount)
+          )
           setSelectedNewVariants([])
           setShowAddSection(false)
           await fetchAvailableVariants() // Refresh available variants
@@ -121,18 +162,21 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
         }
 
         if (errorCount > 0) {
-          toast.error(`Failed to add ${errorCount} variant(s)`)
+          toast.error(formatCountMessage(vmDict.toasts.addError, errorCount))
         }
       } catch (error) {
         console.error("Error in bulk add variants:", error)
-        toast.error("An unexpected error occurred")
+        toast.error(vmDict.toasts.unexpectedError)
       }
     })
   }
 
-  const handleRemoveVariant = async (assignmentId: number, canDelete: boolean) => {
+  const handleRemoveVariant = async (
+    assignmentId: number,
+    canDelete: boolean
+  ) => {
     if (!canDelete) {
-      toast.error("Cannot remove variant with existing barcodes or relationships")
+      toast.error(vmDict.toasts.cannotRemoveProtected)
       return
     }
 
@@ -140,44 +184,50 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
       try {
         const result = await removeVariantFromProductAction({
           productId: product.id,
-          assignmentId: assignmentId
+          assignmentId: assignmentId,
         })
 
         if (result.success) {
-          toast.success("Variant removed successfully")
+          toast.success(vmDict.toasts.removeSuccess)
           await fetchAvailableVariants() // Refresh available variants
           onVariantsChange() // Refresh parent form
         } else {
-          toast.error(result.error || "Failed to remove variant")
+          toast.error(result.error || vmDict.toasts.removeError)
         }
       } catch (error) {
         console.error("Error removing variant:", error)
-        toast.error("An unexpected error occurred")
+        toast.error(vmDict.toasts.unexpectedError)
       }
     })
   }
 
-  const handleToggleActive = async (assignmentId: number, currentActive: boolean) => {
+  const handleToggleActive = async (
+    assignmentId: number,
+    currentActive: boolean
+  ) => {
     startTransition(async () => {
       try {
         const result = await toggleVariantActiveAction({
           assignmentId: assignmentId,
-          isActive: !currentActive
+          isActive: !currentActive,
         })
 
         if (result.success) {
-          toast.success(`Variant ${!currentActive ? 'activated' : 'deactivated'} successfully`)
+          toast.success(
+            currentActive
+              ? vmDict.toasts.toggleSuccessDeactivate
+              : vmDict.toasts.toggleSuccessActivate
+          )
           onVariantsChange() // Refresh parent form
         } else {
-          toast.error(result.error || "Failed to update variant")
+          toast.error(result.error || vmDict.toasts.toggleError)
         }
       } catch (error) {
         console.error("Error toggling variant:", error)
-        toast.error("An unexpected error occurred")
+        toast.error(vmDict.toasts.unexpectedError)
       }
     })
   }
-
 
   // Create variant options for MultiSelect
   const variantSelectOptions = availableVariants.map((variant) => {
@@ -190,7 +240,7 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
     } else if (variant.customType && variant.customValue) {
       description = `${variant.customType.name}: ${variant.customValue}`
     } else {
-      description = "Default Variant"
+      description = vmDict.table.defaultVariant
     }
 
     return {
@@ -214,49 +264,65 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
     } else if (variant.customType && variant.customValue) {
       return `${variant.customType.name}: ${variant.customValue}`
     }
-    return "Default Variant"
+    return vmDict.table.defaultVariant
   }
 
   // Format relation summary
   const formatRelationSummary = (relations: any) => {
     const items = []
-    if (relations.barcodes > 0) items.push(`${relations.barcodes} barcodes`)
-    if (relations.mainStock > 0) items.push(`main stock`)
-    if (relations.warehouseStocks > 0) items.push(`${relations.warehouseStocks} warehouse`)
-    if (relations.purchases > 0) items.push(`${relations.purchases} purchases`)
-    if (relations.orderItems > 0) items.push(`${relations.orderItems} orders`)
-    if (relations.stockMovements > 0) items.push(`${relations.stockMovements} movements`)
-    return items.length > 0 ? items.join(", ") : "No relations"
+    if (relations.barcodes > 0)
+      items.push(`${relations.barcodes} ${vmDict.relationLabels.barcodes}`)
+    if (relations.mainStock > 0) items.push(vmDict.relationLabels.mainStock)
+    if (relations.warehouseStocks > 0)
+      items.push(
+        `${relations.warehouseStocks} ${vmDict.relationLabels.warehouseStocks}`
+      )
+    if (relations.purchases > 0)
+      items.push(`${relations.purchases} ${vmDict.relationLabels.purchases}`)
+    if (relations.orderItems > 0)
+      items.push(`${relations.orderItems} ${vmDict.relationLabels.orderItems}`)
+    if (relations.stockMovements > 0)
+      items.push(
+        `${relations.stockMovements} ${vmDict.relationLabels.stockMovements}`
+      )
+    return items.length > 0 ? items.join(", ") : vmDict.relationLabels.none
   }
-
 
   return (
     <div className="space-y-6">
       {/* Summary Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-blue-50 dark:bg-blue-950 p-4 rounded-lg">
-          <h3 className="font-semibold text-blue-900 dark:text-blue-100">Total Variants</h3>
+          <h3 className="font-semibold text-blue-900 dark:text-blue-100">
+            {vmDict.summary.total}
+          </h3>
           <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">
             {currentVariants.length}
           </p>
         </div>
-        
+
         <div className="bg-green-50 dark:bg-green-950 p-4 rounded-lg">
-          <h3 className="font-semibold text-green-900 dark:text-green-100">Safe to Remove</h3>
+          <h3 className="font-semibold text-green-900 dark:text-green-100">
+            {vmDict.summary.safe}
+          </h3>
           <p className="text-2xl font-bold text-green-700 dark:text-green-300">
             {safeToDeleteCount}
           </p>
         </div>
-        
+
         <div className="bg-red-50 dark:bg-red-950 p-4 rounded-lg">
-          <h3 className="font-semibold text-red-900 dark:text-red-100">Protected</h3>
+          <h3 className="font-semibold text-red-900 dark:text-red-100">
+            {vmDict.summary.protected}
+          </h3>
           <p className="text-2xl font-bold text-red-700 dark:text-red-300">
             {protectedCount}
           </p>
         </div>
 
         <div className="bg-purple-50 dark:bg-purple-950 p-4 rounded-lg">
-          <h3 className="font-semibold text-purple-900 dark:text-purple-100">Available to Add</h3>
+          <h3 className="font-semibold text-purple-900 dark:text-purple-100">
+            {vmDict.summary.available}
+          </h3>
           <p className="text-2xl font-bold text-purple-700 dark:text-purple-300">
             {availableVariants.length}
           </p>
@@ -268,7 +334,8 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
         <Alert>
           <AlertTriangle className="h-4 w-4" />
           <AlertDescription>
-            <strong>Safety Notice:</strong> {protectedCount} variant(s) have existing barcodes or business relationships and cannot be deleted. They can only be deactivated.
+            <strong>{vmDict.safetyNotice.title}</strong>{" "}
+            {formatCountMessage(vmDict.safetyNotice.message, protectedCount)}
           </AlertDescription>
         </Alert>
       )}
@@ -278,10 +345,8 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>Current Variants</CardTitle>
-              <CardDescription>
-                Manage variants assigned to this product. Protected variants cannot be removed.
-              </CardDescription>
+              <CardTitle>{vmDict.table.title}</CardTitle>
+              <CardDescription>{vmDict.table.description}</CardDescription>
             </div>
             <div className="flex items-center gap-2">
               <Button
@@ -296,7 +361,7 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
                 ) : (
                   <RefreshCw className="h-4 w-4 mr-2" />
                 )}
-                Refresh
+                {vmDict.addSection.toggleOpen.open}
               </Button>
               <Button
                 type="button"
@@ -305,7 +370,9 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
                 onClick={() => setShowAddSection(!showAddSection)}
               >
                 <Plus className="h-4 w-4 mr-2" />
-                {showAddSection ? "Cancel" : "Add Variants"}
+                {showAddSection
+                  ? vmDict.addSection.toggleOpen.close
+                  : vmDict.addSection.toggleOpen.open}
               </Button>
             </div>
           </div>
@@ -316,16 +383,21 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
             <div className="mb-6 p-4 border rounded-lg bg-muted/50">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-medium">Add New Variants</h3>
+                  <h3 className="text-lg font-medium">
+                    {vmDict.addSection.title}
+                  </h3>
                   <span className="text-sm text-muted-foreground">
-                    {selectedNewVariants.length} selected
+                    {formatCountMessage(
+                      vmDict.addSection.selectedCount,
+                      selectedNewVariants.length
+                    )}
                   </span>
                 </div>
-                
+
                 {loadingAvailable ? (
                   <div className="flex items-center justify-center p-8">
                     <Loader2 className="h-6 w-6 animate-spin mr-2" />
-                    <span>Loading available variants...</span>
+                    <span>{vmDict.addSection.loading}</span>
                   </div>
                 ) : (
                   <div className="space-y-4">
@@ -334,18 +406,22 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
                       selected={selectedNewVariants}
                       onChange={setSelectedNewVariants}
                       placeholder={
-                        availableVariants.length === 0 
-                          ? "No variants available for selected type" 
-                          : "Search and select variants to add"
+                        availableVariants.length === 0
+                          ? vmDict.addSection.emptyPlaceholder
+                          : vmDict.addSection.multiSelectPlaceholder
                       }
                       className="w-full"
                     />
-                    
+
                     {availableVariants.length === 0 && (
                       <div className="text-sm text-muted-foreground p-4 bg-muted rounded-md border border-dashed">
                         <div className="text-center">
-                          <p className="font-medium">No variants available to add.</p>
-                          <p className="mt-1">All compatible variants are already assigned to this product.</p>
+                          <p className="font-medium">
+                            {vmDict.addSection.emptyHelperTitle}
+                          </p>
+                          <p className="mt-1">
+                            {vmDict.addSection.emptyHelperDescription}
+                          </p>
                         </div>
                       </div>
                     )}
@@ -355,7 +431,10 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
                 {selectedNewVariants.length > 0 && (
                   <div className="flex items-center justify-between pt-2 border-t">
                     <span className="text-sm text-muted-foreground">
-                      {selectedNewVariants.length} variant(s) selected
+                      {formatCountMessage(
+                        vmDict.addSection.selectedCount,
+                        selectedNewVariants.length
+                      )}
                     </span>
                     <div className="flex items-center gap-2">
                       <Button
@@ -364,7 +443,7 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
                         size="sm"
                         onClick={() => setSelectedNewVariants([])}
                       >
-                        Clear Selection
+                        {vmDict.addSection.clearSelection}
                       </Button>
                       <Button
                         type="button"
@@ -377,7 +456,10 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
                         ) : (
                           <Plus className="h-4 w-4 mr-2" />
                         )}
-                        Add {selectedNewVariants.length} Variant(s)
+                        {formatCountMessage(
+                          vmDict.addSection.addButton,
+                          selectedNewVariants.length
+                        )}
                       </Button>
                     </div>
                   </div>
@@ -390,18 +472,20 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
           {currentVariants.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p className="font-medium">No variants assigned yet</p>
-              <p className="text-sm">Click Add Variants to start adding variants to this product.</p>
+              <p className="font-medium">{vmDict.table.noVariants.title}</p>
+              <p className="text-sm">{vmDict.table.noVariants.description}</p>
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Variant</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Protection</TableHead>
-                  <TableHead>Relations</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{vmDict.table.headers.variant}</TableHead>
+                  <TableHead>{vmDict.table.headers.status}</TableHead>
+                  <TableHead>{vmDict.table.headers.protection}</TableHead>
+                  <TableHead>{vmDict.table.headers.relations}</TableHead>
+                  <TableHead className="text-right">
+                    {vmDict.table.headers.actions}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -413,13 +497,18 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
                           {variant.productVariant.color?.hexCode && (
                             <div
                               className="w-4 h-4 rounded-full border border-border"
-                              style={{ backgroundColor: variant.productVariant.color.hexCode }}
+                              style={{
+                                backgroundColor:
+                                  variant.productVariant.color.hexCode,
+                              }}
                             />
                           )}
-                          <span className="font-medium">{variant.productVariant.name}</span>
+                          <span className="font-medium">
+                            {variant.productVariant.name}
+                          </span>
                         </div>
                         <div className="text-sm text-muted-foreground">
-                          SKU: {variant.productVariant.sku}
+                          {vmDict.table.skuLabel}: {variant.productVariant.sku}
                         </div>
                         <div className="text-sm text-muted-foreground">
                           {formatVariantDescription(variant.productVariant)}
@@ -427,16 +516,18 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={variant.isActive ? "default" : "secondary"}>
+                      <Badge
+                        variant={variant.isActive ? "default" : "secondary"}
+                      >
                         {variant.isActive ? (
                           <>
                             <Eye className="h-3 w-3 mr-1" />
-                            Active
+                            {vmDict.table.status.active}
                           </>
                         ) : (
                           <>
                             <EyeOff className="h-3 w-3 mr-1" />
-                            Inactive
+                            {vmDict.table.status.inactive}
                           </>
                         )}
                       </Badge>
@@ -445,11 +536,11 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
                       {!variant.canDelete ? (
                         <Badge variant="destructive">
                           <Shield className="h-3 w-3 mr-1" />
-                          Protected
+                          {vmDict.table.protection.protected}
                         </Badge>
                       ) : (
                         <Badge variant="outline">
-                          Removable
+                          {vmDict.table.protection.removable}
                         </Badge>
                       )}
                     </TableCell>
@@ -463,7 +554,9 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => handleToggleActive(variant.id, variant.isActive)}
+                          onClick={() =>
+                            handleToggleActive(variant.id, variant.isActive)
+                          }
                           disabled={isPending}
                         >
                           {variant.isActive ? (
@@ -472,12 +565,14 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
                             <Eye className="h-4 w-4" />
                           )}
                         </Button>
-                        
+
                         {variant.canDelete ? (
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => handleRemoveVariant(variant.id, variant.canDelete)}
+                            onClick={() =>
+                              handleRemoveVariant(variant.id, variant.canDelete)
+                            }
                             disabled={isPending}
                             className="text-red-600 hover:text-red-700"
                           >
@@ -488,7 +583,7 @@ export function VariantManagementSection({ product, onVariantsChange }: VariantM
                             variant="outline"
                             size="sm"
                             disabled
-                            title="Cannot remove - has barcodes or relations"
+                            title={vmDict.addSection.deleteDisabledTooltip}
                           >
                             <Trash2 className="h-4 w-4 opacity-50" />
                           </Button>

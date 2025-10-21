@@ -167,6 +167,113 @@
           "invalidSellers": "Some selected sellers do not exist or are not valid sellers",
           "createFailed": "Failed to create product"
         }
+      },
+      "edit": {
+        "pageTitle": "Edit Product",
+        "pageDescription": "Update product information and manage variants.",
+        "alerts": {
+          "title": "Edit Restrictions:",
+          "codeLocked": "Product code is locked due to existing orders.",
+          "priceNotice": "Price history is preserved for accounting.",
+          "stockNotice": "Some changes are restricted due to stock movements."
+        },
+        "basicInfo": {
+          "codeLabel": "Product Code",
+          "codePlaceholder": "Product code",
+          "protectedBadge": "Protected",
+          "codeLockedDescription": "Code cannot be changed due to existing orders."
+        },
+        "media": {
+          "imagesDescription": "Upload at least one product image. Maximum 10MB per image.",
+          "videoDescription": "Upload a product demonstration video. Maximum 50MB."
+        },
+        "descriptionCard": {
+          "title": "Product Description",
+          "description": "Update the detailed product description to keep sellers informed."
+        },
+        "actions": {
+          "updateButton": "Update Product",
+          "updating": "Updating Product..."
+        },
+        "toasts": {
+          "updateSuccess": "Product updated successfully",
+          "updateError": "Failed to update product",
+          "unexpectedError": "An unexpected error occurred"
+        },
+        "variantManagement": {
+          "summary": {
+            "total": "Total Variants",
+            "safe": "Safe to Remove",
+            "protected": "Protected",
+            "available": "Available to Add"
+          },
+          "safetyNotice": {
+            "title": "Safety Notice:",
+            "message": "{count} variant(s) have existing barcodes or business relationships and cannot be deleted. They can only be deactivated."
+          },
+          "table": {
+            "title": "Current Variants",
+            "description": "Manage variants assigned to this product. Protected variants cannot be removed.",
+            "headers": {
+              "variant": "Variant",
+              "status": "Status",
+              "protection": "Protection",
+              "relations": "Relations",
+              "actions": "Actions"
+            },
+            "skuLabel": "SKU",
+            "defaultVariant": "Default Variant",
+            "status": {
+              "active": "Active",
+              "inactive": "Inactive"
+            },
+            "protection": {
+              "protected": "Protected",
+              "removable": "Removable"
+            },
+            "noVariants": {
+              "title": "No variants assigned yet",
+              "description": "Click Add Variants to start adding variants to this product."
+            }
+          },
+          "addSection": {
+            "toggleOpen": {
+              "open": "Add Variants",
+              "close": "Cancel"
+            },
+            "title": "Add New Variants",
+            "selectedCount": "{count} selected",
+            "loading": "Loading available variants...",
+            "multiSelectPlaceholder": "Search and select variants to add",
+            "emptyPlaceholder": "No variants available for selected type",
+            "emptyHelperTitle": "No variants available to add.",
+            "emptyHelperDescription": "All compatible variants are already assigned to this product.",
+            "clearSelection": "Clear Selection",
+            "addButton": "Add {count} Variant(s)",
+            "deleteDisabledTooltip": "Cannot remove - has barcodes or relations"
+          },
+          "relationLabels": {
+            "barcodes": "barcodes",
+            "mainStock": "main stock",
+            "warehouseStocks": "warehouse locations",
+            "purchases": "purchases",
+            "orderItems": "orders",
+            "stockMovements": "movements",
+            "none": "No relations"
+          },
+          "toasts": {
+            "addSuccess": "Successfully added {count} variant(s)",
+            "addError": "Failed to add {count} variant(s)",
+            "removeSuccess": "Variant removed successfully",
+            "removeError": "Failed to remove variant",
+            "cannotRemoveProtected": "Cannot remove variant with existing barcodes or relationships",
+            "toggleSuccessActivate": "Variant activated successfully",
+            "toggleSuccessDeactivate": "Variant deactivated successfully",
+            "toggleError": "Failed to update variant",
+            "fetchError": "Failed to fetch available variants",
+            "unexpectedError": "An unexpected error occurred"
+          }
+        }
       }
     }
   }

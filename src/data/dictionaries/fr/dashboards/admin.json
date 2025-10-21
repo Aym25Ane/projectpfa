@@ -167,6 +167,113 @@
           "invalidSellers": "Certains vendeurs sélectionnés n'existent pas ou ne sont pas des vendeurs valides",
           "createFailed": "Échec de la création du produit"
         }
+      },
+      "edit": {
+        "pageTitle": "Modifier le produit",
+        "pageDescription": "Mettez à jour les informations du produit et gérez les variantes.",
+        "alerts": {
+          "title": "Restrictions de modification :",
+          "codeLocked": "Le code produit est verrouillé en raison de commandes existantes.",
+          "priceNotice": "L'historique des prix est conservé pour la comptabilité.",
+          "stockNotice": "Certaines modifications sont limitées en raison des mouvements de stock."
+        },
+        "basicInfo": {
+          "codeLabel": "Code produit",
+          "codePlaceholder": "Code produit",
+          "protectedBadge": "Protégé",
+          "codeLockedDescription": "Le code ne peut pas être modifié en raison de commandes existantes."
+        },
+        "media": {
+          "imagesDescription": "Téléchargez au moins une image du produit. Maximum 10 Mo par image.",
+          "videoDescription": "Téléchargez une vidéo de démonstration du produit. Maximum 50 Mo."
+        },
+        "descriptionCard": {
+          "title": "Description du produit",
+          "description": "Mettez à jour la description détaillée du produit pour informer les vendeurs."
+        },
+        "actions": {
+          "updateButton": "Mettre à jour le produit",
+          "updating": "Mise à jour du produit..."
+        },
+        "toasts": {
+          "updateSuccess": "Produit mis à jour avec succès",
+          "updateError": "Échec de la mise à jour du produit",
+          "unexpectedError": "Une erreur inattendue s'est produite"
+        },
+        "variantManagement": {
+          "summary": {
+            "total": "Variantes totales",
+            "safe": "Sûr à supprimer",
+            "protected": "Protégé",
+            "available": "Disponible à ajouter"
+          },
+          "safetyNotice": {
+            "title": "Avis de sécurité :",
+            "message": "{count} variante(s) ont des codes-barres ou des relations commerciales existantes et ne peuvent pas être supprimées. Elles peuvent uniquement être désactivées."
+          },
+          "table": {
+            "title": "Variantes actuelles",
+            "description": "Gérez les variantes attribuées à ce produit. Les variantes protégées ne peuvent pas être supprimées.",
+            "headers": {
+              "variant": "Variante",
+              "status": "Statut",
+              "protection": "Protection",
+              "relations": "Relations",
+              "actions": "Actions"
+            },
+            "skuLabel": "SKU",
+            "defaultVariant": "Variante par défaut",
+            "status": {
+              "active": "Active",
+              "inactive": "Inactive"
+            },
+            "protection": {
+              "protected": "Protégé",
+              "removable": "Amovible"
+            },
+            "noVariants": {
+              "title": "Aucune variante n'est encore attribuée",
+              "description": "Cliquez sur Ajouter des variantes pour commencer à ajouter des variantes à ce produit."
+            }
+          },
+          "addSection": {
+            "toggleOpen": {
+              "open": "Ajouter des variantes",
+              "close": "Annuler"
+            },
+            "title": "Ajouter de nouvelles variantes",
+            "selectedCount": "{count} sélectionnée(s)",
+            "loading": "Chargement des variantes disponibles...",
+            "multiSelectPlaceholder": "Recherchez et sélectionnez des variantes à ajouter",
+            "emptyPlaceholder": "Aucune variante disponible pour le type sélectionné",
+            "emptyHelperTitle": "Aucune variante disponible à ajouter.",
+            "emptyHelperDescription": "Toutes les variantes compatibles sont déjà attribuées à ce produit.",
+            "clearSelection": "Effacer la sélection",
+            "addButton": "Ajouter {count} variante(s)",
+            "deleteDisabledTooltip": "Impossible de supprimer - contient des codes-barres ou des relations"
+          },
+          "relationLabels": {
+            "barcodes": "codes-barres",
+            "mainStock": "stock principal",
+            "warehouseStocks": "sites d'entrepôt",
+            "purchases": "achats",
+            "orderItems": "commandes",
+            "stockMovements": "mouvements",
+            "none": "Aucune relation"
+          },
+          "toasts": {
+            "addSuccess": "Ajout de {count} variante(s) réussi",
+            "addError": "Échec de l'ajout de {count} variante(s)",
+            "removeSuccess": "Variante supprimée avec succès",
+            "removeError": "Échec de la suppression de la variante",
+            "cannotRemoveProtected": "Impossible de supprimer une variante avec des codes-barres ou des relations existants",
+            "toggleSuccessActivate": "Variante activée avec succès",
+            "toggleSuccessDeactivate": "Variante désactivée avec succès",
+            "toggleError": "Échec de la mise à jour de la variante",
+            "fetchError": "Échec du chargement des variantes disponibles",
+            "unexpectedError": "Une erreur inattendue s'est produite"
+          }
+        }
       }
     }
   }

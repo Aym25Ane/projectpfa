@@ -167,6 +167,113 @@
           "invalidSellers": "بعض البائعين المحددين غير موجودين أو ليسوا بائعين صالحين",
           "createFailed": "فشل إنشاء المنتج"
         }
+      },
+      "edit": {
+        "pageTitle": "تعديل المنتج",
+        "pageDescription": "حدّث معلومات المنتج وأدِر المتغيرات.",
+        "alerts": {
+          "title": "قيود التعديل:",
+          "codeLocked": "رمز المنتج مقفل بسبب الطلبات الحالية.",
+          "priceNotice": "يتم الاحتفاظ بسجل الأسعار لأغراض المحاسبة.",
+          "stockNotice": "يتم تقييد بعض التغييرات بسبب حركات المخزون."
+        },
+        "basicInfo": {
+          "codeLabel": "رمز المنتج",
+          "codePlaceholder": "رمز المنتج",
+          "protectedBadge": "محمي",
+          "codeLockedDescription": "لا يمكن تغيير الرمز بسبب الطلبات الحالية."
+        },
+        "media": {
+          "imagesDescription": "حمّل صورة واحدة على الأقل للمنتج. الحد الأقصى 10 ميغابايت لكل صورة.",
+          "videoDescription": "حمّل فيديو توضيحيًا للمنتج. الحد الأقصى 50 ميغابايت."
+        },
+        "descriptionCard": {
+          "title": "وصف المنتج",
+          "description": "حدّث الوصف التفصيلي للمنتج لإبقاء البائعين على اطلاع."
+        },
+        "actions": {
+          "updateButton": "تحديث المنتج",
+          "updating": "جارٍ تحديث المنتج..."
+        },
+        "toasts": {
+          "updateSuccess": "تم تحديث المنتج بنجاح",
+          "updateError": "فشل تحديث المنتج",
+          "unexpectedError": "حدث خطأ غير متوقع"
+        },
+        "variantManagement": {
+          "summary": {
+            "total": "إجمالي المتغيرات",
+            "safe": "متغيرات آمنة للحذف",
+            "protected": "محمي",
+            "available": "متاح للإضافة"
+          },
+          "safetyNotice": {
+            "title": "تنبيه أمني:",
+            "message": "{count} متغير لديه رموز شريطية أو علاقات تجارية حالية ولا يمكن حذفه. يمكن فقط إلغاء تفعيله."
+          },
+          "table": {
+            "title": "المتغيرات الحالية",
+            "description": "أدِر المتغيرات المرتبطة بهذا المنتج. لا يمكن حذف المتغيرات المحمية.",
+            "headers": {
+              "variant": "المتغير",
+              "status": "الحالة",
+              "protection": "الحماية",
+              "relations": "العلاقات",
+              "actions": "الإجراءات"
+            },
+            "skuLabel": "رمز SKU",
+            "defaultVariant": "متغير افتراضي",
+            "status": {
+              "active": "نشط",
+              "inactive": "غير نشط"
+            },
+            "protection": {
+              "protected": "محمي",
+              "removable": "قابل للحذف"
+            },
+            "noVariants": {
+              "title": "لا توجد متغيرات مضافة بعد",
+              "description": "اضغط على إضافة متغيرات لبدء إضافة المتغيرات إلى هذا المنتج."
+            }
+          },
+          "addSection": {
+            "toggleOpen": {
+              "open": "إضافة متغيرات",
+              "close": "إلغاء"
+            },
+            "title": "إضافة متغيرات جديدة",
+            "selectedCount": "تم تحديد {count}",
+            "loading": "جارٍ تحميل المتغيرات المتاحة...",
+            "multiSelectPlaceholder": "ابحث واختر المتغيرات لإضافتها",
+            "emptyPlaceholder": "لا توجد متغيرات متاحة للنوع المحدد",
+            "emptyHelperTitle": "لا توجد متغيرات متاحة للإضافة.",
+            "emptyHelperDescription": "جميع المتغيرات المتوافقة مضافة بالفعل إلى هذا المنتج.",
+            "clearSelection": "مسح التحديد",
+            "addButton": "إضافة {count} متغير",
+            "deleteDisabledTooltip": "لا يمكن الحذف - توجد رموز شريطية أو علاقات"
+          },
+          "relationLabels": {
+            "barcodes": "رموز شريطية",
+            "mainStock": "المخزون الرئيسي",
+            "warehouseStocks": "مواقع المستودع",
+            "purchases": "مشتريات",
+            "orderItems": "طلبات",
+            "stockMovements": "حركات",
+            "none": "لا توجد علاقات"
+          },
+          "toasts": {
+            "addSuccess": "تمت إضافة {count} متغير بنجاح",
+            "addError": "فشلت إضافة {count} متغير",
+            "removeSuccess": "تم حذف المتغير بنجاح",
+            "removeError": "فشل حذف المتغير",
+            "cannotRemoveProtected": "لا يمكن حذف متغير لديه رموز شريطية أو علاقات قائمة",
+            "toggleSuccessActivate": "تم تفعيل المتغير بنجاح",
+            "toggleSuccessDeactivate": "تم إلغاء تفعيل المتغير بنجاح",
+            "toggleError": "فشل تحديث المتغير",
+            "fetchError": "فشل جلب المتغيرات المتاحة",
+            "unexpectedError": "حدث خطأ غير متوقع"
+          }
+        }
       }
     }
   }

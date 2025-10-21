@@ -1,40 +1,55 @@
 "use client"
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { InlineVariantCreator } from "../../../new/_components/inline-variant-creator-improved"
+import type { AdminDashboardDictionary, LocaleType } from "@/types"
 import type { ProductFormOptions } from "../types"
+
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { InlineVariantCreator } from "../../../new/_components/inline-variant-creator-improved"
 
 interface VariantManagementPanelProps {
   options: ProductFormOptions
+  dictionary: AdminDashboardDictionary["products"]
+  locale: LocaleType
 }
 
-export function VariantManagementPanel({ options }: VariantManagementPanelProps) {
+export function VariantManagementPanel({
+  options,
+  dictionary,
+  locale,
+}: VariantManagementPanelProps) {
   const handleVariantCreated = (variant: any) => {
     console.log("Variant created:", variant)
     // The form will handle refresh through its own mechanisms
   }
 
+  const variantCreatorDict = dictionary.create.variantCreator
+
   // Create variant options structure (temporary until we have proper data)
   const variantOptions = {
     colors: options.colors || [],
     sizes: options.sizes || [],
-    customTypes: options.customTypes || []
+    customTypes: options.customTypes || [],
   }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Create Product Variants</CardTitle>
-        <CardDescription>
-          Create new product variants that can be used with this product. After creating variants, 
-          refresh the variant list in the form above to select them.
-        </CardDescription>
+        <CardTitle>{variantCreatorDict.title}</CardTitle>
+        <CardDescription>{variantCreatorDict.description}</CardDescription>
       </CardHeader>
       <CardContent>
         <InlineVariantCreator
           variantOptions={variantOptions}
           onVariantCreated={handleVariantCreated}
           embedded={true}
+          dictionary={variantCreatorDict}
+          locale={locale}
         />
       </CardContent>
     </Card>

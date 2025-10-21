@@ -1,35 +1,59 @@
 "use client"
 
-import { useState, useTransition, useEffect } from "react"
-import { useForm, FormProvider } from "react-hook-form"
+import { useEffect, useState, useTransition } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { toast } from "sonner"
 import { VariantType } from "@prisma/client"
+import { FormProvider, useForm } from "react-hook-form"
+import { toast } from "sonner"
+import { Loader2, Shield, X } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
+import type { AdminDashboardDictionary, LocaleType } from "@/types"
+import type {
+  EditProductInput,
+  ProductFormOptions,
+  ProductWithRelations,
+} from "../types"
+
 import { Alert, AlertDescription } from "@/components/ui/alert"
-
-import { X, Loader2, Shield } from "lucide-react"
-
-import { createEditProductSchemaWithContext } from "../_lib/validations"
-import { updateProductAction } from "../_lib/actions"
-import type { EditProductInput } from "../types"
-import type { ProductWithRelations, ProductFormOptions } from "../types"
-import UploadComponent from "./upload"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
 import { MultiSelect } from "@/components/ui/multi-select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Separator } from "@/components/ui/separator"
 import RichTextEditor from "@/components/rich-text-editor"
+import { updateProductAction } from "../_lib/actions"
+import { createEditProductSchemaWithContext } from "../_lib/validations"
+import UploadComponent from "./upload"
 import { VariantManagementSection } from "./variant-management-section"
 
 interface EditProductFormProps {
   product: ProductWithRelations
   options: ProductFormOptions
+  dictionary: AdminDashboardDictionary["products"]
+  locale: LocaleType
 }
 
 type FormData = {
@@ -51,36 +75,65 @@ type FormData = {
   allowedSellerIds: string[]
 }
 
-export function EditProductForm({ product, options }: EditProductFormProps) {
+export function EditProductForm({
+  product,
+  options,
+  dictionary,
+  locale,
+}: EditProductFormProps) {
   const [isPending, startTransition] = useTransition()
-  const [selectedSellers, setSelectedSellers] = useState<string[]>(product.allowedSellerIds)
+  const [selectedSellers, setSelectedSellers] = useState<string[]>(
+    product.allowedSellerIds
+  )
+  const createDict = dictionary.create
+  const editDict = dictionary.edit
 
   // Check for restrictions
   const hasOrders = product.productVariantAssignments.some(
-    assignment => assignment._count.orderItems > 0
+    (assignment) => assignment._count.orderItems > 0
   )
   const hasPurchases = product.productVariantAssignments.some(
-    assignment => assignment._count.purchases > 0
+    (assignment) => assignment._count.purchases > 0
   )
   const hasStockMovements = product.productVariantAssignments.some(
-    assignment => assignment._count.stockMovements > 0
+    (assignment) => assignment._count.stockMovements > 0
   )
 
   const restrictions = {
     canChangeCode: !hasOrders,
     canChangePrices: true,
-    hasBusinessRelations: hasOrders || hasPurchases || hasStockMovements
+    hasBusinessRelations: hasOrders || hasPurchases || hasStockMovements,
   }
 
+  const alertsDict = editDict?.alerts ?? {
+    title: "",
+    codeLocked: "",
+    priceNotice: "",
+    stockNotice: "",
+  }
+
+  const descriptionCardDict = editDict?.descriptionCard ?? {
+    title: createDict?.basicInfo?.descriptionLabel ?? "Description",
+    description: "",
+  }
+
+  const restrictionMessages = [
+    !restrictions.canChangeCode ? alertsDict.codeLocked : undefined,
+    hasPurchases ? alertsDict.priceNotice : undefined,
+    hasStockMovements ? alertsDict.stockNotice : undefined,
+  ].filter((message): message is string => Boolean(message))
+
   const methods = useForm<FormData>({
-    resolver: zodResolver(createEditProductSchemaWithContext({
-      originalProduct: product,
-      hasOrders,
-      hasPurchases,
-      hasStockMovements,
-      canChangeCode: !hasOrders,
-      canChangeVariantType: !hasOrders,
-    })),
+    resolver: zodResolver(
+      createEditProductSchemaWithContext({
+        originalProduct: product,
+        hasOrders,
+        hasPurchases,
+        hasStockMovements,
+        canChangeCode: !hasOrders,
+        canChangeVariantType: !hasOrders,
+      })
+    ),
     defaultValues: {
       id: product.id,
       name: product.name,
@@ -91,19 +144,28 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
       sellingPrice: product.sellingPrice,
       posPrice: product.posPrice,
       wareHousePrice: product.wareHousePrice,
-      images: product.images.map((url, index) => ({ url, name: `image-${index}`, key: `key-${index}` })) || [],
-      video: product.video ? [{ url: product.video, name: "video", key: "video-key" }] : [],
+      images:
+        product.images.map((url, index) => ({
+          url,
+          name: `image-${index}`,
+          key: `key-${index}`,
+        })) || [],
+      video: product.video
+        ? [{ url: product.video, name: "video", key: "video-key" }]
+        : [],
       description: product.description || "",
       variantType: product.variantType as "NONE" | "COLOR_SIZE" | "CUSTOM",
       minimumSellerType: product.minimumSellerType as "NORMAL" | "PRO" | "VIP",
       isPublic: product.isPublic,
       allowedSellerIds: product.allowedSellerIds,
-    }
+    },
   })
 
   // Sync selected sellers with form field
   useEffect(() => {
-    methods.setValue("allowedSellerIds", selectedSellers, { shouldValidate: true })
+    methods.setValue("allowedSellerIds", selectedSellers, {
+      shouldValidate: true,
+    })
   }, [selectedSellers, methods])
 
   // Watch isPublic field to manage seller selection visibility
@@ -132,30 +194,33 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
         }
 
         const result = await updateProductAction(formattedData)
-        
+
         if (result.success) {
-          toast.success("Product updated successfully")
+          toast.success(result.message || editDict.toasts.updateSuccess)
           // Refresh the page to show updated data
           window.location.reload()
         } else {
-          toast.error("Failed to update product", {
-            description: result.error
+          toast.error(editDict.toasts.updateError, {
+            description: result.error,
           })
         }
       } catch (error) {
         console.error("Error updating product:", error)
-        toast.error("An unexpected error occurred")
+        toast.error(editDict.toasts.unexpectedError)
       }
     })
   }
 
-  const selectedSellerItems = options.sellers?.filter((seller) => selectedSellers.includes(seller.id)) || []
+  const selectedSellerItems =
+    options.sellers?.filter((seller) => selectedSellers.includes(seller.id)) ||
+    []
 
-  const sellerSelectOptions = options.sellers?.map((seller) => ({
-    value: seller.id,
-    label: `${seller.firstName} ${seller.lastName}`,
-    description: seller.email,
-  })) || []
+  const sellerSelectOptions =
+    options.sellers?.map((seller) => ({
+      value: seller.id,
+      label: `${seller.firstName} ${seller.lastName}`,
+      description: seller.email,
+    })) || []
 
   return (
     <>
@@ -164,10 +229,14 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
         <Alert className="mb-6">
           <Shield className="h-4 w-4" />
           <AlertDescription>
-            <strong>Edit Restrictions:</strong>
-            {!restrictions.canChangeCode && " Product code is locked due to existing orders."}
-            {hasPurchases && " Price history is preserved for accounting."}
-            {hasStockMovements && " Some changes restricted due to stock movements."}
+            <strong>{alertsDict.title}</strong>
+            {restrictionMessages.length > 0 && (
+              <ul className="mt-2 list-disc space-y-1 ps-5">
+                {restrictionMessages.map((message, index) => (
+                  <li key={index}>{message}</li>
+                ))}
+              </ul>
+            )}
           </AlertDescription>
         </Alert>
       )}
@@ -178,8 +247,10 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
             {/* Basic Information */}
             <Card>
               <CardHeader>
-                <CardTitle>Basic Information</CardTitle>
-                <CardDescription>Update the basic details of the product.</CardDescription>
+                <CardTitle>{createDict.basicInfo.title}</CardTitle>
+                <CardDescription>
+                  {createDict.basicInfo.description}
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <FormField
@@ -187,9 +258,12 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Product Name</FormLabel>
+                      <FormLabel>{createDict.basicInfo.nameLabel}</FormLabel>
                       <FormControl>
-                        <Input placeholder="Enter product name" {...field} />
+                        <Input
+                          placeholder={createDict.basicInfo.namePlaceholder}
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -201,11 +275,20 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
                   name="providerId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Provider</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
+                      <FormLabel>
+                        {createDict.basicInfo.providerLabel}
+                      </FormLabel>
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select a provider" />
+                            <SelectValue
+                              placeholder={
+                                createDict.basicInfo.providerPlaceholder
+                              }
+                            />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -227,24 +310,24 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="flex items-center gap-2">
-                        Product Code
+                        {editDict.basicInfo.codeLabel}
                         {!restrictions.canChangeCode && (
                           <Badge variant="secondary" className="text-xs">
                             <Shield className="h-3 w-3 mr-1" />
-                            Protected
+                            {editDict.basicInfo.protectedBadge}
                           </Badge>
                         )}
                       </FormLabel>
                       <FormControl>
-                        <Input 
-                          {...field} 
-                          placeholder="Product code"
+                        <Input
+                          {...field}
+                          placeholder={editDict.basicInfo.codePlaceholder}
                           disabled={!restrictions.canChangeCode}
                         />
                       </FormControl>
                       {!restrictions.canChangeCode && (
                         <FormDescription className="text-amber-600">
-                          Code cannot be changed due to existing orders
+                          {editDict.basicInfo.codeLockedDescription}
                         </FormDescription>
                       )}
                       <FormMessage />
@@ -258,21 +341,38 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
                     name="categoryId"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Category</FormLabel>
-                        <Select value={field.value?.toString()} onValueChange={(value) => field.onChange(parseInt(value))}>
+                        <FormLabel>
+                          {createDict.basicInfo.categoryLabel}
+                        </FormLabel>
+                        <Select
+                          value={field.value?.toString()}
+                          onValueChange={(value) =>
+                            field.onChange(parseInt(value))
+                          }
+                        >
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder="Select category" />
+                              <SelectValue
+                                placeholder={
+                                  createDict.basicInfo.categoryPlaceholder
+                                }
+                              />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
                             {options.categories.map((category) => (
-                              <SelectItem key={category.id} value={category.id.toString()}>
+                              <SelectItem
+                                key={category.id}
+                                value={category.id.toString()}
+                              >
                                 {category.name}
                               </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
+                        <FormDescription>
+                          {createDict.basicInfo.categoryDescription}
+                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -283,17 +383,28 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
                     name="variantType"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Variant Type</FormLabel>
-                        <Select value={field.value} onValueChange={field.onChange}>
+                        <FormLabel>
+                          {createDict.settings.variantTypeLabel}
+                        </FormLabel>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value={VariantType.NONE}>No Variants</SelectItem>
-                            <SelectItem value={VariantType.COLOR_SIZE}>Color & Size</SelectItem>
-                            <SelectItem value={VariantType.CUSTOM}>Custom</SelectItem>
+                            <SelectItem value={VariantType.NONE}>
+                              {createDict.settings.variantTypes.none}
+                            </SelectItem>
+                            <SelectItem value={VariantType.COLOR_SIZE}>
+                              {createDict.settings.variantTypes.colorSize}
+                            </SelectItem>
+                            <SelectItem value={VariantType.CUSTOM}>
+                              {createDict.settings.variantTypes.custom}
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -307,8 +418,10 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
             {/* Pricing Information */}
             <Card>
               <CardHeader>
-                <CardTitle>Pricing Information</CardTitle>
-                <CardDescription>Set pricing for different user types.</CardDescription>
+                <CardTitle>{createDict.pricing.title}</CardTitle>
+                <CardDescription>
+                  {createDict.pricing.description}
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
@@ -317,17 +430,23 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
                     name="buyPrice"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Buy Price</FormLabel>
+                        <FormLabel>
+                          {createDict.pricing.buyPriceLabel}
+                        </FormLabel>
                         <FormControl>
-                          <Input 
-                            type="number" 
-                            step="0.01" 
-                            placeholder="0.00"
+                          <Input
+                            type="number"
+                            step="0.01"
+                            placeholder={createDict.pricing.buyPricePlaceholder}
                             {...field}
-                            onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                            onChange={(e) =>
+                              field.onChange(parseFloat(e.target.value) || 0)
+                            }
                           />
                         </FormControl>
-                        <FormDescription>Cost from provider</FormDescription>
+                        <FormDescription>
+                          {createDict.pricing.buyPriceDescription}
+                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -338,17 +457,25 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
                     name="sellingPrice"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Selling Price</FormLabel>
+                        <FormLabel>
+                          {createDict.pricing.sellingPriceLabel}
+                        </FormLabel>
                         <FormControl>
-                          <Input 
-                            type="number" 
-                            step="0.01" 
-                            placeholder="0.00"
+                          <Input
+                            type="number"
+                            step="0.01"
+                            placeholder={
+                              createDict.pricing.sellingPricePlaceholder
+                            }
                             {...field}
-                            onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                            onChange={(e) =>
+                              field.onChange(parseFloat(e.target.value) || 0)
+                            }
                           />
                         </FormControl>
-                        <FormDescription>For normal sellers</FormDescription>
+                        <FormDescription>
+                          {createDict.pricing.sellingPriceDescription}
+                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -359,17 +486,23 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
                     name="posPrice"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>POS Price</FormLabel>
+                        <FormLabel>
+                          {createDict.pricing.posPriceLabel}
+                        </FormLabel>
                         <FormControl>
-                          <Input 
-                            type="number" 
-                            step="0.01" 
-                            placeholder="0.00"
+                          <Input
+                            type="number"
+                            step="0.01"
+                            placeholder={createDict.pricing.posPricePlaceholder}
                             {...field}
-                            onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                            onChange={(e) =>
+                              field.onChange(parseFloat(e.target.value) || 0)
+                            }
                           />
                         </FormControl>
-                        <FormDescription>For affiliates</FormDescription>
+                        <FormDescription>
+                          {createDict.pricing.posPriceDescription}
+                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -380,17 +513,25 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
                     name="wareHousePrice"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Warehouse Price</FormLabel>
+                        <FormLabel>
+                          {createDict.pricing.warehousePriceLabel}
+                        </FormLabel>
                         <FormControl>
-                          <Input 
-                            type="number" 
-                            step="0.01" 
-                            placeholder="0.00"
+                          <Input
+                            type="number"
+                            step="0.01"
+                            placeholder={
+                              createDict.pricing.warehousePricePlaceholder
+                            }
                             {...field}
-                            onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                            onChange={(e) =>
+                              field.onChange(parseFloat(e.target.value) || 0)
+                            }
                           />
                         </FormControl>
-                        <FormDescription>For warehouse</FormDescription>
+                        <FormDescription>
+                          {createDict.pricing.warehousePriceDescription}
+                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -403,8 +544,8 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
           {/* Media Upload */}
           <Card>
             <CardHeader>
-              <CardTitle>Product Media</CardTitle>
-              <CardDescription>Upload product images and videos.</CardDescription>
+              <CardTitle>{createDict.media.title}</CardTitle>
+              <CardDescription>{createDict.media.description}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <FormField
@@ -412,15 +553,19 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
                 name="images"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Product Images (Required)</FormLabel>
+                    <FormLabel>{createDict.media.imagesLabel}</FormLabel>
                     <FormControl>
                       <UploadComponent
                         endpoint="imageUploader"
                         value={field.value}
                         onChange={field.onChange}
+                        dictionary={createDict.media}
+                        locale={locale}
                       />
                     </FormControl>
-                    <FormDescription>Upload at least one product image. Maximum 10MB per image.</FormDescription>
+                    <FormDescription>
+                      {editDict.media.imagesDescription}
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -431,15 +576,19 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
                 name="video"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Product Video (Optional)</FormLabel>
+                    <FormLabel>{createDict.media.videoLabel}</FormLabel>
                     <FormControl>
                       <UploadComponent
                         endpoint="videoUploader"
                         value={field.value || []}
                         onChange={field.onChange}
+                        dictionary={createDict.media}
+                        locale={locale}
                       />
                     </FormControl>
-                    <FormDescription>Upload a product demonstration video. Maximum 50MB.</FormDescription>
+                    <FormDescription>
+                      {editDict.media.videoDescription}
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -450,8 +599,10 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
           {/* Product Description */}
           <Card>
             <CardHeader>
-              <CardTitle>Product Description</CardTitle>
-              <CardDescription>Provide detailed information about the product.</CardDescription>
+              <CardTitle>{descriptionCardDict.title}</CardTitle>
+              <CardDescription>
+                {descriptionCardDict.description}
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <FormField
@@ -459,7 +610,9 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Description</FormLabel>
+                    <FormLabel>
+                      {createDict.basicInfo.descriptionLabel}
+                    </FormLabel>
                     <FormControl>
                       <RichTextEditor
                         value={field.value}
@@ -476,8 +629,10 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
           {/* Access Control */}
           <Card>
             <CardHeader>
-              <CardTitle>Access Control</CardTitle>
-              <CardDescription>Control who can access and sell this product.</CardDescription>
+              <CardTitle>{createDict.settings.title}</CardTitle>
+              <CardDescription>
+                {createDict.settings.description}
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <FormField
@@ -485,7 +640,9 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
                 name="minimumSellerType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Minimum Seller Type</FormLabel>
+                    <FormLabel>
+                      {createDict.settings.minimumSellerTypeLabel}
+                    </FormLabel>
                     <Select value={field.value} onValueChange={field.onChange}>
                       <FormControl>
                         <SelectTrigger>
@@ -493,9 +650,15 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="NORMAL">Normal Sellers</SelectItem>
-                        <SelectItem value="PRO">Pro Sellers & Above</SelectItem>
-                        <SelectItem value="VIP">VIP Sellers Only</SelectItem>
+                        <SelectItem value="NORMAL">
+                          {createDict.settings.sellerTypes.normal}
+                        </SelectItem>
+                        <SelectItem value="PRO">
+                          {createDict.settings.sellerTypes.pro}
+                        </SelectItem>
+                        <SelectItem value="VIP">
+                          {createDict.settings.sellerTypes.vip}
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -511,13 +674,17 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
                 render={({ field }) => (
                   <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                     <FormControl>
-                      <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
                     </FormControl>
                     <div className="space-y-1 leading-none">
-                      <FormLabel>Public Product</FormLabel>
+                      <FormLabel>
+                        {createDict.settings.publicProductLabel}
+                      </FormLabel>
                       <FormDescription>
-                        If checked, this product will be visible to all sellers based on their minimum seller type. If
-                        unchecked, only specific selected sellers can see this product.
+                        {createDict.settings.publicProductDescription}
                       </FormDescription>
                     </div>
                   </FormItem>
@@ -526,18 +693,24 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
 
               {!isPublic && options.sellers && (
                 <div className="space-y-2">
-                  <FormLabel>Allowed Sellers</FormLabel>
+                  <FormLabel>
+                    {createDict.settings.allowedSellersLabel}
+                  </FormLabel>
                   <MultiSelect
                     options={sellerSelectOptions}
                     selected={selectedSellers}
                     onChange={setSelectedSellers}
-                    placeholder="Select sellers who can access this product"
+                    placeholder={createDict.settings.allowedSellersPlaceholder}
                     className="w-full"
                   />
                   {selectedSellerItems.length > 0 && (
                     <div className="flex flex-wrap gap-2">
                       {selectedSellerItems.map((seller) => (
-                        <Badge key={seller.id} variant="secondary" className="flex items-center gap-1">
+                        <Badge
+                          key={seller.id}
+                          variant="secondary"
+                          className="flex items-center gap-1"
+                        >
                           {seller.firstName} {seller.lastName}
                           <Button
                             type="button"
@@ -545,7 +718,9 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
                             size="sm"
                             className="h-4 w-4 p-0 hover:bg-transparent"
                             onClick={() => {
-                              setSelectedSellers((prev) => prev.filter((id) => id !== seller.id))
+                              setSelectedSellers((prev) =>
+                                prev.filter((id) => id !== seller.id)
+                              )
                             }}
                           >
                             <X className="h-3 w-3" />
@@ -560,9 +735,11 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
           </Card>
 
           {/* Product Variants Management */}
-          <VariantManagementSection 
+          <VariantManagementSection
             product={product}
             onVariantsChange={() => window.location.reload()}
+            dictionary={dictionary}
+            locale={locale}
           />
 
           {/* Submit Button */}
@@ -571,10 +748,10 @@ export function EditProductForm({ product, options }: EditProductFormProps) {
               {isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Updating Product...
+                  {editDict.actions.updating}
                 </>
               ) : (
-                "Update Product"
+                editDict.actions.updateButton
               )}
             </Button>
           </div>
