@@ -57,19 +57,6 @@ export function createEditProductSchemaWithContext(context: EditValidationContex
       // POS price should be between buy price and selling price
       return data.posPrice >= data.buyPrice && data.posPrice <= data.sellingPrice
     },
-    {
-      message: "POS price must be between buy price and selling price",
-      path: ["posPrice"],
-    }
-  ).refine(
-    (data) => {
-      // Warehouse price should be higher than POS price
-      return data.wareHousePrice >= data.posPrice
-    },
-    {
-      message: "Warehouse price must be at least equal to POS price",
-      path: ["wareHousePrice"],
-    }
   ).refine(
     (data) => {
       // Product code cannot change if it has existing business relations
