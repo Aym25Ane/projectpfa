@@ -106,7 +106,7 @@ export interface ProductVariantCommandItem {
 // Update product action result
 export interface UpdateProductResult {
   success: boolean
-  data?: Product
+  data?: any
   error?: string
   message?: string
   warnings?: string[] // For operations that succeeded but with warnings
