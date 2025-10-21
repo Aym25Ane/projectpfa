@@ -1,13 +1,18 @@
 "use server"
 
 import { revalidatePath, revalidateTag } from "next/cache"
+
+import type { EditProductInput, UpdateProductResult } from "../types"
+
 import { db } from "@/lib/prisma"
-import { createEditProductSchemaWithContext } from "./validations"
-import type { EditProductInput, UpdateProductResult, } from "../types"
+
 import { checkVariantDeletionSafety, getEditValidationContext } from "./queries"
+import { createEditProductSchemaWithContext } from "./validations"
 
 // Update product action wrapper for form submission
-export async function updateProductAction(input: EditProductInput): Promise<UpdateProductResult> {
+export async function updateProductAction(
+  input: EditProductInput
+): Promise<UpdateProductResult> {
   try {
     // Get validation context
     const context = await getEditValidationContext(input.id)
@@ -33,7 +38,7 @@ export async function updateProductAction(input: EditProductInput): Promise<Upda
         sellingPrice: validatedData.sellingPrice,
         posPrice: validatedData.posPrice,
         wareHousePrice: validatedData.wareHousePrice,
-        images: validatedData.images.map(img => img.url),
+        images: validatedData.images.map((img) => img.url),
         video: validatedData.video?.[0]?.url,
         description: validatedData.description,
         minimumSellerType: validatedData.minimumSellerType,
@@ -63,11 +68,14 @@ export async function updateProductAction(input: EditProductInput): Promise<Upda
 }
 
 // Server action wrapper for variant removal
-export async function removeVariantAction(assignmentId: number, force: boolean = false): Promise<UpdateProductResult> {
+export async function removeVariantAction(
+  assignmentId: number,
+  force: boolean = false
+): Promise<UpdateProductResult> {
   try {
     // Check safety
     const safetyCheck = await checkVariantDeletionSafety(assignmentId)
-    
+
     if (!safetyCheck.canDelete && !force) {
       return {
         success: false,
@@ -77,7 +85,7 @@ export async function removeVariantAction(assignmentId: number, force: boolean =
 
     const assignment = await db.productVariantAssignment.findUnique({
       where: { id: assignmentId },
-      select: { productId: true }
+      select: { productId: true },
     })
 
     if (!assignment) {
@@ -89,7 +97,7 @@ export async function removeVariantAction(assignmentId: number, force: boolean =
 
     // Remove the assignment
     await db.productVariantAssignment.delete({
-      where: { id: assignmentId }
+      where: { id: assignmentId },
     })
 
     // Revalidate
@@ -100,10 +108,12 @@ export async function removeVariantAction(assignmentId: number, force: boolean =
 
     return {
       success: true,
-      message: force 
+      message: force
         ? "Variant assignment forcefully removed (data integrity consequences may apply)"
         : "Variant assignment removed successfully",
-      warnings: force ? ["This was a forced removal. Please verify data integrity."] : undefined,
+      warnings: force
+        ? ["This was a forced removal. Please verify data integrity."]
+        : undefined,
     }
   } catch (error: unknown) {
     console.error("Error removing variant assignment:", error)
@@ -123,7 +133,7 @@ export async function addVariantToProductAction(input: {
     // Check if product exists
     const product = await db.product.findUnique({
       where: { id: input.productId },
-      select: { id: true, variantType: true }
+      select: { id: true, variantType: true },
     })
 
     if (!product) {
@@ -136,13 +146,13 @@ export async function addVariantToProductAction(input: {
     // Check if variant exists and matches product variant type
     const variant = await db.productVariant.findUnique({
       where: { id: input.variantId },
-      select: { 
-        id: true, 
+      select: {
+        id: true,
         name: true,
         colorId: true,
         sizeId: true,
-        customTypeId: true
-      }
+        customTypeId: true,
+      },
     })
 
     if (!variant) {
@@ -176,9 +186,9 @@ export async function addVariantToProductAction(input: {
       where: {
         productId_productVariantId: {
           productId: input.productId,
-          productVariantId: input.variantId
-        }
-      }
+          productVariantId: input.variantId,
+        },
+      },
     })
 
     if (existingAssignment) {
@@ -188,7 +198,20 @@ export async function addVariantToProductAction(input: {
       }
     }
 
-    // Revalidate
+    const assignment = await db.productVariantAssignment.create({
+      data: {
+        productId: input.productId,
+        productVariantId: input.variantId,
+      },
+      select: {
+        id: true,
+        productVariant: {
+          select: { name: true },
+        },
+      },
+    })
+
+    // Revalidate caches so the new assignment appears in the UI
     revalidateTag("products")
     revalidateTag(`product-${input.productId}`)
     revalidatePath(`/dashboards/admin/products`)
@@ -196,7 +219,8 @@ export async function addVariantToProductAction(input: {
 
     return {
       success: true,
-      message: `Variant "${variant.name}" added to product successfully`,
+      data: assignment,
+      message: `Variant "${assignment.productVariant.name}" added to product successfully`,
     }
   } catch (error: unknown) {
     console.error("Error adding variant to product:", error)
@@ -215,7 +239,7 @@ export async function removeVariantFromProductAction(input: {
   try {
     // Check safety first
     const safetyCheck = await checkVariantDeletionSafety(input.assignmentId)
-    
+
     if (!safetyCheck.canDelete) {
       return {
         success: false,
@@ -226,13 +250,13 @@ export async function removeVariantFromProductAction(input: {
     // Verify the assignment belongs to the product
     const assignment = await db.productVariantAssignment.findUnique({
       where: { id: input.assignmentId },
-      select: { 
-        id: true, 
+      select: {
+        id: true,
         productId: true,
         productVariant: {
-          select: { name: true }
-        }
-      }
+          select: { name: true },
+        },
+      },
     })
 
     if (!assignment) {
@@ -251,7 +275,7 @@ export async function removeVariantFromProductAction(input: {
 
     // Remove the assignment
     await db.productVariantAssignment.delete({
-      where: { id: input.assignmentId }
+      where: { id: input.assignmentId },
     })
 
     // Revalidate
@@ -283,12 +307,12 @@ export async function toggleVariantActiveAction(input: {
     const assignment = await db.productVariantAssignment.update({
       where: { id: input.assignmentId },
       data: { isActive: input.isActive },
-      select: { 
+      select: {
         productId: true,
         productVariant: {
-          select: { name: true }
-        }
-      }
+          select: { name: true },
+        },
+      },
     })
 
     // Revalidate
@@ -299,7 +323,7 @@ export async function toggleVariantActiveAction(input: {
 
     return {
       success: true,
-      message: `Variant "${assignment.productVariant.name}" ${input.isActive ? 'activated' : 'deactivated'} successfully`,
+      message: `Variant "${assignment.productVariant.name}" ${input.isActive ? "activated" : "deactivated"} successfully`,
     }
   } catch (error: unknown) {
     console.error("Error toggling variant active status:", error)
@@ -326,24 +350,17 @@ export async function getAvailableVariantsAction(input: {
     switch (input.variantType) {
       case "COLOR_SIZE":
         whereClause = {
-          AND: [
-            { colorId: { not: null } },
-            { sizeId: { not: null } },
-          ]
+          AND: [{ colorId: { not: null } }, { sizeId: { not: null } }],
         }
         break
       case "CUSTOM":
         whereClause = {
-          customTypeId: { not: null }
+          customTypeId: { not: null },
         }
         break
       case "NONE":
         whereClause = {
-          AND: [
-            { colorId: null },
-            { sizeId: null },
-            { customTypeId: null },
-          ]
+          AND: [{ colorId: null }, { sizeId: null }, { customTypeId: null }],
         }
         break
       default:
@@ -359,25 +376,22 @@ export async function getAvailableVariantsAction(input: {
         customType: true,
         _count: {
           select: {
-            productAssignments: true
-          }
-        }
+            productAssignments: true,
+          },
+        },
       },
-      orderBy: [
-        { name: 'asc' },
-        { sku: 'asc' }
-      ]
+      orderBy: [{ name: "asc" }, { sku: "asc" }],
     })
 
     // Filter out variants already assigned to the specified product
     const productAssignments = await db.productVariantAssignment.findMany({
       where: { productId: input.excludeProductId },
-      select: { productVariantId: true }
+      select: { productVariantId: true },
     })
 
-    const assignedVariantIds = productAssignments.map(a => a.productVariantId)
+    const assignedVariantIds = productAssignments.map((a) => a.productVariantId)
     const availableVariants = productVariants.filter(
-      variant => !assignedVariantIds.includes(variant.id)
+      (variant) => !assignedVariantIds.includes(variant.id)
     )
 
     return {
