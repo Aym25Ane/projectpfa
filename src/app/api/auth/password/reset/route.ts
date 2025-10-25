@@ -1,0 +1,89 @@
+import { NextResponse } from "next/server"
+
+import { ForgotPasswordSchema } from "@/schemas/forgot-passward-schema"
+
+import { db } from "@/lib/prisma"
+import { generatePasswordResetToken, generateVerificationToken } from "@/lib/tokens"
+import { sendPasswordResetEmail, sendVerificationEmail } from "@/lib/mail"
+import { getPasswordResetTokenByEmail } from "@/data/password-reset-token"
+
+const GENERIC_MESSAGE =
+  "If an account exists with that email, you'll receive instructions shortly."
+const PASSWORD_RESET_TOKEN_TTL_MS = 60 * 60 * 1000
+const RESEND_COOLDOWN_MS = 5 * 60 * 1000
+
+export async function POST(req: Request) {
+  try {
+    const payload = await req.json()
+    const parsed = ForgotPasswordSchema.safeParse(payload)
+
+    if (!parsed.success) {
+      return NextResponse.json({ message: "Invalid email address." }, { status: 400 })
+    }
+
+    const { email } = parsed.data
+
+    const user = await db.user.findUnique({
+      where: { email },
+      select: {
+        id: true,
+        firstName: true,
+        emailVerified: true,
+        language: true,
+      },
+    })
+
+    if (!user) {
+      return NextResponse.json({ message: GENERIC_MESSAGE })
+    }
+
+    const existingToken = await getPasswordResetTokenByEmail(email)
+    if (existingToken) {
+      const expiresIn = existingToken.expires.getTime() - Date.now()
+      const timeSinceIssued = Math.max(0, PASSWORD_RESET_TOKEN_TTL_MS - expiresIn)
+
+      if (timeSinceIssued < RESEND_COOLDOWN_MS) {
+        return NextResponse.json({
+          message:
+            "We've recently sent password reset instructions. Please check your inbox or try again in a few minutes.",
+        })
+      }
+    }
+
+    const passwordResetToken = await generatePasswordResetToken(email)
+
+    await sendPasswordResetEmail({
+      email: passwordResetToken.email,
+      token: passwordResetToken.token,
+      locale: user.language,
+    })
+
+    if (!user.emailVerified) {
+      try {
+        const verificationToken = await generateVerificationToken(email)
+        await sendVerificationEmail({
+          email: verificationToken.email,
+          token: verificationToken.token,
+          displayName: user.firstName,
+          locale: user.language,
+        })
+      } catch (verificationError) {
+        console.warn(
+          "Password reset: failed to send supplemental verification email",
+          verificationError
+        )
+      }
+    }
+
+    return NextResponse.json({
+      message:
+        "Check your email for the next steps. If your account isn't verified yet, follow the verification link first.",
+    })
+  } catch (error) {
+    console.error("Password reset request error:", error)
+    return NextResponse.json(
+      { message: "We couldn't start the password reset process. Try again later." },
+      { status: 500 }
+    )
+  }
+}

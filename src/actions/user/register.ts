@@ -51,6 +51,10 @@ export const register = async (
 
   const verificationToken = await generateVerificationToken(email)
 
-  await sendVerificationEmail(verificationToken.email, verificationToken.token)
+  await sendVerificationEmail({
+    email: verificationToken.email,
+    token: verificationToken.token,
+    displayName: firstName,
+  })
   return JSON.parse(JSON.stringify({ success: "Confirmation email sent!" }))
 }

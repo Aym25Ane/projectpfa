@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server"
 import bcrypt from "bcryptjs"
 
-import { db } from "@/lib/prisma"
 import { SignInSchema } from "@/schemas/sign-in-schema"
+
+import { SIGN_IN_ERROR_MESSAGES } from "@/constants/auth-errors"
+import { db } from "@/lib/prisma"
 
 export async function POST(req: Request) {
   const body = await req.json()
@@ -11,7 +13,7 @@ export async function POST(req: Request) {
   // If validation fails, return an error response with a 400 status
   if (!parsedData.success) {
     return NextResponse.json(
-      { message: "Invalid input data" }, 
+      { message: SIGN_IN_ERROR_MESSAGES.invalid_input },
       { status: 400 }
     )
   }
@@ -29,20 +31,20 @@ export async function POST(req: Request) {
               include: {
                 permissions: {
                   include: {
-                    permission: true
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
+                    permission: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
     })
 
     // Check if user exists
     if (!user) {
       return NextResponse.json(
-        { message: "Invalid email or password" },
+        { message: SIGN_IN_ERROR_MESSAGES.invalid_credentials },
         { status: 401 }
       )
     }
@@ -51,15 +53,22 @@ export async function POST(req: Request) {
     const isPasswordValid = await bcrypt.compare(password, user.password)
     if (!isPasswordValid) {
       return NextResponse.json(
-        { message: "Invalid email or password" },
+        { message: SIGN_IN_ERROR_MESSAGES.invalid_credentials },
         { status: 401 }
+      )
+    }
+
+    if (!user.emailVerified) {
+      return NextResponse.json(
+        { message: SIGN_IN_ERROR_MESSAGES.email_not_verified },
+        { status: 403 }
       )
     }
 
     // Check if user is verified by admin (if your system requires it)
     if (!user.isVerifiedByAdmin) {
       return NextResponse.json(
-        { message: "Account not verified by admin. Please contact support." },
+        { message: SIGN_IN_ERROR_MESSAGES.admin_not_verified },
         { status: 403 }
       )
     }
@@ -75,16 +84,15 @@ export async function POST(req: Request) {
       lastName: user.lastName,
       phone: user.phone,
       isVerifiedByAdmin: user.isVerifiedByAdmin,
-      roles: user.userRoles.map(userRole => ({
+      roles: user.userRoles.map((userRole) => ({
         id: userRole.role.id,
         name: userRole.role.name,
-        permissions: userRole.role.permissions.map(rp => rp.permission.name)
-      }))
+        permissions: userRole.role.permissions.map((rp) => rp.permission.name),
+      })),
     }
 
     // Return success response with user data
     return NextResponse.json(userData, { status: 200 })
-
   } catch (error) {
     console.error("Error during sign-in:", error)
     return NextResponse.json(

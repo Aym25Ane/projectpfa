@@ -1,34 +1,168 @@
-import * as React from 'react';
+import * as React from "react"
 
 interface BaseEmailTemplateProps {
-  title: string;
-  content: React.ReactNode;
-  buttonText?: string;
-  buttonUrl?: string;
+  title: string
+  content: React.ReactNode
+  buttonText?: string
+  buttonUrl?: string
+  previewText?: string
+  footerNote?: string
 }
+
+const productName =
+  process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Nour Hijab Affiliate"
 
 export const BaseEmailTemplate: React.FC<Readonly<BaseEmailTemplateProps>> = ({
   title,
   content,
   buttonText,
   buttonUrl,
+  previewText,
+  footerNote,
 }) => (
-  <div style={{ fontFamily: 'Arial, sans-serif', lineHeight: 1.6, color: '#333', maxWidth: '600px', margin: '0 auto', padding: '20px' }}>
-    <table width="100%" cellPadding="0" cellSpacing="0" style={{ backgroundColor: '#f8f8f8', padding: '20px' }}>
-      <tr>
-        <td>
-          <h1 style={{ color: '#444', textAlign: 'center' }}>{title}</h1>
-          <div style={{ backgroundColor: '#ffffff', borderRadius: '5px', padding: '20px', marginTop: '20px' }}>
-            {content}
-            {buttonText && buttonUrl && (
-              <a href={buttonUrl} style={{ display: 'inline-block', backgroundColor: '#007bff', color: '#ffffff', textDecoration: 'none', padding: '10px 20px', borderRadius: '5px', textAlign: 'center' }}>
-                {buttonText}
-              </a>
-            )}
-          </div>
-          <p style={{ textAlign: 'center', marginTop: '20px', fontSize: '12px', color: '#666' }}>This is an automated email. Please do not reply.</p>
-        </td>
-      </tr>
+  <div
+    style={{
+      margin: "0 auto",
+      fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
+      lineHeight: 1.6,
+      maxWidth: "600px",
+      backgroundColor: "#f4f7fb",
+      padding: "24px",
+      color: "#111827",
+    }}
+  >
+    {previewText ? (
+      <span style={{ display: "none", visibility: "hidden" }}>{previewText}</span>
+    ) : null}
+    <table
+      width="100%"
+      cellPadding="0"
+      cellSpacing="0"
+      style={{ borderCollapse: "collapse" }}
+    >
+      <tbody>
+        <tr>
+          <td style={{ textAlign: "center", paddingBottom: "16px" }}>
+            <span
+              style={{
+                fontSize: "12px",
+                textTransform: "uppercase",
+                letterSpacing: "1.2px",
+                color: "#6366f1",
+                fontWeight: 600,
+              }}
+            >
+              {productName}
+            </span>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <table
+              width="100%"
+              cellPadding="0"
+              cellSpacing="0"
+              style={{
+                borderCollapse: "collapse",
+                backgroundColor: "#ffffff",
+                borderRadius: "16px",
+                boxShadow: "0 12px 24px rgba(15, 23, 42, 0.08)",
+                overflow: "hidden",
+              }}
+            >
+              <tbody>
+                <tr>
+                  <td style={{ padding: "32px 32px 8px 32px" }}>
+                    <h1
+                      style={{
+                        margin: "0 0 12px 0",
+                        fontSize: "24px",
+                        fontWeight: 700,
+                        color: "#0f172a",
+                      }}
+                    >
+                      {title}
+                    </h1>
+                    <div style={{ fontSize: "15px", color: "#1f2937" }}>{content}</div>
+                  </td>
+                </tr>
+                {buttonText && buttonUrl ? (
+                  <tr>
+                    <td style={{ padding: "8px 32px 24px 32px" }}>
+                      <a
+                        href={buttonUrl}
+                        style={{
+                          display: "inline-block",
+                          backgroundColor: "#4f46e5",
+                          color: "#ffffff",
+                          padding: "12px 24px",
+                          borderRadius: "9999px",
+                          textDecoration: "none",
+                          fontWeight: 600,
+                          fontSize: "15px",
+                        }}
+                      >
+                        {buttonText}
+                      </a>
+                    </td>
+                  </tr>
+                ) : null}
+                {buttonUrl ? (
+                  <tr>
+                    <td style={{ padding: "0 32px 24px 32px" }}>
+                      <p
+                        style={{
+                          fontSize: "13px",
+                          color: "#6b7280",
+                          margin: "12px 0 0 0",
+                        }}
+                      >
+                        If the button is not working, copy and paste this link into
+                        your browser:
+                      </p>
+                      <a
+                        href={buttonUrl}
+                        style={{
+                          fontSize: "13px",
+                          color: "#4f46e5",
+                          wordBreak: "break-all",
+                        }}
+                      >
+                        {buttonUrl}
+                      </a>
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style={{ paddingTop: "16px" }}>
+            <p
+              style={{
+                margin: "0 0 8px 0",
+                fontSize: "13px",
+                color: "#6b7280",
+                textAlign: "center",
+              }}
+            >
+              {footerNote ||
+                "If you did not request this email, you can safely ignore it."}
+            </p>
+            <p
+              style={{
+                margin: 0,
+                fontSize: "12px",
+                color: "#94a3b8",
+                textAlign: "center",
+              }}
+            >
+              This email was sent automatically. Replies are not monitored.
+            </p>
+          </td>
+        </tr>
+      </tbody>
     </table>
   </div>
-);
+)

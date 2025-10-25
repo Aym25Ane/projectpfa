@@ -1,15 +1,17 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { signIn, getSession } from "next-auth/react"
+import { getSession, signIn } from "next-auth/react"
 import { useForm } from "react-hook-form"
 
 import type { LocaleType, SignInFormType } from "@/types"
 
 import { SignInSchema } from "@/schemas/sign-in-schema"
 
+import { mapAuthErrorToMessage } from "@/constants/auth-errors"
 import { ensureLocalizedPathname } from "@/lib/i18n"
 import { ensureRedirectPathname } from "@/lib/utils"
 
@@ -26,7 +28,6 @@ import {
 import { Input } from "@/components/ui/input"
 import { SeparatorWithText } from "@/components/ui/separator"
 import { OAuthLinks } from "./oauth-links"
-import { useState } from "react"
 
 export function SignInForm() {
   const params = useParams()
@@ -55,7 +56,8 @@ export function SignInForm() {
   const onSubmit = async (data: SignInFormType) => {
     setIsSubmitting(true)
     console.log(`[SIGN-IN] Attempting sign-in for email: ${data.email}`)
-    
+    form.clearErrors()
+
     try {
       const result = await signIn("credentials", {
         email: data.email,
@@ -68,52 +70,114 @@ export function SignInForm() {
       if (result?.error) {
         console.log(`[SIGN-IN] Sign-in failed with error: ${result.error}`)
         setIsRedirecting(false) // Reset redirect state on error
+        const message = mapAuthErrorToMessage(result.code, result.error)
+
+        if (
+          result.code === "invalid_credentials" ||
+          result.code === "invalid_input" ||
+          result.code === "credentials"
+        ) {
+          form.setError("email", { message })
+          form.setError("password", { message })
+        } else if (
+          result.code === "email_not_verified" ||
+          result.code === "admin_not_verified"
+        ) {
+          form.setError("email", { message })
+
+          if (result.code === "email_not_verified") {
+            try {
+              await fetch("/api/auth/verify-email", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ email: data.email }),
+              })
+            } catch (resendError) {
+              console.error(
+                "[SIGN-IN] Failed to trigger verification resend:",
+                resendError
+              )
+            }
+
+            const verifyPathname = redirectPathname
+              ? ensureRedirectPathname("/verify-email", redirectPathname)
+              : "/verify-email"
+            const localizedVerifyPath = ensureLocalizedPathname(
+              verifyPathname,
+              locale
+            )
+            const separator = localizedVerifyPath.includes("?") ? "&" : "?"
+            const verifyUrl = `${localizedVerifyPath}${separator}email=${encodeURIComponent(data.email)}`
+
+            router.push(verifyUrl)
+          }
+        }
+
         toast({
           title: "Sign-in failed",
-          description: result.error,
+          description: message,
           variant: "destructive",
         })
+        return
       } else {
         console.log(`[SIGN-IN] Sign-in successful`)
-        
+        form.clearErrors()
+
         // Set redirecting state immediately after successful auth
         setIsRedirecting(true)
-        
+
         // Get the updated session to check dashboard permissions
         const session = await getSession()
         console.log(`[SIGN-IN] Session after sign-in:`, session)
-        
+
         // Handle successful sign-in with role-based redirect
         const callbackUrl = searchParams.get("callbackUrl")
         const redirectTo = searchParams.get("redirectTo")
         let redirectPath = "/en/dashboards/admin/analytics" // Default fallback
-        
-        console.log(`[SIGN-IN] CallbackUrl: ${callbackUrl}, RedirectTo: ${redirectTo}`)
-        
+
+        console.log(
+          `[SIGN-IN] CallbackUrl: ${callbackUrl}, RedirectTo: ${redirectTo}`
+        )
+
         // Get user's dashboard permissions from session
-        const dashboards = session && 'dashboards' in session ? 
-          (session as any).dashboards as { admin?: boolean; seller?: boolean; warehouse?: boolean } : 
-          null
-        
+        const dashboards =
+          session && "dashboards" in session
+            ? ((session as any).dashboards as {
+                admin?: boolean
+                seller?: boolean
+                warehouse?: boolean
+              })
+            : null
+
         console.log(`[SIGN-IN] User dashboard permissions:`, dashboards)
-        
+
         // Check if callback URL is valid for this user's permissions
         let isCallbackUrlValid = false
         if (callbackUrl && dashboards) {
-          if (callbackUrl.includes('/dashboards/admin/') && dashboards.admin) {
+          if (callbackUrl.includes("/dashboards/admin/") && dashboards.admin) {
             isCallbackUrlValid = true
-          } else if (callbackUrl.includes('/dashboards/warehouse/') && dashboards.warehouse) {
+          } else if (
+            callbackUrl.includes("/dashboards/warehouse/") &&
+            dashboards.warehouse
+          ) {
             isCallbackUrlValid = true
-          } else if (callbackUrl.includes('/dashboards/seller/') && dashboards.seller) {
+          } else if (
+            callbackUrl.includes("/dashboards/seller/") &&
+            dashboards.seller
+          ) {
             isCallbackUrlValid = true
-          } else if (!callbackUrl.includes('/dashboards/')) {
+          } else if (!callbackUrl.includes("/dashboards/")) {
             // Non-dashboard URLs are generally safe to redirect to
             isCallbackUrlValid = true
           }
         }
-        
-        console.log(`[SIGN-IN] Is callback URL valid for user: ${isCallbackUrlValid}`)
-        
+
+        console.log(
+          `[SIGN-IN] Is callback URL valid for user: ${isCallbackUrlValid}`
+        )
+
         if (callbackUrl && isCallbackUrlValid) {
           // Use the callback URL if provided and user has access
           const localizedPath = ensureLocalizedPathname(
@@ -127,32 +191,45 @@ export function SignInForm() {
         } else if (dashboards) {
           // Determine redirect path based on user's dashboard permissions
           if (dashboards.admin) {
-            redirectPath = ensureLocalizedPathname("/dashboards/admin/analytics", params.lang as LocaleType)
+            redirectPath = ensureLocalizedPathname(
+              "/dashboards/admin/analytics",
+              params.lang as LocaleType
+            )
           } else if (dashboards.warehouse) {
-            redirectPath = ensureLocalizedPathname("/dashboards/warehouse", params.lang as LocaleType)
+            redirectPath = ensureLocalizedPathname(
+              "/dashboards/warehouse",
+              params.lang as LocaleType
+            )
           } else if (dashboards.seller) {
-            redirectPath = ensureLocalizedPathname("/dashboards/seller", params.lang as LocaleType)
+            redirectPath = ensureLocalizedPathname(
+              "/dashboards/seller",
+              params.lang as LocaleType
+            )
           } else {
             // No dashboard permissions - redirect to a safe page
-            redirectPath = ensureLocalizedPathname("/", params.lang as LocaleType)
+            redirectPath = ensureLocalizedPathname(
+              "/",
+              params.lang as LocaleType
+            )
             toast({
               title: "Access Limited",
-              description: "You don't have access to any dashboard. Please contact an administrator.",
+              description:
+                "You don't have access to any dashboard. Please contact an administrator.",
               variant: "destructive",
             })
           }
         }
-        
+
         console.log(`[SIGN-IN] Final redirect path: ${redirectPath}`)
-        
+
         // Show success toast but keep UI in loading state during redirect
         toast({
           title: "Sign-in successful",
           description: "Redirecting to your dashboard...",
         })
-        
+
         // Force redirect using window.location for production compatibility
-        if (typeof window !== 'undefined') {
+        if (typeof window !== "undefined") {
           // Add a small delay to ensure the session is properly set
           setTimeout(() => {
             console.log(`[SIGN-IN] Redirecting to: ${redirectPath}`)
@@ -186,82 +263,88 @@ export function SignInForm() {
           <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center">
             <div className="text-center space-y-3">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-              <p className="text-sm text-muted-foreground font-medium">Redirecting to your dashboard...</p>
+              <p className="text-sm text-muted-foreground font-medium">
+                Redirecting to your dashboard...
+              </p>
             </div>
           </div>
         )}
         <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-6">
-        <div className="grid grow gap-2">
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Email</FormLabel>
-                <FormControl>
-                  <Input
-                    type="email"
-                    placeholder="name@example.com"
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="password"
-            render={({ field }) => (
-              <FormItem>
-                <div className="flex items-center">
-                  <FormLabel>Password</FormLabel>
-                  <Link
-                    href={ensureLocalizedPathname(
-                      // Include redirect pathname if available, otherwise default to "/forgot-password"
-                      redirectPathname
-                        ? ensureRedirectPathname(
-                            "/forgot-password",
-                            redirectPathname
-                          )
-                        : "/forgot-password",
-                      locale
-                    )}
-                    className="ms-auto inline-block text-sm underline"
-                  >
-                    Forgot your password?
-                  </Link>
-                </div>
-                <FormControl>
-                  <Input type="password" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
+          <div className="grid grow gap-2">
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="email"
+                      placeholder="name@example.com"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <div className="flex items-center">
+                    <FormLabel>Password</FormLabel>
+                    <Link
+                      href={ensureLocalizedPathname(
+                        // Include redirect pathname if available, otherwise default to "/forgot-password"
+                        redirectPathname
+                          ? ensureRedirectPathname(
+                              "/forgot-password",
+                              redirectPathname
+                            )
+                          : "/forgot-password",
+                        locale
+                      )}
+                      className="ms-auto inline-block text-sm underline"
+                    >
+                      Forgot your password?
+                    </Link>
+                  </div>
+                  <FormControl>
+                    <Input type="password" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
 
-        <ButtonLoading isLoading={isLoading} disabled={isDisabled}>
-          {isRedirecting ? "Redirecting..." : isSubmitting ? "Signing In..." : "Sign In with Email"}
-        </ButtonLoading>
-        <div className="-mt-4 text-center text-sm">
-          Don&apos;t have an account?{" "}
-          <Link
-            href={ensureLocalizedPathname(
-              // Include redirect pathname if available, otherwise default to "/register"
-              redirectPathname
-                ? ensureRedirectPathname("/register", redirectPathname)
-                : "/register",
-              locale
-            )}
-            className="underline"
-          >
-            Sign up
-          </Link>
-        </div>
-        <SeparatorWithText>Or continue with</SeparatorWithText>
-        <OAuthLinks />
-      </form>
+          <ButtonLoading isLoading={isLoading} disabled={isDisabled}>
+            {isRedirecting
+              ? "Redirecting..."
+              : isSubmitting
+                ? "Signing In..."
+                : "Sign In with Email"}
+          </ButtonLoading>
+          <div className="-mt-4 text-center text-sm">
+            Don&apos;t have an account?{" "}
+            <Link
+              href={ensureLocalizedPathname(
+                // Include redirect pathname if available, otherwise default to "/register"
+                redirectPathname
+                  ? ensureRedirectPathname("/register", redirectPathname)
+                  : "/register",
+                locale
+              )}
+              className="underline"
+            >
+              Sign up
+            </Link>
+          </div>
+          <SeparatorWithText>Or continue with</SeparatorWithText>
+          <OAuthLinks />
+        </form>
       </div>
     </Form>
   )

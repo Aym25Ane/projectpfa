@@ -41,12 +41,55 @@ export function NewPasswordForm() {
   const { isSubmitting, isDirty } = form.formState
   const isDisabled = isSubmitting || !isDirty // Disable button if form is unchanged or submitting
 
-  async function onSubmit(_data: NewPasswordFormType) {
-    try {
+  async function onSubmit(data: NewPasswordFormType) {
+    const token = searchParams.get("token")
+
+    if (!token) {
       toast({
-        title: "Check your email",
+        variant: "destructive",
+        title: "Missing token",
         description:
-          "We've sent you an email with instructions to reset your password.",
+          "The reset link is incomplete or has already been used. Request a new reset email.",
+      })
+      return
+    }
+
+    try {
+      const response = await fetch("/api/auth/password/new", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ...data, token }),
+      })
+
+      const payload: { message?: string } = await response.json().catch(() => ({}))
+
+      if (!response.ok) {
+        if (response.status === 400) {
+          form.setError("password", {
+            message:
+              payload.message ||
+              "We couldn't reset your password with that link.",
+          })
+          form.setError("confirmPassword", {
+            message:
+              payload.message ||
+              "We couldn't reset your password with that link.",
+          })
+        }
+        throw new Error(
+          payload.message || "Unable to update your password right now."
+        )
+      }
+
+      form.reset({ password: "", confirmPassword: "" })
+
+      toast({
+        title: "Password updated",
+        description:
+          payload.message ||
+          "Your password has been updated. You can now sign in with the new credentials.",
       })
     } catch (error) {
       toast({

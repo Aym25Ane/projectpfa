@@ -1,12 +1,24 @@
 import { PrismaAdapter } from "@auth/prisma-adapter"
-import NextAuth from "next-auth"
 import bcrypt from "bcryptjs"
+import NextAuth, { CredentialsSignin } from "next-auth"
 
+import type { SignInErrorCode } from "@/constants/auth-errors"
+
+import { SignInSchema } from "@/schemas/sign-in-schema"
+
+import { SIGN_IN_ERROR_MESSAGES } from "@/constants/auth-errors"
 import { db } from "@/lib/prisma"
 import { getUserPermissions } from "@/lib/rbac"
-import baseAuthConfig from "@/auth.config"
 
 import Credentials from "next-auth/providers/credentials"
+import baseAuthConfig from "@/auth.config"
+
+class StructuredCredentialsError extends CredentialsSignin {
+  constructor(code: SignInErrorCode, message?: string) {
+    super(message ?? SIGN_IN_ERROR_MESSAGES[code])
+    this.code = code
+  }
+}
 
 // Module augmentation to include custom fields
 declare module "next-auth" {
@@ -59,43 +71,59 @@ const authConfig: any = {
         password: { type: "password" },
       },
       async authorize(credentials) {
-        console.log(`[AUTH] Authorize called with credentials for: ${credentials?.email}`)
-        
-        if (!credentials?.email || !credentials?.password) {
-          console.log(`[AUTH] Missing credentials`)
-          return null
+        console.log(
+          `[AUTH] Authorize called with credentials for: ${credentials?.email}`
+        )
+
+        const parsedCredentials = SignInSchema.safeParse({
+          email: credentials?.email,
+          password: credentials?.password,
+        })
+
+        if (!parsedCredentials.success) {
+          console.log(`[AUTH] Invalid credential payload received`)
+          throw new StructuredCredentialsError("invalid_input")
         }
+
+        const { email, password } = parsedCredentials.data
 
         try {
           // Find user by email
           const user = await db.user.findUnique({
-            where: { 
-              email: credentials.email as string 
-            }
+            where: { email },
             // Don't include roles for now, we'll handle permissions separately
           })
 
           console.log(`[AUTH] User found: ${!!user}`)
 
           if (!user) {
-            console.log(`[AUTH] No user found with email: ${credentials.email}`)
-            return null
+            console.log(`[AUTH] No user found with email: ${email}`)
+            throw new StructuredCredentialsError("invalid_credentials")
           }
 
           // Verify password
-          const isValidPassword = await bcrypt.compare(
-            credentials.password as string,
-            user.password
-          )
+          const isValidPassword = await bcrypt.compare(password, user.password)
 
           console.log(`[AUTH] Password valid: ${isValidPassword}`)
 
           if (!isValidPassword) {
-            console.log(`[AUTH] Invalid password for user: ${credentials.email}`)
-            return null
+            console.log(`[AUTH] Invalid password for user: ${email}`)
+            throw new StructuredCredentialsError("invalid_credentials")
           }
 
-          console.log(`[AUTH] Authentication successful for user: ${user.email}`)
+          if (!user.emailVerified) {
+            console.log(`[AUTH] Email not verified for user: ${email}`)
+            throw new StructuredCredentialsError("email_not_verified")
+          }
+
+          if (!user.isVerifiedByAdmin) {
+            console.log(`[AUTH] Admin approval pending for user: ${email}`)
+            throw new StructuredCredentialsError("admin_not_verified")
+          }
+
+          console.log(
+            `[AUTH] Authentication successful for user: ${user.email}`
+          )
 
           // Return user object that will be passed to JWT callback
           return {
@@ -106,8 +134,15 @@ const authConfig: any = {
             status: "ONLINE", // Default status since it's not in the schema
           }
         } catch (error) {
-          console.error(`[AUTH] Error during authentication:`, error)
-          return null
+          if (error instanceof StructuredCredentialsError) {
+            console.log(
+              `[AUTH] Structured credential error raised: ${error.code}`
+            )
+            throw error
+          }
+
+          console.error(`[AUTH] Unexpected error during authentication:`, error)
+          throw new StructuredCredentialsError("invalid_credentials")
         }
       },
     }),
@@ -117,8 +152,10 @@ const authConfig: any = {
   },
   callbacks: {
     async jwt({ token, user }: any) {
-      console.log(`[JWT] JWT callback called. User exists: ${!!user}, Token ID: ${token?.id}`)
-      
+      console.log(
+        `[JWT] JWT callback called. User exists: ${!!user}, Token ID: ${token?.id}`
+      )
+
       if (user) {
         console.log(`[JWT] Setting initial token for user: ${user.email}`)
         token.id = (user as any).id
@@ -181,7 +218,10 @@ const authConfig: any = {
             seller: perms.has("dashboard:seller:access"),
             warehouse: perms.has("dashboard:warehouse:access"),
           }
-          console.log(`[JWT] Refreshed dashboard permissions:`, token.dashboards)
+          console.log(
+            `[JWT] Refreshed dashboard permissions:`,
+            token.dashboards
+          )
         } catch (e) {
           console.warn("Auth jwt: failed to resolve permissions (refresh)", e)
           token.dashboards = { admin: false, seller: false, warehouse: false }
@@ -190,8 +230,10 @@ const authConfig: any = {
       return token
     },
     async session({ session, token }: any) {
-      console.log(`[SESSION] Session callback called for token ID: ${token?.id}`)
-      
+      console.log(
+        `[SESSION] Session callback called for token ID: ${token?.id}`
+      )
+
       if (session.user) {
         session.user.id = token.id
         session.user.name = token.name as string
@@ -199,12 +241,12 @@ const authConfig: any = {
         session.user.email = token.email
         session.version = token.version as number | undefined
         session.dashboards = token.dashboards
-        
+
         console.log(`[SESSION] Session set for user:`, {
           id: session.user.id,
           email: session.user.email,
           name: session.user.name,
-          dashboards: session.dashboards
+          dashboards: session.dashboards,
         })
       }
       return session

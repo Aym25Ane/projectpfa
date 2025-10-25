@@ -12,10 +12,10 @@ export const getPasswordResetTokenByToken = async (token: string) => {
     return null
   }
 }
-export const getPasswordResetTokenByEmail = async (token: string) => {
+export const getPasswordResetTokenByEmail = async (email: string) => {
   try {
     const passwordResetToken = await db.passwordResetToken.findFirst({
-      where: { token },
+      where: { email },
     })
 
     return passwordResetToken

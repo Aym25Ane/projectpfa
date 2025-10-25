@@ -40,12 +40,36 @@ export function ForgotPasswordForm() {
   const { isSubmitting, isDirty } = form.formState
   const isDisabled = isSubmitting || !isDirty // Disable button if form is unchanged or submitting
 
-  async function onSubmit(_data: ForgotPasswordFormType) {
+  async function onSubmit(data: ForgotPasswordFormType) {
     try {
+      const response = await fetch("/api/auth/password/reset", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      })
+
+      const payload: { message?: string } = await response.json().catch(() => ({}))
+
+      if (!response.ok) {
+        if (response.status === 400) {
+          form.setError("email", {
+            message: payload.message || "Please enter a valid email address.",
+          })
+        }
+        throw new Error(
+          payload.message || "Unable to send password reset instructions."
+        )
+      }
+
+      form.reset(data)
+
       toast({
         title: "Check your email",
         description:
-          "We've sent you an email with instructions to reset your password.",
+          payload.message ||
+          "If that email exists, you'll receive reset instructions shortly.",
       })
     } catch (error) {
       toast({

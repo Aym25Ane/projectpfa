@@ -10,8 +10,8 @@ import { db } from "./prisma"
 
 export const generateTwoFactorToken = async (email: string) => {
   const token = crypto.randomInt(100_000, 1_000_000).toString()
-  // 15 mins
-  const expires = new Date(new Date().getTime() + 5 * 60 * 1000) // 15 minutes
+  // 5 minute expiration window
+  const expires = new Date(new Date().getTime() + 5 * 60 * 1000)
 
   const existingToken = await getTwoFactorTokenByEmail(email)
 

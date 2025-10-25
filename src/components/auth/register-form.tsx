@@ -33,6 +33,12 @@ export function RegisterForm() {
 
   const form = useForm<RegisterFormType>({
     resolver: zodResolver(RegisterSchema),
+    defaultValues: {
+      firstName: "",
+      lastName: "",
+      email: "",
+      password: "",
+    },
   })
 
   const locale = params.lang as LocaleType
@@ -41,7 +47,7 @@ export function RegisterForm() {
   const isDisabled = isSubmitting || !isDirty // Disable button if form is unchanged or submitting
 
   async function onSubmit(data: RegisterFormType) {
-    const { firstName, lastName, username, email, password } = data
+    const { firstName, lastName, email, password } = data
 
     try {
       const res = await fetch("/api/register", {
@@ -52,7 +58,6 @@ export function RegisterForm() {
         body: JSON.stringify({
           firstName,
           lastName,
-          username,
           email,
           password,
         }),
@@ -75,13 +80,16 @@ export function RegisterForm() {
           form.setError(field, { type: "manual", message: issue.message })
         })
       } else {
-        toast({ title: "Register Successful" })
+        toast({
+          title: "Account created",
+          description:
+            "Please verify your email address and you'll receive a notification once an admin approves your account.",
+        })
         router.push(
           ensureLocalizedPathname(
-            // Include redirect pathname if available, otherwise default to "/sign-in"
             redirectPathname
-              ? ensureRedirectPathname("/sign-in", redirectPathname)
-              : "/sign-in",
+              ? ensureRedirectPathname("/verify-email", redirectPathname)
+              : "/verify-email",
             locale
           )
         )
@@ -129,19 +137,6 @@ export function RegisterForm() {
           </div>
           <FormField
             control={form.control}
-            name="username"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Username</FormLabel>
-                <FormControl>
-                  <Input type="text" placeholder="john_doe" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
             name="email"
             render={({ field }) => (
               <FormItem>
@@ -173,7 +168,7 @@ export function RegisterForm() {
         </div>
 
         <ButtonLoading isLoading={isSubmitting} disabled={isDisabled}>
-          Sign In with Email
+          Sign Up with Email
         </ButtonLoading>
         <div className="-mt-4 text-center text-sm">
           Already have an account?{" "}

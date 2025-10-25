@@ -51,7 +51,6 @@ model RolePermission {
 }
 
 // Join table for users and roles (many-to-many)
-//TODO: allow users to have multiple roles
 model UserRole {
   userId    String
   roleId    String
