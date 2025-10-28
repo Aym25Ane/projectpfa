@@ -17,6 +17,26 @@ const RESEND_COOLDOWN_MS = 5 * 60 * 1000
 const GENERIC_SUCCESS_MESSAGE =
   "If an account exists for that email address, we just sent a verification link."
 
+const resolveRequestBaseUrl = (request: Request) => {
+  const origin = request.headers.get("origin")?.trim()
+  if (origin) {
+    return origin
+  }
+
+  const forwardedHost =
+    request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+    request.headers.get("host")?.split(",")[0]?.trim()
+
+  if (!forwardedHost) {
+    return undefined
+  }
+
+  const forwardedProto =
+    request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https"
+
+  return `${forwardedProto}://${forwardedHost}`
+}
+
 export async function POST(req: Request) {
   try {
     const payload = await req.json()
@@ -67,11 +87,14 @@ export async function POST(req: Request) {
 
     const verificationToken = await generateVerificationToken(email)
 
+    const baseUrlOverride = resolveRequestBaseUrl(req)
+
     await sendVerificationEmail({
       email: verificationToken.email,
       token: verificationToken.token,
       displayName: user.firstName,
       locale: user.language,
+      baseUrlOverride,
     })
 
     return NextResponse.json({ message: GENERIC_SUCCESS_MESSAGE })

@@ -94,14 +94,32 @@ const resolveLocale = (locale?: string | null): LocaleType => {
 
 const defaultLocale = resolveLocale(process.env.NEXT_PUBLIC_DEFAULT_LOCALE)
 
-const baseUrl = (() => {
-  const fromEnv =
-    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
-    process.env.APP_URL?.trim() ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined)
+const sanitizeBaseUrl = (raw?: string | null) => {
+  if (!raw) return undefined
 
-  return (fromEnv || "http://localhost:3000").replace(/\/?$/, "")
-})()
+  const trimmed = raw.trim()
+  if (!trimmed) return undefined
+
+  try {
+    const prepared = trimmed.includes("://") ? trimmed : `https://${trimmed}`
+    const { protocol, host } = new URL(prepared)
+    if (!protocol || !host) return undefined
+    return `${protocol}//${host}`
+  } catch {
+    return undefined
+  }
+}
+
+const defaultBaseUrl =
+  sanitizeBaseUrl(process.env.NEXT_PUBLIC_APP_URL) ||
+  sanitizeBaseUrl(process.env.APP_URL) ||
+  sanitizeBaseUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
+  sanitizeBaseUrl(process.env.NEXT_PUBLIC_VERCEL_URL) ||
+  sanitizeBaseUrl(process.env.VERCEL_URL) ||
+  "http://localhost:3000"
+
+const ensureLeadingSlash = (value: string) =>
+  value.startsWith("/") ? value : `/${value}`
 
 const buildLocalizedPath = (pathname: string, locale?: string | null) => {
   const sanitizedPath = pathname.startsWith("/") ? pathname : `/${pathname}`
@@ -109,9 +127,17 @@ const buildLocalizedPath = (pathname: string, locale?: string | null) => {
   return `/${resolvedLocale}${sanitizedPath}`
 }
 
-const buildAbsoluteUrl = (pathname: string) => {
-  const sanitizedPath = pathname.startsWith("/") ? pathname : `/${pathname}`
-  return `${baseUrl}${sanitizedPath}`
+const buildAbsoluteUrl = (pathname: string, baseOverride?: string) => {
+  const sanitizedPath = ensureLeadingSlash(pathname)
+  const resolvedBase =
+    sanitizeBaseUrl(baseOverride) ??
+    sanitizeBaseUrl(defaultBaseUrl) ??
+    defaultBaseUrl
+  const baseWithSlash = resolvedBase.endsWith("/")
+    ? resolvedBase
+    : `${resolvedBase}/`
+
+  return new URL(sanitizedPath, baseWithSlash).toString()
 }
 
 const formatTemplate = (
@@ -174,8 +200,9 @@ export const sendTwoFactorTokenEmail = async (params: {
   email: string
   token: string
   locale?: string | null
+  baseUrlOverride?: string
 }) => {
-  const { email, token, locale } = params
+  const { email, token, locale, baseUrlOverride } = params
   const loginPath = buildLocalizedPath("/sign-in", locale)
   const { emails } = await resolveEmailStrings(locale)
 
@@ -238,7 +265,7 @@ export const sendTwoFactorTokenEmail = async (params: {
     subject,
     react: TwoFactorTokenEmail({
       token,
-      loginUrl: buildAbsoluteUrl(loginPath),
+      loginUrl: buildAbsoluteUrl(loginPath, baseUrlOverride),
       copy: {
         title,
         previewText,
@@ -257,8 +284,9 @@ export const sendPasswordResetEmail = async (params: {
   email: string
   token: string
   locale?: string | null
+  baseUrlOverride?: string
 }) => {
-  const { email, token, locale } = params
+  const { email, token, locale, baseUrlOverride } = params
   const resetPath = `${buildLocalizedPath("/new-password", locale)}?token=${token}`
   const { emails } = await resolveEmailStrings(locale)
 
@@ -327,7 +355,7 @@ export const sendPasswordResetEmail = async (params: {
     to: email,
     subject,
     react: PasswordResetEmail({
-      resetLink: buildAbsoluteUrl(resetPath),
+      resetLink: buildAbsoluteUrl(resetPath, baseUrlOverride),
       copy: {
         title,
         previewText,
@@ -348,8 +376,9 @@ export const sendVerificationEmail = async (params: {
   token: string
   displayName?: string | null
   locale?: string | null
+  baseUrlOverride?: string
 }) => {
-  const { email, token, displayName, locale } = params
+  const { email, token, displayName, locale, baseUrlOverride } = params
   const verifyPath = `${buildLocalizedPath("/verify-email", locale)}?token=${token}`
   const { emails } = await resolveEmailStrings(locale)
 
@@ -431,7 +460,7 @@ export const sendVerificationEmail = async (params: {
     to: email,
     subject,
     react: VerificationEmail({
-      confirmLink: buildAbsoluteUrl(verifyPath),
+      confirmLink: buildAbsoluteUrl(verifyPath, baseUrlOverride),
       copy: {
         title,
         previewText,

@@ -19,6 +19,26 @@ const GENERIC_MESSAGE =
 const PASSWORD_RESET_TOKEN_TTL_MS = 60 * 60 * 1000
 const RESEND_COOLDOWN_MS = 5 * 60 * 1000
 
+const resolveRequestBaseUrl = (request: Request) => {
+  const origin = request.headers.get("origin")?.trim()
+  if (origin) {
+    return origin
+  }
+
+  const forwardedHost =
+    request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+    request.headers.get("host")?.split(",")[0]?.trim()
+
+  if (!forwardedHost) {
+    return undefined
+  }
+
+  const forwardedProto =
+    request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https"
+
+  return `${forwardedProto}://${forwardedHost}`
+}
+
 export async function POST(req: Request) {
   try {
     const payload = await req.json()
@@ -81,11 +101,13 @@ export async function POST(req: Request) {
     }
 
     const passwordResetToken = await generatePasswordResetToken(email)
+    const baseUrlOverride = resolveRequestBaseUrl(req)
 
     await sendPasswordResetEmail({
       email: passwordResetToken.email,
       token: passwordResetToken.token,
       locale: localeForEmail,
+      baseUrlOverride,
     })
 
     if (!user.emailVerified) {
@@ -96,6 +118,7 @@ export async function POST(req: Request) {
           token: verificationToken.token,
           displayName: user.firstName,
           locale: localeForEmail,
+          baseUrlOverride,
         })
       } catch (verificationError) {
         console.warn(

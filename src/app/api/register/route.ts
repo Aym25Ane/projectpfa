@@ -15,6 +15,26 @@ type FieldError = {
   message: string
 }
 
+const resolveRequestBaseUrl = (request: Request) => {
+  const origin = request.headers.get("origin")?.trim()
+  if (origin) {
+    return origin
+  }
+
+  const forwardedHost =
+    request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+    request.headers.get("host")?.split(",")[0]?.trim()
+
+  if (!forwardedHost) {
+    return undefined
+  }
+
+  const forwardedProto =
+    request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https"
+
+  return `${forwardedProto}://${forwardedHost}`
+}
+
 export async function POST(req: Request) {
   try {
     const body = await req.json()
@@ -29,7 +49,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ issues }, { status: 400 })
     }
 
-    const { email, password, firstName, lastName , phone } = parsed.data
+    const { email, password, firstName, lastName, phone } = parsed.data
 
     const localeHeader =
       req.headers.get("x-client-locale")?.trim() ||
@@ -96,12 +116,15 @@ export async function POST(req: Request) {
 
     const verificationToken = await generateVerificationToken(email)
 
+    const baseUrlOverride = resolveRequestBaseUrl(req)
+
     try {
       await sendVerificationEmail({
         email: verificationToken.email,
         token: verificationToken.token,
         displayName: firstName,
         locale: localeForUser,
+        baseUrlOverride,
       })
     } catch (emailError) {
       console.error(
