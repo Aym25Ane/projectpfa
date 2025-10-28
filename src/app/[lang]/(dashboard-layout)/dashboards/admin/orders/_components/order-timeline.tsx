@@ -1,5 +1,17 @@
-import { formatDate } from "@/lib/format"
 import { CheckCircle, Circle } from "lucide-react"
+
+import type { LocaleType } from "@/types"
+
+import { formatDate } from "@/lib/format"
+
+type TimelineStepDictionary = {
+  label?: string
+  description?: string
+}
+
+type OrderTimelineDictionary = {
+  steps?: Partial<Record<string, TimelineStepDictionary>>
+}
 
 interface OrderTimelineProps {
   order: {
@@ -7,21 +19,34 @@ interface OrderTimelineProps {
     createdAt: Date
     updatedAt: Date
   }
+  dictionary?: OrderTimelineDictionary
+  locale?: LocaleType | string
 }
 
-export function OrderTimeline({ order }: OrderTimelineProps) {
+const DEFAULT_STEPS: Record<string, TimelineStepDictionary> = {
+  PENDING: {
+    label: "Order Placed",
+    description: "Order has been placed and is pending confirmation",
+  },
+  CONFIRMED: {
+    label: "Order Confirmed",
+    description: "Order has been confirmed and inventory has been updated",
+  },
+}
+
+export function OrderTimeline({
+  order,
+  dictionary,
+  locale,
+}: OrderTimelineProps) {
   const timelineSteps = [
     {
       key: "PENDING",
-      label: "Order Placed",
-      description: "Order has been placed and is pending confirmation",
       icon: Circle,
       date: order.createdAt,
     },
     {
       key: "CONFIRMED",
-      label: "Order Confirmed",
-      description: "Order has been confirmed and inventory has been updated",
       icon: CheckCircle,
       date: order.status === "CONFIRMED" ? order.updatedAt : null,
     },
@@ -52,9 +77,10 @@ export function OrderTimeline({ order }: OrderTimelineProps) {
               <div
                 className={`
                   flex items-center justify-center w-8 h-8 rounded-full
-                  ${status === "completed" 
-                    ? "bg-green-100 text-green-600" 
-                    : "bg-gray-100 text-gray-400"
+                  ${
+                    status === "completed"
+                      ? "bg-green-100 text-green-600"
+                      : "bg-gray-100 text-gray-400"
                   }
                 `}
               >
@@ -71,29 +97,31 @@ export function OrderTimeline({ order }: OrderTimelineProps) {
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between">
-                <h4 className={`
+                <h4
+                  className={`
                   font-medium
-                  ${status === "completed" 
-                    ? "text-green-900" 
-                    : "text-gray-500"
-                  }
-                `}>
-                  {step.label}
+                  ${status === "completed" ? "text-green-900" : "text-gray-500"}
+                `}
+                >
+                  {dictionary?.steps?.[step.key]?.label ??
+                    DEFAULT_STEPS[step.key]?.label ??
+                    step.key}
                 </h4>
                 {step.date && (
                   <span className="text-xs text-muted-foreground">
-                    {formatDate(step.date)}
+                    {formatDate(step.date, undefined, locale)}
                   </span>
                 )}
               </div>
-              <p className={`
+              <p
+                className={`
                 text-sm mt-1
-                ${status === "completed" 
-                  ? "text-green-700" 
-                  : "text-gray-500"
-                }
-              `}>
-                {step.description}
+                ${status === "completed" ? "text-green-700" : "text-gray-500"}
+              `}
+              >
+                {dictionary?.steps?.[step.key]?.description ??
+                  DEFAULT_STEPS[step.key]?.description ??
+                  ""}
               </p>
             </div>
           </div>

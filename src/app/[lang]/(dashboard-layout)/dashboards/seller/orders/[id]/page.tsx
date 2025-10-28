@@ -1,31 +1,73 @@
 import { Suspense } from "react"
-import { notFound, redirect } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, Package, User, MapPin, CreditCard, Truck, Calendar, FileText } from "lucide-react"
+import { notFound, redirect } from "next/navigation"
+import {
+  OrderItemsList,
+  OrderStatusBadge,
+  OrderTimeline,
+  PaymentStatusBadge,
+} from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_components"
+import { getOrderById } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/queries"
+import { auth } from "@/auth"
+import {
+  ArrowLeft,
+  Calendar,
+  CreditCard,
+  FileText,
+  MapPin,
+  Package,
+  Truck,
+  User,
+} from "lucide-react"
 
-import { Button } from "@/components/ui/button"
+import type { LocaleType, SellerDashboardDictionary } from "@/types"
+
+import { formatDate, formatPrice } from "@/lib/format"
+import { getDictionary } from "@/lib/get-dictionary"
+import { ensureLocalizedPathname } from "@/lib/i18n"
+
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 
-import { formatDate, formatPrice } from "@/lib/format"
-import { getOrderById } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/queries"
-import { OrderStatusBadge, PaymentStatusBadge, OrderItemsList, OrderTimeline } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_components"
-import { auth } from "@/auth"
+type SellerOrderDetailsDictionary =
+  SellerDashboardDictionary["orders"]["details"]
 
 interface OrderDetailsPageProps {
   params: Promise<{
     id: string
-    lang: string
+    lang: LocaleType
   }>
 }
 
-async function OrderDetailsContent({ orderId }: { orderId: string }) {
+const formatTemplate = (
+  template: string | undefined,
+  values: Record<string, string>
+) => {
+  if (!template) return undefined
+
+  return Object.entries(values).reduce((accumulator, [key, value]) => {
+    return accumulator.replace(new RegExp(`\{${key}\}`, "g"), value)
+  }, template)
+}
+
+async function OrderDetailsContent({
+  orderId,
+  locale,
+  dictionary,
+}: {
+  orderId: string
+  locale: LocaleType
+  dictionary?: SellerOrderDetailsDictionary
+}) {
   // Get current session and verify seller access
   const session = await auth()
+  const localizedSignInPath = ensureLocalizedPathname("/sign-in", locale)
+
   if (!session?.user?.id) {
-    redirect("/sign-in")
+    redirect(localizedSignInPath)
   }
 
   const order = await getOrderById(parseInt(orderId))
@@ -36,38 +78,94 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
 
   // Verify that this order belongs to the current seller
   if (order.sellerId !== session.user.id) {
-    redirect("/dashboards/seller/orders")
+    const localizedOrdersPath = ensureLocalizedPathname(
+      "/dashboards/seller/orders",
+      locale
+    )
+    redirect(localizedOrdersPath)
   }
 
   const orderNumber = order.orderNumber
-  const totalQuantity = order.orderItems.reduce((sum: number, item: any) => sum + item.quantity, 0)
+  const totalQuantity = order.orderItems.reduce(
+    (sum: number, item: any) => sum + item.quantity,
+    0
+  )
 
   // Calculate seller profit
-  const totalCostPrice = order.orderItems.reduce((sum: any, item: any) => sum + (item.price * item.quantity), 0)
+  const totalCostPrice = order.orderItems.reduce(
+    (sum: any, item: any) => sum + item.price * item.quantity,
+    0
+  )
   const deliveryFee = order.deliveryFeeAmount || 0
   const sellerProfit = order.totalPrice - totalCostPrice - deliveryFee
+
+  const sections = dictionary?.sections
+  const formattedDate = formatDate(order.createdAt, undefined, locale)
+  const pageTitle =
+    formatTemplate(dictionary?.title, {
+      orderNumber: orderNumber ?? "",
+    }) ?? `Order ${orderNumber}`
+  const pageSubtitle =
+    formatTemplate(dictionary?.createdOn, {
+      date: formattedDate,
+    }) ?? `Created on ${formattedDate}`
+
+  const localizedOrdersPath = ensureLocalizedPathname(
+    "/dashboards/seller/orders",
+    locale
+  )
+
+  const orderStatusLabels = dictionary?.orderStatus
+  const paymentStatusLabels = dictionary?.paymentStatus
+  const paymentMethodLabels = dictionary?.paymentMethods ?? {}
+
+  const itemsCountTemplate =
+    totalQuantity === 1
+      ? sections?.items?.count?.singular
+      : sections?.items?.count?.plural
+  const fallbackItemsCountLabel =
+    totalQuantity === 1 ? `(${totalQuantity} item)` : `(${totalQuantity} items)`
+  const itemsCountLabel =
+    formatTemplate(itemsCountTemplate, {
+      count: totalQuantity.toString(),
+    }) ?? fallbackItemsCountLabel
+
+  const paymentMethodLabel =
+    paymentMethodLabels[
+      order.paymentMethod as keyof typeof paymentMethodLabels
+    ] ?? order.paymentMethod.replace(/_/g, " ")
 
   return (
     <section className="container p-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-4 mb-2">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <Button variant="ghost" size="sm" asChild>
-            <Link href="/dashboards/seller/orders">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to My Orders
+            <Link href={localizedOrdersPath}>
+              <ArrowLeft className="h-4 w-4" />
+              <span className="ml-2">
+                {dictionary?.backToOrders ?? "Back to My Orders"}
+              </span>
             </Link>
           </Button>
-          <div>
-            <h1 className="text-2xl font-bold">Order {orderNumber}</h1>
-            <p className="text-muted-foreground">
-              Created on {formatDate(order.createdAt)}
-            </p>
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 sm:ml-auto">
+            <OrderStatusBadge
+              status={order.status}
+              labels={orderStatusLabels}
+            />
+            <PaymentStatusBadge
+              status={order.paymentStatus}
+              labels={paymentStatusLabels}
+            />
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <OrderStatusBadge status={order.status} />
-          <PaymentStatusBadge status={order.paymentStatus} />
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold leading-tight md:text-3xl">
+            {pageTitle}
+          </h1>
+          <p className="text-sm text-muted-foreground sm:text-base">
+            {pageSubtitle}
+          </p>
         </div>
       </div>
 
@@ -79,11 +177,18 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Package className="h-5 w-5" />
-                Order Items ({totalQuantity} items)
+                <span>
+                  {sections?.items?.title ?? "Order Items"}
+                  {itemsCountLabel ? ` ${itemsCountLabel}` : ""}
+                </span>
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <OrderItemsList items={order.orderItems} />
+              <OrderItemsList
+                items={order.orderItems}
+                dictionary={sections?.items?.labels}
+                locale={locale}
+              />
             </CardContent>
           </Card>
 
@@ -92,11 +197,15 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Calendar className="h-5 w-5" />
-                Order Timeline
+                {sections?.timeline?.title ?? "Order Timeline"}
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <OrderTimeline order={order} />
+              <OrderTimeline
+                order={order}
+                dictionary={{ steps: sections?.timeline?.steps }}
+                locale={locale}
+              />
             </CardContent>
           </Card>
         </div>
@@ -108,16 +217,18 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <User className="h-5 w-5" />
-                Customer Information
+                {sections?.customer?.title ?? "Customer Information"}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
                 <p className="font-medium">{order.customer.name}</p>
-                <p className="text-sm text-muted-foreground">{order.customer.phone}</p>
+                <p className="text-sm text-muted-foreground">
+                  {order.customer.phone}
+                </p>
                 {order.customer.isBlacklisted && (
                   <Badge variant="destructive" className="mt-1">
-                    Blacklisted
+                    {sections?.customer?.blacklisted ?? "Blacklisted"}
                   </Badge>
                 )}
               </div>
@@ -129,22 +240,34 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <MapPin className="h-5 w-5" />
-                Delivery Information
+                {sections?.delivery?.title ?? "Delivery Information"}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <p className="text-sm font-medium">Delivery Address</p>
+                <p className="text-sm font-medium">
+                  {sections?.delivery?.address ?? "Delivery Address"}
+                </p>
                 <p className="text-sm text-muted-foreground">{order.address}</p>
               </div>
               <div>
-                <p className="text-sm font-medium">City</p>
-                <p className="text-sm text-muted-foreground">{order.deliveryFee.city}</p>
+                <p className="text-sm font-medium">
+                  {sections?.delivery?.city ?? "City"}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {order.deliveryFee?.city}
+                </p>
               </div>
               <div>
-                <p className="text-sm font-medium">Delivery Fee</p>
+                <p className="text-sm font-medium">
+                  {sections?.delivery?.fee ?? "Delivery Fee"}
+                </p>
                 <p className="text-sm font-medium text-green-600">
-                  {formatPrice(order.deliveryFee.fee)}
+                  {formatPrice(
+                    order.deliveryFee?.fee ?? deliveryFee,
+                    undefined,
+                    locale
+                  )}
                 </p>
               </div>
             </CardContent>
@@ -155,28 +278,43 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <CreditCard className="h-5 w-5" />
-                Your Profit
+                {sections?.profit?.title ?? "Your Profit"}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span>Total Revenue</span>
-                  <span>{formatPrice(order.totalPrice)}</span>
+                  <span>
+                    {sections?.profit?.metrics?.revenue ?? "Total Revenue"}
+                  </span>
+                  <span>
+                    {formatPrice(order.totalPrice, undefined, locale)}
+                  </span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span>Cost Price</span>
-                  <span>-{formatPrice(totalCostPrice)}</span>
+                  <span>
+                    {sections?.profit?.metrics?.costPrice ?? "Cost Price"}
+                  </span>
+                  <span>-{formatPrice(totalCostPrice, undefined, locale)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span>Delivery Fee</span>
-                  <span>-{formatPrice(deliveryFee)}</span>
+                  <span>
+                    {sections?.profit?.metrics?.deliveryFee ?? "Delivery Fee"}
+                  </span>
+                  <span>-{formatPrice(deliveryFee, undefined, locale)}</span>
                 </div>
                 <Separator />
                 <div className="flex justify-between font-medium">
-                  <span>Your Profit</span>
-                  <span className={sellerProfit >= 0 ? "text-green-600" : "text-red-600"}>
-                    {sellerProfit >= 0 ? '+' : ''}{formatPrice(sellerProfit)}
+                  <span>
+                    {sections?.profit?.metrics?.profit ?? "Your Profit"}
+                  </span>
+                  <span
+                    className={
+                      sellerProfit >= 0 ? "text-green-600" : "text-red-600"
+                    }
+                  >
+                    {sellerProfit >= 0 ? "+" : ""}
+                    {formatPrice(sellerProfit, undefined, locale)}
                   </span>
                 </div>
               </div>
@@ -188,19 +326,26 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <CreditCard className="h-5 w-5" />
-                Payment Information
+                {sections?.payment?.title ?? "Payment Information"}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <p className="text-sm font-medium">Payment Method</p>
+                <p className="text-sm font-medium">
+                  {sections?.payment?.method ?? "Payment Method"}
+                </p>
                 <p className="text-sm text-muted-foreground">
-                  {order.paymentMethod.replace(/_/g, " ")}
+                  {paymentMethodLabel}
                 </p>
               </div>
               <div>
-                <p className="text-sm font-medium">Payment Status</p>
-                <PaymentStatusBadge status={order.paymentStatus} />
+                <p className="text-sm font-medium">
+                  {sections?.payment?.status ?? "Payment Status"}
+                </p>
+                <PaymentStatusBadge
+                  status={order.paymentStatus}
+                  labels={paymentStatusLabels}
+                />
               </div>
             </CardContent>
           </Card>
@@ -210,14 +355,22 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Truck className="h-5 w-5" />
-                Fulfillment Information
+                {sections?.fulfillment?.title ?? "Fulfillment Information"}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <p className="text-sm font-medium">Fulfillment Warehouse</p>
-                <p className="text-sm text-muted-foreground">{order.fulfillmentWarehouse.name}</p>
-                <p className="text-xs text-muted-foreground">{order.fulfillmentWarehouse.city}</p>
+                <p className="text-sm font-medium">
+                  {sections?.fulfillment?.warehouse ?? "Fulfillment Warehouse"}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {order.fulfillmentWarehouse?.name}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {sections?.fulfillment?.city
+                    ? `${sections.fulfillment.city}: ${order.fulfillmentWarehouse?.city ?? "-"}`
+                    : order.fulfillmentWarehouse?.city}
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -228,11 +381,13 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <FileText className="h-5 w-5" />
-                  Notes
+                  {sections?.notes?.title ?? "Notes"}
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground italic">{order.notes}</p>
+                <p className="text-sm text-muted-foreground italic">
+                  {order.notes}
+                </p>
               </CardContent>
             </Card>
           )}
@@ -242,12 +397,20 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
   )
 }
 
-export default async function SellerOrderDetailsPage({ params }: OrderDetailsPageProps) {
-  const { id } = await params
-  
+export default async function SellerOrderDetailsPage({
+  params,
+}: OrderDetailsPageProps) {
+  const { id, lang } = await params
+  const dictionary = await getDictionary(lang)
+  const detailsDictionary = dictionary.sellerDashboard.orders?.details
+
   return (
     <Suspense fallback={<OrderDetailsSkeleton />}>
-      <OrderDetailsContent orderId={id} />
+      <OrderDetailsContent
+        orderId={id}
+        locale={lang}
+        dictionary={detailsDictionary}
+      />
     </Suspense>
   )
 }
@@ -255,17 +418,17 @@ export default async function SellerOrderDetailsPage({ params }: OrderDetailsPag
 function OrderDetailsSkeleton() {
   return (
     <div className="container p-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-2">
           <Skeleton className="h-9 w-32" />
-          <div>
-            <Skeleton className="h-8 w-48 mb-2" />
-            <Skeleton className="h-4 w-32" />
+          <div className="flex flex-wrap gap-2 sm:ml-auto">
+            <Skeleton className="h-6 w-24" />
+            <Skeleton className="h-6 w-20" />
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-6 w-20" />
-          <Skeleton className="h-6 w-16" />
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-4 w-32" />
         </div>
       </div>
 

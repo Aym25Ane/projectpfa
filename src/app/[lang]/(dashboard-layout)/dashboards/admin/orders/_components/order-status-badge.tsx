@@ -1,23 +1,38 @@
 import { Badge } from "@/components/ui/badge"
 
+type StatusLabels = Partial<Record<string, string>>
+
 interface OrderStatusBadgeProps {
   status: string
+  labels?: StatusLabels
+  fallbackLabel?: string
 }
 
-export function OrderStatusBadge({ status }: OrderStatusBadgeProps) {
+const DEFAULT_LABELS: StatusLabels = {
+  PENDING: "Pending",
+  CONFIRMED: "Confirmed",
+}
+
+export function OrderStatusBadge({
+  status,
+  labels,
+  fallbackLabel,
+}: OrderStatusBadgeProps) {
   const statusConfig = {
-    PENDING: { color: "bg-yellow-100 text-yellow-800", label: "Pending" },
-    CONFIRMED: { color: "bg-green-100 text-green-800", label: "Confirmed" },
+    PENDING: { color: "bg-yellow-100 text-yellow-800" },
+    CONFIRMED: { color: "bg-green-100 text-green-800" },
   }
 
-  const config = statusConfig[status as keyof typeof statusConfig] || { 
-    color: "bg-gray-100 text-gray-800", 
-    label: status 
+  const config = statusConfig[status as keyof typeof statusConfig] || {
+    color: "bg-gray-100 text-gray-800",
   }
+
+  const resolvedLabel =
+    labels?.[status] ?? DEFAULT_LABELS[status] ?? fallbackLabel ?? status
 
   return (
     <Badge variant="outline" className={config.color}>
-      {config.label}
+      {resolvedLabel}
     </Badge>
   )
 }

@@ -2,12 +2,13 @@ import { DEFAULT_CURRENCY, DEFAULT_CURRENCY_LOCALE } from "@/configs/currency"
 
 export function formatDate(
   date: Date | string | number | undefined,
-  opts: Intl.DateTimeFormatOptions = {}
+  opts: Intl.DateTimeFormatOptions = {},
+  locale: string = "en-US"
 ) {
   if (!date) return ""
 
   try {
-    return new Intl.DateTimeFormat("en-US", {
+    return new Intl.DateTimeFormat(locale, {
       month: opts.month ?? "long",
       day: opts.day ?? "numeric",
       year: opts.year ?? "numeric",
@@ -37,7 +38,10 @@ export function formatPrice(
   }
 }
 
-export function formatRelativeTime(date: Date | string | number) {
+export function formatRelativeTime(
+  date: Date | string | number,
+  locale: string = "en-US"
+) {
   if (!date) return ""
 
   try {
@@ -59,11 +63,15 @@ export function formatRelativeTime(date: Date | string | number) {
       const days = Math.floor(diffInSeconds / 86400)
       return `${days} day${days > 1 ? "s" : ""} ago`
     } else {
-      return formatDate(targetDate, {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      })
+      return formatDate(
+        targetDate,
+        {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        },
+        locale
+      )
     }
   } catch (_err) {
     return ""

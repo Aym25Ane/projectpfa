@@ -582,6 +582,89 @@
             "addFailed": "Failed to add product to cart"
           }
         }
+      },
+      "details": {
+        "backToOrders": "Back to My Orders",
+        "title": "Order {orderNumber}",
+        "createdOn": "Created on {date}",
+        "orderStatus": {
+          "PENDING": "Pending",
+          "CONFIRMED": "Confirmed"
+        },
+        "paymentStatus": {
+          "UNPAID": "Unpaid",
+          "PAID": "Paid",
+          "REFUNDED": "Refunded"
+        },
+        "paymentMethods": {
+          "CASH_ON_DELIVERY": "Cash on Delivery",
+          "CASH": "Cash",
+          "CREDIT_CARD": "Credit Card",
+          "DEBIT_CARD": "Debit Card",
+          "BANK_TRANSFER": "Bank Transfer",
+          "MOBILE_PAYMENT": "Mobile Payment",
+          "CHEQUE": "Cheque"
+        },
+        "sections": {
+          "items": {
+            "title": "Order Items",
+            "count": {
+              "singular": "({count} item)",
+              "plural": "({count} items)"
+            },
+            "labels": {
+              "noImage": "No Image",
+              "quantity": "Qty: {count}",
+              "unitPrice": "{price} each",
+              "sku": "SKU"
+            }
+          },
+          "timeline": {
+            "title": "Order Timeline",
+            "steps": {
+              "PENDING": {
+                "label": "Order Placed",
+                "description": "Order has been placed and is pending confirmation"
+              },
+              "CONFIRMED": {
+                "label": "Order Confirmed",
+                "description": "Order has been confirmed and inventory has been updated"
+              }
+            }
+          },
+          "customer": {
+            "title": "Customer Information",
+            "blacklisted": "Blacklisted"
+          },
+          "delivery": {
+            "title": "Delivery Information",
+            "address": "Delivery Address",
+            "city": "City",
+            "fee": "Delivery Fee"
+          },
+          "profit": {
+            "title": "Your Profit",
+            "metrics": {
+              "revenue": "Total Revenue",
+              "costPrice": "Cost Price",
+              "deliveryFee": "Delivery Fee",
+              "profit": "Your Profit"
+            }
+          },
+          "payment": {
+            "title": "Payment Information",
+            "method": "Payment Method",
+            "status": "Payment Status"
+          },
+          "fulfillment": {
+            "title": "Fulfillment Information",
+            "warehouse": "Fulfillment Warehouse",
+            "city": "City"
+          },
+          "notes": {
+            "title": "Notes"
+          }
+        }
       }
     },
     "profile": {

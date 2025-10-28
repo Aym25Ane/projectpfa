@@ -582,6 +582,89 @@
             "addFailed": "فشل إضافة المنتج إلى السلة"
           }
         }
+      },
+      "details": {
+        "backToOrders": "العودة إلى طلباتي",
+        "title": "الطلب {orderNumber}",
+        "createdOn": "تاريخ الإنشاء {date}",
+        "orderStatus": {
+          "PENDING": "قيد الانتظار",
+          "CONFIRMED": "مؤكد"
+        },
+        "paymentStatus": {
+          "UNPAID": "غير مدفوع",
+          "PAID": "مدفوع",
+          "REFUNDED": "مسترد"
+        },
+        "paymentMethods": {
+          "CASH_ON_DELIVERY": "الدفع عند الاستلام",
+          "CASH": "نقدًا",
+          "CREDIT_CARD": "بطاقة ائتمان",
+          "DEBIT_CARD": "بطاقة خصم",
+          "BANK_TRANSFER": "تحويل بنكي",
+          "MOBILE_PAYMENT": "دفع عبر الهاتف",
+          "CHEQUE": "شيك"
+        },
+        "sections": {
+          "items": {
+            "title": "عناصر الطلب",
+            "count": {
+              "singular": "({count} عنصر)",
+              "plural": "({count} عناصر)"
+            },
+            "labels": {
+              "noImage": "لا توجد صورة",
+              "quantity": "الكمية: {count}",
+              "unitPrice": "{price} لكل وحدة",
+              "sku": "رمز التخزين (SKU)"
+            }
+          },
+          "timeline": {
+            "title": "الجدول الزمني للطلب",
+            "steps": {
+              "PENDING": {
+                "label": "تم تقديم الطلب",
+                "description": "تم تقديم الطلب وينتظر التأكيد"
+              },
+              "CONFIRMED": {
+                "label": "تم تأكيد الطلب",
+                "description": "تم تأكيد الطلب وتم تحديث المخزون"
+              }
+            }
+          },
+          "customer": {
+            "title": "معلومات العميل",
+            "blacklisted": "في القائمة السوداء"
+          },
+          "delivery": {
+            "title": "معلومات التوصيل",
+            "address": "عنوان التوصيل",
+            "city": "المدينة",
+            "fee": "رسوم التوصيل"
+          },
+          "profit": {
+            "title": "أرباحك",
+            "metrics": {
+              "revenue": "إجمالي الإيرادات",
+              "costPrice": "سعر التكلفة",
+              "deliveryFee": "رسوم التوصيل",
+              "profit": "أرباحك"
+            }
+          },
+          "payment": {
+            "title": "معلومات الدفع",
+            "method": "طريقة الدفع",
+            "status": "حالة الدفع"
+          },
+          "fulfillment": {
+            "title": "معلومات التنفيذ",
+            "warehouse": "مستودع التنفيذ",
+            "city": "المدينة"
+          },
+          "notes": {
+            "title": "ملاحظات"
+          }
+        }
       }
     },
     "profile": {

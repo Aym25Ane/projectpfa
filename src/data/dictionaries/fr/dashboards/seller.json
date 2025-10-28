@@ -582,6 +582,89 @@
             "addFailed": "Échec de l'ajout du produit au panier"
           }
         }
+      },
+      "details": {
+        "backToOrders": "Retour à mes commandes",
+        "title": "Commande {orderNumber}",
+        "createdOn": "Créée le {date}",
+        "orderStatus": {
+          "PENDING": "En attente",
+          "CONFIRMED": "Confirmée"
+        },
+        "paymentStatus": {
+          "UNPAID": "Non payé",
+          "PAID": "Payé",
+          "REFUNDED": "Remboursé"
+        },
+        "paymentMethods": {
+          "CASH_ON_DELIVERY": "Paiement à la livraison",
+          "CASH": "Espèces",
+          "CREDIT_CARD": "Carte de crédit",
+          "DEBIT_CARD": "Carte de débit",
+          "BANK_TRANSFER": "Virement bancaire",
+          "MOBILE_PAYMENT": "Paiement mobile",
+          "CHEQUE": "Chèque"
+        },
+        "sections": {
+          "items": {
+            "title": "Articles de la commande",
+            "count": {
+              "singular": "({count} article)",
+              "plural": "({count} articles)"
+            },
+            "labels": {
+              "noImage": "Aucune image",
+              "quantity": "Qté : {count}",
+              "unitPrice": "{price} l'unité",
+              "sku": "SKU"
+            }
+          },
+          "timeline": {
+            "title": "Historique de la commande",
+            "steps": {
+              "PENDING": {
+                "label": "Commande passée",
+                "description": "La commande a été passée et est en attente de confirmation"
+              },
+              "CONFIRMED": {
+                "label": "Commande confirmée",
+                "description": "La commande a été confirmée et le stock a été mis à jour"
+              }
+            }
+          },
+          "customer": {
+            "title": "Informations client",
+            "blacklisted": "Liste noire"
+          },
+          "delivery": {
+            "title": "Informations de livraison",
+            "address": "Adresse de livraison",
+            "city": "Ville",
+            "fee": "Frais de livraison"
+          },
+          "profit": {
+            "title": "Votre bénéfice",
+            "metrics": {
+              "revenue": "Revenu total",
+              "costPrice": "Prix coût",
+              "deliveryFee": "Frais de livraison",
+              "profit": "Votre bénéfice"
+            }
+          },
+          "payment": {
+            "title": "Informations de paiement",
+            "method": "Méthode de paiement",
+            "status": "Statut du paiement"
+          },
+          "fulfillment": {
+            "title": "Informations de préparation",
+            "warehouse": "Entrepôt d'expédition",
+            "city": "Ville"
+          },
+          "notes": {
+            "title": "Notes"
+          }
+        }
       }
     },
     "profile": {
