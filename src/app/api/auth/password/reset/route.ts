@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server"
 
+import type { LocaleType } from "@/types"
+
 import { getPasswordResetTokenByEmail } from "@/data/password-reset-token"
 
 import { ForgotPasswordSchema } from "@/schemas/forgot-passward-schema"
@@ -10,6 +12,7 @@ import {
   generatePasswordResetToken,
   generateVerificationToken,
 } from "@/lib/tokens"
+import { i18n } from "@/configs/i18n"
 
 const GENERIC_MESSAGE =
   "If an account exists with that email, you'll receive instructions shortly."
@@ -30,6 +33,19 @@ export async function POST(req: Request) {
 
     const { email } = parsed.data
 
+    const resolveLocale = (input?: string | null): LocaleType | undefined => {
+      if (!input) return undefined
+      const candidate = input.split("-")[0].toLowerCase()
+      return (i18n.locales as readonly string[]).includes(candidate)
+        ? (candidate as LocaleType)
+        : undefined
+    }
+
+    const headerLocale = resolveLocale(
+      req.headers.get("x-client-locale")?.trim() ||
+        req.headers.get("accept-language")?.split(",")[0]?.trim()
+    )
+
     const user = await db.user.findUnique({
       where: { email },
       select: {
@@ -43,6 +59,10 @@ export async function POST(req: Request) {
     if (!user) {
       return NextResponse.json({ message: GENERIC_MESSAGE })
     }
+
+    const userLocale = resolveLocale(user.language)
+    const localeForEmail =
+      headerLocale ?? userLocale ?? (i18n.defaultLocale as LocaleType)
 
     const existingToken = await getPasswordResetTokenByEmail(email)
     if (existingToken) {
@@ -65,7 +85,7 @@ export async function POST(req: Request) {
     await sendPasswordResetEmail({
       email: passwordResetToken.email,
       token: passwordResetToken.token,
-      locale: user.language,
+      locale: localeForEmail,
     })
 
     if (!user.emailVerified) {
@@ -75,7 +95,7 @@ export async function POST(req: Request) {
           email: verificationToken.email,
           token: verificationToken.token,
           displayName: user.firstName,
-          locale: user.language,
+          locale: localeForEmail,
         })
       } catch (verificationError) {
         console.warn(

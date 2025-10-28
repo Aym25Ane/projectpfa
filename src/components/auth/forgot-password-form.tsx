@@ -65,6 +65,7 @@ export function ForgotPasswordForm({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "X-Client-Locale": locale,
         },
         body: JSON.stringify(data),
       })
