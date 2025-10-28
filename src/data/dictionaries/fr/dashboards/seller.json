@@ -341,6 +341,249 @@
         }
       }
     },
+    "orders": {
+      "create": {
+        "pageTitle": "Créer une nouvelle commande",
+        "pageDescription": "Créez une nouvelle commande en sélectionnant les produits et les informations du client",
+        "noWarehouses": {
+          "title": "Aucun entrepôt disponible",
+          "description": "Aucun entrepôt actif avec du stock n'a été trouvé. Veuillez contacter votre administrateur pour obtenir de l'aide."
+        },
+        "warehouseSelector": {
+          "label": "Sélectionner un entrepôt",
+          "placeholder": "Choisissez un entrepôt"
+        },
+        "steps": {
+          "warehouse": {
+            "title": "1. Sélectionner un entrepôt"
+          },
+          "customer": {
+            "title": "2. Informations client",
+            "completeBadge": "Complet"
+          },
+          "products": {
+            "title": "3. Sélectionner les produits",
+            "description": "Parcourez les produits manuellement pour les ajouter à la commande",
+            "toggle": {
+              "show": "Afficher les produits",
+              "hide": "Masquer les produits"
+            },
+            "manualBadge": "Sélection manuelle de produits",
+            "itemsBadge": {
+              "singular": "{count} article",
+              "plural": "{count} articles"
+            },
+            "requirements": "Complétez la sélection de l'entrepôt et les informations client pour activer la sélection de produits"
+          },
+          "cart": {
+            "title": "4. Articles de la commande",
+            "description": "Vérifiez et ajustez les articles, les quantités et les prix"
+          },
+          "notes": {
+            "title": "5. Notes et statut de la commande",
+            "confirmLabel": "Marquer comme confirmée"
+          }
+        },
+        "summary": {
+          "title": "Résumé de la commande",
+          "details": {
+            "title": "Détails de la commande",
+            "warehouse": "Entrepôt :",
+            "customer": "Client :",
+            "city": "Ville :",
+            "fallbacks": {
+              "warehouse": "Non sélectionné",
+              "customer": "Non renseigné",
+              "city": "Non sélectionnée"
+            }
+          },
+          "totals": {
+            "title": "Totaux de la commande",
+            "items": "Articles :",
+            "deliveryFee": "Frais de livraison :"
+          },
+          "profit": {
+            "title": "Votre bénéfice",
+            "costPrice": "Prix coût :",
+            "sellingPrice": "Prix de vente :",
+            "deliveryCost": "Coût de livraison :",
+            "profit": "Bénéfice :"
+          },
+          "cartPreview": {
+            "title": "Articles dans le panier"
+          }
+        },
+        "buttons": {
+          "create": "Créer la commande ({total})",
+          "creating": "Création de la commande..."
+        },
+        "toasts": {
+          "missingInfo": {
+            "title": "Informations manquantes",
+            "description": "Veuillez compléter tous les champs requis avant de créer la commande."
+          },
+          "success": {
+            "title": "Commande créée avec succès",
+            "description": "La commande {orderNumber} a été créée avec {itemCount} articles."
+          },
+          "error": {
+            "title": "Échec de la création de la commande",
+            "defaultDescription": "Une erreur inattendue s'est produite"
+          }
+        },
+        "customerForm": {
+          "labels": {
+            "name": "Nom du client",
+            "phone": "Numéro de téléphone",
+            "address": "Adresse de livraison",
+            "city": "Ville de livraison",
+            "reason": "Raison :"
+          },
+          "placeholders": {
+            "name": "Saisissez le nom complet",
+            "phone": "Saisissez le numéro de téléphone",
+            "address": "Saisissez l'adresse de livraison",
+            "city": "Sélectionnez la ville de livraison"
+          },
+          "status": {
+            "blacklisted": "Client sur liste noire :",
+            "ordersBadge": "{count} commandes",
+            "spentBadge": "{amount} dépensés",
+            "noReason": "Aucune raison fournie"
+          },
+          "citySelector": {
+            "searchPlaceholder": "Rechercher des villes...",
+            "empty": "Aucune ville trouvée.",
+            "rateBadge": {
+              "singular": "{count} tarif",
+              "plural": "{count} tarifs"
+            }
+          },
+          "delivery": {
+            "title": "Livraison vers {city}",
+            "local": "Livraison locale",
+            "localHint": "(même ville que l'entrepôt)",
+            "intercity": "Livraison inter-ville",
+            "localNote": "Tarif local appliqué"
+          },
+          "messages": {
+            "loadDeliveryFailed": "Échec du chargement des informations de livraison",
+            "noDeliveryFee": "Aucun tarif de livraison trouvé pour cette ville",
+            "calculateDeliveryFailed": "Échec du calcul des frais de livraison",
+            "lookupBlacklisted": "Client sur liste noire : {reason}",
+            "lookupBlacklistedNoReason": "Client sur liste noire",
+            "lookupFound": "Client trouvé !",
+            "lookupNew": "Nouveau client - veuillez remplir les informations",
+            "lookupFailed": "Échec de la recherche du client"
+          }
+        },
+        "productSelection": {
+          "search": {
+            "placeholder": "Recherchez des produits par nom ou code..."
+          },
+          "filters": {
+            "categoryPlaceholder": "Toutes les catégories"
+          },
+          "results": {
+            "empty": "Aucun produit trouvé",
+            "count": {
+              "singular": "Affichage de {count} produit",
+              "plural": "Affichage de {count} produits"
+            }
+          },
+          "emptyState": {
+            "title": "Aucun produit trouvé",
+            "description": "Essayez d'ajuster vos critères de recherche ou vos filtres."
+          },
+          "statuses": {
+            "outOfStock": {
+              "badge": "❌ Aucun stock"
+            },
+            "lowStock": {
+              "badge": "⚠️ Stock faible"
+            },
+            "inStock": {
+              "badge": "✅ En stock"
+            }
+          },
+          "metrics": {
+            "totalItems": "Articles totaux",
+            "available": "Disponibles",
+            "reserved": "Réservés",
+            "variantsLabel": "Variantes",
+            "variants": {
+              "singular": "{count} variante",
+              "plural": "{count} variantes"
+            },
+            "totalValue": "Valeur totale"
+          },
+          "messages": {
+            "loadFailed": "Échec du chargement des produits",
+            "initialHint": "Affichage de 2 produits exemple uniquement. Utilisez la recherche ci-dessus pour trouver des produits spécifiques."
+          },
+          "buttons": {
+            "viewDetails": "Voir le stock",
+            "loadMore": "Voir plus",
+            "loading": "Chargement..."
+          }
+        },
+        "productDialog": {
+          "titles": {
+            "default": "{product} – Sélectionner une variante à commander",
+            "loading": "Chargement..."
+          },
+          "descriptions": {
+            "default": "Choisissez une variante de {code} à ajouter à votre commande",
+            "loading": "Chargement des informations produit..."
+          },
+          "productInfo": {
+            "priceLabel": "Prix :"
+          },
+          "summary": {
+            "totalItems": {
+              "label": "Articles totaux",
+              "caption": "Dans cet entrepôt"
+            },
+            "available": {
+              "label": "Disponibles",
+              "caption": "Prêts à la vente"
+            },
+            "totalValue": {
+              "label": "Valeur totale",
+              "caption": "Valorisation du stock"
+            }
+          },
+          "reserved": {
+            "label": "{count} articles réservés",
+            "caption": "Ces articles sont réservés pour des commandes en attente"
+          },
+          "table": {
+            "title": "Sélectionner une variante à ajouter à la commande",
+            "variantsBadge": "{count} variantes",
+            "columnLabel": "Couleur / Taille",
+            "noVariantsTitle": "Aucune variante trouvée",
+            "noVariantsDescription": "Ce produit ne possède aucune variante dans cet entrepôt."
+          },
+          "badges": {
+            "available": "Quantité disponible",
+            "reserved": "Quantité réservée",
+            "cart": "Panier : {count}"
+          },
+          "buttons": {
+            "add": "Ajouter",
+            "max": "Max",
+            "retry": "Réessayer"
+          },
+          "messages": {
+            "loadFailed": "Échec du chargement des données produit",
+            "notFound": "Produit introuvable dans cet entrepôt",
+            "addLimit": "Impossible d'ajouter davantage. Disponible : {available}, Dans le panier : {inCart}",
+            "addSuccess": "{product} ajouté au panier",
+            "addFailed": "Échec de l'ajout du produit au panier"
+          }
+        }
+      }
+    },
     "profile": {
       "pageTitle": "Mon profil",
       "pageDescription": "Consultez et gérez vos informations",

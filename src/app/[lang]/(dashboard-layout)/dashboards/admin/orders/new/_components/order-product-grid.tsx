@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react"
 
+import type { LocaleType, SellerDashboardDictionary } from "@/types"
 import type { OrderCartItem, ProductStockForOrder } from "../types"
 
 import { formatCurrency } from "@/lib/utils"
@@ -39,12 +40,16 @@ interface OrderProductGridProps {
   cartItems: OrderCartItem[]
   onViewProductDetails: (productId: number) => void
   hideTotalValue?: boolean // Hide total value for sellers
+  dictionary?: SellerDashboardDictionary["orders"]["create"]["productSelection"]
+  locale?: LocaleType
 }
 
 export function OrderProductGrid({
   warehouseId,
   onViewProductDetails,
   hideTotalValue = false,
+  dictionary,
+  locale,
 }: OrderProductGridProps) {
   const [products, setProducts] = React.useState<ProductStockForOrder[]>([])
   const [categories, setCategories] = React.useState<
@@ -57,6 +62,30 @@ export function OrderProductGrid({
   const [hasMore, setHasMore] = React.useState(true)
 
   const debouncedSearch = useDebounce(search, 300)
+
+  const resolvedLocale = locale ?? "en"
+
+  const searchDictionary = dictionary?.search
+  const filtersDictionary = dictionary?.filters
+  const resultsDictionary = dictionary?.results
+  const emptyStateDictionary = dictionary?.emptyState
+  const statusesDictionary = dictionary?.statuses
+  const metricsDictionary = dictionary?.metrics
+  const messagesDictionary = dictionary?.messages
+  const buttonsDictionary = dictionary?.buttons
+
+  const formatTemplate = React.useCallback(
+    (template: string | undefined, values: Record<string, string | number>) => {
+      if (!template) return undefined
+
+      return Object.entries(values).reduce(
+        (accumulator, [key, value]) =>
+          accumulator.replace(new RegExp(`{${key}}`, "g"), String(value)),
+        template
+      )
+    },
+    []
+  )
 
   // Load categories on mount
   React.useEffect(() => {
@@ -103,14 +132,20 @@ export function OrderProductGrid({
         setHasMore(page < result.pagination.totalPages)
       } catch (error) {
         console.error("Failed to load products:", error)
-        toast.error("Failed to load products")
+        toast.error(messagesDictionary?.loadFailed ?? "Failed to load products")
       } finally {
         setLoading(false)
       }
     }
 
     loadProducts()
-  }, [warehouseId, debouncedSearch, selectedCategory, page])
+  }, [
+    warehouseId,
+    debouncedSearch,
+    selectedCategory,
+    page,
+    messagesDictionary?.loadFailed,
+  ])
 
   // Reset page when filters change
   React.useEffect(() => {
@@ -119,19 +154,24 @@ export function OrderProductGrid({
 
   const formatPrice = (amount: number) =>
     formatCurrency(amount, {
+      locale: resolvedLocale,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat("en-US").format(num)
+    return new Intl.NumberFormat(resolvedLocale).format(num)
   }
 
   const getStockStatus = (product: ProductStockForOrder) => {
     if (product.totalQuantity === 0) {
       return {
         status: "OUT_OF_STOCK",
-        badge: <Badge variant="destructive">❌ No Stock</Badge>,
+        badge: (
+          <Badge variant="destructive">
+            {statusesDictionary?.outOfStock?.badge ?? "❌ No Stock"}
+          </Badge>
+        ),
         icon: <XCircle className="h-4 w-4 text-red-500" />,
         borderColor: "border-red-200",
       }
@@ -144,7 +184,7 @@ export function OrderProductGrid({
             variant="destructive"
             className="bg-yellow-500 hover:bg-yellow-600"
           >
-            ⚠️ Low Stock
+            {statusesDictionary?.lowStock?.badge ?? "⚠️ Low Stock"}
           </Badge>
         ),
         icon: <AlertTriangle className="h-4 w-4 text-yellow-500" />,
@@ -154,7 +194,9 @@ export function OrderProductGrid({
     return {
       status: "IN_STOCK",
       badge: (
-        <Badge className="bg-green-500 hover:bg-green-600">✅ In Stock</Badge>
+        <Badge className="bg-green-500 hover:bg-green-600">
+          {statusesDictionary?.inStock?.badge ?? "✅ In Stock"}
+        </Badge>
       ),
       icon: <Package className="h-4 w-4 text-green-500" />,
       borderColor: "border-green-200",
@@ -174,7 +216,10 @@ export function OrderProductGrid({
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search products by name or code..."
+            placeholder={
+              searchDictionary?.placeholder ??
+              "Search products by name or code..."
+            }
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-10"
@@ -190,10 +235,16 @@ export function OrderProductGrid({
             }
           >
             <SelectTrigger className="w-48">
-              <SelectValue placeholder="All Categories" />
+              <SelectValue
+                placeholder={
+                  filtersDictionary?.categoryPlaceholder ?? "All Categories"
+                }
+              />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Categories</SelectItem>
+              <SelectItem value="all">
+                {filtersDictionary?.categoryPlaceholder ?? "All Categories"}
+              </SelectItem>
               {categories.map((category) => (
                 <SelectItem key={category.id} value={category.slug}>
                   {category.name}
@@ -208,8 +259,16 @@ export function OrderProductGrid({
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
           {products.length === 0
-            ? "No products found"
-            : `Showing ${products.length} products`}
+            ? (resultsDictionary?.empty ?? "No products found")
+            : (formatTemplate(
+                products.length === 1
+                  ? resultsDictionary?.count?.singular
+                  : resultsDictionary?.count?.plural,
+                { count: products.length }
+              ) ??
+              (products.length === 1
+                ? "Showing 1 product"
+                : `Showing ${products.length} products`))}
         </p>
       </div>
 
@@ -224,9 +283,12 @@ export function OrderProductGrid({
         <div className="flex flex-col items-center justify-center py-24 text-center">
           <div className="mx-auto max-w-md">
             <Package className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No products found</h3>
+            <h3 className="text-lg font-semibold">
+              {emptyStateDictionary?.title ?? "No products found"}
+            </h3>
             <p className="mt-2 text-sm text-muted-foreground">
-              Try adjusting your search criteria or filters.
+              {emptyStateDictionary?.description ??
+                "Try adjusting your search criteria or filters."}
             </p>
           </div>
         </div>
@@ -291,13 +353,17 @@ export function OrderProductGrid({
                     {/* Stock Summary */}
                     <div className="grid grid-cols-2 gap-4 text-sm">
                       <div>
-                        <p className="text-muted-foreground">Total Items</p>
+                        <p className="text-muted-foreground">
+                          {metricsDictionary?.totalItems ?? "Total Items"}
+                        </p>
                         <p className="font-semibold">
                           {formatNumber(product.totalQuantity)}
                         </p>
                       </div>
                       <div>
-                        <p className="text-muted-foreground">Available</p>
+                        <p className="text-muted-foreground">
+                          {metricsDictionary?.available ?? "Available"}
+                        </p>
                         <p className="font-semibold text-green-600">
                           {formatNumber(product.availableQuantity)}
                         </p>
@@ -307,7 +373,9 @@ export function OrderProductGrid({
                     {/* Reserved Items (if any) */}
                     {product.reservedQuantity > 0 && (
                       <div className="text-sm">
-                        <p className="text-muted-foreground">Reserved</p>
+                        <p className="text-muted-foreground">
+                          {metricsDictionary?.reserved ?? "Reserved"}
+                        </p>
                         <p className="font-semibold text-orange-600">
                           {formatNumber(product.reservedQuantity)}
                         </p>
@@ -316,10 +384,19 @@ export function OrderProductGrid({
 
                     {/* Variants Info */}
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Variants</span>
+                      <span className="text-muted-foreground">
+                        {metricsDictionary?.variantsLabel ?? "Variants"}
+                      </span>
                       <Badge variant="secondary" className="text-xs">
-                        {product.variantCount}{" "}
-                        {product.variantCount === 1 ? "variant" : "variants"}
+                        {formatTemplate(
+                          product.variantCount === 1
+                            ? metricsDictionary?.variants?.singular
+                            : metricsDictionary?.variants?.plural,
+                          { count: product.variantCount }
+                        ) ??
+                          `${product.variantCount} ${
+                            product.variantCount === 1 ? "variant" : "variants"
+                          }`}
                       </Badge>
                     </div>
 
@@ -328,7 +405,7 @@ export function OrderProductGrid({
                       <div className="flex items-center justify-between text-sm border-t pt-3">
                         <span className="text-muted-foreground flex items-center gap-1">
                           <TrendingUp className="h-3 w-3" />
-                          Total Value
+                          {metricsDictionary?.totalValue ?? "Total Value"}
                         </span>
                         <span className="font-semibold">
                           {formatPrice(
@@ -345,7 +422,7 @@ export function OrderProductGrid({
                       size="sm"
                     >
                       <Eye className="mr-2 h-4 w-4" />
-                      View Stock Details
+                      {buttonsDictionary?.viewDetails ?? "View Stock Details"}
                     </Button>
                   </CardContent>
                 </Card>
@@ -359,8 +436,8 @@ export function OrderProductGrid({
               <div className="flex items-center gap-2 text-blue-700 dark:text-blue-300">
                 <Search className="h-4 w-4" />
                 <p className="text-sm font-medium">
-                  Showing 2 sample products only. Use the search above to find
-                  specific products.
+                  {messagesDictionary?.initialHint ??
+                    "Showing 2 sample products only. Use the search above to find specific products."}
                 </p>
               </div>
             </div>
@@ -375,7 +452,9 @@ export function OrderProductGrid({
                 disabled={loading}
                 className="min-w-32"
               >
-                {loading ? "Loading..." : "Load More"}
+                {loading
+                  ? (buttonsDictionary?.loading ?? "Loading...")
+                  : (buttonsDictionary?.loadMore ?? "Load More")}
               </Button>
             </div>
           )}

@@ -341,6 +341,249 @@
         }
       }
     },
+    "orders": {
+      "create": {
+        "pageTitle": "إنشاء طلب جديد",
+        "pageDescription": "أنشئ طلبًا جديدًا من خلال اختيار المنتجات ومعلومات العميل",
+        "noWarehouses": {
+          "title": "لا توجد مستودعات متاحة",
+          "description": "لم يتم العثور على مستودعات نشطة تحتوي على مخزون. يرجى التواصل مع المسؤول للحصول على المساعدة."
+        },
+        "warehouseSelector": {
+          "label": "اختيار المستودع",
+          "placeholder": "اختر مستودعًا"
+        },
+        "steps": {
+          "warehouse": {
+            "title": "1. اختيار المستودع"
+          },
+          "customer": {
+            "title": "2. معلومات العميل",
+            "completeBadge": "مكتمل"
+          },
+          "products": {
+            "title": "3. اختيار المنتجات",
+            "description": "تصفح المنتجات يدويًا لإضافتها إلى الطلب",
+            "toggle": {
+              "show": "إظهار المنتجات",
+              "hide": "إخفاء المنتجات"
+            },
+            "manualBadge": "اختيار المنتجات يدويًا",
+            "itemsBadge": {
+              "singular": "{count} عنصر",
+              "plural": "{count} عناصر"
+            },
+            "requirements": "أكمل اختيار المستودع ومعلومات العميل لتفعيل اختيار المنتجات"
+          },
+          "cart": {
+            "title": "4. عناصر الطلب",
+            "description": "راجع عناصر الطلب والكميات والأسعار وقم بتعديلها"
+          },
+          "notes": {
+            "title": "5. ملاحظات الطلب والحالة",
+            "confirmLabel": "وضع علامة كمؤكد"
+          }
+        },
+        "summary": {
+          "title": "ملخص الطلب",
+          "details": {
+            "title": "تفاصيل الطلب",
+            "warehouse": "المستودع:",
+            "customer": "العميل:",
+            "city": "المدينة:",
+            "fallbacks": {
+              "warehouse": "غير محدد",
+              "customer": "غير مُدخل",
+              "city": "غير محددة"
+            }
+          },
+          "totals": {
+            "title": "إجماليات الطلب",
+            "items": "العناصر:",
+            "deliveryFee": "رسوم التوصيل:"
+          },
+          "profit": {
+            "title": "أرباحك",
+            "costPrice": "سعر التكلفة:",
+            "sellingPrice": "سعر البيع:",
+            "deliveryCost": "تكلفة التوصيل:",
+            "profit": "الربح:"
+          },
+          "cartPreview": {
+            "title": "العناصر في السلة"
+          }
+        },
+        "buttons": {
+          "create": "إنشاء الطلب ({total})",
+          "creating": "جاري إنشاء الطلب..."
+        },
+        "toasts": {
+          "missingInfo": {
+            "title": "معلومات ناقصة",
+            "description": "يرجى إكمال جميع الحقول المطلوبة قبل إنشاء الطلب."
+          },
+          "success": {
+            "title": "تم إنشاء الطلب بنجاح",
+            "description": "تم إنشاء الطلب {orderNumber} مع {itemCount} عنصر."
+          },
+          "error": {
+            "title": "فشل إنشاء الطلب",
+            "defaultDescription": "حدث خطأ غير متوقع"
+          }
+        },
+        "customerForm": {
+          "labels": {
+            "name": "اسم العميل",
+            "phone": "رقم الهاتف",
+            "address": "عنوان التوصيل",
+            "city": "مدينة التوصيل",
+            "reason": "السبب:"
+          },
+          "placeholders": {
+            "name": "أدخل الاسم الكامل",
+            "phone": "أدخل رقم الهاتف",
+            "address": "أدخل عنوان التوصيل",
+            "city": "اختر مدينة التوصيل"
+          },
+          "status": {
+            "blacklisted": "عميل على القائمة السوداء:",
+            "ordersBadge": "{count} طلب",
+            "spentBadge": "تم إنفاق {amount}",
+            "noReason": "لا يوجد سبب مذكور"
+          },
+          "citySelector": {
+            "searchPlaceholder": "ابحث عن المدن...",
+            "empty": "لم يتم العثور على مدينة.",
+            "rateBadge": {
+              "singular": "{count} تعرفة",
+              "plural": "{count} تعريفات"
+            }
+          },
+          "delivery": {
+            "title": "التوصيل إلى {city}",
+            "local": "توصيل محلي",
+            "localHint": "(نفس مدينة المستودع)",
+            "intercity": "توصيل بين المدن",
+            "localNote": "تم تطبيق التعرفة المحلية"
+          },
+          "messages": {
+            "loadDeliveryFailed": "فشل تحميل معلومات التوصيل",
+            "noDeliveryFee": "لا توجد تعرفة توصيل لهذه المدينة",
+            "calculateDeliveryFailed": "فشل حساب رسوم التوصيل",
+            "lookupBlacklisted": "العميل على القائمة السوداء: {reason}",
+            "lookupBlacklistedNoReason": "العميل على القائمة السوداء",
+            "lookupFound": "تم العثور على العميل!",
+            "lookupNew": "عميل جديد - يرجى ملء البيانات",
+            "lookupFailed": "فشل البحث عن العميل"
+          }
+        },
+        "productSelection": {
+          "search": {
+            "placeholder": "ابحث عن المنتجات بالاسم أو الرمز..."
+          },
+          "filters": {
+            "categoryPlaceholder": "جميع الفئات"
+          },
+          "results": {
+            "empty": "لم يتم العثور على منتجات",
+            "count": {
+              "singular": "عرض {count} منتج",
+              "plural": "عرض {count} منتجات"
+            }
+          },
+          "emptyState": {
+            "title": "لم يتم العثور على منتجات",
+            "description": "حاول تعديل معايير البحث أو الفلاتر."
+          },
+          "statuses": {
+            "outOfStock": {
+              "badge": "❌ نفد المخزون"
+            },
+            "lowStock": {
+              "badge": "⚠️ مخزون منخفض"
+            },
+            "inStock": {
+              "badge": "✅ متوفر"
+            }
+          },
+          "metrics": {
+            "totalItems": "إجمالي العناصر",
+            "available": "متاح",
+            "reserved": "محجوز",
+            "variantsLabel": "الأنواع",
+            "variants": {
+              "singular": "{count} نوع",
+              "plural": "{count} أنواع"
+            },
+            "totalValue": "القيمة الإجمالية"
+          },
+          "messages": {
+            "loadFailed": "فشل تحميل المنتجات",
+            "initialHint": "يتم عرض منتجين مثال فقط. استخدم البحث أعلاه للعثور على منتجات محددة."
+          },
+          "buttons": {
+            "viewDetails": "عرض تفاصيل المخزون",
+            "loadMore": "تحميل المزيد",
+            "loading": "جارٍ التحميل..."
+          }
+        },
+        "productDialog": {
+          "titles": {
+            "default": "{product} – اختر نوعًا للإضافة إلى الطلب",
+            "loading": "جارٍ التحميل..."
+          },
+          "descriptions": {
+            "default": "اختر نوعًا من {code} لإضافته إلى طلبك",
+            "loading": "جارٍ تحميل معلومات المنتج..."
+          },
+          "productInfo": {
+            "priceLabel": "السعر:"
+          },
+          "summary": {
+            "totalItems": {
+              "label": "إجمالي العناصر",
+              "caption": "في هذا المستودع"
+            },
+            "available": {
+              "label": "المتاح",
+              "caption": "جاهز للبيع"
+            },
+            "totalValue": {
+              "label": "القيمة الإجمالية",
+              "caption": "تقييم المخزون"
+            }
+          },
+          "reserved": {
+            "label": "{count} عناصر محجوزة",
+            "caption": "هذه العناصر محجوزة للطلبات المعلقة"
+          },
+          "table": {
+            "title": "اختر نوعًا لإضافته إلى الطلب",
+            "variantsBadge": "{count} أنواع",
+            "columnLabel": "اللون / المقاس",
+            "noVariantsTitle": "لا توجد أنواع",
+            "noVariantsDescription": "هذا المنتج لا يحتوي على أي أنواع في هذا المستودع."
+          },
+          "badges": {
+            "available": "الكمية المتاحة",
+            "reserved": "الكمية المحجوزة",
+            "cart": "السلة: {count}"
+          },
+          "buttons": {
+            "add": "إضافة",
+            "max": "الحد",
+            "retry": "إعادة المحاولة"
+          },
+          "messages": {
+            "loadFailed": "فشل تحميل بيانات المنتج",
+            "notFound": "لم يتم العثور على المنتج في هذا المستودع",
+            "addLimit": "لا يمكن إضافة المزيد. المتاح: {available}، في السلة: {inCart}",
+            "addSuccess": "تمت إضافة {product} إلى السلة",
+            "addFailed": "فشل إضافة المنتج إلى السلة"
+          }
+        }
+      }
+    },
     "profile": {
       "pageTitle": "ملفي الشخصي",
       "pageDescription": "عرض وإدارة معلومات ملفك الشخصي",

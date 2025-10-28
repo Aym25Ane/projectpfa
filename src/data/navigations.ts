@@ -370,23 +370,6 @@ export const sellerNavigationsData: NavigationType[] = [
       },
     ],
   },
-
-  {
-    title: "Financial Reports",
-    items: [
-      {
-        title: "Revenue Report",
-        href: "/dashboards/seller/reports/revenue",
-        iconName: "DollarSign",
-      },
-      {
-        title: "Transaction History",
-        href: "/dashboards/seller/transactions",
-        iconName: "Receipt",
-      },
-    ],
-  },
-
   {
     title: "Support",
     items: [

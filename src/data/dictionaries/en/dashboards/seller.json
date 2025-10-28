@@ -341,6 +341,249 @@
         }
       }
     },
+    "orders": {
+      "create": {
+        "pageTitle": "Create New Order",
+        "pageDescription": "Create a new order by selecting products and customer information",
+        "noWarehouses": {
+          "title": "No Warehouses Available",
+          "description": "No active warehouses with stock found. Please contact your admin for assistance."
+        },
+        "warehouseSelector": {
+          "label": "Select Warehouse",
+          "placeholder": "Choose a warehouse"
+        },
+        "steps": {
+          "warehouse": {
+            "title": "1. Select Warehouse"
+          },
+          "customer": {
+            "title": "2. Customer Information",
+            "completeBadge": "Complete"
+          },
+          "products": {
+            "title": "3. Select Products",
+            "description": "Browse products manually to add to the order",
+            "toggle": {
+              "show": "Show Products",
+              "hide": "Hide Products"
+            },
+            "manualBadge": "Manual Product Selection",
+            "itemsBadge": {
+              "singular": "{count} item",
+              "plural": "{count} items"
+            },
+            "requirements": "Complete warehouse selection and customer information to enable product selection"
+          },
+          "cart": {
+            "title": "4. Order Items",
+            "description": "Review and adjust order items, quantities, and prices"
+          },
+          "notes": {
+            "title": "5. Order Notes & Status",
+            "confirmLabel": "Mark as confirmed"
+          }
+        },
+        "summary": {
+          "title": "Order Summary",
+          "details": {
+            "title": "Order Details",
+            "warehouse": "Warehouse:",
+            "customer": "Customer:",
+            "city": "City:",
+            "fallbacks": {
+              "warehouse": "Not selected",
+              "customer": "Not entered",
+              "city": "Not selected"
+            }
+          },
+          "totals": {
+            "title": "Order Totals",
+            "items": "Items:",
+            "deliveryFee": "Delivery Fee:"
+          },
+          "profit": {
+            "title": "Your Profit",
+            "costPrice": "Cost Price:",
+            "sellingPrice": "Selling Price:",
+            "deliveryCost": "Delivery Cost:",
+            "profit": "Profit:"
+          },
+          "cartPreview": {
+            "title": "Items in Cart"
+          }
+        },
+        "buttons": {
+          "create": "Create Order ({total})",
+          "creating": "Creating Order..."
+        },
+        "toasts": {
+          "missingInfo": {
+            "title": "Missing Information",
+            "description": "Please complete all required fields before creating the order."
+          },
+          "success": {
+            "title": "Order Created Successfully",
+            "description": "Order {orderNumber} has been created with {itemCount} items."
+          },
+          "error": {
+            "title": "Order Creation Failed",
+            "defaultDescription": "An unexpected error occurred"
+          }
+        },
+        "customerForm": {
+          "labels": {
+            "name": "Customer Name",
+            "phone": "Phone Number",
+            "address": "Delivery Address",
+            "city": "Delivery City",
+            "reason": "Reason:"
+          },
+          "placeholders": {
+            "name": "Enter full name",
+            "phone": "Enter phone number",
+            "address": "Enter delivery address",
+            "city": "Select delivery city"
+          },
+          "status": {
+            "blacklisted": "Blacklisted Customer:",
+            "ordersBadge": "{count} orders",
+            "spentBadge": "{amount} spent",
+            "noReason": "No reason provided"
+          },
+          "citySelector": {
+            "searchPlaceholder": "Search cities...",
+            "empty": "No city found.",
+            "rateBadge": {
+              "singular": "{count} rate",
+              "plural": "{count} rates"
+            }
+          },
+          "delivery": {
+            "title": "Delivery to {city}",
+            "local": "Local delivery",
+            "localHint": "(same city as warehouse)",
+            "intercity": "Inter-city delivery",
+            "localNote": "Local rate applied"
+          },
+          "messages": {
+            "loadDeliveryFailed": "Failed to load delivery information",
+            "noDeliveryFee": "No delivery fee found for this city",
+            "calculateDeliveryFailed": "Failed to calculate delivery fee",
+            "lookupBlacklisted": "Customer is blacklisted: {reason}",
+            "lookupBlacklistedNoReason": "Customer is blacklisted",
+            "lookupFound": "Customer found!",
+            "lookupNew": "New customer - please fill in details",
+            "lookupFailed": "Failed to lookup customer"
+          }
+        },
+        "productSelection": {
+          "search": {
+            "placeholder": "Search products by name or code..."
+          },
+          "filters": {
+            "categoryPlaceholder": "All Categories"
+          },
+          "results": {
+            "empty": "No products found",
+            "count": {
+              "singular": "Showing {count} product",
+              "plural": "Showing {count} products"
+            }
+          },
+          "emptyState": {
+            "title": "No products found",
+            "description": "Try adjusting your search criteria or filters."
+          },
+          "statuses": {
+            "outOfStock": {
+              "badge": "❌ No Stock"
+            },
+            "lowStock": {
+              "badge": "⚠️ Low Stock"
+            },
+            "inStock": {
+              "badge": "✅ In Stock"
+            }
+          },
+          "metrics": {
+            "totalItems": "Total Items",
+            "available": "Available",
+            "reserved": "Reserved",
+            "variantsLabel": "Variants",
+            "variants": {
+              "singular": "{count} variant",
+              "plural": "{count} variants"
+            },
+            "totalValue": "Total Value"
+          },
+          "messages": {
+            "loadFailed": "Failed to load products",
+            "initialHint": "Showing 2 sample products only. Use the search above to find specific products."
+          },
+          "buttons": {
+            "viewDetails": "View Stock Details",
+            "loadMore": "Load More",
+            "loading": "Loading..."
+          }
+        },
+        "productDialog": {
+          "titles": {
+            "default": "{product} – Select Variant to Order",
+            "loading": "Loading..."
+          },
+          "descriptions": {
+            "default": "Choose a variant of {code} to add to your order",
+            "loading": "Loading product information..."
+          },
+          "productInfo": {
+            "priceLabel": "Price:"
+          },
+          "summary": {
+            "totalItems": {
+              "label": "Total Items",
+              "caption": "In this warehouse"
+            },
+            "available": {
+              "label": "Available",
+              "caption": "Ready for sale"
+            },
+            "totalValue": {
+              "label": "Total Value",
+              "caption": "Inventory valuation"
+            }
+          },
+          "reserved": {
+            "label": "{count} items reserved",
+            "caption": "These items are reserved for pending orders"
+          },
+          "table": {
+            "title": "Select Variant to Add to Order",
+            "variantsBadge": "{count} variants",
+            "columnLabel": "Color / Size",
+            "noVariantsTitle": "No Variants Found",
+            "noVariantsDescription": "This product doesn’t have any variants in this warehouse."
+          },
+          "badges": {
+            "available": "Available quantity",
+            "reserved": "Reserved quantity",
+            "cart": "Cart: {count}"
+          },
+          "buttons": {
+            "add": "Add",
+            "max": "Max",
+            "retry": "Try Again"
+          },
+          "messages": {
+            "loadFailed": "Failed to load product data",
+            "notFound": "Product not found in this warehouse",
+            "addLimit": "Cannot add more items. Available: {available}, In cart: {inCart}",
+            "addSuccess": "Added {product} to cart",
+            "addFailed": "Failed to add product to cart"
+          }
+        }
+      }
+    },
     "profile": {
       "pageTitle": "My Profile",
       "pageDescription": "View and manage your profile information",

@@ -14,6 +14,7 @@ import {
 } from "lucide-react"
 
 import type { VariantDisplaySource } from "@/lib/variant-display"
+import type { LocaleType, SellerDashboardDictionary } from "@/types"
 import type { OrderCartItem } from "../types"
 
 import { formatCurrency } from "@/lib/utils"
@@ -60,6 +61,8 @@ interface OrderProductDialogProps {
   onClose: () => void
   cartItems: OrderCartItem[]
   onAddToCart: (item: OrderCartItem, isExisting: boolean) => void
+  dictionary?: SellerDashboardDictionary["orders"]["create"]["productDialog"]
+  locale?: LocaleType
 }
 
 export function OrderProductDialog({
@@ -69,12 +72,39 @@ export function OrderProductDialog({
   onClose,
   cartItems,
   onAddToCart,
+  dictionary,
+  locale,
 }: OrderProductDialogProps) {
   const [productData, setProductData] = useState<any>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [, setAddingVariant] = useState<number | null>(null)
   const [addingVariants, setAddingVariants] = useState<Set<number>>(new Set())
+
+  const resolvedLocale = locale ?? "en"
+
+  const titlesDictionary = dictionary?.titles
+  const descriptionsDictionary = dictionary?.descriptions
+  const productInfoDictionary = dictionary?.productInfo
+  const summaryDictionary = dictionary?.summary
+  const reservedDictionary = dictionary?.reserved
+  const tableDictionary = dictionary?.table
+  const badgesDictionary = dictionary?.badges
+  const buttonsDictionary = dictionary?.buttons
+  const messagesDictionary = dictionary?.messages
+
+  const formatTemplate = React.useCallback(
+    (template: string | undefined, values: Record<string, string | number>) => {
+      if (!template) return undefined
+
+      return Object.entries(values).reduce(
+        (accumulator, [key, value]) =>
+          accumulator.replace(new RegExp(`{${key}}`, "g"), String(value)),
+        template
+      )
+    },
+    []
+  )
 
   const fetchProductData = React.useCallback(async () => {
     if (!productId) return
@@ -88,16 +118,27 @@ export function OrderProductDialog({
       if (data) {
         setProductData(data)
       } else {
-        setError("Product not found in this warehouse")
+        setError(
+          messagesDictionary?.notFound ?? "Product not found in this warehouse"
+        )
       }
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to load product data"
-      )
+      if (err instanceof Error && err.message) {
+        setError(err.message)
+      } else {
+        setError(
+          messagesDictionary?.loadFailed ?? "Failed to load product data"
+        )
+      }
     } finally {
       setLoading(false)
     }
-  }, [warehouseId, productId])
+  }, [
+    warehouseId,
+    productId,
+    messagesDictionary?.notFound,
+    messagesDictionary?.loadFailed,
+  ])
 
   React.useEffect(() => {
     if (isOpen && productId) {
@@ -110,12 +151,13 @@ export function OrderProductDialog({
 
   const formatPrice = (amount: number) =>
     formatCurrency(amount, {
+      locale: resolvedLocale,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat("en-US").format(num)
+    return new Intl.NumberFormat(resolvedLocale).format(num)
   }
 
   const getVariantCartQuantity = (variantAssignmentId: number) => {
@@ -137,7 +179,11 @@ export function OrderProductDialog({
 
     if (cartQuantity >= availableQuantity) {
       toast.error(
-        `Cannot add more items. Available: ${availableQuantity}, In cart: ${cartQuantity}`
+        formatTemplate(messagesDictionary?.addLimit, {
+          available: formatNumber(availableQuantity),
+          inCart: formatNumber(cartQuantity),
+        }) ??
+          `Cannot add more items. Available: ${formatNumber(availableQuantity)}, In cart: ${formatNumber(cartQuantity)}`
       )
       return
     }
@@ -171,13 +217,21 @@ export function OrderProductDialog({
         )
 
         onAddToCart(item, !!existingItem)
-        toast.success(`Added ${productData.name} to cart`)
+        toast.success(
+          formatTemplate(messagesDictionary?.addSuccess, {
+            product: productData.name,
+          }) ?? `Added ${productData.name} to cart`
+        )
       } else {
-        toast.error(result.error || "Failed to add item")
+        toast.error(
+          result.error ?? messagesDictionary?.addFailed ?? "Failed to add item"
+        )
       }
     } catch (err) {
       console.error("Failed to add product:", err)
-      toast.error("Failed to add product to cart")
+      toast.error(
+        messagesDictionary?.addFailed ?? "Failed to add product to cart"
+      )
     } finally {
       setAddingVariants((prev) => {
         const next = new Set(prev)
@@ -203,13 +257,19 @@ export function OrderProductDialog({
           <DialogTitle className="flex flex-wrap items-center justify-center gap-2 text-center sm:justify-start sm:text-left">
             <ShoppingCart className="h-5 w-5" />
             {productData
-              ? `${productData.name} - Select Variant to Order`
-              : "Loading..."}
+              ? (formatTemplate(titlesDictionary?.default, {
+                  product: productData.name,
+                }) ?? `${productData.name} - Select Variant to Order`)
+              : (titlesDictionary?.loading ?? "Loading...")}
           </DialogTitle>
           <DialogDescription className="text-center text-sm text-muted-foreground sm:text-left">
             {productData
-              ? `Choose a variant of ${productData.code} to add to your order`
-              : "Loading product information..."}
+              ? (formatTemplate(descriptionsDictionary?.default, {
+                  code: productData.code,
+                }) ??
+                `Choose a variant of ${productData.code} to add to your order`)
+              : (descriptionsDictionary?.loading ??
+                "Loading product information...")}
           </DialogDescription>
         </DialogHeader>
 
@@ -234,7 +294,7 @@ export function OrderProductDialog({
                     size="sm"
                     className="mt-4"
                   >
-                    Try Again
+                    {buttonsDictionary?.retry ?? "Try Again"}
                   </Button>
                 </CardContent>
               </Card>
@@ -279,7 +339,8 @@ export function OrderProductDialog({
                             {productData.categoryName}
                           </Badge>
                           <span className="text-muted-foreground">
-                            Price: {formatPrice(productData.sellingPrice)}
+                            {productInfoDictionary?.priceLabel ?? "Price:"}{" "}
+                            {formatPrice(productData.sellingPrice)}
                           </span>
                         </div>
                       </div>
@@ -291,7 +352,7 @@ export function OrderProductDialog({
                   <Card>
                     <CardHeader className="pb-2">
                       <CardTitle className="text-xs font-medium uppercase tracking-wide sm:text-sm">
-                        Total Items
+                        {summaryDictionary?.totalItems?.label ?? "Total Items"}
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -299,7 +360,8 @@ export function OrderProductDialog({
                         {formatNumber(productData.totalQuantity)}
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        In this warehouse
+                        {summaryDictionary?.totalItems?.caption ??
+                          "In this warehouse"}
                       </p>
                     </CardContent>
                   </Card>
@@ -307,7 +369,7 @@ export function OrderProductDialog({
                   <Card>
                     <CardHeader className="pb-2">
                       <CardTitle className="text-xs font-medium uppercase tracking-wide sm:text-sm">
-                        Available
+                        {summaryDictionary?.available?.label ?? "Available"}
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -315,7 +377,8 @@ export function OrderProductDialog({
                         {formatNumber(productData.availableQuantity)}
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        Ready for sale
+                        {summaryDictionary?.available?.caption ??
+                          "Ready for sale"}
                       </p>
                     </CardContent>
                   </Card>
@@ -324,7 +387,7 @@ export function OrderProductDialog({
                     <CardHeader className="pb-2">
                       <CardTitle className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide sm:text-sm">
                         <TrendingUp className="h-4 w-4" />
-                        Total Value
+                        {summaryDictionary?.totalValue?.label ?? "Total Value"}
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -334,7 +397,8 @@ export function OrderProductDialog({
                         )}
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        Inventory valuation
+                        {summaryDictionary?.totalValue?.caption ??
+                          "Inventory valuation"}
                       </p>
                     </CardContent>
                   </Card>
@@ -346,12 +410,15 @@ export function OrderProductDialog({
                       <div className="flex items-center gap-2 text-orange-600">
                         <AlertTriangle className="h-5 w-5" />
                         <span className="font-medium">
-                          {formatNumber(productData.reservedQuantity)} items
-                          reserved
+                          {formatTemplate(reservedDictionary?.label, {
+                            count: formatNumber(productData.reservedQuantity),
+                          }) ??
+                            `${formatNumber(productData.reservedQuantity)} items reserved`}
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        These items are reserved for pending orders
+                        {reservedDictionary?.caption ??
+                          "These items are reserved for pending orders"}
                       </p>
                     </CardContent>
                   </Card>
@@ -360,13 +427,16 @@ export function OrderProductDialog({
                 <Card>
                   <CardHeader className="space-y-2 px-3 pt-6 sm:flex sm:items-center sm:justify-between sm:space-y-0 sm:px-6">
                     <CardTitle className="text-base font-semibold sm:text-lg">
-                      Select Variant to Add to Order
+                      {tableDictionary?.title ??
+                        "Select Variant to Add to Order"}
                     </CardTitle>
                     <Badge
                       variant="outline"
                       className="w-fit text-xs sm:text-sm"
                     >
-                      {productData.variantCount} variants
+                      {formatTemplate(tableDictionary?.variantsBadge, {
+                        count: productData.variantCount,
+                      }) ?? `${productData.variantCount} variants`}
                     </Badge>
                   </CardHeader>
                   <CardContent className="px-3 pb-6 sm:px-6">
@@ -374,11 +444,12 @@ export function OrderProductDialog({
                       <div className="py-8 text-center">
                         <Package2 className="mb-4 mx-auto h-12 w-12 text-muted-foreground" />
                         <div className="mb-2 text-lg font-medium">
-                          No Variants Found
+                          {tableDictionary?.noVariantsTitle ??
+                            "No Variants Found"}
                         </div>
                         <div className="text-muted-foreground">
-                          This product doesn&apos;t have any variants in this
-                          warehouse.
+                          {tableDictionary?.noVariantsDescription ??
+                            "This product doesn't have any variants in this warehouse."}
                         </div>
                       </div>
                     ) : (
@@ -388,7 +459,8 @@ export function OrderProductDialog({
                             <TableHeader>
                               <TableRow>
                                 <TableHead className="w-28 whitespace-nowrap bg-background text-center text-xs font-semibold sm:sticky sm:left-0 sm:z-20 sm:w-36 sm:text-sm">
-                                  Color / Size
+                                  {tableDictionary?.columnLabel ??
+                                    "Color / Size"}
                                 </TableHead>
                                 {variantMatrix.allSizes.map((size) => (
                                   <TableHead
@@ -459,6 +531,16 @@ export function OrderProductDialog({
                                       const canAddMore =
                                         cartQuantity < availableQuantity &&
                                         !isAdding
+                                      const addLimitMessage =
+                                        formatTemplate(
+                                          messagesDictionary?.addLimit,
+                                          {
+                                            available:
+                                              formatNumber(availableQuantity),
+                                            inCart: formatNumber(cartQuantity),
+                                          }
+                                        ) ??
+                                        `Cannot add more items. Available: ${formatNumber(availableQuantity)}, In cart: ${formatNumber(cartQuantity)}`
 
                                       return (
                                         <TableCell
@@ -469,8 +551,14 @@ export function OrderProductDialog({
                                             <div className="flex flex-wrap items-center justify-center gap-2">
                                               <Badge
                                                 className="bg-black text-white px-2 py-0.5 text-[11px] font-semibold tracking-wide sm:text-xs"
-                                                title="Available quantity"
-                                                aria-label={`Available quantity ${formatNumber(availableQuantity)}`}
+                                                title={
+                                                  badgesDictionary?.available ??
+                                                  "Available quantity"
+                                                }
+                                                aria-label={`${
+                                                  badgesDictionary?.available ??
+                                                  "Available quantity"
+                                                } ${formatNumber(availableQuantity)}`}
                                               >
                                                 {formatNumber(
                                                   availableQuantity
@@ -479,8 +567,14 @@ export function OrderProductDialog({
                                               <Badge
                                                 variant="secondary"
                                                 className="px-2 py-0.5 text-[11px] font-semibold tracking-wide sm:text-xs"
-                                                title="Reserved quantity"
-                                                aria-label={`Reserved quantity ${formatNumber(reservedQuantity)}`}
+                                                title={
+                                                  badgesDictionary?.reserved ??
+                                                  "Reserved quantity"
+                                                }
+                                                aria-label={`${
+                                                  badgesDictionary?.reserved ??
+                                                  "Reserved quantity"
+                                                } ${formatNumber(reservedQuantity)}`}
                                               >
                                                 {formatNumber(reservedQuantity)}
                                               </Badge>
@@ -490,7 +584,16 @@ export function OrderProductDialog({
                                                 variant="default"
                                                 className="px-2 py-0.5 text-[11px] sm:text-xs bg-blue-500"
                                               >
-                                                Cart: {cartQuantity}
+                                                {formatTemplate(
+                                                  badgesDictionary?.cart,
+                                                  {
+                                                    count:
+                                                      formatNumber(
+                                                        cartQuantity
+                                                      ),
+                                                  }
+                                                ) ??
+                                                  `Cart: ${formatNumber(cartQuantity)}`}
                                               </Badge>
                                             )}
 
@@ -507,18 +610,21 @@ export function OrderProductDialog({
                                               className="w-full text-xs"
                                               title={
                                                 !canAddMore
-                                                  ? `Cannot add more. Available: ${availableQuantity}, In cart: ${cartQuantity}`
-                                                  : "Add to cart"
+                                                  ? addLimitMessage
+                                                  : (buttonsDictionary?.add ??
+                                                    "Add")
                                               }
                                             >
                                               {isAdding ? (
                                                 <Loader2 className="h-3 w-3 animate-spin" />
                                               ) : !canAddMore ? (
-                                                "Max"
+                                                (buttonsDictionary?.max ??
+                                                "Max")
                                               ) : (
                                                 <>
                                                   <Plus className="mr-1 h-3 w-3" />
-                                                  Add
+                                                  {buttonsDictionary?.add ??
+                                                    "Add"}
                                                 </>
                                               )}
                                             </Button>
