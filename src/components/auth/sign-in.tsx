@@ -10,19 +10,23 @@ import {
 import { SignInForm } from "./sign-in-form"
 
 export function SignIn({ dictionary }: { dictionary: DictionaryType }) {
+  const authDictionary = dictionary.auth ?? {}
+  const signInCopy = authDictionary.signIn ?? {}
+
   return (
     <Auth
       imgSrc="/images/illustrations/misc/welcome.svg"
       dictionary={dictionary}
     >
       <AuthHeader>
-        <AuthTitle>Sign In</AuthTitle>
+        <AuthTitle>{signInCopy.title ?? "Sign In"}</AuthTitle>
         <AuthDescription>
-          Enter your email below to sign in to your account
+          {signInCopy.description ??
+            "Enter your email below to sign in to your account"}
         </AuthDescription>
       </AuthHeader>
       <AuthForm>
-        <SignInForm />
+        <SignInForm dictionary={authDictionary} />
       </AuthForm>
     </Auth>
   )

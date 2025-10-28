@@ -10,10 +10,9 @@ interface PasswordResetEmailProps {
 const productName =
   process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Nour Hijab Affiliate"
 
-export const PasswordResetEmail: React.FC<Readonly<PasswordResetEmailProps>> = ({
-  resetLink,
-  expiresInMinutes,
-}) => (
+export const PasswordResetEmail: React.FC<
+  Readonly<PasswordResetEmailProps>
+> = ({ resetLink, expiresInMinutes }) => (
   <BaseEmailTemplate
     title="Reset your password"
     previewText={`Use the link below to reset your ${productName} password.`}
@@ -24,8 +23,8 @@ export const PasswordResetEmail: React.FC<Readonly<PasswordResetEmailProps>> = (
           account. Use the button below to choose a new password.
         </p>
         <p style={{ margin: "0 0 12px 0", color: "#4b5563" }}>
-          For security reasons this link is valid for {expiresInMinutes} minutes.
-          If it expires, you can submit a new password reset request.
+          For security reasons this link is valid for {expiresInMinutes}{" "}
+          minutes. If it expires, you can submit a new password reset request.
         </p>
       </div>
     }

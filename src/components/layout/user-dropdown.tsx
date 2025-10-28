@@ -59,14 +59,14 @@ export function UserDropdown({
 
     // Clear any callback URLs from browser history
     if (typeof window !== "undefined") {
-      window.history.replaceState({}, "", `/en/sign-in`)
+      window.history.replaceState({}, "", `${ensureLocalizedPathname("/sign-in", locale)}`)
     }
 
     try {
       // Clear seller cache before signing out to prevent flash of cached data
       await fetch("/api/auth/clear-cache", { method: "POST" })
 
-      await signOut({ callbackUrl: "/en/sign-in", redirect: true })
+      await signOut({ callbackUrl: `${ensureLocalizedPathname("/sign-in", locale)}`, redirect: true })
     } catch (error) {
       console.error("Logout error:", error)
       setIsLoggingOut(false) // Reset on error

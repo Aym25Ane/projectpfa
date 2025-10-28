@@ -25,13 +25,13 @@ export const VerificationEmail: React.FC<Readonly<VerificationEmailProps>> = ({
           {displayName ? `Hi ${displayName},` : "Hi there,"}
         </p>
         <p style={{ margin: "0 0 12px 0" }}>
-          Thanks for creating an account with {productName}. Confirm your
-          email to access the dashboards and get notified when an admin approves
-          your profile.
+          Thanks for creating an account with {productName}. Confirm your email
+          to access the dashboards and get notified when an admin approves your
+          profile.
         </p>
         <p style={{ margin: "0 0 12px 0", color: "#4b5563" }}>
-          This link expires in {expiresInMinutes} minutes. If it expires, you can
-          request a new verification email from the sign-in screen.
+          This link expires in {expiresInMinutes} minutes. If it expires, you
+          can request a new verification email from the sign-in screen.
         </p>
       </div>
     }

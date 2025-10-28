@@ -10,14 +10,19 @@ import {
 import { NewPasswordForm } from "./new-password-form"
 
 export function NewPassword({ dictionary }: { dictionary: DictionaryType }) {
+  const authDictionary = dictionary.auth
+  const newPasswordCopy = authDictionary?.newPassword
+
   return (
     <Auth dictionary={dictionary}>
       <AuthHeader>
-        <AuthTitle>New Password</AuthTitle>
-        <AuthDescription>Enter your new password</AuthDescription>
+        <AuthTitle>{newPasswordCopy?.title ?? "New Password"}</AuthTitle>
+        <AuthDescription>
+          {newPasswordCopy?.description ?? "Enter your new password"}
+        </AuthDescription>
       </AuthHeader>
       <AuthForm>
-        <NewPasswordForm />
+        <NewPasswordForm dictionary={authDictionary} />
       </AuthForm>
     </Auth>
   )

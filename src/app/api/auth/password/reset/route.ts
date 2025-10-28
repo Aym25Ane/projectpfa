@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server"
 
+import { getPasswordResetTokenByEmail } from "@/data/password-reset-token"
+
 import { ForgotPasswordSchema } from "@/schemas/forgot-passward-schema"
 
-import { db } from "@/lib/prisma"
-import { generatePasswordResetToken, generateVerificationToken } from "@/lib/tokens"
 import { sendPasswordResetEmail, sendVerificationEmail } from "@/lib/mail"
-import { getPasswordResetTokenByEmail } from "@/data/password-reset-token"
+import { db } from "@/lib/prisma"
+import {
+  generatePasswordResetToken,
+  generateVerificationToken,
+} from "@/lib/tokens"
 
 const GENERIC_MESSAGE =
   "If an account exists with that email, you'll receive instructions shortly."
@@ -18,7 +22,10 @@ export async function POST(req: Request) {
     const parsed = ForgotPasswordSchema.safeParse(payload)
 
     if (!parsed.success) {
-      return NextResponse.json({ message: "Invalid email address." }, { status: 400 })
+      return NextResponse.json(
+        { message: "Invalid email address." },
+        { status: 400 }
+      )
     }
 
     const { email } = parsed.data
@@ -40,7 +47,10 @@ export async function POST(req: Request) {
     const existingToken = await getPasswordResetTokenByEmail(email)
     if (existingToken) {
       const expiresIn = existingToken.expires.getTime() - Date.now()
-      const timeSinceIssued = Math.max(0, PASSWORD_RESET_TOKEN_TTL_MS - expiresIn)
+      const timeSinceIssued = Math.max(
+        0,
+        PASSWORD_RESET_TOKEN_TTL_MS - expiresIn
+      )
 
       if (timeSinceIssued < RESEND_COOLDOWN_MS) {
         return NextResponse.json({
@@ -82,7 +92,10 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error("Password reset request error:", error)
     return NextResponse.json(
-      { message: "We couldn't start the password reset process. Try again later." },
+      {
+        message:
+          "We couldn't start the password reset process. Try again later.",
+      },
       { status: 500 }
     )
   }

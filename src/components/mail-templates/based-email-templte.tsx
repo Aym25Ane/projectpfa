@@ -32,7 +32,9 @@ export const BaseEmailTemplate: React.FC<Readonly<BaseEmailTemplateProps>> = ({
     }}
   >
     {previewText ? (
-      <span style={{ display: "none", visibility: "hidden" }}>{previewText}</span>
+      <span style={{ display: "none", visibility: "hidden" }}>
+        {previewText}
+      </span>
     ) : null}
     <table
       width="100%"
@@ -83,7 +85,9 @@ export const BaseEmailTemplate: React.FC<Readonly<BaseEmailTemplateProps>> = ({
                     >
                       {title}
                     </h1>
-                    <div style={{ fontSize: "15px", color: "#1f2937" }}>{content}</div>
+                    <div style={{ fontSize: "15px", color: "#1f2937" }}>
+                      {content}
+                    </div>
                   </td>
                 </tr>
                 {buttonText && buttonUrl ? (
@@ -117,8 +121,8 @@ export const BaseEmailTemplate: React.FC<Readonly<BaseEmailTemplateProps>> = ({
                           margin: "12px 0 0 0",
                         }}
                       >
-                        If the button is not working, copy and paste this link into
-                        your browser:
+                        If the button is not working, copy and paste this link
+                        into your browser:
                       </p>
                       <a
                         href={buttonUrl}

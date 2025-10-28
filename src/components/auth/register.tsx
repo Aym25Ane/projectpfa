@@ -10,19 +10,23 @@ import {
 import { RegisterForm } from "./register-form"
 
 export function Register({ dictionary }: { dictionary: DictionaryType }) {
+  const authDictionary = dictionary.auth ?? {}
+  const signUpCopy = authDictionary.signUp ?? {}
+
   return (
     <Auth
       imgSrc="/images/illustrations/misc/welcome.svg"
       dictionary={dictionary}
     >
       <AuthHeader>
-        <AuthTitle>Sign Up</AuthTitle>
+        <AuthTitle>{signUpCopy.title ?? "Sign Up"}</AuthTitle>
         <AuthDescription>
-          Enter your information to create an account
+          {signUpCopy.description ??
+            "Enter your information to create an account"}
         </AuthDescription>
       </AuthHeader>
       <AuthForm>
-        <RegisterForm />
+        <RegisterForm dictionary={authDictionary} />
       </AuthForm>
     </Auth>
   )

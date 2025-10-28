@@ -2,8 +2,9 @@ import { NextResponse } from "next/server"
 import bcrypt from "bcryptjs"
 import { z } from "zod"
 
-import { db } from "@/lib/prisma"
 import { getPasswordResetTokenByToken } from "@/data/password-reset-token"
+
+import { db } from "@/lib/prisma"
 
 const NewPasswordRequestSchema = z
   .object({
@@ -26,7 +27,10 @@ export async function POST(req: Request) {
     const parsed = NewPasswordRequestSchema.safeParse(payload)
 
     if (!parsed.success) {
-      return NextResponse.json({ message: "Invalid password or token." }, { status: 400 })
+      return NextResponse.json(
+        { message: "Invalid password or token." },
+        { status: 400 }
+      )
     }
 
     const { token, password } = parsed.data
@@ -35,7 +39,10 @@ export async function POST(req: Request) {
 
     if (!existingToken) {
       return NextResponse.json(
-        { message: "This password reset link is invalid or has already been used." },
+        {
+          message:
+            "This password reset link is invalid or has already been used.",
+        },
         { status: 400 }
       )
     }
@@ -44,7 +51,10 @@ export async function POST(req: Request) {
       await db.passwordResetToken.delete({ where: { id: existingToken.id } })
 
       return NextResponse.json(
-        { message: "This password reset link has expired. Request a new one to continue." },
+        {
+          message:
+            "This password reset link has expired. Request a new one to continue.",
+        },
         { status: 400 }
       )
     }
@@ -78,7 +88,8 @@ export async function POST(req: Request) {
     })
 
     return NextResponse.json({
-      message: "Your password has been updated. You can now sign in with the new credentials.",
+      message:
+        "Your password has been updated. You can now sign in with the new credentials.",
     })
   } catch (error) {
     console.error("Password update error:", error)

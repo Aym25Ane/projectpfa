@@ -10,16 +10,22 @@ import {
 import { ForgotPasswordForm } from "./forgot-password-form"
 
 export function ForgotPassword({ dictionary }: { dictionary: DictionaryType }) {
+  const authDictionary = dictionary.auth
+  const forgotPasswordDictionary = authDictionary?.forgotPassword
+
   return (
     <Auth dictionary={dictionary}>
       <AuthHeader>
-        <AuthTitle>Forgot Password</AuthTitle>
+        <AuthTitle>
+          {forgotPasswordDictionary?.title ?? "Forgot Password"}
+        </AuthTitle>
         <AuthDescription>
-          Enter your email below to send you instructions to reset your password
+          {forgotPasswordDictionary?.description ??
+            "Enter your email below to send you instructions to reset your password"}
         </AuthDescription>
       </AuthHeader>
       <AuthForm>
-        <ForgotPasswordForm />
+        <ForgotPasswordForm dictionary={authDictionary} />
       </AuthForm>
     </Auth>
   )

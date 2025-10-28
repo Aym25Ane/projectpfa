@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type { LocaleType, NewPasswordFormType } from "@/types"
 
 import { NewPasswordSchema } from "@/schemas/new-passward-schema"
@@ -24,7 +25,13 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 
-export function NewPasswordForm() {
+type AuthDictionary = NonNullable<DictionaryType["auth"]>
+
+export function NewPasswordForm({
+  dictionary,
+}: {
+  dictionary?: AuthDictionary
+}) {
   const params = useParams()
   const searchParams = useSearchParams()
 
@@ -41,15 +48,30 @@ export function NewPasswordForm() {
   const { isSubmitting, isDirty } = form.formState
   const isDisabled = isSubmitting || !isDirty // Disable button if form is unchanged or submitting
 
+  const shared = dictionary?.shared
+  const fields: AuthDictionary["shared"]["fields"] | undefined = shared?.fields
+  const links: AuthDictionary["shared"]["links"] | undefined = shared?.links
+  const newPasswordCopy: AuthDictionary["newPassword"] | undefined =
+    dictionary?.newPassword
+  const buttonCopy: AuthDictionary["newPassword"]["button"] | undefined =
+    newPasswordCopy?.button
+  const toastCopy: AuthDictionary["newPassword"]["toast"] | undefined =
+    newPasswordCopy?.toast
+  const missingTokenCopy: AuthDictionary["newPassword"]["missingToken"] | undefined =
+    newPasswordCopy?.missingToken
+  const defaultMissingTokenDescription =
+    "The reset link is incomplete or has already been used. Request a new reset email."
+  const defaultErrorMessage = "We couldn't reset your password with that link."
+
   async function onSubmit(data: NewPasswordFormType) {
     const token = searchParams.get("token")
 
     if (!token) {
       toast({
         variant: "destructive",
-        title: "Missing token",
+  title: missingTokenCopy?.title ?? "Missing token",
         description:
-          "The reset link is incomplete or has already been used. Request a new reset email.",
+          missingTokenCopy?.description ?? defaultMissingTokenDescription,
       })
       return
     }
@@ -63,39 +85,48 @@ export function NewPasswordForm() {
         body: JSON.stringify({ ...data, token }),
       })
 
-      const payload: { message?: string } = await response.json().catch(() => ({}))
+      const payload: { message?: string } = await response
+        .json()
+        .catch(() => ({}))
 
       if (!response.ok) {
         if (response.status === 400) {
+          const errorMessage =
+            payload.message ||
+            fields?.password?.validationError ||
+            defaultErrorMessage
           form.setError("password", {
-            message:
-              payload.message ||
-              "We couldn't reset your password with that link.",
+            message: errorMessage,
           })
           form.setError("confirmPassword", {
             message:
               payload.message ||
-              "We couldn't reset your password with that link.",
+              fields?.confirmPassword?.validationError ||
+              defaultErrorMessage,
           })
         }
         throw new Error(
-          payload.message || "Unable to update your password right now."
+          payload.message ||
+          toastCopy?.failureDescription ||
+            "Unable to update your password right now."
         )
       }
 
       form.reset({ password: "", confirmPassword: "" })
 
       toast({
-        title: "Password updated",
+  title: toastCopy?.successTitle || "Password updated",
         description:
           payload.message ||
+          toastCopy?.successDescription ||
           "Your password has been updated. You can now sign in with the new credentials.",
       })
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Something went wrong",
-        description: error instanceof Error ? error.message : undefined,
+  title: toastCopy?.failureTitle || "Something went wrong",
+        description:
+          error instanceof Error ? error.message : toastCopy?.failureDescription,
       })
     }
   }
@@ -109,9 +140,13 @@ export function NewPasswordForm() {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Password</FormLabel>
+                <FormLabel>{fields?.password?.label || "Password"}</FormLabel>
                 <FormControl>
-                  <Input type="password" {...field} />
+                  <Input
+                    type="password"
+                    placeholder={fields?.password?.placeholder || "••••••••"}
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -122,9 +157,17 @@ export function NewPasswordForm() {
             name="confirmPassword"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Confirm Password</FormLabel>
+                <FormLabel>
+                  {fields?.confirmPassword?.label || "Confirm Password"}
+                </FormLabel>
                 <FormControl>
-                  <Input type="password" {...field} />
+                  <Input
+                    type="password"
+                    placeholder={
+                      fields?.confirmPassword?.placeholder || "••••••••"
+                    }
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -133,7 +176,9 @@ export function NewPasswordForm() {
         </div>
 
         <ButtonLoading isLoading={isSubmitting} disabled={isDisabled}>
-          Set new password
+          {isSubmitting
+            ? buttonCopy?.submitting || "Updating..."
+            : buttonCopy?.default || "Set new password"}
         </ButtonLoading>
         <Link
           href={ensureLocalizedPathname(
@@ -145,7 +190,7 @@ export function NewPasswordForm() {
           )}
           className="-mt-4 text-center text-sm underline"
         >
-          Back to Sign in
+          {links?.backToSignIn || "Back to Sign in"}
         </Link>
       </form>
     </Form>

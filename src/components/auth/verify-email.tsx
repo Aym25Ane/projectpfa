@@ -10,16 +10,20 @@ import {
 import { VerifyEmailForm } from "./verify-email-form"
 
 export function VerifyEmail({ dictionary }: { dictionary: DictionaryType }) {
+  const authDictionary = dictionary.auth
+  const verifyEmailCopy = authDictionary?.verifyEmail
+
   return (
     <Auth dictionary={dictionary}>
       <AuthHeader>
-        <AuthTitle>Verify Your Email</AuthTitle>
+        <AuthTitle>{verifyEmailCopy?.title ?? "Verify Your Email"}</AuthTitle>
         <AuthDescription>
-          Check your inbox for an email from us and follow the verification link
+          {verifyEmailCopy?.description ??
+            "Check your inbox for an email from us and follow the verification link"}
         </AuthDescription>
       </AuthHeader>
       <AuthForm>
-        <VerifyEmailForm />
+        <VerifyEmailForm dictionary={authDictionary} />
       </AuthForm>
     </Auth>
   )

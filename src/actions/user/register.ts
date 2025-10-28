@@ -8,9 +8,9 @@ import { getUserByEmail } from "@/data/user"
 
 import { RegisterSchema } from "@/schemas/user-schema"
 
+import { sendVerificationEmail } from "@/lib/mail"
 import { db } from "@/lib/prisma"
 import { generateVerificationToken } from "@/lib/tokens"
-import { sendVerificationEmail } from "@/lib/mail"
 
 export const register = async (
   values: z.infer<typeof RegisterSchema>,

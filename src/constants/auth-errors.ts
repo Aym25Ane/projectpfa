@@ -24,13 +24,21 @@ const isSignInErrorCode = (value: string): value is SignInErrorCode =>
 const stripAuthErrorLink = (message?: string) =>
   message ? message.replace(AUTH_ERROR_LINK_PATTERN, "").trim() : ""
 
-export const mapAuthErrorToMessage = (code?: string, rawMessage?: string) => {
+type SignInErrorOverrideKey = SignInErrorCode | "credentials" | "default"
+
+type SignInErrorOverrides = Partial<Record<SignInErrorOverrideKey, string>>
+
+export const mapAuthErrorToMessage = (
+  code?: string,
+  rawMessage?: string,
+  overrides?: SignInErrorOverrides
+) => {
   if (code && isSignInErrorCode(code)) {
-    return SIGN_IN_ERROR_MESSAGES[code]
+    return overrides?.[code] ?? SIGN_IN_ERROR_MESSAGES[code]
   }
 
   if (code === "credentials") {
-    return SIGN_IN_ERROR_MESSAGES.invalid_credentials
+    return overrides?.credentials ?? SIGN_IN_ERROR_MESSAGES.invalid_credentials
   }
 
   const sanitized = stripAuthErrorLink(rawMessage)
@@ -38,5 +46,7 @@ export const mapAuthErrorToMessage = (code?: string, rawMessage?: string) => {
     return sanitized
   }
 
-  return "Unable to sign in. Please try again."
+  return overrides?.default ?? "Unable to sign in. Please try again."
 }
+
+export type { SignInErrorOverrides }

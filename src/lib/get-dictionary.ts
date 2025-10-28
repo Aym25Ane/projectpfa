@@ -4,14 +4,18 @@ import "server-only"
 import { readFile, readdir } from "node:fs/promises"
 import path from "node:path"
 
+import type enAuth from "@/data/dictionaries/en/auth.json"
 import type enCommon from "@/data/dictionaries/en/common.json"
-import type enSeller from "@/data/dictionaries/en/dashboards/seller.json"
 import type enAdmin from "@/data/dictionaries/en/dashboards/admin.json"
+import type enSeller from "@/data/dictionaries/en/dashboards/seller.json"
 import type { LocaleType } from "@/types"
 
 type DictionaryObject = Record<string, unknown>
 
-type DictionaryType = typeof enCommon & typeof enSeller & typeof enAdmin
+type DictionaryType = typeof enCommon &
+  typeof enSeller &
+  typeof enAdmin &
+  typeof enAuth
 
 const dictionaryCache = new Map<LocaleType, DictionaryType>()
 

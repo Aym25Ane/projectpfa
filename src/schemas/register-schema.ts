@@ -16,6 +16,11 @@ export const RegisterSchema = z.object({
     .email({ message: "Invalid email address" })
     .toLowerCase()
     .trim(),
+  phone: z
+    .string()
+    .trim()
+    .min(8, { message: "Phone number must contain at least 8 characters." })
+    .max(20, { message: "Phone number must contain at most 20 characters." }),
   password: z
     .string()
     .min(8, {

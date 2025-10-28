@@ -1,10 +1,10 @@
-import type { ReactElement } from "react"
-
 import { Resend } from "resend"
 
 import type { LocaleType } from "@/types"
+import type { ReactElement } from "react"
 
 import { i18n } from "@/configs/i18n"
+
 import { PasswordResetEmail } from "@/components/mail-templates/password-resent-email"
 import { TwoFactorTokenEmail } from "@/components/mail-templates/two-factor-email-token"
 import { VerificationEmail } from "@/components/mail-templates/verification-email"
@@ -62,7 +62,9 @@ const sendEmail = async (options: {
   react: ReactElement
 }) => {
   if (!resendClient) {
-    throw new Error("Resend client is not configured. Set RESEND_API_KEY first.")
+    throw new Error(
+      "Resend client is not configured. Set RESEND_API_KEY first."
+    )
   }
 
   const payload: Parameters<typeof resendClient.emails.send>[0] = {

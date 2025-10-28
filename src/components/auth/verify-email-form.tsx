@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type { LocaleType, VerifyEmailFormType } from "@/types"
 
 import { VerifyEmailSchema } from "@/schemas/verify-email-schema"
@@ -24,7 +25,13 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 
-export function VerifyEmailForm() {
+type AuthDictionary = NonNullable<DictionaryType["auth"]>
+
+export function VerifyEmailForm({
+  dictionary,
+}: {
+  dictionary?: AuthDictionary
+}) {
   const params = useParams()
   const searchParams = useSearchParams()
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -42,6 +49,32 @@ export function VerifyEmailForm() {
     () => searchParams.get("email") ?? "",
     [searchParams]
   )
+  const shared = dictionary?.shared
+  const fields: AuthDictionary["shared"]["fields"] | undefined = shared?.fields
+  const links: AuthDictionary["shared"]["links"] | undefined = shared?.links
+  const verifyEmailCopy: AuthDictionary["verifyEmail"] | undefined =
+    dictionary?.verifyEmail
+  const toastCopy: AuthDictionary["verifyEmail"]["toast"] | undefined =
+    verifyEmailCopy?.toast
+  const verifyTokenCopy: AuthDictionary["verifyEmail"]["verifyToken"] | undefined =
+    verifyEmailCopy?.verifyToken
+  const footerCopy: AuthDictionary["verifyEmail"]["footer"] | undefined =
+    verifyEmailCopy?.footer
+  const buttonCopy: AuthDictionary["verifyEmail"]["button"] | undefined =
+    verifyEmailCopy?.button
+  const verifyTokenSuccessTitle =
+    verifyTokenCopy?.successTitle ?? "Email verified"
+  const verifyTokenSuccessDescription =
+    verifyTokenCopy?.successDescription ??
+    "Your email is confirmed. You can sign in once an admin approves your account."
+  const verifyTokenFailureTitle =
+    verifyTokenCopy?.failureTitle ?? "Verification failed"
+  const verifyTokenFailureDescription =
+    verifyTokenCopy?.failureDescription ??
+    "We could not verify this link. Request a new email and try again."
+  const verifyTokenUnexpectedErrorDescription =
+    verifyTokenCopy?.unexpectedError ??
+    "Something went wrong while verifying your email."
 
   useEffect(() => {
     if (emailFromParams) {
@@ -58,23 +91,21 @@ export function VerifyEmailForm() {
       setIsVerifyingToken(true)
       try {
         const response = await fetch(`/api/auth/verify-email?token=${token}`)
-        const data: { message?: string } = await response.json().catch(() => ({}))
+        const data: { message?: string } = await response
+          .json()
+          .catch(() => ({}))
 
         if (ignore) return
 
         if (response.ok) {
           toast({
-            title: "Email verified",
-            description:
-              data.message ||
-              "Your email is confirmed. You can sign in once an admin approves your account.",
+            title: verifyTokenSuccessTitle,
+            description: data.message || verifyTokenSuccessDescription,
           })
         } else {
           toast({
-            title: "Verification failed",
-            description:
-              data.message ||
-              "We could not verify this link. Request a new email and try again.",
+            title: verifyTokenFailureTitle,
+            description: data.message || verifyTokenFailureDescription,
             variant: "destructive",
           })
         }
@@ -82,8 +113,8 @@ export function VerifyEmailForm() {
         if (ignore) return
         console.error("VerifyEmailForm token verification error:", error)
         toast({
-          title: "Verification failed",
-          description: "Something went wrong while verifying your email.",
+          title: verifyTokenFailureTitle,
+          description: verifyTokenUnexpectedErrorDescription,
           variant: "destructive",
         })
       } finally {
@@ -98,7 +129,14 @@ export function VerifyEmailForm() {
     return () => {
       ignore = true
     }
-  }, [token])
+  }, [
+    token,
+    verifyTokenFailureDescription,
+    verifyTokenFailureTitle,
+    verifyTokenSuccessDescription,
+    verifyTokenSuccessTitle,
+    verifyTokenUnexpectedErrorDescription,
+  ])
 
   async function onSubmit(data: VerifyEmailFormType) {
     try {
@@ -111,25 +149,27 @@ export function VerifyEmailForm() {
         body: JSON.stringify(data),
       })
 
-      const payload: { message?: string } = await response.json().catch(() => ({}))
+      const payload: { message?: string } = await response
+        .json()
+        .catch(() => ({}))
 
       if (!response.ok) {
-        throw new Error(
-          payload.message || "Failed to send verification email."
-        )
+        throw new Error(payload.message || "Failed to send verification email.")
       }
 
       toast({
-        title: "Check your email",
+  title: toastCopy?.successTitle ?? "Check your email",
         description:
           payload.message ||
+          toastCopy?.successDescription ||
           "If that email exists, you will receive a verification link shortly.",
       })
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Something went wrong",
-        description: error instanceof Error ? error.message : undefined,
+  title: toastCopy?.failureTitle ?? "Something went wrong",
+        description:
+          error instanceof Error ? error.message : toastCopy?.failureDescription,
       })
     } finally {
       setIsSubmitting(false)
@@ -144,11 +184,11 @@ export function VerifyEmailForm() {
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Email</FormLabel>
+              <FormLabel>{fields?.email?.label ?? "Email"}</FormLabel>
               <FormControl>
                 <Input
                   type="email"
-                  placeholder="name@example.com"
+                  placeholder={fields?.email?.placeholder ?? "name@example.com"}
                   autoComplete="email"
                   {...field}
                 />
@@ -163,24 +203,23 @@ export function VerifyEmailForm() {
           isLoading={isSubmitting}
           disabled={isVerifyingToken || isSubmitting}
         >
-          Send verification email
+          {isSubmitting
+            ? (buttonCopy?.submitting ?? "Sending...")
+            : (buttonCopy?.default ?? "Send verification email")}
         </ButtonLoading>
 
         <div className="grid gap-2 text-center text-sm text-muted-foreground">
           <p>
-            Already verified?{" "}
+            {footerCopy?.alreadyVerified ?? "Already verified?"}{" "}
             <Link
-              href={ensureLocalizedPathname(
-                "/sign-in",
-                locale
-              )}
+              href={ensureLocalizedPathname("/sign-in", locale)}
               className="underline"
             >
-              Sign in
+              {footerCopy?.signIn ?? links?.signIn ?? "Sign in"}
             </Link>
           </p>
           <p>
-            Need to do this later?{" "}
+            {footerCopy?.doThisLater ?? "Need to do this later?"}{" "}
             <Link
               href={ensureLocalizedPathname(
                 process.env.NEXT_PUBLIC_HOME_PATHNAME || "/",
@@ -188,15 +227,15 @@ export function VerifyEmailForm() {
               )}
               className="underline"
             >
-              Return home
+              {footerCopy?.returnHome ?? links?.home ?? "Return home"}
             </Link>
           </p>
         </div>
 
         {isVerifyingToken ? (
           <p className="text-center text-xs text-muted-foreground">
-            We are confirming your verification link. This usually takes a few
-            seconds.
+            {verifyEmailCopy?.verifyingMessage ??
+              "We are confirming your verification link. This usually takes a few seconds."}
           </p>
         ) : null}
       </form>

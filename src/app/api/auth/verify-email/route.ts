@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server"
 
-import { VerifyEmailSchema } from "@/schemas/verify-email-schema"
-
-import { db } from "@/lib/prisma"
-import { generateVerificationToken } from "@/lib/tokens"
-import { sendVerificationEmail } from "@/lib/mail"
 import {
   getVerificationTokenByEmail,
   getVerificationTokenByToken,
 } from "@/data/verification-token"
+
+import { VerifyEmailSchema } from "@/schemas/verify-email-schema"
+
+import { sendVerificationEmail } from "@/lib/mail"
+import { db } from "@/lib/prisma"
+import { generateVerificationToken } from "@/lib/tokens"
 
 const VERIFICATION_TOKEN_TTL_MS = 60 * 60 * 1000
 const RESEND_COOLDOWN_MS = 5 * 60 * 1000
@@ -22,7 +23,10 @@ export async function POST(req: Request) {
     const parsed = VerifyEmailSchema.safeParse(payload)
 
     if (!parsed.success) {
-      return NextResponse.json({ message: "Invalid email address." }, { status: 400 })
+      return NextResponse.json(
+        { message: "Invalid email address." },
+        { status: 400 }
+      )
     }
 
     const { email } = parsed.data
@@ -74,7 +78,10 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error("Verify email POST error:", error)
     return NextResponse.json(
-      { message: "Unable to send the verification email. Please try again later." },
+      {
+        message:
+          "Unable to send the verification email. Please try again later.",
+      },
       { status: 500 }
     )
   }
@@ -96,7 +103,10 @@ export async function GET(req: Request) {
 
     if (!existingToken) {
       return NextResponse.json(
-        { message: "This verification link is invalid or has already been used." },
+        {
+          message:
+            "This verification link is invalid or has already been used.",
+        },
         { status: 400 }
       )
     }
@@ -105,7 +115,10 @@ export async function GET(req: Request) {
       await db.verificationToken.delete({ where: { id: existingToken.id } })
 
       return NextResponse.json(
-        { message: "This verification link has expired. Request a new one to continue." },
+        {
+          message:
+            "This verification link has expired. Request a new one to continue.",
+        },
         { status: 400 }
       )
     }
@@ -119,7 +132,10 @@ export async function GET(req: Request) {
       await db.verificationToken.delete({ where: { id: existingToken.id } })
 
       return NextResponse.json(
-        { message: "We could not find a matching user for this verification link." },
+        {
+          message:
+            "We could not find a matching user for this verification link.",
+        },
         { status: 400 }
       )
     }
@@ -137,10 +153,14 @@ export async function GET(req: Request) {
     })
 
     return NextResponse.json({
-      message: "Email verified successfully. You can sign in once an admin approves your account.",
+      message:
+        "Email verified successfully. You can sign in once an admin approves your account.",
     })
   } catch (error) {
     console.error("Verify email GET error:", error)
-    return NextResponse.json( { message: "We could not verify this email. Please try again." }, { status: 500 })
+    return NextResponse.json(
+      { message: "We could not verify this email. Please try again." },
+      { status: 500 }
+    )
   }
 }

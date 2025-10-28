@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type { LocaleType, RegisterFormType } from "@/types"
 
 import { RegisterSchema } from "@/schemas/register-schema"
@@ -26,7 +27,9 @@ import { Input } from "@/components/ui/input"
 import { SeparatorWithText } from "@/components/ui/separator"
 import { OAuthLinks } from "./oauth-links"
 
-export function RegisterForm() {
+type AuthDictionary = NonNullable<DictionaryType["auth"]>
+
+export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
   const router = useRouter()
   const params = useParams()
   const searchParams = useSearchParams()
@@ -37,6 +40,7 @@ export function RegisterForm() {
       firstName: "",
       lastName: "",
       email: "",
+      phone: "",
       password: "",
     },
   })
@@ -46,8 +50,17 @@ export function RegisterForm() {
   const { isSubmitting, isDirty } = form.formState
   const isDisabled = isSubmitting || !isDirty // Disable button if form is unchanged or submitting
 
+  const shared = dictionary.shared ?? {}
+  const fields = shared.fields ?? {}
+  const links = shared.links ?? {}
+  const oauthSeparator = shared.oauthSeparator ?? "Or continue with"
+  const signUpCopy = dictionary.signUp ?? {}
+  const signUpButton = signUpCopy.button ?? {}
+  const signUpFooter = signUpCopy.footer ?? {}
+  const signUpToast = signUpCopy.toast ?? {}
+
   async function onSubmit(data: RegisterFormType) {
-    const { firstName, lastName, email, password } = data
+    const { firstName, lastName, email, password, phone } = data
 
     try {
       const res = await fetch("/api/register", {
@@ -59,6 +72,7 @@ export function RegisterForm() {
           firstName,
           lastName,
           email,
+          phone,
           password,
         }),
       })
@@ -81,8 +95,9 @@ export function RegisterForm() {
         })
       } else {
         toast({
-          title: "Account created",
+          title: signUpToast.successTitle ?? "Account created",
           description:
+            signUpToast.successDescription ??
             "Please verify your email address and you'll receive a notification once an admin approves your account.",
         })
         router.push(
@@ -97,7 +112,7 @@ export function RegisterForm() {
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Register Failed",
+        title: signUpToast.failureTitle ?? "Register Failed",
         description: error instanceof Error ? error.message : undefined,
       })
     }
@@ -113,9 +128,15 @@ export function RegisterForm() {
               name="firstName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>First Name</FormLabel>
+                  <FormLabel>
+                    {fields.firstName?.label ?? "First Name"}
+                  </FormLabel>
                   <FormControl>
-                    <Input type="text" placeholder="John" {...field} />
+                    <Input
+                      type="text"
+                      placeholder={fields.firstName?.placeholder ?? "John"}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -126,9 +147,13 @@ export function RegisterForm() {
               name="lastName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Last Name</FormLabel>
+                  <FormLabel>{fields.lastName?.label ?? "Last Name"}</FormLabel>
                   <FormControl>
-                    <Input type="text" placeholder="Doe" {...field} />
+                    <Input
+                      type="text"
+                      placeholder={fields.lastName?.placeholder ?? "Doe"}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -140,11 +165,30 @@ export function RegisterForm() {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Email</FormLabel>
+                <FormLabel>{fields.email?.label ?? "Email"}</FormLabel>
                 <FormControl>
                   <Input
                     type="email"
-                    placeholder="name@example.com"
+                    placeholder={
+                      fields.email?.placeholder ?? "name@example.com"
+                    }
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="phone"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{fields.phone?.label ?? "Phone Number"}</FormLabel>
+                <FormControl>
+                  <Input
+                    type="tel"
+                    placeholder={fields.phone?.placeholder ?? "+212 600-000000"}
                     {...field}
                   />
                 </FormControl>
@@ -157,9 +201,13 @@ export function RegisterForm() {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Password</FormLabel>
+                <FormLabel>{fields.password?.label ?? "Password"}</FormLabel>
                 <FormControl>
-                  <Input type="password" {...field} />
+                  <Input
+                    type="password"
+                    placeholder={fields.password?.placeholder ?? "••••••••"}
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -168,10 +216,12 @@ export function RegisterForm() {
         </div>
 
         <ButtonLoading isLoading={isSubmitting} disabled={isDisabled}>
-          Sign Up with Email
+          {isSubmitting
+            ? (signUpButton.submitting ?? "Creating account...")
+            : (signUpButton.default ?? "Sign Up with Email")}
         </ButtonLoading>
         <div className="-mt-4 text-center text-sm">
-          Already have an account?{" "}
+          {signUpFooter.text ?? "Already have an account?"}{" "}
           <Link
             href={ensureLocalizedPathname(
               // Include redirect pathname if available, otherwise default to "/sign-in"
@@ -182,10 +232,10 @@ export function RegisterForm() {
             )}
             className="underline"
           >
-            Sign in
+            {signUpFooter.link ?? links.signIn ?? "Sign in"}
           </Link>
         </div>
-        <SeparatorWithText>Or continue with</SeparatorWithText>
+        <SeparatorWithText>{oauthSeparator}</SeparatorWithText>
         <OAuthLinks />
       </form>
     </Form>

@@ -1,12 +1,13 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { getSession, signIn } from "next-auth/react"
 import { useForm } from "react-hook-form"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type { LocaleType, SignInFormType } from "@/types"
 
 import { SignInSchema } from "@/schemas/sign-in-schema"
@@ -16,6 +17,7 @@ import { ensureLocalizedPathname } from "@/lib/i18n"
 import { ensureRedirectPathname } from "@/lib/utils"
 
 import { toast } from "@/hooks/use-toast"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { ButtonLoading } from "@/components/ui/button"
 import {
   Form,
@@ -29,12 +31,15 @@ import { Input } from "@/components/ui/input"
 import { SeparatorWithText } from "@/components/ui/separator"
 import { OAuthLinks } from "./oauth-links"
 
-export function SignInForm() {
+type AuthDictionary = NonNullable<DictionaryType["auth"]>
+
+export function SignInForm({ dictionary }: { dictionary: AuthDictionary }) {
   const params = useParams()
   const searchParams = useSearchParams()
   const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isRedirecting, setIsRedirecting] = useState(false)
+  const [authError, setAuthError] = useState<string | null>(null)
   const redirectPathname =
     searchParams.get("redirectTo") ||
     process.env.NEXT_PUBLIC_HOME_PATHNAME ||
@@ -53,8 +58,24 @@ export function SignInForm() {
   const isLoading = isSubmitting || isRedirecting
   const isDisabled = isLoading
 
+  const shared = dictionary.shared ?? {}
+  const fields = shared.fields ?? {}
+  const links = shared.links ?? {}
+  const signInCopy = dictionary.signIn ?? {}
+  const signInButton = signInCopy.button ?? {}
+  const signInFooter = signInCopy.footer ?? {}
+  const signInToast = signInCopy.toast ?? {}
+  const oauthSeparator = shared.oauthSeparator ?? "Or continue with"
+  const signInErrors = signInCopy.errors ?? {}
+  const signInAlert = signInCopy.alert ?? {}
+  const redirectingMessage =
+    signInCopy.redirectingMessage ?? "Redirecting to your dashboard..."
+  const defaultErrorMessage =
+    signInErrors.default ?? signInToast.failureDescription ?? "Sign-in failed"
+
   const onSubmit = async (data: SignInFormType) => {
     setIsSubmitting(true)
+    setAuthError(null)
     console.log(`[SIGN-IN] Attempting sign-in for email: ${data.email}`)
     form.clearErrors()
 
@@ -70,7 +91,19 @@ export function SignInForm() {
       if (result?.error) {
         console.log(`[SIGN-IN] Sign-in failed with error: ${result.error}`)
         setIsRedirecting(false) // Reset redirect state on error
-        const message = mapAuthErrorToMessage(result.code, result.error)
+        const message = mapAuthErrorToMessage(result.code, result.error, {
+          invalid_input:
+            signInErrors.invalidCredentials ?? signInErrors.default,
+          invalid_credentials:
+            signInErrors.invalidCredentials ?? signInErrors.default,
+          email_not_verified:
+            signInErrors.emailNotVerified ?? signInErrors.default,
+          admin_not_verified:
+            signInErrors.adminNotVerified ?? signInErrors.default,
+          credentials: signInErrors.invalidCredentials ?? signInErrors.default,
+          default: defaultErrorMessage,
+        })
+        setAuthError(message)
 
         if (
           result.code === "invalid_credentials" ||
@@ -116,7 +149,7 @@ export function SignInForm() {
         }
 
         toast({
-          title: "Sign-in failed",
+          title: signInToast.failureTitle ?? "Sign-in failed",
           description: message,
           variant: "destructive",
         })
@@ -212,8 +245,10 @@ export function SignInForm() {
               params.lang as LocaleType
             )
             toast({
-              title: "Access Limited",
+              title: signInToast.accessLimitedTitle ?? "Access Limited",
               description:
+                signInToast.accessLimitedDescription ??
+                signInToast.accessLimitedDescription ??
                 "You don't have access to any dashboard. Please contact an administrator.",
               variant: "destructive",
             })
@@ -224,8 +259,11 @@ export function SignInForm() {
 
         // Show success toast but keep UI in loading state during redirect
         toast({
-          title: "Sign-in successful",
-          description: "Redirecting to your dashboard...",
+          title: signInToast.successTitle ?? "Sign-in successful",
+          description:
+            signInToast.successDescription ??
+            signInToast.successDescription ??
+            "Redirecting to your dashboard...",
         })
 
         // Force redirect using window.location for production compatibility
@@ -243,9 +281,12 @@ export function SignInForm() {
       }
     } catch (error) {
       setIsRedirecting(false) // Reset redirect state on error
+      setAuthError(defaultErrorMessage)
       toast({
-        title: "Sign-in failed",
-        description: "An unexpected error occurred. Please try again.",
+        title: signInToast.failureTitle ?? "Sign-in failed",
+        description:
+          signInToast.failureDescription ??
+          "An unexpected error occurred. Please try again.",
         variant: "destructive",
       })
       console.error("Sign-in error:", error)
@@ -254,6 +295,14 @@ export function SignInForm() {
       setIsSubmitting(false)
     }
   }
+
+  useEffect(() => {
+    const subscription = form.watch(() => {
+      setAuthError(null)
+    })
+
+    return () => subscription.unsubscribe()
+  }, [form])
 
   return (
     <Form {...form}>
@@ -264,23 +313,33 @@ export function SignInForm() {
             <div className="text-center space-y-3">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
               <p className="text-sm text-muted-foreground font-medium">
-                Redirecting to your dashboard...
+                {redirectingMessage}
               </p>
             </div>
           </div>
         )}
         <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-6">
+          {authError ? (
+            <Alert variant="destructive" className="text-left">
+              {signInAlert.title ? (
+                <AlertTitle>{signInAlert.title}</AlertTitle>
+              ) : null}
+              <AlertDescription>{authError}</AlertDescription>
+            </Alert>
+          ) : null}
           <div className="grid grow gap-2">
             <FormField
               control={form.control}
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>{fields.email?.label ?? "Email"}</FormLabel>
                   <FormControl>
                     <Input
                       type="email"
-                      placeholder="name@example.com"
+                      placeholder={
+                        fields.email?.placeholder ?? "name@example.com"
+                      }
                       {...field}
                     />
                   </FormControl>
@@ -294,7 +353,9 @@ export function SignInForm() {
               render={({ field }) => (
                 <FormItem>
                   <div className="flex items-center">
-                    <FormLabel>Password</FormLabel>
+                    <FormLabel>
+                      {fields.password?.label ?? "Password"}
+                    </FormLabel>
                     <Link
                       href={ensureLocalizedPathname(
                         // Include redirect pathname if available, otherwise default to "/forgot-password"
@@ -308,11 +369,15 @@ export function SignInForm() {
                       )}
                       className="ms-auto inline-block text-sm underline"
                     >
-                      Forgot your password?
+                      {signInCopy.forgotPassword ?? "Forgot your password?"}
                     </Link>
                   </div>
                   <FormControl>
-                    <Input type="password" {...field} />
+                    <Input
+                      type="password"
+                      placeholder={fields.password?.placeholder ?? "••••••••"}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -322,13 +387,13 @@ export function SignInForm() {
 
           <ButtonLoading isLoading={isLoading} disabled={isDisabled}>
             {isRedirecting
-              ? "Redirecting..."
+              ? (signInButton.redirecting ?? "Redirecting...")
               : isSubmitting
-                ? "Signing In..."
-                : "Sign In with Email"}
+                ? (signInButton.submitting ?? "Signing In...")
+                : (signInButton.default ?? "Sign In with Email")}
           </ButtonLoading>
           <div className="-mt-4 text-center text-sm">
-            Don&apos;t have an account?{" "}
+            {signInFooter.text ?? "Don't have an account?"}{" "}
             <Link
               href={ensureLocalizedPathname(
                 // Include redirect pathname if available, otherwise default to "/register"
@@ -339,10 +404,10 @@ export function SignInForm() {
               )}
               className="underline"
             >
-              Sign up
+              {signInFooter.link ?? links.signUp ?? "Sign up"}
             </Link>
           </div>
-          <SeparatorWithText>Or continue with</SeparatorWithText>
+          <SeparatorWithText>{oauthSeparator}</SeparatorWithText>
           <OAuthLinks />
         </form>
       </div>
