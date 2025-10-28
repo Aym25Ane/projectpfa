@@ -29,7 +29,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ issues }, { status: 400 })
     }
 
-    const { email, password, firstName, lastName } = parsed.data
+    const { email, password, firstName, lastName , phone } = parsed.data
 
     const localeHeader =
       req.headers.get("x-client-locale")?.trim() ||
@@ -80,7 +80,7 @@ export async function POST(req: Request) {
           lastName,
           email,
           password: hashedPassword,
-          phone: "",
+          phone: phone,
           isVerifiedByAdmin: false,
           language: localeForUser,
         },

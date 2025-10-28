@@ -6,13 +6,13 @@ import { getPasswordResetTokenByEmail } from "@/data/password-reset-token"
 
 import { ForgotPasswordSchema } from "@/schemas/forgot-passward-schema"
 
+import { i18n } from "@/configs/i18n"
 import { sendPasswordResetEmail, sendVerificationEmail } from "@/lib/mail"
 import { db } from "@/lib/prisma"
 import {
   generatePasswordResetToken,
   generateVerificationToken,
 } from "@/lib/tokens"
-import { i18n } from "@/configs/i18n"
 
 const GENERIC_MESSAGE =
   "If an account exists with that email, you'll receive instructions shortly."
