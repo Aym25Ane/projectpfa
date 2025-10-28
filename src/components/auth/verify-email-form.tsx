@@ -56,8 +56,9 @@ export function VerifyEmailForm({
     dictionary?.verifyEmail
   const toastCopy: AuthDictionary["verifyEmail"]["toast"] | undefined =
     verifyEmailCopy?.toast
-  const verifyTokenCopy: AuthDictionary["verifyEmail"]["verifyToken"] | undefined =
-    verifyEmailCopy?.verifyToken
+  const verifyTokenCopy:
+    | AuthDictionary["verifyEmail"]["verifyToken"]
+    | undefined = verifyEmailCopy?.verifyToken
   const footerCopy: AuthDictionary["verifyEmail"]["footer"] | undefined =
     verifyEmailCopy?.footer
   const buttonCopy: AuthDictionary["verifyEmail"]["button"] | undefined =
@@ -158,7 +159,7 @@ export function VerifyEmailForm({
       }
 
       toast({
-  title: toastCopy?.successTitle ?? "Check your email",
+        title: toastCopy?.successTitle ?? "Check your email",
         description:
           payload.message ||
           toastCopy?.successDescription ||
@@ -167,9 +168,11 @@ export function VerifyEmailForm({
     } catch (error) {
       toast({
         variant: "destructive",
-  title: toastCopy?.failureTitle ?? "Something went wrong",
+        title: toastCopy?.failureTitle ?? "Something went wrong",
         description:
-          error instanceof Error ? error.message : toastCopy?.failureDescription,
+          error instanceof Error
+            ? error.message
+            : toastCopy?.failureDescription,
       })
     } finally {
       setIsSubmitting(false)

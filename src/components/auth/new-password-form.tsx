@@ -57,8 +57,9 @@ export function NewPasswordForm({
     newPasswordCopy?.button
   const toastCopy: AuthDictionary["newPassword"]["toast"] | undefined =
     newPasswordCopy?.toast
-  const missingTokenCopy: AuthDictionary["newPassword"]["missingToken"] | undefined =
-    newPasswordCopy?.missingToken
+  const missingTokenCopy:
+    | AuthDictionary["newPassword"]["missingToken"]
+    | undefined = newPasswordCopy?.missingToken
   const defaultMissingTokenDescription =
     "The reset link is incomplete or has already been used. Request a new reset email."
   const defaultErrorMessage = "We couldn't reset your password with that link."
@@ -69,7 +70,7 @@ export function NewPasswordForm({
     if (!token) {
       toast({
         variant: "destructive",
-  title: missingTokenCopy?.title ?? "Missing token",
+        title: missingTokenCopy?.title ?? "Missing token",
         description:
           missingTokenCopy?.description ?? defaultMissingTokenDescription,
       })
@@ -107,7 +108,7 @@ export function NewPasswordForm({
         }
         throw new Error(
           payload.message ||
-          toastCopy?.failureDescription ||
+            toastCopy?.failureDescription ||
             "Unable to update your password right now."
         )
       }
@@ -115,7 +116,7 @@ export function NewPasswordForm({
       form.reset({ password: "", confirmPassword: "" })
 
       toast({
-  title: toastCopy?.successTitle || "Password updated",
+        title: toastCopy?.successTitle || "Password updated",
         description:
           payload.message ||
           toastCopy?.successDescription ||
@@ -124,9 +125,11 @@ export function NewPasswordForm({
     } catch (error) {
       toast({
         variant: "destructive",
-  title: toastCopy?.failureTitle || "Something went wrong",
+        title: toastCopy?.failureTitle || "Something went wrong",
         description:
-          error instanceof Error ? error.message : toastCopy?.failureDescription,
+          error instanceof Error
+            ? error.message
+            : toastCopy?.failureDescription,
       })
     }
   }

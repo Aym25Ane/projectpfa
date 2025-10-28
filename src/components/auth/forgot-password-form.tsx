@@ -84,7 +84,7 @@ export function ForgotPasswordForm({
         }
         throw new Error(
           payload.message ||
-          toastCopy?.failureDescription ||
+            toastCopy?.failureDescription ||
             "Unable to send password reset instructions."
         )
       }
@@ -92,7 +92,7 @@ export function ForgotPasswordForm({
       form.reset(data)
 
       toast({
-  title: toastCopy?.successTitle || "Check your email",
+        title: toastCopy?.successTitle || "Check your email",
         description:
           payload.message ||
           toastCopy?.successDescription ||
@@ -101,9 +101,11 @@ export function ForgotPasswordForm({
     } catch (error) {
       toast({
         variant: "destructive",
-  title: toastCopy?.failureTitle || "Something went wrong",
+        title: toastCopy?.failureTitle || "Something went wrong",
         description:
-          error instanceof Error ? error.message : toastCopy?.failureDescription,
+          error instanceof Error
+            ? error.message
+            : toastCopy?.failureDescription,
       })
     }
   }
