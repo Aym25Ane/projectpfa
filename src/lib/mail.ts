@@ -4,6 +4,7 @@ import type { LocaleType } from "@/types"
 import type { ReactElement } from "react"
 
 import { i18n } from "@/configs/i18n"
+import { getDictionary } from "@/lib/get-dictionary"
 
 import { PasswordResetEmail } from "@/components/mail-templates/password-resent-email"
 import { TwoFactorTokenEmail } from "@/components/mail-templates/two-factor-email-token"
@@ -15,13 +16,70 @@ const resendClient = resendApiKey ? new Resend(resendApiKey) : null
 const productName =
   process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Nour Hijab Affiliate"
 
+const defaultButtonHelpText =
+  "If the button is not working, copy and paste this link into your browser:"
+const defaultAutoEmailNote =
+  "This email was sent automatically. Replies are not monitored."
+const defaultFooterNote =
+  "If you did not request this email, you can safely ignore it."
+
+const fallbackEmailCopy = {
+  base: {
+    buttonHelpText: defaultButtonHelpText,
+    autoEmailNote: defaultAutoEmailNote,
+    footerNote: defaultFooterNote,
+  },
+  passwordReset: {
+    subject: "{productName}: reset your password",
+    title: "Reset your password",
+    previewText: "Use the link below to reset your {productName} password.",
+    intro:
+      "We received a request to reset the password for your {productName} account. Use the button below to choose a new password.",
+    expiryNotice:
+      "For security reasons this link is valid for {minutes} minutes. If it expires, you can submit a new password reset request.",
+    buttonText: "Set new password",
+    footerNote:
+      "If you didn't ask to reset your password, you can ignore this email.",
+    buttonHelpText: defaultButtonHelpText,
+    autoEmailNote: defaultAutoEmailNote,
+  },
+  verification: {
+    subject: "{productName}: verify your email",
+    title: "Verify your email address",
+    previewText: "Finish setting up your {productName} account.",
+    greetingGeneric: "Hi there,",
+    greetingNamed: "Hi {name},",
+    intro:
+      "Thanks for creating an account with {productName}. Confirm your email to access the dashboards and get notified when an admin approves your profile.",
+    expiryNotice:
+      "This link expires in {minutes} minutes. If it expires, you can request a new verification email from the sign-in screen.",
+    buttonText: "Confirm email",
+    footerNote:
+      "If you did not create an account, you can safely ignore this message.",
+    buttonHelpText: defaultButtonHelpText,
+    autoEmailNote: defaultAutoEmailNote,
+  },
+  twoFactor: {
+    subject: "{productName}: your security code",
+    title: "Your security code",
+    previewText: "Use this code to finish signing in to {productName}.",
+    intro:
+      "Enter the code below to finish signing in to {productName}. The code expires in {minutes} minutes.",
+    buttonText: "Continue signing in",
+    footerNote:
+      "If you did not try to sign in, your password may be compromised. Reset it immediately from the sign-in page.",
+    buttonHelpText: defaultButtonHelpText,
+    autoEmailNote: defaultAutoEmailNote,
+  },
+} as const
+
 const fromAddress = (() => {
   const email = process.env.RESEND_FROM_EMAIL?.trim()
   const name = process.env.RESEND_FROM_NAME?.trim()
 
   if (email && name) return `${name} <${email}>`
   if (email) return email
-  return "onboarding@resend.dev"
+  return "Nour Hijab Auth <no-reply@auth.nourhijab.com>"
 })()
 
 const replyToAddress = process.env.RESEND_REPLY_TO?.trim()
@@ -54,6 +112,33 @@ const buildLocalizedPath = (pathname: string, locale?: string | null) => {
 const buildAbsoluteUrl = (pathname: string) => {
   const sanitizedPath = pathname.startsWith("/") ? pathname : `/${pathname}`
   return `${baseUrl}${sanitizedPath}`
+}
+
+const formatTemplate = (
+  template: string | undefined,
+  fallback: string,
+  values: Record<string, string | number> = {}
+) => {
+  const source = template ?? fallback
+
+  return Object.entries(values).reduce((accumulator, [key, value]) => {
+    return accumulator.replace(new RegExp(`\\{${key}\\}`, "g"), String(value))
+  }, source)
+}
+
+const resolveEmailStrings = async (locale?: string | null) => {
+  const resolvedLocale = resolveLocale(locale ?? defaultLocale)
+  const dictionary = await getDictionary(resolvedLocale)
+  const emails = dictionary.emails as
+    | {
+        base?: Partial<typeof fallbackEmailCopy.base>
+        passwordReset?: Partial<typeof fallbackEmailCopy.passwordReset>
+        verification?: Partial<typeof fallbackEmailCopy.verification>
+        twoFactor?: Partial<typeof fallbackEmailCopy.twoFactor>
+      }
+    | undefined
+
+  return { resolvedLocale, emails }
 }
 
 const sendEmail = async (options: {
@@ -92,14 +177,78 @@ export const sendTwoFactorTokenEmail = async (params: {
 }) => {
   const { email, token, locale } = params
   const loginPath = buildLocalizedPath("/sign-in", locale)
+  const { emails } = await resolveEmailStrings(locale)
+
+  const subject = formatTemplate(
+    emails?.twoFactor?.subject,
+    fallbackEmailCopy.twoFactor.subject,
+    { productName }
+  )
+
+  const title = formatTemplate(
+    emails?.twoFactor?.title,
+    fallbackEmailCopy.twoFactor.title,
+    { productName }
+  )
+
+  const previewText = formatTemplate(
+    emails?.twoFactor?.previewText,
+    fallbackEmailCopy.twoFactor.previewText,
+    { productName }
+  )
+
+  const intro = formatTemplate(
+    emails?.twoFactor?.intro,
+    fallbackEmailCopy.twoFactor.intro,
+    {
+      productName,
+      minutes: TWO_FACTOR_TOKEN_EXPIRY_MINUTES.toString(),
+    }
+  )
+
+  const buttonText =
+    emails?.twoFactor?.buttonText ?? fallbackEmailCopy.twoFactor.buttonText
+
+  const footerNote = formatTemplate(
+    emails?.twoFactor?.footerNote,
+    fallbackEmailCopy.twoFactor.footerNote,
+    { productName }
+  )
+
+  const buttonHelpText = formatTemplate(
+    emails?.twoFactor?.buttonHelpText ?? emails?.base?.buttonHelpText,
+    fallbackEmailCopy.twoFactor.buttonHelpText,
+    { productName }
+  )
+
+  const autoEmailNote = formatTemplate(
+    emails?.twoFactor?.autoEmailNote ?? emails?.base?.autoEmailNote,
+    fallbackEmailCopy.twoFactor.autoEmailNote,
+    { productName }
+  )
+
+  const fallbackFooterNote = formatTemplate(
+    emails?.base?.footerNote,
+    fallbackEmailCopy.base.footerNote,
+    { productName }
+  )
 
   await sendEmail({
     to: email,
-    subject: `${productName}: your security code`,
+    subject,
     react: TwoFactorTokenEmail({
       token,
       loginUrl: buildAbsoluteUrl(loginPath),
-      expiresInMinutes: TWO_FACTOR_TOKEN_EXPIRY_MINUTES,
+      copy: {
+        title,
+        previewText,
+        intro,
+        buttonText,
+        footerNote,
+        buttonHelpText,
+        autoEmailNote,
+        fallbackFooterNote,
+      },
     }) as ReactElement,
   })
 }
@@ -111,13 +260,85 @@ export const sendPasswordResetEmail = async (params: {
 }) => {
   const { email, token, locale } = params
   const resetPath = `${buildLocalizedPath("/new-password", locale)}?token=${token}`
+  const { emails } = await resolveEmailStrings(locale)
+
+  const subject = formatTemplate(
+    emails?.passwordReset?.subject,
+    fallbackEmailCopy.passwordReset.subject,
+    { productName }
+  )
+
+  const title = formatTemplate(
+    emails?.passwordReset?.title,
+    fallbackEmailCopy.passwordReset.title,
+    { productName }
+  )
+
+  const previewText = formatTemplate(
+    emails?.passwordReset?.previewText,
+    fallbackEmailCopy.passwordReset.previewText,
+    { productName }
+  )
+
+  const intro = formatTemplate(
+    emails?.passwordReset?.intro,
+    fallbackEmailCopy.passwordReset.intro,
+    { productName }
+  )
+
+  const expiryNotice = formatTemplate(
+    emails?.passwordReset?.expiryNotice,
+    fallbackEmailCopy.passwordReset.expiryNotice,
+    {
+      productName,
+      minutes: PASSWORD_RESET_TOKEN_EXPIRY_MINUTES.toString(),
+    }
+  )
+
+  const buttonText =
+    emails?.passwordReset?.buttonText ??
+    fallbackEmailCopy.passwordReset.buttonText
+
+  const footerNote = formatTemplate(
+    emails?.passwordReset?.footerNote,
+    fallbackEmailCopy.passwordReset.footerNote,
+    { productName }
+  )
+
+  const buttonHelpText = formatTemplate(
+    emails?.passwordReset?.buttonHelpText ?? emails?.base?.buttonHelpText,
+    fallbackEmailCopy.passwordReset.buttonHelpText,
+    { productName }
+  )
+
+  const autoEmailNote = formatTemplate(
+    emails?.passwordReset?.autoEmailNote ?? emails?.base?.autoEmailNote,
+    fallbackEmailCopy.passwordReset.autoEmailNote,
+    { productName }
+  )
+
+  const fallbackFooterNote = formatTemplate(
+    emails?.base?.footerNote,
+    fallbackEmailCopy.base.footerNote,
+    { productName }
+  )
 
   await sendEmail({
     to: email,
-    subject: `${productName}: reset your password`,
+    subject,
     react: PasswordResetEmail({
       resetLink: buildAbsoluteUrl(resetPath),
-      expiresInMinutes: PASSWORD_RESET_TOKEN_EXPIRY_MINUTES,
+      copy: {
+        title,
+        previewText,
+        intro,
+        expiryNotice,
+        buttonText,
+        footerNote,
+        buttonHelpText,
+        autoEmailNote,
+        fallbackFooterNote,
+      },
     }) as ReactElement,
   })
 }
@@ -130,14 +351,99 @@ export const sendVerificationEmail = async (params: {
 }) => {
   const { email, token, displayName, locale } = params
   const verifyPath = `${buildLocalizedPath("/verify-email", locale)}?token=${token}`
+  const { emails } = await resolveEmailStrings(locale)
+
+  const subject = formatTemplate(
+    emails?.verification?.subject,
+    fallbackEmailCopy.verification.subject,
+    { productName }
+  )
+
+  const title = formatTemplate(
+    emails?.verification?.title,
+    fallbackEmailCopy.verification.title,
+    { productName }
+  )
+
+  const previewText = formatTemplate(
+    emails?.verification?.previewText,
+    fallbackEmailCopy.verification.previewText,
+    { productName }
+  )
+
+  const greetingTemplate = displayName
+    ? emails?.verification?.greetingNamed
+    : emails?.verification?.greetingGeneric
+
+  const fallbackGreeting = displayName
+    ? fallbackEmailCopy.verification.greetingNamed
+    : fallbackEmailCopy.verification.greetingGeneric
+
+  const greeting = formatTemplate(greetingTemplate, fallbackGreeting, {
+    productName,
+    name: displayName ?? "",
+  })
+
+  const intro = formatTemplate(
+    emails?.verification?.intro,
+    fallbackEmailCopy.verification.intro,
+    { productName }
+  )
+
+  const expiryNotice = formatTemplate(
+    emails?.verification?.expiryNotice,
+    fallbackEmailCopy.verification.expiryNotice,
+    {
+      productName,
+      minutes: VERIFICATION_TOKEN_EXPIRY_MINUTES.toString(),
+    }
+  )
+
+  const buttonText =
+    emails?.verification?.buttonText ??
+    fallbackEmailCopy.verification.buttonText
+
+  const footerNote = formatTemplate(
+    emails?.verification?.footerNote,
+    fallbackEmailCopy.verification.footerNote,
+    { productName }
+  )
+
+  const buttonHelpText = formatTemplate(
+    emails?.verification?.buttonHelpText ?? emails?.base?.buttonHelpText,
+    fallbackEmailCopy.verification.buttonHelpText,
+    { productName }
+  )
+
+  const autoEmailNote = formatTemplate(
+    emails?.verification?.autoEmailNote ?? emails?.base?.autoEmailNote,
+    fallbackEmailCopy.verification.autoEmailNote,
+    { productName }
+  )
+
+  const fallbackFooterNote = formatTemplate(
+    emails?.base?.footerNote,
+    fallbackEmailCopy.base.footerNote,
+    { productName }
+  )
 
   await sendEmail({
     to: email,
-    subject: `${productName}: verify your email`,
+    subject,
     react: VerificationEmail({
       confirmLink: buildAbsoluteUrl(verifyPath),
-      expiresInMinutes: VERIFICATION_TOKEN_EXPIRY_MINUTES,
-      displayName: displayName ?? undefined,
+      copy: {
+        title,
+        previewText,
+        greeting,
+        intro,
+        expiryNotice,
+        buttonText,
+        footerNote,
+        buttonHelpText,
+        autoEmailNote,
+        fallbackFooterNote,
+      },
     }) as ReactElement,
   })
 }

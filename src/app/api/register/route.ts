@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server"
 import bcrypt from "bcryptjs"
 
-import type { RegisterFormType } from "@/types"
+import type { LocaleType, RegisterFormType } from "@/types"
 
 import { RegisterSchema } from "@/schemas/register-schema"
 
+import { i18n } from "@/configs/i18n"
 import { sendVerificationEmail } from "@/lib/mail"
 import { db } from "@/lib/prisma"
 import { generateVerificationToken } from "@/lib/tokens"
@@ -29,6 +30,23 @@ export async function POST(req: Request) {
     }
 
     const { email, password, firstName, lastName } = parsed.data
+
+    const localeHeader =
+      req.headers.get("x-client-locale")?.trim() ||
+      req.headers.get("accept-language")?.split(",")[0]?.trim()
+
+    const normalizedLocale = (() => {
+      if (!localeHeader) {
+        return undefined
+      }
+
+      const candidate = localeHeader.split("-")[0].toLowerCase()
+      return (i18n.locales as readonly string[]).includes(candidate)
+        ? (candidate as LocaleType)
+        : undefined
+    })()
+
+    const localeForUser = normalizedLocale ?? (i18n.defaultLocale as LocaleType)
 
     const existingUser = await db.user.findUnique({ where: { email } })
 
@@ -64,6 +82,7 @@ export async function POST(req: Request) {
           password: hashedPassword,
           phone: "",
           isVerifiedByAdmin: false,
+          language: localeForUser,
         },
       })
 
@@ -82,6 +101,7 @@ export async function POST(req: Request) {
         email: verificationToken.email,
         token: verificationToken.token,
         displayName: firstName,
+        locale: localeForUser,
       })
     } catch (emailError) {
       console.error(

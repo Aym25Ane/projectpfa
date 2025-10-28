@@ -8,6 +8,7 @@ import type enAuth from "@/data/dictionaries/en/auth.json"
 import type enCommon from "@/data/dictionaries/en/common.json"
 import type enAdmin from "@/data/dictionaries/en/dashboards/admin.json"
 import type enSeller from "@/data/dictionaries/en/dashboards/seller.json"
+import type enEmails from "@/data/dictionaries/en/emails.json"
 import type { LocaleType } from "@/types"
 
 type DictionaryObject = Record<string, unknown>
@@ -15,7 +16,8 @@ type DictionaryObject = Record<string, unknown>
 type DictionaryType = typeof enCommon &
   typeof enSeller &
   typeof enAdmin &
-  typeof enAuth
+  typeof enAuth &
+  typeof enEmails
 
 const dictionaryCache = new Map<LocaleType, DictionaryType>()
 

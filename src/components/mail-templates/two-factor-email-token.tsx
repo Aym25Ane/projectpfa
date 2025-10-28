@@ -2,27 +2,32 @@ import * as React from "react"
 
 import { BaseEmailTemplate } from "./based-email-templte"
 
+interface TwoFactorEmailCopy {
+  title: string
+  previewText: string
+  intro: string
+  buttonText: string
+  footerNote: string
+  buttonHelpText?: string
+  autoEmailNote?: string
+  fallbackFooterNote?: string
+}
+
 interface TwoFactorTokenEmailProps {
   token: string
   loginUrl: string
-  expiresInMinutes: number
+  copy: TwoFactorEmailCopy
 }
-
-const productName =
-  process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Nour Hijab Affiliate"
 
 export const TwoFactorTokenEmail: React.FC<
   Readonly<TwoFactorTokenEmailProps>
-> = ({ token, loginUrl, expiresInMinutes }) => (
+> = ({ token, loginUrl, copy }) => (
   <BaseEmailTemplate
-    title="Your security code"
-    previewText={`Use this code to finish signing in to ${productName}.`}
+    title={copy.title}
+    previewText={copy.previewText}
     content={
       <div>
-        <p style={{ margin: "0 0 12px 0" }}>
-          Enter the code below to finish signing in to {productName}. The code
-          expires in {expiresInMinutes} minutes.
-        </p>
+        <p style={{ margin: "0 0 12px 0" }}>{copy.intro}</p>
         <p
           style={{
             margin: "0 0 12px 0",
@@ -35,8 +40,11 @@ export const TwoFactorTokenEmail: React.FC<
         </p>
       </div>
     }
-    buttonText="Continue signing in"
+    buttonText={copy.buttonText}
     buttonUrl={loginUrl}
-    footerNote="If you did not try to sign in, your password may be compromised. Reset it immediately from the sign-in page."
+    footerNote={copy.footerNote}
+    buttonHelpText={copy.buttonHelpText}
+    autoEmailNote={copy.autoEmailNote}
+    fallbackFooterNote={copy.fallbackFooterNote}
   />
 )

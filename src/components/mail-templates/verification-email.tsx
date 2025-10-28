@@ -2,41 +2,47 @@ import * as React from "react"
 
 import { BaseEmailTemplate } from "./based-email-templte"
 
-interface VerificationEmailProps {
-  confirmLink: string
-  expiresInMinutes: number
-  displayName?: string
+interface VerificationEmailCopy {
+  title: string
+  previewText: string
+  greeting?: string
+  intro: string
+  expiryNotice: string
+  buttonText: string
+  footerNote: string
+  buttonHelpText?: string
+  autoEmailNote?: string
+  fallbackFooterNote?: string
 }
 
-const productName =
-  process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Nour Hijab Affiliate"
+interface VerificationEmailProps {
+  confirmLink: string
+  copy: VerificationEmailCopy
+}
 
 export const VerificationEmail: React.FC<Readonly<VerificationEmailProps>> = ({
   confirmLink,
-  expiresInMinutes,
-  displayName,
+  copy,
 }) => (
   <BaseEmailTemplate
-    title="Verify your email address"
-    previewText={`Finish setting up your ${productName} account.`}
+    title={copy.title}
+    previewText={copy.previewText}
     content={
       <div>
-        <p style={{ margin: "0 0 12px 0" }}>
-          {displayName ? `Hi ${displayName},` : "Hi there,"}
-        </p>
-        <p style={{ margin: "0 0 12px 0" }}>
-          Thanks for creating an account with {productName}. Confirm your email
-          to access the dashboards and get notified when an admin approves your
-          profile.
-        </p>
+        {copy.greeting ? (
+          <p style={{ margin: "0 0 12px 0" }}>{copy.greeting}</p>
+        ) : null}
+        <p style={{ margin: "0 0 12px 0" }}>{copy.intro}</p>
         <p style={{ margin: "0 0 12px 0", color: "#4b5563" }}>
-          This link expires in {expiresInMinutes} minutes. If it expires, you
-          can request a new verification email from the sign-in screen.
+          {copy.expiryNotice}
         </p>
       </div>
     }
-    buttonText="Confirm email"
+    buttonText={copy.buttonText}
     buttonUrl={confirmLink}
-    footerNote="If you did not create an account, you can safely ignore this message."
+    footerNote={copy.footerNote}
+    buttonHelpText={copy.buttonHelpText}
+    autoEmailNote={copy.autoEmailNote}
+    fallbackFooterNote={copy.fallbackFooterNote}
   />
 )

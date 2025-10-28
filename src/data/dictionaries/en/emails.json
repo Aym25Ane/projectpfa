@@ -1,0 +1,37 @@
+{
+  "emails": {
+    "base": {
+      "buttonHelpText": "If the button is not working, copy and paste this link into your browser:",
+      "autoEmailNote": "This email was sent automatically. Replies are not monitored.",
+      "footerNote": "If you did not request this email, you can safely ignore it."
+    },
+    "passwordReset": {
+      "subject": "{productName}: reset your password",
+      "title": "Reset your password",
+      "previewText": "Use the link below to reset your {productName} password.",
+      "intro": "We received a request to reset the password for your {productName} account. Use the button below to choose a new password.",
+      "expiryNotice": "For security reasons this link is valid for {minutes} minutes. If it expires, you can submit a new password reset request.",
+      "buttonText": "Set new password",
+      "footerNote": "If you didn't ask to reset your password, you can ignore this email."
+    },
+    "verification": {
+      "subject": "{productName}: verify your email",
+      "title": "Verify your email address",
+      "previewText": "Finish setting up your {productName} account.",
+      "greetingGeneric": "Hi there,",
+      "greetingNamed": "Hi {name},",
+      "intro": "Thanks for creating an account with {productName}. Confirm your email to access the dashboards and get notified when an admin approves your profile.",
+      "expiryNotice": "This link expires in {minutes} minutes. If it expires, you can request a new verification email from the sign-in screen.",
+      "buttonText": "Confirm email",
+      "footerNote": "If you did not create an account, you can safely ignore this message."
+    },
+    "twoFactor": {
+      "subject": "{productName}: your security code",
+      "title": "Your security code",
+      "previewText": "Use this code to finish signing in to {productName}.",
+      "intro": "Enter the code below to finish signing in to {productName}. The code expires in {minutes} minutes.",
+      "buttonText": "Continue signing in",
+      "footerNote": "If you did not try to sign in, your password may be compromised. Reset it immediately from the sign-in page."
+    }
+  }
+}

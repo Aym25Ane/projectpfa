@@ -1,0 +1,37 @@
+{
+  "emails": {
+    "base": {
+      "buttonHelpText": "Si le bouton ne fonctionne pas, copiez et collez ce lien dans votre navigateur :",
+      "autoEmailNote": "Cet e-mail a été envoyé automatiquement. Les réponses ne sont pas surveillées.",
+      "footerNote": "Si vous n'avez pas demandé cet e-mail, vous pouvez l'ignorer en toute sécurité."
+    },
+    "passwordReset": {
+      "subject": "{productName} : réinitialisez votre mot de passe",
+      "title": "Réinitialisez votre mot de passe",
+      "previewText": "Utilisez le lien ci-dessous pour réinitialiser votre mot de passe {productName}.",
+      "intro": "Nous avons reçu une demande de réinitialisation du mot de passe de votre compte {productName}. Utilisez le bouton ci-dessous pour définir un nouveau mot de passe.",
+      "expiryNotice": "Pour des raisons de sécurité, ce lien n'est valable que {minutes} minutes. S'il expire, vous pouvez soumettre une nouvelle demande de réinitialisation.",
+      "buttonText": "Définir un nouveau mot de passe",
+      "footerNote": "Si vous n'avez pas demandé la réinitialisation de votre mot de passe, ignorez simplement cet e-mail."
+    },
+    "verification": {
+      "subject": "{productName} : vérifiez votre adresse e-mail",
+      "title": "Vérifiez votre adresse e-mail",
+      "previewText": "Terminez la configuration de votre compte {productName}.",
+      "greetingGeneric": "Bonjour,",
+      "greetingNamed": "Bonjour {name},",
+      "intro": "Merci d'avoir créé un compte {productName}. Confirmez votre e-mail pour accéder aux tableaux de bord et être notifié lorsque un administrateur approuve votre profil.",
+      "expiryNotice": "Ce lien expire dans {minutes} minutes. S'il a expiré, vous pouvez demander un nouvel e-mail de vérification depuis l'écran de connexion.",
+      "buttonText": "Confirmer mon e-mail",
+      "footerNote": "Si vous n'avez pas créé de compte, vous pouvez ignorer ce message."
+    },
+    "twoFactor": {
+      "subject": "{productName} : votre code de sécurité",
+      "title": "Votre code de sécurité",
+      "previewText": "Utilisez ce code pour terminer votre connexion à {productName}.",
+      "intro": "Saisissez le code ci-dessous pour finaliser votre connexion à {productName}. Le code expire dans {minutes} minutes.",
+      "buttonText": "Continuer la connexion",
+      "footerNote": "Si vous n'avez pas tenté de vous connecter, votre mot de passe peut être compromis. Réinitialisez-le immédiatement depuis la page de connexion."
+    }
+  }
+}

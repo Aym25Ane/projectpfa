@@ -7,10 +7,20 @@ interface BaseEmailTemplateProps {
   buttonUrl?: string
   previewText?: string
   footerNote?: string
+  buttonHelpText?: string
+  autoEmailNote?: string
+  fallbackFooterNote?: string
 }
 
 const productName =
   process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Nour Hijab Affiliate"
+
+const defaultButtonHelpText =
+  "If the button is not working, copy and paste this link into your browser:"
+const defaultAutoEmailNote =
+  "This email was sent automatically. Replies are not monitored."
+const defaultFooterNote =
+  "If you did not request this email, you can safely ignore it."
 
 export const BaseEmailTemplate: React.FC<Readonly<BaseEmailTemplateProps>> = ({
   title,
@@ -19,6 +29,9 @@ export const BaseEmailTemplate: React.FC<Readonly<BaseEmailTemplateProps>> = ({
   buttonUrl,
   previewText,
   footerNote,
+  buttonHelpText,
+  autoEmailNote,
+  fallbackFooterNote,
 }) => (
   <div
     style={{
@@ -121,8 +134,7 @@ export const BaseEmailTemplate: React.FC<Readonly<BaseEmailTemplateProps>> = ({
                           margin: "12px 0 0 0",
                         }}
                       >
-                        If the button is not working, copy and paste this link
-                        into your browser:
+                        {buttonHelpText ?? defaultButtonHelpText}
                       </p>
                       <a
                         href={buttonUrl}
@@ -151,8 +163,7 @@ export const BaseEmailTemplate: React.FC<Readonly<BaseEmailTemplateProps>> = ({
                 textAlign: "center",
               }}
             >
-              {footerNote ||
-                "If you did not request this email, you can safely ignore it."}
+              {footerNote ?? fallbackFooterNote ?? defaultFooterNote}
             </p>
             <p
               style={{
@@ -162,7 +173,7 @@ export const BaseEmailTemplate: React.FC<Readonly<BaseEmailTemplateProps>> = ({
                 textAlign: "center",
               }}
             >
-              This email was sent automatically. Replies are not monitored.
+              {autoEmailNote ?? defaultAutoEmailNote}
             </p>
           </td>
         </tr>
