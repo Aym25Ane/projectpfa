@@ -80,6 +80,7 @@ export function CustomerInfoForm({
   const [cityOpen, setCityOpen] = React.useState(false)
   const [currentDeliveryFee, setCurrentDeliveryFee] = React.useState<{
     fee: number
+    deliveryFeeId?: number
     isLocal: boolean
     deliveryType: "LOCAL" | "INTER_CITY"
   } | null>(null)
@@ -164,6 +165,7 @@ export function CustomerInfoForm({
       if (initialData.deliveryFee) {
         setCurrentDeliveryFee({
           fee: initialData.deliveryFee,
+          deliveryFeeId: initialData.deliveryFeeId,
           isLocal: true, // We'll determine this properly later if needed
           deliveryType: "LOCAL", // Default for edit
         })
@@ -194,6 +196,7 @@ export function CustomerInfoForm({
           if (deliveryFeeResult) {
             setCurrentDeliveryFee({
               fee: deliveryFeeResult.fee,
+              deliveryFeeId: deliveryFeeResult.deliveryFeeId,
               isLocal: deliveryFeeResult.isLocal,
               deliveryType: deliveryFeeResult.deliveryType,
             })
@@ -320,6 +323,45 @@ export function CustomerInfoForm({
   const handlePhoneInputChange = (value: string) => {
     setPhoneInput(value)
   }
+
+  const [watchedName, watchedPhone, watchedAddress, watchedCity] = form.watch([
+    "name",
+    "phone",
+    "address",
+    "city",
+  ])
+
+  React.useEffect(() => {
+    if (disabled) return
+
+    if (
+      watchedName &&
+      watchedPhone &&
+      watchedAddress &&
+      watchedCity &&
+      currentDeliveryFee &&
+      typeof currentDeliveryFee.deliveryFeeId === "number"
+    ) {
+      onCustomerInfoCompleteRef.current({
+        id: customer?.id,
+        name: watchedName,
+        phone: watchedPhone,
+        address: watchedAddress,
+        city: watchedCity,
+        notes: "",
+        deliveryFeeId: currentDeliveryFee.deliveryFeeId,
+        deliveryFee: currentDeliveryFee.fee,
+      })
+    }
+  }, [
+    watchedName,
+    watchedPhone,
+    watchedAddress,
+    watchedCity,
+    currentDeliveryFee,
+    customer?.id,
+    disabled,
+  ])
 
   return (
     <div className="space-y-6">

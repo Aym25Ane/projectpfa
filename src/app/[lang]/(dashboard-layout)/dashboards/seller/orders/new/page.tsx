@@ -11,16 +11,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { SellerOrderCreation } from "./_components/seller-order-creation"
 import { Shell } from "@/components/shell"
 
-interface SellerCreateOrderPageProps {
-  params: {
-    lang: LocaleType
-  }
-}
-
 export default async function SellerCreateOrderPage({
   params,
-}: SellerCreateOrderPageProps) {
-  const locale = params.lang
+}: {
+  params: Promise<{ lang: LocaleType }>
+}) {
+  const { lang: locale } = await params
   const [warehouses, dictionary] = await Promise.all([
     getWarehousesForOrder(),
     getDictionary(locale),

@@ -315,7 +315,11 @@ export function SellerOrderCreation({
   const stepsDictionary = dictionary?.steps
   const summaryDictionary = dictionary?.summary
   const detailsDictionary = summaryDictionary?.details
-  const summaryFallbacks = detailsDictionary?.fallbacks ?? {}
+  const summaryFallbacks = detailsDictionary?.fallbacks ?? {
+    warehouse: undefined,
+    customer: undefined,
+    city: undefined,
+  }
   const totalsDictionary = summaryDictionary?.totals
   const profitDictionary = summaryDictionary?.profit
   const cartPreviewDictionary = summaryDictionary?.cartPreview
