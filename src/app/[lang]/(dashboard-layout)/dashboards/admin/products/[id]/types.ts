@@ -1,16 +1,16 @@
-import type { 
-  Product, 
-  Category, 
-  ProductVariantAssignment, 
-  ProductVariant, 
-  ColorVariant, 
-  SizeVariant, 
-  CustomVariantType,
+import type {
   Barcode,
+  Category,
+  ColorVariant,
+  CustomVariantType,
   MainStock,
-  WarehouseStock,
+  Product,
+  ProductSellerPrice,
+  ProductVariant,
+  ProductVariantAssignment,
+  SizeVariant,
   Warehouse,
-  ProductSellerPrice
+  WarehouseStock,
 } from "@prisma/client"
 
 // User details type for provider and sellers
@@ -40,9 +40,11 @@ export interface ProductDetailData extends Product {
       }
       barcodes: Barcode[] // Barcodes are now on ProductVariantAssignment
       mainStock: MainStock | null // MainStock is now on ProductVariantAssignment
-      warehouseStocks: Array<WarehouseStock & {
-        warehouse: Warehouse
-      }> // WarehouseStocks are now on ProductVariantAssignment
+      warehouseStocks: Array<
+        WarehouseStock & {
+          warehouse: Warehouse
+        }
+      > // WarehouseStocks are now on ProductVariantAssignment
     }
   >
   barcodes: Barcode[]
@@ -63,9 +65,11 @@ export interface VariantsByColor {
       }
       barcodes: Barcode[] // Barcodes are now on ProductVariantAssignment
       mainStock: MainStock | null // MainStock is now on ProductVariantAssignment
-      warehouseStocks: Array<WarehouseStock & {
-        warehouse: Warehouse
-      }> // WarehouseStocks are now on ProductVariantAssignment
+      warehouseStocks: Array<
+        WarehouseStock & {
+          warehouse: Warehouse
+        }
+      > // WarehouseStocks are now on ProductVariantAssignment
     }
   >
 }

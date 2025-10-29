@@ -1,26 +1,34 @@
 "use client"
 
 import * as React from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { toast } from "sonner"
+import {
+  BarChart3,
+  CheckCircle2,
+  Copy,
+  Filter,
+  Printer,
+  QrCode,
+  RefreshCw,
+} from "lucide-react"
+
+import type { ProductDetailData } from "../types"
+
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Badge } from "@/components/ui/badge"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { toast } from "sonner"
-import { 
-  Printer, 
-  QrCode, 
-  BarChart3,
-  Copy,
-  RefreshCw,
-  CheckCircle2,
-  Filter
-} from "lucide-react"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { generateProductBarcodes } from "../_lib/actions"
 import { BarcodeRenderer } from "./barcode-renderer"
-import type { ProductDetailData } from "../types"
 
 interface BarcodeData {
   id: string
@@ -38,31 +46,39 @@ interface BarcodeGeneratorProps {
 }
 
 export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
-  const [selectedAssignments, setSelectedAssignments] = React.useState<Set<number>>(new Set())
-  const [printQuantities, setPrintQuantities] = React.useState<Record<number, number>>({})
-  const [selectedPrintItems, setSelectedPrintItems] = React.useState<Set<number>>(new Set())
-  const [generatedBarcodes, setGeneratedBarcodes] = React.useState<BarcodeData[]>([])
+  const [selectedAssignments, setSelectedAssignments] = React.useState<
+    Set<number>
+  >(new Set())
+  const [printQuantities, setPrintQuantities] = React.useState<
+    Record<number, number>
+  >({})
+  const [selectedPrintItems, setSelectedPrintItems] = React.useState<
+    Set<number>
+  >(new Set())
+  const [generatedBarcodes, setGeneratedBarcodes] = React.useState<
+    BarcodeData[]
+  >([])
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [isLoading, setIsLoading] = React.useState(true)
 
   // Get variant assignments with QR code status
   const variants = React.useMemo(() => {
-    return product.productVariantAssignments.map(assignment => ({
+    return product.productVariantAssignments.map((assignment) => ({
       id: assignment.productVariant.id,
       assignmentId: assignment.id,
       colorName: assignment.productVariant.color?.name || "Unknown",
       sizeName: assignment.productVariant.size?.name || "Unknown",
       colorHex: assignment.productVariant.color?.hexCode || "#ccc",
       assignment,
-      hasQRCode: assignment.barcodes.length > 0
+      hasQRCode: assignment.barcodes.length > 0,
     }))
   }, [product.productVariantAssignments])
 
   // Load existing QR codes from database
   const loadExistingBarcodes = React.useCallback(() => {
     const existingBarcodes: BarcodeData[] = []
-    
-    product.productVariantAssignments.forEach(assignment => {
+
+    product.productVariantAssignments.forEach((assignment) => {
       const variant = assignment.productVariant
       assignment.barcodes.forEach((barcode) => {
         existingBarcodes.push({
@@ -77,7 +93,7 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
         })
       })
     })
-    
+
     setGeneratedBarcodes(existingBarcodes)
     setIsLoading(false)
   }, [product.productVariantAssignments])
@@ -98,18 +114,24 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
   }
 
   const toggleSelectAll = () => {
-    if (selectedAssignments.size === variants.filter(v => !v.hasQRCode).length) {
+    if (
+      selectedAssignments.size === variants.filter((v) => !v.hasQRCode).length
+    ) {
       // All selectable variants are selected, so deselect all
       setSelectedAssignments(new Set())
     } else {
       // Select all variants that don't have QR codes
-      const selectableVariants = variants.filter(v => !v.hasQRCode)
-      setSelectedAssignments(new Set(selectableVariants.map(v => v.assignmentId)))
+      const selectableVariants = variants.filter((v) => !v.hasQRCode)
+      setSelectedAssignments(
+        new Set(selectableVariants.map((v) => v.assignmentId))
+      )
     }
   }
 
-  const selectableVariantsCount = variants.filter(v => !v.hasQRCode).length
-  const isAllSelected = selectedAssignments.size === selectableVariantsCount && selectableVariantsCount > 0
+  const selectableVariantsCount = variants.filter((v) => !v.hasQRCode).length
+  const isAllSelected =
+    selectedAssignments.size === selectableVariantsCount &&
+    selectableVariantsCount > 0
 
   const generateBarcodes = async () => {
     if (selectedAssignments.size === 0) {
@@ -122,8 +144,8 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
 
     try {
       for (const assignmentId of selectedAssignments) {
-        const variant = variants.find(v => v.assignmentId === assignmentId)
-        
+        const variant = variants.find((v) => v.assignmentId === assignmentId)
+
         if (!variant) continue
 
         const result = await generateProductBarcodes({
@@ -132,10 +154,12 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
           quantity: 1, // Always generate only one QR code per assignment
         })
 
-        if (result.success && typeof result.barcodes === 'number') {
+        if (result.success && typeof result.barcodes === "number") {
           totalGenerated += result.barcodes
         } else {
-          toast.error(result.error || "Failed to generate QR code for some variants")
+          toast.error(
+            result.error || "Failed to generate QR code for some variants"
+          )
         }
       }
 
@@ -145,9 +169,8 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
       } else {
         toast.success("All selected variants already have QR codes")
       }
-      
+
       setSelectedAssignments(new Set())
-      
     } catch (error) {
       console.error("Error generating QR codes:", error)
       toast.error("Failed to generate QR codes")
@@ -158,9 +181,9 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
 
   const updatePrintQuantity = (assignmentId: number, quantity: number) => {
     if (quantity > 0) {
-      setPrintQuantities(prev => ({ ...prev, [assignmentId]: quantity }))
+      setPrintQuantities((prev) => ({ ...prev, [assignmentId]: quantity }))
     } else {
-      setPrintQuantities(prev => {
+      setPrintQuantities((prev) => {
         const updated = { ...prev }
         delete updated[assignmentId]
         return updated
@@ -169,7 +192,7 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
   }
 
   const togglePrintItem = (assignmentId: number) => {
-    setSelectedPrintItems(prev => {
+    setSelectedPrintItems((prev) => {
       const newSelected = new Set(prev)
       if (newSelected.has(assignmentId)) {
         newSelected.delete(assignmentId)
@@ -184,15 +207,19 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
     if (selectedPrintItems.size === generatedBarcodes.length) {
       setSelectedPrintItems(new Set())
     } else {
-      setSelectedPrintItems(new Set(generatedBarcodes.map(b => b.assignmentId)))
+      setSelectedPrintItems(
+        new Set(generatedBarcodes.map((b) => b.assignmentId))
+      )
     }
   }
 
-  const isAllPrintItemsSelected = selectedPrintItems.size === generatedBarcodes.length && generatedBarcodes.length > 0
+  const isAllPrintItemsSelected =
+    selectedPrintItems.size === generatedBarcodes.length &&
+    generatedBarcodes.length > 0
 
   const setBulkQuantityForSelected = (quantity: number) => {
     const newQuantities: Record<number, number> = { ...printQuantities }
-    selectedPrintItems.forEach(assignmentId => {
+    selectedPrintItems.forEach((assignmentId) => {
       newQuantities[assignmentId] = quantity
     })
     setPrintQuantities(newQuantities)
@@ -200,13 +227,16 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
 
   const printSelectedLabels = () => {
     // If items are selected, only print those. Otherwise print all.
-    const itemsToPrint = selectedPrintItems.size > 0 
-      ? generatedBarcodes.filter(barcode => selectedPrintItems.has(barcode.assignmentId))
-      : generatedBarcodes
+    const itemsToPrint =
+      selectedPrintItems.size > 0
+        ? generatedBarcodes.filter((barcode) =>
+            selectedPrintItems.has(barcode.assignmentId)
+          )
+        : generatedBarcodes
 
-    const labelsToPrint: Array<{barcode: BarcodeData, quantity: number}> = []
-    
-    itemsToPrint.forEach(barcode => {
+    const labelsToPrint: Array<{ barcode: BarcodeData; quantity: number }> = []
+
+    itemsToPrint.forEach((barcode) => {
       const quantity = printQuantities[barcode.assignmentId] || 1
       labelsToPrint.push({ barcode, quantity })
     })
@@ -217,8 +247,11 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
     }
 
     // Create print content with repeated labels based on quantity
-    const labelsHtml = labelsToPrint.map(({ barcode, quantity }) => {
-      return Array.from({ length: quantity }, () => `
+    const labelsHtml = labelsToPrint
+      .map(({ barcode, quantity }) => {
+        return Array.from(
+          { length: quantity },
+          () => `
         <div class="label">
           <div class="label-content">
             <div class="qr-section">
@@ -231,8 +264,10 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
             </div>
           </div>
         </div>
-      `).join('')
-    }).join('')
+      `
+        ).join("")
+      })
+      .join("")
 
     const printContent = `
       <!DOCTYPE html>
@@ -397,7 +432,7 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
       </html>
     `
 
-    const printWindow = window.open('', '_blank', 'width=800,height=600')
+    const printWindow = window.open("", "_blank", "width=800,height=600")
     if (!printWindow) {
       toast.error("Please allow pop-ups to use direct printing")
       return
@@ -406,9 +441,17 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
     printWindow.document.write(printContent)
     printWindow.document.close()
 
-    const totalLabels = labelsToPrint.reduce((sum, item) => sum + item.quantity, 0)
-    const selectedText = selectedPrintItems.size > 0 ? ` (${selectedPrintItems.size} selected items)` : ""
-    toast.success(`Print dialog opened for ${totalLabels} labels${selectedText}!`)
+    const totalLabels = labelsToPrint.reduce(
+      (sum, item) => sum + item.quantity,
+      0
+    )
+    const selectedText =
+      selectedPrintItems.size > 0
+        ? ` (${selectedPrintItems.size} selected items)`
+        : ""
+    toast.success(
+      `Print dialog opened for ${totalLabels} labels${selectedText}!`
+    )
   }
 
   return (
@@ -433,8 +476,15 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
               <div className="flex items-start space-x-3">
                 <QrCode className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
                 <div className="text-sm">
-                  <p className="font-medium mb-1">QR Code Generation for {product.name}</p>
-                  <p className="text-muted-foreground">Generate one unique QR code per product variant assignment. Each QR code contains a unique identifier for inventory tracking. Print quantities are determined at the print stage.</p>
+                  <p className="font-medium mb-1">
+                    QR Code Generation for {product.name}
+                  </p>
+                  <p className="text-muted-foreground">
+                    Generate one unique QR code per product variant assignment.
+                    Each QR code contains a unique identifier for inventory
+                    tracking. Print quantities are determined at the print
+                    stage.
+                  </p>
                 </div>
               </div>
             </CardContent>
@@ -480,22 +530,35 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                 <div className="max-h-80 overflow-y-auto border rounded-lg">
                   <div className="grid grid-cols-1 gap-1">
                     {variants.map((variant) => (
-                      <div key={variant.assignmentId} className={`flex items-center justify-between p-3 border-b last:border-b-0  ${selectedAssignments.has(variant.assignmentId) ? 'bg-blue-50' : ''}`}>
+                      <div
+                        key={variant.assignmentId}
+                        className={`flex items-center justify-between p-3 border-b last:border-b-0  ${selectedAssignments.has(variant.assignmentId) ? "bg-blue-50" : ""}`}
+                      >
                         <div className="flex items-center space-x-3 flex-1">
                           <Checkbox
-                            checked={selectedAssignments.has(variant.assignmentId)}
-                            onCheckedChange={() => toggleAssignment(variant.assignmentId)}
+                            checked={selectedAssignments.has(
+                              variant.assignmentId
+                            )}
+                            onCheckedChange={() =>
+                              toggleAssignment(variant.assignmentId)
+                            }
                             disabled={variant.hasQRCode}
                           />
                           <div className="flex items-center space-x-2 min-w-0 flex-1">
-                            <div 
+                            <div
                               className="w-4 h-4 rounded-full border flex-shrink-0"
                               style={{ backgroundColor: variant.colorHex }}
                             />
-                            <span className="font-medium text-sm truncate">{variant.colorName}</span>
-                            <Badge variant="outline" className="text-xs">{variant.sizeName}</Badge>
+                            <span className="font-medium text-sm truncate">
+                              {variant.colorName}
+                            </span>
+                            <Badge variant="outline" className="text-xs">
+                              {variant.sizeName}
+                            </Badge>
                             {variant.hasQRCode && (
-                              <Badge variant="secondary" className="text-xs">Has QR Code</Badge>
+                              <Badge variant="secondary" className="text-xs">
+                                Has QR Code
+                              </Badge>
                             )}
                             {selectedAssignments.has(variant.assignmentId) && (
                               <CheckCircle2 className="h-4 w-4 text-green-500 flex-shrink-0" />
@@ -521,16 +584,22 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                   <div className="text-sm text-muted-foreground">
                     {selectedAssignments.size > 0 ? (
                       <>
-                        <span className="font-medium text-blue-600">{selectedAssignments.size}</span> assignment(s) selected • 
-                        <span className="font-medium text-green-600">{selectedAssignments.size}</span> unique QR code(s) to generate
+                        <span className="font-medium text-blue-600">
+                          {selectedAssignments.size}
+                        </span>{" "}
+                        assignment(s) selected •
+                        <span className="font-medium text-green-600">
+                          {selectedAssignments.size}
+                        </span>{" "}
+                        unique QR code(s) to generate
                       </>
                     ) : (
                       "Select variant assignments to generate QR codes"
                     )}
                   </div>
                 </div>
-                
-                <Button 
+
+                <Button
                   onClick={generateBarcodes}
                   disabled={selectedAssignments.size === 0 || isGenerating}
                   size="lg"
@@ -544,7 +613,8 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                   ) : (
                     <>
                       <QrCode className="mr-2 h-4 w-4" />
-                      Generate {selectedAssignments.size} QR Code{selectedAssignments.size !== 1 ? 's' : ''}
+                      Generate {selectedAssignments.size} QR Code
+                      {selectedAssignments.size !== 1 ? "s" : ""}
                     </>
                   )}
                 </Button>
@@ -562,8 +632,8 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                     Generated QR Codes ({generatedBarcodes.length})
                   </CardTitle>
                   <div className="flex space-x-2">
-                    <Button 
-                      variant="outline" 
+                    <Button
+                      variant="outline"
                       size="sm"
                       onClick={loadExistingBarcodes}
                       disabled={isLoading}
@@ -571,15 +641,11 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                       <RefreshCw className="mr-2 h-4 w-4" />
                       Refresh
                     </Button>
-                    <Button 
-                      onClick={printSelectedLabels}
-                      variant="default"
-                    >
+                    <Button onClick={printSelectedLabels} variant="default">
                       <Printer className="mr-2 h-4 w-4" />
-                      {selectedPrintItems.size > 0 
-                        ? `Print Selected (${selectedPrintItems.size})` 
-                        : "Print All Labels"
-                      }
+                      {selectedPrintItems.size > 0
+                        ? `Print Selected (${selectedPrintItems.size})`
+                        : "Print All Labels"}
                     </Button>
                   </div>
                 </div>
@@ -588,23 +654,30 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                 {/* Print Quantities */}
                 <div className="mb-6 p-4 border rounded-lg bg-muted/50">
                   <div className="flex items-center justify-between mb-3">
-                    <Label className="text-sm font-medium">Print Quantities (Labels per QR Code)</Label>
+                    <Label className="text-sm font-medium">
+                      Print Quantities (Labels per QR Code)
+                    </Label>
                     <div className="flex items-center space-x-2">
                       <Checkbox
                         checked={isAllPrintItemsSelected}
                         onCheckedChange={toggleSelectAllPrintItems}
                         id="select-all-print-items"
                       />
-                      <Label htmlFor="select-all-print-items" className="text-sm cursor-pointer">
+                      <Label
+                        htmlFor="select-all-print-items"
+                        className="text-sm cursor-pointer"
+                      >
                         Select All ({generatedBarcodes.length})
                       </Label>
                     </div>
                   </div>
-                  
+
                   {/* Bulk Controls */}
                   <div className="mb-4 p-3 bg-muted rounded border">
                     <div className="flex items-center justify-between mb-2">
-                      <Label className="text-sm font-semibold">Bulk Controls</Label>
+                      <Label className="text-sm font-semibold">
+                        Bulk Controls
+                      </Label>
                       {selectedPrintItems.size > 0 && (
                         <Badge variant="secondary" className="text-xs">
                           {selectedPrintItems.size} selected
@@ -617,7 +690,7 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                         size="sm"
                         onClick={() => {
                           const newQuantities: Record<number, number> = {}
-                          generatedBarcodes.forEach(barcode => {
+                          generatedBarcodes.forEach((barcode) => {
                             newQuantities[barcode.assignmentId] = 1
                           })
                           setPrintQuantities(newQuantities)
@@ -631,7 +704,7 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                         size="sm"
                         onClick={() => {
                           const newQuantities: Record<number, number> = {}
-                          generatedBarcodes.forEach(barcode => {
+                          generatedBarcodes.forEach((barcode) => {
                             newQuantities[barcode.assignmentId] = 5
                           })
                           setPrintQuantities(newQuantities)
@@ -645,7 +718,7 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                         size="sm"
                         onClick={() => {
                           const newQuantities: Record<number, number> = {}
-                          generatedBarcodes.forEach(barcode => {
+                          generatedBarcodes.forEach((barcode) => {
                             newQuantities[barcode.assignmentId] = 10
                           })
                           setPrintQuantities(newQuantities)
@@ -659,7 +732,7 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                         size="sm"
                         onClick={() => {
                           const newQuantities: Record<number, number> = {}
-                          generatedBarcodes.forEach(barcode => {
+                          generatedBarcodes.forEach((barcode) => {
                             newQuantities[barcode.assignmentId] = 20
                           })
                           setPrintQuantities(newQuantities)
@@ -668,14 +741,14 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                       >
                         Set All to 20
                       </Button>
-                      
+
                       {/* Custom quantity control */}
                       <div className="flex items-center space-x-2">
                         <Select
                           onValueChange={(value) => {
                             const quantity = parseInt(value)
                             const newQuantities: Record<number, number> = {}
-                            generatedBarcodes.forEach(barcode => {
+                            generatedBarcodes.forEach((barcode) => {
                               newQuantities[barcode.assignmentId] = quantity
                             })
                             setPrintQuantities(newQuantities)
@@ -693,7 +766,7 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                           </SelectContent>
                         </Select>
                       </div>
-                      
+
                       {/* Selected items controls */}
                       {selectedPrintItems.size > 0 && (
                         <>
@@ -737,29 +810,47 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                   {/* Individual Controls */}
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     {generatedBarcodes.map((barcode) => (
-                      <div 
-                        key={barcode.id} 
+                      <div
+                        key={barcode.id}
                         className={`flex items-center justify-between p-2 rounded border ${
-                          selectedPrintItems.has(barcode.assignmentId) 
-                            ? 'bg-accent border-accent-foreground/20' 
-                            : 'bg-background border-border'
+                          selectedPrintItems.has(barcode.assignmentId)
+                            ? "bg-accent border-accent-foreground/20"
+                            : "bg-background border-border"
                         }`}
                       >
                         <div className="flex items-center space-x-2">
                           <Checkbox
-                            checked={selectedPrintItems.has(barcode.assignmentId)}
-                            onCheckedChange={() => togglePrintItem(barcode.assignmentId)}
+                            checked={selectedPrintItems.has(
+                              barcode.assignmentId
+                            )}
+                            onCheckedChange={() =>
+                              togglePrintItem(barcode.assignmentId)
+                            }
                           />
-                          <div 
+                          <div
                             className="w-3 h-3 rounded-full border flex-shrink-0"
-                            style={{ backgroundColor: variants.find(v => v.assignmentId === barcode.assignmentId)?.colorHex || "#ccc" }}
+                            style={{
+                              backgroundColor:
+                                variants.find(
+                                  (v) => v.assignmentId === barcode.assignmentId
+                                )?.colorHex || "#ccc",
+                            }}
                           />
-                          <span className="text-sm">{barcode.colorName} - {barcode.sizeName}</span>
+                          <span className="text-sm">
+                            {barcode.colorName} - {barcode.sizeName}
+                          </span>
                         </div>
                         <div className="flex items-center space-x-2">
                           <Select
-                            value={String(printQuantities[barcode.assignmentId] || 1)}
-                            onValueChange={(value) => updatePrintQuantity(barcode.assignmentId, parseInt(value))}
+                            value={String(
+                              printQuantities[barcode.assignmentId] || 1
+                            )}
+                            onValueChange={(value) =>
+                              updatePrintQuantity(
+                                barcode.assignmentId,
+                                parseInt(value)
+                              )
+                            }
                           >
                             <SelectTrigger className="w-16 h-8 text-xs">
                               <SelectValue />
@@ -782,24 +873,33 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                             min="1"
                             max="500"
                             value={printQuantities[barcode.assignmentId] || 1}
-                            onChange={(e) => updatePrintQuantity(barcode.assignmentId, parseInt(e.target.value) || 1)}
+                            onChange={(e) =>
+                              updatePrintQuantity(
+                                barcode.assignmentId,
+                                parseInt(e.target.value) || 1
+                              )
+                            }
                             className="w-16 h-8 text-xs"
                           />
                         </div>
                       </div>
                     ))}
                   </div>
-                  
+
                   {/* Print Summary */}
                   <div className="mt-3 p-3 bg-accent/50 rounded border">
                     <div className="flex justify-between items-center text-sm">
                       <div>
                         <strong>Total labels to print: </strong>
-                        {Object.values(printQuantities).reduce((sum, qty) => sum + qty, generatedBarcodes.length)}
+                        {Object.values(printQuantities).reduce(
+                          (sum, qty) => sum + qty,
+                          generatedBarcodes.length
+                        )}
                       </div>
                       {selectedPrintItems.size > 0 && (
                         <Badge variant="outline">
-                          {selectedPrintItems.size} / {generatedBarcodes.length} selected
+                          {selectedPrintItems.size} / {generatedBarcodes.length}{" "}
+                          selected
                         </Badge>
                       )}
                     </div>
@@ -809,15 +909,21 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                 {/* QR Code Previews */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {generatedBarcodes.map((barcode) => (
-                    <div key={barcode.id} className="bg-white p-6 space-y-3 rounded-lg shadow-sm border">
+                    <div
+                      key={barcode.id}
+                      className="bg-white p-6 space-y-3 rounded-lg shadow-sm border"
+                    >
                       {/* Preview of thermal label layout */}
                       <div className="flex justify-center bg-gray-50 p-4 rounded border-2 border-dashed border-gray-300">
-                        <div className="bg-white border border-gray-400 p-2 rounded" style={{ width: '200px', height: '100px' }}>
+                        <div
+                          className="bg-white border border-gray-400 p-2 rounded"
+                          style={{ width: "200px", height: "100px" }}
+                        >
                           <div className="flex h-full">
                             {/* QR Code section (left half) */}
                             <div className="w-1/2 flex items-center justify-center">
-                              <BarcodeRenderer 
-                                code={barcode.code} 
+                              <BarcodeRenderer
+                                code={barcode.code}
                                 type={barcode.type}
                                 width={80}
                                 height={80}
@@ -840,23 +946,26 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                           </div>
                         </div>
                       </div>
-                      
+
                       {/* Label info */}
                       <div className="text-center space-y-1">
                         <div className="text-sm font-semibold text-gray-900">
                           Label Preview (50mm x 25mm)
                         </div>
                         <div className="text-xs text-gray-600">
-                          QR Code: <span className="font-mono text-xs break-all">{barcode.code}</span>
+                          QR Code:{" "}
+                          <span className="font-mono text-xs break-all">
+                            {barcode.code}
+                          </span>
                         </div>
                         <Badge variant="outline" className="text-xs">
                           {barcode.type}
                         </Badge>
                       </div>
-                      
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
+
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         className="w-full"
                         onClick={() => {
                           navigator.clipboard.writeText(barcode.code)

@@ -31,7 +31,10 @@ export default function ProductDetailLoading() {
           <Skeleton className="aspect-[4/3] w-full rounded-xl" />
           <div className="grid grid-cols-4 gap-2">
             {Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton key={index} className="aspect-square w-full rounded-md" />
+              <Skeleton
+                key={index}
+                className="aspect-square w-full rounded-md"
+              />
             ))}
           </div>
         </div>

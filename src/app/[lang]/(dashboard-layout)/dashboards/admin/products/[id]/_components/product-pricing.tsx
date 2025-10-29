@@ -1,10 +1,13 @@
 "use client"
 
+import { TrendingUp, Users } from "lucide-react"
+
+import type { ProductDetailData } from "../types"
+
+import { formatCurrency } from "@/lib/utils"
+
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
-import { formatCurrency } from "@/lib/utils"
-import { TrendingUp, Users } from "lucide-react"
-import type { ProductDetailData } from "../types"
 
 interface ProductPricingProps {
   product: ProductDetailData
@@ -29,7 +32,9 @@ export function ProductPricing({ product }: ProductPricingProps) {
   const sellingPercent = (product.sellingPrice / safeMaxPrice) * 100
   const posPercent = (product.posPrice / safeMaxPrice) * 100
   const warehousePercent = (product.wareHousePrice / safeMaxPrice) * 100
-  const oldPercent = product.oldPrice ? (product.oldPrice / safeMaxPrice) * 100 : null
+  const oldPercent = product.oldPrice
+    ? (product.oldPrice / safeMaxPrice) * 100
+    : null
 
   // Calculate profit margins
   const hasBuyPrice = product.buyPrice > 0
@@ -133,7 +138,9 @@ export function ProductPricing({ product }: ProductPricingProps) {
             <div className="flex justify-between text-sm">
               <span className="font-medium">{price.label}</span>
               <div className="flex items-center gap-2">
-                <span className="font-semibold">{formatCurrency(price.amount)}</span>
+                <span className="font-semibold">
+                  {formatCurrency(price.amount)}
+                </span>
                 {price.margin !== null && (
                   <Badge
                     variant={price.margin >= 0 ? "default" : "destructive"}
@@ -167,13 +174,19 @@ export function ProductPricing({ product }: ProductPricingProps) {
           <div className="text-2xl font-bold">
             {highestMarginEntry ? `${highestMargin.toFixed(1)}%` : "N/A"}
           </div>
-          <div className="mt-1 text-sm text-muted-foreground">{highestMarginType}</div>
+          <div className="mt-1 text-sm text-muted-foreground">
+            {highestMarginType}
+          </div>
         </div>
 
         <div className="rounded-lg border p-4">
           <div className="mb-1 text-sm text-muted-foreground">Price Range</div>
-          <div className="text-2xl font-bold">{formatCurrency(priceSpread)}</div>
-          <div className="mt-1 text-sm text-muted-foreground">Highest - Lowest</div>
+          <div className="text-2xl font-bold">
+            {formatCurrency(priceSpread)}
+          </div>
+          <div className="mt-1 text-sm text-muted-foreground">
+            Highest - Lowest
+          </div>
         </div>
       </div>
 
@@ -185,7 +198,9 @@ export function ProductPricing({ product }: ProductPricingProps) {
         <div className="grid grid-cols-1 gap-2 text-sm">
           <div className="flex justify-between">
             <span className="text-muted-foreground">Base Cost:</span>
-            <span className="font-medium">{formatCurrency(product.buyPrice)}</span>
+            <span className="font-medium">
+              {formatCurrency(product.buyPrice)}
+            </span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Markup Range:</span>
@@ -217,7 +232,10 @@ export function ProductPricing({ product }: ProductPricingProps) {
             </div>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {specialSellerPrices.map((price) => {
-                const sellerName = [price.seller?.firstName, price.seller?.lastName]
+                const sellerName = [
+                  price.seller?.firstName,
+                  price.seller?.lastName,
+                ]
                   .filter(Boolean)
                   .join(" ")
                 const sellerMargin = computeMargin(price.price)
@@ -241,7 +259,9 @@ export function ProductPricing({ product }: ProductPricingProps) {
                     </div>
                     {sellerMargin !== null && (
                       <div className="mt-2 flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">Margin vs buy:</span>
+                        <span className="text-muted-foreground">
+                          Margin vs buy:
+                        </span>
                         <span
                           className={
                             sellerMargin >= 0

@@ -1,8 +1,9 @@
 "use server"
 
+import type { ProductDetailData } from "../types"
+
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
-import type { ProductDetailData } from "../types"
 
 export async function getProductById(id: number) {
   return await unstable_cache(
@@ -142,7 +143,7 @@ export async function getProductStockSummary(productId: number) {
     const uniqueColors = new Set<string>()
     const uniqueWarehouses = new Set<number>()
 
-    stockData.forEach(assignment => {
+    stockData.forEach((assignment) => {
       // Count main stock
       if (assignment.mainStock) {
         totalStock += assignment.mainStock.quantity
@@ -150,7 +151,7 @@ export async function getProductStockSummary(productId: number) {
       }
 
       // Count warehouse stocks
-      assignment.warehouseStocks.forEach(warehouseStock => {
+      assignment.warehouseStocks.forEach((warehouseStock) => {
         totalStock += warehouseStock.quantity
         totalReserved += warehouseStock.reservedQuantity || 0
         uniqueWarehouses.add(warehouseStock.warehouseId)
@@ -209,15 +210,15 @@ export async function getProductVariantStockDetails(productId: number) {
       },
     })
 
-    const summary = stockData.map(assignment => ({
+    const summary = stockData.map((assignment) => ({
       variantId: assignment.productVariant.id,
       variantName: assignment.productVariant.name,
       totalStock: assignment.barcodes.length,
-      availableStock: assignment.barcodes.filter((b: any) => 
-        b.currentLocation === "MAIN_STOCK"
+      availableStock: assignment.barcodes.filter(
+        (b: any) => b.currentLocation === "MAIN_STOCK"
       ).length,
-      warehouseStock: assignment.barcodes.filter((b: any) => 
-        b.currentLocation === "WAREHOUSE"
+      warehouseStock: assignment.barcodes.filter(
+        (b: any) => b.currentLocation === "WAREHOUSE"
       ).length,
     }))
 
@@ -228,20 +229,25 @@ export async function getProductVariantStockDetails(productId: number) {
   }
 }
 
-export async function generateBarcodes(productId: number, variantId: number, quantity: number) {
+export async function generateBarcodes(
+  productId: number,
+  variantId: number,
+  quantity: number
+) {
   try {
     // Find the ProductVariantAssignment
-    const productVariantAssignment = await db.productVariantAssignment.findFirst({
-      where: {
-        productId,
-        productVariantId: variantId,
-        isActive: true,
-      },
-      include: {
-        product: true,
-        productVariant: true,
-      },
-    })
+    const productVariantAssignment =
+      await db.productVariantAssignment.findFirst({
+        where: {
+          productId,
+          productVariantId: variantId,
+          isActive: true,
+        },
+        include: {
+          product: true,
+          productVariant: true,
+        },
+      })
 
     if (!productVariantAssignment) {
       return { success: false, error: "Product variant assignment not found" }
@@ -268,16 +274,16 @@ export async function generateBarcodes(productId: number, variantId: number, qua
       data: barcodes,
     })
 
-    return { 
-      success: true, 
+    return {
+      success: true,
       message: `Generated ${quantity} barcode(s) for ${product.name}`,
-      barcodes: barcodes.length
+      barcodes: barcodes.length,
     }
   } catch (error) {
     console.error("Error generating barcodes:", error)
-    return { 
-      success: false, 
-      error: "Failed to generate barcodes" 
+    return {
+      success: false,
+      error: "Failed to generate barcodes",
     }
   }
 }
