@@ -1,20 +1,32 @@
-import { unstable_cache } from "@/lib/unstable-cache"
 import { unstable_noStore as noStore } from "next/cache"
-import { db } from "@/lib/prisma"
-import { productVariantsSearchSchema, variantSearchSchema } from "./validations"
-import type { 
-  ProductVariantWithDetails, 
+
+import type {
+  ProductVariantWithDetails,
+  VariantCommandItem,
   VariantOptions,
-  VariantCommandItem
 } from "../types"
+
+import { db } from "@/lib/prisma"
+import { unstable_cache } from "@/lib/unstable-cache"
+
+import { productVariantsSearchSchema, variantSearchSchema } from "./validations"
 
 // Get product variants with pagination and filtering
 export async function getProductVariants(input: any) {
   return await unstable_cache(
     async () => {
       try {
-        const { page, perPage, search, variantType, colorId, sizeId, customTypeId, sort, createdAt } = 
-          productVariantsSearchSchema.parse(input)
+        const {
+          page,
+          perPage,
+          search,
+          variantType,
+          colorId,
+          sizeId,
+          customTypeId,
+          sort,
+          createdAt,
+        } = productVariantsSearchSchema.parse(input)
 
         const offset = (page - 1) * perPage
 
@@ -33,22 +45,19 @@ export async function getProductVariants(input: any) {
         }
 
         if (variantType) {
-          if (variantType === 'color-size') {
-            where.AND = [
-              { colorId: { not: null } },
-              { sizeId: { not: null } }
-            ]
-          } else if (variantType === 'custom') {
+          if (variantType === "color-size") {
+            where.AND = [{ colorId: { not: null } }, { sizeId: { not: null } }]
+          } else if (variantType === "custom") {
             where.AND = [
               { customTypeId: { not: null } },
-              { customValue: { not: null } }
+              { customValue: { not: null } },
             ]
-          } else if (variantType === 'none') {
+          } else if (variantType === "none") {
             where.AND = [
               { colorId: null },
               { sizeId: null },
               { customTypeId: null },
-              { customValue: null }
+              { customValue: null },
             ]
           }
         }
@@ -191,7 +200,9 @@ export async function getProductVariant(id: number) {
 }
 
 // Get variant command items for command palette (for use in product creation)
-export async function getVariantCommandItems(search?: string): Promise<VariantCommandItem[]> {
+export async function getVariantCommandItems(
+  search?: string
+): Promise<VariantCommandItem[]> {
   try {
     const where: any = {}
 
@@ -213,10 +224,7 @@ export async function getVariantCommandItems(search?: string): Promise<VariantCo
         size: true,
         customType: true,
       },
-      orderBy: [
-        { name: "asc" },
-        { createdAt: "desc" },
-      ],
+      orderBy: [{ name: "asc" }, { createdAt: "desc" }],
       take: 20,
     })
 
@@ -259,7 +267,7 @@ export async function getVariantCommandItems(search?: string): Promise<VariantCo
 export async function checkSkuExists(sku: string, excludeId?: number) {
   try {
     const where: any = { sku }
-    
+
     if (excludeId) {
       where.id = { not: excludeId }
     }
@@ -277,9 +285,11 @@ export async function checkSkuExists(sku: string, excludeId?: number) {
 }
 
 // Get variants for specific filters (used in product creation)
-export async function getVariantsForSelection(input: Record<string, string | string[] | undefined>) {
+export async function getVariantsForSelection(
+  input: Record<string, string | string[] | undefined>
+) {
   try {
-    const { search, colorId, sizeId, customTypeId, limit } = 
+    const { search, colorId, sizeId, customTypeId, limit } =
       variantSearchSchema.parse(input)
 
     // Build where clause
@@ -320,10 +330,7 @@ export async function getVariantsForSelection(input: Record<string, string | str
           },
         },
       },
-      orderBy: [
-        { name: "asc" },
-        { createdAt: "desc" },
-      ],
+      orderBy: [{ name: "asc" }, { createdAt: "desc" }],
       take: limit,
     })
 
