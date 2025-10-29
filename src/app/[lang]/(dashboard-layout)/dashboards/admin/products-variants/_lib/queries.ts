@@ -1,4 +1,5 @@
 import { unstable_cache } from "@/lib/unstable-cache"
+import { unstable_noStore as noStore } from "next/cache"
 import { db } from "@/lib/prisma"
 import { productVariantsSearchSchema, variantSearchSchema } from "./validations"
 import type { 
@@ -133,42 +134,37 @@ export async function getProductVariants(input: any) {
   )()
 }
 
-// Get variant options for dropdowns
-export const getVariantOptions = unstable_cache(
-  async (): Promise<VariantOptions> => {
-    try {
-      const [colors, sizes, customTypes] = await Promise.all([
-        db.colorVariant.findMany({
-          orderBy: { name: "asc" },
-        }),
-        db.sizeVariant.findMany({
-          orderBy: { sortOrder: "asc" },
-        }),
-        db.customVariantType.findMany({
-          orderBy: { name: "asc" },
-        }),
-      ])
+// Get variant options for dropdowns (no caching to ensure latest data locally)
+export async function getVariantOptions(): Promise<VariantOptions> {
+  noStore()
 
-      return {
-        colors,
-        sizes,
-        customTypes,
-      }
-    } catch (_error) {
-      console.error("Error fetching variant options:", _error)
-      return {
-        colors: [],
-        sizes: [],
-        customTypes: [],
-      }
+  try {
+    const [colors, sizes, customTypes] = await Promise.all([
+      db.colorVariant.findMany({
+        orderBy: { name: "asc" },
+      }),
+      db.sizeVariant.findMany({
+        orderBy: { sortOrder: "asc" },
+      }),
+      db.customVariantType.findMany({
+        orderBy: { name: "asc" },
+      }),
+    ])
+
+    return {
+      colors,
+      sizes,
+      customTypes,
     }
-  },
-  ["variant-options"],
-  {
-    revalidate: 300, // 5 minutes
-    tags: ["product-variants"],
+  } catch (_error) {
+    console.error("Error fetching variant options:", _error)
+    return {
+      colors: [],
+      sizes: [],
+      customTypes: [],
+    }
   }
-)
+}
 
 // Get single product variant
 export async function getProductVariant(id: number) {
