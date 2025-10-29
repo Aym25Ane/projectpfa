@@ -286,6 +286,14 @@ export async function getSellerInventoryProducts(params: {
               product: {
                 include: {
                   category: true,
+                  specialSellerPrices: {
+                    where: {
+                      sellerId: sellerContext.sellerId,
+                    },
+                    select: {
+                      price: true,
+                    },
+                  },
                 },
               },
               productVariant: {
@@ -317,13 +325,24 @@ export async function getSellerInventoryProducts(params: {
         const { product, productVariant } = productVariantAssignment
 
         if (!productMap.has(product.id)) {
+          const baseSellingPrice = product.sellingPrice
+          const specialSellerPrice =
+            product.specialSellerPrices?.[0]?.price ?? null
+          const effectiveSellingPrice = specialSellerPrice ?? baseSellingPrice
+          const ratingStars = product.ratingStars ?? 0
+          const oldPrice = product.oldPrice ?? null
+
           productMap.set(product.id, {
             id: product.id,
             name: product.name,
             code: product.code,
             categoryName: product.category.name,
             buyPrice: product.buyPrice,
-            sellingPrice: product.sellingPrice,
+            sellingPrice: effectiveSellingPrice,
+            baseSellingPrice,
+            specialSellerPrice,
+            oldPrice,
+            ratingStars,
             image: product.images?.[0],
             totalQuantity: 0,
             availableQuantity: 0,

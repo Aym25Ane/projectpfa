@@ -46,6 +46,14 @@ export async function getProductDetails(
               slug: true,
             },
           },
+          specialSellerPrices: {
+            where: {
+              sellerId: sellerContext.sellerId,
+            },
+            select: {
+              price: true,
+            },
+          },
           productVariantAssignments: {
             include: {
               productVariant: {
@@ -90,6 +98,12 @@ export async function getProductDetails(
 
       // Cast to any to handle complex Prisma includes
       const productWithRelations = product as any
+      const baseSellingPrice = productWithRelations.sellingPrice
+      const specialSellerPrice =
+        productWithRelations.specialSellerPrices?.[0]?.price ?? null
+      const effectiveSellerCost = specialSellerPrice ?? baseSellingPrice
+      const ratingStars = productWithRelations.ratingStars ?? 0
+      const oldPrice = productWithRelations.oldPrice ?? null
 
       // Transform to seller-friendly format
       return {
@@ -101,8 +115,12 @@ export async function getProductDetails(
         video: productWithRelations.video,
         status: productWithRelations.status,
         variantType: productWithRelations.variantType,
-        // Seller sees sellingPrice as their cost
-        sellerCost: productWithRelations.sellingPrice,
+        // Seller sees special price when available, otherwise base selling price
+        sellerCost: effectiveSellerCost,
+        baseSellingPrice,
+        specialSellerPrice,
+        oldPrice,
+        ratingStars,
         category: productWithRelations.category,
         variants: productWithRelations.productVariantAssignments.map(
           (assignment: any) => ({

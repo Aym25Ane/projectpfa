@@ -183,6 +183,17 @@
       },
       "productCard": {
         "unitPrice": "Unit Price",
+        "priceLabels": {
+          "yourPrice": "Your price",
+          "basePrice": "Base price",
+          "oldPrice": "Old price"
+        },
+        "specialPriceBadge": "Special price",
+        "rating": {
+          "label": "{rating}/5 rating",
+          "noRating": "No rating yet"
+        },
+        "viewDetails": "View details",
         "available": "Available",
         "stockStatus": {
           "outOfStock": "Out of Stock",
@@ -245,6 +256,12 @@
         "status": {
           "available": "Available",
           "soldOut": "Sold Out",
+          "metrics": {
+            "available": "Available units",
+            "reserved": "Reserved",
+            "total": "Total stock"
+          },
+          "viewDetails": "View details",
           "draft": "Draft",
           "pendingReview": "Pending Review"
         },
@@ -259,6 +276,9 @@
           "category": "Category",
           "variants": "Variants",
           "stockStatus": "Stock Status",
+          "rating": "Rating",
+          "ratingValue": "{rating}/5",
+          "ratingNotSet": "No rating assigned",
           "stockLevels": {
             "outOfStock": "Out of Stock",
             "lowStock": "Low Stock",
@@ -273,7 +293,11 @@
         },
         "pricing": {
           "yourCost": "Your Cost",
-          "perUnit": "per unit"
+          "perUnit": "per unit",
+          "specialPriceLabel": "Special price",
+          "basePriceLabel": "Base price",
+          "oldPriceLabel": "Old price",
+          "specialPriceHelper": "We applied your negotiated price for this product."
         },
         "description": {
           "title": "Description"

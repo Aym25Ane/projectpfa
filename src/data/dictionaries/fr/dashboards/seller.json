@@ -183,6 +183,17 @@
       },
       "productCard": {
         "unitPrice": "Prix unitaire",
+        "priceLabels": {
+          "yourPrice": "Votre prix",
+          "basePrice": "Prix de base",
+          "oldPrice": "Ancien prix"
+        },
+        "specialPriceBadge": "Prix spécial",
+        "rating": {
+          "label": "Note {rating}/5",
+          "noRating": "Aucune note"
+        },
+        "viewDetails": "Voir les détails",
         "available": "Disponible",
         "stockStatus": {
           "outOfStock": "Rupture de stock",

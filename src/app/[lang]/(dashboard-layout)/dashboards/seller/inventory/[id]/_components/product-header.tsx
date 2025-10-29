@@ -2,71 +2,96 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { Button } from "@/components/ui/button"
+
+import styles from "./product-header.module.css"
+
+import type { LocaleType, SellerDashboardDictionary } from "@/types"
+import type { ProductHeaderProps } from "../types"
+
+import { cn, formatCurrency } from "@/lib/utils"
+
+import { useToast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuLabel
 } from "@/components/ui/dropdown-menu"
-import { useToast } from "@/hooks/use-toast"
 import { DynamicIcon } from "@/components/dynamic-icon"
-import { formatCurrency } from "@/lib/utils"
-import { cn } from "@/lib/utils"
-import type { ProductHeaderProps } from "../types"
-import type { LocaleType, SellerDashboardDictionary } from "@/types"
-import styles from "./product-header.module.css"
 
 interface ExtendedProductHeaderProps extends ProductHeaderProps {
   dictionary: SellerDashboardDictionary["inventory"]["productDetail"]
   locale: LocaleType
 }
 
-export function ProductHeader({ product, dictionary, locale }: ExtendedProductHeaderProps) {
+export function ProductHeader({
+  product,
+  dictionary,
+  locale,
+}: ExtendedProductHeaderProps) {
   const router = useRouter()
   const { toast } = useToast()
 
   const getStatusInfo = (status: string) => {
     switch (status) {
-      case 'AVAILABLE':
+      case "AVAILABLE":
         return {
           label: dictionary.status.available,
-          icon: 'CircleCheck' as const
+          icon: "CircleCheck" as const,
         }
-      case 'SOLD_OUT':
+      case "SOLD_OUT":
         return {
           label: dictionary.status.soldOut,
-          icon: 'CircleX' as const
+          icon: "CircleX" as const,
         }
-      case 'DRAFT':
+      case "DRAFT":
         return {
           label: dictionary.status.draft,
-          icon: 'Clock' as const
+          icon: "Clock" as const,
         }
-      case 'PENDING':
+      case "PENDING":
         return {
           label: dictionary.status.pendingReview,
-          icon: 'Clock' as const
+          icon: "Clock" as const,
         }
       default:
         return {
-          label: status.replace('_', ' '),
-          icon: 'Info' as const
+          label: status.replace("_", " "),
+          icon: "Info" as const,
         }
     }
   }
 
   const statusInfo = getStatusInfo(product.status)
 
+  const ratingValueTemplate = dictionary.info?.ratingValue
+  const ratingNotSetTemplate = dictionary.info?.ratingNotSet
+  const ratingLabel = (() => {
+    if (product.ratingStars > 0) {
+      if (
+        typeof ratingValueTemplate === "string" &&
+        ratingValueTemplate.length > 0
+      ) {
+        return ratingValueTemplate.replace(
+          "{rating}",
+          product.ratingStars.toString()
+        )
+      }
+      return `${product.ratingStars}/5`
+    }
+    return ratingNotSetTemplate ?? ""
+  })()
+
   // Seller actions
   const shareProductUrl = async () => {
     try {
       const url = window.location.href
-      
+
       // Check if clipboard API is available
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(url)
@@ -76,16 +101,16 @@ export function ProductHeader({ product, dictionary, locale }: ExtendedProductHe
         })
       } else {
         // Fallback for older browsers
-        const textArea = document.createElement('textarea')
+        const textArea = document.createElement("textarea")
         textArea.value = url
-        textArea.style.position = 'fixed'
-        textArea.style.opacity = '0'
+        textArea.style.position = "fixed"
+        textArea.style.opacity = "0"
         document.body.appendChild(textArea)
         textArea.focus()
         textArea.select()
-        
+
         try {
-          document.execCommand('copy')
+          document.execCommand("copy")
           toast({
             title: dictionary.toasts.linkCopied.title,
             description: dictionary.toasts.linkCopied.description,
@@ -94,18 +119,18 @@ export function ProductHeader({ product, dictionary, locale }: ExtendedProductHe
           toast({
             title: dictionary.toasts.linkCopyFailed.title,
             description: dictionary.toasts.linkCopyFailed.description,
-            variant: "destructive"
+            variant: "destructive",
           })
         }
-        
+
         document.body.removeChild(textArea)
       }
     } catch (error) {
-      console.error('Failed to copy link:', error)
+      console.error("Failed to copy link:", error)
       toast({
         title: dictionary.toasts.linkCopyFailed.title,
         description: dictionary.toasts.linkCopyFailed.description,
-        variant: "destructive"
+        variant: "destructive",
       })
     }
   }
@@ -122,45 +147,48 @@ export function ProductHeader({ product, dictionary, locale }: ExtendedProductHe
         description: product.description,
         totalStock: product.totalStock,
         availableStock: product.availableStock,
-        variants: product.variants?.map(variant => ({
+        variants: product.variants?.map((variant) => ({
           sku: variant.sku,
           barcode: variant.barcode,
           color: variant.variant.colorVariant?.name,
           size: variant.variant.sizeVariant?.name,
-          stocks: variant.stocks?.map(stock => ({
+          stocks: variant.stocks?.map((stock) => ({
             warehouse: stock.warehouse?.name,
             quantity: stock.quantity,
-            available: stock.availableQuantity
-          }))
+            available: stock.availableQuantity,
+          })),
         })),
         exportedAt: new Date().toISOString(),
-        exportedBy: 'Seller Dashboard'
+        exportedBy: "Seller Dashboard",
       }
-      
-      const blob = new Blob([JSON.stringify(productData, null, 2)], { 
-        type: 'application/json' 
+
+      const blob = new Blob([JSON.stringify(productData, null, 2)], {
+        type: "application/json",
       })
       const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
+      const link = document.createElement("a")
       link.href = url
-      const filename = `product_${product.code}_${new Date().toISOString().split('T')[0]}.json`
+      const filename = `product_${product.code}_${new Date().toISOString().split("T")[0]}.json`
       link.download = filename
-      link.style.display = 'none'
+      link.style.display = "none"
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
       URL.revokeObjectURL(url)
-      
+
       toast({
         title: dictionary.toasts.exportComplete.title,
-        description: dictionary.toasts.exportComplete.description.replace("{filename}", filename),
+        description: dictionary.toasts.exportComplete.description.replace(
+          "{filename}",
+          filename
+        ),
       })
     } catch (error) {
-      console.error('Failed to export data:', error)
+      console.error("Failed to export data:", error)
       toast({
         title: dictionary.toasts.exportFailed.title,
         description: dictionary.toasts.exportFailed.description,
-        variant: "destructive"
+        variant: "destructive",
       })
     }
   }
@@ -171,17 +199,17 @@ export function ProductHeader({ product, dictionary, locale }: ExtendedProductHe
         title: dictionary.toasts.refreshing.title,
         description: dictionary.toasts.refreshing.description,
       })
-      
+
       // Add a small delay to show the toast before reload
       setTimeout(() => {
         window.location.reload()
       }, 500)
     } catch (error) {
-      console.error('Failed to refresh:', error)
+      console.error("Failed to refresh:", error)
       toast({
         title: dictionary.toasts.refreshFailed.title,
         description: dictionary.toasts.refreshFailed.description,
-        variant: "destructive"
+        variant: "destructive",
       })
     }
   }
@@ -189,7 +217,7 @@ export function ProductHeader({ product, dictionary, locale }: ExtendedProductHe
   const handlePrintDetails = () => {
     try {
       // Create a printable version of the product details
-      const printWindow = window.open('', '_blank')
+      const printWindow = window.open("", "_blank")
       if (printWindow) {
         const printContent = `
           <!DOCTYPE html>
@@ -222,12 +250,16 @@ export function ProductHeader({ product, dictionary, locale }: ExtendedProductHe
                 <p><span class="label">Reserved Stock:</span> ${product.totalStock - product.availableStock}</p>
               </div>
               
-              ${product.description ? `
+              ${
+                product.description
+                  ? `
                 <div class="section">
                   <h3>Description</h3>
                   <p>${product.description}</p>
                 </div>
-              ` : ''}
+              `
+                  : ""
+              }
               
               <div class="section">
                 <p><small>Generated on: ${new Date().toLocaleString(locale)}</small></p>
@@ -235,11 +267,11 @@ export function ProductHeader({ product, dictionary, locale }: ExtendedProductHe
             </body>
           </html>
         `
-        
+
         printWindow.document.write(printContent)
         printWindow.document.close()
         printWindow.print()
-        
+
         toast({
           title: dictionary.toasts.printReady.title,
           description: dictionary.toasts.printReady.description,
@@ -249,11 +281,11 @@ export function ProductHeader({ product, dictionary, locale }: ExtendedProductHe
         window.print()
       }
     } catch (error) {
-      console.error('Failed to print:', error)
+      console.error("Failed to print:", error)
       toast({
         title: dictionary.toasts.printFailed.title,
         description: dictionary.toasts.printFailed.description,
-        variant: "destructive"
+        variant: "destructive",
       })
     }
   }
@@ -299,7 +331,9 @@ export function ProductHeader({ product, dictionary, locale }: ExtendedProductHe
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuLabel>{dictionary.actions.actionsMenu}</DropdownMenuLabel>
+                  <DropdownMenuLabel>
+                    {dictionary.actions.actionsMenu}
+                  </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={shareProductUrl}>
                     <DynamicIcon name="Share2" className="h-4 w-4 mr-2" />
@@ -310,9 +344,7 @@ export function ProductHeader({ product, dictionary, locale }: ExtendedProductHe
                     {dictionary.actions.exportData}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem 
-                    onClick={handlePrintDetails}
-                  >
+                  <DropdownMenuItem onClick={handlePrintDetails}>
                     <DynamicIcon name="Printer" className="h-4 w-4 mr-2" />
                     {dictionary.actions.printDetails}
                   </DropdownMenuItem>
@@ -326,12 +358,19 @@ export function ProductHeader({ product, dictionary, locale }: ExtendedProductHe
             {/* Product Title & Status */}
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 min-w-0">
-                <h1 className={cn("text-xl font-semibold leading-tight", styles.productTitle)}>
+                <h1
+                  className={cn(
+                    "text-xl font-semibold leading-tight",
+                    styles.productTitle
+                  )}
+                >
                   {product.name}
                 </h1>
               </div>
-              <Badge 
-                variant={product.status === 'AVAILABLE' ? 'default' : 'secondary'}
+              <Badge
+                variant={
+                  product.status === "AVAILABLE" ? "default" : "secondary"
+                }
                 className={cn("flex items-center gap-1.5", styles.statusBadge)}
               >
                 <DynamicIcon name={statusInfo.icon} className="h-3 w-3" />
@@ -342,7 +381,12 @@ export function ProductHeader({ product, dictionary, locale }: ExtendedProductHe
             {/* Product Meta & Price */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               {/* Meta Information */}
-              <div className={cn("flex items-center gap-4 text-sm text-muted-foreground", styles.metaInfo)}>
+              <div
+                className={cn(
+                  "flex items-center gap-4 text-sm text-muted-foreground",
+                  styles.metaInfo
+                )}
+              >
                 <div className="flex items-center gap-1">
                   <DynamicIcon name="Hash" className="h-3 w-3" />
                   <span className="font-mono">{product.code}</span>
@@ -354,42 +398,80 @@ export function ProductHeader({ product, dictionary, locale }: ExtendedProductHe
                 {product.variants && product.variants.length > 0 && (
                   <div className="flex items-center gap-1">
                     <DynamicIcon name="Layers" className="h-3 w-3" />
-                    <span>{product.variants.length} {dictionary.info.variants}</span>
+                    <span>
+                      {product.variants.length} {dictionary.info.variants}
+                    </span>
                   </div>
                 )}
+                <div className="flex items-center gap-1">
+                  <DynamicIcon
+                    name="Star"
+                    className={cn(
+                      "h-3 w-3",
+                      product.ratingStars > 0
+                        ? "text-amber-500"
+                        : "text-muted-foreground"
+                    )}
+                  />
+                  <span>{ratingLabel}</span>
+                </div>
               </div>
             </div>
           </div>
 
           {/* Stock Overview Bar */}
-          <div className={cn("bg-muted/50 rounded-md p-3 border", styles.stockOverview)}>
+          <div
+            className={cn(
+              "bg-muted/50 rounded-md p-3 border",
+              styles.stockOverview
+            )}
+          >
             <div className="grid grid-cols-3 gap-3">
               <div className={cn("flex items-center gap-2", styles.stockItem)}>
                 <div className="w-8 h-8 bg-primary/10 rounded-md flex items-center justify-center">
-                  <DynamicIcon name="Package" className="h-4 w-4 text-primary" />
+                  <DynamicIcon
+                    name="Package"
+                    className="h-4 w-4 text-primary"
+                  />
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">{dictionary.stockOverview.total}</div>
-                  <div className="text-sm font-medium">{product.totalStock}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {dictionary.stockOverview.total}
+                  </div>
+                  <div className="text-sm font-medium">
+                    {product.totalStock}
+                  </div>
                 </div>
               </div>
 
               <div className={cn("flex items-center gap-2", styles.stockItem)}>
                 <div className="w-8 h-8 bg-green-100 dark:bg-green-900/30 rounded-md flex items-center justify-center">
-                  <DynamicIcon name="CircleCheck" className="h-4 w-4 text-green-600 dark:text-green-400" />
+                  <DynamicIcon
+                    name="CircleCheck"
+                    className="h-4 w-4 text-green-600 dark:text-green-400"
+                  />
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">{dictionary.stockOverview.available}</div>
-                  <div className="text-sm font-medium">{product.availableStock}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {dictionary.stockOverview.available}
+                  </div>
+                  <div className="text-sm font-medium">
+                    {product.availableStock}
+                  </div>
                 </div>
               </div>
 
               <div className={cn("flex items-center gap-2", styles.stockItem)}>
                 <div className="w-8 h-8 bg-orange-100 dark:bg-orange-900/30 rounded-md flex items-center justify-center">
-                  <DynamicIcon name="Clock" className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                  <DynamicIcon
+                    name="Clock"
+                    className="h-4 w-4 text-orange-600 dark:text-orange-400"
+                  />
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">{dictionary.stockOverview.reserved}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {dictionary.stockOverview.reserved}
+                  </div>
                   <div className="text-sm font-medium">
                     {product.totalStock - product.availableStock}
                   </div>

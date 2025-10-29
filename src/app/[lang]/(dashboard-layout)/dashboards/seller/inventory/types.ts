@@ -5,7 +5,11 @@ export interface SellerInventoryProduct {
   code: string
   categoryName: string
   buyPrice: number
-  sellingPrice: number // This is the price seller pays (admin's selling price to sellers)
+  sellingPrice: number // Final price for the seller after special pricing adjustments
+  baseSellingPrice: number
+  specialSellerPrice?: number | null
+  oldPrice?: number | null
+  ratingStars: number
   image?: string
   totalQuantity: number
   availableQuantity: number
@@ -53,9 +57,9 @@ export interface SellerInventorySearchParams {
   warehouseId?: string
   search?: string
   category?: string
-  stockLevel?: 'all' | 'in-stock' | 'low-stock' | 'out-of-stock'
+  stockLevel?: "all" | "in-stock" | "low-stock" | "out-of-stock"
   page?: string
   limit?: string
   sort?: string
-  order?: 'asc' | 'desc'
+  order?: "asc" | "desc"
 }

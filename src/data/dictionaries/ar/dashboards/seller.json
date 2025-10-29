@@ -183,6 +183,17 @@
       },
       "productCard": {
         "unitPrice": "سعر الوحدة",
+        "priceLabels": {
+          "yourPrice": "سعرك",
+          "basePrice": "السعر الأساسي",
+          "oldPrice": "السعر القديم"
+        },
+        "specialPriceBadge": "سعر خاص",
+        "rating": {
+          "label": "تقييم {rating}/5",
+          "noRating": "لا يوجد تقييم بعد"
+        },
+        "viewDetails": "عرض التفاصيل",
         "available": "متاح",
         "stockStatus": {
           "outOfStock": "نفد المخزون",

@@ -1,10 +1,10 @@
-import type { 
-  ProductVariant,
+import type {
   ColorVariant,
-  SizeVariant,
   CustomVariantType,
   ProductStatus,
-  VariantType
+  ProductVariant,
+  SizeVariant,
+  VariantType,
 } from "@prisma/client"
 
 // Main product detail type with all necessary relations
@@ -17,7 +17,11 @@ export interface ProductDetail {
   video: string | null
   status: ProductStatus
   variantType: VariantType
-  sellerCost: number // The price seller pays (admin's sellingPrice)
+  sellerCost: number // Final price the seller pays after special pricing adjustments
+  baseSellingPrice: number
+  specialSellerPrice?: number | null
+  oldPrice?: number | null
+  ratingStars: number
   category: {
     id: number
     name: string
@@ -90,7 +94,11 @@ export interface VariantSelection {
 }
 
 // Stock level indicators
-export type StockLevel = 'out-of-stock' | 'low-stock' | 'in-stock' | 'high-stock'
+export type StockLevel =
+  | "out-of-stock"
+  | "low-stock"
+  | "in-stock"
+  | "high-stock"
 
 export interface StockLevelInfo {
   level: StockLevel

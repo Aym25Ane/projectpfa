@@ -1,240 +1,242 @@
 "use client"
+
 import Image from "next/image"
-import { Card, CardContent } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
 import {
-  Package,
-  TrendingUp,
   AlertTriangle,
   CheckCircle,
-  XCircle,
   Eye,
-  Plus,
-  DollarSign,
-  BarChart3,
-  Clock,
+  Package,
+  Sparkles,
+  Star,
+  XCircle,
 } from "lucide-react"
-import { formatCurrency } from "@/lib/utils"
-import type { LocaleType, SellerDashboardDictionary } from "@/types"
 
-interface SellerInventoryProduct {
-  id: number
-  name: string
-  code: string
-  image?: string
-  categoryName: string
-  totalQuantity: number
-  availableQuantity: number
-  reservedQuantity: number
-  variantCount: number
-  sellingPrice: number
-}
+import type { LocaleType, SellerDashboardDictionary } from "@/types"
+import type { SellerInventoryProduct } from "../types"
+
+import { formatCurrency } from "@/lib/utils"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 
 interface InventoryProductCardProps {
   product: SellerInventoryProduct
-  onRequestStock: (productId: number) => void
   onViewDetails?: (productId: number) => void
   dictionary: SellerDashboardDictionary["inventory"]["productCard"]
   locale: LocaleType
 }
 
-export function InventoryProductCard({ product, onRequestStock, onViewDetails, dictionary, locale }: InventoryProductCardProps) {
-  const getStockConfig = () => {
-    const stockPercentage = (product.availableQuantity / product.totalQuantity) * 100
+export function InventoryProductCard({
+  product,
+  onViewDetails,
+  dictionary,
+  locale,
+}: InventoryProductCardProps) {
+  const totalQuantity = product.totalQuantity ?? 0
+  const availableQuantity = product.availableQuantity ?? 0
+  const reservedQuantity = product.reservedQuantity ?? 0
+  const stockPercentage =
+    totalQuantity > 0
+      ? Math.round((availableQuantity / totalQuantity) * 100)
+      : 0
 
-    if (product.totalQuantity === 0) {
+  const priceLabels = {
+    yourPrice: dictionary.priceLabels?.yourPrice ?? dictionary.unitPrice ?? "",
+    basePrice: dictionary.priceLabels?.basePrice ?? dictionary.unitPrice ?? "",
+    oldPrice: dictionary.priceLabels?.oldPrice ?? "",
+  }
+
+  const ratingStars = Math.max(0, Math.min(5, product.ratingStars ?? 0))
+  const hasRating = ratingStars > 0
+  const ratingLabel = hasRating
+    ? (dictionary.rating?.label ?? "").replace(
+        "{rating}",
+        ratingStars.toString()
+      )
+    : (dictionary.rating?.noRating ?? "")
+
+  const hasSpecialPrice =
+    product.specialSellerPrice !== null &&
+    product.specialSellerPrice !== undefined
+  const specialPriceBadge = dictionary.specialPriceBadge ?? ""
+  const finalPrice = product.sellingPrice
+  const basePrice = product.baseSellingPrice ?? product.sellingPrice
+  const oldPrice = product.oldPrice ?? null
+  const showBaseComparison = hasSpecialPrice && basePrice !== finalPrice
+  const showOldPrice = oldPrice !== null && oldPrice !== finalPrice
+  const viewDetailsLabel = dictionary.viewDetails ?? ""
+
+  const variantText =
+    product.variantCount === 1
+      ? dictionary.variantsCount.singular.replace(
+          "{count}",
+          product.variantCount.toString()
+        )
+      : dictionary.variantsCount.plural.replace(
+          "{count}",
+          product.variantCount.toString()
+        )
+
+  const computeStockStatus = () => {
+    if (totalQuantity === 0 || availableQuantity === 0) {
       return {
-        status: "OUT_OF_STOCK",
-        color: "text-destructive",
-        bgColor: "bg-destructive/5",
-        borderColor: "border-destructive/20",
-        icon: XCircle,
         label: dictionary.stockStatus.outOfStock,
-        percentage: 0,
-        textColor: "text-destructive-foreground",
-        mutedTextColor: "text-destructive/80",
+        icon: XCircle,
+        badgeClass: "bg-rose-500/90 text-rose-50",
       }
     }
+
     if (stockPercentage <= 20) {
       return {
-        status: "CRITICAL",
-        color: "text-orange-600 dark:text-orange-400",
-        bgColor: "bg-orange-50 dark:bg-orange-950/20",
-        borderColor: "border-orange-200 dark:border-orange-800",
-        icon: AlertTriangle,
         label: dictionary.stockStatus.criticalStock,
-        percentage: stockPercentage,
-        textColor: "text-orange-900 dark:text-orange-100",
-        mutedTextColor: "text-orange-700 dark:text-orange-300",
+        icon: AlertTriangle,
+        badgeClass: "bg-amber-500/90 text-amber-50",
       }
     }
+
     if (stockPercentage <= 50) {
       return {
-        status: "LOW",
-        color: "text-yellow-600 dark:text-yellow-400",
-        bgColor: "bg-yellow-50 dark:bg-yellow-950/20",
-        borderColor: "border-yellow-200 dark:border-yellow-800",
-        icon: TrendingUp,
         label: dictionary.stockStatus.lowStock,
-        percentage: stockPercentage,
-        textColor: "text-yellow-900 dark:text-yellow-100",
-        mutedTextColor: "text-yellow-700 dark:text-yellow-300",
+        icon: AlertTriangle,
+        badgeClass: "bg-yellow-400/85 text-yellow-950",
       }
     }
+
     return {
-      status: "HEALTHY",
-      color: "text-primary",
-      bgColor: "bg-primary/5",
-      borderColor: "border-primary/20",
-      icon: CheckCircle,
       label: dictionary.stockStatus.inStock,
-      percentage: stockPercentage,
-      textColor: "text-foreground",
-      mutedTextColor: "text-muted-foreground",
+      icon: CheckCircle,
+      badgeClass: "bg-emerald-500/85 text-emerald-50",
     }
   }
 
-  const stockConfig = getStockConfig()
-  const StatusIcon = stockConfig.icon
-
-  const variantText = product.variantCount === 1
-    ? dictionary.variantsCount.singular.replace("{count}", product.variantCount.toString())
-    : dictionary.variantsCount.plural.replace("{count}", product.variantCount.toString())
+  const stockStatus = computeStockStatus()
+  const StockStatusIcon = stockStatus.icon
 
   return (
-    <Card
-      className={`group relative overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-2 ${stockConfig.borderColor} border-2 ${stockConfig.bgColor}`}
-    >
-      <div className="absolute inset-0 bg-gradient-to-br from-background/50 via-transparent to-primary/5 pointer-events-none" />
-
-      {/* Status indicator stripe */}
-      <div className={`absolute top-0 left-0 right-0 h-1 ${stockConfig.color.replace("text-", "bg-")}`} />
-
-      <CardContent className="relative p-6 space-y-6">
-        {/* Header Section */}
-        <div className="flex items-start gap-4">
-          {/* Product Image */}
-          <div className="relative w-20 h-20 rounded-xl overflow-hidden bg-muted/50 flex-shrink-0 group-hover:scale-105 transition-transform duration-300">
-            {product.image ? (
-              <Image
-                src={product.image || "/placeholder.svg"}
-                alt={product.name}
-                fill
-                className="object-cover"
-                sizes="80px"
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center">
-                <Package className="h-8 w-8 text-muted-foreground" />
-              </div>
-            )}
-            {/* Quick status overlay */}
-            <div className="absolute -top-1 -right-1">
-              <div
-                className={`w-6 h-6 rounded-full ${stockConfig.bgColor} ${stockConfig.borderColor} border-2 flex items-center justify-center`}
-              >
-                <StatusIcon className={`h-3 w-3 ${stockConfig.color}`} />
-              </div>
-            </div>
-          </div>
-
-          {/* Product Info */}
-          <div className="flex-1 min-w-0">
-            <div className="space-y-2 mb-2">
-              <h3
-                className={`font-bold text-lg ${stockConfig.textColor} group-hover:text-primary transition-colors line-clamp-2`}
-                title={product.name}
-              >
-                {product.name}
-              </h3>
-              <Badge variant="outline" className="text-xs font-medium max-w-full">
-                <span className="truncate">#{product.code}</span>
-              </Badge>
-            </div>
-
-            <div className="flex items-center gap-2 mb-3">
-              <Badge variant="secondary" className="text-xs">
-                {product.categoryName}
-              </Badge>
-              <Badge variant="outline" className="text-xs">
-                {variantText}
-              </Badge>
-            </div>
-
-            {/* Stock Status with Progress */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className={`font-medium ${stockConfig.color} flex items-center gap-1`}>
-                  <StatusIcon className="h-3 w-3" />
-                  {stockConfig.label}
-                </span>
-                <span className={stockConfig.mutedTextColor}>
-                  {product.availableQuantity.toLocaleString()} / {product.totalQuantity.toLocaleString()}
-                </span>
-              </div>
-              <Progress
-                value={stockConfig.percentage}
-                className="h-2"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Metrics Grid */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-card rounded-lg p-3 border border-border/50">
-            <div className="flex items-center gap-2 mb-1">
-              <BarChart3 className="h-4 w-4 text-primary" />
-              <span className="text-xs font-medium text-muted-foreground">{dictionary.available}</span>
-            </div>
-            <p className="text-xl font-bold text-primary">{product.availableQuantity.toLocaleString(locale)}</p>
-          </div>
-
-          <div className="bg-card rounded-lg p-3 border border-border/50">
-            <div className="flex items-center gap-2 mb-1">
-              <DollarSign className="h-4 w-4 text-primary" />
-              <span className="text-xs font-medium text-muted-foreground">{dictionary.unitPrice}</span>
-            </div>
-            <p className="text-xl font-bold text-primary">{formatCurrency(product.sellingPrice, locale)}</p>
-          </div>
-        </div>
-
-        {/* Reserved Stock Alert */}
-        {product.reservedQuantity > 0 && (
-          <div className="bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800 rounded-lg p-3">
-            <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-orange-600" />
-              <span className="text-sm font-medium text-orange-600">
-                {dictionary.unitsReserved.replace("{count}", product.reservedQuantity.toLocaleString(locale))}
-              </span>
-            </div>
+    <Card className="relative flex h-full flex-col overflow-hidden border border-border/60 bg-card shadow-sm transition-transform duration-200 hover:-translate-y-1 hover:shadow-lg">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+        {product.image ? (
+          <Image
+            src={product.image}
+            alt={product.name}
+            fill
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
+            sizes="(max-width: 768px) 100vw, 400px"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-muted-foreground">
+            <Package className="h-10 w-10" />
           </div>
         )}
 
-
-        {/* Action Buttons */}
-        <div className="flex gap-3 pt-2">
-          <Button
-            onClick={() => onRequestStock(product.id)}
-            className="flex-1 h-11 font-semibold shadow-sm hover:shadow-md transition-all duration-200"
-            disabled={product.availableQuantity === 0}
+        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 px-4 py-3 text-xs font-medium backdrop-blur-sm">
+          <span
+            className={`flex items-center gap-1 rounded-full px-3 py-1 shadow-sm ${stockStatus.badgeClass}`}
           >
-            <Plus className="mr-2 h-4 w-4" />
-            {product.availableQuantity === 0 ? dictionary.notifyRestock : dictionary.requestStock}
-          </Button>
+            <StockStatusIcon className="h-3.5 w-3.5" />
+            {stockStatus.label}
+          </span>
+          <span className="flex items-center gap-1 rounded-full bg-background/70 px-3 py-1 text-muted-foreground">
+            <Package className="h-3.5 w-3.5" />
+            {availableQuantity.toLocaleString(locale)} /{" "}
+            {totalQuantity.toLocaleString(locale)}
+          </span>
+        </div>
 
-          {onViewDetails && (
+        {hasSpecialPrice && (
+          <span className="absolute left-4 top-4 flex items-center gap-1 rounded-full bg-primary/85 px-3 py-1 text-xs font-medium text-primary-foreground shadow">
+            <Sparkles className="h-3.5 w-3.5" />
+            {specialPriceBadge}
+          </span>
+        )}
+
+        {(hasRating || ratingLabel) && (
+          <span className="absolute right-4 top-4 flex items-center gap-1 rounded-full bg-background/80 px-3 py-1 text-xs font-medium text-amber-600 shadow backdrop-blur">
+            <Star className="h-3.5 w-3.5 fill-current" />
+            {hasRating ? `${ratingStars}/5` : ratingLabel}
+          </span>
+        )}
+      </div>
+
+      <CardContent className="flex flex-1 flex-col gap-4 p-5">
+        <div className="space-y-3">
+          <div className="flex flex-col gap-2">
+            <h3
+              className="text-base font-semibold leading-tight text-foreground line-clamp-2"
+              title={product.name}
+            >
+              {product.name}
+            </h3>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <Badge variant="outline" className="font-mono">
+                #{product.code}
+              </Badge>
+              <Badge variant="secondary">{product.categoryName}</Badge>
+              <Badge variant="outline">{variantText}</Badge>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-border/60 bg-background/80 p-4 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                {hasSpecialPrice
+                  ? priceLabels.yourPrice
+                  : priceLabels.basePrice}
+              </span>
+              <span className="text-2xl font-semibold text-foreground">
+                {formatCurrency(finalPrice, locale)}
+              </span>
+            </div>
+
+            {hasSpecialPrice && specialPriceBadge && (
+              <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-600">
+                <Sparkles className="h-3.5 w-3.5" />
+                {specialPriceBadge}
+              </span>
+            )}
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-baseline gap-3 text-sm text-muted-foreground">
+            {showBaseComparison && (
+              <span className="line-through" aria-label={priceLabels.basePrice}>
+                {formatCurrency(basePrice, locale)}
+              </span>
+            )}
+            {showOldPrice && (
+              <span className="line-through" aria-label={priceLabels.oldPrice}>
+                {formatCurrency(oldPrice, locale)}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {reservedQuantity > 0 && dictionary.unitsReserved && (
+          <Badge
+            variant="outline"
+            className="self-start text-xs font-medium text-muted-foreground"
+          >
+            {dictionary.unitsReserved.replace(
+              "{count}",
+              reservedQuantity.toLocaleString(locale)
+            )}
+          </Badge>
+        )}
+
+        {onViewDetails && (
+          <div className="mt-auto pt-2">
             <Button
               onClick={() => onViewDetails(product.id)}
               variant="outline"
-              className="h-11 px-4 hover:bg-primary/5 hover:border-primary/30 transition-all duration-200"
+              className="w-full gap-2"
             >
               <Eye className="h-4 w-4" />
+              {viewDetailsLabel}
             </Button>
-          )}
-        </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   )
