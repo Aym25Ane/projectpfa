@@ -637,70 +637,6 @@ export default function ProductCreateForm({
                 />
 
                 {/* Old price and rating */}
-                <FormField
-                  control={methods.control}
-                  name="oldPrice"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{dictionary.pricing.oldPriceLabel}</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          step="0.01"
-                          placeholder={dictionary.pricing.oldPricePlaceholder}
-                          {...field}
-                          onChange={(e) =>
-                            field.onChange(
-                              Number.parseFloat(e.target.value) || undefined
-                            )
-                          }
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        {dictionary.pricing.oldPriceDescription}
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={methods.control}
-                  name="ratingStars"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>
-                        {dictionary.pricing.ratingStarsLabel}
-                      </FormLabel>
-                      <FormControl>
-                        <Select
-                          value={String(field.value)}
-                          onValueChange={(v) => field.onChange(Number(v))}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {[0, 1, 2, 3, 4, 5].map((n) => (
-                              <SelectItem key={n} value={String(n)}>
-                                {n}{" "}
-                                {dictionary.pricing.ratingStarsSuffix ??
-                                  "stars"}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
-                      <FormDescription>
-                        {dictionary.pricing.ratingStarsDescription}
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
                 {/* Special seller pricing */}
                 <div className="space-y-2 pt-2">
                   <h4 className="text-sm font-medium">
@@ -712,7 +648,7 @@ export default function ProductCreateForm({
                       "Specify custom price for selected sellers."}
                   </p>
 
-                  <div className="flex gap-2 items-center mt-2">
+                  <div className="flex flex-wrap gap-2 items-center mt-2">
                     <Select
                       value={newSpecialSellerId}
                       onValueChange={(v) => setNewSpecialSellerId(v)}
@@ -791,27 +727,37 @@ export default function ProductCreateForm({
                           return (
                             <div
                               key={field.id}
-                              className="flex items-center justify-between p-2 bg-muted rounded"
+                              className="flex flex-col gap-2 rounded bg-muted p-3 sm:flex-row sm:items-center sm:justify-between"
                             >
-                              <div className="text-sm">
-                                <div className="font-medium">
+                              <div className="min-w-0 text-sm space-y-1">
+                                <div className="font-medium break-words">
                                   {seller
                                     ? `${seller.firstName} ${seller.lastName}`
                                     : field.sellerId}
                                 </div>
-                                <div className="text-xs text-muted-foreground">
+                                {seller?.email ? (
+                                  <div className="text-xs text-muted-foreground break-words">
+                                    {seller.email}
+                                  </div>
+                                ) : null}
+                              </div>
+                              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                                <span className="text-sm font-medium text-muted-foreground sm:text-base">
                                   {dictionary.pricing.specialSellerPricing
                                     ?.priceLabel || "Price"}
                                   : {field.price}
-                                </div>
+                                </span>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="self-start sm:self-auto"
+                                  onClick={() =>
+                                    removeSpecialSellerPricing(idx)
+                                  }
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
                               </div>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => removeSpecialSellerPricing(idx)}
-                              >
-                                <X className="h-4 w-4" />
-                              </Button>
                             </div>
                           )
                         })}
