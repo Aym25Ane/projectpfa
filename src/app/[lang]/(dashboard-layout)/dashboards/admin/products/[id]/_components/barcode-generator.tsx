@@ -13,7 +13,6 @@ import {
   Printer, 
   QrCode, 
   BarChart3,
-  Trash2,
   Copy,
   RefreshCw,
   CheckCircle2,
@@ -412,11 +411,6 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
     toast.success(`Print dialog opened for ${totalLabels} labels${selectedText}!`)
   }
 
-  const clearBarcodes = () => {
-    setGeneratedBarcodes([])
-    toast.success("Cleared all barcodes")
-  }
-
   return (
     <div className="space-y-6">
       {/* Loading State */}
@@ -586,10 +580,6 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                         ? `Print Selected (${selectedPrintItems.size})` 
                         : "Print All Labels"
                       }
-                    </Button>
-                    <Button onClick={clearBarcodes} variant="outline" size="sm">
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      Clear
                     </Button>
                   </div>
                 </div>

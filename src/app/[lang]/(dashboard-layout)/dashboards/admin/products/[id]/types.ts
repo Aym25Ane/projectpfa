@@ -9,7 +9,8 @@ import type {
   Barcode,
   MainStock,
   WarehouseStock,
-  Warehouse
+  Warehouse,
+  ProductSellerPrice
 } from "@prisma/client"
 
 // User details type for provider and sellers
@@ -20,11 +21,16 @@ export interface UserDetails {
   email: string
 }
 
+export interface SpecialSellerPriceDetail extends ProductSellerPrice {
+  seller: UserDetails
+}
+
 // Extended Product type for detail view with all necessary relations
 export interface ProductDetailData extends Product {
   category: Category
   provider?: UserDetails | null
   allowedSellers?: UserDetails[] | null
+  specialSellerPrices: SpecialSellerPriceDetail[]
   productVariantAssignments: Array<
     ProductVariantAssignment & {
       productVariant: ProductVariant & {

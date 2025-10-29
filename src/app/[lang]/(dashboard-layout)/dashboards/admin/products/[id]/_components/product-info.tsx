@@ -3,7 +3,7 @@
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { formatDate } from "@/lib/utils"
-import { Package, Tag, Shield, Globe, Calendar, User, FileText } from "lucide-react"
+import { Package, Tag, Shield, Globe, Calendar, User, FileText, Star } from "lucide-react"
 import DangerouslySetHtmlContent from "dangerously-set-html-content"
 import type { ProductDetailData } from "../types"
 
@@ -105,6 +105,30 @@ export function ProductInfo({ product }: ProductInfoProps) {
           </Badge>
         </div>
         
+        <Separator />
+
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+          <span className="text-muted-foreground flex items-center font-medium">
+            <Star className="mr-1 h-4 w-4" />
+            Rating
+          </span>
+          <div className="flex items-center gap-1">
+            {Array.from({ length: 5 }).map((_, index) => (
+              <Star
+                key={index}
+                className={`h-4 w-4 ${
+                  index < product.ratingStars
+                    ? "fill-yellow-400 text-yellow-400"
+                    : "text-muted-foreground"
+                }`}
+              />
+            ))}
+            <Badge variant="secondary" className="ml-1 text-xs">
+              {product.ratingStars}/5
+            </Badge>
+          </div>
+        </div>
+
         <Separator />
         
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">

@@ -32,6 +32,21 @@ export async function getProductById(id: number) {
               },
             },
             barcodes: true,
+            specialSellerPrices: {
+              include: {
+                seller: {
+                  select: {
+                    id: true,
+                    firstName: true,
+                    lastName: true,
+                    email: true,
+                  },
+                },
+              },
+              orderBy: {
+                createdAt: "desc",
+              },
+            },
             _count: {
               select: {
                 productVariantAssignments: true,
