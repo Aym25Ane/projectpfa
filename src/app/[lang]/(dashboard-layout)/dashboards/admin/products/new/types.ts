@@ -1,8 +1,18 @@
-import type { Category, ProductVariant, User, Product, ColorVariant, SizeVariant, CustomVariantType } from "@prisma/client"
-import type { 
-  SellerType, 
-  VariantType 
+import type {
+  Category,
+  ColorVariant,
+  CustomVariantType,
+  Product,
+  ProductVariant,
+  SellerType,
+  SizeVariant,
+  User,
+  VariantType,
 } from "@prisma/client"
+import type {
+  SpecialSellerPricingInput,
+  UploadedFile as UploadedFileSchema,
+} from "./_lib/validations"
 
 // Product variant with relations type
 export type ProductVariantWithRelations = ProductVariant & {
@@ -19,24 +29,27 @@ export interface CreateProductFormData {
   categoryId: number
   buyPrice: number
   sellingPrice: number
+  oldPrice?: number
   posPrice: number
   wareHousePrice: number
   images: UploadedFile[]
   video?: UploadedFile[]
   description?: string
+  ratingStars: number
   minimumSellerType: SellerType
   variantType: VariantType
   isPublic: boolean
   allowedSellerIds: string[]
   productVariantIds: number[]
+  specialSellerPricing: SpecialSellerPricingInput[]
 }
 
 // Options for dropdowns
 export interface ProductFormOptions {
   categories: Category[]
-  providers: Array<Pick<User, 'id' | 'firstName' | 'lastName' | 'email'>>
+  providers: Array<Pick<User, "id" | "firstName" | "lastName" | "email">>
   productVariants: ProductVariantWithRelations[]
-  sellers: Array<Pick<User, 'id' | 'firstName' | 'lastName' | 'email'>>
+  sellers: Array<Pick<User, "id" | "firstName" | "lastName" | "email">>
   variantOptions: {
     colors: ColorVariant[]
     sizes: SizeVariant[]
@@ -45,11 +58,7 @@ export interface ProductFormOptions {
 }
 
 // Uploaded file type (for file uploads)
-export interface UploadedFile {
-  url: string
-  name: string
-  key: string
-}
+export type UploadedFile = UploadedFileSchema
 
 // Product variant selection item (for command palette)
 export interface ProductVariantCommandItem {

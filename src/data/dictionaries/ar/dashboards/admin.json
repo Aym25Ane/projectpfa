@@ -14,7 +14,18 @@
           "categoryLabel": "الفئة *",
           "categoryPlaceholder": "اختر فئة",
           "categoryDescription": "الفئة التي ينتمي إليها هذا المنتج.",
-          "descriptionLabel": "الوصف"
+          "descriptionLabel": "الوصف",
+          "ratingLabel": "تقييم المنتج",
+          "ratingPlaceholder": "اختر عدد النجوم",
+          "ratingDescription": "اختر عدد النجوم (0-5) التي يجب عرضها لهذا المنتج.",
+          "ratingOptions": {
+            "0": "0 نجوم (مخفي)",
+            "1": "نجمة واحدة",
+            "2": "نجمتان",
+            "3": "3 نجوم",
+            "4": "4 نجوم",
+            "5": "5 نجوم"
+          }
         },
         "pricing": {
           "title": "التسعير",
@@ -25,12 +36,27 @@
           "sellingPriceLabel": "سعر البيع",
           "sellingPricePlaceholder": "0.00",
           "sellingPriceDescription": "السعر للبائعين العاديين.",
+          "oldPriceLabel": "السعر القديم",
+          "oldPricePlaceholder": "0.00",
+          "oldPriceDescription": "السعر السابق المعروض قبل التخفيضات أو التحديثات.",
           "posPriceLabel": "سعر نقطة البيع",
           "posPricePlaceholder": "0.00",
           "posPriceDescription": "سعر نقطة البيع للمعاملات بالتجزئة.",
           "warehousePriceLabel": "سعر المستودع",
           "warehousePricePlaceholder": "0.00",
-          "warehousePriceDescription": "السعر لأصحاب المستودعات/المتاجر."
+          "warehousePriceDescription": "السعر لأصحاب المستودعات/المتاجر.",
+          "ratingStarsLabel": "التقييم (نجوم)",
+          "ratingStarsDescription": "حدد عدد النجوم المرئية (0-5).",
+          "ratingStarsSuffix": "نجوم",
+          "specialSellerPricing": {
+            "title": "تسعير خاص بالبائع",
+            "description": "حدد سعرًا مخصصًا لبائعين معينين. سيستخدم البائعون الآخرون سعر البيع العادي.",
+            "sellerSelectPlaceholder": "اختر بائعًا...",
+            "pricePlaceholder": "0.00",
+            "addButton": "أضف السعر",
+            "listTitle": "الأسعار الخاصة بالبائعين",
+            "priceLabel": "السعر"
+          }
         },
         "media": {
           "title": "الوسائط",

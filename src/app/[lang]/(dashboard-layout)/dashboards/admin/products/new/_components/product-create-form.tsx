@@ -1,32 +1,50 @@
 "use client"
 
-import { useState, useTransition, useEffect } from "react"
-import { useForm, FormProvider } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
+import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { toast } from "sonner"
+import { zodResolver } from "@hookform/resolvers/zod"
 import { SellerType, VariantType } from "@prisma/client"
+import { FormProvider, useFieldArray, useForm } from "react-hook-form"
+import { toast } from "sonner"
+import { Loader2, RefreshCw, X } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
-
-import { X, Loader2, RefreshCw } from "lucide-react"
-
-import { createProductSchemaRefined } from "../_lib/validations"
-import { createProductAction } from "../_lib/actions"
-import { getProductVariantsByType } from "../_lib/queries"
+import type { AdminDashboardDictionary, LocaleType } from "@/types"
 import type { CreateProductInput } from "../_lib/validations"
 import type { ProductFormOptions, ProductVariantWithRelations } from "../types"
-import UploadComponent from "./upload"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
 import { MultiSelect } from "@/components/ui/multi-select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Separator } from "@/components/ui/separator"
 import RichTextEditor from "@/components/rich-text-editor"
-import type { AdminDashboardDictionary, LocaleType } from "@/types"
+import { createProductAction } from "../_lib/actions"
+import { getProductVariantsByType } from "../_lib/queries"
+import { createProductSchemaRefined } from "../_lib/validations"
+import UploadComponent from "./upload"
 
 interface ProductCreateFormProps {
   options: ProductFormOptions
@@ -34,12 +52,22 @@ interface ProductCreateFormProps {
   locale: LocaleType
 }
 
-export default function ProductCreateForm({ options, dictionary, locale }: ProductCreateFormProps) {
+export default function ProductCreateForm({
+  options,
+  dictionary,
+  locale,
+}: ProductCreateFormProps) {
   const [isPending, startTransition] = useTransition()
   const [selectedVariants, setSelectedVariants] = useState<number[]>([])
   const [selectedSellers, setSelectedSellers] = useState<string[]>([])
-  const [filteredVariants, setFilteredVariants] = useState<ProductVariantWithRelations[]>(options.productVariants)
+  const [filteredVariants, setFilteredVariants] = useState<
+    ProductVariantWithRelations[]
+  >(options.productVariants)
   const [loadingVariants, setLoadingVariants] = useState(false)
+  const [newSpecialSellerId, setNewSpecialSellerId] = useState<
+    string | undefined
+  >(undefined)
+  const [newSpecialPrice, setNewSpecialPrice] = useState<string>("")
   const router = useRouter()
 
   const methods = useForm<CreateProductInput>({
@@ -56,12 +84,23 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
       images: [],
       video: [],
       description: "",
+      ratingStars: 0,
       minimumSellerType: SellerType.NORMAL,
       variantType: VariantType.COLOR_SIZE, // Default to COLOR_SIZE
       isPublic: true,
       allowedSellerIds: [],
       productVariantIds: [],
+      specialSellerPricing: [],
     },
+  })
+
+  const {
+    fields: specialSellerPricingFields,
+    append: appendSpecialSellerPricing,
+    remove: removeSpecialSellerPricing,
+  } = useFieldArray({
+    control: methods.control,
+    name: "specialSellerPricing",
   })
 
   // Auto-generate product code when name changes
@@ -81,12 +120,16 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
 
   // Sync selected variants with form field
   useEffect(() => {
-    methods.setValue("productVariantIds", selectedVariants, { shouldValidate: true })
+    methods.setValue("productVariantIds", selectedVariants, {
+      shouldValidate: true,
+    })
   }, [selectedVariants, methods])
 
   // Sync selected sellers with form field
   useEffect(() => {
-    methods.setValue("allowedSellerIds", selectedSellers, { shouldValidate: true })
+    methods.setValue("allowedSellerIds", selectedSellers, {
+      shouldValidate: true,
+    })
   }, [selectedSellers, methods])
 
   // Watch variant type changes and fetch corresponding variants
@@ -94,10 +137,10 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
   useEffect(() => {
     async function fetchVariantsByType() {
       if (!variantType) return
-      
+
       setLoadingVariants(true)
       setSelectedVariants([]) // Clear selected variants when type changes
-      
+
       try {
         const result = await getProductVariantsByType(variantType)
         if (result.success && result.productVariants) {
@@ -115,9 +158,13 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
         setLoadingVariants(false)
       }
     }
-    
+
     fetchVariantsByType()
-  }, [variantType])
+  }, [
+    variantType,
+    dictionary.toasts.variantsLoadError,
+    dictionary.toasts.variantsLoadErrorGeneric,
+  ])
 
   // Initialize filtered variants on mount with default COLOR_SIZE
   useEffect(() => {
@@ -125,7 +172,7 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
       setLoadingVariants(true)
       try {
         const result = await getProductVariantsByType(VariantType.COLOR_SIZE)
-        
+
         if (result.success && result.productVariants) {
           setFilteredVariants(result.productVariants)
         } else {
@@ -137,7 +184,7 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
         setLoadingVariants(false)
       }
     }
-    
+
     initializeVariants()
   }, [])
 
@@ -156,7 +203,10 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
 
     if (!validationResult.success) {
       console.log("=== VALIDATION ERRORS ===")
-      console.log("Validation failed with errors:", validationResult.error.errors)
+      console.log(
+        "Validation failed with errors:",
+        validationResult.error.errors
+      )
       toast.error(dictionary.toasts.validationFailed)
       return
     }
@@ -170,7 +220,9 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
         console.log("Action result:", result)
 
         if (result.success) {
-          toast.success(result.message || dictionary.toasts.productCreatedSuccess)
+          toast.success(
+            result.message || dictionary.toasts.productCreatedSuccess
+          )
           // Navigate to products page after successful creation
           router.push("/dashboards/admin/products")
         } else {
@@ -188,7 +240,7 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
   const refreshVariants = async () => {
     const variantType = methods.watch("variantType")
     if (!variantType) return
-    
+
     setLoadingVariants(true)
     try {
       const result = await getProductVariantsByType(variantType)
@@ -207,9 +259,13 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
     }
   }
 
-  const selectedVariantItems = filteredVariants.filter((variant) => selectedVariants.includes(variant.id))
+  const selectedVariantItems = filteredVariants.filter((variant) =>
+    selectedVariants.includes(variant.id)
+  )
 
-  const selectedSellerItems = options.sellers.filter((seller) => selectedSellers.includes(seller.id))
+  const selectedSellerItems = options.sellers.filter((seller) =>
+    selectedSellers.includes(seller.id)
+  )
 
   const variantSelectOptions = filteredVariants.map((variant) => {
     let description = ""
@@ -250,7 +306,7 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
             console.log("Selected variants:", selectedVariants)
             console.log("Selected sellers:", selectedSellers)
             console.log("Form values:", methods.getValues())
-            
+
             // Call handleSubmit properly
             methods.handleSubmit(onSubmit, (errors) => {
               console.log("=== VALIDATION ERRORS ===")
@@ -264,7 +320,9 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
             <Card>
               <CardHeader>
                 <CardTitle>{dictionary.basicInfo.title}</CardTitle>
-                <CardDescription>{dictionary.basicInfo.description}</CardDescription>
+                <CardDescription>
+                  {dictionary.basicInfo.description}
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <FormField
@@ -274,7 +332,10 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
                     <FormItem>
                       <FormLabel>{dictionary.basicInfo.nameLabel}</FormLabel>
                       <FormControl>
-                        <Input placeholder={dictionary.basicInfo.namePlaceholder} {...field} />
+                        <Input
+                          placeholder={dictionary.basicInfo.namePlaceholder}
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -286,17 +347,27 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
                   name="providerId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{dictionary.basicInfo.providerLabel}</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
+                      <FormLabel>
+                        {dictionary.basicInfo.providerLabel}
+                      </FormLabel>
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder={dictionary.basicInfo.providerPlaceholder} />
+                            <SelectValue
+                              placeholder={
+                                dictionary.basicInfo.providerPlaceholder
+                              }
+                            />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
                           {options.providers.map((provider) => (
                             <SelectItem key={provider.id} value={provider.id}>
-                              {provider.firstName} {provider.lastName} ({provider.email})
+                              {provider.firstName} {provider.lastName} (
+                              {provider.email})
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -311,25 +382,79 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
                   name="categoryId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{dictionary.basicInfo.categoryLabel}</FormLabel>
+                      <FormLabel>
+                        {dictionary.basicInfo.categoryLabel}
+                      </FormLabel>
                       <Select
                         value={field.value.toString()}
-                        onValueChange={(value) => field.onChange(Number.parseInt(value))}
+                        onValueChange={(value) =>
+                          field.onChange(Number.parseInt(value))
+                        }
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder={dictionary.basicInfo.categoryPlaceholder} />
+                            <SelectValue
+                              placeholder={
+                                dictionary.basicInfo.categoryPlaceholder
+                              }
+                            />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
                           {options.categories.map((category) => (
-                            <SelectItem key={category.id} value={category.id.toString()}>
+                            <SelectItem
+                              key={category.id}
+                              value={category.id.toString()}
+                            >
                               {category.name}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                      <FormDescription>{dictionary.basicInfo.categoryDescription}</FormDescription>
+                      <FormDescription>
+                        {dictionary.basicInfo.categoryDescription}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={methods.control}
+                  name="ratingStars"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{dictionary.basicInfo.ratingLabel}</FormLabel>
+                      <Select
+                        value={field.value.toString()}
+                        onValueChange={(value) =>
+                          field.onChange(Number.parseInt(value))
+                        }
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue
+                              placeholder={
+                                dictionary.basicInfo.ratingPlaceholder
+                              }
+                            />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {[0, 1, 2, 3, 4, 5].map((option) => {
+                            const key =
+                              option.toString() as keyof typeof dictionary.basicInfo.ratingOptions
+                            return (
+                              <SelectItem key={key} value={option.toString()}>
+                                {dictionary.basicInfo.ratingOptions[key]}
+                              </SelectItem>
+                            )
+                          })}
+                        </SelectContent>
+                      </Select>
+                      <FormDescription>
+                        {dictionary.basicInfo.ratingDescription}
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -340,9 +465,14 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
                   name="description"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{dictionary.basicInfo.descriptionLabel}</FormLabel>
+                      <FormLabel>
+                        {dictionary.basicInfo.descriptionLabel}
+                      </FormLabel>
                       <FormControl>
-                        <RichTextEditor value={field.value} onChange={field.onChange} />
+                        <RichTextEditor
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -355,7 +485,9 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
             <Card>
               <CardHeader>
                 <CardTitle>{dictionary.pricing.title}</CardTitle>
-                <CardDescription>{dictionary.pricing.description}</CardDescription>
+                <CardDescription>
+                  {dictionary.pricing.description}
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <FormField
@@ -370,10 +502,16 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
                           step="0.01"
                           placeholder={dictionary.pricing.buyPricePlaceholder}
                           {...field}
-                          onChange={(e) => field.onChange(Number.parseFloat(e.target.value) || 0)}
+                          onChange={(e) =>
+                            field.onChange(
+                              Number.parseFloat(e.target.value) || 0
+                            )
+                          }
                         />
                       </FormControl>
-                      <FormDescription>{dictionary.pricing.buyPriceDescription}</FormDescription>
+                      <FormDescription>
+                        {dictionary.pricing.buyPriceDescription}
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -384,17 +522,57 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
                   name="sellingPrice"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{dictionary.pricing.sellingPriceLabel}</FormLabel>
+                      <FormLabel>
+                        {dictionary.pricing.sellingPriceLabel}
+                      </FormLabel>
                       <FormControl>
                         <Input
                           type="number"
                           step="0.01"
-                          placeholder={dictionary.pricing.sellingPricePlaceholder}
+                          placeholder={
+                            dictionary.pricing.sellingPricePlaceholder
+                          }
                           {...field}
-                          onChange={(e) => field.onChange(Number.parseFloat(e.target.value) || 0)}
+                          onChange={(e) =>
+                            field.onChange(
+                              Number.parseFloat(e.target.value) || 0
+                            )
+                          }
                         />
                       </FormControl>
-                      <FormDescription>{dictionary.pricing.sellingPriceDescription}</FormDescription>
+                      <FormDescription>
+                        {dictionary.pricing.sellingPriceDescription}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={methods.control}
+                  name="oldPrice"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{dictionary.pricing.oldPriceLabel}</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          placeholder={dictionary.pricing.oldPricePlaceholder}
+                          value={field.value === undefined ? "" : field.value}
+                          onChange={(event) => {
+                            const value = event.target.value
+                            field.onChange(
+                              value === ""
+                                ? undefined
+                                : Number.parseFloat(value)
+                            )
+                          }}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {dictionary.pricing.oldPriceDescription}
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -412,10 +590,16 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
                           step="0.01"
                           placeholder={dictionary.pricing.posPricePlaceholder}
                           {...field}
-                          onChange={(e) => field.onChange(Number.parseFloat(e.target.value) || 0)}
+                          onChange={(e) =>
+                            field.onChange(
+                              Number.parseFloat(e.target.value) || 0
+                            )
+                          }
                         />
                       </FormControl>
-                      <FormDescription>{dictionary.pricing.posPriceDescription}</FormDescription>
+                      <FormDescription>
+                        {dictionary.pricing.posPriceDescription}
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -426,21 +610,215 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
                   name="wareHousePrice"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{dictionary.pricing.warehousePriceLabel}</FormLabel>
+                      <FormLabel>
+                        {dictionary.pricing.warehousePriceLabel}
+                      </FormLabel>
                       <FormControl>
                         <Input
                           type="number"
                           step="0.01"
-                          placeholder={dictionary.pricing.warehousePricePlaceholder}
+                          placeholder={
+                            dictionary.pricing.warehousePricePlaceholder
+                          }
                           {...field}
-                          onChange={(e) => field.onChange(Number.parseFloat(e.target.value) || 0)}
+                          onChange={(e) =>
+                            field.onChange(
+                              Number.parseFloat(e.target.value) || 0
+                            )
+                          }
                         />
                       </FormControl>
-                      <FormDescription>{dictionary.pricing.warehousePriceDescription}</FormDescription>
+                      <FormDescription>
+                        {dictionary.pricing.warehousePriceDescription}
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
+
+                {/* Old price and rating */}
+                <FormField
+                  control={methods.control}
+                  name="oldPrice"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{dictionary.pricing.oldPriceLabel}</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          placeholder={dictionary.pricing.oldPricePlaceholder}
+                          {...field}
+                          onChange={(e) =>
+                            field.onChange(
+                              Number.parseFloat(e.target.value) || undefined
+                            )
+                          }
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {dictionary.pricing.oldPriceDescription}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={methods.control}
+                  name="ratingStars"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {dictionary.pricing.ratingStarsLabel}
+                      </FormLabel>
+                      <FormControl>
+                        <Select
+                          value={String(field.value)}
+                          onValueChange={(v) => field.onChange(Number(v))}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {[0, 1, 2, 3, 4, 5].map((n) => (
+                              <SelectItem key={n} value={String(n)}>
+                                {n}{" "}
+                                {dictionary.pricing.ratingStarsSuffix ??
+                                  "stars"}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      <FormDescription>
+                        {dictionary.pricing.ratingStarsDescription}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Special seller pricing */}
+                <div className="space-y-2 pt-2">
+                  <h4 className="text-sm font-medium">
+                    {dictionary.pricing.specialSellerPricing?.title ||
+                      "Special Seller Pricing"}
+                  </h4>
+                  <p className="text-sm text-muted-foreground">
+                    {dictionary.pricing.specialSellerPricing?.description ||
+                      "Specify custom price for selected sellers."}
+                  </p>
+
+                  <div className="flex gap-2 items-center mt-2">
+                    <Select
+                      value={newSpecialSellerId}
+                      onValueChange={(v) => setNewSpecialSellerId(v)}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue
+                            placeholder={
+                              dictionary.pricing.specialSellerPricing
+                                ?.sellerSelectPlaceholder
+                            }
+                          />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {options.sellers
+                          .filter(
+                            (s) =>
+                              !specialSellerPricingFields.some(
+                                (f) => f.sellerId === s.id
+                              )
+                          )
+                          .map((seller) => (
+                            <SelectItem key={seller.id} value={seller.id}>
+                              {seller.firstName} {seller.lastName} (
+                              {seller.email})
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+
+                    <Input
+                      placeholder={
+                        dictionary.pricing.specialSellerPricing
+                          ?.pricePlaceholder
+                      }
+                      value={newSpecialPrice}
+                      onChange={(e) => setNewSpecialPrice(e.target.value)}
+                      className="w-40"
+                      type="number"
+                      step="0.01"
+                    />
+
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        if (!newSpecialSellerId || !newSpecialPrice) {
+                          toast.error(dictionary.toasts.validationFailed)
+                          return
+                        }
+
+                        appendSpecialSellerPricing({
+                          sellerId: newSpecialSellerId,
+                          price: Number(newSpecialPrice),
+                        })
+                        setNewSpecialSellerId(undefined)
+                        setNewSpecialPrice("")
+                      }}
+                    >
+                      {dictionary.pricing.specialSellerPricing?.addButton ||
+                        "Add"}
+                    </Button>
+                  </div>
+
+                  {specialSellerPricingFields.length > 0 && (
+                    <div className="mt-3 space-y-2">
+                      <h5 className="text-sm font-medium">
+                        {dictionary.pricing.specialSellerPricing?.listTitle ||
+                          "Current special prices"}
+                      </h5>
+                      <div className="flex flex-col gap-2">
+                        {specialSellerPricingFields.map((field, idx) => {
+                          const seller = options.sellers.find(
+                            (s) => s.id === field.sellerId
+                          )
+                          return (
+                            <div
+                              key={field.id}
+                              className="flex items-center justify-between p-2 bg-muted rounded"
+                            >
+                              <div className="text-sm">
+                                <div className="font-medium">
+                                  {seller
+                                    ? `${seller.firstName} ${seller.lastName}`
+                                    : field.sellerId}
+                                </div>
+                                <div className="text-xs text-muted-foreground">
+                                  {dictionary.pricing.specialSellerPricing
+                                    ?.priceLabel || "Price"}
+                                  : {field.price}
+                                </div>
+                              </div>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => removeSpecialSellerPricing(idx)}
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -454,22 +832,32 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
             <CardContent>
               <div className="space-y-4">
                 <div>
-                  <h3 className="text-lg font-semibold mb-4">{dictionary.media.imagesHeading}</h3>
+                  <h3 className="text-lg font-semibold mb-4">
+                    {dictionary.media.imagesHeading}
+                  </h3>
                   <UploadComponent
                     endpoint="imageUploader"
                     value={methods.watch("images")}
-                    onChange={(files) => methods.setValue("images", files, { shouldValidate: true })}
+                    onChange={(files) =>
+                      methods.setValue("images", files, {
+                        shouldValidate: true,
+                      })
+                    }
                     dictionary={dictionary.media}
                     locale={locale}
                   />
                 </div>
 
                 <div>
-                  <h3 className="text-lg font-semibold mb-4">{dictionary.media.videoHeading}</h3>
+                  <h3 className="text-lg font-semibold mb-4">
+                    {dictionary.media.videoHeading}
+                  </h3>
                   <UploadComponent
                     endpoint="videoUploader"
                     value={methods.watch("video")}
-                    onChange={(files) => methods.setValue("video", files, { shouldValidate: true })}
+                    onChange={(files) =>
+                      methods.setValue("video", files, { shouldValidate: true })
+                    }
                     dictionary={dictionary.media}
                     locale={locale}
                   />
@@ -482,7 +870,9 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
           <Card>
             <CardHeader>
               <CardTitle>{dictionary.settings.title}</CardTitle>
-              <CardDescription>{dictionary.settings.description}</CardDescription>
+              <CardDescription>
+                {dictionary.settings.description}
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -491,17 +881,28 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
                   name="minimumSellerType"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{dictionary.settings.minimumSellerTypeLabel}</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
+                      <FormLabel>
+                        {dictionary.settings.minimumSellerTypeLabel}
+                      </FormLabel>
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value={SellerType.NORMAL}>{dictionary.settings.sellerTypes.normal}</SelectItem>
-                          <SelectItem value={SellerType.PRO}>{dictionary.settings.sellerTypes.pro}</SelectItem>
-                          <SelectItem value={SellerType.VIP}>{dictionary.settings.sellerTypes.vip}</SelectItem>
+                          <SelectItem value={SellerType.NORMAL}>
+                            {dictionary.settings.sellerTypes.normal}
+                          </SelectItem>
+                          <SelectItem value={SellerType.PRO}>
+                            {dictionary.settings.sellerTypes.pro}
+                          </SelectItem>
+                          <SelectItem value={SellerType.VIP}>
+                            {dictionary.settings.sellerTypes.vip}
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -514,17 +915,28 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
                   name="variantType"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{dictionary.settings.variantTypeLabel}</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
+                      <FormLabel>
+                        {dictionary.settings.variantTypeLabel}
+                      </FormLabel>
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value={VariantType.NONE}>{dictionary.settings.variantTypes.none}</SelectItem>
-                          <SelectItem value={VariantType.COLOR_SIZE}>{dictionary.settings.variantTypes.colorSize}</SelectItem>
-                          <SelectItem value={VariantType.CUSTOM}>{dictionary.settings.variantTypes.custom}</SelectItem>
+                          <SelectItem value={VariantType.NONE}>
+                            {dictionary.settings.variantTypes.none}
+                          </SelectItem>
+                          <SelectItem value={VariantType.COLOR_SIZE}>
+                            {dictionary.settings.variantTypes.colorSize}
+                          </SelectItem>
+                          <SelectItem value={VariantType.CUSTOM}>
+                            {dictionary.settings.variantTypes.custom}
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -543,10 +955,15 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
                   render={({ field }) => (
                     <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                       <FormControl>
-                        <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                        <Checkbox
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
                       </FormControl>
                       <div className="space-y-1 leading-none">
-                        <FormLabel>{dictionary.settings.publicProductLabel}</FormLabel>
+                        <FormLabel>
+                          {dictionary.settings.publicProductLabel}
+                        </FormLabel>
                         <FormDescription>
                           {dictionary.settings.publicProductDescription}
                         </FormDescription>
@@ -557,18 +974,26 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
 
                 {!isPublic && (
                   <div className="space-y-2">
-                    <FormLabel>{dictionary.settings.allowedSellersLabel}</FormLabel>
+                    <FormLabel>
+                      {dictionary.settings.allowedSellersLabel}
+                    </FormLabel>
                     <MultiSelect
                       options={sellerSelectOptions}
                       selected={selectedSellers}
                       onChange={setSelectedSellers}
-                      placeholder={dictionary.settings.allowedSellersPlaceholder}
+                      placeholder={
+                        dictionary.settings.allowedSellersPlaceholder
+                      }
                       className="w-full"
                     />
                     {selectedSellerItems.length > 0 && (
                       <div className="flex flex-wrap gap-2">
                         {selectedSellerItems.map((seller) => (
-                          <Badge key={seller.id} variant="secondary" className="flex items-center gap-1">
+                          <Badge
+                            key={seller.id}
+                            variant="secondary"
+                            className="flex items-center gap-1"
+                          >
                             {seller.firstName} {seller.lastName}
                             <Button
                               type="button"
@@ -576,7 +1001,9 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
                               size="sm"
                               className="h-4 w-4 p-0 hover:bg-transparent"
                               onClick={() => {
-                                setSelectedSellers((prev) => prev.filter((id) => id !== seller.id))
+                                setSelectedSellers((prev) =>
+                                  prev.filter((id) => id !== seller.id)
+                                )
                               }}
                             >
                               <X className="h-3 w-3" />
@@ -603,7 +1030,9 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
               {/* Variant Selection Header with Refresh Button */}
               <div className="flex items-center justify-between">
                 <div className="space-y-1">
-                  <h4 className="text-sm font-medium">{dictionary.variants.availableVariantsHeading}</h4>
+                  <h4 className="text-sm font-medium">
+                    {dictionary.variants.availableVariantsHeading}
+                  </h4>
                   <p className="text-sm text-muted-foreground">
                     {dictionary.variants.availableVariantsDescription}
                   </p>
@@ -635,9 +1064,11 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
                   <MultiSelect
                     options={variantSelectOptions}
                     selected={selectedVariants.map(String)}
-                    onChange={(values) => setSelectedVariants(values.map(Number))}
+                    onChange={(values) =>
+                      setSelectedVariants(values.map(Number))
+                    }
                     placeholder={
-                      filteredVariants.length === 0 
+                      filteredVariants.length === 0
                         ? dictionary.variants.noVariantsPlaceholder
                         : dictionary.variants.selectPlaceholder
                     }
@@ -647,8 +1078,12 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
                   {filteredVariants.length === 0 && (
                     <div className="text-sm text-muted-foreground p-4 bg-muted rounded-md border border-dashed">
                       <div className="text-center">
-                        <p className="font-medium">{dictionary.variants.noVariantsFound}</p>
-                        <p className="mt-1">{dictionary.variants.noVariantsHelp}</p>
+                        <p className="font-medium">
+                          {dictionary.variants.noVariantsFound}
+                        </p>
+                        <p className="mt-1">
+                          {dictionary.variants.noVariantsHelp}
+                        </p>
                       </div>
                     </div>
                   )}
@@ -656,7 +1091,12 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
                   {selectedVariantItems.length > 0 && (
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <FormLabel>{dictionary.variants.selectedVariantsLabel.replace('{count}', selectedVariantItems.length.toString())}</FormLabel>
+                        <FormLabel>
+                          {dictionary.variants.selectedVariantsLabel.replace(
+                            "{count}",
+                            selectedVariantItems.length.toString()
+                          )}
+                        </FormLabel>
                         <Button
                           type="button"
                           variant="ghost"
@@ -675,25 +1115,40 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
                             if (variant.color) parts.push(variant.color.name)
                             if (variant.size) parts.push(variant.size.name)
                             description = parts.join(" - ")
-                          } else if (variant.customType && variant.customValue) {
+                          } else if (
+                            variant.customType &&
+                            variant.customValue
+                          ) {
                             description = `${variant.customType.name}: ${variant.customValue}`
                           } else {
                             description = dictionary.variants.noVariantLabel
                           }
 
                           return (
-                            <Badge key={variant.id} variant="outline" className="flex items-center justify-between p-2">
+                            <Badge
+                              key={variant.id}
+                              variant="outline"
+                              className="flex items-center justify-between p-2"
+                            >
                               <div className="flex items-center gap-2">
                                 {variant.color?.hexCode && (
                                   <div
                                     className="w-4 h-4 rounded-full border border-border"
-                                    style={{ backgroundColor: variant.color.hexCode }}
+                                    style={{
+                                      backgroundColor: variant.color.hexCode,
+                                    }}
                                   />
                                 )}
                                 <div className="flex flex-col text-left">
-                                  <span className="font-medium">{variant.name}</span>
-                                  <span className="text-xs text-muted-foreground">{variant.sku}</span>
-                                  <span className="text-xs text-muted-foreground">{description}</span>
+                                  <span className="font-medium">
+                                    {variant.name}
+                                  </span>
+                                  <span className="text-xs text-muted-foreground">
+                                    {variant.sku}
+                                  </span>
+                                  <span className="text-xs text-muted-foreground">
+                                    {description}
+                                  </span>
                                 </div>
                               </div>
                               <Button
@@ -702,7 +1157,9 @@ export default function ProductCreateForm({ options, dictionary, locale }: Produ
                                 size="sm"
                                 className="h-4 w-4 p-0 hover:bg-transparent"
                                 onClick={() => {
-                                  setSelectedVariants((prev) => prev.filter((id) => id !== variant.id))
+                                  setSelectedVariants((prev) =>
+                                    prev.filter((id) => id !== variant.id)
+                                  )
                                 }}
                               >
                                 <X className="h-3 w-3" />

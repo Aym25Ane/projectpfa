@@ -14,7 +14,18 @@
           "categoryLabel": "Catégorie *",
           "categoryPlaceholder": "Sélectionnez une catégorie",
           "categoryDescription": "La catégorie à laquelle ce produit appartient.",
-          "descriptionLabel": "Description"
+          "descriptionLabel": "Description",
+          "ratingLabel": "Évaluation du produit",
+          "ratingPlaceholder": "Sélectionnez une note en étoiles",
+          "ratingDescription": "Choisissez le nombre d'étoiles (0-5) à afficher pour ce produit.",
+          "ratingOptions": {
+            "0": "0 étoile (masqué)",
+            "1": "1 étoile",
+            "2": "2 étoiles",
+            "3": "3 étoiles",
+            "4": "4 étoiles",
+            "5": "5 étoiles"
+          }
         },
         "pricing": {
           "title": "Tarification",
@@ -25,12 +36,27 @@
           "sellingPriceLabel": "Prix de vente",
           "sellingPricePlaceholder": "0,00",
           "sellingPriceDescription": "Prix pour les vendeurs normaux.",
+          "oldPriceLabel": "Ancien prix",
+          "oldPricePlaceholder": "0,00",
+          "oldPriceDescription": "Prix précédent optionnel affiché lorsqu'une remise est active.",
           "posPriceLabel": "Prix PDV",
           "posPricePlaceholder": "0,00",
           "posPriceDescription": "Prix au point de vente pour les transactions au détail.",
           "warehousePriceLabel": "Prix entrepôt",
           "warehousePricePlaceholder": "0,00",
-          "warehousePriceDescription": "Prix pour les propriétaires d'entrepôt/magasin."
+          "warehousePriceDescription": "Prix pour les propriétaires d'entrepôt/magasin.",
+          "specialPricing": {
+            "label": "Tarification spéciale par vendeur",
+            "description": "Attribuez des prix personnalisés à certains vendeurs. Les autres verront le prix de vente normal.",
+            "selectPlaceholder": "Sélectionnez un vendeur à ajouter",
+            "noSellersAvailable": "Tous les vendeurs ont déjà été ajoutés.",
+            "emptyState": "Aucune tarification spéciale pour le moment.",
+            "removeButton": "Retirer le vendeur",
+            "priceLabel": "Prix personnalisé",
+            "pricePlaceholder": "0,00",
+            "priceHelper": "Définissez le prix que ce vendeur doit voir pour ce produit.",
+            "unknownSeller": "Vendeur inconnu"
+          }
         },
         "media": {
           "title": "Médias",
@@ -49,22 +75,37 @@
           "uploadErrorCORS": "Échec du téléchargement : Requête cross-origin bloquée.",
           "uploadErrorTimeout": "Échec du téléchargement : Délai d'attente dépassé. Veuillez réessayer."
         },
-        "settings": {
-          "title": "Paramètres du produit",
-          "description": "Configurez le statut du produit, le type de variante et l'accès des vendeurs.",
-          "minimumSellerTypeLabel": "Type de vendeur minimum",
-          "variantTypeLabel": "Type de variante",
-          "variantTypes": {
-            "none": "Aucune variante",
-            "colorSize": "Couleur et taille",
-            "custom": "Personnalisé"
-          },
-          "sellerTypes": {
-            "normal": "Normal",
-            "pro": "Pro",
-            "vip": "VIP"
-          },
-          "publicProductLabel": "Produit public",
+        "pricing": {
+          "title": "Tarification",
+          "description": "Définissez la structure tarifaire pour différents types d'utilisateurs.",
+          "buyPriceLabel": "Prix d'achat",
+          "buyPricePlaceholder": "0,00",
+          "buyPriceDescription": "Le prix coûtant auquel vous achetez ce produit.",
+          "sellingPriceLabel": "Prix de vente",
+          "sellingPricePlaceholder": "0,00",
+          "sellingPriceDescription": "Prix pour les vendeurs normaux.",
+          "oldPriceLabel": "Ancien prix",
+          "oldPricePlaceholder": "0,00",
+          "oldPriceDescription": "Ancien prix public affiché avant remises ou mises à jour.",
+          "posPriceLabel": "Prix PDV",
+          "posPricePlaceholder": "0,00",
+          "posPriceDescription": "Prix au point de vente pour les transactions au détail.",
+          "warehousePriceLabel": "Prix entrepôt",
+          "warehousePricePlaceholder": "0,00",
+          "warehousePriceDescription": "Prix pour les propriétaires d'entrepôt/magasin.",
+          "ratingStarsLabel": "Évaluation (étoiles)",
+          "ratingStarsDescription": "Définissez le nombre d'étoiles visibles (0-5).",
+          "ratingStarsSuffix": "étoiles",
+          "specialSellerPricing": {
+            "title": "Tarification spécifique au vendeur",
+            "description": "Attribuez un prix de vente personnalisé à des vendeurs spécifiques. Les autres vendeurs utiliseront le prix de vente normal.",
+            "sellerSelectPlaceholder": "Sélectionnez un vendeur...",
+            "pricePlaceholder": "0,00",
+            "addButton": "Ajouter le prix",
+            "listTitle": "Prix spéciaux par vendeur",
+            "priceLabel": "Prix"
+          }
+        },
           "publicProductDescription": "Si coché, ce produit sera visible pour tous les vendeurs en fonction de leur type de vendeur minimum. Si non coché, seuls les vendeurs spécifiques sélectionnés pourront voir ce produit.",
           "allowedSellersLabel": "Vendeurs autorisés",
           "allowedSellersPlaceholder": "Sélectionnez les vendeurs qui peuvent accéder à ce produit"

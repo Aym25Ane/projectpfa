@@ -14,7 +14,18 @@
           "categoryLabel": "Category *",
           "categoryPlaceholder": "Select a category",
           "categoryDescription": "The category to which this product belongs.",
-          "descriptionLabel": "Description"
+          "descriptionLabel": "Description",
+          "ratingLabel": "Product Rating",
+          "ratingPlaceholder": "Select star rating",
+          "ratingDescription": "Choose how many stars (0-5) should be displayed for this product.",
+          "ratingOptions": {
+            "0": "0 stars (hidden)",
+            "1": "1 star",
+            "2": "2 stars",
+            "3": "3 stars",
+            "4": "4 stars",
+            "5": "5 stars"
+          }
         },
         "pricing": {
           "title": "Pricing",
@@ -25,12 +36,27 @@
           "sellingPriceLabel": "Selling Price",
           "sellingPricePlaceholder": "0.00",
           "sellingPriceDescription": "Price for normal sellers.",
+          "oldPriceLabel": "Old Price",
+          "oldPricePlaceholder": "0.00",
+          "oldPriceDescription": "Previous public price shown before discounts or updates.",
           "posPriceLabel": "POS Price",
           "posPricePlaceholder": "0.00",
           "posPriceDescription": "Point of sale price for retail transactions.",
           "warehousePriceLabel": "Warehouse Price",
           "warehousePricePlaceholder": "0.00",
-          "warehousePriceDescription": "Price for warehouse/shop owners."
+          "warehousePriceDescription": "Price for warehouse/shop owners.",
+          "ratingStarsLabel": "Rating (stars)",
+          "ratingStarsDescription": "Set the admin-visible star rating (0-5).",
+          "ratingStarsSuffix": "stars",
+          "specialSellerPricing": {
+            "title": "Seller-specific pricing",
+            "description": "Assign a custom selling price for specific sellers. Other sellers will use the regular selling price.",
+            "sellerSelectPlaceholder": "Select seller...",
+            "pricePlaceholder": "0.00",
+            "addButton": "Add price",
+            "listTitle": "Special seller prices",
+            "priceLabel": "Price"
+          }
         },
         "media": {
           "title": "Media",
