@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useState, useTransition } from "react"
+import { useEffect, useMemo, useState, useTransition } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { VariantType } from "@prisma/client"
-import { FormProvider, useForm } from "react-hook-form"
+import { FormProvider, useFieldArray, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { Loader2, Shield, X } from "lucide-react"
 
@@ -12,6 +12,7 @@ import type {
   EditProductInput,
   ProductFormOptions,
   ProductWithRelations,
+  SpecialSellerPricingInput,
 } from "../types"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -64,15 +65,18 @@ type FormData = {
   categoryId: number
   buyPrice: number
   sellingPrice: number
+  oldPrice?: number
   posPrice: number
   wareHousePrice: number
   images: { url: string; name: string; key: string }[]
   video?: { url: string; name: string; key: string }[]
   description?: string
+  ratingStars: number
   variantType: "NONE" | "COLOR_SIZE" | "CUSTOM"
   minimumSellerType: "NORMAL" | "PRO" | "VIP"
   isPublic: boolean
   allowedSellerIds: string[]
+  specialSellerPricing: SpecialSellerPricingInput[]
 }
 
 export function EditProductForm({
@@ -85,6 +89,10 @@ export function EditProductForm({
   const [selectedSellers, setSelectedSellers] = useState<string[]>(
     product.allowedSellerIds
   )
+  const [newSpecialSellerId, setNewSpecialSellerId] = useState<
+    string | undefined
+  >(undefined)
+  const [newSpecialPrice, setNewSpecialPrice] = useState<string>("")
   const createDict = dictionary.create
   const editDict = dictionary.edit
 
@@ -142,6 +150,7 @@ export function EditProductForm({
       categoryId: product.categoryId,
       buyPrice: product.buyPrice,
       sellingPrice: product.sellingPrice,
+      oldPrice: product.oldPrice ?? undefined,
       posPrice: product.posPrice,
       wareHousePrice: product.wareHousePrice,
       images:
@@ -156,9 +165,23 @@ export function EditProductForm({
       description: product.description || "",
       variantType: product.variantType as "NONE" | "COLOR_SIZE" | "CUSTOM",
       minimumSellerType: product.minimumSellerType as "NORMAL" | "PRO" | "VIP",
+      ratingStars: product.ratingStars,
       isPublic: product.isPublic,
       allowedSellerIds: product.allowedSellerIds,
+      specialSellerPricing: product.specialSellerPrices.map((price) => ({
+        sellerId: price.sellerId,
+        price: price.price,
+      })),
     },
+  })
+
+  const {
+    fields: specialSellerPricingFields,
+    append: appendSpecialSellerPricing,
+    remove: removeSpecialSellerPricing,
+  } = useFieldArray({
+    control: methods.control,
+    name: "specialSellerPricing",
   })
 
   // Sync selected sellers with form field
@@ -170,6 +193,9 @@ export function EditProductForm({
 
   // Watch isPublic field to manage seller selection visibility
   const isPublic = methods.watch("isPublic")
+  const sellerMap = useMemo(() => {
+    return new Map((options.sellers || []).map((seller) => [seller.id, seller]))
+  }, [options.sellers])
 
   const onSubmit = (data: FormData) => {
     startTransition(async () => {
@@ -182,15 +208,24 @@ export function EditProductForm({
           categoryId: data.categoryId,
           buyPrice: data.buyPrice,
           sellingPrice: data.sellingPrice,
+          oldPrice:
+            typeof data.oldPrice === "number" ? data.oldPrice : undefined,
           posPrice: data.posPrice,
           wareHousePrice: data.wareHousePrice,
           images: data.images,
           video: data.video,
           description: data.description,
+          ratingStars: data.ratingStars,
           variantType: data.variantType as any,
           minimumSellerType: data.minimumSellerType as any,
           isPublic: data.isPublic,
           allowedSellerIds: data.allowedSellerIds,
+          specialSellerPricing: (data.specialSellerPricing || []).map(
+            (entry) => ({
+              sellerId: entry.sellerId,
+              price: entry.price,
+            })
+          ),
         }
 
         const result = await updateProductAction(formattedData)
@@ -412,6 +447,50 @@ export function EditProductForm({
                     )}
                   />
                 </div>
+
+                <FormField
+                  control={methods.control}
+                  name="ratingStars"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{createDict.basicInfo.ratingLabel}</FormLabel>
+                      <Select
+                        value={field.value.toString()}
+                        onValueChange={(value) =>
+                          field.onChange(Number.parseInt(value, 10))
+                        }
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue
+                              placeholder={
+                                createDict.basicInfo.ratingPlaceholder
+                              }
+                            />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {[0, 1, 2, 3, 4, 5].map((option) => {
+                            const optionKey =
+                              option.toString() as keyof typeof createDict.basicInfo.ratingOptions
+                            return (
+                              <SelectItem
+                                key={option}
+                                value={option.toString()}
+                              >
+                                {createDict.basicInfo.ratingOptions[optionKey]}
+                              </SelectItem>
+                            )
+                          })}
+                        </SelectContent>
+                      </Select>
+                      <FormDescription>
+                        {createDict.basicInfo.ratingDescription}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </CardContent>
             </Card>
 
@@ -483,6 +562,42 @@ export function EditProductForm({
 
                   <FormField
                     control={methods.control}
+                    name="oldPrice"
+                    render={({ field }) => (
+                      <FormItem className="col-span-2">
+                        <FormLabel>
+                          {createDict.pricing.oldPriceLabel}
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            placeholder={createDict.pricing.oldPricePlaceholder}
+                            value={
+                              field.value === undefined || field.value === null
+                                ? ""
+                                : field.value
+                            }
+                            onChange={(event) => {
+                              const value = event.target.value
+                              field.onChange(
+                                value === ""
+                                  ? undefined
+                                  : Number.parseFloat(value)
+                              )
+                            }}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {createDict.pricing.oldPriceDescription}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={methods.control}
                     name="posPrice"
                     render={({ field }) => (
                       <FormItem>
@@ -536,6 +651,183 @@ export function EditProductForm({
                       </FormItem>
                     )}
                   />
+                </div>
+
+                <div className="space-y-2 pt-2">
+                  <h4 className="text-sm font-medium">
+                    {createDict.pricing.specialSellerPricing?.title ||
+                      "Special Seller Pricing"}
+                  </h4>
+                  <p className="text-sm text-muted-foreground">
+                    {createDict.pricing.specialSellerPricing?.description ||
+                      "Specify custom price for selected sellers."}
+                  </p>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <Select
+                      value={newSpecialSellerId}
+                      onValueChange={setNewSpecialSellerId}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="min-w-[12rem]">
+                          <SelectValue
+                            placeholder={
+                              createDict.pricing.specialSellerPricing
+                                ?.sellerSelectPlaceholder
+                            }
+                          />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {(options.sellers || [])
+                          .filter(
+                            (seller) =>
+                              !specialSellerPricingFields.some(
+                                (field) => field.sellerId === seller.id
+                              )
+                          )
+                          .map((seller) => (
+                            <SelectItem key={seller.id} value={seller.id}>
+                              {seller.firstName} {seller.lastName} (
+                              {seller.email})
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+
+                    <Input
+                      placeholder={
+                        createDict.pricing.specialSellerPricing
+                          ?.pricePlaceholder
+                      }
+                      value={newSpecialPrice}
+                      onChange={(event) =>
+                        setNewSpecialPrice(event.target.value)
+                      }
+                      className="w-36"
+                      type="number"
+                      step="0.01"
+                    />
+
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        if (!newSpecialSellerId) {
+                          toast.error(createDict.toasts.validationFailed)
+                          return
+                        }
+
+                        const parsedPrice = Number.parseFloat(newSpecialPrice)
+
+                        if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+                          toast.error(createDict.toasts.validationFailed)
+                          return
+                        }
+
+                        const existing = methods
+                          .getValues("specialSellerPricing")
+                          .some(
+                            (entry) => entry.sellerId === newSpecialSellerId
+                          )
+
+                        if (existing) {
+                          toast.error(
+                            createDict.toasts?.validationFailed ||
+                              "Seller already has a special price"
+                          )
+                          return
+                        }
+
+                        appendSpecialSellerPricing({
+                          sellerId: newSpecialSellerId,
+                          price: parsedPrice,
+                        })
+                        setNewSpecialSellerId(undefined)
+                        setNewSpecialPrice("")
+                      }}
+                    >
+                      {createDict.pricing.specialSellerPricing?.addButton ||
+                        "Add"}
+                    </Button>
+                  </div>
+
+                  {specialSellerPricingFields.length > 0 && (
+                    <div className="mt-3 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <h5 className="text-sm font-medium">
+                          {createDict.pricing.specialSellerPricing?.listTitle ||
+                            "Current special prices"}
+                        </h5>
+                        <Badge variant="outline" className="text-xs">
+                          {specialSellerPricingFields.length}
+                        </Badge>
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        {specialSellerPricingFields.map((field, idx) => {
+                          const seller = sellerMap.get(field.sellerId)
+                          const priceFieldName =
+                            `specialSellerPricing.${idx}.price` as const
+                          const sellerFieldName =
+                            `specialSellerPricing.${idx}.sellerId` as const
+
+                          return (
+                            <div
+                              key={field.id}
+                              className="flex flex-col gap-2 rounded bg-muted p-3 sm:flex-row sm:items-center sm:justify-between"
+                            >
+                              <div className="min-w-0 space-y-1 text-sm">
+                                <div className="break-words font-medium">
+                                  {seller
+                                    ? `${seller.firstName} ${seller.lastName}`
+                                    : field.sellerId}
+                                </div>
+                                {seller?.email ? (
+                                  <div className="break-words text-xs text-muted-foreground">
+                                    {seller.email}
+                                  </div>
+                                ) : null}
+                              </div>
+                              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                                <input
+                                  type="hidden"
+                                  defaultValue={field.sellerId}
+                                  {...methods.register(sellerFieldName)}
+                                />
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  className="w-32"
+                                  defaultValue={field.price}
+                                  {...methods.register(priceFieldName, {
+                                    valueAsNumber: true,
+                                    setValueAs: (value) => {
+                                      if (value === "" || value === null) {
+                                        return undefined
+                                      }
+                                      const parsed = Number.parseFloat(value)
+                                      return Number.isNaN(parsed)
+                                        ? undefined
+                                        : parsed
+                                    },
+                                  })}
+                                />
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="self-start sm:self-auto"
+                                  onClick={() =>
+                                    removeSpecialSellerPricing(idx)
+                                  }
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>

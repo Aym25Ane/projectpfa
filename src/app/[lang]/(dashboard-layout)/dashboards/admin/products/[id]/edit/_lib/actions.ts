@@ -27,24 +27,109 @@ export async function updateProductAction(
     const editProductSchema = createEditProductSchemaWithContext(context)
     const validatedData = editProductSchema.parse(input)
 
-    // Update the product
-    const result = await db.product.update({
-      where: { id: validatedData.id },
-      data: {
-        name: validatedData.name,
-        code: validatedData.code,
-        categoryId: validatedData.categoryId,
-        buyPrice: validatedData.buyPrice,
-        sellingPrice: validatedData.sellingPrice,
-        posPrice: validatedData.posPrice,
-        wareHousePrice: validatedData.wareHousePrice,
-        images: validatedData.images.map((img) => img.url),
-        video: validatedData.video?.[0]?.url,
-        description: validatedData.description,
-        minimumSellerType: validatedData.minimumSellerType,
-        isPublic: validatedData.isPublic,
-        allowedSellerIds: validatedData.allowedSellerIds,
-      },
+    const specialPricingSellerIds = validatedData.specialSellerPricing.map(
+      (entry) => entry.sellerId
+    )
+
+    const sellerIdsToValidate = Array.from(
+      new Set([...validatedData.allowedSellerIds, ...specialPricingSellerIds])
+    )
+
+    if (sellerIdsToValidate.length > 0) {
+      const sellers = await db.user.findMany({
+        where: {
+          id: { in: sellerIdsToValidate },
+          userRoles: {
+            some: {
+              role: {
+                name: {
+                  in: ["seller", "affiliate", "warehouse_manager"],
+                },
+              },
+            },
+          },
+        },
+        select: { id: true },
+      })
+
+      if (sellers.length !== sellerIdsToValidate.length) {
+        return {
+          success: false,
+          error: "Some selected sellers do not exist or are not valid sellers",
+        }
+      }
+    }
+
+    const result = await db.$transaction(async (tx) => {
+      const updatedProduct = await tx.product.update({
+        where: { id: validatedData.id },
+        data: {
+          name: validatedData.name,
+          code: validatedData.code,
+          categoryId: validatedData.categoryId,
+          buyPrice: validatedData.buyPrice,
+          sellingPrice: validatedData.sellingPrice,
+          oldPrice: validatedData.oldPrice ?? null,
+          posPrice: validatedData.posPrice,
+          wareHousePrice: validatedData.wareHousePrice,
+          images: validatedData.images.map((img) => img.url),
+          video: validatedData.video?.[0]?.url,
+          description: validatedData.description,
+          ratingStars: validatedData.ratingStars,
+          minimumSellerType: validatedData.minimumSellerType,
+          isPublic: validatedData.isPublic,
+          allowedSellerIds: validatedData.allowedSellerIds,
+        },
+      })
+
+      const existingSpecialPrices = await tx.productSellerPrice.findMany({
+        where: { productId: validatedData.id },
+      })
+
+      const incomingMap = new Map(
+        validatedData.specialSellerPricing.map((entry) => [
+          entry.sellerId,
+          entry.price,
+        ])
+      )
+
+      const sellersToDelete = existingSpecialPrices
+        .filter((entry) => !incomingMap.has(entry.sellerId))
+        .map((entry) => entry.sellerId)
+
+      if (sellersToDelete.length > 0) {
+        await tx.productSellerPrice.deleteMany({
+          where: {
+            productId: validatedData.id,
+            sellerId: { in: sellersToDelete },
+          },
+        })
+      }
+
+      for (const entry of validatedData.specialSellerPricing) {
+        const existing = existingSpecialPrices.find(
+          (record) => record.sellerId === entry.sellerId
+        )
+
+        if (!existing) {
+          await tx.productSellerPrice.create({
+            data: {
+              productId: validatedData.id,
+              sellerId: entry.sellerId,
+              price: entry.price,
+            },
+          })
+        } else if (existing.price !== entry.price) {
+          await tx.productSellerPrice.update({
+            where: { id: existing.id },
+            data: {
+              price: entry.price,
+            },
+          })
+        }
+      }
+
+      return updatedProduct
     })
 
     // Revalidate caches

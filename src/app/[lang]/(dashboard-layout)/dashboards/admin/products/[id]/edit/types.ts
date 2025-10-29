@@ -1,7 +1,11 @@
-import type { Category, ProductVariant, Product, ProductVariantAssignment } from "@prisma/client"
-import type { 
-  SellerType, 
-  VariantType 
+import type {
+  Category,
+  Product,
+  ProductSellerPrice,
+  ProductVariant,
+  ProductVariantAssignment,
+  SellerType,
+  VariantType,
 } from "@prisma/client"
 
 // Product variant with relations type - same as creation
@@ -12,6 +16,15 @@ export type ProductVariantWithRelations = ProductVariant & {
 }
 
 // Extended product type with full relations for editing
+export interface SpecialSellerPriceDetail extends ProductSellerPrice {
+  seller: {
+    id: string
+    firstName: string
+    lastName: string
+    email: string
+  }
+}
+
 export type ProductWithRelations = Product & {
   category: Category
   productVariantAssignments: (ProductVariantAssignment & {
@@ -26,6 +39,7 @@ export type ProductWithRelations = Product & {
     }
     mainStock: any | null // Flexible type for mainStock relation
   })[]
+  specialSellerPrices: SpecialSellerPriceDetail[]
 }
 
 // Edit form data - extends creation but with different validation rules
@@ -37,17 +51,20 @@ export interface EditProductFormData {
   categoryId: number
   buyPrice: number
   sellingPrice: number
+  oldPrice?: number
   posPrice: number
   wareHousePrice: number
   images: UploadedFile[]
   video?: UploadedFile[]
   description?: string
+  ratingStars: number
   minimumSellerType: SellerType
   variantType: VariantType // Should be read-only if has variant assignments
   isPublic: boolean
   allowedSellerIds: string[]
   productVariantIds: number[]
-  
+  specialSellerPricing: SpecialSellerPricingInput[]
+
   // Edit-specific fields
   existingVariantAssignments: EditableVariantAssignment[]
 }
@@ -112,12 +129,17 @@ export interface UpdateProductResult {
   warnings?: string[] // For operations that succeeded but with warnings
 }
 
+export interface SpecialSellerPricingInput {
+  sellerId: string
+  price: number
+}
+
 // Variant operation types
-export type VariantOperation = 
-  | { type: 'add'; variantId: number }
-  | { type: 'remove'; assignmentId: number; force?: boolean }
-  | { type: 'activate'; assignmentId: number }
-  | { type: 'deactivate'; assignmentId: number }
+export type VariantOperation =
+  | { type: "add"; variantId: number }
+  | { type: "remove"; assignmentId: number; force?: boolean }
+  | { type: "activate"; assignmentId: number }
+  | { type: "deactivate"; assignmentId: number }
 
 // Batch variant operations
 export interface BatchVariantOperations {
@@ -134,15 +156,18 @@ export type EditProductInput = {
   categoryId: number
   buyPrice: number
   sellingPrice: number
+  oldPrice?: number
   posPrice: number
   wareHousePrice: number
   images: UploadedFile[]
   video?: UploadedFile[]
   description?: string
+  ratingStars: number
   variantType: VariantType // Added variantType
   minimumSellerType: SellerType
   isPublic: boolean
   allowedSellerIds: string[]
+  specialSellerPricing: SpecialSellerPricingInput[]
 }
 
 // Validation context for edit operations
