@@ -196,8 +196,8 @@ const formatMessageCount = (
 ) => {
   const template =
     count === 1
-      ? sharedDictionary?.messageCount?.singular ?? "{count} message"
-      : sharedDictionary?.messageCount?.plural ?? "{count} messages"
+      ? (sharedDictionary?.messageCount?.singular ?? "{count} message")
+      : (sharedDictionary?.messageCount?.plural ?? "{count} messages")
 
   return template.replace("{count}", count.toString())
 }
@@ -219,8 +219,9 @@ export default async function SellerTicketsPage({
     (dictionary.sellerDashboard as SellerDashboardDictionary | undefined) ??
     undefined
   const supportDictionary = sellerDictionary?.supportTickets
-  const sharedSupportDictionary =
-    (dictionary.supportTickets as CommonDictionary["supportTickets"] | undefined)?.shared
+  const sharedSupportDictionary = (
+    dictionary.supportTickets as CommonDictionary["supportTickets"] | undefined
+  )?.shared
 
   const rawSearchParams = await searchParams
   const defaultedSearchParams = {
@@ -251,15 +252,15 @@ export default async function SellerTicketsPage({
     pageCount > 0 ? (pageCount - 1) * parsedParams.per_page + tickets.length : 0
   const totalTickets = aggregatedStatusTotal || fallbackTotal
 
-  const statusLabels = {
+  const statusLabels: Record<string, string> = {
     ...STATUS_LABELS_FALLBACK,
     ...(supportDictionary?.statuses ?? {}),
   }
-  const priorityLabels = {
+  const priorityLabels: Record<string, string> = {
     ...PRIORITY_LABELS_FALLBACK,
     ...(supportDictionary?.priorities ?? {}),
   }
-  const categoryLabels = {
+  const categoryLabels: Record<string, string> = {
     ...CATEGORY_LABELS_FALLBACK,
     ...(supportDictionary?.categories ?? {}),
   }
@@ -275,7 +276,7 @@ export default async function SellerTicketsPage({
     const count =
       config.key === "total"
         ? totalTickets
-        : statusCounts[config.key.toLowerCase()] ?? 0
+        : (statusCounts[config.key.toLowerCase()] ?? 0)
     const dictionaryEntry =
       listDictionary?.statusOverview?.[config.key] ??
       STATUS_OVERVIEW_FALLBACK[config.key]
@@ -283,7 +284,8 @@ export default async function SellerTicketsPage({
     return {
       ...config,
       count,
-      label: dictionaryEntry?.label ?? STATUS_OVERVIEW_FALLBACK[config.key].label,
+      label:
+        dictionaryEntry?.label ?? STATUS_OVERVIEW_FALLBACK[config.key].label,
       description:
         dictionaryEntry?.description ??
         STATUS_OVERVIEW_FALLBACK[config.key].description ??
@@ -310,7 +312,9 @@ export default async function SellerTicketsPage({
       <div className="space-y-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="space-y-1">
-            <h1 className="text-3xl font-semibold tracking-tight">{pageTitle}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight">
+              {pageTitle}
+            </h1>
             <p className="text-sm text-muted-foreground">{pageDescription}</p>
           </div>
           <CreateTicketDialog dictionary={supportDictionary?.createDialog}>
@@ -472,7 +476,7 @@ function TicketCard({
   const latestMessage = ticket.messages?.[0]
   const assignedLabel = ticket.assignedTo
     ? `${ticket.assignedTo.firstName} ${ticket.assignedTo.lastName}`
-    : sharedDictionary?.awaitingAssignment ?? "Awaiting assignment"
+    : (sharedDictionary?.awaitingAssignment ?? "Awaiting assignment")
   const detailHref = `/${lang}/dashboards/seller/support/tickets/${ticket.id}`
 
   const createdDate = formatDate(ticket.createdAt, undefined, locale)
@@ -510,7 +514,9 @@ function TicketCard({
               <span className="font-semibold text-foreground">
                 #{ticket.id.slice(-6).toUpperCase()}
               </span>
-              <span className="hidden text-muted-foreground/70 sm:inline">•</span>
+              <span className="hidden text-muted-foreground/70 sm:inline">
+                •
+              </span>
               <span>{createdLabel}</span>
             </div>
             <h3 className="text-lg font-semibold leading-tight text-foreground sm:text-xl">
