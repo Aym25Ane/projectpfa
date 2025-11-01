@@ -137,8 +137,8 @@ const formatMessageCount = (
 ) => {
   const template =
     count === 1
-      ? sharedDictionary?.messageCount?.singular ?? "{count} message"
-      : sharedDictionary?.messageCount?.plural ?? "{count} messages"
+      ? (sharedDictionary?.messageCount?.singular ?? "{count} message")
+      : (sharedDictionary?.messageCount?.plural ?? "{count} messages")
 
   return template.replace("{count}", count.toString())
 }
@@ -162,10 +162,12 @@ export default async function AdminTicketDetailPage({
     undefined
   const supportDictionary = adminDictionary?.supportTickets
   const adminDetailDictionary = supportDictionary?.detail
-  const sharedSupportDictionary =
-    (dictionary.supportTickets as CommonDictionary["supportTickets"] | undefined)?.shared
-  const sharedDetailDictionary =
-    (dictionary.supportTickets as CommonDictionary["supportTickets"] | undefined)?.detail
+  const sharedSupportDictionary = (
+    dictionary.supportTickets as CommonDictionary["supportTickets"] | undefined
+  )?.shared
+  const sharedDetailDictionary = (
+    dictionary.supportTickets as CommonDictionary["supportTickets"] | undefined
+  )?.detail
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -354,10 +356,7 @@ export default async function AdminTicketDetailPage({
               <span className="font-semibold text-foreground">
                 {caseNumber}
               </span>
-              <TicketStatusBadge
-                status={ticket.status}
-                labels={statusLabels}
-              />
+              <TicketStatusBadge status={ticket.status} labels={statusLabels} />
               <TicketPriorityBadge
                 priority={ticket.priority}
                 labels={priorityLabels}

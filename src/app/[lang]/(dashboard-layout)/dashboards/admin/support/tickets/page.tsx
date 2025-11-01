@@ -42,8 +42,7 @@ import { TICKET_STATUS_OPTIONS } from "@/components/dashboards/tickets/_lib/cons
 import { getTicketsSchema } from "@/components/dashboards/tickets/_lib/validations"
 import { Shell } from "@/components/shell"
 
-type AdminSupportTicketsDictionary =
-  AdminDashboardDictionary["supportTickets"]
+type AdminSupportTicketsDictionary = AdminDashboardDictionary["supportTickets"]
 
 type SupportTicketsSharedDictionary =
   CommonDictionary["supportTickets"]["shared"]
@@ -184,8 +183,8 @@ const formatMessageCount = (
 ) => {
   const template =
     count === 1
-      ? sharedDictionary?.messageCount?.singular ?? "{count} message"
-      : sharedDictionary?.messageCount?.plural ?? "{count} messages"
+      ? (sharedDictionary?.messageCount?.singular ?? "{count} message")
+      : (sharedDictionary?.messageCount?.plural ?? "{count} messages")
 
   return template.replace("{count}", count.toString())
 }
@@ -207,8 +206,9 @@ export default async function AdminTicketsPage({
     (dictionary.adminDashboard as AdminDashboardDictionary | undefined) ??
     undefined
   const supportDictionary = adminDictionary?.supportTickets
-  const sharedSupportDictionary =
-    (dictionary.supportTickets as CommonDictionary["supportTickets"] | undefined)?.shared
+  const sharedSupportDictionary = (
+    dictionary.supportTickets as CommonDictionary["supportTickets"] | undefined
+  )?.shared
 
   const rawSearchParams = await searchParams
   const defaultedSearchParams = {
@@ -241,15 +241,15 @@ export default async function AdminTicketsPage({
     pageCount > 0 ? (pageCount - 1) * parsedParams.per_page + tickets.length : 0
   const totalTickets = aggregatedStatusTotal || fallbackTotal
 
-  const statusLabels = {
+  const statusLabels: Record<string, string> = {
     ...STATUS_LABELS_FALLBACK,
     ...(supportDictionary?.statuses ?? {}),
   }
-  const priorityLabels = {
+  const priorityLabels: Record<string, string> = {
     ...PRIORITY_LABELS_FALLBACK,
     ...(supportDictionary?.priorities ?? {}),
   }
-  const categoryLabels = {
+  const categoryLabels: Record<string, string> = {
     ...CATEGORY_LABELS_FALLBACK,
     ...(supportDictionary?.categories ?? {}),
   }
@@ -258,7 +258,7 @@ export default async function AdminTicketsPage({
     const count =
       config.key === "total"
         ? totalTickets
-        : statusCounts[config.key.toLowerCase()] ?? 0
+        : (statusCounts[config.key.toLowerCase()] ?? 0)
     const dictionaryEntry =
       supportDictionary?.list?.statusOverview?.[config.key] ??
       LIST_FALLBACK.statusOverview[config.key]
@@ -465,7 +465,7 @@ function TicketCard({
   const latestMessage = ticket.messages?.[0]
   const assignedLabel = ticket.assignedTo
     ? `${ticket.assignedTo.firstName} ${ticket.assignedTo.lastName}`
-    : sharedDictionary?.awaitingAssignment ?? "Awaiting assignment"
+    : (sharedDictionary?.awaitingAssignment ?? "Awaiting assignment")
   const requesterName = `${ticket.user.firstName} ${ticket.user.lastName}`
   const detailHref = `/${lang}/dashboards/admin/support/tickets/${ticket.id}`
 
@@ -502,10 +502,10 @@ function TicketCard({
     sharedDictionary
   )
 
-  const latestReplyLabel =
-    sharedDictionary?.latestReply ?? "Latest reply"
+  const latestReplyLabel = sharedDictionary?.latestReply ?? "Latest reply"
   const viewDetailsLabel =
-    dictionary?.list?.ticketCard?.viewDetails ?? LIST_FALLBACK.ticketCard.viewDetails
+    dictionary?.list?.ticketCard?.viewDetails ??
+    LIST_FALLBACK.ticketCard.viewDetails
 
   return (
     <Card className="overflow-hidden border border-border/60 shadow-sm transition hover:border-primary/40 hover:shadow-lg/40">
@@ -516,9 +516,13 @@ function TicketCard({
               <span className="font-semibold text-foreground">
                 #{ticket.id.slice(-6).toUpperCase()}
               </span>
-              <span className="hidden text-muted-foreground/70 sm:inline">•</span>
+              <span className="hidden text-muted-foreground/70 sm:inline">
+                •
+              </span>
               <span>{createdLabel}</span>
-              <span className="hidden text-muted-foreground/70 sm:inline">•</span>
+              <span className="hidden text-muted-foreground/70 sm:inline">
+                •
+              </span>
               <span>{requesterLabel}</span>
             </div>
             <h3 className="text-lg font-semibold leading-tight text-foreground sm:text-xl">
