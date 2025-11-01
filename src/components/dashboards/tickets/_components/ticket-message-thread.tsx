@@ -34,7 +34,7 @@ export function TicketMessageThread({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" dir="ltr">
       {messages.map((message) => {
         const isCurrentUser = message.author.id === currentUserId
         const bubbleClasses = cn(

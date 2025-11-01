@@ -13,8 +13,9 @@ import {
 
 import type { TicketDetail } from "@/components/dashboards/tickets"
 import type {
+  AdminDashboardDictionary,
   CommonDictionary,
-  SellerDashboardDictionary,
+  LocaleType,
 } from "@/types"
 
 import { formatDate } from "@/lib/format"
@@ -39,6 +40,109 @@ import {
 } from "@/components/dashboards/tickets"
 import { Shell } from "@/components/shell"
 
+type SupportTicketsSharedDictionary =
+  CommonDictionary["supportTickets"]["shared"]
+
+const STATUS_LABELS_FALLBACK: Record<string, string> = {
+  ALL: "All",
+  OPEN: "Open",
+  IN_PROGRESS: "In progress",
+  WAITING_FOR_USER: "Waiting for customer",
+  RESOLVED: "Resolved",
+  CLOSED: "Closed",
+}
+
+const PRIORITY_LABELS_FALLBACK: Record<string, string> = {
+  LOW: "Low",
+  MEDIUM: "Medium",
+  HIGH: "High",
+  CRITICAL: "Critical",
+}
+
+const CATEGORY_LABELS_FALLBACK: Record<string, string> = {
+  TECHNICAL: "Technical Support",
+  BILLING: "Billing & Payment",
+  GENERAL: "General Support",
+  FEATURE_REQUEST: "Feature Request",
+  BUG_REPORT: "Bug Report",
+  ACCOUNT_ISSUE: "Account Issue",
+}
+
+const DETAIL_FALLBACK = {
+  meta: "Last updated {relative} · Opened {date}",
+  back: "Back to queue",
+  controls: {
+    title: "Ticket controls",
+    description: "Update the status and urgency before replying.",
+    statusSelector: {
+      label: "Status",
+      placeholder: "Select status",
+      success: "Status updated",
+      error: "Failed to update status",
+    },
+    prioritySelector: {
+      label: "Priority",
+      placeholder: "Select priority",
+      success: "Priority updated",
+      error: "Failed to update priority",
+    },
+    closeButton: {
+      label: "Close ticket",
+      success: "Ticket closed",
+      error: "Failed to close ticket",
+    },
+  },
+  summary: {
+    caseDetails: {
+      title: "Case details",
+      description: "Key information at a glance.",
+      caseNumber: "Case number",
+      status: "Status",
+      priority: "Priority",
+      category: "Category",
+    },
+    requester: {
+      title: "Requester",
+      created: "Created {date}",
+    },
+    assignment: {
+      title: "Assignment",
+      unassigned: "No team member assigned yet.",
+      note: "Assignment updates will arrive in a future release.",
+    },
+  },
+  conversation: {
+    title: "Conversation",
+    closedHint:
+      "This ticket is closed. Reopen from the status dropdown to send a new reply.",
+  },
+} as const
+
+const META_PARTS = DETAIL_FALLBACK.meta.split(" · ")
+
+const formatTemplate = (
+  template: string | undefined,
+  values: Record<string, string>
+) => {
+  if (!template) return undefined
+
+  return Object.entries(values).reduce((accumulator, [key, value]) => {
+    return accumulator.replace(new RegExp(`\\{${key}\\}`, "g"), value)
+  }, template)
+}
+
+const formatMessageCount = (
+  count: number,
+  sharedDictionary?: SupportTicketsSharedDictionary
+) => {
+  const template =
+    count === 1
+      ? sharedDictionary?.messageCount?.singular ?? "{count} message"
+      : sharedDictionary?.messageCount?.plural ?? "{count} messages"
+
+  return template.replace("{count}", count.toString())
+}
+
 interface AdminTicketDetailPageProps {
   params: Promise<{
     ticketId: string
@@ -53,16 +157,15 @@ export default async function AdminTicketDetailPage({
   const locale = resolveLocaleParam(lang)
 
   const dictionary = await getDictionary(locale)
-  const sellerDictionary =
-    (dictionary.sellerDashboard as SellerDashboardDictionary | undefined) ??
+  const adminDictionary =
+    (dictionary.adminDashboard as AdminDashboardDictionary | undefined) ??
     undefined
-  const supportDictionary = sellerDictionary?.supportTickets
-  const sharedSupportDictionary = (
-    dictionary.supportTickets as CommonDictionary["supportTickets"] | undefined
-  )?.shared
-  const detailDictionary = (
-    dictionary.supportTickets as CommonDictionary["supportTickets"] | undefined
-  )?.detail
+  const supportDictionary = adminDictionary?.supportTickets
+  const adminDetailDictionary = supportDictionary?.detail
+  const sharedSupportDictionary =
+    (dictionary.supportTickets as CommonDictionary["supportTickets"] | undefined)?.shared
+  const sharedDetailDictionary =
+    (dictionary.supportTickets as CommonDictionary["supportTickets"] | undefined)?.detail
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -73,6 +176,19 @@ export default async function AdminTicketDetailPage({
 
   if (!ticket) {
     notFound()
+  }
+
+  const statusLabels = {
+    ...STATUS_LABELS_FALLBACK,
+    ...(supportDictionary?.statuses ?? {}),
+  }
+  const priorityLabels = {
+    ...PRIORITY_LABELS_FALLBACK,
+    ...(supportDictionary?.priorities ?? {}),
+  }
+  const categoryLabels = {
+    ...CATEGORY_LABELS_FALLBACK,
+    ...(supportDictionary?.categories ?? {}),
   }
 
   const descriptionText = ticket.description.trim()
@@ -114,6 +230,108 @@ export default async function AdminTicketDetailPage({
   const caseNumber = `#${ticket.id.slice(-6).toUpperCase()}`
   const requesterName = `${ticket.user.firstName} ${ticket.user.lastName}`
 
+  const metaTemplate =
+    sharedDetailDictionary?.meta ??
+    `${sharedSupportDictionary?.lastUpdate ?? META_PARTS[0]} · ${
+      sharedSupportDictionary?.created ?? META_PARTS[1]
+    }`
+
+  const sidebarShared = sharedDetailDictionary?.sidebar
+
+  const controlsTitle =
+    adminDetailDictionary?.controls?.title ?? DETAIL_FALLBACK.controls.title
+  const controlsDescription =
+    adminDetailDictionary?.controls?.description ??
+    DETAIL_FALLBACK.controls.description
+
+  const statusSelectorDictionary = {
+    label:
+      adminDetailDictionary?.controls?.statusSelector?.label ??
+      DETAIL_FALLBACK.controls.statusSelector.label,
+    placeholder:
+      adminDetailDictionary?.controls?.statusSelector?.placeholder ??
+      DETAIL_FALLBACK.controls.statusSelector.placeholder,
+    success:
+      adminDetailDictionary?.controls?.statusSelector?.success ??
+      DETAIL_FALLBACK.controls.statusSelector.success,
+    error:
+      adminDetailDictionary?.controls?.statusSelector?.error ??
+      DETAIL_FALLBACK.controls.statusSelector.error,
+    options:
+      adminDetailDictionary?.controls?.statusSelector?.options ?? statusLabels,
+  }
+
+  const prioritySelectorDictionary = {
+    label:
+      adminDetailDictionary?.controls?.prioritySelector?.label ??
+      DETAIL_FALLBACK.controls.prioritySelector.label,
+    placeholder:
+      adminDetailDictionary?.controls?.prioritySelector?.placeholder ??
+      DETAIL_FALLBACK.controls.prioritySelector.placeholder,
+    success:
+      adminDetailDictionary?.controls?.prioritySelector?.success ??
+      DETAIL_FALLBACK.controls.prioritySelector.success,
+    error:
+      adminDetailDictionary?.controls?.prioritySelector?.error ??
+      DETAIL_FALLBACK.controls.prioritySelector.error,
+    options:
+      adminDetailDictionary?.controls?.prioritySelector?.options ??
+      priorityLabels,
+  }
+
+  const closeButtonDictionary =
+    adminDetailDictionary?.controls?.closeButton ??
+    DETAIL_FALLBACK.controls.closeButton
+
+  const caseDetailsTitle =
+    adminDetailDictionary?.summary?.caseDetails?.title ??
+    sidebarShared?.title ??
+    DETAIL_FALLBACK.summary.caseDetails.title
+  const caseDetailsDescription =
+    adminDetailDictionary?.summary?.caseDetails?.description ??
+    sidebarShared?.description ??
+    DETAIL_FALLBACK.summary.caseDetails.description
+  const caseNumberLabel =
+    adminDetailDictionary?.summary?.caseDetails?.caseNumber ??
+    sidebarShared?.caseNumber ??
+    DETAIL_FALLBACK.summary.caseDetails.caseNumber
+
+  const requesterTitle =
+    adminDetailDictionary?.summary?.requester?.title ??
+    DETAIL_FALLBACK.summary.requester.title
+  const requesterCreatedLabel =
+    formatTemplate(adminDetailDictionary?.summary?.requester?.created, {
+      date: formatDate(ticket.createdAt, undefined, locale as LocaleType),
+    }) ??
+    formatTemplate(DETAIL_FALLBACK.summary.requester.created, {
+      date: formatDate(ticket.createdAt, undefined, locale as LocaleType),
+    })
+
+  const assignmentTitle =
+    adminDetailDictionary?.summary?.assignment?.title ??
+    DETAIL_FALLBACK.summary.assignment.title
+  const assignmentUnassigned =
+    adminDetailDictionary?.summary?.assignment?.unassigned ??
+    DETAIL_FALLBACK.summary.assignment.unassigned
+  const assignmentNote =
+    adminDetailDictionary?.summary?.assignment?.note ??
+    DETAIL_FALLBACK.summary.assignment.note
+
+  const conversationTitle =
+    adminDetailDictionary?.conversation?.title ??
+    DETAIL_FALLBACK.conversation.title
+  const closedHint =
+    adminDetailDictionary?.conversation?.closedHint ??
+    sharedSupportDictionary?.replyForm?.closedPlaceholder ??
+    DETAIL_FALLBACK.conversation.closedHint
+
+  const backLabel = adminDetailDictionary?.back ?? DETAIL_FALLBACK.back
+  const messageCountLabel = formatMessageCount(
+    messageCount,
+    sharedSupportDictionary
+  )
+  const statusChipLabel = statusLabels[ticket.status] ?? ticket.status
+
   return (
     <Shell>
       <div className="space-y-6">
@@ -122,14 +340,14 @@ export default async function AdminTicketDetailPage({
             <Button variant="ghost" size="sm" asChild className="w-fit">
               <Link href={`/${lang}/dashboards/admin/support/tickets`}>
                 <ArrowLeft className="mr-2 size-4" />
-                {detailDictionary?.sidebar?.title ?? "Back to tickets"}
+                {backLabel}
               </Link>
             </Button>
             <TicketDetailHeader
               ticket={ticket}
               showDescription
               className="space-y-3"
-              dictionary={{ meta: detailDictionary?.meta }}
+              dictionary={{ meta: metaTemplate }}
               locale={locale}
             />
             <div className="flex flex-wrap items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground/70">
@@ -138,20 +356,23 @@ export default async function AdminTicketDetailPage({
               </span>
               <TicketStatusBadge
                 status={ticket.status}
-                labels={supportDictionary?.statuses}
+                labels={statusLabels}
               />
               <TicketPriorityBadge
                 priority={ticket.priority}
-                labels={supportDictionary?.priorities}
+                labels={priorityLabels}
               />
               <TicketCategoryBadge
                 category={ticket.category}
-                labels={supportDictionary?.categories}
+                labels={categoryLabels}
               />
             </div>
           </div>
           <div className="flex items-center gap-2 self-start">
-            <CloseTicketButton ticketId={ticket.id} />
+            <CloseTicketButton
+              ticketId={ticket.id}
+              dictionary={closeButtonDictionary}
+            />
           </div>
         </div>
 
@@ -161,11 +382,10 @@ export default async function AdminTicketDetailPage({
               <CardHeader className="border-b border-border/50 px-4 py-4 sm:px-6">
                 <div className="space-y-1">
                   <CardTitle className="text-base font-semibold tracking-tight">
-                    {detailDictionary?.sidebar?.title ?? "Ticket controls"}
+                    {controlsTitle}
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">
-                    {detailDictionary?.sidebar?.description ??
-                      "Update the status and urgency before replying."}
+                    {controlsDescription}
                   </p>
                 </div>
               </CardHeader>
@@ -173,11 +393,13 @@ export default async function AdminTicketDetailPage({
                 <TicketStatusSelector
                   ticketId={ticket.id}
                   currentStatus={ticket.status}
+                  dictionary={statusSelectorDictionary}
                 />
                 <Separator className="border-dashed" />
                 <TicketPrioritySelector
                   ticketId={ticket.id}
                   currentPriority={ticket.priority}
+                  dictionary={prioritySelectorDictionary}
                 />
               </CardContent>
             </Card>
@@ -186,13 +408,13 @@ export default async function AdminTicketDetailPage({
               <CardHeader className="border-b border-border/50 px-4 py-4 sm:px-6">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground/70">
                   <Bookmark className="size-4" />
-                  {detailDictionary?.sidebar?.title ?? "Case details"}
+                  {caseDetailsTitle}
                 </div>
               </CardHeader>
               <CardContent className="space-y-4 px-4 py-5 sm:px-6">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/70">
-                    Case number
+                    {caseNumberLabel}
                   </p>
                   <p className="text-base font-semibold text-foreground">
                     {caseNumber}
@@ -201,13 +423,22 @@ export default async function AdminTicketDetailPage({
                 <div className="grid gap-2 text-sm text-muted-foreground">
                   <div className="flex items-center gap-2 rounded-full bg-background/80 px-3 py-1 text-xs uppercase tracking-[0.24em] text-muted-foreground/70">
                     <ShieldAlert className="size-3.5" />
-                    {ticket.status.replaceAll("_", " ")}
+                    {statusChipLabel}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <TicketCategoryBadge category={ticket.category} />
-                    <TicketPriorityBadge priority={ticket.priority} />
+                    <TicketCategoryBadge
+                      category={ticket.category}
+                      labels={categoryLabels}
+                    />
+                    <TicketPriorityBadge
+                      priority={ticket.priority}
+                      labels={priorityLabels}
+                    />
                   </div>
                 </div>
+                <p className="text-xs text-muted-foreground/80">
+                  {caseDetailsDescription}
+                </p>
               </CardContent>
             </Card>
 
@@ -215,7 +446,7 @@ export default async function AdminTicketDetailPage({
               <CardHeader className="border-b border-border/50 px-4 py-4 sm:px-6">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground/70">
                   <User className="size-4" />
-                  Requester
+                  {requesterTitle}
                 </div>
               </CardHeader>
               <CardContent className="space-y-4 px-4 py-5 sm:px-6 text-sm">
@@ -229,7 +460,7 @@ export default async function AdminTicketDetailPage({
                 </div>
                 <div className="flex items-center gap-2 rounded-full bg-background/80 px-3 py-1 text-xs text-muted-foreground">
                   <Mail className="size-3.5" />
-                  Created {formatDate(ticket.createdAt)}
+                  {requesterCreatedLabel}
                 </div>
               </CardContent>
             </Card>
@@ -238,7 +469,7 @@ export default async function AdminTicketDetailPage({
               <CardHeader className="px-4 py-4 sm:px-6">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground/70">
                   <Users className="size-4" />
-                  Assignment
+                  {assignmentTitle}
                 </div>
               </CardHeader>
               <CardContent className="space-y-3 px-4 py-5 sm:px-6 text-sm text-muted-foreground">
@@ -250,11 +481,10 @@ export default async function AdminTicketDetailPage({
                     <p className="text-xs">{ticket.assignedTo.email}</p>
                   </div>
                 ) : (
-                  <p>No team member assigned yet.</p>
+                  <p>{assignmentUnassigned}</p>
                 )}
                 <p className="text-xs text-muted-foreground/70">
-                  {detailDictionary?.sidebar?.description ??
-                    "Assignment updates will arrive in a future release."}
+                  {assignmentNote}
                 </p>
               </CardContent>
             </Card>
@@ -265,10 +495,10 @@ export default async function AdminTicketDetailPage({
               <CardHeader className="flex flex-col gap-4 border-b border-border/50 bg-muted/20 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                   <MessageCircle className="size-4" />
-                  Conversation
+                  {conversationTitle}
                 </div>
                 <Badge className="w-fit rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                  {messageCount} message{messageCount === 1 ? "" : "s"}
+                  {messageCountLabel}
                 </Badge>
               </CardHeader>
               <CardContent className="space-y-6 px-4 py-5 sm:px-6 sm:py-6">
@@ -290,8 +520,7 @@ export default async function AdminTicketDetailPage({
                 />
                 {isClosed ? (
                   <p className="rounded-xl border border-border/50 bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
-                    {sharedSupportDictionary?.replyForm?.closedPlaceholder ??
-                      "This ticket is closed. Reopen from the status dropdown to send a new reply."}
+                    {closedHint}
                   </p>
                 ) : null}
               </CardContent>

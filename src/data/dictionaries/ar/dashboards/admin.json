@@ -1,5 +1,134 @@
 {
   "adminDashboard": {
+    "supportTickets": {
+      "statuses": {
+        "ALL": "جميع التذاكر",
+        "OPEN": "مفتوحة",
+        "IN_PROGRESS": "قيد المعالجة",
+        "WAITING_FOR_USER": "بانتظار العميل",
+        "RESOLVED": "محلولة",
+        "CLOSED": "مغلقة"
+      },
+      "priorities": {
+        "LOW": "منخفضة",
+        "MEDIUM": "متوسطة",
+        "HIGH": "عالية",
+        "CRITICAL": "حرجة"
+      },
+      "categories": {
+        "TECHNICAL": "دعم تقني",
+        "BILLING": "الفوترة والدفع",
+        "GENERAL": "دعم عام",
+        "FEATURE_REQUEST": "طلب ميزة",
+        "BUG_REPORT": "تقرير خطأ",
+        "ACCOUNT_ISSUE": "مشكلة حساب"
+      },
+      "list": {
+        "title": "طابور الدعم",
+        "description": "راقب كل طلب من البائعين، رد بسرعة، وحافظ على سير العمل منظمًا.",
+        "manageUsers": "إدارة المستخدمين",
+        "filters": {
+          "searchPlaceholder": "ابحث في التذاكر أو البائعين"
+        },
+        "statusOverview": {
+          "total": {
+            "label": "جميع التذاكر",
+            "description": "كل الفرق والبائعين"
+          },
+          "OPEN": {
+            "label": "مفتوحة",
+            "description": "بانتظار أول رد"
+          },
+          "IN_PROGRESS": {
+            "label": "قيد المعالجة",
+            "description": "مُسندة ويتم التعامل معها"
+          },
+          "WAITING_FOR_USER": {
+            "label": "بانتظار العميل",
+            "description": "نحتاج إلى تحديث من صاحب الطلب"
+          },
+          "RESOLVED": {
+            "label": "محلولة",
+            "description": "جاهزة للأرشفة"
+          },
+          "CLOSED": {
+            "label": "مغلقة",
+            "description": "محادثات مؤرشفة"
+          }
+        },
+        "empty": {
+          "title": "لا توجد تذاكر بعد",
+          "description": "ستظهر هنا كل طلبات الدعم من البائعين بمجرد وصولها.",
+          "cta": "الانتقال إلى التحليلات"
+        },
+        "ticketCard": {
+          "created": "تم الإنشاء في {date}",
+          "requester": "صاحب الطلب {name}",
+          "lastUpdate": "آخر تحديث {relative}",
+          "viewDetails": "عرض التفاصيل"
+        }
+      },
+      "detail": {
+        "back": "الرجوع إلى الطابور",
+        "controls": {
+          "title": "لوحة التحكم بالتذكرة",
+          "description": "حدّث الحالة والأولوية قبل الرد.",
+          "statusSelector": {
+            "label": "الحالة",
+            "placeholder": "اختر الحالة",
+            "success": "تم تحديث الحالة",
+            "error": "فشل تحديث الحالة",
+            "options": {
+              "OPEN": "مفتوحة",
+              "IN_PROGRESS": "قيد المعالجة",
+              "WAITING_FOR_USER": "بانتظار العميل",
+              "RESOLVED": "محلولة",
+              "CLOSED": "مغلقة"
+            }
+          },
+          "prioritySelector": {
+            "label": "الأولوية",
+            "placeholder": "اختر الأولوية",
+            "success": "تم تحديث الأولوية",
+            "error": "فشل تحديث الأولوية",
+            "options": {
+              "LOW": "منخفضة",
+              "MEDIUM": "متوسطة",
+              "HIGH": "عالية",
+              "CRITICAL": "حرجة"
+            }
+          },
+          "closeButton": {
+            "label": "إغلاق التذكرة",
+            "success": "تم إغلاق التذكرة",
+            "error": "فشل إغلاق التذكرة"
+          }
+        },
+        "summary": {
+          "caseDetails": {
+            "title": "تفاصيل القضية",
+            "description": "معلومات أساسية بنظرة سريعة.",
+            "caseNumber": "رقم القضية",
+            "status": "الحالة",
+            "priority": "الأولوية",
+            "category": "الفئة"
+          },
+          "requester": {
+            "title": "صاحب الطلب",
+            "created": "تم الإنشاء في {date}"
+          },
+          "assignment": {
+            "title": "التكليف",
+            "unassigned": "لم يتم تعيين أي عضو فريق بعد.",
+            "note": "ستتوفر تحديثات التكليف في إصدار لاحق."
+          }
+        },
+        "conversation": {
+          "title": "المحادثة",
+          "closedHint": "هذه التذكرة مغلقة. أعد فتحها من قائمة الحالة لإرسال رد جديد."
+        }
+      }
+    },
     "products": {
       "create": {
         "pageTitle": "إنشاء منتج",

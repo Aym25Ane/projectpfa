@@ -1,5 +1,134 @@
 {
   "adminDashboard": {
+    "supportTickets": {
+      "statuses": {
+        "ALL": "Tous les tickets",
+        "OPEN": "Ouverts",
+        "IN_PROGRESS": "En cours",
+        "WAITING_FOR_USER": "En attente du client",
+        "RESOLVED": "Résolus",
+        "CLOSED": "Fermés"
+      },
+      "priorities": {
+        "LOW": "Faible",
+        "MEDIUM": "Moyenne",
+        "HIGH": "Élevée",
+        "CRITICAL": "Critique"
+      },
+      "categories": {
+        "TECHNICAL": "Support technique",
+        "BILLING": "Facturation et paiement",
+        "GENERAL": "Support général",
+        "FEATURE_REQUEST": "Demande de fonctionnalité",
+        "BUG_REPORT": "Rapport de bug",
+        "ACCOUNT_ISSUE": "Problème de compte"
+      },
+      "list": {
+        "title": "File de support",
+        "description": "Surveillez chaque demande vendeur, répondez rapidement et gardez le backlog propre.",
+        "manageUsers": "Gérer les utilisateurs",
+        "filters": {
+          "searchPlaceholder": "Rechercher des tickets ou des vendeurs"
+        },
+        "statusOverview": {
+          "total": {
+            "label": "Tous les tickets",
+            "description": "Toutes les équipes et vendeurs"
+          },
+          "OPEN": {
+            "label": "Ouverts",
+            "description": "En attente d'une première réponse"
+          },
+          "IN_PROGRESS": {
+            "label": "En cours",
+            "description": "Assigné et en cours de traitement"
+          },
+          "WAITING_FOR_USER": {
+            "label": "En attente du client",
+            "description": "Besoin d'un retour du demandeur"
+          },
+          "RESOLVED": {
+            "label": "Résolus",
+            "description": "Prêts à être archivés"
+          },
+          "CLOSED": {
+            "label": "Fermés",
+            "description": "Conversations archivées"
+          }
+        },
+        "empty": {
+          "title": "Aucun ticket pour le moment",
+          "description": "Chaque demande de support des vendeurs apparaîtra ici dès son arrivée.",
+          "cta": "Accéder aux statistiques"
+        },
+        "ticketCard": {
+          "created": "Créé le {date}",
+          "requester": "Demandeur {name}",
+          "lastUpdate": "Dernière mise à jour {relative}",
+          "viewDetails": "Voir les détails"
+        }
+      },
+      "detail": {
+        "back": "Retour à la file",
+        "controls": {
+          "title": "Contrôles du ticket",
+          "description": "Mettez à jour le statut et l'urgence avant de répondre.",
+          "statusSelector": {
+            "label": "Statut",
+            "placeholder": "Sélectionner un statut",
+            "success": "Statut mis à jour",
+            "error": "Échec de la mise à jour du statut",
+            "options": {
+              "OPEN": "Ouvert",
+              "IN_PROGRESS": "En cours",
+              "WAITING_FOR_USER": "En attente du client",
+              "RESOLVED": "Résolu",
+              "CLOSED": "Fermé"
+            }
+          },
+          "prioritySelector": {
+            "label": "Priorité",
+            "placeholder": "Sélectionner une priorité",
+            "success": "Priorité mise à jour",
+            "error": "Échec de la mise à jour de la priorité",
+            "options": {
+              "LOW": "Faible",
+              "MEDIUM": "Moyenne",
+              "HIGH": "Élevée",
+              "CRITICAL": "Critique"
+            }
+          },
+          "closeButton": {
+            "label": "Fermer le ticket",
+            "success": "Ticket fermé",
+            "error": "Échec de la fermeture du ticket"
+          }
+        },
+        "summary": {
+          "caseDetails": {
+            "title": "Détails du dossier",
+            "description": "Informations clés en un coup d'œil.",
+            "caseNumber": "Numéro de dossier",
+            "status": "Statut",
+            "priority": "Priorité",
+            "category": "Catégorie"
+          },
+          "requester": {
+            "title": "Demandeur",
+            "created": "Créé le {date}"
+          },
+          "assignment": {
+            "title": "Affectation",
+            "unassigned": "Aucun membre de l'équipe n'est encore assigné.",
+            "note": "Les mises à jour d'affectation arriveront dans une prochaine version."
+          }
+        },
+        "conversation": {
+          "title": "Conversation",
+          "closedHint": "Ce ticket est fermé. Rouvrez-le depuis la liste des statuts pour envoyer une nouvelle réponse."
+        }
+      }
+    },
     "products": {
       "create": {
         "pageTitle": "Créer un produit",

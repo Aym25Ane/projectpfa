@@ -1,5 +1,134 @@
 {
   "adminDashboard": {
+    "supportTickets": {
+      "statuses": {
+        "ALL": "All",
+        "OPEN": "Open",
+        "IN_PROGRESS": "In progress",
+        "WAITING_FOR_USER": "Waiting for customer",
+        "RESOLVED": "Resolved",
+        "CLOSED": "Closed"
+      },
+      "priorities": {
+        "LOW": "Low",
+        "MEDIUM": "Medium",
+        "HIGH": "High",
+        "CRITICAL": "Critical"
+      },
+      "categories": {
+        "TECHNICAL": "Technical Support",
+        "BILLING": "Billing & Payment",
+        "GENERAL": "General Support",
+        "FEATURE_REQUEST": "Feature Request",
+        "BUG_REPORT": "Bug Report",
+        "ACCOUNT_ISSUE": "Account Issue"
+      },
+      "list": {
+        "title": "Support queue",
+        "description": "Monitor every vendor request, reply quickly, and keep the backlog tidy.",
+        "manageUsers": "Manage users",
+        "filters": {
+          "searchPlaceholder": "Search tickets or sellers"
+        },
+        "statusOverview": {
+          "total": {
+            "label": "All tickets",
+            "description": "Across every vendor and team"
+          },
+          "OPEN": {
+            "label": "Open",
+            "description": "Waiting for a first reply"
+          },
+          "IN_PROGRESS": {
+            "label": "In progress",
+            "description": "Assigned and being handled"
+          },
+          "WAITING_FOR_USER": {
+            "label": "Waiting for customer",
+            "description": "Need an update from the requester"
+          },
+          "RESOLVED": {
+            "label": "Resolved",
+            "description": "Ready to archive"
+          },
+          "CLOSED": {
+            "label": "Closed",
+            "description": "Archived conversations"
+          }
+        },
+        "empty": {
+          "title": "No tickets just yet",
+          "description": "Every support request from sellers will appear here as soon as it lands.",
+          "cta": "Jump to analytics"
+        },
+        "ticketCard": {
+          "created": "Created {date}",
+          "requester": "Requester {name}",
+          "lastUpdate": "Last update {relative}",
+          "viewDetails": "View details"
+        }
+      },
+      "detail": {
+        "back": "Back to queue",
+        "controls": {
+          "title": "Ticket controls",
+          "description": "Update the status and urgency before replying.",
+          "statusSelector": {
+            "label": "Status",
+            "placeholder": "Select status",
+            "success": "Status updated",
+            "error": "Failed to update status",
+            "options": {
+              "OPEN": "Open",
+              "IN_PROGRESS": "In progress",
+              "WAITING_FOR_USER": "Waiting for customer",
+              "RESOLVED": "Resolved",
+              "CLOSED": "Closed"
+            }
+          },
+          "prioritySelector": {
+            "label": "Priority",
+            "placeholder": "Select priority",
+            "success": "Priority updated",
+            "error": "Failed to update priority",
+            "options": {
+              "LOW": "Low",
+              "MEDIUM": "Medium",
+              "HIGH": "High",
+              "CRITICAL": "Critical"
+            }
+          },
+          "closeButton": {
+            "label": "Close ticket",
+            "success": "Ticket closed",
+            "error": "Failed to close ticket"
+          }
+        },
+        "summary": {
+          "caseDetails": {
+            "title": "Case details",
+            "description": "Key information at a glance.",
+            "caseNumber": "Case number",
+            "status": "Status",
+            "priority": "Priority",
+            "category": "Category"
+          },
+          "requester": {
+            "title": "Requester",
+            "created": "Created {date}"
+          },
+          "assignment": {
+            "title": "Assignment",
+            "unassigned": "No team member assigned yet.",
+            "note": "Assignment updates will arrive in a future release."
+          }
+        },
+        "conversation": {
+          "title": "Conversation",
+          "closedHint": "This ticket is closed. Reopen from the status dropdown to send a new reply."
+        }
+      }
+    },
     "products": {
       "create": {
         "pageTitle": "Create Product",
