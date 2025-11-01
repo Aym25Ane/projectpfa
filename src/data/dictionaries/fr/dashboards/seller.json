@@ -763,6 +763,105 @@
         "empty": "Vide"
       }
     },
+    "supportTickets": {
+      "statuses": {
+        "ALL": "Tous",
+        "OPEN": "Ouverts",
+        "IN_PROGRESS": "En cours",
+        "WAITING_FOR_USER": "En attente de vous",
+        "RESOLVED": "Résolus",
+        "CLOSED": "Fermés"
+      },
+      "priorities": {
+        "LOW": "Faible",
+        "MEDIUM": "Moyenne",
+        "HIGH": "Haute",
+        "CRITICAL": "Critique"
+      },
+      "categories": {
+        "TECHNICAL": "Support technique",
+        "BILLING": "Facturation et paiement",
+        "GENERAL": "Support général",
+        "FEATURE_REQUEST": "Demande de fonctionnalité",
+        "BUG_REPORT": "Rapport de bug",
+        "ACCOUNT_ISSUE": "Problème de compte"
+      },
+      "list": {
+        "title": "Tickets de support",
+        "description": "Suivez chaque conversation avec notre équipe support et relancez quand vous le souhaitez.",
+        "createButton": "Créer un ticket",
+        "filters": {
+          "searchPlaceholder": "Rechercher par titre, description ou ID de ticket"
+        },
+        "statusOverview": {
+          "total": {
+            "label": "Tous les tickets",
+            "description": "Toutes vos demandes"
+          },
+          "OPEN": {
+            "label": "Ouverts",
+            "description": "En attente de l'équipe support"
+          },
+          "IN_PROGRESS": {
+            "label": "En cours",
+            "description": "Traitement en cours"
+          },
+          "WAITING_FOR_USER": {
+            "label": "En attente de vous",
+            "description": "Nous avons besoin de votre réponse"
+          },
+          "RESOLVED": {
+            "label": "Résolus",
+            "description": "Marqués comme résolus"
+          },
+          "CLOSED": {
+            "label": "Fermés",
+            "description": "Conversations archivées"
+          }
+        },
+        "empty": {
+          "title": "Tout est à jour",
+          "description": "Lorsque vous créez un ticket, il apparaîtra ici avec chaque réponse et mise à jour.",
+          "cta": "Créer votre premier ticket"
+        },
+        "ticketCard": {
+          "created": "Créé le {date}",
+          "lastUpdate": "Dernière mise à jour {relative}",
+          "viewDetails": "Voir les détails"
+        }
+      },
+      "createDialog": {
+        "title": "Créer un ticket de support",
+        "description": "Créez un nouveau ticket de support. Tous les champs sont obligatoires.",
+        "success": "Ticket créé avec succès",
+        "error": "Échec de la création du ticket. Veuillez réessayer.",
+        "form": {
+          "titleLabel": "Titre",
+          "titlePlaceholder": "Brève description de votre problème...",
+          "categoryLabel": "Catégorie",
+          "categoryPlaceholder": "Sélectionner une catégorie",
+          "priorityLabel": "Priorité",
+          "priorityPlaceholder": "Sélectionner une priorité",
+          "descriptionLabel": "Description",
+          "descriptionPlaceholder": "Veuillez fournir des informations détaillées sur votre problème...",
+          "submitLabel": "Créer le ticket",
+          "priorityOptions": {
+            "LOW": "Faible",
+            "MEDIUM": "Moyenne",
+            "HIGH": "Haute",
+            "CRITICAL": "Critique"
+          },
+          "categoryOptions": {
+            "TECHNICAL": "Support technique",
+            "BILLING": "Facturation et paiement",
+            "GENERAL": "Support général",
+            "FEATURE_REQUEST": "Demande de fonctionnalité",
+            "BUG_REPORT": "Rapport de bug",
+            "ACCOUNT_ISSUE": "Problème de compte"
+          }
+        }
+      }
+    },
     "settings": {
       "pageTitle": "Paramètres",
       "pageDescription": "Gérez vos paramètres et préférences",

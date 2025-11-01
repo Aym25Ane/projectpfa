@@ -2,7 +2,14 @@ import { notFound, redirect } from "next/navigation"
 import { auth } from "@/auth"
 import { MessageCircle } from "lucide-react"
 
+import type {
+  CommonDictionary,
+  SellerDashboardDictionary,
+} from "@/types"
 import type { TicketDetail } from "./types"
+
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
@@ -16,16 +23,76 @@ import {
 } from "@/components/dashboards/tickets"
 import { Shell } from "@/components/shell"
 
+type SupportTicketsSharedDictionary =
+  CommonDictionary["supportTickets"]["shared"]
+
+const STATUS_LABELS_FALLBACK: Record<string, string> = {
+  ALL: "All",
+  OPEN: "Open",
+  IN_PROGRESS: "In progress",
+  WAITING_FOR_USER: "Waiting for you",
+  RESOLVED: "Resolved",
+  CLOSED: "Closed",
+}
+
+const PRIORITY_LABELS_FALLBACK: Record<string, string> = {
+  LOW: "Low",
+  MEDIUM: "Medium",
+  HIGH: "High",
+  CRITICAL: "Critical",
+}
+
+const DETAIL_FALLBACK = {
+  meta: "Last updated {relative} · Opened {date}",
+  sidebar: {
+    title: "Ticket details",
+    description: "Key information at a glance.",
+    caseNumber: "Case number",
+    status: "Status",
+    priority: "Severity",
+    openedBy: "Opened by",
+  },
+  conversation: {
+    title: "Conversation",
+  },
+}
+
+const formatMessageCount = (
+  count: number,
+  sharedDictionary?: SupportTicketsSharedDictionary
+) => {
+  const template =
+    count === 1
+      ? (sharedDictionary?.messageCount?.singular ?? "{count} message")
+      : (sharedDictionary?.messageCount?.plural ?? "{count} messages")
+
+  return template.replace("{count}", count.toString())
+}
+
 interface TicketDetailPageProps {
   params: Promise<{
     ticketId: string
+    lang: string
   }>
 }
 
 export default async function SellerTicketDetailPage({
   params,
 }: TicketDetailPageProps) {
-  const { ticketId } = await params
+  const { ticketId, lang } = await params
+  const locale = resolveLocaleParam(lang)
+
+  const dictionary = await getDictionary(locale)
+  const sellerDictionary =
+    (dictionary.sellerDashboard as SellerDashboardDictionary | undefined) ??
+    undefined
+  const supportDictionary = sellerDictionary?.supportTickets
+  const sharedSupportDictionary = (
+    dictionary.supportTickets as CommonDictionary["supportTickets"] | undefined
+  )?.shared
+  const detailDictionary = (
+    dictionary.supportTickets as CommonDictionary["supportTickets"] | undefined
+  )?.detail
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -91,7 +158,18 @@ export default async function SellerTicketDetailPage({
   return (
     <Shell>
       <div className="space-y-6">
-        <TicketDetailHeader ticket={ticket} />
+        <TicketDetailHeader
+          ticket={ticket}
+          dictionary={{
+            meta:
+              detailDictionary?.meta ??
+              `${sharedSupportDictionary?.lastUpdate ?? DETAIL_FALLBACK.meta.split(" · ")[0]} · ${
+                sharedSupportDictionary?.created ??
+                DETAIL_FALLBACK.meta.split(" · ")[1]
+              }`,
+          }}
+          locale={locale}
+        />
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,_70%)_minmax(0,_30%)] lg:items-start lg:gap-8">
           <aside className="order-1 w-full lg:order-2">
@@ -99,17 +177,20 @@ export default async function SellerTicketDetailPage({
               <CardHeader className="border-b border-border/50 px-4 py-4 sm:px-6">
                 <div className="space-y-1">
                   <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/70">
-                    Ticket Details
+                    {detailDictionary?.sidebar?.title ??
+                      DETAIL_FALLBACK.sidebar.title}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    Key information at a glance.
+                    {detailDictionary?.sidebar?.description ??
+                      DETAIL_FALLBACK.sidebar.description}
                   </p>
                 </div>
               </CardHeader>
               <CardContent className="grid gap-4 px-4 py-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-1">
                 <div className="rounded-2xl border border-border/60 bg-background/80 p-4 shadow-sm">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/70">
-                    Case Number
+                    {detailDictionary?.sidebar?.caseNumber ??
+                      DETAIL_FALLBACK.sidebar.caseNumber}
                   </p>
                   <p className="mt-1 text-base font-semibold text-foreground">
                     {caseNumber}
@@ -120,20 +201,33 @@ export default async function SellerTicketDetailPage({
                     Status
                   </p>
                   <div className="mt-2">
-                    <TicketStatusBadge status={ticket.status} />
+                    <TicketStatusBadge
+                      status={ticket.status}
+                      labels={
+                        supportDictionary?.statuses ?? STATUS_LABELS_FALLBACK
+                      }
+                    />
                   </div>
                 </div>
                 <div className="rounded-2xl border border-border/60 bg-background/80 p-4 shadow-sm">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/70">
-                    Severity
+                    {detailDictionary?.sidebar?.priority ??
+                      DETAIL_FALLBACK.sidebar.priority}
                   </p>
                   <div className="mt-2">
-                    <TicketPriorityBadge priority={ticket.priority} />
+                    <TicketPriorityBadge
+                      priority={ticket.priority}
+                      labels={
+                        supportDictionary?.priorities ??
+                        PRIORITY_LABELS_FALLBACK
+                      }
+                    />
                   </div>
                 </div>
                 <div className="rounded-2xl border border-border/60 bg-background/80 p-4 shadow-sm">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/70">
-                    Opened by
+                    {detailDictionary?.sidebar?.openedBy ??
+                      DETAIL_FALLBACK.sidebar.openedBy}
                   </p>
                   <p className="mt-1 text-base font-medium text-foreground">
                     {openedBy}
@@ -146,24 +240,35 @@ export default async function SellerTicketDetailPage({
             </Card>
           </aside>
 
-          <section className="order-2 w-full lg:order-1">
+          <section className="order-2 w-full lg:order-1" dir="ltr">
             <Card className="border border-border/60 shadow-sm">
               <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-border/50 bg-muted/20 px-4 py-4 sm:px-6">
                 <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                   <MessageCircle className="size-4" />
-                  Conversation
+                  {detailDictionary?.conversation?.title ??
+                    DETAIL_FALLBACK.conversation.title}
                 </div>
                 <span className="text-xs text-muted-foreground">
-                  {messageCount} message{messageCount === 1 ? "" : "s"}
+                  {formatMessageCount(messageCount, sharedSupportDictionary)}
                 </span>
               </CardHeader>
               <CardContent className="space-y-6 px-4 py-5 sm:px-6 sm:py-6">
                 <TicketMessageThread
                   messages={conversationMessages}
                   currentUserId={session.user.id}
+                  dictionary={{
+                    emptyState:
+                      sharedSupportDictionary?.messageThread?.emptyState,
+                    internalNote:
+                      sharedSupportDictionary?.messageThread?.internalNote,
+                  }}
                 />
                 <Separator className="border-dashed" />
-                <TicketReplyForm ticketId={ticket.id} disabled={isClosed} />
+                <TicketReplyForm
+                  ticketId={ticket.id}
+                  disabled={isClosed}
+                  dictionary={sharedSupportDictionary?.replyForm}
+                />
               </CardContent>
             </Card>
           </section>

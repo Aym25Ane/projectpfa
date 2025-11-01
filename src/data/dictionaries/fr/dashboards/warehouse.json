@@ -1,0 +1,103 @@
+{
+  "warehouseDashboard": {
+    "supportTickets": {
+      "statuses": {
+        "ALL": "Tous",
+        "OPEN": "Ouverts",
+        "IN_PROGRESS": "En cours",
+        "WAITING_FOR_USER": "En attente de vous",
+        "RESOLVED": "Résolus",
+        "CLOSED": "Fermés"
+      },
+      "priorities": {
+        "LOW": "Faible",
+        "MEDIUM": "Moyenne",
+        "HIGH": "Haute",
+        "CRITICAL": "Critique"
+      },
+      "categories": {
+        "TECHNICAL": "Support technique",
+        "BILLING": "Facturation et paiement",
+        "GENERAL": "Support général",
+        "FEATURE_REQUEST": "Demande de fonctionnalité",
+        "BUG_REPORT": "Rapport de bug",
+        "ACCOUNT_ISSUE": "Problème de compte"
+      },
+      "list": {
+        "title": "Tickets de support",
+        "description": "Gardez vos opérations d'entrepôt sur la bonne voie en suivant chaque conversation avec le support.",
+        "createButton": "Créer un ticket",
+        "filters": {
+          "searchPlaceholder": "Rechercher par titre, description ou ID de ticket"
+        },
+        "statusOverview": {
+          "total": {
+            "label": "Tous les tickets",
+            "description": "Tout ce que vous avez signalé au support"
+          },
+          "OPEN": {
+            "label": "Ouverts",
+            "description": "En attente d'une première réponse"
+          },
+          "IN_PROGRESS": {
+            "label": "En cours",
+            "description": "Traité actuellement par le support"
+          },
+          "WAITING_FOR_USER": {
+            "label": "En attente de vous",
+            "description": "Le support a besoin de précisions"
+          },
+          "RESOLVED": {
+            "label": "Résolus",
+            "description": "Marqués comme résolus"
+          },
+          "CLOSED": {
+            "label": "Fermés",
+            "description": "Conversations archivées"
+          }
+        },
+        "empty": {
+          "title": "Aucun ticket pour l'instant",
+          "description": "Besoin d'aide pour le stock, la caisse ou les livraisons ? Ouvrez un ticket et nous interviendrons.",
+          "cta": "Créer votre premier ticket"
+        },
+        "ticketCard": {
+          "created": "Créé le {date}",
+          "lastUpdate": "Dernière mise à jour {relative}",
+          "viewDetails": "Voir les détails"
+        }
+      },
+      "createDialog": {
+        "title": "Créer un ticket de support",
+        "description": "Créez un nouveau ticket de support. Tous les champs sont obligatoires.",
+        "success": "Ticket créé avec succès",
+        "error": "Échec de la création du ticket. Veuillez réessayer.",
+        "form": {
+          "titleLabel": "Titre",
+          "titlePlaceholder": "Brève description de votre problème...",
+          "categoryLabel": "Catégorie",
+          "categoryPlaceholder": "Sélectionner une catégorie",
+          "priorityLabel": "Priorité",
+          "priorityPlaceholder": "Sélectionner une priorité",
+          "descriptionLabel": "Description",
+          "descriptionPlaceholder": "Veuillez fournir des informations détaillées sur votre problème...",
+          "submitLabel": "Créer le ticket",
+          "priorityOptions": {
+            "LOW": "Faible",
+            "MEDIUM": "Moyenne",
+            "HIGH": "Haute",
+            "CRITICAL": "Critique"
+          },
+          "categoryOptions": {
+            "TECHNICAL": "Support technique",
+            "BILLING": "Facturation et paiement",
+            "GENERAL": "Support général",
+            "FEATURE_REQUEST": "Demande de fonctionnalité",
+            "BUG_REPORT": "Rapport de bug",
+            "ACCOUNT_ISSUE": "Problème de compte"
+          }
+        }
+      }
+    }
+  }
+}

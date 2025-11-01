@@ -1,0 +1,103 @@
+{
+  "warehouseDashboard": {
+    "supportTickets": {
+      "statuses": {
+        "ALL": "الكل",
+        "OPEN": "مفتوحة",
+        "IN_PROGRESS": "قيد المعالجة",
+        "WAITING_FOR_USER": "بانتظار ردك",
+        "RESOLVED": "محلولة",
+        "CLOSED": "مغلقة"
+      },
+      "priorities": {
+        "LOW": "منخفضة",
+        "MEDIUM": "متوسطة",
+        "HIGH": "عالية",
+        "CRITICAL": "حرجة"
+      },
+      "categories": {
+        "TECHNICAL": "دعم تقني",
+        "BILLING": "الفوترة والدفع",
+        "GENERAL": "دعم عام",
+        "FEATURE_REQUEST": "طلب ميزة",
+        "BUG_REPORT": "تقرير خطأ",
+        "ACCOUNT_ISSUE": "مشكلة حساب"
+      },
+      "list": {
+        "title": "تذاكر الدعم",
+        "description": "حافظ على سير عمليات المستودع من خلال متابعة كل محادثة مع فريق الدعم.",
+        "createButton": "إنشاء تذكرة",
+        "filters": {
+          "searchPlaceholder": "ابحث بالعنوان أو الوصف أو رقم التذكرة"
+        },
+        "statusOverview": {
+          "total": {
+            "label": "جميع التذاكر",
+            "description": "كل ما أبلغته للدعم"
+          },
+          "OPEN": {
+            "label": "مفتوحة",
+            "description": "بانتظار الرد الأول"
+          },
+          "IN_PROGRESS": {
+            "label": "قيد المعالجة",
+            "description": "يعالجه فريق الدعم حالياً"
+          },
+          "WAITING_FOR_USER": {
+            "label": "بانتظار ردك",
+            "description": "يحتاج الدعم إلى مزيد من التفاصيل"
+          },
+          "RESOLVED": {
+            "label": "محلولة",
+            "description": "تم حلها"
+          },
+          "CLOSED": {
+            "label": "مغلقة",
+            "description": "محادثات مؤرشفة"
+          }
+        },
+        "empty": {
+          "title": "لا توجد تذاكر بعد",
+          "description": "تحتاج مساعدة في المخزون أو نقطة البيع أو التوصيل؟ افتح تذكرة وسنتولى الأمر.",
+          "cta": "أنشئ أول تذكرة لك"
+        },
+        "ticketCard": {
+          "created": "تم الإنشاء في {date}",
+          "lastUpdate": "آخر تحديث {relative}",
+          "viewDetails": "عرض التفاصيل"
+        }
+      },
+      "createDialog": {
+        "title": "إنشاء تذكرة دعم",
+        "description": "أنشئ تذكرة دعم جديدة. كل الحقول مطلوبة.",
+        "success": "تم إنشاء التذكرة بنجاح",
+        "error": "فشل إنشاء التذكرة. يرجى المحاولة مرة أخرى.",
+        "form": {
+          "titleLabel": "العنوان",
+          "titlePlaceholder": "وصف مختصر للمشكلة...",
+          "categoryLabel": "الفئة",
+          "categoryPlaceholder": "اختر الفئة",
+          "priorityLabel": "الأولوية",
+          "priorityPlaceholder": "اختر الأولوية",
+          "descriptionLabel": "الوصف",
+          "descriptionPlaceholder": "يرجى تقديم تفاصيل كاملة حول مشكلتك...",
+          "submitLabel": "إنشاء التذكرة",
+          "priorityOptions": {
+            "LOW": "منخفضة",
+            "MEDIUM": "متوسطة",
+            "HIGH": "عالية",
+            "CRITICAL": "حرجة"
+          },
+          "categoryOptions": {
+            "TECHNICAL": "دعم تقني",
+            "BILLING": "الفوترة والدفع",
+            "GENERAL": "دعم عام",
+            "FEATURE_REQUEST": "طلب ميزة",
+            "BUG_REPORT": "تقرير خطأ",
+            "ACCOUNT_ISSUE": "مشكلة حساب"
+          }
+        }
+      }
+    }
+  }
+}

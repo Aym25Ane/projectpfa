@@ -26,11 +26,19 @@ const PRIORITY_OPTIONS = [
 interface TicketPrioritySelectorProps {
   ticketId: string
   currentPriority: string
+  dictionary?: {
+    label?: string
+    placeholder?: string
+    options?: Partial<Record<string, string>>
+    success?: string
+    error?: string
+  }
 }
 
 export function TicketPrioritySelector({
   ticketId,
   currentPriority,
+  dictionary,
 }: TicketPrioritySelectorProps) {
   const [isPending, startTransition] = useTransition()
 
@@ -44,11 +52,13 @@ export function TicketPrioritySelector({
       })
 
       if (!result.success) {
-        toast.error(result.error ?? "Failed to update priority")
+        toast.error(
+          result.error ?? dictionary?.error ?? "Failed to update priority"
+        )
         return
       }
 
-      toast.success("Priority updated")
+      toast.success(dictionary?.success ?? "Priority updated")
     })
   }
 
@@ -56,7 +66,7 @@ export function TicketPrioritySelector({
     <div className="space-y-3">
       <div className="space-y-2">
         <label className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground/70">
-          Priority
+          {dictionary?.label ?? "Priority"}
         </label>
         <Select
           onValueChange={handleChange}
@@ -64,12 +74,14 @@ export function TicketPrioritySelector({
           disabled={isPending}
         >
           <SelectTrigger className="h-12 rounded-xl border-border bg-background/80 text-sm">
-            <SelectValue placeholder="Select priority" />
+            <SelectValue
+              placeholder={dictionary?.placeholder ?? "Select priority"}
+            />
           </SelectTrigger>
           <SelectContent>
             {PRIORITY_OPTIONS.map((option) => (
               <SelectItem key={option.value} value={option.value}>
-                {option.label}
+                {dictionary?.options?.[option.value] ?? option.label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -94,7 +106,7 @@ export function TicketPrioritySelector({
             {option.value === currentPriority && isPending ? (
               <Loader2 className="mr-2 size-3.5 animate-spin" />
             ) : null}
-            {option.label}
+            {dictionary?.options?.[option.value] ?? option.label}
           </Button>
         ))}
       </div>

@@ -283,5 +283,49 @@
       "author": "سارة تشين",
       "position": "الرئيس التنفيذي، شركة TechVision Inc."
     }
+  },
+  "supportTickets": {
+    "shared": {
+      "created": "تم الإنشاء في {date}",
+      "lastUpdate": "آخر تحديث {relative}",
+      "latestReply": "أحدث رد",
+      "awaitingAssignment": "في انتظار التعيين",
+      "messageCount": {
+        "singular": "{count} رسالة",
+        "plural": "{count} رسائل"
+      },
+      "pagination": {
+        "showingRange": "عرض {from} - {to} من {total} تذكرة",
+        "previous": "السابق",
+        "next": "التالي"
+      },
+      "replyForm": {
+        "placeholder": "اكتب رسالة",
+        "closedPlaceholder": "هذه التذكرة مغلقة.",
+        "warning": "يرجى إدخال رسالة قبل الإرسال.",
+        "success": "تم إرسال الرسالة!",
+        "error": "فشل إرسال الرسالة.",
+        "sendAriaLabel": "إرسال الرسالة",
+        "disabledHint": "هذه التذكرة مغلقة. لا يمكنك الرد."
+      },
+      "messageThread": {
+        "emptyState": "لا توجد رسائل بعد. ابدأ المحادثة أدناه.",
+        "internalNote": "ملاحظة داخلية"
+      }
+    },
+    "detail": {
+      "meta": "آخر تحديث {relative} · تم الفتح في {date}",
+      "sidebar": {
+        "title": "تفاصيل التذكرة",
+        "description": "معلومات أساسية في لمحة.",
+        "caseNumber": "رقم الحالة",
+        "status": "الحالة",
+        "priority": "درجة الخطورة",
+        "openedBy": "تم فتحها بواسطة"
+      },
+      "conversation": {
+        "title": "المحادثة"
+      }
+    }
   }
 }

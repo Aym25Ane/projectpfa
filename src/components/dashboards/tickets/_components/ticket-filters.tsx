@@ -147,6 +147,11 @@ interface TicketPaginationControlsProps {
     from: number
     to: number
   }
+  dictionary?: {
+    showingRange?: string
+    previous?: string
+    next?: string
+  }
 }
 
 export function TicketPaginationControls({
@@ -154,6 +159,7 @@ export function TicketPaginationControls({
   currentPage,
   totalCount,
   showingRange,
+  dictionary,
 }: TicketPaginationControlsProps) {
   const router = useRouter()
   const pathname = usePathname()
@@ -183,25 +189,16 @@ export function TicketPaginationControls({
     return null
   }
 
+  const showingLabel = (
+    dictionary?.showingRange ?? "Showing {from} – {to} of {total} tickets"
+  )
+    .replace("{from}", showingRange.from.toString())
+    .replace("{to}", showingRange.to.toString())
+    .replace("{total}", totalCount.toString())
+
   return (
     <div className="flex flex-col items-center justify-between gap-4 border-t pt-4 sm:flex-row">
-      <div className="text-sm text-muted-foreground">
-        Showing{" "}
-        <span className="font-semibold text-foreground">
-          {showingRange.from}
-        </span>{" "}
-        –
-        <span className="font-semibold text-foreground">
-          {" "}
-          {showingRange.to}
-        </span>{" "}
-        of
-        <span className="font-semibold text-foreground">
-          {" "}
-          {totalCount}
-        </span>{" "}
-        tickets
-      </div>
+      <div className="text-sm text-muted-foreground">{showingLabel}</div>
       <div className="flex items-center gap-2">
         <Button
           variant="outline"
@@ -210,7 +207,7 @@ export function TicketPaginationControls({
           disabled={currentPage <= 1}
         >
           <ChevronLeft className="mr-2 size-4" />
-          Previous
+          {dictionary?.previous ?? "Previous"}
         </Button>
         <Button
           variant="outline"
@@ -218,7 +215,7 @@ export function TicketPaginationControls({
           onClick={() => goToPage(currentPage + 1)}
           disabled={currentPage >= pageCount}
         >
-          Next
+          {dictionary?.next ?? "Next"}
           <ChevronRight className="ml-2 size-4" />
         </Button>
       </div>

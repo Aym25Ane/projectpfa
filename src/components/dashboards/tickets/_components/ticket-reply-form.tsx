@@ -13,12 +13,22 @@ interface TicketReplyFormProps {
   ticketId: string
   disabled?: boolean
   placeholder?: string
+  dictionary?: {
+    placeholder?: string
+    closedPlaceholder?: string
+    warning?: string
+    success?: string
+    error?: string
+    sendAriaLabel?: string
+    disabledHint?: string
+  }
 }
 
 export function TicketReplyForm({
   ticketId,
   disabled,
   placeholder,
+  dictionary,
 }: TicketReplyFormProps) {
   const [content, setContent] = useState("")
   const [isPending, startTransition] = useTransition()
@@ -43,7 +53,9 @@ export function TicketReplyForm({
     event.preventDefault()
 
     if (!content.trim()) {
-      toast.warning("Please enter a message before sending.")
+      toast.warning(
+        dictionary?.warning ?? "Please enter a message before sending."
+      )
       return
     }
 
@@ -55,11 +67,13 @@ export function TicketReplyForm({
       })
 
       if (result?.error) {
-        toast.error(result.error)
+        toast.error(
+          result.error ?? dictionary?.error ?? "Failed to send message."
+        )
         return
       }
 
-      toast.success("Message sent!")
+      toast.success(dictionary?.success ?? "Message sent!")
       setContent("")
       router.refresh()
     })
@@ -78,8 +92,8 @@ export function TicketReplyForm({
             onChange={(event) => setContent(event.target.value)}
             placeholder={
               disabled
-                ? "This ticket is closed."
-                : (placeholder ?? "Write a message")
+                ? (dictionary?.closedPlaceholder ?? "This ticket is closed.")
+                : (placeholder ?? dictionary?.placeholder ?? "Write a message")
             }
             disabled={disabled || isPending}
             rows={1}
@@ -91,7 +105,7 @@ export function TicketReplyForm({
           size="icon"
           className="size-10 rounded-full bg-emerald-500 text-emerald-50 hover:bg-emerald-500/90"
           disabled={disabled || isPending}
-          aria-label="Send message"
+          aria-label={dictionary?.sendAriaLabel ?? "Send message"}
         >
           {isPending ? (
             <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -102,7 +116,8 @@ export function TicketReplyForm({
       </div>
       {disabled ? (
         <p className="mt-3 text-xs text-muted-foreground">
-          This ticket is closed. You can no longer reply.
+          {dictionary?.disabledHint ??
+            "This ticket is closed. You can no longer reply."}
         </p>
       ) : null}
     </form>

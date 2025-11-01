@@ -9,17 +9,25 @@ import { Card, CardContent } from "@/components/ui/card"
 interface TicketMessageThreadProps {
   messages: TicketDetail["messages"]
   currentUserId: string
+  dictionary?: {
+    emptyState?: string
+    internalNote?: string
+  }
 }
 
 export function TicketMessageThread({
   messages,
   currentUserId,
+  dictionary,
 }: TicketMessageThreadProps) {
   if (messages.length === 0) {
     return (
       <Card className="border border-dashed border-muted-foreground/40 bg-muted/10">
         <CardContent className="space-y-2 p-6 text-center text-sm text-muted-foreground">
-          <p>No messages yet. Start the conversation below.</p>
+          <p>
+            {dictionary?.emptyState ??
+              "No messages yet. Start the conversation below."}
+          </p>
         </CardContent>
       </Card>
     )
@@ -62,7 +70,7 @@ export function TicketMessageThread({
                   variant="outline"
                   className="mb-2 self-start border-dashed text-[10px] uppercase tracking-widest"
                 >
-                  Internal note
+                  {dictionary?.internalNote ?? "Internal note"}
                 </Badge>
               ) : null}
               <div className={bubbleClasses}>

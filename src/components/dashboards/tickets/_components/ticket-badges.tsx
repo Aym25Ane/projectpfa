@@ -1,47 +1,53 @@
-import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
+
+import { Badge } from "@/components/ui/badge"
 
 interface TicketStatusBadgeProps {
   status: string
   className?: string
+  labels?: Partial<Record<string, string>>
 }
 
-export function TicketStatusBadge({ status, className }: TicketStatusBadgeProps) {
+export function TicketStatusBadge({
+  status,
+  className,
+  labels,
+}: TicketStatusBadgeProps) {
   const getStatusConfig = (status: string) => {
     switch (status) {
       case "OPEN":
         return {
-          label: "Open",
+          label: labels?.OPEN ?? "Open",
           variant: "default" as const,
           className: "bg-blue-500 hover:bg-blue-600 text-white",
         }
       case "IN_PROGRESS":
         return {
-          label: "In Progress",
+          label: labels?.IN_PROGRESS ?? "In Progress",
           variant: "secondary" as const,
           className: "bg-yellow-500 hover:bg-yellow-600 text-white",
         }
       case "WAITING_FOR_USER":
         return {
-          label: "Waiting for User",
+          label: labels?.WAITING_FOR_USER ?? "Waiting for User",
           variant: "secondary" as const,
           className: "bg-orange-500 hover:bg-orange-600 text-white",
         }
       case "RESOLVED":
         return {
-          label: "Resolved",
+          label: labels?.RESOLVED ?? "Resolved",
           variant: "secondary" as const,
           className: "bg-green-500 hover:bg-green-600 text-white",
         }
       case "CLOSED":
         return {
-          label: "Closed",
+          label: labels?.CLOSED ?? "Closed",
           variant: "secondary" as const,
           className: "bg-gray-500 hover:bg-gray-600 text-white",
         }
       default:
         return {
-          label: status,
+          label: labels?.[status] ?? status,
           variant: "outline" as const,
           className: "",
         }
@@ -51,10 +57,7 @@ export function TicketStatusBadge({ status, className }: TicketStatusBadgeProps)
   const config = getStatusConfig(status)
 
   return (
-    <Badge 
-      variant={config.variant}
-      className={cn(config.className, className)}
-    >
+    <Badge variant={config.variant} className={cn(config.className, className)}>
       {config.label}
     </Badge>
   )
@@ -63,38 +66,43 @@ export function TicketStatusBadge({ status, className }: TicketStatusBadgeProps)
 interface TicketPriorityBadgeProps {
   priority: string
   className?: string
+  labels?: Partial<Record<string, string>>
 }
 
-export function TicketPriorityBadge({ priority, className }: TicketPriorityBadgeProps) {
+export function TicketPriorityBadge({
+  priority,
+  className,
+  labels,
+}: TicketPriorityBadgeProps) {
   const getPriorityConfig = (priority: string) => {
     switch (priority) {
       case "LOW":
         return {
-          label: "Low",
+          label: labels?.LOW ?? "Low",
           variant: "outline" as const,
           className: "border-gray-300 text-gray-600",
         }
       case "MEDIUM":
         return {
-          label: "Medium",
+          label: labels?.MEDIUM ?? "Medium",
           variant: "secondary" as const,
           className: "bg-blue-100 text-blue-800 border-blue-200",
         }
       case "HIGH":
         return {
-          label: "High",
+          label: labels?.HIGH ?? "High",
           variant: "secondary" as const,
           className: "bg-orange-100 text-orange-800 border-orange-200",
         }
       case "CRITICAL":
         return {
-          label: "Critical",
+          label: labels?.CRITICAL ?? "Critical",
           variant: "destructive" as const,
           className: "bg-red-500 hover:bg-red-600 text-white animate-pulse",
         }
       default:
         return {
-          label: priority,
+          label: labels?.[priority] ?? priority,
           variant: "outline" as const,
           className: "",
         }
@@ -104,10 +112,7 @@ export function TicketPriorityBadge({ priority, className }: TicketPriorityBadge
   const config = getPriorityConfig(priority)
 
   return (
-    <Badge 
-      variant={config.variant}
-      className={cn(config.className, className)}
-    >
+    <Badge variant={config.variant} className={cn(config.className, className)}>
       {config.label}
     </Badge>
   )
@@ -116,44 +121,49 @@ export function TicketPriorityBadge({ priority, className }: TicketPriorityBadge
 interface TicketCategoryBadgeProps {
   category: string
   className?: string
+  labels?: Partial<Record<string, string>>
 }
 
-export function TicketCategoryBadge({ category, className }: TicketCategoryBadgeProps) {
+export function TicketCategoryBadge({
+  category,
+  className,
+  labels,
+}: TicketCategoryBadgeProps) {
   const getCategoryConfig = (category: string) => {
     switch (category) {
       case "TECHNICAL":
         return {
-          label: "Technical",
+          label: labels?.TECHNICAL ?? "Technical",
           className: "bg-purple-100 text-purple-800 border-purple-200",
         }
       case "BILLING":
         return {
-          label: "Billing",
+          label: labels?.BILLING ?? "Billing",
           className: "bg-green-100 text-green-800 border-green-200",
         }
       case "GENERAL":
         return {
-          label: "General",
+          label: labels?.GENERAL ?? "General",
           className: "bg-gray-100 text-gray-800 border-gray-200",
         }
       case "FEATURE_REQUEST":
         return {
-          label: "Feature Request",
+          label: labels?.FEATURE_REQUEST ?? "Feature Request",
           className: "bg-indigo-100 text-indigo-800 border-indigo-200",
         }
       case "BUG_REPORT":
         return {
-          label: "Bug Report",
+          label: labels?.BUG_REPORT ?? "Bug Report",
           className: "bg-red-100 text-red-800 border-red-200",
         }
       case "ACCOUNT_ISSUE":
         return {
-          label: "Account Issue",
+          label: labels?.ACCOUNT_ISSUE ?? "Account Issue",
           className: "bg-yellow-100 text-yellow-800 border-yellow-200",
         }
       default:
         return {
-          label: category,
+          label: labels?.[category] ?? category,
           className: "bg-gray-100 text-gray-800 border-gray-200",
         }
     }
@@ -162,10 +172,7 @@ export function TicketCategoryBadge({ category, className }: TicketCategoryBadge
   const config = getCategoryConfig(category)
 
   return (
-    <Badge 
-      variant="outline"
-      className={cn(config.className, className)}
-    >
+    <Badge variant="outline" className={cn(config.className, className)}>
       {config.label}
     </Badge>
   )

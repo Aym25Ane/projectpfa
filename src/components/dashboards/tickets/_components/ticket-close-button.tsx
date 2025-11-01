@@ -10,9 +10,17 @@ import { updateTicket } from "../_lib/actions"
 
 interface CloseTicketButtonProps {
   ticketId: string
+  dictionary?: {
+    label?: string
+    success?: string
+    error?: string
+  }
 }
 
-export function CloseTicketButton({ ticketId }: CloseTicketButtonProps) {
+export function CloseTicketButton({
+  ticketId,
+  dictionary,
+}: CloseTicketButtonProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
@@ -21,11 +29,13 @@ export function CloseTicketButton({ ticketId }: CloseTicketButtonProps) {
       const result = await updateTicket({ id: ticketId, status: "CLOSED" })
 
       if (!result.success) {
-        toast.error(result.error ?? "Failed to close ticket")
+        toast.error(
+          result.error ?? dictionary?.error ?? "Failed to close ticket"
+        )
         return
       }
 
-      toast.success("Ticket closed")
+      toast.success(dictionary?.success ?? "Ticket closed")
       router.refresh()
     })
   }
@@ -43,7 +53,7 @@ export function CloseTicketButton({ ticketId }: CloseTicketButtonProps) {
       ) : (
         <Lock className="size-4" aria-hidden />
       )}
-      Close ticket
+      {dictionary?.label ?? "Close ticket"}
     </Button>
   )
 }

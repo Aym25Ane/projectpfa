@@ -1,6 +1,8 @@
 import type { i18n } from "@/configs/i18n"
+import type enCommonDictionary from "@/data/dictionaries/en/common.json"
 import type enAdminDictionary from "@/data/dictionaries/en/dashboards/admin.json"
 import type enSellerDictionary from "@/data/dictionaries/en/dashboards/seller.json"
+import type enWarehouseDictionary from "@/data/dictionaries/en/dashboards/warehouse.json"
 import type enEmailsDictionary from "@/data/dictionaries/en/emails.json"
 import type { LucideIcon, icons } from "lucide-react"
 import type { ComponentType, SVGAttributes } from "react"
@@ -40,6 +42,11 @@ export type SellerDashboardDictionary =
 
 export type AdminDashboardDictionary =
   (typeof enAdminDictionary)["adminDashboard"]
+
+export type WarehouseDashboardDictionary =
+  (typeof enWarehouseDictionary)["warehouseDashboard"]
+
+export type CommonDictionary = typeof enCommonDictionary
 
 export type EmailDictionary = (typeof enEmailsDictionary)["emails"]
 

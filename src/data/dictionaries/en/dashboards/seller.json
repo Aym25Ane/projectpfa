@@ -776,6 +776,105 @@
         "empty": "Empty"
       }
     },
+    "supportTickets": {
+      "statuses": {
+        "ALL": "All",
+        "OPEN": "Open",
+        "IN_PROGRESS": "In progress",
+        "WAITING_FOR_USER": "Waiting for you",
+        "RESOLVED": "Resolved",
+        "CLOSED": "Closed"
+      },
+      "priorities": {
+        "LOW": "Low",
+        "MEDIUM": "Medium",
+        "HIGH": "High",
+        "CRITICAL": "Critical"
+      },
+      "categories": {
+        "TECHNICAL": "Technical Support",
+        "BILLING": "Billing & Payment",
+        "GENERAL": "General Support",
+        "FEATURE_REQUEST": "Feature Request",
+        "BUG_REPORT": "Bug Report",
+        "ACCOUNT_ISSUE": "Account Issue"
+      },
+      "list": {
+        "title": "Support tickets",
+        "description": "Track every conversation with our support team and follow up whenever you need.",
+        "createButton": "Create ticket",
+        "filters": {
+          "searchPlaceholder": "Search by title, description, or ticket ID"
+        },
+        "statusOverview": {
+          "total": {
+            "label": "All tickets",
+            "description": "Everything you've asked for"
+          },
+          "OPEN": {
+            "label": "Open",
+            "description": "Waiting for the support team"
+          },
+          "IN_PROGRESS": {
+            "label": "In progress",
+            "description": "Currently being worked on"
+          },
+          "WAITING_FOR_USER": {
+            "label": "Waiting for you",
+            "description": "Need your reply"
+          },
+          "RESOLVED": {
+            "label": "Resolved",
+            "description": "Marked as solved"
+          },
+          "CLOSED": {
+            "label": "Closed",
+            "description": "Archived conversations"
+          }
+        },
+        "empty": {
+          "title": "You're all caught up",
+          "description": "When you create a ticket, it will appear here with every reply and update.",
+          "cta": "Create your first ticket"
+        },
+        "ticketCard": {
+          "created": "Created {date}",
+          "lastUpdate": "Last update {relative}",
+          "viewDetails": "View details"
+        }
+      },
+      "createDialog": {
+        "title": "Create Support Ticket",
+        "description": "Create a new support ticket. All fields are required.",
+        "success": "Ticket created successfully",
+        "error": "Failed to create ticket. Please try again.",
+        "form": {
+          "titleLabel": "Title",
+          "titlePlaceholder": "Brief description of your issue...",
+          "categoryLabel": "Category",
+          "categoryPlaceholder": "Select category",
+          "priorityLabel": "Priority",
+          "priorityPlaceholder": "Select priority",
+          "descriptionLabel": "Description",
+          "descriptionPlaceholder": "Please provide detailed information about your issue...",
+          "submitLabel": "Create Ticket",
+          "priorityOptions": {
+            "LOW": "Low",
+            "MEDIUM": "Medium",
+            "HIGH": "High",
+            "CRITICAL": "Critical"
+          },
+          "categoryOptions": {
+            "TECHNICAL": "Technical Support",
+            "BILLING": "Billing & Payment",
+            "GENERAL": "General Support",
+            "FEATURE_REQUEST": "Feature Request",
+            "BUG_REPORT": "Bug Report",
+            "ACCOUNT_ISSUE": "Account Issue"
+          }
+        }
+      }
+    },
     "settings": {
       "pageTitle": "Settings",
       "pageDescription": "Manage your account settings and preferences",

@@ -283,5 +283,49 @@
       "author": "Sarah Chen",
       "position": "PDG, TechVision Inc."
     }
+  },
+  "supportTickets": {
+    "shared": {
+      "created": "Créé le {date}",
+      "lastUpdate": "Dernière mise à jour {relative}",
+      "latestReply": "Dernière réponse",
+      "awaitingAssignment": "En attente d'affectation",
+      "messageCount": {
+        "singular": "{count} message",
+        "plural": "{count} messages"
+      },
+      "pagination": {
+        "showingRange": "Affichage {from} - {to} sur {total} tickets",
+        "previous": "Précédent",
+        "next": "Suivant"
+      },
+      "replyForm": {
+        "placeholder": "Écrire un message",
+        "closedPlaceholder": "Ce ticket est fermé.",
+        "warning": "Veuillez saisir un message avant d'envoyer.",
+        "success": "Message envoyé !",
+        "error": "Échec de l'envoi du message.",
+        "sendAriaLabel": "Envoyer le message",
+        "disabledHint": "Ce ticket est fermé. Vous ne pouvez plus répondre."
+      },
+      "messageThread": {
+        "emptyState": "Aucun message pour le moment. Démarrez la conversation ci-dessous.",
+        "internalNote": "Note interne"
+      }
+    },
+    "detail": {
+      "meta": "Dernière mise à jour {relative} · Ouvert le {date}",
+      "sidebar": {
+        "title": "Détails du ticket",
+        "description": "Informations clés en un coup d'œil.",
+        "caseNumber": "Numéro de dossier",
+        "status": "Statut",
+        "priority": "Gravité",
+        "openedBy": "Ouvert par"
+      },
+      "conversation": {
+        "title": "Conversation"
+      }
+    }
   }
 }

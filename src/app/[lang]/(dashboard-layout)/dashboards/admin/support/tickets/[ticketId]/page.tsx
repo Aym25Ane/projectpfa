@@ -12,8 +12,14 @@ import {
 } from "lucide-react"
 
 import type { TicketDetail } from "@/components/dashboards/tickets"
+import type {
+  CommonDictionary,
+  SellerDashboardDictionary,
+} from "@/types"
 
 import { formatDate } from "@/lib/format"
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -44,6 +50,19 @@ export default async function AdminTicketDetailPage({
   params,
 }: AdminTicketDetailPageProps) {
   const { ticketId, lang } = await params
+  const locale = resolveLocaleParam(lang)
+
+  const dictionary = await getDictionary(locale)
+  const sellerDictionary =
+    (dictionary.sellerDashboard as SellerDashboardDictionary | undefined) ??
+    undefined
+  const supportDictionary = sellerDictionary?.supportTickets
+  const sharedSupportDictionary = (
+    dictionary.supportTickets as CommonDictionary["supportTickets"] | undefined
+  )?.shared
+  const detailDictionary = (
+    dictionary.supportTickets as CommonDictionary["supportTickets"] | undefined
+  )?.detail
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -103,21 +122,32 @@ export default async function AdminTicketDetailPage({
             <Button variant="ghost" size="sm" asChild className="w-fit">
               <Link href={`/${lang}/dashboards/admin/support/tickets`}>
                 <ArrowLeft className="mr-2 size-4" />
-                Back to tickets
+                {detailDictionary?.sidebar?.title ?? "Back to tickets"}
               </Link>
             </Button>
             <TicketDetailHeader
               ticket={ticket}
               showDescription
               className="space-y-3"
+              dictionary={{ meta: detailDictionary?.meta }}
+              locale={locale}
             />
             <div className="flex flex-wrap items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground/70">
               <span className="font-semibold text-foreground">
                 {caseNumber}
               </span>
-              <TicketStatusBadge status={ticket.status} />
-              <TicketPriorityBadge priority={ticket.priority} />
-              <TicketCategoryBadge category={ticket.category} />
+              <TicketStatusBadge
+                status={ticket.status}
+                labels={supportDictionary?.statuses}
+              />
+              <TicketPriorityBadge
+                priority={ticket.priority}
+                labels={supportDictionary?.priorities}
+              />
+              <TicketCategoryBadge
+                category={ticket.category}
+                labels={supportDictionary?.categories}
+              />
             </div>
           </div>
           <div className="flex items-center gap-2 self-start">
@@ -131,10 +161,11 @@ export default async function AdminTicketDetailPage({
               <CardHeader className="border-b border-border/50 px-4 py-4 sm:px-6">
                 <div className="space-y-1">
                   <CardTitle className="text-base font-semibold tracking-tight">
-                    Ticket controls
+                    {detailDictionary?.sidebar?.title ?? "Ticket controls"}
                   </CardTitle>
                   <p className="text-xs text-muted-foreground">
-                    Update the status and urgency before replying.
+                    {detailDictionary?.sidebar?.description ??
+                      "Update the status and urgency before replying."}
                   </p>
                 </div>
               </CardHeader>
@@ -155,7 +186,7 @@ export default async function AdminTicketDetailPage({
               <CardHeader className="border-b border-border/50 px-4 py-4 sm:px-6">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground/70">
                   <Bookmark className="size-4" />
-                  Case details
+                  {detailDictionary?.sidebar?.title ?? "Case details"}
                 </div>
               </CardHeader>
               <CardContent className="space-y-4 px-4 py-5 sm:px-6">
@@ -222,7 +253,8 @@ export default async function AdminTicketDetailPage({
                   <p>No team member assigned yet.</p>
                 )}
                 <p className="text-xs text-muted-foreground/70">
-                  Assignment updates will arrive in a future release.
+                  {detailDictionary?.sidebar?.description ??
+                    "Assignment updates will arrive in a future release."}
                 </p>
               </CardContent>
             </Card>
@@ -243,13 +275,23 @@ export default async function AdminTicketDetailPage({
                 <TicketMessageThread
                   messages={conversationMessages}
                   currentUserId={session.user.id}
+                  dictionary={{
+                    emptyState:
+                      sharedSupportDictionary?.messageThread?.emptyState,
+                    internalNote:
+                      sharedSupportDictionary?.messageThread?.internalNote,
+                  }}
                 />
                 <Separator className="border-dashed" />
-                <TicketReplyForm ticketId={ticket.id} disabled={isClosed} />
+                <TicketReplyForm
+                  ticketId={ticket.id}
+                  disabled={isClosed}
+                  dictionary={sharedSupportDictionary?.replyForm}
+                />
                 {isClosed ? (
                   <p className="rounded-xl border border-border/50 bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
-                    This ticket is closed. Reopen from the status dropdown to
-                    send a new reply.
+                    {sharedSupportDictionary?.replyForm?.closedPlaceholder ??
+                      "This ticket is closed. Reopen from the status dropdown to send a new reply."}
                   </p>
                 ) : null}
               </CardContent>

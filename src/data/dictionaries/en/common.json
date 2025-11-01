@@ -283,5 +283,49 @@
       "author": "Sarah Chen",
       "position": "CEO, TechVision Inc."
     }
+  },
+  "supportTickets": {
+    "shared": {
+      "created": "Created {date}",
+      "lastUpdate": "Last update {relative}",
+      "latestReply": "Latest reply",
+      "awaitingAssignment": "Awaiting assignment",
+      "messageCount": {
+        "singular": "{count} message",
+        "plural": "{count} messages"
+      },
+      "pagination": {
+        "showingRange": "Showing {from} - {to} of {total} tickets",
+        "previous": "Previous",
+        "next": "Next"
+      },
+      "replyForm": {
+        "placeholder": "Write a message",
+        "closedPlaceholder": "This ticket is closed.",
+        "warning": "Please enter a message before sending.",
+        "success": "Message sent!",
+        "error": "Failed to send message.",
+        "sendAriaLabel": "Send message",
+        "disabledHint": "This ticket is closed. You can no longer reply."
+      },
+      "messageThread": {
+        "emptyState": "No messages yet. Start the conversation below.",
+        "internalNote": "Internal note"
+      }
+    },
+    "detail": {
+      "meta": "Last updated {relative} · Opened {date}",
+      "sidebar": {
+        "title": "Ticket details",
+        "description": "Key information at a glance.",
+        "caseNumber": "Case number",
+        "status": "Status",
+        "priority": "Severity",
+        "openedBy": "Opened by"
+      },
+      "conversation": {
+        "title": "Conversation"
+      }
+    }
   }
 }

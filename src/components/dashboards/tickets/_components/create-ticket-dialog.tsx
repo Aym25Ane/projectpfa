@@ -1,7 +1,11 @@
 "use client"
+
 import * as React from "react"
-import { toast } from "sonner"
 import { useRouter } from "next/navigation"
+import { toast } from "sonner"
+
+import type { CreateTicketSchema } from "../_lib/validations"
+import type { CreateTicketFormProps } from "./create-ticket-form"
 
 import {
   Dialog,
@@ -11,19 +15,26 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { CreateTicketForm } from "./create-ticket-form"
 import { createTicket } from "../_lib/actions"
-import type { CreateTicketSchema } from "../_lib/validations"
+import { CreateTicketForm } from "./create-ticket-form"
 
 interface CreateTicketDialogProps {
   children: React.ReactNode
   onOpenChange?: (open: boolean) => void
   dashboardPath?: string
+  dictionary?: {
+    title?: string
+    description?: string
+    success?: string
+    error?: string
+    form?: CreateTicketFormProps["dictionary"]
+  }
 }
 
-export function CreateTicketDialog({ 
-  children, 
+export function CreateTicketDialog({
+  children,
   onOpenChange,
+  dictionary,
 }: CreateTicketDialogProps) {
   const router = useRouter()
   const [open, setOpen] = React.useState(false)
@@ -38,20 +49,24 @@ export function CreateTicketDialog({
     setIsCreating(true)
     try {
       const result = await createTicket(data)
-      
+
       if (result.error) {
-        toast.error(result.error)
+        toast.error(
+          result.error ?? dictionary?.error ?? "Failed to create ticket."
+        )
         return
       }
 
       if (result.success) {
-        toast.success("Ticket created successfully")
+        toast.success(dictionary?.success ?? "Ticket created successfully")
         handleOpenChange(false)
         router.refresh()
       }
     } catch (error) {
       console.error("Error creating ticket:", error)
-      toast.error("Failed to create ticket. Please try again.")
+      toast.error(
+        dictionary?.error ?? "Failed to create ticket. Please try again."
+      )
     } finally {
       setIsCreating(false)
     }
@@ -59,20 +74,22 @@ export function CreateTicketDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        {children}
-      </DialogTrigger>
+      <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Create Support Ticket</DialogTitle>
+          <DialogTitle>
+            {dictionary?.title ?? "Create Support Ticket"}
+          </DialogTitle>
           <DialogDescription>
-            Create a new support ticket. All fields are required.
+            {dictionary?.description ??
+              "Create a new support ticket. All fields are required."}
           </DialogDescription>
         </DialogHeader>
-        
-        <CreateTicketForm 
+
+        <CreateTicketForm
           onSubmit={handleSubmit}
           isSubmitting={isCreating}
+          dictionary={dictionary?.form}
         />
       </DialogContent>
     </Dialog>
