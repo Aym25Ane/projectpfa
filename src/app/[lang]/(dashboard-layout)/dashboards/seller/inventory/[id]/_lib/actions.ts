@@ -8,6 +8,42 @@ import { db } from "@/lib/prisma"
 
 import { ensureSellerProductAccess } from "../../_lib/access"
 
+async function revalidateInventoryCaches(productId: number, userId: string) {
+  try {
+    const warehouseAssignments = await db.warehouseStock.findMany({
+      where: {
+        productVariantAssignment: {
+          productId,
+        },
+      },
+      select: {
+        warehouseId: true,
+      },
+      distinct: ["warehouseId"],
+    })
+
+    const warehouseIds = new Set<number>()
+    for (const assignment of warehouseAssignments) {
+      warehouseIds.add(assignment.warehouseId)
+    }
+
+    revalidateTag(`product-${productId}`)
+    revalidateTag(`user-${userId}`)
+    revalidateTag("seller-inventory")
+    revalidateTag(`seller-${userId}`)
+
+    warehouseIds.forEach((warehouseId) => {
+      revalidateTag(`warehouse-${warehouseId}`)
+    })
+  } catch (error) {
+    console.error("revalidateInventoryCaches error", error)
+    revalidateTag(`product-${productId}`)
+    revalidateTag(`user-${userId}`)
+    revalidateTag("seller-inventory")
+    revalidateTag(`seller-${userId}`)
+  }
+}
+
 const commentSchema = z.object({
   productId: z.number().int().positive(),
   content: z
@@ -22,7 +58,10 @@ const deleteSchema = z.object({
   commentId: z.number().int().positive(),
 })
 
-export async function toggleProductLike(productIdInput: number) {
+export async function toggleProductLike(
+  productIdInput: number,
+  options?: { revalidate?: boolean }
+) {
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "unauthenticated" } as const
@@ -70,8 +109,10 @@ export async function toggleProductLike(productIdInput: number) {
       where: { productId },
     })
 
-    revalidateTag(`product-${productId}`)
-    revalidateTag(`user-${session.user.id}`)
+    const shouldRevalidate = options?.revalidate ?? true
+    if (shouldRevalidate) {
+      await revalidateInventoryCaches(productId, session.user.id)
+    }
 
     return {
       success: true,
@@ -84,10 +125,13 @@ export async function toggleProductLike(productIdInput: number) {
   }
 }
 
-export async function addProductComment(input: {
-  productId: number
-  content: string
-}) {
+export async function addProductComment(
+  input: {
+    productId: number
+    content: string
+  },
+  options?: { revalidate?: boolean }
+) {
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "unauthenticated" } as const
@@ -137,8 +181,10 @@ export async function addProductComment(input: {
       where: { productId },
     })
 
-    revalidateTag(`product-${productId}`)
-    revalidateTag(`user-${session.user.id}`)
+    const shouldRevalidate = options?.revalidate ?? true
+    if (shouldRevalidate) {
+      await revalidateInventoryCaches(productId, session.user.id)
+    }
 
     return {
       success: true,
@@ -161,10 +207,13 @@ export async function addProductComment(input: {
   }
 }
 
-export async function deleteProductComment(input: {
-  productId: number
-  commentId: number
-}) {
+export async function deleteProductComment(
+  input: {
+    productId: number
+    commentId: number
+  },
+  options?: { revalidate?: boolean }
+) {
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "unauthenticated" } as const
@@ -197,8 +246,10 @@ export async function deleteProductComment(input: {
       where: { productId },
     })
 
-    revalidateTag(`product-${productId}`)
-    revalidateTag(`user-${session.user.id}`)
+    const shouldRevalidate = options?.revalidate ?? true
+    if (shouldRevalidate) {
+      await revalidateInventoryCaches(productId, session.user.id)
+    }
 
     return { success: true, commentCount } as const
   } catch (error) {

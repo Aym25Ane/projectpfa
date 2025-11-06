@@ -13,10 +13,6 @@
           "description": "Gains totaux"
         },
         "totalOrders": {
-          },
-          "comments": {
-            "countSingular": "{count} commentaire",
-            "countPlural": "{count} commentaires"
           "title": "Commandes totales",
           "description": "Toutes les commandes"
         },
