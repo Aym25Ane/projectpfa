@@ -11,8 +11,8 @@ import {
   Send,
   Sparkles,
   Star,
-  Trash2,
   ThumbsUp,
+  Trash2,
   Users,
   XCircle,
 } from "lucide-react"
@@ -302,7 +302,9 @@ export function InventoryProductCard({
   const [isLikePending, startLikeTransition] = React.useTransition()
   const [commentDraft, setCommentDraft] = React.useState("")
   const [isCommentPending, startCommentTransition] = React.useTransition()
-  const [deletingCommentId, setDeletingCommentId] = React.useState<number | null>(null)
+  const [deletingCommentId, setDeletingCommentId] = React.useState<
+    number | null
+  >(null)
   const [isDeletePending, startDeleteTransition] = React.useTransition()
 
   const handleCardClick = React.useCallback(() => {
@@ -421,12 +423,15 @@ export function InventoryProductCard({
       }
 
       startCommentTransition(async () => {
-        const result = await addProductComment({
-          productId: product.id,
-          content,
-        }, {
-          revalidate: false,
-        })
+        const result = await addProductComment(
+          {
+            productId: product.id,
+            content,
+          },
+          {
+            revalidate: false,
+          }
+        )
 
         if (!result.success || !result.comment) {
           toast({
@@ -547,7 +552,9 @@ export function InventoryProductCard({
           return
         }
 
-        setComments((prev) => prev.filter((comment) => comment.id !== commentId))
+        setComments((prev) =>
+          prev.filter((comment) => comment.id !== commentId)
+        )
         setEngagementState((prev) => ({
           ...prev,
           commentCount: result.commentCount,
@@ -903,54 +910,54 @@ export function InventoryProductCard({
           </div>
 
           <div className="flex items-center justify-between border-t border-border/70 pt-4">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className={`flex items-center gap-2 px-0 text-sm font-medium transition-colors ${engagementState.viewerLiked ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  handleToggleLike()
-                }}
-                onKeyDown={stopPropagationOnKeyDown}
-                aria-pressed={engagementState.viewerLiked}
-                disabled={isLikePending}
-              >
-                <ThumbsUp
-                  className={`h-4 w-4 ${engagementState.viewerLiked ? "fill-current" : ""}`}
-                />
-                <span>{likeLabel}</span>
-              </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className={`flex items-center gap-2 px-0 text-sm font-medium transition-colors ${engagementState.viewerLiked ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}
+              onClick={(event) => {
+                event.stopPropagation()
+                handleToggleLike()
+              }}
+              onKeyDown={stopPropagationOnKeyDown}
+              aria-pressed={engagementState.viewerLiked}
+              disabled={isLikePending}
+            >
+              <ThumbsUp
+                className={`h-4 w-4 ${engagementState.viewerLiked ? "fill-current" : ""}`}
+              />
+              <span>{likeLabel}</span>
+            </Button>
 
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="flex items-center gap-2 px-0 text-sm font-medium text-muted-foreground hover:text-foreground"
-                onClick={(event) => {
-                  event.stopPropagation()
-                  setCommentsOpen(true)
-                }}
-                onKeyDown={stopPropagationOnKeyDown}
-              >
-                <MessageCircle className="h-4 w-4" />
-                <span>{commentLabel}</span>
-              </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="flex items-center gap-2 px-0 text-sm font-medium text-muted-foreground hover:text-foreground"
+              onClick={(event) => {
+                event.stopPropagation()
+                setCommentsOpen(true)
+              }}
+              onKeyDown={stopPropagationOnKeyDown}
+            >
+              <MessageCircle className="h-4 w-4" />
+              <span>{commentLabel}</span>
+            </Button>
 
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                onClick={(event) => {
-                  event.stopPropagation()
-                  setLikesOpen(true)
-                }}
-                onKeyDown={stopPropagationOnKeyDown}
-                aria-label={engagementCopy.likesTitle}
-              >
-                <Users className="h-4 w-4" />
-              </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-muted-foreground hover:text-foreground"
+              onClick={(event) => {
+                event.stopPropagation()
+                setLikesOpen(true)
+              }}
+              onKeyDown={stopPropagationOnKeyDown}
+              aria-label={engagementCopy.likesTitle}
+            >
+              <Users className="h-4 w-4" />
+            </Button>
           </div>
         </CardContent>
       </Card>
