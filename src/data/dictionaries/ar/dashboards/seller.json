@@ -207,6 +207,18 @@
         "variantsCount": {
           "singular": "{count} نوع",
           "plural": "{count} أنواع"
+        },
+        "engagement": {
+          "likesLabel": "{count} إعجابات",
+          "commentsLabel": "{count} تعليقات",
+          "viewerLiked": "لقد أبديت إعجابك بهذا المنتج",
+          "likesTitle": "المستخدمون الذين أعجبهم هذا المنتج",
+          "commentsTitle": "التعليقات الأخيرة",
+          "emptyLikes": "لا توجد إعجابات بعد. كن أول من يتفاعل.",
+          "emptyComments": "لا توجد تعليقات بعد.",
+          "loadMore": "تحميل المزيد",
+          "loadLikesError": "تعذر تحميل الإعجابات. حاول مجددًا.",
+          "loadCommentsError": "تعذر تحميل التعليقات. حاول مجددًا."
         }
       },
       "overview": {
@@ -292,6 +304,48 @@
         "quickStats": {
           "totalUnits": "إجمالي الوحدات",
           "available": "متاح"
+        },
+        "feedback": {
+          "title": "ملاحظات البائعين",
+          "subtitle": "شارك انطباعاتك أو نصائحك مع البائعين الآخرين.",
+          "empty": "لا توجد تعليقات بعد. كن أول من يشارك تجربته.",
+          "likes": {
+            "like": "أعجبني",
+            "unlike": "إزالة الإعجاب",
+            "countSingular": "{count} إعجاب",
+            "countPlural": "{count} إعجابات"
+          },
+          "comments": {
+            "countSingular": "{count} تعليق",
+            "countPlural": "{count} تعليقات"
+          },
+          "commentForm": {
+            "placeholder": "اكتب تعليقًا...",
+            "submit": "إرسال",
+            "submitting": "جارٍ الإرسال...",
+            "remaining": "متبقٍ {count} حرفًا"
+          },
+          "comment": {
+            "you": "أنت",
+            "unknown": "بائع"
+          },
+          "overlay": {
+            "likesTitle": "المستخدمون الذين أعجبهم هذا المنتج",
+            "commentsTitle": "سجل المحادثة",
+            "emptyLikes": "لا توجد إعجابات بعد. شجع زملاءك على التفاعل.",
+            "emptyComments": "لا توجد تعليقات بعد. بادر بالحديث.",
+            "loadMore": "تحميل المزيد",
+            "viewAllComments": "عرض جميع {count} التعليقات"
+          },
+          "toasts": {
+            "likeError": "تعذر تحديث تفاعلك. يرجى المحاولة مرة أخرى.",
+            "commentError": "فشل في إضافة التعليق. يرجى المحاولة مرة أخرى.",
+            "commentSuccess": "تم نشر التعليق.",
+            "deleteSuccess": "تم حذف التعليق.",
+            "deleteError": "تعذر حذف التعليق. يرجى المحاولة مرة أخرى.",
+            "loadLikesError": "تعذر تحميل الإعجابات. حاول مجددًا.",
+            "loadCommentsError": "تعذر تحميل التعليقات. حاول مجددًا."
+          }
         },
         "variants": {
           "title": "أنواع المنتج",

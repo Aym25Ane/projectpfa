@@ -349,6 +349,11 @@ export async function getSellerInventoryProducts(params: {
             reservedQuantity: 0,
             variantCount: 0,
             variants: [],
+            engagement: {
+              likeCount: 0,
+              commentCount: 0,
+              viewerLiked: false,
+            },
           })
         }
 
@@ -373,6 +378,55 @@ export async function getSellerInventoryProducts(params: {
           lastMovementAt: stock.updatedAt,
         })
       })
+
+      const productIds = Array.from(productMap.keys())
+
+      if (productIds.length > 0) {
+        const [likeGroups, commentGroups, viewerReactions] = await Promise.all([
+          db.productReaction.groupBy({
+            by: ["productId"],
+            where: {
+              productId: { in: productIds },
+            },
+            _count: { productId: true },
+          }),
+          db.productComment.groupBy({
+            by: ["productId"],
+            where: {
+              productId: { in: productIds },
+            },
+            _count: { productId: true },
+          }),
+          db.productReaction.findMany({
+            where: {
+              productId: { in: productIds },
+              userId: session.user.id,
+            },
+            select: { productId: true },
+          }),
+        ])
+
+        const likeCountMap = new Map<number, number>()
+        likeGroups.forEach((group) => {
+          likeCountMap.set(group.productId, group._count.productId)
+        })
+
+        const commentCountMap = new Map<number, number>()
+        commentGroups.forEach((group) => {
+          commentCountMap.set(group.productId, group._count.productId)
+        })
+
+        const viewerLikedSet = new Set<number>()
+        viewerReactions.forEach((reaction) => {
+          viewerLikedSet.add(reaction.productId)
+        })
+
+        productMap.forEach((productData, id) => {
+          productData.engagement.likeCount = likeCountMap.get(id) ?? 0
+          productData.engagement.commentCount = commentCountMap.get(id) ?? 0
+          productData.engagement.viewerLiked = viewerLikedSet.has(id)
+        })
+      }
 
       const products: SellerInventoryProduct[] = Array.from(productMap.values())
 

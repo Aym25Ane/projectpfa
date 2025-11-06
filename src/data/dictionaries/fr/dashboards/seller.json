@@ -13,6 +13,10 @@
           "description": "Gains totaux"
         },
         "totalOrders": {
+          },
+          "comments": {
+            "countSingular": "{count} commentaire",
+            "countPlural": "{count} commentaires"
           "title": "Commandes totales",
           "description": "Toutes les commandes"
         },
@@ -29,7 +33,7 @@
           "description": "Traitées avec succès"
         },
         "todaysSales": {
-          "title": "Ventes du jour",
+          "title": "Ventes aujourd'hui",
           "description": "Ventes aujourd'hui"
         },
         "thisMonth": {
@@ -207,6 +211,18 @@
         "variantsCount": {
           "singular": "{count} variante",
           "plural": "{count} variantes"
+        },
+        "engagement": {
+          "likesLabel": "{count} j'aime",
+          "commentsLabel": "{count} commentaires",
+          "viewerLiked": "Vous avez aimé ce produit",
+          "likesTitle": "Personnes ayant aimé ce produit",
+          "commentsTitle": "Commentaires récents",
+          "emptyLikes": "Aucun j'aime pour le moment. Soyez le premier à réagir.",
+          "emptyComments": "Aucun commentaire pour le moment.",
+          "loadMore": "Charger plus",
+          "loadLikesError": "Impossible de charger les mentions J’aime. Veuillez réessayer.",
+          "loadCommentsError": "Impossible de charger les commentaires. Veuillez réessayer."
         }
       },
       "overview": {
@@ -292,6 +308,48 @@
         "quickStats": {
           "totalUnits": "Unités totales",
           "available": "Disponible"
+        },
+        "feedback": {
+          "title": "Retour des vendeurs",
+          "subtitle": "Partagez rapidement vos réactions ou conseils avec les autres vendeurs.",
+          "empty": "Aucun commentaire pour le moment. Soyez le premier à partager votre expérience.",
+          "likes": {
+            "like": "J'aime",
+            "unlike": "Je n'aime plus",
+            "countSingular": "{count} j'aime",
+            "countPlural": "{count} j'aime"
+          },
+          "comments": {
+            "countSingular": "{count} commentaire",
+            "countPlural": "{count} commentaires"
+          },
+          "commentForm": {
+            "placeholder": "Écrire un commentaire...",
+            "submit": "Publier",
+            "submitting": "Publication...",
+            "remaining": "Il reste {count} caractères"
+          },
+          "comment": {
+            "you": "Vous",
+            "unknown": "Vendeur"
+          },
+          "overlay": {
+            "likesTitle": "Personnes ayant aimé ce produit",
+            "commentsTitle": "Fil de discussion",
+            "emptyLikes": "Aucun j'aime pour l'instant. Encouragez vos pairs à réagir.",
+            "emptyComments": "Aucun commentaire pour le moment. Lancez la discussion.",
+            "loadMore": "Charger plus",
+            "viewAllComments": "Voir les {count} commentaires"
+          },
+          "toasts": {
+            "likeError": "Impossible de mettre à jour votre réaction. Veuillez réessayer.",
+            "commentError": "Impossible d'ajouter le commentaire. Veuillez réessayer.",
+            "commentSuccess": "Commentaire publié.",
+            "deleteSuccess": "Commentaire supprimé.",
+            "deleteError": "Impossible de supprimer le commentaire. Veuillez réessayer.",
+            "loadLikesError": "Impossible de charger les mentions J’aime. Veuillez réessayer.",
+            "loadCommentsError": "Impossible de charger les commentaires. Veuillez réessayer."
+          }
         },
         "variants": {
           "title": "Variantes du produit",

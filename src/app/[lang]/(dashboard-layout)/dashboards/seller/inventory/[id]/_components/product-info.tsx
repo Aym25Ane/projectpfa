@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { DynamicIcon } from "@/components/dynamic-icon"
+import { ProductFeedback } from "./product-feedback"
 import { ProductVariants } from "./product-variants"
 
 // Rich text editor component for rendering HTML content
@@ -337,6 +338,12 @@ export function ProductInfo({
           </div>
         </CardContent>
       </Card>
+
+      <ProductFeedback
+        productId={product.id}
+        dictionary={dictionary.feedback}
+        initialState={product.feedback}
+      />
     </div>
   )
 }

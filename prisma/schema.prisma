@@ -150,6 +150,8 @@ model User {
   assignedTickets        SupportTicket[] @relation("AssignedTickets")
   ticketMessages         TicketMessage[] @relation("TicketMessages")
   specialProductPrices   ProductSellerPrice[] @relation("SellerSpecialPrices")
+  productReactions       ProductReaction[]
+  productComments        ProductComment[]
 }
 
 model Account {
@@ -290,6 +292,8 @@ model Product {
   productVariantAssignments ProductVariantAssignment[]
   barcodes                  Barcode[]
   specialSellerPrices       ProductSellerPrice[]
+  reactions                 ProductReaction[]
+  comments                  ProductComment[]
 }
 
 model ProductSellerPrice {
@@ -304,6 +308,35 @@ model ProductSellerPrice {
   seller  User    @relation("SellerSpecialPrices", fields: [sellerId], references: [id], onDelete: Cascade)
 
   @@unique([productId, sellerId])
+}
+
+model ProductReaction {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, userId])
+  @@index([userId])
+}
+
+model ProductComment {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  userId    String
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([productId, createdAt])
+  @@index([userId])
 }
 
 // Warehouse Management

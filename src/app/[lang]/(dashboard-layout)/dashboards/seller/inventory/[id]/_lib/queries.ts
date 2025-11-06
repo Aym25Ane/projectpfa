@@ -105,6 +105,35 @@ export async function getProductDetails(
       const ratingStars = productWithRelations.ratingStars ?? 0
       const oldPrice = productWithRelations.oldPrice ?? null
 
+      const [likeCount, currentReaction, commentRecords, commentCount] =
+        await Promise.all([
+          db.productReaction.count({ where: { productId } }),
+          db.productReaction.findUnique({
+            where: {
+              productId_userId: {
+                productId,
+                userId: session.user.id,
+              },
+            },
+          }),
+          db.productComment.findMany({
+            where: { productId },
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  firstName: true,
+                  lastName: true,
+                  image: true,
+                },
+              },
+            },
+            orderBy: { createdAt: "desc" },
+            take: 20,
+          }),
+          db.productComment.count({ where: { productId } }),
+        ])
+
       // Transform to seller-friendly format
       return {
         id: productWithRelations.id,
@@ -177,6 +206,31 @@ export async function getProductDetails(
           },
           0
         ),
+        feedback: {
+          likeCount,
+          commentCount,
+          likedByViewer: Boolean(currentReaction),
+          comments: commentRecords.map(
+            (comment: (typeof commentRecords)[number]) => {
+              const fullName = [comment.user?.firstName, comment.user?.lastName]
+                .filter(Boolean)
+                .join(" ")
+                .trim()
+
+              return {
+                id: comment.id,
+                content: comment.content,
+                createdAt: comment.createdAt,
+                viewerCanDelete: comment.userId === session.user.id,
+                author: {
+                  id: comment.userId,
+                  name: fullName || comment.user?.id || "",
+                  avatar: comment.user?.image ?? null,
+                },
+              }
+            }
+          ),
+        },
       }
     },
     [

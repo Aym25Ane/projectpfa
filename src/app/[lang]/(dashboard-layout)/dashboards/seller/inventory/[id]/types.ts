@@ -8,6 +8,25 @@ import type {
 } from "@prisma/client"
 
 // Main product detail type with all necessary relations
+export interface ProductCommentDetail {
+  id: number
+  content: string
+  createdAt: Date
+  viewerCanDelete: boolean
+  author: {
+    id: string
+    name: string
+    avatar: string | null
+  }
+}
+
+export interface ProductFeedbackSummary {
+  likeCount: number
+  commentCount: number
+  likedByViewer: boolean
+  comments: ProductCommentDetail[]
+}
+
 export interface ProductDetail {
   id: number
   name: string
@@ -30,6 +49,7 @@ export interface ProductDetail {
   variants: ProductVariantDetail[]
   totalStock: number
   availableStock: number
+  feedback: ProductFeedbackSummary
 }
 
 // Product variant with stock information

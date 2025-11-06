@@ -207,6 +207,18 @@
         "variantsCount": {
           "singular": "{count} variant",
           "plural": "{count} variants"
+        },
+        "engagement": {
+          "likesLabel": "{count} likes",
+          "commentsLabel": "{count} comments",
+          "viewerLiked": "You liked this product",
+          "likesTitle": "Who liked this product",
+          "commentsTitle": "Recent comments",
+          "emptyLikes": "No likes yet. Be the first to react.",
+          "emptyComments": "No comments yet.",
+          "loadMore": "Load more",
+          "loadLikesError": "Unable to load likes. Please try again.",
+          "loadCommentsError": "Unable to load comments. Please try again."
         }
       },
       "overview": {
@@ -305,6 +317,48 @@
         "quickStats": {
           "totalUnits": "Total Units",
           "available": "Available"
+        },
+        "feedback": {
+          "title": "Seller feedback",
+          "subtitle": "Share quick reactions or tips with other sellers.",
+          "empty": "No comments yet. Be the first to share your experience.",
+          "likes": {
+            "like": "Like",
+            "unlike": "Unlike",
+            "countSingular": "{count} like",
+            "countPlural": "{count} likes"
+          },
+          "comments": {
+            "countSingular": "{count} comment",
+            "countPlural": "{count} comments"
+          },
+          "commentForm": {
+            "placeholder": "Write a comment...",
+            "submit": "Post",
+            "submitting": "Posting...",
+            "remaining": "{count} characters left"
+          },
+          "comment": {
+            "you": "You",
+            "unknown": "Seller"
+          },
+          "overlay": {
+            "likesTitle": "People who liked this product",
+            "commentsTitle": "Conversation timeline",
+            "emptyLikes": "No likes yet. Encourage your peers to react.",
+            "emptyComments": "No comments yet. Start the conversation.",
+            "loadMore": "Load more",
+            "viewAllComments": "View all {count} comments"
+          },
+          "toasts": {
+            "likeError": "Could not update your reaction. Please try again.",
+            "commentError": "Failed to add comment. Please try again.",
+            "commentSuccess": "Comment posted.",
+            "deleteSuccess": "Comment removed.",
+            "deleteError": "Failed to remove comment. Please try again.",
+            "loadLikesError": "Unable to load likes. Please try again.",
+            "loadCommentsError": "Unable to load comments. Please try again."
+          }
         },
         "variants": {
           "title": "Product Variants",

@@ -16,6 +16,11 @@ export interface SellerInventoryProduct {
   reservedQuantity: number
   variantCount: number
   variants: SellerInventoryVariant[]
+  engagement: {
+    likeCount: number
+    commentCount: number
+    viewerLiked: boolean
+  }
 }
 
 export interface SellerInventoryVariant {
