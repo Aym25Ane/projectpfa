@@ -1,40 +1,41 @@
 "use server"
 
 import { revalidateTag } from "next/cache"
+import { auth } from "@/auth"
 import bcrypt from "bcryptjs"
 
-import { auth } from "@/auth"
+import type {
+  ChangePasswordSchema,
+  CreateBankSchema,
+  ToggleTwoFactorSchema,
+  UpdateAddressInfoSchema,
+  UpdateBankSchema,
+  UpdateBankingInfoSchema,
+  UpdateBasicInfoSchema,
+  UpdateContactInfoSchema,
+  UpdatePersonalInfoSchema,
+  UpdatePreferencesSchema,
+  UpdateProfileSchema,
+  UpdateSettingsSchema,
+} from "./validations"
+
 import { db } from "@/lib/prisma"
+
 import {
-  updateProfileSchema,
+  changePasswordSchema,
+  createBankSchema,
+  toggleTwoFactorSchema,
+  updateAddressInfoSchema,
+  updateBankSchema,
+  updateBankingInfoSchema,
   updateBasicInfoSchema,
   updateContactInfoSchema,
-  updateAddressInfoSchema,
   updatePersonalInfoSchema,
-  updateBankingInfoSchema,
   updatePreferencesSchema,
-  createBankSchema,
-  updateBankSchema,
-  changePasswordSchema,
-  toggleTwoFactorSchema,
+  updateProfileSchema,
   updateSettingsSchema,
 } from "./validations"
 
-
-import type {
-   UpdateProfileSchema,
-   UpdateBasicInfoSchema,
-   UpdateContactInfoSchema,
-   UpdateAddressInfoSchema,
-   UpdatePersonalInfoSchema,
-   UpdateBankingInfoSchema,
-   UpdatePreferencesSchema,
-   CreateBankSchema,
-   UpdateBankSchema,
-   ChangePasswordSchema,
-   ToggleTwoFactorSchema,
-   UpdateSettingsSchema,
-} from "./validations"
 // Helper function to calculate profile completeness
 async function calculateProfileCompleteness(userId: string): Promise<number> {
   const user = await db.user.findUnique({
@@ -56,7 +57,7 @@ async function calculateProfileCompleteness(userId: string): Promise<number> {
       bankName: true,
       language: true,
       timezone: true,
-    }
+    },
   })
 
   if (!user) return 0
@@ -80,8 +81,8 @@ async function calculateProfileCompleteness(userId: string): Promise<number> {
     user.timezone,
   ]
 
-  const completedFields = profileFields.filter(field => 
-    field !== null && field !== undefined && field !== ""
+  const completedFields = profileFields.filter(
+    (field) => field !== null && field !== undefined && field !== ""
   ).length
 
   return Math.round((completedFields / profileFields.length) * 100)
@@ -96,7 +97,7 @@ export async function updateProfile(input: UpdateProfileSchema) {
     }
 
     const validatedInput = updateProfileSchema.parse(input)
-    
+
     // Calculate new completeness
     const completeness = await calculateProfileCompleteness(session.user.id)
 
@@ -106,6 +107,7 @@ export async function updateProfile(input: UpdateProfileSchema) {
         ...validatedInput,
         profileCompleteness: completeness,
         updatedAt: new Date(),
+        sessionVersion: { increment: 1 },
       },
     })
 
@@ -123,7 +125,8 @@ export async function updateProfile(input: UpdateProfileSchema) {
     console.error("Profile update error:", error)
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Failed to update profile",
+      message:
+        error instanceof Error ? error.message : "Failed to update profile",
     }
   }
 }
@@ -137,12 +140,13 @@ export async function updateBasicInfo(input: UpdateBasicInfoSchema) {
     }
 
     const validatedInput = updateBasicInfoSchema.parse(input)
-    
+
     const updatedUser = await db.user.update({
       where: { id: session.user.id },
       data: {
         ...validatedInput,
         updatedAt: new Date(),
+        sessionVersion: { increment: 1 },
       },
     })
 
@@ -166,7 +170,10 @@ export async function updateBasicInfo(input: UpdateBasicInfoSchema) {
     console.error("Basic info update error:", error)
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Failed to update basic information",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to update basic information",
     }
   }
 }
@@ -179,12 +186,13 @@ export async function updateContactInfo(input: UpdateContactInfoSchema) {
     }
 
     const validatedInput = updateContactInfoSchema.parse(input)
-    
+
     const updatedUser = await db.user.update({
       where: { id: session.user.id },
       data: {
         ...validatedInput,
         updatedAt: new Date(),
+        sessionVersion: { increment: 1 },
       },
     })
 
@@ -207,7 +215,10 @@ export async function updateContactInfo(input: UpdateContactInfoSchema) {
     console.error("Contact info update error:", error)
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Failed to update contact information",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to update contact information",
     }
   }
 }
@@ -220,12 +231,13 @@ export async function updateAddressInfo(input: UpdateAddressInfoSchema) {
     }
 
     const validatedInput = updateAddressInfoSchema.parse(input)
-    
+
     const updatedUser = await db.user.update({
       where: { id: session.user.id },
       data: {
         ...validatedInput,
         updatedAt: new Date(),
+        sessionVersion: { increment: 1 },
       },
     })
 
@@ -248,7 +260,10 @@ export async function updateAddressInfo(input: UpdateAddressInfoSchema) {
     console.error("Address info update error:", error)
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Failed to update address information",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to update address information",
     }
   }
 }
@@ -261,12 +276,13 @@ export async function updatePersonalInfo(input: UpdatePersonalInfoSchema) {
     }
 
     const validatedInput = updatePersonalInfoSchema.parse(input)
-    
+
     const updatedUser = await db.user.update({
       where: { id: session.user.id },
       data: {
         ...validatedInput,
         updatedAt: new Date(),
+        sessionVersion: { increment: 1 },
       },
     })
 
@@ -289,7 +305,10 @@ export async function updatePersonalInfo(input: UpdatePersonalInfoSchema) {
     console.error("Personal info update error:", error)
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Failed to update personal information",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to update personal information",
     }
   }
 }
@@ -302,12 +321,13 @@ export async function updateBankingInfo(input: UpdateBankingInfoSchema) {
     }
 
     const validatedInput = updateBankingInfoSchema.parse(input)
-    
+
     const updatedUser = await db.user.update({
       where: { id: session.user.id },
       data: {
         ...validatedInput,
         updatedAt: new Date(),
+        sessionVersion: { increment: 1 },
       },
     })
 
@@ -330,7 +350,10 @@ export async function updateBankingInfo(input: UpdateBankingInfoSchema) {
     console.error("Banking info update error:", error)
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Failed to update banking information",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to update banking information",
     }
   }
 }
@@ -343,12 +366,13 @@ export async function updatePreferences(input: UpdatePreferencesSchema) {
     }
 
     const validatedInput = updatePreferencesSchema.parse(input)
-    
+
     const updatedUser = await db.user.update({
       where: { id: session.user.id },
       data: {
         ...validatedInput,
         updatedAt: new Date(),
+        sessionVersion: { increment: 1 },
       },
     })
 
@@ -371,7 +395,8 @@ export async function updatePreferences(input: UpdatePreferencesSchema) {
     console.error("Preferences update error:", error)
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Failed to update preferences",
+      message:
+        error instanceof Error ? error.message : "Failed to update preferences",
     }
   }
 }
@@ -391,7 +416,7 @@ export async function createBank(input: CreateBankSchema) {
     // }
 
     const validatedInput = createBankSchema.parse(input)
-    
+
     const bank = await db.bank.create({
       data: validatedInput,
     })
@@ -422,7 +447,7 @@ export async function updateBank(input: UpdateBankSchema) {
     // TODO: Add admin permission check here
 
     const validatedInput = updateBankSchema.parse(input)
-    
+
     const bank = await db.bank.update({
       where: { id: validatedInput.id },
       data: {
@@ -501,7 +526,8 @@ export async function changePassword(input: ChangePasswordSchema) {
     console.error("Change password error:", error)
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Failed to change password",
+      message:
+        error instanceof Error ? error.message : "Failed to change password",
     }
   }
 }
@@ -544,15 +570,18 @@ export async function toggleTwoFactor(input: ToggleTwoFactorSchema) {
 
     return {
       success: true,
-      message: validatedInput.enabled 
-        ? "Two-factor authentication enabled successfully" 
+      message: validatedInput.enabled
+        ? "Two-factor authentication enabled successfully"
         : "Two-factor authentication disabled successfully",
     }
   } catch (error) {
     console.error("Toggle 2FA error:", error)
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Failed to update two-factor authentication",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to update two-factor authentication",
     }
   }
 }
@@ -570,6 +599,7 @@ export async function updateUserImage(imageUrl: string | null) {
       data: {
         image: imageUrl,
         updatedAt: new Date(),
+        sessionVersion: { increment: 1 },
       },
     })
 
@@ -586,13 +616,18 @@ export async function updateUserImage(imageUrl: string | null) {
     return {
       success: true,
       data: updatedUser,
-      message: imageUrl ? "Profile image updated successfully" : "Profile image removed successfully",
+      message: imageUrl
+        ? "Profile image updated successfully"
+        : "Profile image removed successfully",
     }
   } catch (error) {
     console.error("Image update error:", error)
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Failed to update profile image",
+      message:
+        error instanceof Error
+          ? error.message
+          : "Failed to update profile image",
     }
   }
 }
@@ -605,12 +640,13 @@ export async function updateSettings(input: UpdateSettingsSchema) {
     }
 
     const validatedInput = updateSettingsSchema.parse(input)
-    
+
     const updatedUser = await db.user.update({
       where: { id: session.user.id },
       data: {
         ...validatedInput,
         updatedAt: new Date(),
+        sessionVersion: { increment: 1 },
       },
     })
 
@@ -633,7 +669,8 @@ export async function updateSettings(input: UpdateSettingsSchema) {
     console.error("Settings update error:", error)
     return {
       success: false,
-      message: error instanceof Error ? error.message : "Failed to update settings",
+      message:
+        error instanceof Error ? error.message : "Failed to update settings",
     }
   }
 }

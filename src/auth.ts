@@ -198,17 +198,34 @@ const authConfig: any = {
         try {
           const u = await db.user.findUnique({
             where: { id: token.id },
-            select: { sessionVersion: true },
+            select: {
+              sessionVersion: true,
+              firstName: true,
+              lastName: true,
+              image: true,
+              email: true,
+            },
           })
-          if (
-            typeof u?.sessionVersion === "number" &&
-            u.sessionVersion !== token.version
-          ) {
-            token.version = u.sessionVersion
-            console.log(`[JWT] Updated session version: ${token.version}`)
+          if (u) {
+            const computedName = [u.firstName, u.lastName]
+              .filter(Boolean)
+              .join(" ")
+              .trim()
+
+            if (computedName) token.name = computedName
+            token.avatar = u.image ?? "/images/avatars/male-01.svg"
+            token.email = u.email
+
+            if (
+              typeof u.sessionVersion === "number" &&
+              u.sessionVersion !== token.version
+            ) {
+              token.version = u.sessionVersion
+              console.log(`[JWT] Updated session version: ${token.version}`)
+            }
           }
         } catch (e) {
-          console.warn("Auth jwt: failed to sync sessionVersion", e)
+          console.warn("Auth jwt: failed to sync session state", e)
         }
         // Refresh dashboard claims on subsequent requests
         try {

@@ -2,9 +2,10 @@
 
 import * as React from "react"
 import { useState, useTransition } from "react"
-import { UploadButton, UploadDropzone } from "@/utils/uploadthing"
+import { UploadButton } from "@/utils/uploadthing"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Gender } from "@prisma/client"
+import { useSession } from "next-auth/react"
 import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import {
@@ -77,6 +78,15 @@ export function GeneralSettings({
   const [profileImage, setProfileImage] = useState<string>(user?.image || "")
   const [isUploading, setIsUploading] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const { update: refreshSession } = useSession()
+
+  const refreshSessionSafely = React.useCallback(async () => {
+    try {
+      await refreshSession()
+    } catch (error) {
+      console.warn("GeneralSettings: session refresh failed", error)
+    }
+  }, [refreshSession])
 
   // Extract file key from existing image URL if it exists
   const getFileKeyFromUrl = (url: string): string => {
@@ -135,6 +145,7 @@ export function GeneralSettings({
 
         if (result.success) {
           toast.success(result.message || dictionary.toasts.updateSuccess)
+          await refreshSessionSafely()
         } else {
           toast.error(result.message || dictionary.toasts.updateFailed)
         }
@@ -206,6 +217,7 @@ export function GeneralSettings({
           setProfileImage(files[0].url)
           setCurrentFileKey(files[0].key)
           form.setValue("image", files[0].url)
+          await refreshSessionSafely()
           toast.success(dictionary.toasts.imageUpdateSuccess)
         } else {
           // If database update fails, delete the uploaded file
@@ -284,6 +296,7 @@ export function GeneralSettings({
         setProfileImage("")
         setCurrentFileKey("")
         form.setValue("image", "")
+        await refreshSessionSafely()
         toast.success(dictionary.toasts.imageRemoveSuccess)
       } else {
         toast.error(result.message || dictionary.toasts.imageRemoveFailed)
@@ -348,108 +361,71 @@ export function GeneralSettings({
               </div>
 
               <div className="flex flex-col gap-3">
-                {!profileImage ? (
-                  <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 min-w-[280px] relative">
-                    {isUploading && (
-                      <div className="absolute inset-0 bg-background/80 backdrop-blur-sm rounded-lg flex items-center justify-center z-10">
-                        <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                          <Loader2 className="h-8 w-8 animate-spin" />
-                          <p className="text-sm font-medium">
+                <UploadButton
+                  endpoint="imageUploader"
+                  onUploadBegin={onUploadBegin}
+                  onClientUploadComplete={onUploadComplete}
+                  onUploadError={onUploadError}
+                  disabled={isUploading || isDeleting}
+                  appearance={{
+                    button: cn(
+                      buttonVariants({ variant: "outline" }),
+                      "h-9 gap-2 !text-foreground"
+                    ),
+                    allowedContent: "hidden",
+                  }}
+                  content={{
+                    button({ ready }) {
+                      if (isUploading) {
+                        return (
+                          <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+                            <Loader2 className="h-4 w-4 animate-spin" />
                             {dictionary.profileImage.uploadingLabel}
-                          </p>
-                        </div>
-                      </div>
+                          </span>
+                        )
+                      }
+
+                      if (ready) {
+                        return (
+                          <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+                            <Upload className="h-4 w-4" />
+                            {profileImage
+                              ? dictionary.profileImage.changeLabel ||
+                                dictionary.profileImage.uploadLabel
+                              : dictionary.profileImage.uploadLabel}
+                          </span>
+                        )
+                      }
+
+                      return (
+                        <span className="text-sm font-medium text-foreground">
+                          {dictionary.profileImage.gettingReady}
+                        </span>
+                      )
+                    },
+                  }}
+                />
+                {profileImage && (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    onClick={removeImage}
+                    disabled={isDeleting || isUploading}
+                    className="flex items-center gap-2 h-9 px-4"
+                  >
+                    {isDeleting ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        {dictionary.profileImage.removingLabel}
+                      </>
+                    ) : (
+                      <>
+                        <X className="h-4 w-4" />
+                        {dictionary.profileImage.removeLabel}
+                      </>
                     )}
-                    <UploadDropzone
-                      endpoint="imageUploader"
-                      onUploadBegin={onUploadBegin}
-                      onClientUploadComplete={onUploadComplete}
-                      onUploadError={onUploadError}
-                      disabled={isUploading}
-                      appearance={{
-                        container: "border-none p-0",
-                        uploadIcon: "text-muted-foreground",
-                        label: "text-sm font-medium text-muted-foreground",
-                        allowedContent: "text-xs text-muted-foreground",
-                      }}
-                      content={{
-                        uploadIcon: isUploading ? (
-                          <Loader2 className="h-8 w-8 animate-spin" />
-                        ) : (
-                          <Upload className="h-8 w-8" />
-                        ),
-                        label: isUploading
-                          ? dictionary.profileImage.uploadingLabel
-                          : dictionary.profileImage.uploadLabel,
-                        allowedContent:
-                          dictionary.profileImage.uploadDescription,
-                      }}
-                    />
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-3">
-                    <UploadButton
-                      endpoint="imageUploader"
-                      onUploadBegin={onUploadBegin}
-                      onClientUploadComplete={onUploadComplete}
-                      onUploadError={onUploadError}
-                      disabled={isUploading || isDeleting}
-                      appearance={{
-                        button: cn(
-                          buttonVariants({ variant: "outline" }),
-                          "h-9 gap-2 !text-foreground"
-                        ),
-                        allowedContent: "hidden",
-                      }}
-                      content={{
-                        button({ ready }) {
-                          if (isUploading) {
-                            return (
-                              <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                                {dictionary.profileImage.uploadingLabel}
-                              </span>
-                            )
-                          }
-
-                          if (ready) {
-                            return (
-                              <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-                                <Upload className="h-4 w-4" />
-                                {dictionary.profileImage.uploadLabel}
-                              </span>
-                            )
-                          }
-
-                          return (
-                            <span className="text-sm font-medium text-foreground">
-                              {dictionary.profileImage.gettingReady}
-                            </span>
-                          )
-                        },
-                      }}
-                    />
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      size="sm"
-                      onClick={removeImage}
-                      disabled={isDeleting || isUploading}
-                      className="flex items-center gap-2 h-9 px-4"
-                    >
-                      {isDeleting ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          {dictionary.profileImage.removingLabel}
-                        </>
-                      ) : (
-                        <>
-                          <X className="h-4 w-4" />
-                          {dictionary.profileImage.removeLabel}
-                        </>
-                      )}
-                    </Button>
-                  </div>
+                  </Button>
                 )}
               </div>
             </div>
