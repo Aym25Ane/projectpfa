@@ -172,66 +172,71 @@ export async function getProductEditRestrictions(productId: number) {
 export async function getProductFormOptions() {
   return await unstable_cache(
     async () => {
-      const [categories, providers, sellers, variantOptions] = await Promise.all([
-        db.category.findMany({
-          orderBy: { name: "asc" },
-        }),
+      const [categories, providers, sellers, variantOptions] =
+        await Promise.all([
+          db.category.findMany({
+            orderBy: { name: "asc" },
+          }),
 
-        // Get providers (users with provider roles)
-        db.user.findMany({
-          where: {
-            userRoles: {
-              some: {
-                role: {
-                  name: "provider",
-                },
-              },
-            },
-          },
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            email: true,
-          },
-          orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
-        }),
-
-        // Get sellers (users with seller roles)
-        db.user.findMany({
-          where: {
-            userRoles: {
-              some: {
-                role: {
-                  name: {
-                    in: ["seller", "affiliate"],
+          // Get providers (users with provider roles)
+          db.user.findMany({
+            where: {
+              userRoles: {
+                some: {
+                  role: {
+                    name: "provider",
                   },
                 },
               },
             },
-          },
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            email: true,
-          },
-          orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
-        }),
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+            },
+            orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+          }),
 
-        // Variant option lookups reused by the inline creator
-        Promise.all([
-          db.colorVariant.findMany({
-            orderBy: { name: "asc" },
+          // Get sellers (users with seller roles)
+          db.user.findMany({
+            where: {
+              userRoles: {
+                some: {
+                  role: {
+                    name: {
+                      in: ["seller", "affiliate"],
+                    },
+                  },
+                },
+              },
+            },
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+            },
+            orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
           }),
-          db.sizeVariant.findMany({
-            orderBy: { sortOrder: "asc" },
-          }),
-          db.customVariantType.findMany({
-            orderBy: { name: "asc" },
-          }),
-        ]).then(([colors, sizes, customTypes]) => ({ colors, sizes, customTypes })),
-      ])
+
+          // Variant option lookups reused by the inline creator
+          Promise.all([
+            db.colorVariant.findMany({
+              orderBy: { name: "asc" },
+            }),
+            db.sizeVariant.findMany({
+              orderBy: { sortOrder: "asc" },
+            }),
+            db.customVariantType.findMany({
+              orderBy: { name: "asc" },
+            }),
+          ]).then(([colors, sizes, customTypes]) => ({
+            colors,
+            sizes,
+            customTypes,
+          })),
+        ])
 
       return {
         categories,

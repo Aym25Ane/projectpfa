@@ -9,7 +9,7 @@ const createPrismaClient = () => {
   const url = new URL(databaseUrl)
 
   const applyParam = (key: string, value?: string) => {
-    if (!value || url.searchParams.has(key)) return
+    if (!value) return
     url.searchParams.set(key, value)
   }
 
@@ -19,7 +19,11 @@ const createPrismaClient = () => {
     process.env.PRISMA_CONNECTION_LIMIT ??
       (process.env.NODE_ENV === "production" ? "2" : undefined)
   )
-  applyParam("pool_timeout", process.env.PRISMA_POOL_TIMEOUT)
+  applyParam(
+    "pool_timeout",
+    process.env.PRISMA_POOL_TIMEOUT ??
+      (process.env.NODE_ENV === "production" ? "15000" : undefined)
+  )
 
   return new PrismaClient({
     datasources: {
