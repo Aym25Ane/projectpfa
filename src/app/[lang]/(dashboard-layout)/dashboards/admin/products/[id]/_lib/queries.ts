@@ -57,7 +57,7 @@ export async function getProductById(id: number) {
           },
         })
 
-        if (!product) return null
+  if (!product) return null
 
         // Fetch provider details
         const provider = await db.user.findUnique({
@@ -94,8 +94,8 @@ export async function getProductById(id: number) {
           allowedSellers,
         } as ProductDetailData
       } catch (error) {
-        console.error("Error fetching product:", error)
-        return null
+        console.error("Error fetching product detail", { id, error })
+        throw error
       }
     },
     [`product-detail-${id}`],
