@@ -172,7 +172,7 @@ export async function getProductEditRestrictions(productId: number) {
 export async function getProductFormOptions() {
   return await unstable_cache(
     async () => {
-      const [categories, providers, sellers] = await Promise.all([
+      const [categories, providers, sellers, variantOptions] = await Promise.all([
         db.category.findMany({
           orderBy: { name: "asc" },
         }),
@@ -218,6 +218,19 @@ export async function getProductFormOptions() {
           },
           orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
         }),
+
+        // Variant option lookups reused by the inline creator
+        Promise.all([
+          db.colorVariant.findMany({
+            orderBy: { name: "asc" },
+          }),
+          db.sizeVariant.findMany({
+            orderBy: { sortOrder: "asc" },
+          }),
+          db.customVariantType.findMany({
+            orderBy: { name: "asc" },
+          }),
+        ]).then(([colors, sizes, customTypes]) => ({ colors, sizes, customTypes })),
       ])
 
       return {
@@ -227,9 +240,9 @@ export async function getProductFormOptions() {
           name: `${provider.firstName} ${provider.lastName}`.trim(),
         })),
         sellers,
-        colors: [], // Will be populated when variant models are created
-        sizes: [], // Will be populated when variant models are created
-        customTypes: [], // Will be populated when variant models are created
+        colors: variantOptions.colors,
+        sizes: variantOptions.sizes,
+        customTypes: variantOptions.customTypes,
       }
     },
     ["product-form-options"],
