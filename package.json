@@ -85,6 +85,7 @@
     "@tiptap/react": "2.11.7",
     "@tiptap/starter-kit": "2.11.7",
     "@uploadthing/react": "^7.3.3",
+    "@vercel/speed-insights": "^1.2.0",
     "bcryptjs": "^3.0.2",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",

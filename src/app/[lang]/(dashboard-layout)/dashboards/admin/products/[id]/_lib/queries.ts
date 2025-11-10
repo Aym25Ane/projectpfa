@@ -57,7 +57,7 @@ export async function getProductById(id: number) {
           },
         })
 
-  if (!product) return null
+        if (!product) return null
 
         // Fetch provider details
         const provider = await db.user.findUnique({

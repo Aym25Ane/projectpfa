@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils"
 
 import "../globals.css"
 
+import { SpeedInsights } from "@vercel/speed-insights/next"
 import { Providers } from "@/providers"
 
 import type { Metadata, Viewport } from "next"
@@ -130,6 +131,7 @@ export default async function RootLayout({
       />
       <Providers locale={locale} direction={direction} session={session}>
           {children}
+          <SpeedInsights />
           <InstallPWA />
           <Toaster />
           <Sonner />
