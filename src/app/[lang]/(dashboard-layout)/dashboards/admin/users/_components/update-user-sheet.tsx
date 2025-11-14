@@ -4,6 +4,7 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { getRoles } from "@/actions/user/user"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { SellerType } from "@prisma/client"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -42,6 +43,7 @@ import {
 } from "@/components/ui/sheet"
 import { Icons } from "@/components/icons"
 import { updateUser } from "../_lib/actions"
+import { SELLER_TYPE_LABELS, SELLER_TYPE_OPTIONS } from "../_lib/constants"
 
 interface UpdateUserSheetProps
   extends React.ComponentPropsWithRef<typeof Sheet> {
@@ -62,8 +64,28 @@ export function UpdateUserSheet({ user, ...props }: UpdateUserSheetProps) {
       roleId: user?.userRoles?.[0]?.role?.id,
       phone: user?.phone ?? "",
       isVerifiedByAdmin: user?.isVerifiedByAdmin ?? false,
+      sellerType: user?.sellerType ?? undefined,
     },
   })
+  const selectedRoleId = form.watch("roleId")
+  const selectedRole = React.useMemo(
+    () => roles.find((role) => role.id === selectedRoleId),
+    [roles, selectedRoleId]
+  )
+
+  const isSellerRole = React.useMemo(() => {
+    if (selectedRole?.name) {
+      return selectedRole.name.toLowerCase() === "seller"
+    }
+
+    if (!selectedRoleId && user?.userRoles) {
+      return user.userRoles.some(
+        (userRole) => userRole.role?.name?.toLowerCase() === "seller"
+      )
+    }
+
+    return false
+  }, [selectedRole, selectedRoleId, user])
 
   React.useEffect(() => {
     const run = async () => {
@@ -82,11 +104,23 @@ export function UpdateUserSheet({ user, ...props }: UpdateUserSheetProps) {
           roleId: user.userRoles?.[0]?.role?.id,
           phone: user.phone ?? "",
           isVerifiedByAdmin: user.isVerifiedByAdmin ?? false,
+          sellerType: user.sellerType ?? undefined,
         })
       }
     }
     void run()
   }, [user, form])
+
+  React.useEffect(() => {
+    if (isSellerRole) {
+      const currentSellerType = form.getValues("sellerType")
+      if (!currentSellerType) {
+        form.setValue("sellerType", SellerType.NORMAL)
+      }
+    } else if (form.getValues("sellerType")) {
+      form.setValue("sellerType", undefined)
+    }
+  }, [form, isSellerRole])
 
   function onSubmit(input: UpdateUserSchema) {
     setIsUpdatePending(true)
@@ -229,6 +263,37 @@ export function UpdateUserSheet({ user, ...props }: UpdateUserSheetProps) {
                 </FormItem>
               )}
             />
+            {isSellerRole && (
+              <FormField
+                control={form.control}
+                name="sellerType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Seller Type</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value ?? undefined}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a seller type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectGroup>
+                          {SELLER_TYPE_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {SELLER_TYPE_LABELS[option.value]}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
             <FormField
               control={form.control}
               name="isVerifiedByAdmin"

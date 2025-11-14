@@ -35,8 +35,16 @@ export async function createUser(input: CreateUserSchema) {
 export async function updateUser(input: UpdateUserSchema & { id: string }) {
   unstable_noStore()
   try {
-    const { id, firstName, lastName, email, phone, isVerifiedByAdmin, roleId } =
-      input
+    const {
+      id,
+      firstName,
+      lastName,
+      email,
+      phone,
+      isVerifiedByAdmin,
+      roleId,
+      sellerType,
+    } = input
 
     // Get existing user to check current state
     const existingUser = await db.user.findUnique({
@@ -62,6 +70,7 @@ export async function updateUser(input: UpdateUserSchema & { id: string }) {
         email,
         phone,
         isVerifiedByAdmin,
+        ...(sellerType ? { sellerType } : {}),
         ...(isVerifiedByAdmin && !existingUser.emailVerified
           ? { emailVerified: new Date() }
           : {}),

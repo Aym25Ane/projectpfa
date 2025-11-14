@@ -119,6 +119,7 @@ model User {
 
   // Commission settings for affiliates
   commissionRate Float? // Percentage commission for sales by their sellers
+  sellerType     SellerType    @default(NORMAL) // Classification used for product visibility rules
 
   // Existing relations
   accounts  Account[]

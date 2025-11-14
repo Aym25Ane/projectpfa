@@ -1,5 +1,7 @@
 "use server"
 
+import { SellerType } from "@prisma/client"
+
 import type { GetUsersSchema } from "./validations"
 
 import { db } from "@/lib/prisma"
@@ -109,6 +111,24 @@ export async function getUsers(input: GetUsersSchema) {
           }
         }
 
+        if (input.sellerType) {
+          const sellerTypeValues = parseFilterValue(input.sellerType)
+          if (sellerTypeValues.length > 0) {
+            const validSellerTypes = sellerTypeValues.filter(
+              (sellerType): sellerType is SellerType =>
+                Object.values(SellerType).includes(sellerType as SellerType)
+            )
+
+            if (validSellerTypes.length > 0) {
+              filters.push({
+                sellerType: {
+                  in: validSellerTypes,
+                },
+              })
+            }
+          }
+        }
+
         // Date range filter
         if (input.createdAt && input.createdAt.length > 0) {
           const dateFilter: any = {}
@@ -170,6 +190,10 @@ export async function getUsers(input: GetUsersSchema) {
               // For search column, sort by firstName
               orderBy.push({
                 firstName: desc ? "desc" : "asc",
+              })
+            } else if (id === "sellerType") {
+              orderBy.push({
+                sellerType: desc ? "desc" : "asc",
               })
             } else {
               orderBy.push({

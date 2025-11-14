@@ -23,6 +23,7 @@ import {
   DataTableActionBarSelection,
 } from "@/components/data-table/data-table-action-bar"
 import { deleteUsers, updateUsers } from "../_lib/actions"
+import { SELLER_TYPE_LABELS } from "../_lib/constants"
 
 const _actions = ["update-verification", "export", "delete"] as const
 
@@ -67,6 +68,12 @@ export function UsersTableActionBar({ table }: UsersTableActionBarProps) {
       exportTableToCSV(table, {
         excludeColumns: ["select", "actions"],
         onlySelected: true,
+        formatters: {
+          sellerType: (value: string) => {
+            const key = value as keyof typeof SELLER_TYPE_LABELS
+            return key in SELLER_TYPE_LABELS ? SELLER_TYPE_LABELS[key] : value
+          },
+        },
       })
     })
   }, [table])

@@ -1,3 +1,4 @@
+import { SellerType } from "@prisma/client"
 import { z } from "zod"
 
 export const ChangePasswordSchema = z
@@ -133,6 +134,7 @@ export const createUserSchema = z.object({
   affiliateId: z.string().optional().nullable(),
   commissionRate: z.number().min(0).max(100).optional().nullable(),
   isVerifiedByAdmin: z.boolean().default(true),
+  sellerType: z.nativeEnum(SellerType).default(SellerType.NORMAL),
 })
 
 export type CreateUserSchema = z.infer<typeof createUserSchema>
@@ -148,6 +150,7 @@ export const updateUserSchema = z.object({
   affiliateId: z.string().optional().nullable(),
   commissionRate: z.number().min(0).max(100).optional().nullable(),
   isVerifiedByAdmin: z.boolean().optional(),
+  sellerType: z.nativeEnum(SellerType).optional(),
 })
 
 export type UpdateUserSchema = z.infer<typeof updateUserSchema>
@@ -181,6 +184,19 @@ export const searchParamsSchema = z.object({
       if (!val) return undefined
       if (typeof val === "string") {
         // Handle comma-separated string like "true,false"
+        return val
+          .split(",")
+          .map((v) => v.trim())
+          .filter(Boolean)
+      }
+      return val
+    }),
+  sellerType: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((val) => {
+      if (!val) return undefined
+      if (typeof val === "string") {
         return val
           .split(",")
           .map((v) => v.trim())

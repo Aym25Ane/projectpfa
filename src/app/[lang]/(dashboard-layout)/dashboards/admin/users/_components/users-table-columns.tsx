@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { SellerType } from "@prisma/client"
 import { toast } from "sonner"
 import {
   CalendarIcon,
@@ -37,6 +38,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
 import { updateUser } from "../_lib/actions"
+import { SELLER_TYPE_LABELS, SELLER_TYPE_OPTIONS } from "../_lib/constants"
 
 export type UserWithRoles = PrismaUser & {
   userRoles: (UserRole & {
@@ -205,6 +207,46 @@ export function getUsersTableColumns({
         icon: Shield,
       },
       enableColumnFilter: true,
+    },
+    {
+      id: "sellerType",
+      accessorKey: "sellerType",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Seller Type" />
+      ),
+      cell: ({ row }) => {
+        const isSeller = row.original.userRoles.some(
+          (userRole) => userRole.role?.name?.toLowerCase() === "seller"
+        )
+
+        if (!isSeller) {
+          return <span className="text-muted-foreground">—</span>
+        }
+
+        const sellerType = row.original.sellerType
+        const label = sellerType
+          ? (SELLER_TYPE_LABELS[sellerType] ?? sellerType)
+          : "—"
+        const variant =
+          sellerType === SellerType.VIP
+            ? "default"
+            : sellerType === SellerType.PRO
+              ? "secondary"
+              : "outline"
+
+        return <Badge variant={variant}>{label}</Badge>
+      },
+      meta: {
+        label: "Seller Type",
+        variant: "select",
+        options: SELLER_TYPE_OPTIONS.map((option) => ({
+          ...option,
+          icon: User,
+        })),
+        icon: User,
+      },
+      enableColumnFilter: true,
+      enableSorting: true,
     },
     {
       id: "isVerifiedByAdmin",

@@ -207,6 +207,7 @@ export const updateUser = async (input: UpdateUserSchema) => {
       isVerifiedByAdmin,
       affiliateId,
       commissionRate,
+      sellerType,
     } = parsed.data
 
     const existingUser = await db.user.findUnique({
@@ -231,6 +232,7 @@ export const updateUser = async (input: UpdateUserSchema) => {
         isVerifiedByAdmin,
         affiliateId,
         commissionRate,
+        sellerType,
         ...(isVerifiedByAdmin && !existingUser.emailVerified
           ? { emailVerified: new Date() }
           : {}),
@@ -277,6 +279,7 @@ export const createUser = async (input: CreateUserSchema) => {
       roleId,
       affiliateId,
       commissionRate,
+      sellerType,
     } = validatedFields.data
 
     const existingUser = await getUserByEmail(email)
@@ -319,6 +322,7 @@ export const createUser = async (input: CreateUserSchema) => {
         emailVerified: new Date(), // Set to current date as admin is creating the user
         affiliateId,
         commissionRate,
+        sellerType,
       },
     })
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { getAffiliates, getRoles } from "@/actions/user/user"
+import { SellerType } from "@prisma/client"
 
 import type { CreateUserSchema } from "@/schemas/user-schema"
 import type * as React from "react"
@@ -24,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { SELLER_TYPE_LABELS, SELLER_TYPE_OPTIONS } from "../_lib/constants"
 
 interface CreateUserFormProps
   extends Omit<React.ComponentPropsWithRef<"form">, "onSubmit"> {
@@ -73,13 +75,24 @@ export function CreateUserForm({
     void run()
   }, [])
 
-  // Check if the selected role is "Seller" to show affiliate fields
+  // Check if the selected role is "Seller" (case-insensitive) to show seller-specific fields
   useEffect(() => {
-    if (selectedRoleId) {
-      const selectedRole = roles.find((role) => role.id === selectedRoleId)
-      setShowAffiliateFields(selectedRole?.name === "Seller")
-    }
+    const selectedRole = roles.find((role) => role.id === selectedRoleId)
+    const shouldShowSellerFields =
+      selectedRole?.name?.toLowerCase() === "seller"
+    setShowAffiliateFields(Boolean(shouldShowSellerFields))
   }, [selectedRoleId, roles])
+
+  useEffect(() => {
+    if (showAffiliateFields) {
+      const currentSellerType = form.getValues("sellerType")
+      if (!currentSellerType) {
+        form.setValue("sellerType", SellerType.NORMAL)
+      }
+    } else if (form.getValues("sellerType") !== SellerType.NORMAL) {
+      form.setValue("sellerType", SellerType.NORMAL)
+    }
+  }, [form, showAffiliateFields])
 
   return (
     <Form {...form}>
@@ -199,6 +212,35 @@ export function CreateUserForm({
         {/* Conditional fields for Sellers */}
         {showAffiliateFields && (
           <>
+            <FormField
+              control={form.control}
+              name="sellerType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Seller Type</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value ?? SellerType.NORMAL}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a seller type" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectGroup>
+                        {SELLER_TYPE_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {SELLER_TYPE_LABELS[option.value]}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="affiliateId"

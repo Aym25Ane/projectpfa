@@ -6,9 +6,15 @@ export function exportTableToCSV<TData>(
     filename?: string
     excludeColumns?: (keyof TData | "select" | "actions")[]
     onlySelected?: boolean
+    formatters?: Partial<Record<string, (value: any) => string | number>>
   } = {}
 ): void {
-  const { filename = "table", excludeColumns = [], onlySelected = false } = opts
+  const {
+    filename = "table",
+    excludeColumns = [],
+    onlySelected = false,
+    formatters = {},
+  } = opts
 
   const headers = table
     .getAllLeafColumns()
@@ -24,9 +30,15 @@ export function exportTableToCSV<TData>(
       headers
         .map((header) => {
           const cellValue = row.getValue(header)
-          return typeof cellValue === "string"
-            ? `"${cellValue.replace(/"/g, '""')}"`
-            : cellValue
+          const formatter = formatters[header]
+          const formattedValue = formatter ? formatter(cellValue) : cellValue
+
+          if (formattedValue == null) {
+            return ""
+          }
+
+          const valueAsString = String(formattedValue)
+          return `"${valueAsString.replace(/"/g, '""')}"`
         })
         .join(",")
     ),

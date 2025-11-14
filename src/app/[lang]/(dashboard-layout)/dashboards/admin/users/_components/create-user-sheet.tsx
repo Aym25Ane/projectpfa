@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { SellerType } from "@prisma/client"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
@@ -41,6 +42,7 @@ export function CreateUserSheet({ ...props }: CreateUserSheetProps) {
       affiliateId: null,
       commissionRate: null,
       isVerifiedByAdmin: true,
+      sellerType: SellerType.NORMAL,
     },
   })
 

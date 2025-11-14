@@ -31,7 +31,7 @@ export default async function UsersPage(props: UsersPageProps) {
       <React.Suspense
         fallback={
           <DataTableSkeleton
-            columnCount={10}
+            columnCount={11}
             filterCount={2}
             cellWidths={[
               "10rem",
@@ -39,6 +39,7 @@ export default async function UsersPage(props: UsersPageProps) {
               "12rem",
               "12rem",
               "20rem",
+              "10rem",
               "10rem",
               "8rem",
               "10rem",
