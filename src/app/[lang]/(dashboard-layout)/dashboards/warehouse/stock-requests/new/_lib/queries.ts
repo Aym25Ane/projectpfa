@@ -1,23 +1,22 @@
 "use server"
 
 import { unstable_cache } from "next/cache"
-import { db } from "@/lib/prisma"
-
 // Import existing query functions
 import { getMainStockProducts } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/stock/main/_lib/queries"
-import { getWarehouseStockProducts, getWarehousesWithStats } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/stock/warehouses/_lib/queries"
-
-import type { 
-  StockSource, 
-  ProductStockForRequest
-} from "../types"
-
-import type {
-  GetStockForRequestSchema,
-  GetProductVariantsForRequestSchema,
-  QRCodeStockRequestSchema
-} from "./validations"
+import {
+  getWarehouseStockProducts,
+  getWarehousesWithStats,
+} from "@/app/[lang]/(dashboard-layout)/dashboards/admin/stock/warehouses/_lib/queries"
 import { auth } from "@/auth"
+
+import type { ProductStockForRequest, StockSource } from "../types"
+import type {
+  GetProductVariantsForRequestSchema,
+  GetStockForRequestSchema,
+  QRCodeStockRequestSchema,
+} from "./validations"
+
+import { db } from "@/lib/prisma"
 
 // Get current user's warehouse (for warehouse managers)
 export async function getCurrentUserWarehouse() {
@@ -41,18 +40,18 @@ async function getCurrentUserWarehouseById(userId: string) {
             select: {
               firstName: true,
               lastName: true,
-            }
+            },
           },
           stocks: {
             include: {
               productVariantAssignment: {
                 include: {
                   product: true,
-                }
-              }
-            }
-          }
-        }
+                },
+              },
+            },
+          },
+        },
       })
 
       if (!warehouse) {
@@ -61,7 +60,9 @@ async function getCurrentUserWarehouseById(userId: string) {
 
       // Calculate total unique products
       const uniqueProducts = new Set(
-        warehouse.stocks.map((stock: any) => stock.productVariantAssignment.productId)
+        warehouse.stocks.map(
+          (stock: any) => stock.productVariantAssignment.productId
+        )
       ).size
 
       return {
@@ -77,7 +78,7 @@ async function getCurrentUserWarehouseById(userId: string) {
     [`current-user-warehouse-${userId}`],
     {
       revalidate: 300, // 5 minutes
-      tags: ["warehouses", `user-${userId}`]
+      tags: ["warehouses", `user-${userId}`],
     }
   )(userId)
 }
@@ -86,27 +87,28 @@ async function getCurrentUserWarehouseById(userId: string) {
 export async function getAvailableStockSources(): Promise<StockSource[]> {
   // Get current user session outside of cache
   const session = await auth()
-  const currentWarehouse = session?.user?.id ? await getCurrentUserWarehouseById(session.user.id) : null
+  const currentWarehouse = session?.user?.id
+    ? await getCurrentUserWarehouseById(session.user.id)
+    : null
 
   return await unstable_cache(
     async (currentWarehouseId?: number) => {
       const sources: StockSource[] = []
 
-
       const mainStockProducts = await db.mainStock.groupBy({
-        by: ['productVariantAssignmentId'],
+        by: ["productVariantAssignmentId"],
       })
 
       sources.push({
-        type: 'MAIN_STOCK',
-        name: 'Main Stock',
-        description: 'Central inventory managed by admin',
+        type: "MAIN_STOCK",
+        name: "Main Stock",
+        description: "Central inventory managed by admin",
         totalProducts: mainStockProducts.length,
         isAvailable: mainStockProducts.length > 0,
       })
 
       // Get other warehouses (reuse existing function)
-      const warehouses = await getWarehousesWithStats('warehouse')
+      const warehouses = await getWarehousesWithStats("warehouse")
 
       warehouses.forEach((warehouse: any) => {
         // Don't include current user's warehouse
@@ -115,7 +117,7 @@ export async function getAvailableStockSources(): Promise<StockSource[]> {
         }
 
         sources.push({
-          type: 'WAREHOUSE',
+          type: "WAREHOUSE",
           id: warehouse.id,
           name: warehouse.name,
           description: `${warehouse.city} - Managed by ${warehouse.managerName}`,
@@ -126,19 +128,21 @@ export async function getAvailableStockSources(): Promise<StockSource[]> {
 
       return sources
     },
-    [`available-stock-sources-${currentWarehouse?.id || 'none'}`],
+    [`available-stock-sources-${currentWarehouse?.id || "none"}`],
     {
       revalidate: 300, // 5 minutes
-      tags: ["warehouses", "main-stock"]
+      tags: ["warehouses", "main-stock"],
     }
   )(currentWarehouse?.id)
 }
 
 // Get products from selected stock source (reuses existing queries)
-export async function getProductsForStockRequest(input: GetStockForRequestSchema) {
+export async function getProductsForStockRequest(
+  input: GetStockForRequestSchema
+) {
   return await unstable_cache(
     async () => {
-      if (input.sourceType === 'MAIN_STOCK') {
+      if (input.sourceType === "MAIN_STOCK") {
         // Reuse main stock query
         const result = await getMainStockProducts({
           search: input.search,
@@ -149,34 +153,36 @@ export async function getProductsForStockRequest(input: GetStockForRequestSchema
         })
 
         // Transform to stock request format
-        const products: ProductStockForRequest[] = result.data.map((product: any) => ({
-          id: product.id,
-          name: product.name,
-          code: product.code,
-          categoryName: product.categoryName,
-          buyPrice: product.variants[0]?.buyPrice || 0,
-          image: product.image,
-          totalQuantity: product.totalQuantity,
-          availableQuantity: product.availableQuantity,
-          variantCount: product.variantCount,
-        }))
+        const products: ProductStockForRequest[] = result.data.map(
+          (product: any) => ({
+            id: product.id,
+            name: product.name,
+            code: product.code,
+            categoryName: product.categoryName,
+            buyPrice: product.variants[0]?.buyPrice || 0,
+            image: product.image,
+            totalQuantity: product.totalQuantity,
+            availableQuantity: product.availableQuantity,
+            variantCount: product.variantCount,
+          })
+        )
 
         return {
           products,
           pagination: {
-            page: input.page,
-            limit: input.limit,
+            page: result.page,
+            limit: result.perPage,
             total: result.total,
             totalPages: result.pageCount,
-          }
+          },
         }
-      } else if (input.sourceType === 'WAREHOUSE' && input.sourceWarehouseId) {
+      } else if (input.sourceType === "WAREHOUSE" && input.sourceWarehouseId) {
         // Reuse warehouse stock query
         const result = await getWarehouseStockProducts({
           warehouseId: input.sourceWarehouseId,
           search: input.search,
           category: input.category,
-          stockLevel: 'all', // Show all stock levels
+          stockLevel: "all", // Show all stock levels
           page: input.page.toString(),
           limit: input.limit.toString(),
           sort: input.sort,
@@ -184,21 +190,23 @@ export async function getProductsForStockRequest(input: GetStockForRequestSchema
         })
 
         // Transform to stock request format
-        const products: ProductStockForRequest[] = result.products.map((product: any) => ({
-          id: product.id,
-          name: product.name,
-          code: product.code,
-          categoryName: product.categoryName,
-          buyPrice: product.buyPrice,
-          image: product.image,
-          totalQuantity: product.totalQuantity,
-          availableQuantity: product.availableQuantity,
-          variantCount: product.variantCount,
-        }))
+        const products: ProductStockForRequest[] = result.products.map(
+          (product: any) => ({
+            id: product.id,
+            name: product.name,
+            code: product.code,
+            categoryName: product.categoryName,
+            buyPrice: product.buyPrice,
+            image: product.image,
+            totalQuantity: product.totalQuantity,
+            availableQuantity: product.availableQuantity,
+            variantCount: product.variantCount,
+          })
+        )
 
         return {
           products,
-          pagination: result.pagination
+          pagination: result.pagination,
         }
       } else {
         throw new Error("Invalid source type or missing warehouse ID")
@@ -207,17 +215,24 @@ export async function getProductsForStockRequest(input: GetStockForRequestSchema
     [`stock-request-products-${JSON.stringify(input)}`],
     {
       revalidate: 60, // 1 minute for stock data
-      tags: ["stock-request-products", `source-${input.sourceType}`, 
-             input.sourceWarehouseId ? `warehouse-${input.sourceWarehouseId}` : "main-stock"]
+      tags: [
+        "stock-request-products",
+        `source-${input.sourceType}`,
+        input.sourceWarehouseId
+          ? `warehouse-${input.sourceWarehouseId}`
+          : "main-stock",
+      ],
     }
   )()
 }
 
 // Get product variants for stock request (from selected source)
-export async function getProductVariantsForStockRequest(input: GetProductVariantsForRequestSchema) {
+export async function getProductVariantsForStockRequest(
+  input: GetProductVariantsForRequestSchema
+) {
   return await unstable_cache(
     async () => {
-      if (input.sourceType === 'MAIN_STOCK') {
+      if (input.sourceType === "MAIN_STOCK") {
         // Get from main stock
         const stocks = await db.mainStock.findMany({
           where: {
@@ -232,17 +247,17 @@ export async function getProductVariantsForStockRequest(input: GetProductVariant
                 product: {
                   include: {
                     category: true,
-                  }
+                  },
                 },
                 productVariant: {
                   include: {
                     color: true,
                     size: true,
                     customType: true,
-                  }
-                }
-              }
-            }
+                  },
+                },
+              },
+            },
           },
         })
 
@@ -261,10 +276,10 @@ export async function getProductVariantsForStockRequest(input: GetProductVariant
             buyPrice: product.buyPrice,
             image: product.images?.[0],
           },
-          variants: stocks.map(stock => {
+          variants: stocks.map((stock) => {
             const variant = stock.productVariantAssignment.productVariant
             let variantName = "Default"
-            
+
             if (variant.color && variant.size) {
               variantName = `${variant.color.name} - ${variant.size.name}`
             } else if (variant.customType && variant.customValue) {
@@ -281,18 +296,22 @@ export async function getProductVariantsForStockRequest(input: GetProductVariant
               quantity: stock.quantity,
               reservedQuantity: stock.reservedQuantity,
               availableQuantity: stock.quantity - stock.reservedQuantity,
-              isRequestable: (stock.quantity - stock.reservedQuantity) > 0,
-              color: variant.color ? {
-                name: variant.color.name,
-                hexCode: variant.color.hexCode || undefined,
-              } : undefined,
-              size: variant.size ? {
-                name: variant.size.name,
-              } : undefined,
+              isRequestable: stock.quantity - stock.reservedQuantity > 0,
+              color: variant.color
+                ? {
+                    name: variant.color.name,
+                    hexCode: variant.color.hexCode || undefined,
+                  }
+                : undefined,
+              size: variant.size
+                ? {
+                    name: variant.size.name,
+                  }
+                : undefined,
             }
-          })
+          }),
         }
-      } else if (input.sourceType === 'WAREHOUSE' && input.sourceWarehouseId) {
+      } else if (input.sourceType === "WAREHOUSE" && input.sourceWarehouseId) {
         // Get from warehouse stock
         const stocks = await db.warehouseStock.findMany({
           where: {
@@ -308,17 +327,17 @@ export async function getProductVariantsForStockRequest(input: GetProductVariant
                 product: {
                   include: {
                     category: true,
-                  }
+                  },
                 },
                 productVariant: {
                   include: {
                     color: true,
                     size: true,
                     customType: true,
-                  }
-                }
-              }
-            }
+                  },
+                },
+              },
+            },
           },
         })
 
@@ -337,10 +356,10 @@ export async function getProductVariantsForStockRequest(input: GetProductVariant
             buyPrice: product.buyPrice,
             image: product.images?.[0],
           },
-          variants: stocks.map(stock => {
+          variants: stocks.map((stock) => {
             const variant = stock.productVariantAssignment.productVariant
             let variantName = "Default"
-            
+
             if (variant.color && variant.size) {
               variantName = `${variant.color.name} - ${variant.size.name}`
             } else if (variant.customType && variant.customValue) {
@@ -357,36 +376,49 @@ export async function getProductVariantsForStockRequest(input: GetProductVariant
               quantity: stock.quantity,
               reservedQuantity: stock.reservedQuantity,
               availableQuantity: stock.quantity - stock.reservedQuantity,
-              isRequestable: (stock.quantity - stock.reservedQuantity) > 0,
-              color: variant.color ? {
-                name: variant.color.name,
-                hexCode: variant.color.hexCode || undefined,
-              } : undefined,
-              size: variant.size ? {
-                name: variant.size.name,
-              } : undefined,
+              isRequestable: stock.quantity - stock.reservedQuantity > 0,
+              color: variant.color
+                ? {
+                    name: variant.color.name,
+                    hexCode: variant.color.hexCode || undefined,
+                  }
+                : undefined,
+              size: variant.size
+                ? {
+                    name: variant.size.name,
+                  }
+                : undefined,
             }
-          })
+          }),
         }
       } else {
         throw new Error("Invalid source type or missing warehouse ID")
       }
     },
-    [`stock-request-variants-${input.productId}-${input.sourceType}-${input.sourceWarehouseId || 'main'}`],
+    [
+      `stock-request-variants-${input.productId}-${input.sourceType}-${input.sourceWarehouseId || "main"}`,
+    ],
     {
       revalidate: 30, // 30 seconds for real-time stock
-      tags: ["stock-request-variants", `product-${input.productId}`,
-             input.sourceWarehouseId ? `warehouse-${input.sourceWarehouseId}` : "main-stock"]
+      tags: [
+        "stock-request-variants",
+        `product-${input.productId}`,
+        input.sourceWarehouseId
+          ? `warehouse-${input.sourceWarehouseId}`
+          : "main-stock",
+      ],
     }
   )()
 }
 
 // Get product by QR code for stock request
-export async function getProductByQRCodeForStockRequest(input: QRCodeStockRequestSchema) {
+export async function getProductByQRCodeForStockRequest(
+  input: QRCodeStockRequestSchema
+) {
   return await unstable_cache(
     async () => {
       // Parse QR code format: PRODUCTCODE-VARIANTID-ASSIGNMENTID
-      const parts = input.qrCode.split('-')
+      const parts = input.qrCode.split("-")
       if (parts.length !== 3) {
         return null
       }
@@ -399,7 +431,7 @@ export async function getProductByQRCodeForStockRequest(input: QRCodeStockReques
         return null
       }
 
-      if (input.sourceType === 'MAIN_STOCK') {
+      if (input.sourceType === "MAIN_STOCK") {
         // Get from main stock
         const mainStock = await db.mainStock.findFirst({
           where: {
@@ -414,11 +446,11 @@ export async function getProductByQRCodeForStockRequest(input: QRCodeStockReques
                     color: true,
                     size: true,
                     customType: true,
-                  }
-                }
-              }
-            }
-          }
+                  },
+                },
+              },
+            },
+          },
         })
 
         if (!mainStock) return null
@@ -427,7 +459,10 @@ export async function getProductByQRCodeForStockRequest(input: QRCodeStockReques
         const { product, productVariant } = productVariantAssignment
 
         // Verify QR code matches
-        if (product.code !== productCode || productVariant.id !== variantIdNum) {
+        if (
+          product.code !== productCode ||
+          productVariant.id !== variantIdNum
+        ) {
           return null
         }
 
@@ -443,7 +478,7 @@ export async function getProductByQRCodeForStockRequest(input: QRCodeStockReques
           product,
           variant: productVariant,
         }
-      } else if (input.sourceType === 'WAREHOUSE' && input.sourceWarehouseId) {
+      } else if (input.sourceType === "WAREHOUSE" && input.sourceWarehouseId) {
         // Get from warehouse stock
         const warehouseStock = await db.warehouseStock.findFirst({
           where: {
@@ -459,11 +494,11 @@ export async function getProductByQRCodeForStockRequest(input: QRCodeStockReques
                     color: true,
                     size: true,
                     customType: true,
-                  }
-                }
-              }
-            }
-          }
+                  },
+                },
+              },
+            },
+          },
         })
 
         if (!warehouseStock) return null
@@ -472,12 +507,16 @@ export async function getProductByQRCodeForStockRequest(input: QRCodeStockReques
         const { product, productVariant } = productVariantAssignment
 
         // Verify QR code matches
-        if (product.code !== productCode || productVariant.id !== variantIdNum) {
+        if (
+          product.code !== productCode ||
+          productVariant.id !== variantIdNum
+        ) {
           return null
         }
 
         // Check availability
-        const availableStock = warehouseStock.quantity - warehouseStock.reservedQuantity
+        const availableStock =
+          warehouseStock.quantity - warehouseStock.reservedQuantity
         if (availableStock <= 0 || !productVariantAssignment.isActive) {
           return null
         }
@@ -492,11 +531,18 @@ export async function getProductByQRCodeForStockRequest(input: QRCodeStockReques
 
       return null
     },
-    [`qr-stock-request-${input.qrCode}-${input.sourceType}-${input.sourceWarehouseId || 'main'}`],
+    [
+      `qr-stock-request-${input.qrCode}-${input.sourceType}-${input.sourceWarehouseId || "main"}`,
+    ],
     {
       revalidate: 30, // 30 seconds for real-time stock
-      tags: ["qr-codes", "stock-request-qr",
-             input.sourceWarehouseId ? `warehouse-${input.sourceWarehouseId}` : "main-stock"]
+      tags: [
+        "qr-codes",
+        "stock-request-qr",
+        input.sourceWarehouseId
+          ? `warehouse-${input.sourceWarehouseId}`
+          : "main-stock",
+      ],
     }
   )()
 }
@@ -511,13 +557,13 @@ export async function getCategoriesForStockRequest() {
           name: true,
           slug: true,
         },
-        orderBy: { name: 'asc' }
+        orderBy: { name: "asc" },
       })
     },
     ["categories-stock-request"],
     {
       revalidate: 3600, // 1 hour
-      tags: ["categories"]
+      tags: ["categories"],
     }
   )()
 }

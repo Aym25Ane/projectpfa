@@ -1,23 +1,30 @@
 "use server"
 
+import type { UserRole } from "../../_lib/price-utils"
+import type {
+  MainStockProductsResult,
+  ProductStockOverview,
+  ProductVariantStock,
+  StockStatistics,
+  StockStatus,
+} from "../types"
 import type { GetMainStockSchema, GetProductStockSchema } from "./validations"
-import type { ProductStockOverview, StockStatistics, ProductVariantStock, StockStatus } from "../types"
-import { getPriceForRole } from "../../_lib/price-utils"
-import type {UserRole} from "../../_lib/price-utils"
 
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
+import { getPriceForRole } from "../../_lib/price-utils"
+
 // Utility function to determine stock status
 function getStockStatus(quantity: number, reserved: number = 0): StockStatus {
   const available = quantity - reserved
-  if (available <= 0) return 'OUT_OF_STOCK'
-  if (available <= 10) return 'LOW_STOCK' // Configurable threshold
-  return 'IN_STOCK'
+  if (available <= 0) return "OUT_OF_STOCK"
+  if (available <= 10) return "LOW_STOCK" // Configurable threshold
+  return "IN_STOCK"
 }
 
 // Get main stock statistics
-export async function getMainStockStatistics(role: UserRole = 'admin') {
+export async function getMainStockStatistics(role: UserRole = "admin") {
   return await unstable_cache(
     async () => {
       try {
@@ -34,7 +41,7 @@ export async function getMainStockStatistics(role: UserRole = 'admin') {
 
         // Get unique products count
         const uniqueProducts = await db.mainStock.groupBy({
-          by: ['productVariantAssignmentId'],
+          by: ["productVariantAssignmentId"],
         })
         const productsCount = uniqueProducts.length
 
@@ -64,14 +71,17 @@ export async function getMainStockStatistics(role: UserRole = 'admin') {
         const categories = new Set<number>()
 
         stockWithProducts.forEach((stock) => {
-          const price = getPriceForRole(stock.productVariantAssignment.product, role)
+          const price = getPriceForRole(
+            stock.productVariantAssignment.product,
+            role
+          )
           totalValue += stock.quantity * price
-          
+
           categories.add(stock.productVariantAssignment.product.categoryId)
-          
+
           const status = getStockStatus(stock.quantity, stock.reservedQuantity)
-          if (status === 'LOW_STOCK') lowStockCount++
-          if (status === 'OUT_OF_STOCK') outOfStockCount++
+          if (status === "LOW_STOCK") lowStockCount++
+          if (status === "OUT_OF_STOCK") outOfStockCount++
         })
 
         const statistics: StockStatistics = {
@@ -107,11 +117,21 @@ export async function getMainStockStatistics(role: UserRole = 'admin') {
 }
 
 // Get paginated main stock products overview
-export async function getMainStockProducts(input: GetMainStockSchema) {
+export async function getMainStockProducts(
+  input: GetMainStockSchema
+): Promise<MainStockProductsResult> {
   return await unstable_cache(
-    async () => {
+    async (): Promise<MainStockProductsResult> => {
       try {
-        const offset = (input.page - 1) * input.perPage
+        const page =
+          Number.isFinite(input.page) && input.page > 0 ? input.page : 1
+        const perPageRaw =
+          Number.isFinite(input.perPage) && input.perPage > 0
+            ? input.perPage
+            : 10
+        const normalizedPage = Math.max(1, Math.floor(page))
+        const normalizedPerPage = Math.max(1, Math.floor(perPageRaw))
+        const perPage = Math.min(100, normalizedPerPage)
 
         // Build where clause
         const where: any = {}
@@ -147,7 +167,7 @@ export async function getMainStockProducts(input: GetMainStockSchema) {
             productVariantAssignment: {
               product: {
                 categoryId: {
-                  in: input.category.map(Number).filter(id => !isNaN(id)),
+                  in: input.category.map(Number).filter((id) => !isNaN(id)),
                 },
               },
             },
@@ -189,36 +209,42 @@ export async function getMainStockProducts(input: GetMainStockSchema) {
         })
 
         // Group by product and calculate totals
-        const productGroups = stockData.reduce((acc, stock) => {
-          const product = stock.productVariantAssignment.product
-          const productId = product.id
+        const productGroups = stockData.reduce(
+          (acc, stock) => {
+            const product = stock.productVariantAssignment.product
+            const productId = product.id
 
-          if (!acc[productId]) {
-            acc[productId] = {
-              product,
-              stocks: [],
-              totalQuantity: 0,
-              totalReserved: 0,
-              totalValue: 0,
+            if (!acc[productId]) {
+              acc[productId] = {
+                product,
+                stocks: [],
+                totalQuantity: 0,
+                totalReserved: 0,
+                totalValue: 0,
+              }
             }
-          }
 
-          acc[productId].stocks.push(stock)
-          acc[productId].totalQuantity += stock.quantity
-          acc[productId].totalReserved += stock.reservedQuantity
-          acc[productId].totalValue += stock.quantity * product.buyPrice
+            acc[productId].stocks.push(stock)
+            acc[productId].totalQuantity += stock.quantity
+            acc[productId].totalReserved += stock.reservedQuantity
+            acc[productId].totalValue += stock.quantity * product.buyPrice
 
-          return acc
-        }, {} as Record<number, any>)
+            return acc
+          },
+          {} as Record<number, any>
+        )
 
         // Convert to ProductStockOverview array
-        const allProducts: ProductStockOverview[] = Object.values(productGroups).map((group: any) => {
-          const { product, stocks, totalQuantity, totalReserved, totalValue } = group
-          
+        const allProducts: ProductStockOverview[] = Object.values(
+          productGroups
+        ).map((group: any) => {
+          const { product, stocks, totalQuantity, totalReserved, totalValue } =
+            group
+
           const variants: ProductVariantStock[] = stocks.map((stock: any) => {
             const variant = stock.productVariantAssignment.productVariant
             let variantName = "Default"
-            
+
             if (variant.color && variant.size) {
               variantName = `${variant.color.name} - ${variant.size.name}`
             } else if (variant.customType && variant.customValue) {
@@ -237,13 +263,17 @@ export async function getMainStockProducts(input: GetMainStockSchema) {
               availableQuantity: stock.quantity - stock.reservedQuantity, // the available quantity sometimes return a number bigger than the stock quantity , which means  the reserved quantity has a negative number .
               buyPrice: product.buyPrice,
               stockValue: stock.quantity * product.buyPrice,
-              color: variant.color ? {
-                name: variant.color.name,
-                hexCode: variant.color.hexCode || undefined,
-              } : undefined,
-              size: variant.size ? {
-                name: variant.size.name,
-              } : undefined,
+              color: variant.color
+                ? {
+                    name: variant.color.name,
+                    hexCode: variant.color.hexCode || undefined,
+                  }
+                : undefined,
+              size: variant.size
+                ? {
+                    name: variant.size.name,
+                  }
+                : undefined,
             }
           })
 
@@ -268,7 +298,7 @@ export async function getMainStockProducts(input: GetMainStockSchema) {
         // Apply status filter after grouping
         let filteredProducts = allProducts
         if (input.status && input.status.length > 0) {
-          filteredProducts = allProducts.filter(product => 
+          filteredProducts = allProducts.filter((product) =>
             input.status!.includes(product.stockStatus)
           )
         }
@@ -296,13 +326,21 @@ export async function getMainStockProducts(input: GetMainStockSchema) {
 
         // Apply pagination
         const total = filteredProducts.length
-        const paginatedProducts = filteredProducts.slice(offset, offset + input.perPage)
-        const pageCount = Math.ceil(total / input.perPage)
+        const pageCount = total === 0 ? 0 : Math.ceil(total / perPage)
+        const currentPage =
+          pageCount === 0 ? 1 : Math.min(normalizedPage, pageCount)
+        const offset = (currentPage - 1) * perPage
+        const paginatedProducts = filteredProducts.slice(
+          offset,
+          offset + perPage
+        )
 
         return {
           data: paginatedProducts,
           pageCount,
           total,
+          page: currentPage,
+          perPage,
         }
       } catch (error) {
         console.error("Error fetching main stock products:", error)
@@ -310,6 +348,8 @@ export async function getMainStockProducts(input: GetMainStockSchema) {
           data: [],
           pageCount: 0,
           total: 0,
+          page: 1,
+          perPage: 10,
         }
       }
     },
@@ -370,15 +410,24 @@ export async function getProductStockDetails(input: GetProductStockSchema) {
         })
 
         // Calculate totals
-        const totalQuantity = stockData.reduce((sum, stock) => sum + stock.quantity, 0)
-        const totalReserved = stockData.reduce((sum, stock) => sum + stock.reservedQuantity, 0)
-        const totalValue = stockData.reduce((sum, stock) => sum + (stock.quantity * product.buyPrice), 0)
+        const totalQuantity = stockData.reduce(
+          (sum, stock) => sum + stock.quantity,
+          0
+        )
+        const totalReserved = stockData.reduce(
+          (sum, stock) => sum + stock.reservedQuantity,
+          0
+        )
+        const totalValue = stockData.reduce(
+          (sum, stock) => sum + stock.quantity * product.buyPrice,
+          0
+        )
 
         // Format variants
         const variants: ProductVariantStock[] = stockData.map((stock) => {
           const variant = stock.productVariantAssignment.productVariant
           let variantName = "Default"
-          
+
           if (variant.color && variant.size) {
             variantName = `${variant.color.name} - ${variant.size.name}`
           } else if (variant.customType && variant.customValue) {
@@ -397,13 +446,17 @@ export async function getProductStockDetails(input: GetProductStockSchema) {
             availableQuantity: stock.quantity - stock.reservedQuantity,
             buyPrice: product.buyPrice,
             stockValue: stock.quantity * product.buyPrice,
-            color: variant.color ? {
-              name: variant.color.name,
-              hexCode: variant.color.hexCode || undefined,
-            } : undefined,
-            size: variant.size ? {
-              name: variant.size.name,
-            } : undefined,
+            color: variant.color
+              ? {
+                  name: variant.color.name,
+                  hexCode: variant.color.hexCode || undefined,
+                }
+              : undefined,
+            size: variant.size
+              ? {
+                  name: variant.size.name,
+                }
+              : undefined,
           }
         })
 

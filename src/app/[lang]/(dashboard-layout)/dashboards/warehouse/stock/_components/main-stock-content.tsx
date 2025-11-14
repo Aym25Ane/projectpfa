@@ -1,12 +1,13 @@
-import { 
-  getMainStockStatistics, 
+import {
+  getCategories,
   getMainStockProducts,
-  getCategories 
+  getMainStockStatistics,
 } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/stock/main/_lib/queries"
 import { getMainStockSchema } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/stock/main/_lib/validations"
-import { StockStatistics } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/stock/main/_components/stock-statistics"
+
 import { ProductSearchFilters } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/stock/main/_components/product-search-filters"
 import { ProductStockGrid } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/stock/main/_components/product-stock-grid"
+import { StockStatistics } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/stock/main/_components/stock-statistics"
 
 interface MainStockContentProps {
   searchParams: {
@@ -19,15 +20,15 @@ interface MainStockContentProps {
   }
 }
 
-export default async function MainStockContent({ 
-  searchParams 
+export default async function MainStockContent({
+  searchParams,
 }: MainStockContentProps) {
   // Validate and parse search params
   const input = getMainStockSchema.parse(searchParams)
-  
+
   // Fetch data with warehouse role (sees warehouse prices, but no value shown)
   const [statistics, stockData, categories] = await Promise.all([
-    getMainStockStatistics('warehouse'),
+    getMainStockStatistics("warehouse"),
     getMainStockProducts(input),
     getCategories(),
   ])
@@ -41,10 +42,12 @@ export default async function MainStockContent({
       <ProductSearchFilters categories={categories} />
 
       {/* Products Grid */}
-      <ProductStockGrid 
+      <ProductStockGrid
         data={stockData.data}
         pageCount={stockData.pageCount}
         total={stockData.total}
+        page={stockData.page}
+        perPage={stockData.perPage}
       />
     </div>
   )

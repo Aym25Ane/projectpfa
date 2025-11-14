@@ -1,11 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
+import type { ProductStockOverview } from "../types"
 
 import { DataTablePagination } from "@/components/data-table/data-table-pagination"
-import type { ProductStockOverview } from "../types"
 import { ProductStockCard } from "./product-stock-card"
 import { ProductStockDialog } from "./product-stock-dialog"
 
@@ -13,17 +13,28 @@ interface ProductStockGridProps {
   data: ProductStockOverview[]
   pageCount: number
   total: number
+  page: number
+  perPage: number
 }
 
-export function ProductStockGrid({ data, pageCount, total }: ProductStockGridProps) {
+export function ProductStockGrid({
+  data,
+  pageCount,
+  total,
+  page,
+  perPage,
+}: ProductStockGridProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  
-  const [selectedProductId, setSelectedProductId] = React.useState<number | null>(null)
+  const pathname = usePathname()
+
+  const [selectedProductId, setSelectedProductId] = React.useState<
+    number | null
+  >(null)
   const [isDialogOpen, setIsDialogOpen] = React.useState(false)
 
-  const currentPage = Number(searchParams.get("page")) || 1
-  const perPage = Number(searchParams.get("perPage")) || 12
+  const currentPage = page > 0 ? page : 1
+  const currentPerPage = perPage > 0 ? perPage : 10
 
   const handleViewStock = (productId: number) => {
     setSelectedProductId(productId)
@@ -38,14 +49,16 @@ export function ProductStockGrid({ data, pageCount, total }: ProductStockGridPro
   const handlePageChange = (page: number) => {
     const params = new URLSearchParams(searchParams)
     params.set("page", page.toString())
-    router.replace(`${window.location.pathname}?${params.toString()}`)
+    const next = params.toString()
+    router.replace(next ? `${pathname}?${next}` : pathname)
   }
 
   const handlePerPageChange = (perPage: number) => {
     const params = new URLSearchParams(searchParams)
     params.set("perPage", perPage.toString())
     params.set("page", "1") // Reset to first page
-    router.replace(`${window.location.pathname}?${params.toString()}`)
+    const next = params.toString()
+    router.replace(next ? `${pathname}?${next}` : pathname)
   }
 
   if (data.length === 0) {
@@ -54,7 +67,8 @@ export function ProductStockGrid({ data, pageCount, total }: ProductStockGridPro
         <div className="mx-auto max-w-md">
           <h3 className="text-lg font-semibold">No products found</h3>
           <p className="mt-2 text-sm text-muted-foreground">
-            Try adjusting your search criteria or add products to your inventory.
+            Try adjusting your search criteria or add products to your
+            inventory.
           </p>
         </div>
       </div>
@@ -66,7 +80,9 @@ export function ProductStockGrid({ data, pageCount, total }: ProductStockGridPro
       {/* Results Count */}
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          Showing {((currentPage - 1) * perPage) + 1} to {Math.min(currentPage * perPage, total)} of {total} products
+          {total === 0
+            ? "No products to display"
+            : `Showing ${(currentPage - 1) * currentPerPage + 1} to ${Math.min(currentPage * currentPerPage, total)} of ${total} products`}
         </p>
       </div>
 
@@ -84,21 +100,25 @@ export function ProductStockGrid({ data, pageCount, total }: ProductStockGridPro
       {/* Pagination */}
       {pageCount > 1 && (
         <DataTablePagination
-          table={{
-            getState: () => ({
-              pagination: {
-                pageIndex: currentPage - 1,
-                pageSize: perPage,
-              },
-            }),
-            getPageCount: () => pageCount,
-            setPageIndex: (pageIndex: number) => handlePageChange(pageIndex + 1),
-            setPageSize: handlePerPageChange,
-            getCanPreviousPage: () => currentPage > 1,
-            getCanNextPage: () => currentPage < pageCount,
-            previousPage: () => handlePageChange(currentPage - 1),
-            nextPage: () => handlePageChange(currentPage + 1),
-          } as any}
+          table={
+            {
+              getState: () => ({
+                pagination: {
+                  pageIndex: currentPage - 1,
+                  pageSize: currentPerPage,
+                },
+              }),
+              getPageCount: () => pageCount,
+              setPageIndex: (pageIndex: number) =>
+                handlePageChange(pageIndex + 1),
+              setPageSize: handlePerPageChange,
+              getCanPreviousPage: () => currentPage > 1,
+              getCanNextPage: () => currentPage < pageCount,
+              previousPage: () => handlePageChange(currentPage - 1),
+              nextPage: () => handlePageChange(currentPage + 1),
+            } as any
+          }
+          rowCount={total}
         />
       )}
 

@@ -1,12 +1,12 @@
-import type { 
+import type {
+  Category,
+  ColorVariant,
+  CustomVariantType,
   MainStock,
   Product,
-  ProductVariantAssignment,
   ProductVariant,
-  ColorVariant,
+  ProductVariantAssignment,
   SizeVariant,
-  CustomVariantType,
-  Category
 } from "@prisma/client"
 
 // Main stock with complete relations
@@ -72,7 +72,7 @@ export type StockStatistics = {
 }
 
 // Stock status enum
-export type StockStatus = 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK'
+export type StockStatus = "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK"
 
 // Search and filter types
 export interface MainStockSearchParams {
@@ -98,4 +98,12 @@ export interface ProductStockDialogProps {
   productId: number
   isOpen: boolean
   onClose: () => void
+}
+
+export interface MainStockProductsResult {
+  data: ProductStockOverview[]
+  pageCount: number
+  total: number
+  page: number
+  perPage: number
 }

@@ -1,3 +1,5 @@
+import * as React from "react"
+
 import {
   ChevronLeft,
   ChevronRight,
@@ -21,14 +23,38 @@ import {
 interface DataTablePaginationProps<TData> extends React.ComponentProps<"div"> {
   table: Table<TData>
   pageSizeOptions?: number[]
+  rowCount?: number
+  selectedRowCount?: number
 }
 
 export function DataTablePagination<TData>({
   table,
   pageSizeOptions = [10, 20, 30, 40, 50],
+  rowCount,
+  selectedRowCount,
   className,
   ...props
 }: DataTablePaginationProps<TData>) {
+  const dynamicTable = table as unknown as {
+    getFilteredRowModel?: () => { rows: unknown[] }
+    getRowModel?: () => { rows: unknown[] }
+    getFilteredSelectedRowModel?: () => { rows: unknown[] }
+    getSelectedRowModel?: () => { rows: unknown[] }
+    getRowCount?: () => number
+  }
+
+  const resolvedRowCount =
+    rowCount ??
+    getRowLength(dynamicTable.getFilteredRowModel) ??
+    dynamicTable.getRowCount?.() ??
+    getRowLength(dynamicTable.getRowModel) ??
+    0
+
+  const resolvedSelectedCount =
+    selectedRowCount ??
+    getRowLength(dynamicTable.getFilteredSelectedRowModel) ??
+    getRowLength(dynamicTable.getSelectedRowModel)
+
   return (
     <div
       className={cn(
@@ -38,10 +64,9 @@ export function DataTablePagination<TData>({
       {...props}
     >
       <div className="flex-1 whitespace-nowrap text-muted-foreground text-sm">
-        {table.getFilteredSelectedRowModel ? 
-          `${table.getFilteredSelectedRowModel().rows.length} of ${table.getFilteredRowModel().rows.length} row(s) selected.` :
-          `${table.getFilteredRowModel().rows.length} row(s) total.`
-        }
+        {typeof resolvedSelectedCount === "number" && resolvedSelectedCount > 0
+          ? `${resolvedSelectedCount} of ${resolvedRowCount} row(s) selected.`
+          : `${resolvedRowCount} row(s) total.`}
       </div>
       <div className="flex flex-col-reverse items-center gap-4 sm:flex-row sm:gap-6 lg:gap-8">
         <div className="flex items-center space-x-2">
@@ -113,4 +138,9 @@ export function DataTablePagination<TData>({
       </div>
     </div>
   )
+}
+
+function getRowLength(getModel?: () => { rows: unknown[] }) {
+  const model = getModel?.()
+  return Array.isArray(model?.rows) ? model.rows.length : undefined
 }

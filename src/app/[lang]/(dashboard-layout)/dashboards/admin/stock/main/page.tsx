@@ -1,19 +1,18 @@
 import * as React from "react"
-import { Plus, Package } from "lucide-react"
 import Link from "next/link"
+import { Package, Plus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Shell } from "@/components/shell"
-import { StockStatistics } from "./_components/stock-statistics"
-
-import { 
-  getMainStockStatistics, 
-  getMainStockProducts, 
-  getCategories 
-} from "./_lib/queries"
-import { getMainStockSchema } from "./_lib/validations"
 import { ProductSearchFilters } from "./_components/product-search-filters"
 import { ProductStockGrid } from "./_components/product-stock-grid"
+import { StockStatistics } from "./_components/stock-statistics"
+import { Shell } from "@/components/shell"
+import {
+  getCategories,
+  getMainStockProducts,
+  getMainStockStatistics,
+} from "./_lib/queries"
+import { getMainStockSchema } from "./_lib/validations"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
@@ -26,7 +25,7 @@ export default async function MainStockPage(props: MainStockPageProps) {
   const search = getMainStockSchema.parse(searchParams)
 
   const promises = Promise.all([
-    getMainStockStatistics('admin'), // Admin sees buy prices
+    getMainStockStatistics("admin"), // Admin sees buy prices
     getMainStockProducts(search),
     getCategories(),
   ])
@@ -36,7 +35,9 @@ export default async function MainStockPage(props: MainStockPageProps) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Main Stock Overview</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Main Stock Overview
+          </h1>
           <p className="text-muted-foreground">
             Monitor and manage your central inventory
           </p>
@@ -64,10 +65,13 @@ export default async function MainStockPage(props: MainStockPageProps) {
             {/* Statistics skeleton */}
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-32 rounded-lg bg-muted animate-pulse" />
+                <div
+                  key={i}
+                  className="h-32 rounded-lg bg-muted animate-pulse"
+                />
               ))}
             </div>
-            
+
             {/* Filters skeleton */}
             <div className="flex items-center gap-4">
               <div className="h-10 w-80 rounded-md bg-muted animate-pulse" />
@@ -78,7 +82,10 @@ export default async function MainStockPage(props: MainStockPageProps) {
             {/* Grid skeleton */}
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="h-80 rounded-lg bg-muted animate-pulse" />
+                <div
+                  key={i}
+                  className="h-80 rounded-lg bg-muted animate-pulse"
+                />
               ))}
             </div>
           </div>
@@ -112,10 +119,12 @@ async function MainStockContent({ promises }: MainStockContentProps) {
       <ProductSearchFilters categories={categories} />
 
       {/* Products Grid */}
-      <ProductStockGrid 
+      <ProductStockGrid
         data={productsData.data}
         pageCount={productsData.pageCount}
         total={productsData.total}
+        page={productsData.page}
+        perPage={productsData.perPage}
       />
     </div>
   )

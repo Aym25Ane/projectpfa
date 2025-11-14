@@ -1,11 +1,15 @@
 "use client"
 
 import * as React from "react"
-import { useRouter, useSearchParams } from "next/navigation"
-import { Search, Filter, SortAsc } from "lucide-react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { Filter, Search, SortAsc } from "lucide-react"
 
-import { Input } from "@/components/ui/input"
+import type { StockStatus } from "../types"
+
+import { useDebounce } from "@/hooks/use-debounce"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -13,9 +17,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
-import { useDebounce } from "@/hooks/use-debounce"
-import type { StockStatus } from "../types"
 
 interface Category {
   id: number
@@ -27,10 +28,13 @@ interface ProductSearchFiltersProps {
   categories: Category[]
 }
 
-export function ProductSearchFilters({ categories }: ProductSearchFiltersProps) {
+export function ProductSearchFilters({
+  categories,
+}: ProductSearchFiltersProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  
+  const pathname = usePathname()
+
   const [search, setSearch] = React.useState(searchParams.get("search") || "")
   const [selectedCategory, setSelectedCategory] = React.useState(
     searchParams.get("category") || "all"
@@ -47,49 +51,125 @@ export function ProductSearchFilters({ categories }: ProductSearchFiltersProps) 
   // Update URL when filters change
   React.useEffect(() => {
     const params = new URLSearchParams(searchParams)
-    
+
+    const previousSearch = searchParams.get("search") || ""
+    const previousCategory = searchParams.get("category") || "all"
+    const previousStatus = searchParams.get("status") || "all"
+
+    const previousSortValue = (() => {
+      const raw = searchParams.get("sort")
+      if (!raw) return "name.asc"
+      try {
+        const parsed = JSON.parse(raw)
+        if (Array.isArray(parsed) && parsed.length > 0 && parsed[0]?.id) {
+          return `${parsed[0].id}.${parsed[0].desc ? "desc" : "asc"}`
+        }
+      } catch {
+        // fall through to default
+      }
+      return raw
+    })()
+
+    const searchChanged = previousSearch !== debouncedSearch
+    const categoryChanged = previousCategory !== (selectedCategory || "all")
+    const statusChanged = previousStatus !== (selectedStatus || "all")
+    const sortChanged = previousSortValue !== (sortBy || "name.asc")
+
     if (debouncedSearch) {
       params.set("search", debouncedSearch)
     } else {
       params.delete("search")
     }
-    
+
     if (selectedCategory && selectedCategory !== "all") {
       params.set("category", selectedCategory)
     } else {
       params.delete("category")
     }
-    
+
     if (selectedStatus && selectedStatus !== "all") {
       params.set("status", selectedStatus)
     } else {
       params.delete("status")
     }
-    
+
     if (sortBy && sortBy !== "name.asc") {
-      params.set("sort", JSON.stringify([{ id: sortBy.split(".")[0], desc: sortBy.endsWith("desc") }]))
+      params.set(
+        "sort",
+        JSON.stringify([
+          { id: sortBy.split(".")[0], desc: sortBy.endsWith("desc") },
+        ])
+      )
     } else {
       params.delete("sort")
     }
-    
-    // Reset to first page when filters change
-    params.set("page", "1")
-    
-    const newUrl = `${window.location.pathname}?${params.toString()}`
-    router.replace(newUrl)
-  }, [debouncedSearch, selectedCategory, selectedStatus, sortBy, router, searchParams])
+
+    if (searchChanged || categoryChanged || statusChanged || sortChanged) {
+      params.set("page", "1")
+    }
+
+    const nextQuery = params.toString()
+    if (nextQuery === searchParams.toString()) {
+      return
+    }
+
+    const target = nextQuery ? `${pathname}?${nextQuery}` : pathname
+    router.replace(target)
+  }, [
+    debouncedSearch,
+    selectedCategory,
+    selectedStatus,
+    sortBy,
+    router,
+    pathname,
+    searchParams,
+  ])
+
+  React.useEffect(() => {
+    const nextSearch = searchParams.get("search") || ""
+    setSearch((prev) => (prev === nextSearch ? prev : nextSearch))
+
+    const nextCategory = searchParams.get("category") || "all"
+    setSelectedCategory((prev) => (prev === nextCategory ? prev : nextCategory))
+
+    const nextStatus = searchParams.get("status") || "all"
+    setSelectedStatus((prev) => (prev === nextStatus ? prev : nextStatus))
+
+    const rawSort = searchParams.get("sort")
+    if (rawSort) {
+      try {
+        const parsed = JSON.parse(rawSort)
+        if (Array.isArray(parsed) && parsed.length > 0 && parsed[0]?.id) {
+          const value = `${parsed[0].id}.${parsed[0].desc ? "desc" : "asc"}`
+          setSortBy((prev) => (prev === value ? prev : value))
+          return
+        }
+      } catch {
+        // fallback handled below
+      }
+    }
+    setSortBy((prev) => (prev === "name.asc" ? prev : "name.asc"))
+  }, [searchParams])
 
   const clearFilters = () => {
     setSearch("")
     setSelectedCategory("all")
     setSelectedStatus("all")
     setSortBy("name.asc")
-    router.replace(window.location.pathname)
+    router.replace(pathname)
   }
 
-  const hasActiveFilters = search || selectedCategory !== "all" || selectedStatus !== "all" || sortBy !== "name.asc"
+  const hasActiveFilters =
+    search ||
+    selectedCategory !== "all" ||
+    selectedStatus !== "all" ||
+    sortBy !== "name.asc"
 
-  const statusOptions: { value: StockStatus | "all"; label: string; color?: string }[] = [
+  const statusOptions: {
+    value: StockStatus | "all"
+    label: string
+    color?: string
+  }[] = [
     { value: "all", label: "All Status" },
     { value: "IN_STOCK", label: "In Stock", color: "bg-green-500" },
     { value: "LOW_STOCK", label: "Low Stock", color: "bg-yellow-500" },
@@ -184,7 +264,7 @@ export function ProductSearchFilters({ categories }: ProductSearchFiltersProps) 
       {hasActiveFilters && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm text-muted-foreground">Active filters:</span>
-          
+
           {search && (
             <Badge variant="secondary" className="gap-1">
               Search: {search}
@@ -196,10 +276,12 @@ export function ProductSearchFilters({ categories }: ProductSearchFiltersProps) 
               </button>
             </Badge>
           )}
-          
+
           {selectedCategory !== "all" && (
             <Badge variant="secondary" className="gap-1">
-              Category: {categories.find(c => c.id.toString() === selectedCategory)?.name || selectedCategory}
+              Category:{" "}
+              {categories.find((c) => c.id.toString() === selectedCategory)
+                ?.name || selectedCategory}
               <button
                 onClick={() => setSelectedCategory("all")}
                 className="ml-1 hover:bg-secondary-foreground/20 rounded-full p-0.5"
@@ -208,10 +290,12 @@ export function ProductSearchFilters({ categories }: ProductSearchFiltersProps) 
               </button>
             </Badge>
           )}
-          
+
           {selectedStatus !== "all" && (
             <Badge variant="secondary" className="gap-1">
-              Status: {statusOptions.find(s => s.value === selectedStatus)?.label || selectedStatus}
+              Status:{" "}
+              {statusOptions.find((s) => s.value === selectedStatus)?.label ||
+                selectedStatus}
               <button
                 onClick={() => setSelectedStatus("all")}
                 className="ml-1 hover:bg-secondary-foreground/20 rounded-full p-0.5"
@@ -220,10 +304,11 @@ export function ProductSearchFilters({ categories }: ProductSearchFiltersProps) 
               </button>
             </Badge>
           )}
-          
+
           {sortBy !== "name.asc" && (
             <Badge variant="secondary" className="gap-1">
-              Sort: {sortOptions.find(s => s.value === sortBy)?.label || sortBy}
+              Sort:{" "}
+              {sortOptions.find((s) => s.value === sortBy)?.label || sortBy}
               <button
                 onClick={() => setSortBy("name.asc")}
                 className="ml-1 hover:bg-secondary-foreground/20 rounded-full p-0.5"

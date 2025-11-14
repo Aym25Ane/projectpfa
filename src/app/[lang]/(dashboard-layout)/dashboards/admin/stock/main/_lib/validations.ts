@@ -3,7 +3,7 @@ import { z } from "zod"
 // Base search params schema
 const searchParamsSchema = z.object({
   page: z.coerce.number().default(1),
-  perPage: z.coerce.number().default(12), // Cards layout, so fewer items per page
+  perPage: z.coerce.number().default(10), // Default to 10 items per page
   search: z.string().optional(),
 })
 
@@ -23,7 +23,7 @@ export const getMainStockSchema = searchParamsSchema.extend({
       }
       return val
     }),
-    
+
   // Stock status filter
   status: z
     .union([z.string(), z.array(z.string())])
@@ -38,7 +38,7 @@ export const getMainStockSchema = searchParamsSchema.extend({
       }
       return val as ("IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK")[]
     }),
-    
+
   // Sort parameter
   sort: z
     .union([z.string(), z.array(z.string())])
