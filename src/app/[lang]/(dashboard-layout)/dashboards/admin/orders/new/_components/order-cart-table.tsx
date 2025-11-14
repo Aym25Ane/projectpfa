@@ -81,8 +81,131 @@ export function OrderCartTable({
 
   return (
     <div className="space-y-4">
+      {/* Mobile layout */}
+      <div className="space-y-3 md:hidden">
+        {items.map((item) => {
+          const itemTotal = item.customPrice * item.quantity
+          const isLowStock = item.availableStock < 10
+
+          return (
+            <div
+              key={item.variantAssignmentId}
+              className="rounded-lg border bg-card text-card-foreground shadow-sm"
+            >
+              <div className="flex items-start gap-3 p-4">
+                {item.imageUrl ? (
+                  <Image
+                    src={item.imageUrl}
+                    alt={item.productName}
+                    width={72}
+                    height={72}
+                    className="size-16 rounded-md object-cover"
+                  />
+                ) : (
+                  <div className="flex size-16 items-center justify-center rounded-md bg-muted">
+                    <Package className="h-6 w-6 text-muted-foreground" />
+                  </div>
+                )}
+                <div className="flex-1 space-y-2">
+                  <div className="space-y-1">
+                    <h4 className="text-sm font-semibold leading-tight">
+                      {item.productName}
+                    </h4>
+                    <p className="text-xs text-muted-foreground">
+                      {item.variantDetails}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Code: {item.productCode}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge variant={isLowStock ? "secondary" : "outline"} className="text-xs">
+                      {item.availableStock} available
+                    </Badge>
+                    {isLowStock && (
+                      <Badge variant="secondary" className="text-xs text-amber-600">
+                        Low Stock
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid gap-3 border-t p-4 text-sm">
+                <div className="grid gap-1">
+                  <span className="text-muted-foreground">Admin Price</span>
+                  <span className="font-medium">{formatPrice(item.sellingPrice)}</span>
+                </div>
+                <div className="grid gap-1">
+                  <span className="text-muted-foreground">Customer Price</span>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={item.customPrice}
+                    onChange={(e) => {
+                      const newPrice = parseFloat(e.target.value) || 0
+                      handlePriceChange(item.variantAssignmentId, newPrice)
+                    }}
+                    className="h-10 text-base"
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <span className="text-muted-foreground">Quantity</span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      onClick={() => decrementQuantity(item.variantAssignmentId)}
+                      disabled={item.quantity <= 1}
+                      className="size-9"
+                    >
+                      <Minus className="h-4 w-4" />
+                    </Button>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={item.availableStock}
+                      value={item.quantity}
+                      onChange={(e) => {
+                        const value = parseInt(e.target.value) || 1
+                        handleQuantityChange(item.variantAssignmentId, value)
+                      }}
+                      className="h-10 w-20 text-center text-base"
+                    />
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      onClick={() => incrementQuantity(item.variantAssignmentId)}
+                      disabled={item.quantity >= item.availableStock}
+                      className="size-9"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <span className="text-muted-foreground">Total</span>
+                    <p className="text-lg font-semibold">{formatPrice(itemTotal)}</p>
+                  </div>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    onClick={() => onRemoveItem(item.variantAssignmentId)}
+                    className="size-9 text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
       {/* Table - Mobile Responsive with Horizontal Scroll */}
-      <div className="border rounded-lg overflow-x-auto">
+      <div className="hidden overflow-x-auto rounded-lg border md:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -227,20 +350,16 @@ export function OrderCartTable({
 
       {/* Summary with Delivery Fee */}
       <div className="space-y-3">
-        <div className="flex justify-between items-center p-4 bg-muted/50 rounded-lg">
+        <div className="flex flex-col gap-3 rounded-lg bg-muted/50 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <p className="text-sm text-muted-foreground">
               Total Items: <span className="font-medium">{totalItems}</span>
             </p>
           </div>
-          
-          <div className="text-right">
-            <p className="text-2xl font-bold">
-              {formatPrice(finalTotal)}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Total Amount
-            </p>
+
+          <div className="text-left sm:text-right">
+            <p className="text-2xl font-bold">{formatPrice(finalTotal)}</p>
+            <p className="text-sm text-muted-foreground">Total Amount</p>
           </div>
         </div>
       </div>
