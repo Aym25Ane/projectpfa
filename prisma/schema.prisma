@@ -152,6 +152,9 @@ model User {
   specialProductPrices   ProductSellerPrice[] @relation("SellerSpecialPrices")
   productReactions       ProductReaction[]
   productComments        ProductComment[]
+
+  remindersCreated AutomatedReminder[] @relation("AutomatedReminderCreatedBy")
+  remindersUpdated AutomatedReminder[] @relation("AutomatedReminderUpdatedBy")
 }
 
 model Account {
@@ -294,6 +297,7 @@ model Product {
   specialSellerPrices       ProductSellerPrice[]
   reactions                 ProductReaction[]
   comments                  ProductComment[]
+  reminderSelections        AutomatedReminderProduct[]
 }
 
 model ProductSellerPrice {
@@ -1028,4 +1032,81 @@ model Bank {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// ----------------------------------- Automated Reminders -----------------------------------
+
+enum AutomatedReminderType {
+  WHATSAPP_STOCK
+}
+
+enum AutomatedReminderProvider {
+  META
+  TWILIO
+}
+
+enum AutomatedReminderRunStatus {
+  SUCCESS
+  FAILED
+  SKIPPED
+}
+
+model AutomatedReminder {
+  id              String                    @id @default(cuid())
+  type            AutomatedReminderType     @default(WHATSAPP_STOCK)
+  name            String
+  description     String?
+  isEnabled       Boolean                   @default(true)
+  sendTimeUtc     String                    // HH:mm format in UTC
+  timezone        String                    @default("Africa/Casablanca")
+  skipWeekends    Boolean                   @default(false)
+  introText       String?
+  whatsAppGroupId String
+  provider        AutomatedReminderProvider @default(META)
+  lastRunAt       DateTime?
+  nextRunAt       DateTime?
+  createdById     String
+  updatedById     String?
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+
+  createdBy User   @relation("AutomatedReminderCreatedBy", fields: [createdById], references: [id])
+  updatedBy User?  @relation("AutomatedReminderUpdatedBy", fields: [updatedById], references: [id])
+  products  AutomatedReminderProduct[]
+  runs      AutomatedReminderRun[]
+
+  @@index([type, isEnabled])
+}
+
+model AutomatedReminderProduct {
+  id         Int               @id @default(autoincrement())
+  reminderId String
+  productId  Int
+  priority   Int               @default(0)
+  customNote String?
+  createdAt  DateTime          @default(now())
+
+  reminder AutomatedReminder @relation(fields: [reminderId], references: [id], onDelete: Cascade)
+  product  Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([reminderId, productId])
+  @@index([productId])
+}
+
+model AutomatedReminderRun {
+  id              String                     @id @default(cuid())
+  reminderId      String
+  scheduledFor    DateTime
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  status          AutomatedReminderRunStatus
+  errorMessage    String?
+  productCount    Int?
+  payloadSnapshot Json?
+  createdAt       DateTime                   @default(now())
+
+  reminder AutomatedReminder @relation(fields: [reminderId], references: [id], onDelete: Cascade)
+
+  @@index([reminderId, scheduledFor])
+  @@index([status])
 }

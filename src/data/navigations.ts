@@ -164,6 +164,16 @@ export const adminNavigationsData: NavigationType[] = [
     ],
   },
   {
+    title: "Automation",
+    items: [
+      {
+        title: "WhatsApp Reminders",
+        href: "/dashboards/admin/automation/whatsapp-reminders",
+        iconName: "Bot",
+      },
+    ],
+  },
+  {
     title: "Account",
     items: [
       {

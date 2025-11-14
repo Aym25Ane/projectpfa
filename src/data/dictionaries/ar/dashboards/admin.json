@@ -430,6 +430,98 @@
           }
         }
       }
+    },
+    "automation": {
+      "whatsappReminders": {
+        "pageTitle": "تذكيرات مخزون واتساب",
+        "pageDescription": "قم بأتمتة الرسالة اليومية التي تُبقي البائعين على اطلاع بالمنتجات الأساسية.",
+        "form": {
+          "title": "إعدادات الأتمتة",
+          "description": "تحكّم في المستلمين ووقت الإرسال ونص المقدمة.",
+          "statusLabel": "حالة الأتمتة",
+          "statusHelp": "أوقف الإرسال مؤقتًا بدون فقدان التكوين الحالي.",
+          "providerLabel": "المزوّد",
+          "providerDescription": "اختر تكامل واتساب المستخدم لتنفيذ الإرسال.",
+          "providerOptions": {
+            "META": "منصة Meta WhatsApp Business",
+            "TWILIO": "Twilio Conversations"
+          },
+          "senderIdLabel": "معرّف رقم الإرسال",
+          "senderIdPlaceholder": "يستخدم WHATSAPP_PHONE_NUMBER_ID في حال تركه فارغًا",
+          "senderIdDescription": "استبدال اختياري لمعرّف رقم واتساب بزنس المستخدم في الإرسال.",
+          "sendTimeLabel": "وقت الإرسال (UTC)",
+          "timezoneLabel": "المنطقة الزمنية للمسؤول",
+          "timezonePlaceholder": "اختر المنطقة الزمنية",
+          "skipWeekendsLabel": "تخطي عطلة نهاية الأسبوع",
+          "skipWeekendsDescription": "فعّل الخيار لتجنب الإرسال أيام السبت والأحد.",
+          "introTextLabel": "نص المقدمة",
+          "introTextPlaceholder": "عنوان اختياري يظهر قبل قائمة المنتجات...",
+          "lastRunLabel": "آخر إرسال",
+          "nextRunLabel": "الإرسال القادم",
+          "never": "لم يتم",
+          "actions": {
+            "save": "حفظ التغييرات",
+            "saving": "جارٍ الحفظ...",
+            "sendNow": "إرسال الآن",
+            "sending": "جارٍ الإرسال..."
+          },
+          "confirmSendNow": "هل تريد إرسال التذكير الآن إلى جميع البائعين المؤهلين؟",
+          "toast": {
+            "saveSuccess": "تم تحديث إعدادات التذكير",
+            "saveError": "تعذر حفظ إعدادات التذكير",
+            "sendSuccess": "تم إرسال التذكير",
+            "sendError": "فشل إرسال التذكير",
+            "previewMissing": "أضف مقدمة أو منتجًا واحدًا على الأقل قبل الإرسال."
+          }
+        },
+        "products": {
+          "title": "المنتجات المميّزة",
+          "description": "اختر العناصر التي ستظهر في الرسالة اليومية.",
+          "placeholder": "اختر المنتجات...",
+          "empty": "لم يتم اختيار أي منتج بعد",
+          "reorderHint": "استخدم الأزرار لإعادة ترتيب الأولوية.",
+          "moveUp": "تحريك للأعلى",
+          "moveDown": "تحريك للأسفل",
+          "remove": "إزالة",
+          "stockLabel": "{count} متغيرات"
+        },
+        "preview": {
+          "title": "معاينة الرسالة",
+          "description": "رسالة مباشرة مبنية على إعداداتك الحالية وبيانات المخزون.",
+          "empty": "اختر منتجات لإنشاء رسالة واتساب.",
+          "copy": "نسخ الرسالة",
+          "copied": "تم النسخ"
+        },
+        "recipients": {
+          "title": "مستلمو البائعين",
+          "description": "يتلقى كل بائع مؤهل التذكير في محادثة واتساب فردية.",
+          "summary": "{reachable} من أصل {total} بائع لديهم رقم صالح لواتساب.",
+          "empty": "لا يوجد بائعون لديهم أرقام واتساب متاحة بعد.",
+          "columns": {
+            "name": "البائع",
+            "whatsapp": "واتساب",
+            "primaryPhone": "الهاتف الأساسي",
+            "secondaryPhone": "الهاتف الثانوي"
+          }
+        },
+        "history": {
+          "title": "سجل التشغيل",
+          "description": "تتبّع عمليات الإرسال الأخيرة وتحقق من حالات الفشل.",
+          "empty": "لا توجد عمليات تذكير بعد.",
+          "columns": {
+            "scheduledFor": "الإرسال المجدول",
+            "status": "الحالة",
+            "duration": "المدة",
+            "products": "المنتجات",
+            "error": "الخطأ"
+          },
+          "status": {
+            "SUCCESS": "ناجح",
+            "FAILED": "فشل",
+            "SKIPPED": "متخطى"
+          }
+        }
+      }
     }
   }
 }

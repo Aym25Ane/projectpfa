@@ -430,6 +430,98 @@
           }
         }
       }
+    },
+    "automation": {
+      "whatsappReminders": {
+        "pageTitle": "Rappels de stock WhatsApp",
+        "pageDescription": "Automatisez le message quotidien qui maintient les vendeurs alignés sur les produits prioritaires.",
+        "form": {
+          "title": "Paramètres d’automatisation",
+          "description": "Définissez les destinataires, l’horaire et l’introduction du message.",
+          "statusLabel": "Statut de l’automatisation",
+          "statusHelp": "Mettez en pause sans perdre la configuration.",
+          "providerLabel": "Fournisseur",
+          "providerDescription": "Choisissez l’intégration WhatsApp qui enverra le message.",
+          "providerOptions": {
+            "META": "Meta WhatsApp Business Cloud",
+            "TWILIO": "Twilio Conversations"
+          },
+          "senderIdLabel": "ID du numéro d’envoi",
+          "senderIdPlaceholder": "Utilise WHATSAPP_PHONE_NUMBER_ID si laissé vide",
+          "senderIdDescription": "Remplacez facultativement l’identifiant du numéro WhatsApp Business utilisé pour l’envoi.",
+          "sendTimeLabel": "Heure d’envoi (UTC)",
+          "timezoneLabel": "Fuseau horaire admin",
+          "timezonePlaceholder": "Sélectionnez un fuseau horaire",
+          "skipWeekendsLabel": "Ignorer le week-end",
+          "skipWeekendsDescription": "Activez pour ne rien envoyer le samedi et dimanche.",
+          "introTextLabel": "Texte d’introduction",
+          "introTextPlaceholder": "En-tête facultatif avant la liste des produits...",
+          "lastRunLabel": "Dernier envoi",
+          "nextRunLabel": "Prochain envoi",
+          "never": "Jamais",
+          "actions": {
+            "save": "Enregistrer les modifications",
+            "saving": "Enregistrement...",
+            "sendNow": "Envoyer maintenant",
+            "sending": "Envoi..."
+          },
+          "confirmSendNow": "Envoyer le rappel à tous les vendeurs éligibles dès maintenant ?",
+          "toast": {
+            "saveSuccess": "Paramètres du rappel mis à jour",
+            "saveError": "Impossible d’enregistrer les paramètres du rappel",
+            "sendSuccess": "Rappel envoyé",
+            "sendError": "Échec de l’envoi du rappel",
+            "previewMissing": "Ajoutez une introduction ou au moins un produit avant d’envoyer."
+          }
+        },
+        "products": {
+          "title": "Produits mis en avant",
+          "description": "Sélectionnez les articles qui apparaîtront dans le message quotidien.",
+          "placeholder": "Sélectionnez des produits...",
+          "empty": "Aucun produit sélectionné pour le moment",
+          "reorderHint": "Utilisez les commandes pour ajuster la priorité.",
+          "moveUp": "Monter",
+          "moveDown": "Descendre",
+          "remove": "Retirer",
+          "stockLabel": "{count} variantes"
+        },
+        "preview": {
+          "title": "Aperçu du message",
+          "description": "Aperçu dynamique basé sur vos paramètres et le stock actuel.",
+          "empty": "Sélectionnez des produits pour générer le message WhatsApp.",
+          "copy": "Copier le message",
+          "copied": "Message copié"
+        },
+        "recipients": {
+          "title": "Destinataires vendeurs",
+          "description": "Chaque vendeur éligible reçoit le rappel dans une conversation WhatsApp individuelle.",
+          "summary": "{reachable} sur {total} vendeurs disposent d’un numéro prêt pour WhatsApp.",
+          "empty": "Aucun vendeur ne possède encore de numéro WhatsApp.",
+          "columns": {
+            "name": "Vendeur",
+            "whatsapp": "WhatsApp",
+            "primaryPhone": "Téléphone principal",
+            "secondaryPhone": "Téléphone secondaire"
+          }
+        },
+        "history": {
+          "title": "Historique des envois",
+          "description": "Suivez les derniers envois et diagnostiquez les échecs.",
+          "empty": "Aucun envoi pour l’instant.",
+          "columns": {
+            "scheduledFor": "Planifié pour",
+            "status": "Statut",
+            "duration": "Durée",
+            "products": "Produits",
+            "error": "Erreur"
+          },
+          "status": {
+            "SUCCESS": "Réussi",
+            "FAILED": "Échec",
+            "SKIPPED": "Ignoré"
+          }
+        }
+      }
     }
   }
 }
