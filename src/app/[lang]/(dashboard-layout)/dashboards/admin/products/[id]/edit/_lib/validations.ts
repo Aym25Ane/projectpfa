@@ -53,20 +53,20 @@ export function createEditProductSchemaWithContext(
   context: EditValidationContext
 ) {
   return editProductSchema
-    .refine(
-      (data) => {
-        // If not public, must have at least one allowed seller
-        if (!data.isPublic && data.allowedSellerIds.length === 0) {
-          return false
-        }
-        return true
-      },
-      {
-        message:
-          "When product is not public, at least one seller must be selected",
-        path: ["allowedSellerIds"],
-      }
-    )
+    // .refine(
+    //   (data) => {
+    //     // If not public, must have at least one allowed seller
+    //     if (!data.isPublic && data.allowedSellerIds.length === 0) {
+    //       return false
+    //     }
+    //     return true
+    //   },
+    //   {
+    //     message:
+    //       "When product is not public, at least one seller must be selected",
+    //     path: ["allowedSellerIds"],
+    //   }
+    // )
     .refine(
       (data) => {
         // Product code cannot change if it has existing business relations
