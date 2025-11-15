@@ -110,6 +110,7 @@ export async function loadSellerVisibilityContext(
   const user = await db.user.findUnique({
     where: { id: userId },
     select: {
+      sellerType: true,
       notifications: true,
       userRoles: {
         select: {
@@ -123,6 +124,10 @@ export async function loadSellerVisibilityContext(
 
   if (!user) {
     throw new Error("Seller not found")
+  }
+
+  if (user.sellerType) {
+    return { sellerId: userId, sellerType: user.sellerType }
   }
 
   let explicitTier: string | undefined

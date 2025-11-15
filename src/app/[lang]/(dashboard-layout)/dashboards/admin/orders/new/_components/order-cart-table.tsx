@@ -2,9 +2,15 @@
 
 import * as React from "react"
 import Image from "next/image"
+import { Minus, Package, Plus, Trash2 } from "lucide-react"
+
+import type { OrderCartItem } from "../types"
+
+import { formatPrice } from "@/lib/format"
+
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
 import {
   Table,
   TableBody,
@@ -13,16 +19,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Minus, Plus, Trash2, Package } from "lucide-react"
-import { formatPrice } from "@/lib/format"
-
-import type { OrderCartItem } from "../types"
 
 interface OrderCartTableProps {
   items: OrderCartItem[]
   deliveryFee?: number
   onRemoveItem: (variantAssignmentId: number) => void
-  onUpdateItem: (variantAssignmentId: number, updates: Partial<OrderCartItem>) => void
+  onUpdateItem: (
+    variantAssignmentId: number,
+    updates: Partial<OrderCartItem>
+  ) => void
 }
 
 export function OrderCartTable({
@@ -32,18 +37,26 @@ export function OrderCartTable({
 }: OrderCartTableProps) {
   // Calculate totals
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0)
-  const finalTotal = items.reduce((sum, item) => sum + (item.customPrice * item.quantity), 0)
+  const finalTotal = items.reduce(
+    (sum, item) => sum + item.customPrice * item.quantity,
+    0
+  )
 
-  const handleQuantityChange = (variantAssignmentId: number, newQuantity: number) => {
+  const handleQuantityChange = (
+    variantAssignmentId: number,
+    newQuantity: number
+  ) => {
     if (newQuantity < 1) return
-    
-    const item = items.find(i => i.variantAssignmentId === variantAssignmentId)
+
+    const item = items.find(
+      (i) => i.variantAssignmentId === variantAssignmentId
+    )
     if (!item) return
-    
+
     if (newQuantity > item.availableStock) {
       newQuantity = item.availableStock
     }
-    
+
     onUpdateItem(variantAssignmentId, { quantity: newQuantity })
   }
 
@@ -54,14 +67,18 @@ export function OrderCartTable({
   }
 
   const incrementQuantity = (variantAssignmentId: number) => {
-    const item = items.find(i => i.variantAssignmentId === variantAssignmentId)
+    const item = items.find(
+      (i) => i.variantAssignmentId === variantAssignmentId
+    )
     if (item && item.quantity < item.availableStock) {
       handleQuantityChange(variantAssignmentId, item.quantity + 1)
     }
   }
 
   const decrementQuantity = (variantAssignmentId: number) => {
-    const item = items.find(i => i.variantAssignmentId === variantAssignmentId)
+    const item = items.find(
+      (i) => i.variantAssignmentId === variantAssignmentId
+    )
     if (item && item.quantity > 1) {
       handleQuantityChange(variantAssignmentId, item.quantity - 1)
     }
@@ -119,11 +136,17 @@ export function OrderCartTable({
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Badge variant={isLowStock ? "secondary" : "outline"} className="text-xs">
+                    <Badge
+                      variant={isLowStock ? "secondary" : "outline"}
+                      className="text-xs"
+                    >
                       {item.availableStock} available
                     </Badge>
                     {isLowStock && (
-                      <Badge variant="secondary" className="text-xs text-amber-600">
+                      <Badge
+                        variant="secondary"
+                        className="text-xs text-amber-600"
+                      >
                         Low Stock
                       </Badge>
                     )}
@@ -134,7 +157,9 @@ export function OrderCartTable({
               <div className="grid gap-3 border-t p-4 text-sm">
                 <div className="grid gap-1">
                   <span className="text-muted-foreground">Admin Price</span>
-                  <span className="font-medium">{formatPrice(item.sellingPrice)}</span>
+                  <span className="font-medium">
+                    {formatPrice(item.sellingPrice)}
+                  </span>
                 </div>
                 <div className="grid gap-1">
                   <span className="text-muted-foreground">Customer Price</span>
@@ -156,7 +181,9 @@ export function OrderCartTable({
                     <Button
                       size="icon"
                       variant="outline"
-                      onClick={() => decrementQuantity(item.variantAssignmentId)}
+                      onClick={() =>
+                        decrementQuantity(item.variantAssignmentId)
+                      }
                       disabled={item.quantity <= 1}
                       className="size-9"
                     >
@@ -176,7 +203,9 @@ export function OrderCartTable({
                     <Button
                       size="icon"
                       variant="outline"
-                      onClick={() => incrementQuantity(item.variantAssignmentId)}
+                      onClick={() =>
+                        incrementQuantity(item.variantAssignmentId)
+                      }
                       disabled={item.quantity >= item.availableStock}
                       className="size-9"
                     >
@@ -187,7 +216,9 @@ export function OrderCartTable({
                 <div className="flex items-center justify-between">
                   <div className="space-y-1">
                     <span className="text-muted-foreground">Total</span>
-                    <p className="text-lg font-semibold">{formatPrice(itemTotal)}</p>
+                    <p className="text-lg font-semibold">
+                      {formatPrice(itemTotal)}
+                    </p>
                   </div>
                   <Button
                     size="icon"
@@ -245,18 +276,27 @@ export function OrderCartTable({
                   {/* Product Details */}
                   <TableCell>
                     <div className="space-y-1">
-                      <h4 className="font-medium text-sm">{item.productName}</h4>
-                      <p className="text-xs text-muted-foreground">{item.variantDetails}</p>
-                      <p className="text-xs text-muted-foreground">Code: {item.productCode}</p>
+                      <h4 className="font-medium text-sm">
+                        {item.productName}
+                      </h4>
+                      <p className="text-xs text-muted-foreground">
+                        {item.variantDetails}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Code: {item.productCode}
+                      </p>
                       <div className="flex items-center gap-2">
-                        <Badge 
-                          variant={isLowStock ? "secondary" : "outline"} 
+                        <Badge
+                          variant={isLowStock ? "secondary" : "outline"}
                           className="text-xs"
                         >
                           {item.availableStock} available
                         </Badge>
                         {isLowStock && (
-                          <Badge variant="secondary" className="text-xs text-amber-600">
+                          <Badge
+                            variant="secondary"
+                            className="text-xs text-amber-600"
+                          >
                             Low Stock
                           </Badge>
                         )}
@@ -292,13 +332,15 @@ export function OrderCartTable({
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => decrementQuantity(item.variantAssignmentId)}
+                        onClick={() =>
+                          decrementQuantity(item.variantAssignmentId)
+                        }
                         disabled={item.quantity <= 1}
                         className="h-8 w-8 p-0"
                       >
                         <Minus className="h-3 w-3" />
                       </Button>
-                      
+
                       <Input
                         type="number"
                         min={1}
@@ -310,11 +352,13 @@ export function OrderCartTable({
                         }}
                         className="w-16 h-8 text-center text-sm"
                       />
-                      
+
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => incrementQuantity(item.variantAssignmentId)}
+                        onClick={() =>
+                          incrementQuantity(item.variantAssignmentId)
+                        }
                         disabled={item.quantity >= item.availableStock}
                         className="h-8 w-8 p-0"
                       >
