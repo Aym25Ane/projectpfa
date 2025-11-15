@@ -8,7 +8,6 @@ import type { LocaleType, SellerDashboardDictionary } from "@/types"
 import { ensureLocalizedPathname } from "@/lib/i18n"
 
 import { toast } from "@/hooks/use-toast"
-import { Button } from "@/components/ui/button"
 import { DynamicIcon } from "@/components/dynamic-icon"
 import {
   getInventoryCategories,
@@ -38,6 +37,13 @@ export function InventoryContent({
   const [categories, setCategories] = React.useState<any[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
   const [isLoadingMore, setIsLoadingMore] = React.useState(false)
+  const loadMoreRef = React.useRef<HTMLDivElement | null>(null)
+  const observerRef = React.useRef<IntersectionObserver | null>(null)
+
+  const loadProductsError = dictionary.errors.loadProductsFailed
+  const loadMoreLabels = dictionary.loadMore
+  const loadProductsErrorTitle = loadProductsError.title
+  const loadProductsErrorDescription = loadProductsError.description
 
   // Extract current filters from search params
   const currentFilters = React.useMemo(
@@ -48,10 +54,12 @@ export function InventoryContent({
       sort: searchParams.get("sort") || "name",
       order: searchParams.get("order") || "asc",
       page: searchParams.get("page") || "1",
-      limit: searchParams.get("limit") || "20",
+      limit: searchParams.get("limit") || "10",
     }),
     [searchParams]
   )
+
+  const hasMorePages = pagination.page < pagination.totalPages
 
   // Load categories on mount
   React.useEffect(() => {
@@ -89,8 +97,8 @@ export function InventoryContent({
       } catch (error) {
         console.error("Failed to load products:", error)
         toast({
-          title: dictionary.errors.loadProductsFailed.title,
-          description: dictionary.errors.loadProductsFailed.description,
+          title: loadProductsErrorTitle,
+          description: loadProductsErrorDescription,
           variant: "destructive",
         })
       } finally {
@@ -99,7 +107,12 @@ export function InventoryContent({
     }
 
     loadProducts()
-  }, [warehouseId, currentFilters, dictionary.errors.loadProductsFailed])
+  }, [
+    warehouseId,
+    currentFilters,
+    loadProductsErrorDescription,
+    loadProductsErrorTitle,
+  ])
 
   // Handle view details
   const handleViewDetails = React.useCallback(
@@ -114,9 +127,10 @@ export function InventoryContent({
     [warehouseId, locale]
   )
 
-  // Load more products
-  const handleLoadMore = async () => {
-    if (isLoadingMore || pagination.page >= pagination.totalPages) return
+  const loadMore = React.useCallback(async () => {
+    if (isLoadingMore || isLoading || !hasMorePages) {
+      return
+    }
 
     setIsLoadingMore(true)
     try {
@@ -136,14 +150,55 @@ export function InventoryContent({
     } catch (error) {
       console.error("Failed to load more products:", error)
       toast({
-        title: dictionary.errors.loadProductsFailed.title,
-        description: dictionary.errors.loadProductsFailed.description,
+        title: loadProductsErrorTitle,
+        description: loadProductsErrorDescription,
         variant: "destructive",
       })
     } finally {
       setIsLoadingMore(false)
     }
-  }
+  }, [
+    currentFilters,
+    hasMorePages,
+    isLoading,
+    isLoadingMore,
+    loadProductsErrorDescription,
+    loadProductsErrorTitle,
+    pagination.page,
+    warehouseId,
+  ])
+
+  React.useEffect(() => {
+    const sentinel = loadMoreRef.current
+
+    if (observerRef.current) {
+      observerRef.current.disconnect()
+      observerRef.current = null
+    }
+
+    if (!sentinel || !hasMorePages || isLoading) {
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const [entry] = entries
+        if (entry?.isIntersecting) {
+          void loadMore()
+        }
+      },
+      {
+        rootMargin: "200px",
+      }
+    )
+
+    observer.observe(sentinel)
+    observerRef.current = observer
+
+    return () => {
+      observer.disconnect()
+    }
+  }, [hasMorePages, isLoading, loadMore])
 
   return (
     <div className="space-y-4">
@@ -170,29 +225,22 @@ export function InventoryContent({
         />
       )}
 
-      {!isLoading && pagination.page < pagination.totalPages && (
-        <div className="flex justify-center pt-4">
-          <Button
-            onClick={handleLoadMore}
-            disabled={isLoadingMore}
-            variant="outline"
-            className="min-w-[120px]"
-          >
-            {isLoadingMore ? (
-              <>
-                <DynamicIcon
-                  name="Loader"
-                  className="mr-2 h-4 w-4 animate-spin"
-                />
-                {dictionary.loadMore.loading}
-              </>
-            ) : (
-              <>
-                <DynamicIcon name="ChevronDown" className="mr-2 h-4 w-4" />
-                {dictionary.loadMore.loadMore}
-              </>
-            )}
-          </Button>
+      {!isLoading && (hasMorePages || isLoadingMore) && (
+        <div
+          ref={loadMoreRef}
+          className="flex justify-center py-4 text-sm text-muted-foreground"
+        >
+          {isLoadingMore ? (
+            <span className="flex items-center gap-2">
+              <DynamicIcon name="Loader" className="h-4 w-4 animate-spin" />
+              {loadMoreLabels.loading}
+            </span>
+          ) : (
+            <span className="flex items-center gap-2 text-muted-foreground/70">
+              <DynamicIcon name="ChevronDown" className="h-4 w-4" />
+              {loadMoreLabels.scrollHint ?? loadMoreLabels.loadMore}
+            </span>
+          )}
         </div>
       )}
     </div>

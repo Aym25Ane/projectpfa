@@ -83,16 +83,29 @@ export function InventoryGrid({
     )
   }
 
-  const showingText =
-    products.length === 1
-      ? dictionary.loadMore.showingCount.singular.replace(
-          "{count}",
-          products.length.toString()
-        )
-      : dictionary.loadMore.showingCount.plural.replace(
-          "{count}",
-          products.length.toString()
-        )
+  const scrollHint = dictionary.loadMore.scrollHint
+
+  const renderFooterSummary = () => {
+    if (!hasMore && !isLoadingMore && !scrollHint) {
+      return null
+    }
+
+    return (
+      <div className="mx-auto flex w-full max-w-xl items-center justify-center gap-2 rounded-xl border border-border/60 bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur-sm sm:text-sm">
+        {isLoadingMore ? (
+          <span className="flex items-center gap-1 text-muted-foreground/80">
+            <DynamicIcon name="Loader" className="h-3.5 w-3.5 animate-spin" />
+            {dictionary.loadMore.loading}
+          </span>
+        ) : hasMore && !onLoadMore && scrollHint ? (
+          <span className="flex items-center gap-2 text-muted-foreground/80">
+            <DynamicIcon name="ArrowDown" className="h-4 w-4" />
+            {scrollHint}
+          </span>
+        ) : null}
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -137,11 +150,7 @@ export function InventoryGrid({
         </div>
       )}
 
-      {/* Mobile-optimized results summary */}
-      <div className="text-center text-sm text-muted-foreground py-4 border-t">
-        {showingText}
-        {hasMore && ` • ${dictionary.loadMore.scrollHint}`}
-      </div>
+      {renderFooterSummary()}
     </div>
   )
 }
