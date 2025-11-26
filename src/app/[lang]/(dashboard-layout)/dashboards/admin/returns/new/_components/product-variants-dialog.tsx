@@ -1,30 +1,33 @@
 "use client"
 
 import * as React from "react"
+import { toast } from "sonner"
+import {
+  AlertCircle,
+  Eye,
+  Minus,
+  Package,
+  Plus,
+  Search,
+  ShoppingCart,
+} from "lucide-react"
+
+import type { ReturnItem, VariantStockDetail } from "../types"
+
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Package, Plus, Minus, ShoppingCart, AlertCircle, Eye, Search } from "lucide-react"
-import { toast } from "sonner"
 import { getProductVariantsForReturn } from "../_lib/queries"
-import type { ReturnItem } from "../types"
-
-interface ProductVariant {
-  id: number
-  purchaseId: number
-  productName: string
-  variantName: string
-  originalQuantity: number
-  returnedQuantity: number
-  availableToReturn: number
-  unitPrice: number
-  purchaseDate: string
-  batchId: number
-}
 
 interface ProductVariantsDialogProps {
   productId: number
@@ -44,19 +47,15 @@ export function ProductVariantsDialog({
   trigger,
 }: ProductVariantsDialogProps) {
   const [open, setOpen] = React.useState(false)
-  const [variants, setVariants] = React.useState<ProductVariant[]>([])
+  const [variants, setVariants] = React.useState<VariantStockDetail[]>([])
   const [loading, setLoading] = React.useState(false)
-  const [selectedVariants, setSelectedVariants] = React.useState<Map<number, { quantity: number; reason: string }>>(new Map())
+  const [selectedVariants, setSelectedVariants] = React.useState<
+    Map<number, { quantity: number; reason: string }>
+  >(new Map())
   const [searchQuery, setSearchQuery] = React.useState("")
 
   // Load variants when dialog opens
-  React.useEffect(() => {
-    if (open && variants.length === 0) {
-      loadVariants()
-    }
-  }, [open])
-
-  const loadVariants = async () => {
+  const loadVariants = React.useCallback(async () => {
     setLoading(true)
     try {
       const result = await getProductVariantsForReturn(productId)
@@ -71,23 +70,35 @@ export function ProductVariantsDialog({
     } finally {
       setLoading(false)
     }
-  }
+  }, [productId])
 
-  const updateVariantSelection = (variantId: number, field: 'quantity' | 'reason', value: string | number) => {
-    setSelectedVariants(prev => {
+  React.useEffect(() => {
+    if (open) {
+      loadVariants()
+    }
+  }, [open, loadVariants])
+
+  const updateVariantSelection = (
+    variantId: number,
+    field: "quantity" | "reason",
+    value: string | number
+  ) => {
+    setSelectedVariants((prev) => {
       const newMap = new Map(prev)
       const current = newMap.get(variantId) || { quantity: 0, reason: "" }
-      
-      if (field === 'quantity') {
+
+      if (field === "quantity") {
         const numValue = Math.max(0, Number(value))
-        const variant = variants.find(v => v.id === variantId)
-        const maxQuantity = variant?.availableToReturn || 0
-        
+        const variant = variants.find(
+          (v) => v.variantAssignmentId === variantId
+        )
+        const maxQuantity = variant?.availableQuantity || 0
+
         if (numValue > maxQuantity) {
           toast.error(`Maximum available quantity is ${maxQuantity}`)
           return prev
         }
-        
+
         if (numValue === 0) {
           newMap.delete(variantId)
         } else {
@@ -96,26 +107,23 @@ export function ProductVariantsDialog({
       } else {
         newMap.set(variantId, { ...current, reason: String(value) })
       }
-      
+
       return newMap
     })
   }
 
   const addSelectedToCart = () => {
     const itemsToAdd: ReturnItem[] = []
-    
+
     selectedVariants.forEach((selection, variantId) => {
-      const variant = variants.find(v => v.id === variantId)
+      const variant = variants.find((v) => v.variantAssignmentId === variantId)
       if (variant && selection.quantity > 0) {
         itemsToAdd.push({
-          purchaseId: variant.purchaseId,
-          productId,
-          productVariantAssignmentId: null, // For manual selection, this might be null or we'd need to get it from purchase
+          productId: variant.productId,
+          productVariantAssignmentId: variant.variantAssignmentId,
           productName: variant.productName,
           variantName: variant.variantName,
-          originalQuantity: variant.originalQuantity,
-          returnedQuantity: variant.returnedQuantity,
-          availableQuantity: variant.availableToReturn,
+          availableQuantity: variant.availableQuantity,
           quantity: selection.quantity,
           unitPrice: variant.unitPrice,
           totalPrice: selection.quantity * variant.unitPrice,
@@ -130,31 +138,38 @@ export function ProductVariantsDialog({
     }
 
     // Add all items to cart
-    itemsToAdd.forEach(item => onAddToCart(item))
-    
+    itemsToAdd.forEach((item) => onAddToCart(item))
+
     toast.success(`Added ${itemsToAdd.length} variant(s) to return cart`)
-    
+
     // Reset and close
     setSelectedVariants(new Map())
     setOpen(false)
   }
 
-  const totalSelectedQuantity = Array.from(selectedVariants.values()).reduce((sum, sel) => sum + sel.quantity, 0)
+  const totalSelectedQuantity = Array.from(selectedVariants.values()).reduce(
+    (sum, sel) => sum + sel.quantity,
+    0
+  )
   const totalSelectedValue = variants.reduce((sum, variant) => {
-    const selection = selectedVariants.get(variant.id)
+    const selection = selectedVariants.get(variant.variantAssignmentId)
     return sum + (selection ? selection.quantity * variant.unitPrice : 0)
   }, 0)
 
   // Filter variants based on search query
   const filteredVariants = React.useMemo(() => {
     if (!searchQuery.trim()) return variants
-    
+
     const query = searchQuery.toLowerCase()
-    return variants.filter(variant => 
-      variant.variantName.toLowerCase().includes(query) ||
-      variant.purchaseId.toString().includes(query) ||
-      variant.batchId.toString().includes(query) ||
-      new Date(variant.purchaseDate).toLocaleDateString().includes(query)
+    return variants.filter(
+      (variant) =>
+        variant.variantName.toLowerCase().includes(query) ||
+        variant.productCode.toLowerCase().includes(query) ||
+        (variant.lastPurchaseDate
+          ? new Date(variant.lastPurchaseDate)
+              .toLocaleDateString()
+              .includes(query)
+          : false)
     )
   }, [variants, searchQuery])
 
@@ -168,173 +183,236 @@ export function ProductVariantsDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-w-4xl max-h-[90vh]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Package className="h-5 w-5" />
-            {productName} - Select Variants to Return
-          </DialogTitle>
-          <div className="flex items-center gap-4 text-sm text-muted-foreground">
-            <span>Product Code: {productCode}</span>
-            <Badge variant="secondary">{totalAvailable} items available</Badge>
-            {totalSelectedQuantity > 0 && (
-              <Badge variant="default">
-                {totalSelectedQuantity} selected (${totalSelectedValue.toFixed(2)})
+      <DialogContent className="max-w-4xl w-full gap-0 overflow-hidden p-0">
+        <div className="flex h-[80vh] flex-col">
+          <DialogHeader className="px-6 pb-4 pt-6">
+            <DialogTitle className="flex items-center gap-2">
+              <Package className="h-5 w-5" />
+              {productName} - Select Variants to Return
+            </DialogTitle>
+            <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">
+                Product Code: {productCode}
+              </span>
+              <Badge variant="secondary">
+                {totalAvailable} items available
               </Badge>
-            )}
-          </div>
-        </DialogHeader>
-
-        {/* Search Input */}
-        <div className="flex items-center gap-2 pb-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search variants by name, purchase ID, batch ID, or date..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9"
-            />
-          </div>
-          {searchQuery && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setSearchQuery("")}
-            >
-              Clear
-            </Button>
-          )}
-        </div>
-
-        <ScrollArea className="max-h-[60vh]">
-          {loading ? (
-            <div className="flex items-center justify-center p-8">
-              <div className="animate-spin h-6 w-6 border border-gray-300 border-t-gray-900 rounded-full" />
-              <span className="ml-2">Loading variants...</span>
+              {totalSelectedQuantity > 0 && (
+                <Badge variant="default">
+                  {totalSelectedQuantity} selected • $
+                  {totalSelectedValue.toFixed(2)}
+                </Badge>
+              )}
             </div>
-          ) : variants.length === 0 ? (
-            <div className="flex items-center justify-center p-8 text-muted-foreground">
-              <AlertCircle className="h-5 w-5 mr-2" />
-              {searchQuery ? `No variants found matching "${searchQuery}"` : "No variants available for return"}
+          </DialogHeader>
+
+          <div className="px-6 pb-4">
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search variants by name, product code, or date..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9"
+                />
+              </div>
+              {searchQuery && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSearchQuery("")}
+                >
+                  Clear
+                </Button>
+              )}
             </div>
-          ) : (
-            <div className="space-y-4">
-              {filteredVariants.map((variant) => {
-                const selection = selectedVariants.get(variant.id) || { quantity: 0, reason: "" }
-                
-                return (
-                  <Card key={variant.id} className={`transition-all ${selection.quantity > 0 ? 'ring-2 ring-primary' : ''}`}>
-                    <CardHeader className="pb-3">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <CardTitle className="text-base">{variant.variantName}</CardTitle>
-                          <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
-                            <span>Purchase #{variant.purchaseId}</span>
-                            <span>Batch #{variant.batchId}</span>
-                            <span>{new Date(variant.purchaseDate).toLocaleDateString()}</span>
+          </div>
+
+          <ScrollArea className="flex-1 px-6 pb-6">
+            {loading ? (
+              <div className="flex items-center justify-center p-8">
+                <div className="h-6 w-6 animate-spin rounded-full border border-muted border-t-foreground" />
+                <span className="ml-2 text-sm">Loading variants...</span>
+              </div>
+            ) : variants.length === 0 ? (
+              <div className="flex items-center justify-center p-8 text-muted-foreground">
+                <AlertCircle className="mr-2 h-5 w-5" />
+                {searchQuery
+                  ? `No variants found matching "${searchQuery}"`
+                  : "No variants available for return"}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {filteredVariants.map((variant) => {
+                  const selection = selectedVariants.get(
+                    variant.variantAssignmentId
+                  ) || {
+                    quantity: 0,
+                    reason: "",
+                  }
+
+                  return (
+                    <Card
+                      key={variant.variantAssignmentId}
+                      className="overflow-hidden border-border/60 shadow-sm"
+                    >
+                      <CardHeader className="flex flex-col gap-4 border-b bg-muted/40 p-6 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="space-y-1.5">
+                          <CardTitle className="text-lg font-semibold">
+                            {variant.variantName}
+                          </CardTitle>
+                          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                            <Badge variant="outline" className="font-medium">
+                              Code: {variant.productCode}
+                            </Badge>
+                            {variant.lastPurchaseDate && (
+                              <span>
+                                Last purchase:{" "}
+                                {new Date(
+                                  variant.lastPurchaseDate
+                                ).toLocaleDateString()}
+                              </span>
+                            )}
                           </div>
                         </div>
-                        <div className="text-right">
-                          <div className="text-lg font-semibold">${variant.unitPrice.toFixed(2)}</div>
-                          <div className="text-sm text-muted-foreground">per unit</div>
+                        <div className="flex flex-col items-end text-right">
+                          <span className="text-xs uppercase tracking-wide text-muted-foreground">
+                            Unit price
+                          </span>
+                          <span className="text-xl font-semibold text-foreground">
+                            ${variant.unitPrice.toFixed(2)}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            Available: {variant.availableQuantity}
+                          </span>
                         </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="grid grid-cols-3 gap-4 text-sm">
-                        <div>
-                          <Label className="text-xs text-muted-foreground">Original Quantity</Label>
-                          <div className="font-medium">{variant.originalQuantity}</div>
-                        </div>
-                        <div>
-                          <Label className="text-xs text-muted-foreground">Already Returned</Label>
-                          <div className="font-medium">{variant.returnedQuantity}</div>
-                        </div>
-                        <div>
-                          <Label className="text-xs text-muted-foreground">Available to Return</Label>
-                          <div className="font-medium text-green-600">{variant.availableToReturn}</div>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <Label htmlFor={`quantity-${variant.id}`}>Return Quantity</Label>
-                          <div className="flex items-center gap-2">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => updateVariantSelection(variant.id, 'quantity', Math.max(0, selection.quantity - 1))}
-                              disabled={selection.quantity <= 0}
+                      </CardHeader>
+                      <CardContent className="space-y-4 p-6">
+                        <div className="grid gap-4 md:grid-cols-2">
+                          <div className="space-y-2">
+                            <Label
+                              htmlFor={`quantity-${variant.variantAssignmentId}`}
                             >
-                              <Minus className="h-3 w-3" />
-                            </Button>
-                            <Input
-                              id={`quantity-${variant.id}`}
-                              type="number"
-                              min="0"
-                              max={variant.availableToReturn}
-                              value={selection.quantity}
-                              onChange={(e) => updateVariantSelection(variant.id, 'quantity', e.target.value)}
-                              className="text-center"
-                            />
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => updateVariantSelection(variant.id, 'quantity', Math.min(variant.availableToReturn, selection.quantity + 1))}
-                              disabled={selection.quantity >= variant.availableToReturn}
-                            >
-                              <Plus className="h-3 w-3" />
-                            </Button>
-                          </div>
-                          {selection.quantity > 0 && (
-                            <div className="text-xs text-muted-foreground">
-                              Total: ${(selection.quantity * variant.unitPrice).toFixed(2)}
+                              Return Quantity
+                            </Label>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  updateVariantSelection(
+                                    variant.variantAssignmentId,
+                                    "quantity",
+                                    Math.max(0, selection.quantity - 1)
+                                  )
+                                }
+                                disabled={selection.quantity <= 0}
+                              >
+                                <Minus className="h-3 w-3" />
+                              </Button>
+                              <Input
+                                id={`quantity-${variant.variantAssignmentId}`}
+                                type="number"
+                                min="0"
+                                max={variant.availableQuantity}
+                                value={selection.quantity}
+                                onChange={(e) =>
+                                  updateVariantSelection(
+                                    variant.variantAssignmentId,
+                                    "quantity",
+                                    e.target.value
+                                  )
+                                }
+                                className="text-center"
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  updateVariantSelection(
+                                    variant.variantAssignmentId,
+                                    "quantity",
+                                    Math.min(
+                                      variant.availableQuantity,
+                                      selection.quantity + 1
+                                    )
+                                  )
+                                }
+                                disabled={
+                                  selection.quantity >=
+                                  variant.availableQuantity
+                                }
+                              >
+                                <Plus className="h-3 w-3" />
+                              </Button>
                             </div>
-                          )}
+                            {selection.quantity > 0 && (
+                              <div className="text-xs text-muted-foreground">
+                                Total: $
+                                {(
+                                  selection.quantity * variant.unitPrice
+                                ).toFixed(2)}
+                              </div>
+                            )}
+                          </div>
+                          <div className="space-y-2">
+                            <Label
+                              htmlFor={`reason-${variant.variantAssignmentId}`}
+                            >
+                              Return Reason (Optional)
+                            </Label>
+                            <Input
+                              id={`reason-${variant.variantAssignmentId}`}
+                              value={selection.reason}
+                              onChange={(e) =>
+                                updateVariantSelection(
+                                  variant.variantAssignmentId,
+                                  "reason",
+                                  e.target.value
+                                )
+                              }
+                              placeholder="e.g., damaged, defective, wrong item..."
+                            />
+                          </div>
                         </div>
-
-                        <div className="space-y-2">
-                          <Label htmlFor={`reason-${variant.id}`}>Return Reason (Optional)</Label>
-                          <Input
-                            id={`reason-${variant.id}`}
-                            value={selection.reason}
-                            onChange={(e) => updateVariantSelection(variant.id, 'reason', e.target.value)}
-                            placeholder="e.g., damaged, defective, wrong item..."
-                          />
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )
-              })}
-            </div>
-          )}
-        </ScrollArea>
-
-        <div className="flex items-center justify-between pt-4 border-t">
-          <div className="text-sm text-muted-foreground">
-            {totalSelectedQuantity > 0 && (
-              <div>
-                <div>Selected: {totalSelectedQuantity} items</div>
-                <div>Total Value: ${totalSelectedValue.toFixed(2)}</div>
+                      </CardContent>
+                    </Card>
+                  )
+                })}
               </div>
             )}
-          </div>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button 
-              onClick={addSelectedToCart}
-              disabled={totalSelectedQuantity === 0}
-              className="min-w-[120px]"
-            >
-              <ShoppingCart className="h-4 w-4 mr-2" />
-              Add to Cart
-            </Button>
+          </ScrollArea>
+
+          <div className="flex items-center justify-between border-t bg-muted/30 px-6 py-4">
+            <div className="text-sm text-muted-foreground">
+              {totalSelectedQuantity > 0 ? (
+                <div className="space-y-0.5">
+                  <p className="font-medium text-foreground">
+                    {totalSelectedQuantity} item
+                    {totalSelectedQuantity === 1 ? "" : "s"} selected
+                  </p>
+                  <p>Total value: ${totalSelectedValue.toFixed(2)}</p>
+                </div>
+              ) : (
+                <p>Select one or more variants to continue.</p>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                onClick={addSelectedToCart}
+                disabled={totalSelectedQuantity === 0}
+                className="min-w-[140px]"
+              >
+                <ShoppingCart className="mr-2 h-4 w-4" />
+                Add to cart
+              </Button>
+            </div>
           </div>
         </div>
       </DialogContent>

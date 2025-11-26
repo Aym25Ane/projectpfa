@@ -5,12 +5,15 @@ import type {
   ProductStockDetail,
   ProductStockSummary,
 } from "@/lib/products/stock-summary"
+import type { SellerVisibilityContext } from "@/lib/seller-visibility"
 import type { NextRequest } from "next/server"
 
+import { db } from "@/lib/prisma"
 import {
   getProductStockDetail,
-  getTopProductStockSummaries,
+  getProductStockSummariesForSeller,
 } from "@/lib/products/stock-summary"
+import { loadSellerVisibilityContext } from "@/lib/seller-visibility"
 import { sendWhatsAppTextMessage } from "@/lib/whatsapp/messages"
 
 const VERIFY_TOKEN = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN
@@ -19,6 +22,10 @@ interface WhatsAppWebhookMessage {
   from: string
   id?: string
   textBody: string
+}
+
+type SellerCommandContext = {
+  visibility: SellerVisibilityContext
 }
 
 function extractTextMessages(payload: unknown): WhatsAppWebhookMessage[] {
@@ -133,86 +140,190 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false })
   }
 
+  const senderCache = new Map<string, SellerCommandContext | null>()
+
   for (const message of messages) {
     const normalised = message.textBody.trim().toLowerCase()
 
+    let senderContext = senderCache.get(message.from)
+
+    if (senderContext === undefined) {
+      const resolved = await resolveSellerContext(message.from)
+      senderCache.set(message.from, resolved)
+      senderContext = resolved
+    }
+
+    if (!senderContext) {
+      await respondWithText({
+        accessToken,
+        phoneNumberId,
+        apiVersion,
+        to: message.from,
+        body: "We couldn't find a seller account linked to this number. Please reach out to support to get access.",
+        messageId: message.id,
+      })
+      continue
+    }
+
+    const { visibility } = senderContext
+
     if (normalised === "stock") {
-      const summaries = await getTopProductStockSummaries(5)
+      const summaries = await getProductStockSummariesForSeller(visibility)
       const body = summaries.length
         ? buildStockListResponse(summaries)
         : "No stock data is available right now."
 
-      const result = await sendWhatsAppTextMessage({
+      await respondWithText({
         accessToken,
         phoneNumberId,
         apiVersion,
         to: message.from,
         body,
+        messageId: message.id,
       })
-
-      if (!result.ok) {
-        console.error({
-          whatsappReplyError: result.error,
-          messageId: message.id,
-          recipient: message.from,
-        })
-      }
 
       continue
     }
 
     if (/^\d+$/.test(normalised)) {
       const index = Number.parseInt(normalised, 10)
-      const summaries = await getTopProductStockSummaries(5)
+      const summaries = await getProductStockSummariesForSeller(visibility)
       const selected = summaries[index - 1]
 
       let body =
         "I could not match that number. Send 'stock' to see the list again."
 
       if (selected) {
-        const detail = await getProductStockDetail(selected.id)
+        const detail = await getProductStockDetail(selected.id, {
+          visibility,
+        })
         body = detail
           ? buildStockDetailResponse(detail)
           : "We could not load stock for that product. Send 'stock' to refresh the list."
       }
 
-      const result = await sendWhatsAppTextMessage({
+      await respondWithText({
         accessToken,
         phoneNumberId,
         apiVersion,
         to: message.from,
         body,
+        messageId: message.id,
       })
-
-      if (!result.ok) {
-        console.error({
-          whatsappReplyError: result.error,
-          messageId: message.id,
-          recipient: message.from,
-        })
-      }
 
       continue
     }
 
-    const defaultResult = await sendWhatsAppTextMessage({
+    await respondWithText({
       accessToken,
       phoneNumberId,
       apiVersion,
       to: message.from,
       body: "Send 'stock' to see available products.",
+      messageId: message.id,
     })
-
-    if (!defaultResult.ok) {
-      console.error({
-        whatsappReplyError: defaultResult.error,
-        messageId: message.id,
-        recipient: message.from,
-      })
-    }
   }
 
   return NextResponse.json({ ok: true })
+}
+
+async function resolveSellerContext(
+  rawPhone: string
+): Promise<SellerCommandContext | null> {
+  const candidates = buildPhoneCandidates(rawPhone)
+
+  if (candidates.length === 0) {
+    return null
+  }
+
+  const whereConditions = candidates.flatMap((value) => [
+    { phone: value },
+    { whatsappNumber: value },
+  ])
+
+  if (whereConditions.length === 0) {
+    return null
+  }
+
+  const user = await db.user.findFirst({
+    where: {
+      OR: whereConditions,
+    },
+    select: { id: true },
+  })
+
+  if (!user) {
+    return null
+  }
+
+  try {
+    const visibility = await loadSellerVisibilityContext(user.id)
+    return { visibility }
+  } catch (error) {
+    console.error({
+      whatsappSellerContextError:
+        error instanceof Error ? error.message : error,
+      userId: user.id,
+    })
+    return null
+  }
+}
+
+type RespondWithTextInput = {
+  accessToken: string
+  phoneNumberId: string
+  apiVersion?: string
+  to: string
+  body: string
+  messageId?: string
+}
+
+async function respondWithText(input: RespondWithTextInput) {
+  const result = await sendWhatsAppTextMessage(input)
+
+  if (!result.ok) {
+    console.error({
+      whatsappReplyError: result.error,
+      messageId: input.messageId,
+      recipient: input.to,
+    })
+  }
+
+  return result
+}
+
+function buildPhoneCandidates(rawPhone: string): string[] {
+  const digitsOnly = rawPhone.replace(/\D+/g, "")
+
+  if (!digitsOnly) {
+    return []
+  }
+
+  const candidates = new Set<string>([digitsOnly])
+
+  let trimmed = digitsOnly
+  if (trimmed.startsWith("00")) {
+    trimmed = trimmed.slice(2)
+    if (trimmed) {
+      candidates.add(trimmed)
+    }
+  }
+
+  if (trimmed) {
+    candidates.add(`+${trimmed}`)
+  }
+
+  if (trimmed.startsWith("212") && trimmed.length === 12) {
+    const local = `0${trimmed.slice(3)}`
+    candidates.add(local)
+    candidates.add(trimmed.slice(3))
+  } else if (trimmed.length === 10 && trimmed.startsWith("0")) {
+    const international = `212${trimmed.slice(1)}`
+    candidates.add(international)
+    candidates.add(`+${international}`)
+  }
+
+  return Array.from(candidates)
 }
 
 function buildStockListResponse(summaries: ProductStockSummary[]) {

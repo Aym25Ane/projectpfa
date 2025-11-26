@@ -3,13 +3,15 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Shell } from "@/components/shell"
+
+import type { ReturnItem } from "./types"
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ManualPurchaseSelector } from "./_components/manual-purchase-selector"
 import { QRScannerInput } from "./_components/qr-scanner-input"
 import { ReturnCart } from "./_components/return-cart"
-import { ManualPurchaseSelector } from "./_components/manual-purchase-selector"
+import { Shell } from "@/components/shell"
 import { processReturn } from "./_lib/actions"
-import type { ReturnItem } from "./types"
 
 export default function NewReturnPage() {
   const router = useRouter()
@@ -18,16 +20,18 @@ export default function NewReturnPage() {
   const [isProcessing, setIsProcessing] = React.useState(false)
 
   const handleItemScanned = React.useCallback((item: ReturnItem) => {
-    setReturnItems(prev => {
-      const existing = prev.find(i => i.purchaseId === item.purchaseId)
+    setReturnItems((prev) => {
+      const existing = prev.find(
+        (i) => i.productVariantAssignmentId === item.productVariantAssignmentId
+      )
       if (existing) {
-        // Update quantity if same item scanned again
-        return prev.map(i => 
-          i.purchaseId === item.purchaseId 
-            ? { 
-                ...i, 
-                quantity: Math.min(i.availableQuantity || i.quantity, i.quantity + 1),
-                totalPrice: Math.min(i.availableQuantity || i.quantity, i.quantity + 1) * i.unitPrice
+        return prev.map((i) =>
+          i.productVariantAssignmentId === item.productVariantAssignmentId
+            ? {
+                ...i,
+                quantity: Math.min(i.availableQuantity, i.quantity + 1),
+                totalPrice:
+                  Math.min(i.availableQuantity, i.quantity + 1) * i.unitPrice,
               }
             : i
         )
@@ -37,8 +41,10 @@ export default function NewReturnPage() {
   }, [])
 
   const handleItemSelected = React.useCallback((item: ReturnItem) => {
-    setReturnItems(prev => {
-      const existing = prev.find(i => i.purchaseId === item.purchaseId)
+    setReturnItems((prev) => {
+      const existing = prev.find(
+        (i) => i.productVariantAssignmentId === item.productVariantAssignmentId
+      )
       if (existing) {
         toast.info("Item already in return cart")
         return prev
@@ -48,32 +54,40 @@ export default function NewReturnPage() {
     toast.success(`Added ${item.productName} to return cart`)
   }, [])
 
-  const handleUpdateQuantity = React.useCallback((purchaseId: number, quantity: number) => {
-    setReturnItems(prev => 
-      prev.map(item => 
-        item.purchaseId === purchaseId 
-          ? { 
-              ...item, 
-              quantity,
-              totalPrice: quantity * item.unitPrice
-            }
-          : item
+  const handleUpdateQuantity = React.useCallback(
+    (assignmentId: number, quantity: number) => {
+      setReturnItems((prev) =>
+        prev.map((item) =>
+          item.productVariantAssignmentId === assignmentId
+            ? {
+                ...item,
+                quantity,
+                totalPrice: quantity * item.unitPrice,
+              }
+            : item
+        )
       )
-    )
-  }, [])
+    },
+    []
+  )
 
-  const handleUpdateReason = React.useCallback((purchaseId: number, reason: string) => {
-    setReturnItems(prev => 
-      prev.map(item => 
-        item.purchaseId === purchaseId 
-          ? { ...item, reason }
-          : item
+  const handleUpdateReason = React.useCallback(
+    (assignmentId: number, reason: string) => {
+      setReturnItems((prev) =>
+        prev.map((item) =>
+          item.productVariantAssignmentId === assignmentId
+            ? { ...item, reason }
+            : item
+        )
       )
-    )
-  }, [])
+    },
+    []
+  )
 
-  const handleRemoveItem = React.useCallback((purchaseId: number) => {
-    setReturnItems(prev => prev.filter(item => item.purchaseId !== purchaseId))
+  const handleRemoveItem = React.useCallback((assignmentId: number) => {
+    setReturnItems((prev) =>
+      prev.filter((item) => item.productVariantAssignmentId !== assignmentId)
+    )
     toast.success("Item removed from return cart")
   }, [])
 
@@ -86,8 +100,8 @@ export default function NewReturnPage() {
     setIsProcessing(true)
     try {
       const returnData = {
-        items: returnItems.map(item => ({
-          purchaseId: item.purchaseId,
+        items: returnItems.map((item) => ({
+          productVariantAssignmentId: item.productVariantAssignmentId,
           quantity: item.quantity,
           reason: item.reason,
         })),
@@ -95,7 +109,7 @@ export default function NewReturnPage() {
       }
 
       const result = await processReturn(returnData)
-      
+
       if (result.success && result.batchId) {
         toast.success("Return processed successfully!")
         router.push(`/en/dashboards/admin/returns/${result.batchId}`)
@@ -104,7 +118,9 @@ export default function NewReturnPage() {
       }
     } catch (error) {
       console.error("Error processing return:", error)
-      toast.error(error instanceof Error ? error.message : "Failed to process return")
+      toast.error(
+        error instanceof Error ? error.message : "Failed to process return"
+      )
     } finally {
       setIsProcessing(false)
     }
@@ -120,14 +136,14 @@ export default function NewReturnPage() {
               <TabsTrigger value="scanner">QR Scanner</TabsTrigger>
               <TabsTrigger value="manual">Manual Selection</TabsTrigger>
             </TabsList>
-            
+
             <TabsContent value="scanner" className="mt-6">
               <QRScannerInput
                 onItemScanned={handleItemScanned}
                 cart={returnItems}
               />
             </TabsContent>
-            
+
             <TabsContent value="manual" className="mt-6">
               <ManualPurchaseSelector
                 onItemSelected={handleItemSelected}

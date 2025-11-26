@@ -1,20 +1,25 @@
 "use client"
 
 import * as React from "react"
-import { Trash2, Minus, Plus, ShoppingCart } from "lucide-react"
+import { Minus, Plus, ShoppingCart, Trash2 } from "lucide-react"
+
+import type { ReturnItem } from "../types"
+
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
-import { Badge } from "@/components/ui/badge"
-import type { ReturnItem } from "../types"
 
 interface ReturnCartProps {
   items: ReturnItem[]
-  onUpdateQuantity: (purchaseId: number, quantity: number) => void
-  onUpdateReason: (purchaseId: number, reason: string) => void
-  onRemoveItem: (purchaseId: number) => void
+  onUpdateQuantity: (
+    productVariantAssignmentId: number,
+    quantity: number
+  ) => void
+  onUpdateReason: (productVariantAssignmentId: number, reason: string) => void
+  onRemoveItem: (productVariantAssignmentId: number) => void
   notes: string
   onNotesChange: (notes: string) => void
   onProcessReturn: () => void
@@ -50,29 +55,42 @@ export function ReturnCart({
           <div className="text-center text-muted-foreground py-8">
             <ShoppingCart className="h-12 w-12 mx-auto mb-4 text-muted-foreground/50" />
             <p className="font-medium">No items to return</p>
-            <p className="text-sm">Use QR scanner or manual selection to add items</p>
+            <p className="text-sm">
+              Use QR scanner or manual selection to add items
+            </p>
           </div>
         ) : (
           <>
             {/* Cart Items */}
             <div className="space-y-3 max-h-96 overflow-y-auto">
               {items.map((item) => (
-                <div key={item.purchaseId} className="border rounded-lg p-4 space-y-3">
+                <div
+                  key={item.productVariantAssignmentId}
+                  className="border rounded-lg p-4 space-y-3"
+                >
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <h4 className="font-medium text-sm leading-tight">{item.productName}</h4>
-                      <p className="text-xs text-muted-foreground mb-2">{item.variantName}</p>
+                      <h4 className="font-medium text-sm leading-tight">
+                        {item.productName}
+                      </h4>
+                      <p className="text-xs text-muted-foreground mb-2">
+                        {item.variantName}
+                      </p>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium">${item.unitPrice.toFixed(2)} each</span>
+                        <span className="text-sm font-medium">
+                          ${item.unitPrice.toFixed(2)} each
+                        </span>
                         <Badge variant="outline" className="text-xs">
-                          Available: {item.availableQuantity || item.quantity}
+                          Available: {item.availableQuantity}
                         </Badge>
                       </div>
                     </div>
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => onRemoveItem(item.purchaseId)}
+                      onClick={() =>
+                        onRemoveItem(item.productVariantAssignmentId)
+                      }
                       className="text-destructive hover:text-destructive hover:bg-destructive/10 ml-2"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -85,23 +103,37 @@ export function ReturnCart({
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => onUpdateQuantity(item.purchaseId, Math.max(1, item.quantity - 1))}
+                        onClick={() =>
+                          onUpdateQuantity(
+                            item.productVariantAssignmentId,
+                            Math.max(1, item.quantity - 1)
+                          )
+                        }
                         disabled={item.quantity <= 1}
                       >
                         <Minus className="h-3 w-3" />
                       </Button>
-                      <span className="w-8 text-center font-medium">{item.quantity}</span>
+                      <span className="w-8 text-center font-medium">
+                        {item.quantity}
+                      </span>
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => onUpdateQuantity(item.purchaseId, Math.min((item.availableQuantity || item.quantity), item.quantity + 1))}
-                        disabled={item.quantity >= (item.availableQuantity || item.quantity)}
+                        onClick={() =>
+                          onUpdateQuantity(
+                            item.productVariantAssignmentId,
+                            Math.min(item.availableQuantity, item.quantity + 1)
+                          )
+                        }
+                        disabled={item.quantity >= item.availableQuantity}
                       >
                         <Plus className="h-3 w-3" />
                       </Button>
                     </div>
                     <div className="text-right">
-                      <div className="font-semibold">${item.totalPrice.toFixed(2)}</div>
+                      <div className="font-semibold">
+                        ${item.totalPrice.toFixed(2)}
+                      </div>
                     </div>
                   </div>
 
@@ -110,7 +142,12 @@ export function ReturnCart({
                     <Label className="text-xs">Return Reason (Optional)</Label>
                     <Input
                       value={item.reason || ""}
-                      onChange={(e) => onUpdateReason(item.purchaseId, e.target.value)}
+                      onChange={(e) =>
+                        onUpdateReason(
+                          item.productVariantAssignmentId,
+                          e.target.value
+                        )
+                      }
                       placeholder="e.g., damaged, defective, wrong item..."
                       className="h-8 text-xs"
                     />
@@ -121,7 +158,9 @@ export function ReturnCart({
 
             {/* Batch Notes */}
             <div className="space-y-2 pt-3 border-t">
-              <Label htmlFor="notes" className="text-sm">Batch Notes (Optional)</Label>
+              <Label htmlFor="notes" className="text-sm">
+                Batch Notes (Optional)
+              </Label>
               <Textarea
                 id="notes"
                 value={notes}
@@ -151,7 +190,9 @@ export function ReturnCart({
               className="w-full"
               size="lg"
             >
-              {isProcessing ? "Processing Return..." : `Process Return ($${totalPrice.toFixed(2)})`}
+              {isProcessing
+                ? "Processing Return..."
+                : `Process Return ($${totalPrice.toFixed(2)})`}
             </Button>
           </>
         )}

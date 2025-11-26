@@ -1,6 +1,8 @@
-import type { VariantType } from "@prisma/client"
+import type { SellerVisibilityContext } from "@/lib/seller-visibility"
+import type { Prisma, VariantType } from "@prisma/client"
 
 import { db } from "@/lib/prisma"
+import { buildProductVisibilityWhere } from "@/lib/seller-visibility"
 
 const SIZE_LABEL_ORDER = [
   "2XS",
@@ -47,70 +49,115 @@ export interface ProductStockDetail extends ProductStockSummary {
   colorSizeMatrix?: ColorSizeMatrix
 }
 
+type ProductSummarySource = {
+  id: number
+  name: string
+  code: string
+  productVariantAssignments: {
+    mainStock: {
+      quantity: number
+      reservedQuantity: number | null
+    } | null
+    warehouseStocks: {
+      quantity: number
+      reservedQuantity: number | null
+    }[]
+  }[]
+}
+
+const PRODUCT_SUMMARY_SELECT = {
+  id: true,
+  name: true,
+  code: true,
+  productVariantAssignments: {
+    where: { isActive: true },
+    select: {
+      mainStock: {
+        select: {
+          quantity: true,
+          reservedQuantity: true,
+        },
+      },
+      warehouseStocks: {
+        select: {
+          quantity: true,
+          reservedQuantity: true,
+        },
+      },
+    },
+  },
+} satisfies Prisma.ProductSelect
+
+function mapToProductStockSummary(
+  product: ProductSummarySource
+): ProductStockSummary {
+  let totalStock = 0
+  let reservedStock = 0
+
+  for (const assignment of product.productVariantAssignments) {
+    if (assignment.mainStock) {
+      totalStock += assignment.mainStock.quantity
+      reservedStock += assignment.mainStock.reservedQuantity ?? 0
+    }
+
+    for (const warehouseStock of assignment.warehouseStocks) {
+      totalStock += warehouseStock.quantity
+      reservedStock += warehouseStock.reservedQuantity ?? 0
+    }
+  }
+
+  const availableStock = Math.max(totalStock - reservedStock, 0)
+
+  return {
+    id: product.id,
+    name: product.name,
+    code: product.code,
+    totalStock,
+    reservedStock,
+    availableStock,
+  }
+}
+
 export async function getTopProductStockSummaries(
   limit = 5
 ): Promise<ProductStockSummary[]> {
   const products = await db.product.findMany({
     orderBy: { name: "asc" },
     take: limit,
-    select: {
-      id: true,
-      name: true,
-      code: true,
-      productVariantAssignments: {
-        where: { isActive: true },
-        select: {
-          mainStock: {
-            select: {
-              quantity: true,
-              reservedQuantity: true,
-            },
-          },
-          warehouseStocks: {
-            select: {
-              quantity: true,
-              reservedQuantity: true,
-            },
-          },
-        },
-      },
-    },
+    select: PRODUCT_SUMMARY_SELECT,
   })
 
-  return products.map((product) => {
-    let totalStock = 0
-    let reservedStock = 0
+  return products.map(mapToProductStockSummary)
+}
 
-    for (const assignment of product.productVariantAssignments) {
-      if (assignment.mainStock) {
-        totalStock += assignment.mainStock.quantity
-        reservedStock += assignment.mainStock.reservedQuantity ?? 0
-      }
+export async function getProductStockSummariesForSeller(
+  visibility: SellerVisibilityContext,
+  options?: { limit?: number }
+): Promise<ProductStockSummary[]> {
+  const where = buildProductVisibilityWhere(visibility)
 
-      for (const warehouseStock of assignment.warehouseStocks) {
-        totalStock += warehouseStock.quantity
-        reservedStock += warehouseStock.reservedQuantity ?? 0
-      }
-    }
-
-    const availableStock = Math.max(totalStock - reservedStock, 0)
-
-    return {
-      id: product.id,
-      name: product.name,
-      code: product.code,
-      totalStock,
-      reservedStock,
-      availableStock,
-    }
+  const products = await db.product.findMany({
+    where,
+    orderBy: { name: "asc" },
+    take: options?.limit,
+    select: PRODUCT_SUMMARY_SELECT,
   })
+
+  return products.map(mapToProductStockSummary)
 }
 
 export async function getProductStockDetail(
-  productId: number
+  productId: number,
+  options?: { visibility?: SellerVisibilityContext }
 ): Promise<ProductStockDetail | null> {
-  const product = await db.product.findUnique({
-    where: { id: productId },
+  const visibilityWhere = options?.visibility
+    ? buildProductVisibilityWhere(options.visibility)
+    : null
+
+  const product = await db.product.findFirst({
+    where: visibilityWhere
+      ? { AND: [{ id: productId }, visibilityWhere] }
+      : { id: productId },
     select: {
       id: true,
       name: true,

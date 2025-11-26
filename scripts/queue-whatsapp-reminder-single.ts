@@ -19,11 +19,11 @@ async function main() {
   const recipients = await getSellerRecipients()
   const target = recipients.find((recipient) => {
     const digits = (recipient.phone || "").replace(/\D/g, "")
-    return digits.endsWith("645557609")
+    return digits.endsWith("212708489703")
   })
 
   if (!target) {
-    console.error("Target seller 0645557609 not found among recipients.")
+    console.error("Target seller +212708489703 not found among recipients.")
     process.exitCode = 1
     return
   }

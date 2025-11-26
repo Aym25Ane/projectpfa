@@ -1,91 +1,351 @@
 "use server"
 
+import { unstable_noStore as noStore } from "next/cache"
+
+import type { Prisma } from "@prisma/client"
+import type {
+  ReturnItem,
+  VariantStockDetail,
+  VariantStockSummary,
+} from "../types"
+
 import { db } from "@/lib/prisma"
-import type { PurchaseWithRelations } from "../types"
 
-// Get purchase by QR code for returns (similar to purchase system)
-export async function getPurchaseByQRCode(qrCode: string): Promise<PurchaseWithRelations | null> {
-  try {
-    // Parse QR code format: {productCode}-{variantId}-{assignmentId}
-    // Handle cases where product code might contain hyphens
-    const parts = qrCode.split('-')
-    if (parts.length < 3) {
-      return null
+const QR_CODE_DELIMITER = "-"
+
+function buildVariantLabel(variant?: {
+  name: string | null
+  color?: { name: string | null } | null
+  size?: { name: string | null } | null
+  customType?: { name: string | null } | null
+  customValue?: string | null
+}) {
+  if (!variant) {
+    return "Standard"
+  }
+
+  const parts: string[] = []
+
+  if (variant.color?.name) {
+    parts.push(variant.color.name)
+  }
+
+  if (variant.size?.name) {
+    parts.push(variant.size.name)
+  }
+
+  if (variant.customType?.name && variant.customValue) {
+    parts.push(`${variant.customType.name}: ${variant.customValue}`)
+  }
+
+  if (parts.length === 0) {
+    return variant.name || "Standard"
+  }
+
+  return parts.join(" / ")
+}
+
+function parseQrCode(qrCode: string) {
+  const segments = qrCode.split(QR_CODE_DELIMITER)
+  if (segments.length < 3) {
+    return null
+  }
+
+  const assignmentIdRaw = segments[segments.length - 1]
+  const variantIdRaw = segments[segments.length - 2]
+  const productCode = segments.slice(0, -2).join(QR_CODE_DELIMITER)
+
+  const assignmentId = Number.parseInt(assignmentIdRaw, 10)
+  const variantId = Number.parseInt(variantIdRaw, 10)
+
+  if (Number.isNaN(assignmentId) || Number.isNaN(variantId) || !productCode) {
+    return null
+  }
+
+  return { assignmentId, variantId, productCode }
+}
+
+async function fetchVariantAssignmentByQRCode(qrCode: string) {
+  const parsed = parseQrCode(qrCode)
+  if (!parsed) {
+    return null
+  }
+
+  const { assignmentId, variantId, productCode } = parsed
+
+  return db.productVariantAssignment.findFirst({
+    where: {
+      id: assignmentId,
+      productVariantId: variantId,
+      isActive: true,
+      product: {
+        code: productCode,
+      },
+    },
+    include: {
+      product: true,
+      productVariant: {
+        include: {
+          color: true,
+          size: true,
+          customType: true,
+        },
+      },
+      mainStock: true,
+      purchases: {
+        where: { status: "CONFIRMED" },
+        select: {
+          quantity: true,
+          totalPrice: true,
+          createdAt: true,
+        },
+        orderBy: {
+          createdAt: "asc",
+        },
+      },
+    },
+  })
+}
+
+function calculateWeightedAverageUnitPrice(
+  purchases: Array<{ quantity: number; totalPrice: number }>,
+  fallback: number
+) {
+  let totalQuantity = 0
+  let totalCost = 0
+
+  for (const purchase of purchases) {
+    if (purchase.quantity > 0) {
+      totalQuantity += purchase.quantity
+      totalCost += purchase.totalPrice
     }
+  }
 
-    // Take the last two parts as variant ID and assignment ID
-    const assignmentId = parts[parts.length - 1]
-    const variantId = parts[parts.length - 2]
-    // Everything else is the product code
-    const productCode = parts.slice(0, -2).join('-')
+  if (totalQuantity === 0) {
+    return fallback
+  }
 
-    const variantIdNum = parseInt(variantId)
-    const assignmentIdNum = parseInt(assignmentId)
+  return totalCost / totalQuantity
+}
 
-    if (isNaN(variantIdNum) || isNaN(assignmentIdNum)) {
-      return null
-    }
+export async function getVariantStockByQRCode(
+  qrCode: string
+): Promise<VariantStockDetail | null> {
+  noStore()
+  const assignment = await fetchVariantAssignmentByQRCode(qrCode)
+  if (!assignment || !assignment.mainStock || !assignment.product) {
+    return null
+  }
 
-    // Find the product variant assignment first
-    const assignment = await db.productVariantAssignment.findFirst({
-      where: {
-        id: assignmentIdNum,
-        productVariantId: variantIdNum,
+  const availableQuantity =
+    assignment.mainStock.quantity - assignment.mainStock.reservedQuantity
+
+  if (availableQuantity <= 0) {
+    return null
+  }
+
+  const unitPrice = calculateWeightedAverageUnitPrice(
+    assignment.purchases,
+    assignment.product.buyPrice
+  )
+
+  const lastPurchase = assignment.purchases.at(-1)
+
+  return {
+    variantAssignmentId: assignment.id,
+    productId: assignment.product.id,
+    productName: assignment.product.name,
+    productCode: assignment.product.code,
+    variantName: buildVariantLabel(assignment.productVariant ?? undefined),
+    availableQuantity,
+    unitPrice,
+    lastPurchaseDate: lastPurchase?.createdAt.toISOString(),
+  }
+}
+
+type ProductSummaryQueryOptions = {
+  limit: number
+  search?: string
+}
+
+async function fetchReturnProductSummaries({
+  limit,
+  search,
+}: ProductSummaryQueryOptions): Promise<VariantStockSummary[]> {
+  const whereConditions: Prisma.ProductWhereInput = {
+    productVariantAssignments: {
+      some: {
         isActive: true,
-        product: {
-          code: productCode,
+        mainStock: {
+          is: {
+            quantity: {
+              gt: 0,
+            },
+          },
         },
       },
-    })
+    },
+  }
 
-    if (!assignment) {
-      return null
-    }
-
-    // Find purchases for this product variant assignment
-    const purchase = await db.purchase.findFirst({
-      where: {
-        productVariantAssignmentId: assignment.id,
-        status: "CONFIRMED", // Only allow returns from confirmed purchases
+  if (search?.trim()) {
+    whereConditions.AND = [
+      {
+        OR: [
+          { name: { contains: search.trim(), mode: "insensitive" } },
+          { code: { contains: search.trim(), mode: "insensitive" } },
+        ],
       },
-      include: {
-        product: true,
-        productVariantAssignment: {
-          include: {
-            productVariant: {
-              include: {
-                color: true,
-                size: true,
-                customType: true,
+    ]
+  }
+
+  const products = await db.product.findMany({
+    where: whereConditions,
+    orderBy: search?.trim()
+      ? [{ name: "asc" }]
+      : [{ updatedAt: "desc" }, { name: "asc" }],
+    take: Math.max(limit * 3, limit),
+    include: {
+      productVariantAssignments: {
+        where: {
+          isActive: true,
+          mainStock: {
+            is: {
+              quantity: {
+                gt: 0,
               },
             },
           },
         },
-        returns: true, // Include existing returns to calculate available quantity
+        include: {
+          mainStock: true,
+          productVariant: {
+            include: {
+              color: true,
+              size: true,
+              customType: true,
+            },
+          },
+          purchases: {
+            where: { status: "CONFIRMED" },
+            select: {
+              quantity: true,
+              totalPrice: true,
+            },
+          },
+        },
       },
-      orderBy: {
-        createdAt: "desc", // Get the most recent purchase
-      },
+    },
+  })
+
+  const summaries: VariantStockSummary[] = []
+
+  for (const product of products) {
+    let totalAvailable = 0
+    let totalValue = 0
+    let variantCount = 0
+
+    for (const assignment of product.productVariantAssignments) {
+      const stock = assignment.mainStock
+      if (!stock) {
+        continue
+      }
+
+      const available = stock.quantity - stock.reservedQuantity
+      if (available <= 0) {
+        continue
+      }
+
+      const variantUnitPrice = calculateWeightedAverageUnitPrice(
+        assignment.purchases,
+        product.buyPrice
+      )
+
+      totalAvailable += available
+      totalValue += variantUnitPrice * available
+      variantCount += 1
+    }
+
+    if (variantCount === 0 || totalAvailable <= 0) {
+      continue
+    }
+
+    summaries.push({
+      productId: product.id,
+      productName: product.name,
+      productCode: product.code,
+      productImages: product.images ?? [],
+      totalAvailable,
+      variantCount,
+      averageUnitPrice: totalValue / totalAvailable,
     })
 
-    return purchase as PurchaseWithRelations | null
+    if (summaries.length >= limit) {
+      break
+    }
+  }
+
+  return summaries
+}
+
+export async function getAvailablePurchasesForReturn(limit = 10): Promise<{
+  success: boolean
+  products: VariantStockSummary[]
+}> {
+  try {
+    noStore()
+    const normalizedLimit = Math.max(1, Math.min(limit, 100))
+    const products = await fetchReturnProductSummaries({
+      limit: normalizedLimit,
+    })
+    return { success: true, products }
   } catch (error) {
-    console.error("Error getting purchase by QR code:", error)
-    return null
+    console.error("Error getting products available for return", error)
+    return { success: false, products: [] }
   }
 }
 
-// Get available purchases for manual selection (with return info)
-export async function getAvailablePurchasesForReturn() {
+export async function searchProductsForReturn(
+  query: string,
+  limit = 20
+): Promise<{
+  success: boolean
+  products: VariantStockSummary[]
+}> {
   try {
-    const purchases = await db.purchase.findMany({
+    noStore()
+    const normalizedLimit = Math.max(1, Math.min(limit, 100))
+    const products = await fetchReturnProductSummaries({
+      limit: normalizedLimit,
+      search: query,
+    })
+    return { success: true, products }
+  } catch (error) {
+    console.error("Error searching products for return", error)
+    return { success: false, products: [] }
+  }
+}
+
+export async function getProductVariantsForReturn(productId: number): Promise<{
+  success: boolean
+  variants: VariantStockDetail[]
+  error?: string
+}> {
+  try {
+    noStore()
+    const stocks = await db.mainStock.findMany({
       where: {
-        status: "CONFIRMED",
+        productVariantAssignment: {
+          productId,
+          isActive: true,
+        },
+        quantity: {
+          gt: 0,
+        },
       },
       include: {
-        product: true,
         productVariantAssignment: {
           include: {
+            product: true,
             productVariant: {
               include: {
                 color: true,
@@ -93,160 +353,85 @@ export async function getAvailablePurchasesForReturn() {
                 customType: true,
               },
             },
+            purchases: {
+              where: { status: "CONFIRMED" },
+              select: {
+                quantity: true,
+                totalPrice: true,
+                createdAt: true,
+              },
+              orderBy: {
+                createdAt: "asc",
+              },
+            },
           },
         },
-        returns: true,
       },
-      orderBy: {
-        createdAt: "desc",
-      },
-      take: 100, // Limit to prevent too many results
     })
 
-    // Transform purchases with return calculations
-    const availablePurchases = purchases.map(purchase => {
-      const totalReturned = purchase.returns.reduce((sum, ret) => sum + ret.quantity, 0)
-      const availableToReturn = purchase.quantity - totalReturned
+    const variants: VariantStockDetail[] = []
 
-      return {
-        id: purchase.id,
-        productId: purchase.productId,
-        productName: purchase.product.name,
-        productCode: purchase.product.code,
-        productImages: purchase.product.images, // Add product images
-        quantity: purchase.quantity,
-        totalReturned,
-        availableToReturn,
-        totalPrice: purchase.totalPrice,
-        createdAt: purchase.createdAt.toISOString(),
+    for (const stock of stocks) {
+      const assignment = stock.productVariantAssignment
+      const product = assignment?.product
+      if (!assignment || !product) {
+        continue
       }
-    }).filter(purchase => purchase.availableToReturn > 0)
+
+      const available = stock.quantity - stock.reservedQuantity
+      if (available <= 0) {
+        continue
+      }
+
+      const unitPrice = calculateWeightedAverageUnitPrice(
+        assignment.purchases,
+        product.buyPrice
+      )
+
+      const lastPurchase = assignment.purchases.at(-1)
+
+      variants.push({
+        variantAssignmentId: assignment.id,
+        productId: product.id,
+        productName: product.name,
+        productCode: product.code,
+        variantName: buildVariantLabel(assignment.productVariant ?? undefined),
+        availableQuantity: available,
+        unitPrice,
+        lastPurchaseDate: lastPurchase?.createdAt.toISOString(),
+      })
+    }
 
     return {
       success: true,
-      purchases: availablePurchases,
+      variants: variants.sort((a, b) =>
+        a.variantName.localeCompare(b.variantName)
+      ),
     }
   } catch (error) {
-    console.error("Error getting available purchases for return:", error)
+    console.error("Error getting product variants for return", error)
     return {
       success: false,
-      purchases: [],
-      error: "Failed to load available purchases",
-    }
-  }
-}
-
-// Get purchase details with return calculations
-export async function getPurchaseForReturn(purchaseId: number) {
-  try {
-    const purchase = await db.purchase.findUnique({
-      where: { id: purchaseId },
-      include: {
-        product: true,
-        productVariantAssignment: {
-          include: {
-            productVariant: {
-              include: {
-                color: true,
-                size: true,
-                customType: true,
-              },
-            },
-          },
-        },
-        returns: true,
-      },
-    })
-
-    if (!purchase || purchase.status !== "CONFIRMED") {
-      return null
-    }
-
-    // Calculate return statistics
-    const totalReturned = purchase.returns.reduce((sum, ret) => sum + ret.quantity, 0)
-    const availableToReturn = purchase.quantity - totalReturned
-
-    return {
-      ...purchase,
-      returnStats: {
-        totalReturned,
-        availableToReturn,
-      },
-    }
-  } catch (error) {
-    console.error("Error getting purchase for return:", error)
-    return null
-  }
-}
-
-export async function getProductVariantsForReturn(productId: number) {
-  try {
-    const purchases = await db.purchase.findMany({
-      where: {
-        productId: productId,
-        status: "CONFIRMED",
-      },
-      include: {
-        product: true,
-        productVariantAssignment: {
-          include: {
-            productVariant: {
-              include: {
-                color: true,
-                size: true,
-                customType: true,
-              },
-            },
-          },
-        },
-        returns: true,
-        batch: true,
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    })
-
-    const variants = purchases.map(purchase => {
-      const returnedQuantity = purchase.returns.reduce((sum, ret) => sum + ret.quantity, 0)
-      const availableToReturn = purchase.quantity - returnedQuantity
-      
-      let variantName = "No Variant"
-      if (purchase.productVariantAssignment?.productVariant) {
-        const variant = purchase.productVariantAssignment.productVariant
-        if (variant.color && variant.size) {
-          variantName = `${variant.color.name} - ${variant.size.name}`
-        } else if (variant.customType && variant.customValue) {
-          variantName = `${variant.customType.name}: ${variant.customValue}`
-        } else {
-          variantName = variant.name
-        }
-      }
-
-      return {
-        id: purchase.id,
-        purchaseId: purchase.id,
-        productName: purchase.product.name,
-        variantName,
-        originalQuantity: purchase.quantity,
-        returnedQuantity,
-        availableToReturn,
-        unitPrice: purchase.totalPrice / purchase.quantity,
-        purchaseDate: purchase.createdAt.toISOString(),
-        batchId: purchase.batchId,
-      }
-    }).filter(variant => variant.availableToReturn > 0)
-
-    return {
-      success: true,
-      variants,
-    }
-  } catch (error) {
-    console.error("Error getting product variants for return:", error)
-    return {
-      success: false,
-      error: "Failed to load product variants",
       variants: [],
+      error: "Failed to load product variants",
     }
+  }
+}
+
+export async function buildReturnItemFromVariant(
+  variant: VariantStockDetail,
+  quantity: number,
+  reason?: string
+): Promise<ReturnItem> {
+  return {
+    productId: variant.productId,
+    productVariantAssignmentId: variant.variantAssignmentId,
+    productName: variant.productName,
+    variantName: variant.variantName,
+    availableQuantity: variant.availableQuantity,
+    quantity,
+    unitPrice: variant.unitPrice,
+    totalPrice: quantity * variant.unitPrice,
+    reason,
   }
 }

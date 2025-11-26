@@ -1,9 +1,9 @@
 import { z } from "zod"
 
 export const returnItemSchema = z.object({
-  purchaseId: z.number().positive(),
-  quantity: z.number().positive(),
-  reason: z.string().optional(),
+  productVariantAssignmentId: z.number().int().positive(),
+  quantity: z.number().int().positive(),
+  reason: z.string().trim().max(500).optional(),
 })
 
 export const processReturnSchema = z.object({
@@ -17,4 +17,6 @@ export const scanQRCodeForReturnSchema = z.object({
 
 export type ReturnItemSchema = z.infer<typeof returnItemSchema>
 export type ProcessReturnSchema = z.infer<typeof processReturnSchema>
-export type ScanQRCodeForReturnSchema = z.infer<typeof scanQRCodeForReturnSchema>
+export type ScanQRCodeForReturnSchema = z.infer<
+  typeof scanQRCodeForReturnSchema
+>

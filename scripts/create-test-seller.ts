@@ -3,7 +3,7 @@ import "dotenv/config"
 import { db } from "@/lib/prisma"
 
 async function main() {
-  const phone = "0645557609"
+  const phone = "+212708489703"
 
   const existing = await db.user.findFirst({
     where: {

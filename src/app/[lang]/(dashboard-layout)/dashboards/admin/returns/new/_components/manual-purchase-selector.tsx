@@ -1,115 +1,211 @@
+"use client"
+
 import * as React from "react"
 import Image from "next/image"
-import { Input } from "@/components/ui/input"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Search, Package } from "lucide-react"
+import { parseAsString, useQueryState } from "nuqs"
 import { toast } from "sonner"
-import { getAvailablePurchasesForReturn } from "../_lib/queries"
-import { ProductVariantsDialog } from "./product-variants-dialog"
-import type { ReturnItem } from "../types"
+import { Loader2, Package, Search } from "lucide-react"
 
-interface Purchase {
-  id: number
-  productId: number
-  productName: string
-  productCode: string
-  productImages: string[]
-  totalQuantity: number
-  totalReturned: number
-  availableToReturn: number
-  averagePrice: number
-  variantCount: number
-}
+import type { ReturnItem, VariantStockSummary } from "../types"
+
+import { Badge } from "@/components/ui/badge"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { useDebounce } from "@/hooks/use-debounce"
+import {
+  getAvailablePurchasesForReturn,
+  searchProductsForReturn,
+} from "../_lib/queries"
+import { ProductVariantsDialog } from "./product-variants-dialog"
+
+const INITIAL_PRODUCTS_LIMIT = 12
+const SEARCH_RESULTS_LIMIT = 40
+const SEARCH_QUERY_KEY = "return-search"
+const SEARCH_DEBOUNCE_MS = 250
 
 interface ManualPurchaseSelectorProps {
   onItemSelected: (item: ReturnItem) => void
   cart: ReturnItem[]
 }
 
-export function ManualPurchaseSelector({ onItemSelected, cart }: ManualPurchaseSelectorProps) {
-  const [searchQuery, setSearchQuery] = React.useState("")
-  const [allPurchases, setAllPurchases] = React.useState<Purchase[]>([])
-  const [filteredPurchases, setFilteredPurchases] = React.useState<Purchase[]>([])
-  const [loading, setLoading] = React.useState(true)
+interface ProductListState {
+  items: VariantStockSummary[]
+  source: "initial" | "search"
+}
 
-  // Load available purchases and group by product
+export function ManualPurchaseSelector({
+  onItemSelected,
+  cart,
+}: ManualPurchaseSelectorProps) {
+  const [searchValue, setSearchValue] = useQueryState(
+    SEARCH_QUERY_KEY,
+    parseAsString
+      .withDefault("")
+      .withOptions({ history: "replace", shallow: true, throttleMs: 150 })
+  )
+  const [searchInput, setSearchInput] = React.useState(searchValue)
+  const debouncedSearchInput = useDebounce(searchInput, SEARCH_DEBOUNCE_MS)
+  const normalizedSearch = React.useMemo(
+    () => debouncedSearchInput.trim(),
+    [debouncedSearchInput]
+  )
+
+  const initialProductsRef = React.useRef<VariantStockSummary[]>([])
+  const [productState, setProductState] = React.useState<ProductListState>(() => ({
+    items: [],
+    source: "initial",
+  }))
+  const [isInitialLoading, setIsInitialLoading] = React.useState(true)
+  const [isSearching, setIsSearching] = React.useState(false)
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
+  const requestIdRef = React.useRef(0)
+
   React.useEffect(() => {
-    loadAvailablePurchases()
+    if (searchValue === searchInput) {
+      return
+    }
+    setSearchInput(searchValue)
+  }, [searchValue])
+
+  React.useEffect(() => {
+    const normalizedValue = searchValue.trim()
+    if (!normalizedSearch && !normalizedValue) {
+      return
+    }
+    if (normalizedSearch === normalizedValue) {
+      return
+    }
+    void setSearchValue(
+      normalizedSearch.length > 0 ? normalizedSearch : null
+    )
+  }, [normalizedSearch, searchValue, setSearchValue])
+
+  React.useEffect(() => {
+    let isActive = true
+
+    async function loadInitialProducts() {
+      setIsInitialLoading(true)
+      setErrorMessage(null)
+
+      try {
+        const result = await getAvailablePurchasesForReturn(
+          INITIAL_PRODUCTS_LIMIT
+        )
+
+        if (!isActive) {
+          return
+        }
+
+        if (!result.success) {
+          throw new Error(result.error ?? "Failed to load available products")
+        }
+
+        const items = [...result.products].sort((a, b) =>
+          a.productName.localeCompare(b.productName)
+        )
+
+        initialProductsRef.current = items
+        setProductState({ items, source: "initial" })
+      } catch (error) {
+        if (!isActive) {
+          return
+        }
+        console.error({ loadReturnProductsError: error })
+        setProductState({ items: [], source: "initial" })
+        setErrorMessage("Failed to load available products")
+        toast.error("Failed to load available products")
+      } finally {
+        if (isActive) {
+          setIsInitialLoading(false)
+        }
+      }
+    }
+
+    void loadInitialProducts()
+
+    return () => {
+      isActive = false
+    }
   }, [])
 
-  // Filter purchases based on search query
   React.useEffect(() => {
-    if (!searchQuery.trim()) {
-      setFilteredPurchases(allPurchases)
-    } else {
-      const query = searchQuery.toLowerCase()
-      const filtered = allPurchases.filter(purchase =>
-        purchase.productName.toLowerCase().includes(query) ||
-        purchase.productCode.toLowerCase().includes(query)
-      )
-      setFilteredPurchases(filtered)
-    }
-  }, [searchQuery, allPurchases])
-
-  const loadAvailablePurchases = async () => {
-    setLoading(true)
-    try {
-      const result = await getAvailablePurchasesForReturn()
-      
-      if (result.success && result.purchases) {
-        // Group purchases by product
-        const productMap = new Map<number, Purchase>()
-        
-        result.purchases.forEach(purchase => {
-          const existing = productMap.get(purchase.productId)
-          
-          if (existing) {
-            // Update existing product summary
-            existing.totalQuantity += purchase.quantity
-            existing.totalReturned += purchase.totalReturned
-            existing.availableToReturn += purchase.availableToReturn
-            existing.variantCount += 1
-            // Update average price (weighted average)
-            const totalValue = (existing.averagePrice * (existing.variantCount - 1)) + (purchase.totalPrice / purchase.quantity)
-            existing.averagePrice = totalValue / existing.variantCount
-            // Keep the same images
-            if (!existing.productImages.length && purchase.productImages?.length) {
-              existing.productImages = purchase.productImages
-            }
-          } else {
-            // Create new product summary
-            productMap.set(purchase.productId, {
-              id: purchase.productId,
-              productId: purchase.productId,
-              productName: purchase.productName,
-              productCode: purchase.productCode,
-              productImages: purchase.productImages || [], // Add product images
-              totalQuantity: purchase.quantity,
-              totalReturned: purchase.totalReturned,
-              availableToReturn: purchase.availableToReturn,
-              averagePrice: purchase.totalPrice / purchase.quantity,
-              variantCount: 1,
-            })
-          }
-        })
-        
-        const groupedPurchases = Array.from(productMap.values())
-          .sort((a, b) => a.productName.localeCompare(b.productName))
-        
-        setAllPurchases(groupedPurchases)
-      } else {
-        toast.error("Failed to load available purchases")
+    if (!normalizedSearch) {
+      setProductState({
+        items: initialProductsRef.current,
+        source: "initial",
+      })
+      if (initialProductsRef.current.length > 0) {
+        setErrorMessage(null)
       }
-    } catch (error) {
-      console.error("Error loading purchases:", error)
-      toast.error("Error loading available purchases")
-    } finally {
-      setLoading(false)
+      setIsSearching(false)
+      return
     }
-  }
 
-  if (loading) {
+    const currentRequest = requestIdRef.current + 1
+    requestIdRef.current = currentRequest
+    setIsSearching(true)
+    setErrorMessage(null)
+
+    let isCancelled = false
+
+    async function runSearch() {
+      try {
+        const result = await searchProductsForReturn(
+          normalizedSearch,
+          SEARCH_RESULTS_LIMIT
+        )
+
+        if (isCancelled || requestIdRef.current !== currentRequest) {
+          return
+        }
+
+        if (!result.success) {
+          throw new Error(result.error ?? "Unable to fetch search results")
+        }
+
+        const items = [...result.products].sort((a, b) =>
+          a.productName.localeCompare(b.productName)
+        )
+
+        setProductState({ items, source: "search" })
+        setErrorMessage(
+          items.length === 0
+            ? `No products found matching "${normalizedSearch}"`
+            : null
+        )
+      } catch (error) {
+        if (isCancelled || requestIdRef.current !== currentRequest) {
+          return
+        }
+        console.error({ searchReturnProductsError: error })
+        setProductState({ items: [], source: "search" })
+        setErrorMessage("Search failed. Please try again.")
+      } finally {
+        if (!isCancelled && requestIdRef.current === currentRequest) {
+          setIsSearching(false)
+        }
+      }
+    }
+
+    void runSearch()
+
+    return () => {
+      isCancelled = true
+    }
+  }, [normalizedSearch])
+
+  const totalAvailableItems = React.useMemo(() => {
+    return productState.items.reduce(
+      (sum, product) => sum + product.totalAvailable,
+      0
+    )
+  }, [productState.items])
+
+  const cartQuantity = React.useMemo(() => {
+    return cart.reduce((sum, item) => sum + item.quantity, 0)
+  }, [cart])
+
+  if (isInitialLoading && productState.items.length === 0) {
     return (
       <Card>
         <CardHeader>
@@ -120,13 +216,16 @@ export function ManualPurchaseSelector({ onItemSelected, cart }: ManualPurchaseS
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-center p-8">
-            <div className="animate-spin h-6 w-6 border border-gray-300 border-t-gray-900 rounded-full" />
-            <span className="ml-2">Loading products...</span>
+            <div className="h-6 w-6 animate-spin rounded-full border border-border border-t-foreground" />
+            <span className="ml-2 text-sm">Loading products...</span>
           </div>
         </CardContent>
       </Card>
     )
   }
+
+  const totalProducts = productState.items.length
+  const showSearchBadge = productState.source === "search"
 
   return (
     <Card>
@@ -135,83 +234,101 @@ export function ManualPurchaseSelector({ onItemSelected, cart }: ManualPurchaseS
           <Package className="h-5 w-5" />
           Manual Product Selection
           <Badge variant="secondary" className="ml-auto">
-            {allPurchases.length} products available
+            {totalProducts} product{totalProducts === 1 ? "" : "s"}
           </Badge>
+          {showSearchBadge && <Badge variant="outline">Filtered</Badge>}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Search */}
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search by product name or code..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
             className="pl-10"
           />
+          {isSearching && (
+            <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+          )}
         </div>
 
-        {/* Products Grid */}
-        <div className="grid gap-3 max-h-[400px] overflow-y-auto">
-          {filteredPurchases.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              {searchQuery ? "No products found matching your search" : "No products available for return"}
+        {errorMessage && (
+          <div className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+            {errorMessage}
+          </div>
+        )}
+
+        <div className="grid max-h-[420px] gap-3 overflow-y-auto">
+          {productState.items.length === 0 ? (
+            <div className="py-8 text-center text-muted-foreground">
+              {normalizedSearch
+                ? `No products found matching "${normalizedSearch}"`
+                : "No products available for return"}
             </div>
           ) : (
-            filteredPurchases.map((purchase) => (
-              <Card key={purchase.productId} className="hover:bg-muted/50 transition-colors">
+            productState.items.map((product) => (
+              <Card
+                key={product.productId}
+                className="transition-colors hover:bg-muted/50"
+              >
                 <CardContent className="p-4">
                   <div className="flex items-center gap-4">
-                    {/* Product Image */}
                     <div className="flex-shrink-0">
-                      {purchase.productImages.length > 0 ? (
-                        <div className="relative w-16 h-16 rounded-lg overflow-hidden bg-muted">
+                      {product.productImages.length > 0 ? (
+                        <div className="relative h-16 w-16 overflow-hidden rounded-lg bg-muted">
                           <Image
-                            src={purchase.productImages[0]}
-                            alt={purchase.productName}
+                            src={product.productImages[0]}
+                            alt={product.productName}
                             fill
                             className="object-cover"
                             sizes="64px"
                           />
                         </div>
                       ) : (
-                        <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center">
+                        <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-muted">
                           <Package className="h-6 w-6 text-muted-foreground" />
                         </div>
                       )}
                     </div>
 
-                    {/* Product Info */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <h3 className="font-medium truncate">{purchase.productName}</h3>
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1 flex items-center gap-2">
+                        <h3 className="truncate font-medium">
+                          {product.productName}
+                        </h3>
                         <Badge variant="outline" className="text-xs">
-                          {purchase.productCode}
+                          {product.productCode}
                         </Badge>
                       </div>
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs text-muted-foreground">
+                      <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground md:grid-cols-4">
                         <div>
-                          <span className="font-medium">Available:</span> {purchase.availableToReturn}
+                          <span className="font-medium">Available:</span>{" "}
+                          {product.totalAvailable}
                         </div>
                         <div>
-                          <span className="font-medium">Variants:</span> {purchase.variantCount}
+                          <span className="font-medium">Variants:</span>{" "}
+                          {product.variantCount}
                         </div>
                         <div>
-                          <span className="font-medium">Avg Price:</span> ${purchase.averagePrice.toFixed(2)}
+                          <span className="font-medium">Avg Price:</span> $
+                          {product.averageUnitPrice.toFixed(2)}
                         </div>
                         <div>
-                          <span className="font-medium">Total Value:</span> ${(purchase.availableToReturn * purchase.averagePrice).toFixed(2)}
+                          <span className="font-medium">Total Value:</span> $
+                          {(
+                            product.totalAvailable * product.averageUnitPrice
+                          ).toFixed(2)}
                         </div>
                       </div>
                     </div>
 
-                    {/* Actions */}
-                    <div className="flex items-center gap-2 ml-4">
+                    <div className="ml-4 flex items-center gap-2">
                       <ProductVariantsDialog
-                        productId={purchase.productId}
-                        productName={purchase.productName}
-                        productCode={purchase.productCode}
-                        totalAvailable={purchase.availableToReturn}
+                        productId={product.productId}
+                        productName={product.productName}
+                        productCode={product.productCode}
+                        totalAvailable={product.totalAvailable}
                         onAddToCart={onItemSelected}
                       />
                     </div>
@@ -222,19 +339,18 @@ export function ManualPurchaseSelector({ onItemSelected, cart }: ManualPurchaseS
           )}
         </div>
 
-        {/* Summary */}
-        <div className="pt-4 border-t text-sm text-muted-foreground">
+        <div className="pt-4 text-sm text-muted-foreground">
           <div className="flex justify-between">
             <span>Total Products:</span>
-            <span>{filteredPurchases.length}</span>
+            <span>{totalProducts}</span>
           </div>
           <div className="flex justify-between">
             <span>Total Items Available:</span>
-            <span>{filteredPurchases.reduce((sum, p) => sum + p.availableToReturn, 0)}</span>
+            <span>{totalAvailableItems}</span>
           </div>
           <div className="flex justify-between">
             <span>Items in Cart:</span>
-            <span>{cart.reduce((sum, item) => sum + item.quantity, 0)}</span>
+            <span>{cartQuantity}</span>
           </div>
         </div>
       </CardContent>

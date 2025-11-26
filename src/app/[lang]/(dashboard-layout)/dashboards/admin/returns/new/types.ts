@@ -1,27 +1,13 @@
-import type { 
-  Purchase,
-  Product, 
-  ProductVariantAssignment, 
-  ProductVariant, 
-  ColorVariant, 
-  SizeVariant, 
-  CustomVariantType 
-} from "@prisma/client"
-
-// Types for the return process
 export type ReturnItem = {
-  purchaseId: number
   productId: number
-  productVariantAssignmentId: number | null
+  productVariantAssignmentId: number
   productName: string
   variantName: string
   barcode?: string
-  originalQuantity: number
-  returnedQuantity: number  // Already returned from previous returns
-  availableQuantity: number // Available to return
-  quantity: number  // Quantity to return in this batch
-  unitPrice: number  // Original purchase price per unit
-  totalPrice: number  // quantity * unitPrice
+  availableQuantity: number
+  quantity: number
+  unitPrice: number
+  totalPrice: number
   reason?: string
 }
 
@@ -31,21 +17,30 @@ export type ReturnCart = {
   notes?: string
 }
 
-// Purchase data with relations for scanning/selection
-export type PurchaseWithRelations = Purchase & {
-  product: Product
-  productVariantAssignment?: ProductVariantAssignment & {
-    productVariant: ProductVariant & {
-      color?: ColorVariant | null
-      size?: SizeVariant | null
-      customType?: CustomVariantType | null
-    }
-  } | null
+export type VariantStockSummary = {
+  productId: number
+  productName: string
+  productCode: string
+  productImages: string[]
+  totalAvailable: number
+  variantCount: number
+  averageUnitPrice: number
+}
+
+export type VariantStockDetail = {
+  variantAssignmentId: number
+  productId: number
+  productName: string
+  productCode: string
+  variantName: string
+  availableQuantity: number
+  unitPrice: number
+  lastPurchaseDate?: string
 }
 
 // QR scan result for returns
 export type ReturnScanResult = {
-  barcode: string // Keep as barcode for UI consistency, but it's actually QR code
+  barcode: string
   success: boolean
   message: string
   returnItem?: ReturnItem
