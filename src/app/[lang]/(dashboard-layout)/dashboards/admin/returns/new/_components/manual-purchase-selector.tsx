@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import Image from "next/image"
-import { parseAsString, useQueryState } from "nuqs"
 import { toast } from "sonner"
 import { Loader2, Package, Search } from "lucide-react"
 
@@ -20,7 +19,6 @@ import { ProductVariantsDialog } from "./product-variants-dialog"
 
 const INITIAL_PRODUCTS_LIMIT = 12
 const SEARCH_RESULTS_LIMIT = 40
-const SEARCH_QUERY_KEY = "return-search"
 const SEARCH_DEBOUNCE_MS = 250
 
 interface ManualPurchaseSelectorProps {
@@ -28,57 +26,25 @@ interface ManualPurchaseSelectorProps {
   cart: ReturnItem[]
 }
 
-interface ProductListState {
-  items: VariantStockSummary[]
-  source: "initial" | "search"
-}
-
 export function ManualPurchaseSelector({
   onItemSelected,
   cart,
 }: ManualPurchaseSelectorProps) {
-  const [searchValue, setSearchValue] = useQueryState(
-    SEARCH_QUERY_KEY,
-    parseAsString
-      .withDefault("")
-      .withOptions({ history: "replace", shallow: true, throttleMs: 150 })
-  )
-  const [searchInput, setSearchInput] = React.useState(searchValue)
-  const debouncedSearchInput = useDebounce(searchInput, SEARCH_DEBOUNCE_MS)
+  const [searchInput, setSearchInput] = React.useState("")
+  const debouncedSearch = useDebounce(searchInput, SEARCH_DEBOUNCE_MS)
   const normalizedSearch = React.useMemo(
-    () => debouncedSearchInput.trim(),
-    [debouncedSearchInput]
+    () => debouncedSearch.trim(),
+    [debouncedSearch]
   )
 
-  const initialProductsRef = React.useRef<VariantStockSummary[]>([])
-  const [productState, setProductState] = React.useState<ProductListState>(() => ({
-    items: [],
-    source: "initial",
-  }))
+  const [products, setProducts] = React.useState<VariantStockSummary[]>([])
+  const [listSource, setListSource] = React.useState<"initial" | "search">(
+    "initial"
+  )
   const [isInitialLoading, setIsInitialLoading] = React.useState(true)
   const [isSearching, setIsSearching] = React.useState(false)
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
-  const requestIdRef = React.useRef(0)
-
-  React.useEffect(() => {
-    if (searchValue === searchInput) {
-      return
-    }
-    setSearchInput(searchValue)
-  }, [searchValue])
-
-  React.useEffect(() => {
-    const normalizedValue = searchValue.trim()
-    if (!normalizedSearch && !normalizedValue) {
-      return
-    }
-    if (normalizedSearch === normalizedValue) {
-      return
-    }
-    void setSearchValue(
-      normalizedSearch.length > 0 ? normalizedSearch : null
-    )
-  }, [normalizedSearch, searchValue, setSearchValue])
+  const initialProductsRef = React.useRef<VariantStockSummary[]>([])
 
   React.useEffect(() => {
     let isActive = true
@@ -97,7 +63,7 @@ export function ManualPurchaseSelector({
         }
 
         if (!result.success) {
-          throw new Error(result.error ?? "Failed to load available products")
+          throw new Error("Failed to load available products")
         }
 
         const items = [...result.products].sort((a, b) =>
@@ -105,13 +71,15 @@ export function ManualPurchaseSelector({
         )
 
         initialProductsRef.current = items
-        setProductState({ items, source: "initial" })
+        setProducts(items)
+        setListSource("initial")
       } catch (error) {
         if (!isActive) {
           return
         }
         console.error({ loadReturnProductsError: error })
-        setProductState({ items: [], source: "initial" })
+        setProducts([])
+        setListSource("initial")
         setErrorMessage("Failed to load available products")
         toast.error("Failed to load available products")
       } finally {
@@ -130,10 +98,8 @@ export function ManualPurchaseSelector({
 
   React.useEffect(() => {
     if (!normalizedSearch) {
-      setProductState({
-        items: initialProductsRef.current,
-        source: "initial",
-      })
+      setProducts(initialProductsRef.current)
+      setListSource("initial")
       if (initialProductsRef.current.length > 0) {
         setErrorMessage(null)
       }
@@ -141,8 +107,6 @@ export function ManualPurchaseSelector({
       return
     }
 
-    const currentRequest = requestIdRef.current + 1
-    requestIdRef.current = currentRequest
     setIsSearching(true)
     setErrorMessage(null)
 
@@ -155,33 +119,35 @@ export function ManualPurchaseSelector({
           SEARCH_RESULTS_LIMIT
         )
 
-        if (isCancelled || requestIdRef.current !== currentRequest) {
+        if (isCancelled) {
           return
         }
 
         if (!result.success) {
-          throw new Error(result.error ?? "Unable to fetch search results")
+          throw new Error("Unable to fetch search results")
         }
 
         const items = [...result.products].sort((a, b) =>
           a.productName.localeCompare(b.productName)
         )
 
-        setProductState({ items, source: "search" })
+        setProducts(items)
+        setListSource("search")
         setErrorMessage(
           items.length === 0
             ? `No products found matching "${normalizedSearch}"`
             : null
         )
       } catch (error) {
-        if (isCancelled || requestIdRef.current !== currentRequest) {
+        if (isCancelled) {
           return
         }
         console.error({ searchReturnProductsError: error })
-        setProductState({ items: [], source: "search" })
+        setProducts([])
+        setListSource("search")
         setErrorMessage("Search failed. Please try again.")
       } finally {
-        if (!isCancelled && requestIdRef.current === currentRequest) {
+        if (!isCancelled) {
           setIsSearching(false)
         }
       }
@@ -195,17 +161,14 @@ export function ManualPurchaseSelector({
   }, [normalizedSearch])
 
   const totalAvailableItems = React.useMemo(() => {
-    return productState.items.reduce(
-      (sum, product) => sum + product.totalAvailable,
-      0
-    )
-  }, [productState.items])
+    return products.reduce((sum, product) => sum + product.totalAvailable, 0)
+  }, [products])
 
   const cartQuantity = React.useMemo(() => {
     return cart.reduce((sum, item) => sum + item.quantity, 0)
   }, [cart])
 
-  if (isInitialLoading && productState.items.length === 0) {
+  if (isInitialLoading && products.length === 0) {
     return (
       <Card>
         <CardHeader>
@@ -224,8 +187,8 @@ export function ManualPurchaseSelector({
     )
   }
 
-  const totalProducts = productState.items.length
-  const showSearchBadge = productState.source === "search"
+  const totalProducts = products.length
+  const showSearchBadge = listSource === "search"
 
   return (
     <Card>
@@ -260,14 +223,14 @@ export function ManualPurchaseSelector({
         )}
 
         <div className="grid max-h-[420px] gap-3 overflow-y-auto">
-          {productState.items.length === 0 ? (
+          {products.length === 0 ? (
             <div className="py-8 text-center text-muted-foreground">
               {normalizedSearch
                 ? `No products found matching "${normalizedSearch}"`
                 : "No products available for return"}
             </div>
           ) : (
-            productState.items.map((product) => (
+            products.map((product) => (
               <Card
                 key={product.productId}
                 className="transition-colors hover:bg-muted/50"
