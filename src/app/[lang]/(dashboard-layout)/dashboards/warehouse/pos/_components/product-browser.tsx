@@ -1,71 +1,134 @@
 "use client"
 
+import * as React from "react"
+import { CloudOff } from "lucide-react"
+
+import type { POSProduct, ProductSearchParams } from "../types"
+
+import {
+  useOfflineCategories,
+  useOfflineProducts,
+} from "@/hooks/use-offline-products"
+import { useOffline } from "@/contexts/offline-context"
+import { getCategories, getWarehouseProducts } from "../_lib/queries"
 import { ProductBrowserFilters } from "./product-browser-filters"
 import { ProductBrowserGrid } from "./product-browser-grid"
-import { getWarehouseProducts, getCategories } from "../_lib/queries"
-import type { ProductSearchParams, POSProduct } from "../types"
-import React from "react"
 
 interface ProductBrowserProps {
   searchParams: ProductSearchParams
-  onAddToCart: (product: POSProduct, variantAssignmentId: number, quantity: number) => void
+  onAddToCart: (
+    product: POSProduct,
+    variantAssignmentId: number,
+    quantity: number
+  ) => void
 }
 
-export function ProductBrowser({ searchParams, onAddToCart }: ProductBrowserProps) {
+export function ProductBrowser({
+  searchParams,
+  onAddToCart,
+}: ProductBrowserProps) {
+  const { isOnline, isDatabaseReady } = useOffline()
+
   const [products, setProducts] = React.useState<POSProduct[]>([])
-  const [categories, setCategories] = React.useState<Array<{id: number, name: string, slug: string}>>([])
+  const [categories, setCategories] = React.useState<
+    Array<{ id: number; name: string; slug: string }>
+  >([])
   const [isProductsLoading, setIsProductsLoading] = React.useState(true)
   const [isCategoriesLoaded, setIsCategoriesLoaded] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [isUsingOfflineData, setIsUsingOfflineData] = React.useState(false)
 
-  // Load categories only once on mount (never reload)
+  // Offline data hooks
+  const { products: offlineProducts, isLoading: offlineProductsLoading } =
+    useOfflineProducts({
+      categoryId: searchParams.categoryId,
+      search: searchParams.search,
+      enabled: isDatabaseReady && !isOnline,
+    })
+
+  const { categories: offlineCategories, isLoading: offlineCategoriesLoading } =
+    useOfflineCategories()
+
+  // Load categories - prefer server, fallback to offline
   React.useEffect(() => {
     const loadCategories = async () => {
-      try {
-        const categoriesResult = await getCategories()
-        if (categoriesResult.success) {
-          setCategories(categoriesResult.data || [])
+      if (isOnline) {
+        try {
+          const categoriesResult = await getCategories()
+          if (categoriesResult.success) {
+            setCategories(categoriesResult.data || [])
+            setIsCategoriesLoaded(true)
+            return
+          }
+        } catch (error) {
+          console.error("Failed to load categories from server:", error)
         }
-      } catch (error) {
-        console.error("Failed to load categories:", error)
-      } finally {
+      }
+
+      // Fallback to offline categories
+      if (isDatabaseReady && offlineCategories.length > 0) {
+        setCategories(offlineCategories)
         setIsCategoriesLoaded(true)
       }
     }
-    
+
     if (!isCategoriesLoaded) {
       loadCategories()
     }
-  }, [isCategoriesLoaded])
+  }, [isOnline, isDatabaseReady, offlineCategories, isCategoriesLoaded])
 
-  // Load products when searchParams change
+  // Load products - prefer server when online, use offline when not
   React.useEffect(() => {
     const loadProducts = async () => {
       setIsProductsLoading(true)
       setError(null)
-      
-      try {
-        const productsResult = await getWarehouseProducts(searchParams)
+      setIsUsingOfflineData(false)
 
-        if (!productsResult.success) {
-          setError(productsResult.error || "Failed to load products")
-          return
+      if (isOnline) {
+        try {
+          const productsResult = await getWarehouseProducts(searchParams)
+
+          if (productsResult.success) {
+            setProducts(productsResult.data || [])
+            setIsProductsLoading(false)
+            return
+          }
+
+          // Server call failed, try offline fallback
+          console.warn("Server products fetch failed:", productsResult.error)
+        } catch (error) {
+          console.error("Failed to load products from server:", error)
         }
-
-        setProducts(productsResult.data || [])
-      } catch (error) {
-        console.error("Failed to load products:", error)
-        setError("Failed to load products")
-      } finally {
-        setIsProductsLoading(false)
       }
+
+      // Use offline data (either because offline or server failed)
+      if (isDatabaseReady && !offlineProductsLoading) {
+        // Convert offline products to POSProduct format (simplified)
+        const convertedProducts = offlineProducts.map((op) =>
+          convertOfflineProduct(op)
+        )
+        setProducts(convertedProducts)
+        setIsUsingOfflineData(true)
+
+        if (offlineProducts.length === 0 && !isOnline) {
+          setError("No cached products available. Connect to sync data.")
+        }
+      }
+
+      setIsProductsLoading(false)
     }
 
     loadProducts()
-  }, [searchParams])
+  }, [
+    searchParams,
+    isOnline,
+    isDatabaseReady,
+    offlineProducts,
+    offlineProductsLoading,
+  ])
 
   // Show initial skeleton only if categories haven't loaded yet
-  if (!isCategoriesLoaded) {
+  if (!isCategoriesLoaded && !offlineCategoriesLoading) {
     return <ProductBrowserSkeleton />
   }
 
@@ -73,17 +136,18 @@ export function ProductBrowser({ searchParams, onAddToCart }: ProductBrowserProp
     return (
       <div className="space-y-6">
         {/* Show filters even with error */}
-        <ProductBrowserFilters 
+        <ProductBrowserFilters
           categories={categories}
           searchParams={searchParams}
         />
-        
+
         <div className="flex flex-col items-center justify-center py-24 text-center">
           <div className="mx-auto max-w-md">
-            <h3 className="text-lg font-semibold text-red-600">Error Loading Products</h3>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {error}
-            </p>
+            <CloudOff className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+            <h3 className="text-lg font-semibold text-red-600">
+              Error Loading Products
+            </h3>
+            <p className="mt-2 text-sm text-muted-foreground">{error}</p>
           </div>
         </div>
       </div>
@@ -92,8 +156,18 @@ export function ProductBrowser({ searchParams, onAddToCart }: ProductBrowserProp
 
   return (
     <div className="space-y-6">
+      {/* Offline Data Indicator */}
+      {isUsingOfflineData && (
+        <div className="flex items-center gap-2 px-3 py-2 bg-amber-500/10 border border-amber-500/30 rounded-lg text-sm">
+          <CloudOff className="h-4 w-4 text-amber-600" />
+          <span className="text-amber-700 dark:text-amber-400">
+            Showing cached products. Some data may be outdated.
+          </span>
+        </div>
+      )}
+
       {/* Search and Filters - Always visible once categories are loaded */}
-      <ProductBrowserFilters 
+      <ProductBrowserFilters
         categories={categories}
         searchParams={searchParams}
       />
@@ -102,10 +176,7 @@ export function ProductBrowser({ searchParams, onAddToCart }: ProductBrowserProp
       {isProductsLoading ? (
         <ProductGridSkeleton />
       ) : (
-        <ProductBrowserGrid 
-          products={products} 
-          onAddToCart={onAddToCart}
-        />
+        <ProductBrowserGrid products={products} onAddToCart={onAddToCart} />
       )}
     </div>
   )
@@ -120,10 +191,10 @@ function ProductBrowserSkeleton() {
         <div className="h-12 w-48 bg-muted animate-pulse rounded-md" />
         <div className="h-12 w-12 bg-muted animate-pulse rounded-md" />
       </div>
-      
+
       {/* Results Count Skeleton */}
       <div className="h-6 w-64 bg-muted animate-pulse rounded" />
-      
+
       {/* Grid Skeleton - Compact cards */}
       <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
         {Array.from({ length: 12 }).map((_, i) => (
@@ -139,7 +210,7 @@ function ProductGridSkeleton() {
     <div className="space-y-6">
       {/* Results Count Skeleton */}
       <div className="h-6 w-64 bg-muted animate-pulse rounded" />
-      
+
       {/* Grid Skeleton - Compact cards */}
       <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
         {Array.from({ length: 12 }).map((_, i) => (
@@ -150,3 +221,72 @@ function ProductGridSkeleton() {
   )
 }
 
+/**
+ * Convert offline product to POSProduct format
+ * Note: This is a simplified conversion - offline mode shows basic product info
+ * without full variant details (user needs to be online to get complete variant data)
+ */
+function convertOfflineProduct(offlineProduct: {
+  id: number
+  name: string
+  code: string
+  categoryId: number
+  categoryName: string
+  sellingPrice: number
+  posPrice: number
+  wareHousePrice: number
+  images: string[]
+  description: string | null
+  variantType: "COLOR_SIZE" | "CUSTOM" | "NONE"
+  status: "DRAFT" | "AVAILABLE" | "SOLD_OUT"
+  lastSynced: number
+}): POSProduct {
+  const now = new Date()
+  const syncDate = new Date(offlineProduct.lastSynced)
+
+  return {
+    // Core identifiers
+    id: offlineProduct.id,
+    name: offlineProduct.name,
+    code: offlineProduct.code,
+    categoryId: offlineProduct.categoryId,
+
+    // Pricing
+    buyPrice: 0, // Not available offline
+    sellingPrice: offlineProduct.sellingPrice,
+    oldPrice: null,
+    posPrice: offlineProduct.posPrice,
+    wareHousePrice: offlineProduct.wareHousePrice,
+
+    // Product details
+    providerId: "", // Not available offline
+    images: offlineProduct.images,
+    video: null,
+    description: offlineProduct.description,
+    ratingStars: 0,
+    variantType: offlineProduct.variantType,
+    status: offlineProduct.status,
+    minimumSellerType: "NORMAL",
+
+    // Visibility
+    isPublic: true,
+    allowedSellerIds: [],
+
+    // Timestamps
+    createdAt: syncDate,
+    updatedAt: syncDate,
+
+    // Relations
+    category: {
+      id: offlineProduct.categoryId,
+      name: offlineProduct.categoryName,
+      slug: offlineProduct.categoryName.toLowerCase().replace(/\s+/g, "-"),
+      description: null,
+      createdAt: now,
+    },
+
+    // Empty variant assignments - will be populated when online
+    // For offline, users need to scan barcodes or we'll load variants separately
+    productVariantAssignments: [],
+  }
+}
