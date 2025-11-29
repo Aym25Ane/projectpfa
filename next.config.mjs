@@ -13,10 +13,10 @@ const nextConfig = {
   images: {
     remotePatterns: [
       {
-        protocol: 'https',
-        hostname: 'utfs.io',
-        port: '',
-        pathname: '/**',
+        protocol: "https",
+        hostname: "utfs.io",
+        port: "",
+        pathname: "/**",
       },
     ],
   },
@@ -62,11 +62,46 @@ const withMDX = createMDX({
 
 const withPWAConfig = withPWA({
   dest: "public",
-  disable: process.env.NODE_ENV === "development",
+  // PWA is disabled in dev by default. Set ENABLE_PWA_DEV=true to test offline mode
+  disable:
+    process.env.NODE_ENV === "development" &&
+    process.env.ENABLE_PWA_DEV !== "true",
   register: true,
   skipWaiting: true,
   disableDevLogs: true,
   runtimeCaching: [
+    // POS page - cache for offline use (this is critical for offline POS)
+    {
+      urlPattern: /\/[a-z]{2}\/dashboards\/pos/i,
+      handler: "NetworkFirst",
+      options: {
+        cacheName: "pos-page-cache",
+        networkTimeoutSeconds: 5,
+        expiration: {
+          maxEntries: 10,
+          maxAgeSeconds: 60 * 60 * 24 * 7, // 7 days
+        },
+        cacheableResponse: {
+          statuses: [0, 200],
+        },
+      },
+    },
+    // Next.js pages and data
+    {
+      urlPattern: /\/_next\/data\/.*/i,
+      handler: "NetworkFirst",
+      options: {
+        cacheName: "next-data-cache",
+        networkTimeoutSeconds: 5,
+        expiration: {
+          maxEntries: 100,
+          maxAgeSeconds: 60 * 60 * 24, // 1 day
+        },
+        cacheableResponse: {
+          statuses: [0, 200],
+        },
+      },
+    },
     {
       urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
       handler: "CacheFirst",
@@ -122,7 +157,7 @@ const withPWAConfig = withPWA({
     },
     {
       urlPattern: /\/_next\/image\?url=.*/i,
-      handler: "StaleWhileRevalidate", 
+      handler: "StaleWhileRevalidate",
       options: {
         cacheName: "next-image-cache",
         expiration: {
