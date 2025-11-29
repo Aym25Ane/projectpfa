@@ -2,20 +2,22 @@
 
 import * as React from "react"
 import Image from "next/image"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
-  DropdownMenuSeparator,
-  DropdownMenuTrigger 
-} from "@/components/ui/dropdown-menu"
-import { useToast } from "@/hooks/use-toast"
-import { DynamicIcon } from "@/components/dynamic-icon"
+
 import { cn } from "@/lib/utils"
+
+import { useToast } from "@/hooks/use-toast"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Separator } from "@/components/ui/separator"
+import { DynamicIcon } from "@/components/dynamic-icon"
 
 interface ProductImageGalleryProps {
   images: string[]
@@ -24,7 +26,7 @@ interface ProductImageGalleryProps {
 }
 
 interface MediaItem {
-  type: 'image' | 'video'
+  type: "image" | "video"
   src: string
   id: string
   name: string
@@ -32,36 +34,43 @@ interface MediaItem {
   format?: string
 }
 
-export function ProductImageGallery({ images, video, productName }: ProductImageGalleryProps) {
+export function ProductImageGallery({
+  images,
+  video,
+  productName,
+}: ProductImageGalleryProps) {
   const [selectedIndex, setSelectedIndex] = React.useState(0)
   const [isZoomed, setIsZoomed] = React.useState(false)
   const [zoomPosition, setZoomPosition] = React.useState({ x: 0, y: 0 })
   const [isFullscreen, setIsFullscreen] = React.useState(false)
-  const [touchStart, setTouchStart] = React.useState<{ x: number; y: number } | null>(null)
-  
+  const [touchStart, setTouchStart] = React.useState<{
+    x: number
+    y: number
+  } | null>(null)
+
   const { toast } = useToast()
   const imageRef = React.useRef<HTMLDivElement>(null)
 
   // Combine all media with metadata
   const allMedia = React.useMemo(() => {
     const mediaItems: MediaItem[] = images.map((image, index) => ({
-      type: 'image' as const,
+      type: "image" as const,
       src: image,
       id: `image-${index}`,
-      name: `${productName.replace(/\s+/g, '_')}_${index + 1}.jpg`,
-      format: 'JPEG'
+      name: `${productName.replace(/\s+/g, "_")}_${index + 1}.jpg`,
+      format: "JPEG",
     }))
-    
+
     if (video) {
       mediaItems.unshift({
-        type: 'video' as const,
+        type: "video" as const,
         src: video,
-        id: 'video-0',
-        name: `${productName.replace(/\s+/g, '_')}_video.mp4`,
-        format: 'MP4'
+        id: "video-0",
+        name: `${productName.replace(/\s+/g, "_")}_video.mp4`,
+        format: "MP4",
       })
     }
-    
+
     return mediaItems
   }, [images, video, productName])
 
@@ -76,14 +85,14 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
           const response = await fetch(item.src)
           const blob = await response.blob()
           const url = window.URL.createObjectURL(blob)
-          const link = document.createElement('a')
+          const link = document.createElement("a")
           link.href = url
           link.download = item.name
           document.body.appendChild(link)
           link.click()
           document.body.removeChild(link)
           window.URL.revokeObjectURL(url)
-          await new Promise(resolve => setTimeout(resolve, 100)) // Small delay between downloads
+          await new Promise((resolve) => setTimeout(resolve, 100)) // Small delay between downloads
         }
         toast({
           title: "Download Complete",
@@ -93,14 +102,14 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
         const response = await fetch(media.src)
         const blob = await response.blob()
         const url = window.URL.createObjectURL(blob)
-        const link = document.createElement('a')
+        const link = document.createElement("a")
         link.href = url
         link.download = media.name
         document.body.appendChild(link)
         link.click()
         document.body.removeChild(link)
         window.URL.revokeObjectURL(url)
-        
+
         toast({
           title: "Download Complete",
           description: `Downloaded ${media.name}`,
@@ -110,7 +119,7 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
       toast({
         title: "Download Failed",
         description: "Failed to download media file",
-        variant: "destructive"
+        variant: "destructive",
       })
     }
   }
@@ -127,11 +136,11 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
   // Mouse zoom functionality
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!isZoomed || !imageRef.current) return
-    
+
     const rect = imageRef.current.getBoundingClientRect()
     const x = ((e.clientX - rect.left) / rect.width) * 100
     const y = ((e.clientY - rect.top) / rect.height) * 100
-    
+
     setZoomPosition({ x, y })
   }
 
@@ -139,50 +148,58 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchStart({
       x: e.touches[0].clientX,
-      y: e.touches[0].clientY
+      y: e.touches[0].clientY,
     })
   }
 
   const handleTouchEnd = (e: React.TouchEvent) => {
     if (!touchStart) return
-    
+
     const touchEnd = {
       x: e.changedTouches[0].clientX,
-      y: e.changedTouches[0].clientY
+      y: e.changedTouches[0].clientY,
     }
-    
+
     const diffX = touchStart.x - touchEnd.x
     const diffY = Math.abs(touchStart.y - touchEnd.y)
-    
+
     // Only trigger swipe if horizontal movement is greater than vertical
     if (Math.abs(diffX) > 50 && diffY < 100) {
       if (diffX > 0) {
         // Swipe left - next image
-        setSelectedIndex(prev => prev === allMedia.length - 1 ? 0 : prev + 1)
+        setSelectedIndex((prev) =>
+          prev === allMedia.length - 1 ? 0 : prev + 1
+        )
       } else {
         // Swipe right - previous image
-        setSelectedIndex(prev => prev === 0 ? allMedia.length - 1 : prev - 1)
+        setSelectedIndex((prev) =>
+          prev === 0 ? allMedia.length - 1 : prev - 1
+        )
       }
     }
-    
+
     setTouchStart(null)
   }
 
   // Navigation functions
-  const goToPrevious = () => setSelectedIndex(prev => prev === 0 ? allMedia.length - 1 : prev - 1)
-  const goToNext = () => setSelectedIndex(prev => prev === allMedia.length - 1 ? 0 : prev + 1)
+  const goToPrevious = React.useCallback(() => {
+    setSelectedIndex((prev) => (prev === 0 ? allMedia.length - 1 : prev - 1))
+  }, [allMedia.length])
+  const goToNext = React.useCallback(() => {
+    setSelectedIndex((prev) => (prev === allMedia.length - 1 ? 0 : prev + 1))
+  }, [allMedia.length])
 
   // Keyboard navigation
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft') goToPrevious()
-      if (e.key === 'ArrowRight') goToNext()
-      if (e.key === 'Escape') setIsFullscreen(false)
+      if (e.key === "ArrowLeft") goToPrevious()
+      if (e.key === "ArrowRight") goToNext()
+      if (e.key === "Escape") setIsFullscreen(false)
     }
 
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [])
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [goToNext, goToPrevious])
 
   if (allMedia.length === 0) {
     return (
@@ -194,7 +211,9 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
             </div>
             <div>
               <h3 className="font-medium text-gray-900">No media available</h3>
-              <p className="text-sm text-gray-500 mt-1">Product media will appear here when available</p>
+              <p className="text-sm text-gray-500 mt-1">
+                Product media will appear here when available
+              </p>
             </div>
           </div>
         </CardContent>
@@ -211,12 +230,14 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
             ref={imageRef}
             className="relative w-full h-full cursor-crosshair group"
             onMouseMove={handleMouseMove}
-            onMouseEnter={() => currentMedia.type === 'image' && setIsZoomed(true)}
+            onMouseEnter={() =>
+              currentMedia.type === "image" && setIsZoomed(true)
+            }
             onMouseLeave={() => setIsZoomed(false)}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
           >
-            {currentMedia.type === 'image' ? (
+            {currentMedia.type === "image" ? (
               <Image
                 src={currentMedia.src}
                 alt={`${productName} - Image ${selectedIndex + 1}`}
@@ -225,9 +246,13 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
                   "object-contain transition-all duration-300 ease-out",
                   isZoomed ? "scale-150" : "scale-100"
                 )}
-                style={isZoomed ? {
-                  transformOrigin: `${zoomPosition.x}% ${zoomPosition.y}%`
-                } : undefined}
+                style={
+                  isZoomed
+                    ? {
+                        transformOrigin: `${zoomPosition.x}% ${zoomPosition.y}%`,
+                      }
+                    : undefined
+                }
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 40vw"
                 priority={selectedIndex === 0}
               />
@@ -246,8 +271,8 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
             {/* Media Actions Toolbar */}
             <div className="absolute top-4 right-4 flex items-center gap-2">
               {/* Media Info Badge */}
-              <Badge 
-                variant="secondary" 
+              <Badge
+                variant="secondary"
                 className="bg-black/80 text-white text-xs font-medium px-3 py-1 backdrop-blur-sm"
               >
                 {selectedIndex + 1} / {allMedia.length}
@@ -267,10 +292,15 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuItem onClick={() => downloadMedia(currentMedia)}>
                     <DynamicIcon name="Download" className="h-4 w-4 mr-2" />
-                    Download {currentMedia.type === 'image' ? 'Image' : 'Video'}
+                    Download {currentMedia.type === "image" ? "Image" : "Video"}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => downloadMedia(currentMedia, true)}>
-                    <DynamicIcon name="CloudDownload" className="h-4 w-4 mr-2" />
+                  <DropdownMenuItem
+                    onClick={() => downloadMedia(currentMedia, true)}
+                  >
+                    <DynamicIcon
+                      name="CloudDownload"
+                      className="h-4 w-4 mr-2"
+                    />
                     Download All Media
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
@@ -287,7 +317,7 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
             </div>
 
             {/* Media Type Indicator */}
-            {currentMedia.type === 'video' && (
+            {currentMedia.type === "video" && (
               <div className="absolute top-4 left-4">
                 <Badge className="bg-blue-600 text-white text-xs font-medium px-3 py-1">
                   <DynamicIcon name="Play" className="h-3 w-3 mr-1" />
@@ -297,9 +327,12 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
             )}
 
             {/* Zoom Indicator */}
-            {isZoomed && currentMedia.type === 'image' && (
+            {isZoomed && currentMedia.type === "image" && (
               <div className="absolute bottom-4 left-4">
-                <Badge variant="outline" className="bg-white/90 text-xs font-medium">
+                <Badge
+                  variant="outline"
+                  className="bg-white/90 text-xs font-medium"
+                >
                   <DynamicIcon name="ZoomIn" className="h-3 w-3 mr-1" />
                   Zoom Active
                 </Badge>
@@ -338,8 +371,8 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
                       onClick={() => setSelectedIndex(index)}
                       className={cn(
                         "w-2 h-2 rounded-full transition-all duration-200",
-                        index === selectedIndex 
-                          ? "bg-white w-6" 
+                        index === selectedIndex
+                          ? "bg-white w-6"
                           : "bg-white/50 hover:bg-white/70"
                       )}
                     />
@@ -358,17 +391,17 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
             <h4 className="text-sm font-medium text-gray-900">Media Gallery</h4>
             <div className="flex items-center gap-2 text-xs text-gray-500">
               <DynamicIcon name="Image" className="h-3 w-3" />
-              {allMedia.filter(m => m.type === 'image').length} images
-              {allMedia.some(m => m.type === 'video') && (
+              {allMedia.filter((m) => m.type === "image").length} images
+              {allMedia.some((m) => m.type === "video") && (
                 <>
                   <Separator orientation="vertical" className="h-3" />
                   <DynamicIcon name="Play" className="h-3 w-3" />
-                  {allMedia.filter(m => m.type === 'video').length} video
+                  {allMedia.filter((m) => m.type === "video").length} video
                 </>
               )}
             </div>
           </div>
-          
+
           <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
             {allMedia.map((media, index) => (
               <button
@@ -376,12 +409,13 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
                 onClick={() => setSelectedIndex(index)}
                 className={cn(
                   "relative flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden transition-all duration-200 ring-offset-2",
-                  selectedIndex === index 
-                    ? "ring-2 ring-blue-500 shadow-lg scale-105" 
+                  selectedIndex === index
+                    ? "ring-2 ring-blue-500 shadow-lg scale-105"
                     : "ring-1 ring-gray-200 hover:ring-gray-300 hover:shadow-md"
                 )}
               >
-                {media.type === 'image' ? (
+                <span className="sr-only">Go to media {index + 1}</span>
+                {media.type === "image" ? (
                   <Image
                     src={media.src}
                     alt={`Thumbnail ${index + 1}`}
@@ -391,15 +425,21 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
                   />
                 ) : (
                   <div className="w-full h-full bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center">
-                    <DynamicIcon name="Play" className="h-6 w-6 text-blue-600" />
+                    <DynamicIcon
+                      name="Play"
+                      className="h-6 w-6 text-blue-600"
+                    />
                   </div>
                 )}
-                
+
                 {/* Media Type Indicator */}
-                {media.type === 'video' && (
+                {media.type === "video" && (
                   <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
                     <div className="w-6 h-6 bg-white/90 rounded-full flex items-center justify-center">
-                      <DynamicIcon name="Play" className="h-3 w-3 text-gray-800 ml-0.5" />
+                      <DynamicIcon
+                        name="Play"
+                        className="h-3 w-3 text-gray-800 ml-0.5"
+                      />
                     </div>
                   </div>
                 )}
@@ -408,7 +448,10 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
                 {selectedIndex === index && (
                   <div className="absolute top-1 right-1">
                     <div className="w-4 h-4 bg-blue-600 rounded-full flex items-center justify-center">
-                      <DynamicIcon name="Check" className="h-2.5 w-2.5 text-white" />
+                      <DynamicIcon
+                        name="Check"
+                        className="h-2.5 w-2.5 text-white"
+                      />
                     </div>
                   </div>
                 )}
@@ -418,15 +461,14 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
         </div>
       )}
 
-
       {/* Fullscreen Modal */}
       {isFullscreen && (
-        <div 
+        <div
           className="fixed inset-0 z-50 bg-black/95 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setIsFullscreen(false)}
         >
           <div className="relative max-w-7xl max-h-full w-full h-full flex items-center justify-center">
-            {currentMedia.type === 'image' ? (
+            {currentMedia.type === "image" ? (
               <Image
                 src={currentMedia.src}
                 alt={`${productName} - Fullscreen`}
@@ -442,7 +484,7 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
                 autoPlay
               />
             )}
-            
+
             <Button
               variant="ghost"
               size="icon"
@@ -451,14 +493,17 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
             >
               <DynamicIcon name="X" className="h-5 w-5" />
             </Button>
-            
+
             {allMedia.length > 1 && (
               <>
                 <Button
                   variant="ghost"
                   size="icon"
                   className="absolute left-4 top-1/2 -translate-y-1/2 text-white hover:bg-white/20 h-12 w-12"
-                  onClick={(e) => { e.stopPropagation(); goToPrevious(); }}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    goToPrevious()
+                  }}
                 >
                   <DynamicIcon name="ChevronLeft" className="h-6 w-6" />
                 </Button>
@@ -466,7 +511,10 @@ export function ProductImageGallery({ images, video, productName }: ProductImage
                   variant="ghost"
                   size="icon"
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-white hover:bg-white/20 h-12 w-12"
-                  onClick={(e) => { e.stopPropagation(); goToNext(); }}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    goToNext()
+                  }}
                 >
                   <DynamicIcon name="ChevronRight" className="h-6 w-6" />
                 </Button>

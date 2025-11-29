@@ -1,9 +1,16 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useEffect, useState } from "react"
+import { Download, X } from "lucide-react"
+
 import { Button } from "@/components/ui/button"
-import { X, Download } from "lucide-react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: Array<string>
@@ -16,7 +23,8 @@ interface BeforeInstallPromptEvent extends Event {
 
 export default function InstallPWA() {
   const [supportsPWA, setSupportsPWA] = useState(false)
-  const [promptInstall, setPromptInstall] = useState<BeforeInstallPromptEvent | null>(null)
+  const [promptInstall, setPromptInstall] =
+    useState<BeforeInstallPromptEvent | null>(null)
   const [isVisible, setIsVisible] = useState(false)
 
   useEffect(() => {
@@ -25,7 +33,7 @@ export default function InstallPWA() {
       setSupportsPWA(true)
       setPromptInstall(e as BeforeInstallPromptEvent)
       setIsVisible(true)
-      console.log('PWA install prompt available')
+      console.log("PWA install prompt available")
     }
 
     window.addEventListener("beforeinstallprompt", handler)
@@ -33,8 +41,10 @@ export default function InstallPWA() {
     // For testing purposes, show a demo install button after 3 seconds
     // Remove this in production
     const testTimeout = setTimeout(() => {
-      if (!supportsPWA && process.env.NODE_ENV === 'development') {
-        console.log('No PWA prompt detected - showing demo install button for testing')
+      if (!supportsPWA && process.env.NODE_ENV === "development") {
+        console.log(
+          "No PWA prompt detected - showing demo install button for testing"
+        )
         setIsVisible(true)
       }
     }, 3000)
@@ -43,14 +53,16 @@ export default function InstallPWA() {
       window.removeEventListener("beforeinstallprompt", handler)
       clearTimeout(testTimeout)
     }
-  }, [])
+  }, [supportsPWA])
 
-    const onClick = (evt: React.MouseEvent) => {
+  const onClick = (evt: React.MouseEvent) => {
     evt.preventDefault()
     if (!promptInstall) {
       // For demo purposes in development
-      if (process.env.NODE_ENV === 'development') {
-        console.log('Demo install button clicked - in production this would trigger actual install')
+      if (process.env.NODE_ENV === "development") {
+        console.log(
+          "Demo install button clicked - in production this would trigger actual install"
+        )
         setIsVisible(false)
         return
       }
@@ -87,7 +99,8 @@ export default function InstallPWA() {
           </Button>
         </div>
         <CardDescription className="text-xs">
-          Install the app for a better experience with offline access and faster loading.
+          Install the app for a better experience with offline access and faster
+          loading.
         </CardDescription>
       </CardHeader>
       <CardContent className="pt-0">

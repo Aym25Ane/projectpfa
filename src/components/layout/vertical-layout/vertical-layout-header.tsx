@@ -25,9 +25,11 @@ export function VerticalLayoutHeader({
   return (
     <header className="sticky top-0 z-50 w-full bg-background border-b border-sidebar-border">
       <div className="container flex h-14 justify-between items-center gap-4">
-        <ToggleMobileSidebar />
-        <div className="grow flex justify-end gap-2">
-          <SidebarTrigger className="hidden lg:flex lg:me-auto" />
+        <div className="flex items-center gap-2">
+          <ToggleMobileSidebar />
+          <SidebarTrigger className="hidden lg:flex" />
+        </div>
+        <div className="flex items-center justify-end gap-2">
           <NotificationDropdown dictionary={dictionary} />
           <FullscreenToggle />
           <ModeDropdown dictionary={dictionary} />

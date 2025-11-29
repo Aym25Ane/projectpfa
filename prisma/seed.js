@@ -1,10 +1,12 @@
 // Prisma seed for baseline roles and permissions
 // Usage: pnpm prisma db seed
 
-const { PrismaClient } = require("@prisma/client")
-const bcrypt = require("bcryptjs")
+/* eslint-disable @typescript-eslint/no-require-imports */
 
-const prisma = new PrismaClient()
+const bcrypt = require("bcryptjs")
+const { createPrismaClient } = require("../scripts/utils/create-prisma-client")
+
+const prisma = createPrismaClient()
 
 const PERMISSIONS = [
   // dashboard access
@@ -142,7 +144,7 @@ async function main() {
 
   // Create demo users with hashed passwords (must meet validation: 8+ chars, letter, number)
   const hashedPassword = await bcrypt.hash("Password123", 12)
-  
+
   // Create admin user
   const demoEmail = "admin@example.com"
   const adminRole = roles.find((r) => r.name === "admin")
@@ -164,10 +166,14 @@ async function main() {
       },
     })
 
-    const adminUser = await prisma.user.findUnique({ where: { email: demoEmail } })
+    const adminUser = await prisma.user.findUnique({
+      where: { email: demoEmail },
+    })
     if (adminUser) {
       await prisma.userRole.upsert({
-        where: { userId_roleId: { userId: adminUser.id, roleId: adminRole.id } },
+        where: {
+          userId_roleId: { userId: adminUser.id, roleId: adminRole.id },
+        },
         update: {},
         create: { userId: adminUser.id, roleId: adminRole.id },
       })
@@ -195,10 +201,14 @@ async function main() {
       },
     })
 
-    const sellerUser = await prisma.user.findUnique({ where: { email: sellerEmail } })
+    const sellerUser = await prisma.user.findUnique({
+      where: { email: sellerEmail },
+    })
     if (sellerUser) {
       await prisma.userRole.upsert({
-        where: { userId_roleId: { userId: sellerUser.id, roleId: sellerRole.id } },
+        where: {
+          userId_roleId: { userId: sellerUser.id, roleId: sellerRole.id },
+        },
         update: {},
         create: { userId: sellerUser.id, roleId: sellerRole.id },
       })
@@ -227,10 +237,14 @@ async function main() {
       },
     })
 
-    const affiliateUser = await prisma.user.findUnique({ where: { email: affiliateEmail } })
+    const affiliateUser = await prisma.user.findUnique({
+      where: { email: affiliateEmail },
+    })
     if (affiliateUser) {
       await prisma.userRole.upsert({
-        where: { userId_roleId: { userId: affiliateUser.id, roleId: affiliateRole.id } },
+        where: {
+          userId_roleId: { userId: affiliateUser.id, roleId: affiliateRole.id },
+        },
         update: {},
         create: { userId: affiliateUser.id, roleId: affiliateRole.id },
       })
@@ -258,10 +272,14 @@ async function main() {
       },
     })
 
-    const managerUser = await prisma.user.findUnique({ where: { email: managerEmail } })
+    const managerUser = await prisma.user.findUnique({
+      where: { email: managerEmail },
+    })
     if (managerUser) {
       await prisma.userRole.upsert({
-        where: { userId_roleId: { userId: managerUser.id, roleId: managerRole.id } },
+        where: {
+          userId_roleId: { userId: managerUser.id, roleId: managerRole.id },
+        },
         update: {},
         create: { userId: managerUser.id, roleId: managerRole.id },
       })
@@ -277,7 +295,7 @@ async function main() {
         },
         create: {
           name: "Main Warehouse",
-          address: "123 Storage Street", 
+          address: "123 Storage Street",
           city: "New York",
           managerId: managerUser.id,
           isActive: true,
@@ -307,10 +325,14 @@ async function main() {
       },
     })
 
-    const providerUser = await prisma.user.findUnique({ where: { email: providerEmail } })
+    const providerUser = await prisma.user.findUnique({
+      where: { email: providerEmail },
+    })
     if (providerUser) {
       await prisma.userRole.upsert({
-        where: { userId_roleId: { userId: providerUser.id, roleId: providerRole.id } },
+        where: {
+          userId_roleId: { userId: providerUser.id, roleId: providerRole.id },
+        },
         update: {},
         create: { userId: providerUser.id, roleId: providerRole.id },
       })
@@ -359,7 +381,9 @@ async function main() {
     })
   }
 
-  console.log("Seeded roles, permissions, demo users, warehouse, and delivery fees ✅")
+  console.log(
+    "Seeded roles, permissions, demo users, warehouse, and delivery fees ✅"
+  )
   console.log("\n📋 Test Users Created:")
   console.log("👤 Admin: admin@example.com / Password123")
   console.log("👤 Seller: seller@example.com / Password123")

@@ -1,11 +1,13 @@
 "use client"
 
 import * as React from "react"
+import { CheckCircle, Download, Printer, Receipt, X } from "lucide-react"
+
+import type { POSOrderWithDetails } from "../types"
+
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { Printer, Receipt, CheckCircle, X, Download } from "lucide-react"
-import type { POSOrderWithDetails } from "../types"
 
 interface OrderTicketProps {
   order: POSOrderWithDetails
@@ -14,11 +16,15 @@ interface OrderTicketProps {
 
 export function OrderTicket({ order, onClose }: OrderTicketProps) {
   const ticketRef = React.useRef<HTMLDivElement>(null)
-  const [printerWidth, setPrinterWidth] = React.useState<"58mm" | "80mm">("80mm")
+  const [printerWidth, setPrinterWidth] = React.useState<"58mm" | "80mm">(
+    "80mm"
+  )
 
   // Detect preferred printer width (could be stored in localStorage or user preferences)
   React.useEffect(() => {
-    const savedWidth = localStorage.getItem("thermal-printer-width") as "58mm" | "80mm"
+    const savedWidth = localStorage.getItem("thermal-printer-width") as
+      | "58mm"
+      | "80mm"
     if (savedWidth) {
       setPrinterWidth(savedWidth)
     }
@@ -44,7 +50,7 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
       
       body {
         font-family: 'Courier New', 'Liberation Mono', monospace;
-        font-size: ${printerWidth === '58mm' ? '12px' : '13px'};
+        font-size: ${printerWidth === "58mm" ? "12px" : "13px"};
         font-weight: bold;
         line-height: 1.4;
         color: #000;
@@ -52,7 +58,7 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
         margin: 0;
         padding: 0;
         width: ${printerWidth};
-        max-width: ${printerWidth === '58mm' ? '219px' : '302px'};
+        max-width: ${printerWidth === "58mm" ? "219px" : "302px"};
       }
       
       .receipt {
@@ -68,20 +74,20 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
       .bold { font-weight: bold; }
       .extra-bold { font-weight: 900; }
       .large { 
-        font-size: ${printerWidth === '58mm' ? '16px' : '18px'}; 
+        font-size: ${printerWidth === "58mm" ? "16px" : "18px"}; 
         font-weight: 900; 
         letter-spacing: 1px;
       }
       .medium { 
-        font-size: ${printerWidth === '58mm' ? '13px' : '15px'}; 
+        font-size: ${printerWidth === "58mm" ? "13px" : "15px"}; 
         font-weight: bold;
       }
       .small { 
-        font-size: ${printerWidth === '58mm' ? '11px' : '13px'}; 
+        font-size: ${printerWidth === "58mm" ? "11px" : "13px"}; 
         font-weight: bold;
       }
       .tiny { 
-        font-size: ${printerWidth === '58mm' ? '10px' : '12px'}; 
+        font-size: ${printerWidth === "58mm" ? "10px" : "12px"}; 
         font-weight: bold;
       }
       
@@ -103,7 +109,7 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
       }
       
       .logo-text {
-        font-size: ${printerWidth === '58mm' ? '20px' : '24px'};
+        font-size: ${printerWidth === "58mm" ? "20px" : "24px"};
         font-weight: 900;
         letter-spacing: 2px;
         margin: 4px 0;
@@ -154,11 +160,11 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
       .item-name {
         font-weight: 900;
         margin-bottom: 2px;
-        font-size: ${printerWidth === '58mm' ? '13px' : '15px'};
+        font-size: ${printerWidth === "58mm" ? "13px" : "15px"};
       }
       
       .item-details {
-        font-size: ${printerWidth === '58mm' ? '11px' : '13px'};
+        font-size: ${printerWidth === "58mm" ? "11px" : "13px"};
         font-weight: bold;
         color: #333;
         margin: 0 0 2px 4px;
@@ -173,7 +179,7 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
       }
       
       .grand-total {
-        font-size: ${printerWidth === '58mm' ? '16px' : '18px'};
+        font-size: ${printerWidth === "58mm" ? "16px" : "18px"};
         font-weight: 900;
         margin: 6px 0;
         letter-spacing: 1px;
@@ -263,10 +269,10 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
       </body>
       </html>
     `)
-    
+
     printWindow.document.close()
     printWindow.focus()
-  }, [order.orderNumber])
+  }, [order.orderNumber, printerWidth])
 
   // Download as image functionality (simplified)
   const handleDownload = React.useCallback(() => {
@@ -278,15 +284,17 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
   return (
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col">
-        <DialogTitle className="sr-only">Order Receipt - {order.orderNumber}</DialogTitle>
-        
+        <DialogTitle className="sr-only">
+          Order Receipt - {order.orderNumber}
+        </DialogTitle>
+
         {/* Header */}
         <div className="flex items-center justify-between p-6 pb-4">
           <div className="flex items-center gap-2">
             <Receipt className="h-5 w-5 text-green-600" />
             <h2 className="text-lg font-semibold">Order Complete</h2>
           </div>
-          
+
           <Button variant="ghost" size="sm" onClick={onClose}>
             <X className="h-4 w-4" />
           </Button>
@@ -352,15 +360,11 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
 
           {/* Print Actions */}
           <div className="flex gap-3">
-            <Button
-              onClick={handlePrint}
-              className="flex-1 h-12"
-              size="lg"
-            >
+            <Button onClick={handlePrint} className="flex-1 h-12" size="lg">
               <Printer className="h-5 w-5 mr-2" />
               Print Receipt ({printerWidth})
             </Button>
-            
+
             <Button
               onClick={handleDownload}
               variant="outline"
@@ -371,7 +375,7 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
               Download
             </Button>
           </div>
-          
+
           <Button
             onClick={onClose}
             variant="outline"
@@ -392,20 +396,19 @@ interface ReceiptContentProps {
 }
 
 function ReceiptContent({ order }: ReceiptContentProps) {
-
   const formatDateOnly = (date: Date) => {
-    return new Intl.DateTimeFormat('en-US', {
-      month: '2-digit',
-      day: '2-digit',
-      year: '2-digit'
+    return new Intl.DateTimeFormat("en-US", {
+      month: "2-digit",
+      day: "2-digit",
+      year: "2-digit",
     }).format(new Date(date))
   }
 
   const formatTimeOnly = (date: Date) => {
-    return new Intl.DateTimeFormat('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
+    return new Intl.DateTimeFormat("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
     }).format(new Date(date))
   }
 
@@ -446,7 +449,9 @@ function ReceiptContent({ order }: ReceiptContentProps) {
         {/* Customer Info */}
         <div className="customer-info">
           <div className="medium extra-bold">CUSTOMER:</div>
-          <div className="medium">{order.customer.name || "Walk-in Customer"}</div>
+          <div className="medium">
+            {order.customer.name || "Walk-in Customer"}
+          </div>
           {order.customer.phone !== "000-000-0000" && (
             <div className="medium">Tel: {order.customer.phone}</div>
           )}
@@ -458,26 +463,32 @@ function ReceiptContent({ order }: ReceiptContentProps) {
         <div className="items-section">
           <div className="medium extra-bold center">ITEMS</div>
           <div className="separator"></div>
-          
+
           {order.orderItems.map((item, index) => (
             <div key={index} className="item-line">
               {/* Item Name */}
-              <div className="medium extra-bold">{item.productVariantAssignment.product.name}</div>
-              
+              <div className="medium extra-bold">
+                {item.productVariantAssignment.product.name}
+              </div>
+
               {/* Item Details - Removed SKU */}
               <div className="small">
                 {item.productVariantAssignment.productVariant.name}
               </div>
-              
+
               {/* Quantity, Price, and Total */}
               <div className="row-3">
                 <div className="medium">{item.quantity} x</div>
                 <div className="medium">${item.price.toFixed(2)}</div>
-                <div className="medium extra-bold">${item.totalPrice.toFixed(2)}</div>
+                <div className="medium extra-bold">
+                  ${item.totalPrice.toFixed(2)}
+                </div>
               </div>
-              
+
               {index < order.orderItems.length - 1 && (
-                <div style={{ margin: '4px 0', borderBottom: '1px dotted #999' }}></div>
+                <div
+                  style={{ margin: "4px 0", borderBottom: "1px dotted #999" }}
+                ></div>
               )}
             </div>
           ))}
@@ -489,7 +500,9 @@ function ReceiptContent({ order }: ReceiptContentProps) {
         <div className="totals-section">
           <div className="row grand-total">
             <span className="large">TOTAL:</span>
-            <span className="large extra-bold">${(order.totalPrice + order.deliveryFeeAmount).toFixed(2)}</span>
+            <span className="large extra-bold">
+              ${(order.totalPrice + order.deliveryFeeAmount).toFixed(2)}
+            </span>
           </div>
         </div>
 
@@ -499,7 +512,9 @@ function ReceiptContent({ order }: ReceiptContentProps) {
         <div className="payment-section">
           <div className="row">
             <span className="medium">Payment:</span>
-            <span className="medium extra-bold">{order.paymentMethod.replace('_', ' ')}</span>
+            <span className="medium extra-bold">
+              {order.paymentMethod.replace("_", " ")}
+            </span>
           </div>
         </div>
 

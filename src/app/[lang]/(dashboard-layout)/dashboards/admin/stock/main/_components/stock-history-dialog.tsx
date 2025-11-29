@@ -2,9 +2,21 @@
 
 import * as React from "react"
 import { useState } from "react"
-import { Loader2, AlertTriangle, History, TrendingUp, TrendingDown, Package, ExternalLink } from "lucide-react"
 import { format } from "date-fns"
+import {
+  AlertTriangle,
+  ExternalLink,
+  History,
+  Loader2,
+  Package,
+  TrendingDown,
+  TrendingUp,
+} from "lucide-react"
 
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Dialog,
   DialogContent,
@@ -12,10 +24,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import {
   Table,
@@ -25,14 +41,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 
 interface StockHistoryDialogProps {
   productId: number
@@ -42,7 +50,7 @@ interface StockHistoryDialogProps {
 
 interface StockMovement {
   id: string
-  type: 'PURCHASE' | 'TRANSFER' | 'SALE' | 'RETURN' | 'ADJUSTMENT'
+  type: "PURCHASE" | "TRANSFER" | "SALE" | "RETURN" | "ADJUSTMENT"
   quantity: number
   notes?: string | null
   createdAt: Date
@@ -68,85 +76,96 @@ interface StockMovement {
   }
 }
 
-export function StockHistoryDialog({ productId, isOpen, onClose }: StockHistoryDialogProps) {
+export function StockHistoryDialog({
+  productId,
+  isOpen,
+  onClose,
+}: StockHistoryDialogProps) {
   const [movements, setMovements] = useState<StockMovement[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<string>("purchase")
 
   // Fetch stock movement history using server action
-  const fetchStockHistory = async () => {
+  const fetchStockHistory = React.useCallback(async () => {
     setLoading(true)
     setError(null)
-    
+
     try {
       const { getStockMovementHistory } = await import("../_lib/actions")
-      
+
       const result = await getStockMovementHistory(productId, 100)
-      
+
       if (!result.success) {
-        throw new Error(result.error || 'Failed to fetch stock history')
+        throw new Error(result.error || "Failed to fetch stock history")
       }
-      
-      setMovements(result.data as any || [])
+
+      setMovements((result.data as any) || [])
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load stock history")
+      setError(
+        err instanceof Error ? err.message : "Failed to load stock history"
+      )
     } finally {
       setLoading(false)
     }
-  }
+  }, [productId])
 
   // Fetch history when dialog opens or filters change
   React.useEffect(() => {
     if (isOpen && productId) {
       fetchStockHistory()
     }
-  }, [isOpen, productId, filter])
+  }, [fetchStockHistory, isOpen, productId, filter])
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat('en-US').format(Math.abs(num))
+    return new Intl.NumberFormat("en-US").format(Math.abs(num))
   }
 
-  const getMovementIcon = (type: StockMovement['type']) => {
+  const getMovementIcon = (type: StockMovement["type"]) => {
     switch (type) {
-      case 'PURCHASE':
-      case 'RETURN':
+      case "PURCHASE":
+      case "RETURN":
         return <TrendingUp className="h-4 w-4 text-green-600" />
-      case 'SALE':
-      case 'TRANSFER':
+      case "SALE":
+      case "TRANSFER":
         return <ExternalLink className="h-4 w-4 text-blue-600" />
-      case 'ADJUSTMENT':
+      case "ADJUSTMENT":
         return <TrendingDown className="h-4 w-4 text-orange-600" />
       default:
         return <Package className="h-4 w-4 text-gray-600" />
     }
   }
 
-  const getMovementBadge = (type: StockMovement['type']) => {
+  const getMovementBadge = (type: StockMovement["type"]) => {
     switch (type) {
-      case 'PURCHASE':
-        return <Badge className="bg-green-500 hover:bg-green-600">Purchase</Badge>
-      case 'RETURN':
+      case "PURCHASE":
+        return (
+          <Badge className="bg-green-500 hover:bg-green-600">Purchase</Badge>
+        )
+      case "RETURN":
         return <Badge className="bg-green-500 hover:bg-green-600">Return</Badge>
-      case 'SALE':
+      case "SALE":
         return <Badge className="bg-red-500 hover:bg-red-600">Sale</Badge>
-      case 'TRANSFER':
+      case "TRANSFER":
         return <Badge className="bg-blue-500 hover:bg-blue-600">Transfer</Badge>
-      case 'ADJUSTMENT':
-        return <Badge className="bg-orange-500 hover:bg-orange-600">Adjustment</Badge>
+      case "ADJUSTMENT":
+        return (
+          <Badge className="bg-orange-500 hover:bg-orange-600">
+            Adjustment
+          </Badge>
+        )
       default:
         return <Badge variant="outline">Unknown</Badge>
     }
   }
 
-  const filteredMovements = movements.filter(movement => {
+  const filteredMovements = movements.filter((movement) => {
     return movement.type === filter.toUpperCase()
   })
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="min-w-6xl max-h-[95vh]">
-        
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <History className="h-5 w-5" />
@@ -188,7 +207,9 @@ export function StockHistoryDialog({ productId, isOpen, onClose }: StockHistoryD
               {loading && (
                 <div className="flex items-center justify-center py-12">
                   <Loader2 className="h-8 w-8 animate-spin" />
-                  <span className="ml-2 text-muted-foreground">Loading stock history...</span>
+                  <span className="ml-2 text-muted-foreground">
+                    Loading stock history...
+                  </span>
                 </div>
               )}
 
@@ -204,7 +225,9 @@ export function StockHistoryDialog({ productId, isOpen, onClose }: StockHistoryD
                   <CardContent className="pt-6">
                     <div className="text-center py-6">
                       <History className="mx-auto h-12 w-12 text-muted-foreground" />
-                      <h3 className="mt-4 text-lg font-semibold">No movements found</h3>
+                      <h3 className="mt-4 text-lg font-semibold">
+                        No movements found
+                      </h3>
                       <p className="text-muted-foreground">
                         No {filter} movements found for this product.
                       </p>
@@ -231,75 +254,103 @@ export function StockHistoryDialog({ productId, isOpen, onClose }: StockHistoryD
                             <TableHead>Date</TableHead>
                             <TableHead>Type</TableHead>
                             <TableHead>Variant</TableHead>
-                            <TableHead className="text-right">Quantity</TableHead>
-                            <TableHead className="text-right">Running Balance</TableHead>
+                            <TableHead className="text-right">
+                              Quantity
+                            </TableHead>
+                            <TableHead className="text-right">
+                              Running Balance
+                            </TableHead>
                             <TableHead>Details</TableHead>
                             <TableHead>Location</TableHead>
                             <TableHead>User</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                        {filteredMovements.map((movement) => (
-                          <TableRow key={movement.id}>
-                            <TableCell className="font-medium">
-                              <div className="flex flex-col">
-                                <span>{format(new Date(movement.createdAt), "MMM dd, yyyy")}</span>
-                                <span className="text-xs text-muted-foreground">
-                                  {format(new Date(movement.createdAt), "HH:mm")}
+                          {filteredMovements.map((movement) => (
+                            <TableRow key={movement.id}>
+                              <TableCell className="font-medium">
+                                <div className="flex flex-col">
+                                  <span>
+                                    {format(
+                                      new Date(movement.createdAt),
+                                      "MMM dd, yyyy"
+                                    )}
+                                  </span>
+                                  <span className="text-xs text-muted-foreground">
+                                    {format(
+                                      new Date(movement.createdAt),
+                                      "HH:mm"
+                                    )}
+                                  </span>
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-2">
+                                  {getMovementIcon(movement.type)}
+                                  {getMovementBadge(movement.type)}
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <span className="text-sm">
+                                  {[
+                                    movement.productVariantAssignment
+                                      ?.productVariant?.color?.name,
+                                    movement.productVariantAssignment
+                                      ?.productVariant?.size?.name,
+                                    movement.productVariantAssignment
+                                      ?.productVariant?.customType?.name,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" / ") || "Standard"}
                                 </span>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex items-center gap-2">
-                                {getMovementIcon(movement.type)}
-                                {getMovementBadge(movement.type)}
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <span className="text-sm">
-                                {[
-                                  movement.productVariantAssignment?.productVariant?.color?.name,
-                                  movement.productVariantAssignment?.productVariant?.size?.name,
-                                  movement.productVariantAssignment?.productVariant?.customType?.name
-                                ].filter(Boolean).join(" / ") || "Standard"}
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <span className={`font-medium ${
-                                movement.quantity > 0 ? 'text-green-600' : 'text-red-600'
-                              }`}>
-                                {movement.quantity > 0 ? '+' : ''}{formatNumber(movement.quantity)}
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <span className="font-medium text-muted-foreground">
-                                N/A
-                              </span>
-                            </TableCell>
-                            <TableCell>
-                              <div className="max-w-xs">
-                                <p className="text-sm font-medium">{movement.type}</p>
-                                {movement.notes && (
-                                  <p className="text-xs text-muted-foreground mt-1">
-                                    {movement.notes}
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <span
+                                  className={`font-medium ${
+                                    movement.quantity > 0
+                                      ? "text-green-600"
+                                      : "text-red-600"
+                                  }`}
+                                >
+                                  {movement.quantity > 0 ? "+" : ""}
+                                  {formatNumber(movement.quantity)}
+                                </span>
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <span className="font-medium text-muted-foreground">
+                                  N/A
+                                </span>
+                              </TableCell>
+                              <TableCell>
+                                <div className="max-w-xs">
+                                  <p className="text-sm font-medium">
+                                    {movement.type}
                                   </p>
-                                )}
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <span className="text-sm">
-                                {movement.fromWarehouse?.name || movement.toWarehouse?.name || "Main Stock"}
-                              </span>
-                            </TableCell>
-                            <TableCell>
-                              <span className="text-sm text-muted-foreground">
-                                {movement.user ? `${movement.user.firstName} ${movement.user.lastName}` : 'System'}
-                              </span>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                                  {movement.notes && (
+                                    <p className="text-xs text-muted-foreground mt-1">
+                                      {movement.notes}
+                                    </p>
+                                  )}
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <span className="text-sm">
+                                  {movement.fromWarehouse?.name ||
+                                    movement.toWarehouse?.name ||
+                                    "Main Stock"}
+                                </span>
+                              </TableCell>
+                              <TableCell>
+                                <span className="text-sm text-muted-foreground">
+                                  {movement.user
+                                    ? `${movement.user.firstName} ${movement.user.lastName}`
+                                    : "System"}
+                                </span>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
                     </ScrollArea>
                   </CardContent>
                 </Card>

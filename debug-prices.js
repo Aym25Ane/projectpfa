@@ -1,6 +1,8 @@
-const { PrismaClient } = require('@prisma/client')
+/* eslint-disable @typescript-eslint/no-require-imports */
 
-const prisma = new PrismaClient()
+const { createPrismaClient } = require('./scripts/utils/create-prisma-client')
+
+const prisma = createPrismaClient()
 
 async function checkPrices() {
   try {

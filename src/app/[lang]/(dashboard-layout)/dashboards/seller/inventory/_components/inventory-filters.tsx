@@ -1,14 +1,22 @@
 "use client"
 
 import * as React from "react"
-import { useRouter, useSearchParams, usePathname } from "next/navigation"
-import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
-import { DynamicIcon } from "@/components/dynamic-icon"
-import { useDebounce } from "@/hooks/use-debounce"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+
 import type { LocaleType, SellerDashboardDictionary } from "@/types"
+
+import { useDebounce } from "@/hooks/use-debounce"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { DynamicIcon } from "@/components/dynamic-icon"
 
 interface InventoryFiltersProps {
   categories: Array<{
@@ -28,7 +36,11 @@ interface InventoryFiltersProps {
   locale: LocaleType
 }
 
-export function InventoryFilters({ categories, currentFilters, dictionary }: InventoryFiltersProps) {
+export function InventoryFilters({
+  categories,
+  currentFilters,
+  dictionary,
+}: InventoryFiltersProps) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -39,31 +51,34 @@ export function InventoryFilters({ categories, currentFilters, dictionary }: Inv
   const debouncedSearch = useDebounce(searchValue, 500)
 
   // Update URL when debounced search changes
+  const updateFilters = React.useCallback(
+    (newFilters: Record<string, string>) => {
+      const params = new URLSearchParams(searchParams.toString())
+
+      // Update or remove filters
+      Object.entries(newFilters).forEach(([key, value]) => {
+        if (value && value !== "all" && value !== "") {
+          params.set(key, value)
+        } else {
+          params.delete(key)
+        }
+      })
+
+      // Reset page when filters change
+      params.delete("page")
+
+      router.push(`${pathname}?${params.toString()}`)
+    },
+    [pathname, router, searchParams]
+  )
+
   React.useEffect(() => {
     if (debouncedSearch !== currentFilters.search) {
       updateFilters({ search: debouncedSearch })
     }
-  }, [debouncedSearch])
+  }, [currentFilters.search, debouncedSearch, updateFilters])
 
-  const updateFilters = (newFilters: Record<string, string>) => {
-    const params = new URLSearchParams(searchParams.toString())
-
-    // Update or remove filters
-    Object.entries(newFilters).forEach(([key, value]) => {
-      if (value && value !== "all" && value !== "") {
-        params.set(key, value)
-      } else {
-        params.delete(key)
-      }
-    })
-
-    // Reset page when filters change
-    params.delete("page")
-
-    router.push(`${pathname}?${params.toString()}`)
-  }
-
-  const clearAllFilters = () => {
+  const clearAllFilters = React.useCallback(() => {
     const warehouseId = searchParams.get("warehouseId")
     const params = new URLSearchParams()
     if (warehouseId) {
@@ -71,7 +86,7 @@ export function InventoryFilters({ categories, currentFilters, dictionary }: Inv
     }
     setSearchValue("")
     router.push(`${pathname}?${params.toString()}`)
-  }
+  }, [pathname, router, searchParams])
 
   const hasActiveFilters =
     currentFilters.search ||
@@ -84,7 +99,11 @@ export function InventoryFilters({ categories, currentFilters, dictionary }: Inv
     const labels = dictionary.stockLevels
     switch (level) {
       case "in-stock":
-        return { label: labels.inStock, color: "bg-primary/10 text-primary border-primary/20", icon: "Check" as const }
+        return {
+          label: labels.inStock,
+          color: "bg-primary/10 text-primary border-primary/20",
+          icon: "Check" as const,
+        }
       case "low-stock":
         return {
           label: labels.lowStock,
@@ -99,7 +118,11 @@ export function InventoryFilters({ categories, currentFilters, dictionary }: Inv
           icon: "X" as const,
         }
       default:
-        return { label: labels.all, color: "bg-muted text-muted-foreground border-border", icon: "Package" as const }
+        return {
+          label: labels.all,
+          color: "bg-muted text-muted-foreground border-border",
+          icon: "Package" as const,
+        }
     }
   }
 
@@ -133,7 +156,10 @@ export function InventoryFilters({ categories, currentFilters, dictionary }: Inv
       {activeFiltersCount > 0 && (
         <div className="mb-4">
           <Badge className="bg-primary/10 text-primary border-primary/20 font-medium">
-            {dictionary.activeFiltersCount.replace("{count}", activeFiltersCount.toString())}
+            {dictionary.activeFiltersCount.replace(
+              "{count}",
+              activeFiltersCount.toString()
+            )}
           </Badge>
         </div>
       )}
@@ -161,7 +187,7 @@ export function InventoryFilters({ categories, currentFilters, dictionary }: Inv
             </Button>
           )}
         </div>
-        
+
         {/* Expand/Collapse Button */}
         <Button
           variant="ghost"
@@ -170,7 +196,10 @@ export function InventoryFilters({ categories, currentFilters, dictionary }: Inv
           className="h-12 w-12 text-muted-foreground hover:text-primary hover:bg-primary/5 rounded-xl shrink-0"
           title={isExpanded ? "Hide filters" : "Show filters"}
         >
-          <DynamicIcon name={isExpanded ? "ChevronUp" : "ChevronDown"} className="h-4 w-4" />
+          <DynamicIcon
+            name={isExpanded ? "ChevronUp" : "ChevronDown"}
+            className="h-4 w-4"
+          />
         </Button>
       </div>
 
@@ -187,21 +216,34 @@ export function InventoryFilters({ categories, currentFilters, dictionary }: Inv
                 <DynamicIcon name="Tag" className="h-4 w-4 text-primary" />
                 {dictionary.categoryLabel}
               </label>
-              <Select value={currentFilters.category} onValueChange={(value) => updateFilters({ category: value })}>
+              <Select
+                value={currentFilters.category}
+                onValueChange={(value) => updateFilters({ category: value })}
+              >
                 <SelectTrigger className="h-11 bg-background border-border focus:border-primary focus:ring-primary/20 rounded-xl">
                   <SelectValue placeholder={dictionary.allCategories} />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-border">
                   <SelectItem value="all" className="rounded-lg">
                     <div className="flex items-center gap-2">
-                      <DynamicIcon name="Grid3x3" className="h-4 w-4 text-muted-foreground" />
+                      <DynamicIcon
+                        name="Grid3x3"
+                        className="h-4 w-4 text-muted-foreground"
+                      />
                       {dictionary.allCategories}
                     </div>
                   </SelectItem>
                   {categories.map((category) => (
-                    <SelectItem key={category.id} value={category.slug} className="rounded-lg">
+                    <SelectItem
+                      key={category.id}
+                      value={category.slug}
+                      className="rounded-lg"
+                    >
                       <div className="flex items-center gap-2">
-                        <DynamicIcon name="Tag" className="h-4 w-4 text-primary" />
+                        <DynamicIcon
+                          name="Tag"
+                          className="h-4 w-4 text-primary"
+                        />
                         {category.name}
                       </div>
                     </SelectItem>
@@ -216,22 +258,31 @@ export function InventoryFilters({ categories, currentFilters, dictionary }: Inv
                 <DynamicIcon name="Package" className="h-4 w-4 text-primary" />
                 {dictionary.stockStatusLabel}
               </label>
-              <Select value={currentFilters.stockLevel} onValueChange={(value) => updateFilters({ stockLevel: value })}>
+              <Select
+                value={currentFilters.stockLevel}
+                onValueChange={(value) => updateFilters({ stockLevel: value })}
+              >
                 <SelectTrigger className="h-11 bg-background border-border focus:border-primary focus:ring-primary/20 rounded-xl">
                   <SelectValue placeholder={dictionary.allStockLevels} />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-border">
-                  {["all", "in-stock", "low-stock", "out-of-stock"].map((level) => {
-                    const info = getStockLevelInfo(level)
-                    return (
-                      <SelectItem key={level} value={level} className="rounded-lg">
-                        <div className="flex items-center gap-2">
-                          <DynamicIcon name={info.icon} className="h-4 w-4" />
-                          {info.label}
-                        </div>
-                      </SelectItem>
-                    )
-                  })}
+                  {["all", "in-stock", "low-stock", "out-of-stock"].map(
+                    (level) => {
+                      const info = getStockLevelInfo(level)
+                      return (
+                        <SelectItem
+                          key={level}
+                          value={level}
+                          className="rounded-lg"
+                        >
+                          <div className="flex items-center gap-2">
+                            <DynamicIcon name={info.icon} className="h-4 w-4" />
+                            {info.label}
+                          </div>
+                        </SelectItem>
+                      )
+                    }
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -242,10 +293,16 @@ export function InventoryFilters({ categories, currentFilters, dictionary }: Inv
             {/* Sort By */}
             <div className="space-y-2">
               <label className="text-sm font-medium text-foreground flex items-center gap-2">
-                <DynamicIcon name="ArrowUpDown" className="h-4 w-4 text-primary" />
+                <DynamicIcon
+                  name="ArrowUpDown"
+                  className="h-4 w-4 text-primary"
+                />
                 {dictionary.sortByLabel}
               </label>
-              <Select value={currentFilters.sort} onValueChange={(value) => updateFilters({ sort: value })}>
+              <Select
+                value={currentFilters.sort}
+                onValueChange={(value) => updateFilters({ sort: value })}
+              >
                 <SelectTrigger className="h-11 bg-background border-border focus:border-primary focus:ring-primary/20 rounded-xl">
                   <SelectValue />
                 </SelectTrigger>
@@ -253,9 +310,16 @@ export function InventoryFilters({ categories, currentFilters, dictionary }: Inv
                   {["name", "price", "quantity", "code"].map((sort) => {
                     const info = getSortInfo(sort)
                     return (
-                      <SelectItem key={sort} value={sort} className="rounded-lg">
+                      <SelectItem
+                        key={sort}
+                        value={sort}
+                        className="rounded-lg"
+                      >
                         <div className="flex items-center gap-2">
-                          <DynamicIcon name={info.icon} className="h-4 w-4 text-muted-foreground" />
+                          <DynamicIcon
+                            name={info.icon}
+                            className="h-4 w-4 text-muted-foreground"
+                          />
                           {info.label}
                         </div>
                       </SelectItem>
@@ -268,23 +332,35 @@ export function InventoryFilters({ categories, currentFilters, dictionary }: Inv
             {/* Sort Order */}
             <div className="space-y-2">
               <label className="text-sm font-medium text-foreground flex items-center gap-2">
-                <DynamicIcon name="ArrowUpDown" className="h-4 w-4 text-primary" />
+                <DynamicIcon
+                  name="ArrowUpDown"
+                  className="h-4 w-4 text-primary"
+                />
                 {dictionary.orderLabel}
               </label>
-              <Select value={currentFilters.order} onValueChange={(value) => updateFilters({ order: value })}>
+              <Select
+                value={currentFilters.order}
+                onValueChange={(value) => updateFilters({ order: value })}
+              >
                 <SelectTrigger className="h-11 bg-background border-border focus:border-primary focus:ring-primary/20 rounded-xl">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-border">
                   <SelectItem value="asc" className="rounded-lg">
                     <div className="flex items-center gap-2">
-                      <DynamicIcon name="ArrowUp" className="h-4 w-4 text-primary" />
+                      <DynamicIcon
+                        name="ArrowUp"
+                        className="h-4 w-4 text-primary"
+                      />
                       {dictionary.orderOptions.asc}
                     </div>
                   </SelectItem>
                   <SelectItem value="desc" className="rounded-lg">
                     <div className="flex items-center gap-2">
-                      <DynamicIcon name="ArrowDown" className="h-4 w-4 text-primary" />
+                      <DynamicIcon
+                        name="ArrowDown"
+                        className="h-4 w-4 text-primary"
+                      />
                       {dictionary.orderOptions.desc}
                     </div>
                   </SelectItem>
@@ -315,21 +391,29 @@ export function InventoryFilters({ categories, currentFilters, dictionary }: Inv
           <div className="flex flex-wrap gap-2">
             {currentFilters.search && (
               <Badge className="bg-primary/10 text-primary border-primary/20 rounded-lg px-3 py-1">
-                <DynamicIcon name="Search" className="h-3 w-3 mr-1" />&quot;{currentFilters.search}&quot;
+                <DynamicIcon name="Search" className="h-3 w-3 mr-1" />
+                &quot;{currentFilters.search}&quot;
               </Badge>
             )}
             {currentFilters.category && currentFilters.category !== "all" && (
               <Badge className="bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950/20 dark:text-blue-400 dark:border-blue-800 rounded-lg px-3 py-1">
                 <DynamicIcon name="Tag" className="h-3 w-3 mr-1" />
-                {categories.find((c) => c.slug === currentFilters.category)?.name || currentFilters.category}
+                {categories.find((c) => c.slug === currentFilters.category)
+                  ?.name || currentFilters.category}
               </Badge>
             )}
-            {currentFilters.stockLevel && currentFilters.stockLevel !== "all" && (
-              <Badge className={`${getStockLevelInfo(currentFilters.stockLevel).color} rounded-lg px-3 py-1`}>
-                <DynamicIcon name={getStockLevelInfo(currentFilters.stockLevel).icon} className="h-3 w-3 mr-1" />
-                {getStockLevelInfo(currentFilters.stockLevel).label}
-              </Badge>
-            )}
+            {currentFilters.stockLevel &&
+              currentFilters.stockLevel !== "all" && (
+                <Badge
+                  className={`${getStockLevelInfo(currentFilters.stockLevel).color} rounded-lg px-3 py-1`}
+                >
+                  <DynamicIcon
+                    name={getStockLevelInfo(currentFilters.stockLevel).icon}
+                    className="h-3 w-3 mr-1"
+                  />
+                  {getStockLevelInfo(currentFilters.stockLevel).label}
+                </Badge>
+              )}
           </div>
         </div>
       )}

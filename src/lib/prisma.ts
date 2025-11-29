@@ -1,6 +1,8 @@
+import { PrismaPg } from "@prisma/adapter-pg"
 import { PrismaClient } from "@prisma/client"
+import { Pool } from "pg"
 
-const createPrismaClient = () => {
+const buildConnectionString = () => {
   const databaseUrl = process.env.DATABASE_URL
   if (!databaseUrl) {
     throw new Error("DATABASE_URL is not set")
@@ -25,17 +27,37 @@ const createPrismaClient = () => {
       (process.env.NODE_ENV === "production" ? "15000" : undefined)
   )
 
-  return new PrismaClient({
-    datasources: {
-      db: {
-        url: url.toString(),
-      },
-    },
+  return url.toString()
+}
+
+const createPrismaClient = () => {
+  const connectionString = buildConnectionString()
+
+  const pool = new Pool({
+    connectionString,
+  })
+
+  const adapter = new PrismaPg(pool)
+
+  const prisma = new PrismaClient({
+    adapter,
     log:
       process.env.NODE_ENV === "development"
         ? ["query", "info", "warn", "error"]
         : ["error"],
   })
+
+  const closePool = async () => {
+    if (!pool.ended) {
+      await pool.end()
+    }
+  }
+
+  process.once("beforeExit", closePool)
+  process.once("SIGINT", closePool)
+  process.once("SIGTERM", closePool)
+
+  return prisma
 }
 
 const globalForPrisma = globalThis as unknown as {

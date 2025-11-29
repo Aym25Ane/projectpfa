@@ -5,32 +5,34 @@
  * Usage: node scripts/import-ozone-cities.js
  */
 
-const { PrismaClient } = require('@prisma/client')
+/* eslint-disable @typescript-eslint/no-require-imports */
 
-const prisma = new PrismaClient()
+const { createPrismaClient } = require("./utils/create-prisma-client")
+
+const prisma = createPrismaClient()
 
 async function fetchOzoneCities() {
-  console.log('Fetching cities from Ozone Express API...')
-  
+  console.log("Fetching cities from Ozone Express API...")
+
   try {
-    const response = await fetch('https://api.ozonexpress.ma/cities')
+    const response = await fetch("https://api.ozonexpress.ma/cities")
     const data = await response.json()
-    
+
     if (!data.CITIES) {
-      throw new Error('Invalid API response: CITIES data not found')
+      throw new Error("Invalid API response: CITIES data not found")
     }
-    
+
     console.log(`Found ${Object.keys(data.CITIES).length} cities from API`)
     return data.CITIES
   } catch (error) {
-    console.error('Error fetching cities:', error)
+    console.error("Error fetching cities:", error)
     throw error
   }
 }
 
 async function importCitiesToDatabase(cities) {
-  console.log('Starting import to database...')
-  
+  console.log("Starting import to database...")
+
   const deliveryFees = []
   let successCount = 0
   let errorCount = 0
@@ -39,17 +41,19 @@ async function importCitiesToDatabase(cities) {
     try {
       // Generate a unique reference for each city
       const reference = `OZN-${cityData.REF}-${cityId}`
-      
+
       // Check if this reference already exists
       const existingFee = await prisma.deliveryFee.findUnique({
-        where: { reference }
+        where: { reference },
       })
-      
+
       if (existingFee) {
-        console.log(`Skipping ${cityData.NAME} - already exists with reference ${reference}`)
+        console.log(
+          `Skipping ${cityData.NAME} - already exists with reference ${reference}`
+        )
         continue
       }
-      
+
       // Create delivery fee record
       const deliveryFee = await prisma.deliveryFee.create({
         data: {
@@ -61,59 +65,60 @@ async function importCitiesToDatabase(cities) {
           warehouseId: null, // General delivery fee (not warehouse-specific)
         },
       })
-      
+
       deliveryFees.push(deliveryFee)
       successCount++
-      
+
       if (successCount % 50 === 0) {
         console.log(`Processed ${successCount} cities...`)
       }
-      
     } catch (error) {
       console.error(`Error importing ${cityData.NAME}:`, error.message)
       errorCount++
     }
   }
-  
+
   console.log(`\nImport completed!`)
   console.log(`✅ Successfully imported: ${successCount} cities`)
   console.log(`❌ Errors: ${errorCount} cities`)
-  console.log(`📊 Total delivery fees in database: ${await prisma.deliveryFee.count()}`)
-  
+  console.log(
+    `📊 Total delivery fees in database: ${await prisma.deliveryFee.count()}`
+  )
+
   return deliveryFees
 }
 
 async function setDefaultCities() {
-  console.log('\nSetting default cities...')
-  
+  console.log("\nSetting default cities...")
+
   // Set major cities as default (you can customize this list)
   const majorCities = [
-    'Casablanca',
-    'Rabat',
-    'Marrakech',
-    'Fes',
-    'Tanger',
-    'Agadir',
-    'Meknes',
-    'Oujda',
-    'Kenitra',
-    'Tetouan'
+    "Casablanca",
+    "Rabat",
+    "Marrakech",
+    "Fes",
+    "Tanger",
+    "Agadir",
+    "Meknes",
+    "Oujda",
+    "Kenitra",
+    "Tetouan",
   ]
-  
+
   for (const cityName of majorCities) {
     try {
       const updated = await prisma.deliveryFee.updateMany({
         where: {
           city: {
             contains: cityName,
-            mode: 'insensitive'
-          }
+            mode: "insensitive",
+          },
         },
         data: {
-          isDefault: true
-        }
+          isDefault: true,
+        },
       })
-      
+
       if (updated.count > 0) {
         console.log(`✅ Set ${cityName} as default (${updated.count} records)`)
       }
@@ -124,78 +129,79 @@ async function setDefaultCities() {
 }
 
 async function showSummary() {
-  console.log('\n📊 Database Summary:')
-  
+  console.log("\n📊 Database Summary:")
+
   const stats = await prisma.deliveryFee.aggregate({
     _count: true,
     _avg: {
       fee: true,
-      returnFee: true
+      returnFee: true,
     },
     _min: {
       fee: true,
-      returnFee: true
+      returnFee: true,
     },
     _max: {
       fee: true,
-      returnFee: true
-    }
+      returnFee: true,
+    },
   })
-  
+
   const defaultCount = await prisma.deliveryFee.count({
-    where: { isDefault: true }
+    where: { isDefault: true },
   })
-  
+
   const citiesCount = await prisma.deliveryFee.groupBy({
-    by: ['city'],
-    _count: true
+    by: ["city"],
+    _count: true,
   })
-  
+
   console.log(`Total delivery fees: ${stats._count}`)
   console.log(`Unique cities: ${citiesCount.length}`)
   console.log(`Default cities: ${defaultCount}`)
   console.log(`Average delivery fee: ${stats._avg.fee?.toFixed(2)} DH`)
   console.log(`Average return fee: ${stats._avg.returnFee?.toFixed(2)} DH`)
   console.log(`Fee range: ${stats._min.fee} - ${stats._max.fee} DH`)
-  
+
   // Show top 10 most expensive cities
   const expensiveCities = await prisma.deliveryFee.findMany({
-    orderBy: { fee: 'desc' },
+    orderBy: { fee: "desc" },
     take: 10,
     select: {
       city: true,
       fee: true,
-      returnFee: true
-    }
+      returnFee: true,
+    },
   })
-  
-  console.log('\n🏆 Top 10 Most Expensive Cities:')
+
+  console.log("\n🏆 Top 10 Most Expensive Cities:")
   expensiveCities.forEach((city, index) => {
-    console.log(`${index + 1}. ${city.city}: ${city.fee} DH (return: ${city.returnFee} DH)`)
+    console.log(
+      `${index + 1}. ${city.city}: ${city.fee} DH (return: ${city.returnFee} DH)`
+    )
   })
 }
 
 async function main() {
   try {
-    console.log('🚀 Starting Ozone Express Cities Import')
-    console.log('=====================================\n')
-    
+    console.log("🚀 Starting Ozone Express Cities Import")
+    console.log("=====================================\n")
+
     // Fetch cities from API
     const cities = await fetchOzoneCities()
-    
+
     // Import to database
     await importCitiesToDatabase(cities)
-    
+
     // Set default cities
     await setDefaultCities()
-    
+
     // Show summary
     await showSummary()
-    
-    console.log('\n✨ Import process completed successfully!')
-    
+
+    console.log("\n✨ Import process completed successfully!")
   } catch (error) {
-    console.error('❌ Import failed:', error)
+    console.error("❌ Import failed:", error)
     process.exit(1)
   } finally {
     await prisma.$disconnect()
