@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import "@/app/globals.css"
 
 export const metadata: Metadata = {
-  title: "Offline - NourHijab",
+  title: "Offline - Maroc Affiliate",
   description: "You are currently offline",
 }
 

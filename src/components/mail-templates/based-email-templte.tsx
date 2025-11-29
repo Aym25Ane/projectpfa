@@ -13,7 +13,7 @@ interface BaseEmailTemplateProps {
 }
 
 const productName =
-  process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Nour Hijab Affiliate"
+  process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Maroc Affiliate"
 
 const defaultButtonHelpText =
   "If the button is not working, copy and paste this link into your browser:"

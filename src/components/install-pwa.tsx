@@ -88,7 +88,7 @@ export default function InstallPWA() {
     <Card className="fixed bottom-4 right-4 w-80 z-50 shadow-lg border">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-sm">Install Nourehijab</CardTitle>
+          <CardTitle className="text-sm">Install Maroc Affiliate</CardTitle>
           <Button
             variant="ghost"
             size="sm"

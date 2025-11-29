@@ -14,7 +14,7 @@ const resendApiKey = process.env.RESEND_API_KEY?.trim()
 const resendClient = resendApiKey ? new Resend(resendApiKey) : null
 
 const productName =
-  process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Nour Hijab Affiliate"
+  process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Maroc Affiliate"
 
 const defaultButtonHelpText =
   "If the button is not working, copy and paste this link into your browser:"
@@ -79,7 +79,7 @@ const fromAddress = (() => {
 
   if (email && name) return `${name} <${email}>`
   if (email) return email
-  return "Nour Hijab Auth <no-reply@auth.nourhijab.com>"
+  return "Maroc Affiliate Auth <no-reply@auth.marocaffiliate.com>"
 })()
 
 const replyToAddress = process.env.RESEND_REPLY_TO?.trim()

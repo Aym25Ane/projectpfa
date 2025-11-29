@@ -72,7 +72,7 @@ const withPWAConfig = withPWA({
   runtimeCaching: [
     // POS page - cache for offline use (this is critical for offline POS)
     {
-      urlPattern: /\/[a-z]{2}\/dashboards\/pos/i,
+      urlPattern: /\/[a-z]{2}\/dashboards\/warehouse\/pos/i,
       handler: "NetworkFirst",
       options: {
         cacheName: "pos-page-cache",

@@ -7,8 +7,12 @@ import { cn } from "@/lib/utils"
 
 import "../globals.css"
 
-import { SpeedInsights } from "@vercel/speed-insights/next"
+import { ourFileRouter } from "@/app/api/uploadthing/core"
 import { Providers } from "@/providers"
+// UploadThing v7 SSR optimization
+import { NextSSRPlugin } from "@uploadthing/react/next-ssr-plugin"
+import { SpeedInsights } from "@vercel/speed-insights/next"
+import { extractRouterConfig } from "uploadthing/server"
 
 import type { Metadata, Viewport } from "next"
 import type { ReactNode } from "react"
@@ -17,43 +21,38 @@ import { Toaster as Sonner } from "@/components/ui/sonner"
 import { Toaster } from "@/components/ui/toaster"
 import InstallPWA from "@/components/install-pwa"
 
-// UploadThing v7 SSR optimization
-import { NextSSRPlugin } from "@uploadthing/react/next-ssr-plugin"
-import { extractRouterConfig } from "uploadthing/server"
-import { ourFileRouter } from "@/app/api/uploadthing/core"
-
 // Define metadata for the application
 // More info: https://nextjs.org/docs/app/building-your-application/optimizing/metadata
 export const metadata: Metadata = {
   title: {
-    template: "%s | Nourehijab",
-    default: "Nourehijab",
+    template: "%s | Maroc Affiliate",
+    default: "Maroc Affiliate",
   },
   description: "Professional affiliate and inventory management platform",
   metadataBase: new URL(process.env.BASE_URL as string),
-  applicationName: "Nourehijab",
+  applicationName: "Maroc Affiliate",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Nourehijab",
+    title: "Maroc Affiliate",
   },
   formatDetection: {
     telephone: false,
   },
   openGraph: {
     type: "website",
-    siteName: "Nourehijab",
+    siteName: "Maroc Affiliate",
     title: {
-      default: "Nourehijab",
-      template: "%s | Nourehijab",
+      default: "Maroc Affiliate",
+      template: "%s | Maroc Affiliate",
     },
     description: "Professional affiliate and inventory management platform",
   },
   twitter: {
     card: "summary",
     title: {
-      default: "Nourehijab", 
-      template: "%s | Nourehijab",
+      default: "Maroc Affiliate",
+      template: "%s | Maroc Affiliate",
     },
     description: "Professional affiliate and inventory management platform",
   },
@@ -64,7 +63,11 @@ export const metadata: Metadata = {
       { url: "/icons/favicon-32x32.png", sizes: "32x32", type: "image/png" },
     ],
     apple: [
-      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+      {
+        url: "/icons/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
     ],
   },
 }
@@ -120,7 +123,7 @@ export default async function RootLayout({
           cairoFont.variable // Include Cairo font variable
         )}
       >
-      <NextSSRPlugin
+        <NextSSRPlugin
           /**
            * The `extractRouterConfig` will extract **only** the route configs
            * from the router to prevent additional information from being
@@ -128,8 +131,8 @@ export default async function RootLayout({
            * as if you were to fetch `/api/uploadthing` directly.
            */
           routerConfig={extractRouterConfig(ourFileRouter)}
-      />
-      <Providers locale={locale} direction={direction} session={session}>
+        />
+        <Providers locale={locale} direction={direction} session={session}>
           {children}
           <SpeedInsights />
           <InstallPWA />
