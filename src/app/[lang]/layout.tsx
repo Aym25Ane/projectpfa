@@ -20,6 +20,7 @@ import type { ReactNode } from "react"
 import { Toaster as Sonner } from "@/components/ui/sonner"
 import { Toaster } from "@/components/ui/toaster"
 import InstallPWA from "@/components/install-pwa"
+import ServiceWorkerRegister from "@/components/service-worker-register"
 
 // Define metadata for the application
 // More info: https://nextjs.org/docs/app/building-your-application/optimizing/metadata
@@ -135,6 +136,7 @@ export default async function RootLayout({
         <Providers locale={locale} direction={direction} session={session}>
           {children}
           <SpeedInsights />
+          <ServiceWorkerRegister />
           <InstallPWA />
           <Toaster />
           <Sonner />

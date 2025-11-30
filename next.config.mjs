@@ -67,7 +67,8 @@ const withPWAConfig = withPWA({
     process.env.NODE_ENV === "development" &&
     process.env.ENABLE_PWA_DEV !== "true",
   register: true,
-  skipWaiting: true,
+  skipWaiting: false,
+  clientsClaim: false,
   disableDevLogs: true,
   runtimeCaching: [
     // POS page - cache for offline use (this is critical for offline POS)

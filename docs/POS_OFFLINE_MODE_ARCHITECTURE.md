@@ -26,12 +26,15 @@ This document outlines a comprehensive plan to implement offline-first capabilit
 ### Existing PWA Foundation ✅
 
 - **next-pwa v5.6.0** already configured in `next.config.mjs`
+- Service worker registration is handled on the client via `ServiceWorkerRegister` so the PWA boots even inside the App Router tree
 - Basic service worker with workbox runtime caching for:
   - Google Fonts (CacheFirst, 365 days)
   - UploadThing images (StaleWhileRevalidate, 7 days)
   - Static assets (images, JS, CSS, fonts)
 - Fallback offline page at `/[lang]/offline/page.tsx`
 - Manifest file configured (`public/manifest.json`)
+
+> **Dev testing tip:** set both `ENABLE_PWA_DEV=true` (build-time) and `NEXT_PUBLIC_ENABLE_PWA_DEV=true` (client-side) in `.env.local` to allow the service worker to compile and register while running `pnpm dev`.
 
 ### POS Current Architecture
 

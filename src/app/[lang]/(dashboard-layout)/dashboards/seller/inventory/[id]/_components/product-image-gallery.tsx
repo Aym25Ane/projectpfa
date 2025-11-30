@@ -367,6 +367,7 @@ export function ProductImageGallery({
                 <div className="flex gap-1.5">
                   {allMedia.map((_, index) => (
                     <button
+                      aria-label={`View media ${index + 1} of ${allMedia.length}`}
                       key={index}
                       onClick={() => setSelectedIndex(index)}
                       className={cn(
@@ -413,6 +414,7 @@ export function ProductImageGallery({
                     ? "ring-2 ring-blue-500 shadow-lg scale-105"
                     : "ring-1 ring-gray-200 hover:ring-gray-300 hover:shadow-md"
                 )}
+                aria-label={`View ${media.type} ${index + 1} of ${allMedia.length}`}
               >
                 <span className="sr-only">Go to media {index + 1}</span>
                 {media.type === "image" ? (
