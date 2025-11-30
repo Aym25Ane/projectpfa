@@ -2,14 +2,17 @@
 
 import { useEffect, useState } from "react"
 
+type ConnectionState = "offline" | "restored"
+
 export default function OfflinePage() {
-  const [isOnline, setIsOnline] = useState(false)
+  const [connectionState, setConnectionState] =
+    useState<ConnectionState>("offline")
 
   useEffect(() => {
-    setIsOnline(navigator.onLine)
-
-    const handleOnline = () => setIsOnline(true)
-    const handleOffline = () => setIsOnline(false)
+    // We always assume the user is offline when this page is rendered.
+    // Only change to "restored" after an actual online event fires.
+    const handleOnline = () => setConnectionState("restored")
+    const handleOffline = () => setConnectionState("offline")
 
     window.addEventListener("online", handleOnline)
     window.addEventListener("offline", handleOffline)
@@ -20,7 +23,7 @@ export default function OfflinePage() {
     }
   }, [])
 
-  if (isOnline) {
+  if (connectionState === "restored") {
     return (
       <div style={styles.container}>
         <div style={styles.card}>
@@ -57,6 +60,14 @@ export default function OfflinePage() {
               style={styles.secondaryButton}
             >
               Go to Home
+            </button>
+            <button
+              onClick={() =>
+                (window.location.href = "/en/dashboards/warehouse/pos")
+              }
+              style={styles.posButton}
+            >
+              🛒 Jump to POS
             </button>
           </div>
         </div>
@@ -114,10 +125,10 @@ export default function OfflinePage() {
           </button>
 
           <button
-            onClick={() => window.history.back()}
+            onClick={() => (window.location.href = "/")}
             style={styles.secondaryButton}
           >
-            ← Go Back
+            ⌂ Go to Dashboard Home
           </button>
         </div>
       </div>

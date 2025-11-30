@@ -87,6 +87,23 @@ const withPWAConfig = withPWA({
         },
       },
     },
+    // Catch-all navigation requests so any dashboard route falls back to /offline
+    {
+      urlPattern: ({ request, sameOrigin }) =>
+        sameOrigin && request.mode === "navigate",
+      handler: "NetworkFirst",
+      options: {
+        cacheName: "app-pages-cache",
+        networkTimeoutSeconds: 8,
+        expiration: {
+          maxEntries: 60,
+          maxAgeSeconds: 60 * 60 * 24, // 1 day
+        },
+        cacheableResponse: {
+          statuses: [0, 200],
+        },
+      },
+    },
     // Next.js pages and data
     {
       urlPattern: /\/_next\/data\/.*/i,
