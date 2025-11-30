@@ -4,9 +4,20 @@ import { useEffect, useState } from "react"
 
 type ConnectionState = "offline" | "restored"
 
+const ACCESS_FLAG_KEY = "ma-offline-access"
+const LOCALE_KEY = "ma-last-locale"
+const FALLBACK_LOCALE = "en"
+
+const sanitizeLocale = (value: string | null) => {
+  if (!value) return FALLBACK_LOCALE
+  return /^[a-z]{2}$/i.test(value) ? value.toLowerCase() : FALLBACK_LOCALE
+}
+
 export default function OfflinePage() {
   const [connectionState, setConnectionState] =
     useState<ConnectionState>("offline")
+  const [hasAccess, setHasAccess] = useState(false)
+  const [preferredLocale, setPreferredLocale] = useState(FALLBACK_LOCALE)
 
   useEffect(() => {
     // We always assume the user is offline when this page is rendered.
@@ -22,6 +33,76 @@ export default function OfflinePage() {
       window.removeEventListener("offline", handleOffline)
     }
   }, [])
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+
+    try {
+      const storedFlag = window.localStorage.getItem(ACCESS_FLAG_KEY)
+      setHasAccess(storedFlag === "granted")
+
+      const storedLocale = window.localStorage.getItem(LOCALE_KEY)
+      setPreferredLocale(sanitizeLocale(storedLocale))
+    } catch (error) {
+      console.warn("[offline-page] Unable to read offline access flag", error)
+    }
+  }, [])
+
+  const posPath = `/${preferredLocale}/dashboards/warehouse/pos`
+  const signInPath = `/${preferredLocale}/sign-in`
+
+  if (!hasAccess) {
+    return (
+      <div style={styles.container}>
+        <div style={styles.card}>
+          <div style={{ ...styles.iconWrapper, backgroundColor: "#fee2e2" }}>
+            <svg
+              style={{ ...styles.icon, color: "#dc2626" }}
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M16 10V6a4 4 0 10-8 0v4M5 10h14v10H5z"
+              />
+            </svg>
+          </div>
+          <h1 style={styles.title}>Offline Workspace Locked</h1>
+          <p style={styles.description}>
+            Sign in while you have a connection so we can securely cache the POS
+            workspace on this device.
+          </p>
+
+          <div style={styles.infoBox}>
+            <p style={styles.infoTitle}>To enable offline mode:</p>
+            <ul style={styles.infoList}>
+              <li>• Connect to the internet</li>
+              <li>• Sign in to your dashboard</li>
+              <li>• Revisit the POS page to sync data</li>
+            </ul>
+          </div>
+
+          <div style={styles.buttonGroup}>
+            <button
+              onClick={() => window.location.reload()}
+              style={styles.secondaryButton}
+            >
+              🔄 Check Connection
+            </button>
+            <button
+              onClick={() => (window.location.href = signInPath)}
+              style={styles.primaryButton}
+            >
+              Go to Sign In
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   if (connectionState === "restored") {
     return (
@@ -56,18 +137,16 @@ export default function OfflinePage() {
               Continue Where You Left Off
             </button>
             <button
-              onClick={() => (window.location.href = "/")}
-              style={styles.secondaryButton}
-            >
-              Go to Home
-            </button>
-            <button
-              onClick={() =>
-                (window.location.href = "/en/dashboards/warehouse/pos")
-              }
+              onClick={() => (window.location.href = posPath)}
               style={styles.posButton}
             >
               🛒 Jump to POS
+            </button>
+            <button
+              onClick={() => window.location.reload()}
+              style={styles.secondaryButton}
+            >
+              Reload Page
             </button>
           </div>
         </div>
@@ -116,19 +195,17 @@ export default function OfflinePage() {
           </button>
 
           <button
-            onClick={() =>
-              (window.location.href = "/en/dashboards/warehouse/pos")
-            }
+            onClick={() => (window.location.href = posPath)}
             style={styles.posButton}
           >
             🛒 Go to POS (Offline Mode)
           </button>
 
           <button
-            onClick={() => (window.location.href = "/")}
+            onClick={() => (window.location.href = signInPath)}
             style={styles.secondaryButton}
           >
-            ⌂ Go to Dashboard Home
+            Sign in to continue
           </button>
         </div>
       </div>

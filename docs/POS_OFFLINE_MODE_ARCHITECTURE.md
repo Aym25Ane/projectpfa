@@ -33,6 +33,7 @@ This document outlines a comprehensive plan to implement offline-first capabilit
   - Static assets (images, JS, CSS, fonts)
 - Fallback offline page at `/[lang]/offline/page.tsx`
 - Manifest file configured (`public/manifest.json`)
+- Offline fallback access is tied to an `ma-offline-access` flag that is synced to `localStorage` after a successful NextAuth session so that only authenticated operators can view the secure POS shortcuts while offline.
 
 > **Dev testing tip:** set both `ENABLE_PWA_DEV=true` (build-time) and `NEXT_PUBLIC_ENABLE_PWA_DEV=true` (client-side) in `.env.local` to allow the service worker to compile and register while running `pnpm dev`.
 

@@ -20,6 +20,7 @@ import type { ReactNode } from "react"
 import { Toaster as Sonner } from "@/components/ui/sonner"
 import { Toaster } from "@/components/ui/toaster"
 import InstallPWA from "@/components/install-pwa"
+import OfflineAccessSync from "@/components/offline-access-sync"
 import ServiceWorkerRegister from "@/components/service-worker-register"
 
 // Define metadata for the application
@@ -136,6 +137,7 @@ export default async function RootLayout({
         <Providers locale={locale} direction={direction} session={session}>
           {children}
           <SpeedInsights />
+          <OfflineAccessSync locale={locale} />
           <ServiceWorkerRegister />
           <InstallPWA />
           <Toaster />
