@@ -21,9 +21,11 @@ export default async function POSPage({ params }: PageProps) {
   }
 
   // Get the warehouse managed by this user
-  const warehouse = await db.warehouse.findUnique({
+  const warehouse = await db.warehouse.findFirst({
     where: {
-      managerId: session.user.id,
+      managers: {
+        some: { id: session.user.id },
+      },
       isActive: true,
     },
     select: {

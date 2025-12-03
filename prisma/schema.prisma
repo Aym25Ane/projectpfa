@@ -111,7 +111,8 @@ model User {
   sellers     User[]  @relation("AffiliateToSeller")
 
   // Warehouse relationships
-  managedWarehouse     Warehouse? @relation("WarehouseManager")
+  managedWarehouseId   Int?       @unique // The warehouse this user manages (if any) - each manager can only manage one warehouse
+  managedWarehouse     Warehouse? @relation("WarehouseManagers", fields: [managedWarehouseId], references: [id])
   invitedByWarehouseId Int? // Which warehouse invited/recruited this seller (for commission tracking)
   invitedByWarehouse   Warehouse? @relation("WarehouseInvitedSellers", fields: [invitedByWarehouseId], references: [id])
 
@@ -348,13 +349,12 @@ model Warehouse {
   name      String
   address   String
   city      String
-  managerId String   @unique // Warehouse Manager User ID (one-to-one)
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   // Relations
-  manager            User             @relation("WarehouseManager", fields: [managerId], references: [id])
+  managers           User[]           @relation("WarehouseManagers") // Multiple managers per warehouse
   invitedSellers     User[]           @relation("WarehouseInvitedSellers") // Sellers invited by this warehouse
   stocks             WarehouseStock[]
   stockMovements     StockMovement[]  @relation("ToWarehouse")

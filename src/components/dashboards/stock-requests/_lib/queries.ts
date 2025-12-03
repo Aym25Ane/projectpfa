@@ -1,12 +1,15 @@
 "use server"
 
-import { auth } from "@/auth"
-import { db } from "@/lib/prisma"
 import { unstable_cache } from "next/cache"
-import type { GetStockRequestsSchema } from "./validations"
+import { auth } from "@/auth"
+
 import type { StockRequestTableContext } from "./types"
-import { getCurrentWarehouseId } from "./warehouse-utils"
+import type { GetStockRequestsSchema } from "./validations"
+
+import { db } from "@/lib/prisma"
 import { hasRole } from "@/lib/rbac"
+
+import { getCurrentWarehouseId } from "./warehouse-utils"
 
 // Utility function to convert string or array to array
 function parseFilterValue(value: string | string[] | undefined): string[] {
@@ -20,7 +23,11 @@ function parseFilterValue(value: string | string[] | undefined): string[] {
 
 // Generic function to get stock requests based on context
 const getStockRequestsByContext = unstable_cache(
-  async (input: GetStockRequestsSchema, context: StockRequestTableContext, warehouseId?: number) => {
+  async (
+    input: GetStockRequestsSchema,
+    context: StockRequestTableContext,
+    warehouseId?: number
+  ) => {
     try {
       const offset = (input.page - 1) * input.perPage
 
@@ -31,13 +38,18 @@ const getStockRequestsByContext = unstable_cache(
       if (context === "warehouse" && warehouseId) {
         // For warehouse context, show INCOMING requests TO this warehouse
         // These are requests where OTHER warehouses are requesting stock FROM this warehouse
-        console.log(`[WAREHOUSE FILTER] Filtering INCOMING requests for warehouse ${warehouseId}`)
+        console.log(
+          `[WAREHOUSE FILTER] Filtering INCOMING requests for warehouse ${warehouseId}`
+        )
         filters.push({
           sourceWarehouseId: warehouseId,
         })
       }
       // For admin context, show all requests (no additional filter needed)
-      console.log(`[QUERY CONTEXT] Context: ${context}, WarehouseId: ${warehouseId}, Filters:`, filters)
+      console.log(
+        `[QUERY CONTEXT] Context: ${context}, WarehouseId: ${warehouseId}, Filters:`,
+        filters
+      )
 
       // Apply basic filters
       if (input.requestNumber) {
@@ -276,7 +288,10 @@ const getStockRequestsByContext = unstable_cache(
 )
 
 // Warehouse-specific cache function for incoming requests
-const getWarehouseIncomingStockRequests = async (input: GetStockRequestsSchema, warehouseId: number) => {
+const getWarehouseIncomingStockRequests = async (
+  input: GetStockRequestsSchema,
+  warehouseId: number
+) => {
   return unstable_cache(
     async () => {
       return getStockRequestsByContext(input, "warehouse", warehouseId)
@@ -291,8 +306,8 @@ const getWarehouseIncomingStockRequests = async (input: GetStockRequestsSchema, 
 
 // Get stock requests for admin or warehouse context
 export async function getStockRequests(
-  input: GetStockRequestsSchema, 
-  context: StockRequestTableContext = "admin", 
+  input: GetStockRequestsSchema,
+  context: StockRequestTableContext = "admin",
   warehouseId?: number
 ) {
   const session = await auth()
@@ -310,15 +325,17 @@ export async function getStockRequests(
         throw new Error("User is not assigned to any warehouse")
       }
     }
-    
+
     // Verify user has access to this warehouse
     const userWarehouse = await db.warehouse.findFirst({
-      where: { 
+      where: {
         id: warehouseId,
-        managerId: session.user.id 
-      }
+        managers: {
+          some: { id: session.user.id },
+        },
+      },
     })
-    
+
     if (!userWarehouse) {
       throw new Error("User does not have access to this warehouse")
     }
@@ -328,7 +345,7 @@ export async function getStockRequests(
   } else {
     // For admin context, verify user has admin privileges
     const isAdmin = await hasRole(session.user.id, "admin")
-    
+
     if (!isAdmin) {
       throw new Error("Unauthorized - Admin access required")
     }
@@ -343,7 +360,7 @@ const getStockRequestStatusCountsByContext = unstable_cache(
   async (context: StockRequestTableContext, warehouseId?: number) => {
     try {
       const where: any = {}
-      
+
       if (context === "warehouse" && warehouseId) {
         where.requestingWarehouseId = warehouseId
         console.log(`[STATUS COUNTS] Filtering for warehouse ${warehouseId}`)
@@ -379,14 +396,14 @@ const getStockRequestStatusCountsByContext = unstable_cache(
 )
 
 export async function getStockRequestStatusCounts(
-  context: StockRequestTableContext = "admin", 
+  context: StockRequestTableContext = "admin",
   warehouseId?: number
 ) {
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Not authenticated")
   }
-  
+
   if (context === "warehouse" && warehouseId) {
     // Use warehouse-specific cache for status counts
     return unstable_cache(
@@ -395,12 +412,15 @@ export async function getStockRequestStatusCounts(
       },
       [`warehouse-${warehouseId}-status-counts`],
       {
-        tags: ["stock-request-status-counts", `warehouse-${warehouseId}-incoming-requests`],
+        tags: [
+          "stock-request-status-counts",
+          `warehouse-${warehouseId}-incoming-requests`,
+        ],
         revalidate: 60,
       }
     )()
   }
-  
+
   return getStockRequestStatusCountsByContext(context, warehouseId)
 }
 
@@ -409,7 +429,7 @@ const getStockRequestPriorityCountsByContext = unstable_cache(
   async (context: StockRequestTableContext, warehouseId?: number) => {
     try {
       const where: any = {}
-      
+
       if (context === "warehouse" && warehouseId) {
         where.requestingWarehouseId = warehouseId
       }
@@ -442,14 +462,14 @@ const getStockRequestPriorityCountsByContext = unstable_cache(
 )
 
 export async function getStockRequestPriorityCounts(
-  context: StockRequestTableContext = "admin", 
+  context: StockRequestTableContext = "admin",
   warehouseId?: number
 ) {
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Not authenticated")
   }
-  
+
   if (context === "warehouse" && warehouseId) {
     // Use warehouse-specific cache for priority counts
     return unstable_cache(
@@ -458,12 +478,15 @@ export async function getStockRequestPriorityCounts(
       },
       [`warehouse-${warehouseId}-priority-counts`],
       {
-        tags: ["stock-request-priority-counts", `warehouse-${warehouseId}-incoming-requests`],
+        tags: [
+          "stock-request-priority-counts",
+          `warehouse-${warehouseId}-incoming-requests`,
+        ],
         revalidate: 60,
       }
     )()
   }
-  
+
   return getStockRequestPriorityCountsByContext(context, warehouseId)
 }
 
@@ -472,7 +495,7 @@ const getStockRequestSourceTypeCountsByContext = unstable_cache(
   async (context: StockRequestTableContext, warehouseId?: number) => {
     try {
       const where: any = {}
-      
+
       if (context === "warehouse" && warehouseId) {
         where.requestingWarehouseId = warehouseId
       }
@@ -505,14 +528,14 @@ const getStockRequestSourceTypeCountsByContext = unstable_cache(
 )
 
 export async function getStockRequestSourceTypeCounts(
-  context: StockRequestTableContext = "admin", 
+  context: StockRequestTableContext = "admin",
   warehouseId?: number
 ) {
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Not authenticated")
   }
-  
+
   if (context === "warehouse" && warehouseId) {
     // Use warehouse-specific cache for source type counts
     return unstable_cache(
@@ -521,12 +544,15 @@ export async function getStockRequestSourceTypeCounts(
       },
       [`warehouse-${warehouseId}-source-type-counts`],
       {
-        tags: ["stock-request-source-type-counts", `warehouse-${warehouseId}-incoming-requests`],
+        tags: [
+          "stock-request-source-type-counts",
+          `warehouse-${warehouseId}-incoming-requests`,
+        ],
         revalidate: 60,
       }
     )()
   }
-  
+
   return getStockRequestSourceTypeCountsByContext(context, warehouseId)
 }
 
@@ -536,7 +562,7 @@ export async function getRequestingWarehouses() {
   if (!session?.user?.id) {
     throw new Error("Not authenticated")
   }
-  
+
   try {
     const where: any = {
       stockRequestsRequesting: {
@@ -574,7 +600,7 @@ export async function getSourceWarehouses(
   if (!session?.user?.id) {
     throw new Error("Not authenticated")
   }
-  
+
   try {
     const where: any = {
       stockRequestsSource: {
@@ -582,13 +608,13 @@ export async function getSourceWarehouses(
       },
     }
 
-    // For warehouse context, exclude the current warehouse 
+    // For warehouse context, exclude the current warehouse
     // (a warehouse can't request stock from itself)
     if (context === "warehouse") {
       const currentWarehouse = await getCurrentWarehouseId()
       if (currentWarehouse) {
         where.id = {
-          not: currentWarehouse
+          not: currentWarehouse,
         }
       }
     }
@@ -613,7 +639,10 @@ export async function getSourceWarehouses(
 }
 
 // Get single stock request by ID with access control
-export async function getStockRequestById(id: string, context: StockRequestTableContext = "admin") {
+export async function getStockRequestById(
+  id: string,
+  context: StockRequestTableContext = "admin"
+) {
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Not authenticated")
@@ -700,18 +729,25 @@ export async function getStockRequestById(id: string, context: StockRequestTable
       // For warehouse context, ensure user can only access INCOMING requests TO their warehouse
       // These are requests where their warehouse is the SOURCE (being asked to provide stock)
       const userWarehouse = await db.warehouse.findFirst({
-        where: { 
-          managerId: session.user.id 
-        }
+        where: {
+          managers: {
+            some: { id: session.user.id },
+          },
+        },
       })
-      
-      if (!userWarehouse || stockRequest.sourceWarehouseId !== userWarehouse.id) {
-        throw new Error("Access denied - Request not assigned to your warehouse as source")
+
+      if (
+        !userWarehouse ||
+        stockRequest.sourceWarehouseId !== userWarehouse.id
+      ) {
+        throw new Error(
+          "Access denied - Request not assigned to your warehouse as source"
+        )
       }
     } else {
       // For admin context, verify user has admin privileges
       const isAdmin = await hasRole(session.user.id, "admin")
-      
+
       if (!isAdmin) {
         throw new Error("Unauthorized - Admin access required")
       }

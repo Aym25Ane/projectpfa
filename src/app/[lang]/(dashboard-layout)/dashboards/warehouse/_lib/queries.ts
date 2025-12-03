@@ -1,12 +1,11 @@
 "use server"
 
 import { unstable_cache } from "next/cache"
-import { db } from "@/lib/prisma"
 import { auth } from "@/auth"
-import type { 
-  WarehouseStats,
-  StockMovementHistory
-} from "../types"
+
+import type { StockMovementHistory, WarehouseStats } from "../types"
+
+import { db } from "@/lib/prisma"
 
 // Get warehouse managed by current user
 export async function getCurrentManagedWarehouse() {
@@ -17,10 +16,12 @@ export async function getCurrentManagedWarehouse() {
 
   return await unstable_cache(
     async () => {
-      const warehouse = await db.warehouse.findUnique({
-        where: { 
-          managerId: session.user.id,
-          isActive: true 
+      const warehouse = await db.warehouse.findFirst({
+        where: {
+          managers: {
+            some: { id: session.user.id },
+          },
+          isActive: true,
         },
         select: {
           id: true,
@@ -28,14 +29,14 @@ export async function getCurrentManagedWarehouse() {
           address: true,
           city: true,
           isActive: true,
-          manager: {
+          managers: {
             select: {
               firstName: true,
               lastName: true,
               email: true,
-            }
-          }
-        }
+            },
+          },
+        },
       })
 
       return warehouse
@@ -43,7 +44,7 @@ export async function getCurrentManagedWarehouse() {
     [`managed-warehouse-${session.user.id}`],
     {
       revalidate: 300, // 5 minutes
-      tags: ["warehouse-stats", `user-${session.user.id}`]
+      tags: ["warehouse-stats", `user-${session.user.id}`],
     }
   )()
 }
@@ -71,35 +72,36 @@ export async function getMyWarehouseStats(): Promise<WarehouseStats> {
         },
         _count: {
           id: true,
-        }
+        },
       })
 
       // Get low stock and out of stock counts efficiently
-      const [lowStockCount, outOfStockCount, uniqueProductsCount] = await Promise.all([
-        db.warehouseStock.count({
-          where: {
-            warehouseId: managedWarehouse.id,
-            quantity: { gt: 0, lte: 5 }
-          }
-        }),
-        db.warehouseStock.count({
-          where: {
-            warehouseId: managedWarehouse.id,
-            quantity: 0
-          }
-        }),
-        db.warehouseStock.groupBy({
-          by: ['productVariantAssignmentId'],
-          where: { warehouseId: managedWarehouse.id },
-          _count: true
-        })
-      ])
+      const [lowStockCount, outOfStockCount, uniqueProductsCount] =
+        await Promise.all([
+          db.warehouseStock.count({
+            where: {
+              warehouseId: managedWarehouse.id,
+              quantity: { gt: 0, lte: 5 },
+            },
+          }),
+          db.warehouseStock.count({
+            where: {
+              warehouseId: managedWarehouse.id,
+              quantity: 0,
+            },
+          }),
+          db.warehouseStock.groupBy({
+            by: ["productVariantAssignmentId"],
+            where: { warehouseId: managedWarehouse.id },
+            _count: true,
+          }),
+        ])
 
       // Get total value (only warehouse selling price relevant for manager)
       const stockWithPrices = await db.warehouseStock.findMany({
-        where: { 
+        where: {
           warehouseId: managedWarehouse.id,
-          quantity: { gt: 0 }
+          quantity: { gt: 0 },
         },
         select: {
           quantity: true,
@@ -108,15 +110,19 @@ export async function getMyWarehouseStats(): Promise<WarehouseStats> {
               product: {
                 select: {
                   wareHousePrice: true,
-                }
-              }
-            }
-          }
-        }
+                },
+              },
+            },
+          },
+        },
       })
 
-      const totalValue = stockWithPrices.reduce((sum, stock) => 
-        sum + (stock.quantity * stock.productVariantAssignment.product.wareHousePrice), 0
+      const totalValue = stockWithPrices.reduce(
+        (sum, stock) =>
+          sum +
+          stock.quantity *
+            stock.productVariantAssignment.product.wareHousePrice,
+        0
       )
 
       const totalQuantity = stockSummary._sum.quantity || 0
@@ -137,7 +143,11 @@ export async function getMyWarehouseStats(): Promise<WarehouseStats> {
     [`my-warehouse-stats-${managedWarehouse.id}`],
     {
       revalidate: 180, // 3 minutes for faster updates
-      tags: ["warehouse-stats", `warehouse-${managedWarehouse.id}`, `user-${session.user.id}`]
+      tags: [
+        "warehouse-stats",
+        `warehouse-${managedWarehouse.id}`,
+        `user-${session.user.id}`,
+      ],
     }
   )()
 }
@@ -146,7 +156,7 @@ export async function getMyWarehouseStats(): Promise<WarehouseStats> {
 export async function getMyWarehouseStockHistory(
   page = 1,
   limit = 20
-): Promise<{ movements: StockMovementHistory[], pagination: any }> {
+): Promise<{ movements: StockMovementHistory[]; pagination: any }> {
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Unauthorized")
@@ -166,8 +176,8 @@ export async function getMyWarehouseStockHistory(
         where: {
           OR: [
             { fromWarehouseId: managedWarehouse.id },
-            { toWarehouseId: managedWarehouse.id }
-          ]
+            { toWarehouseId: managedWarehouse.id },
+          ],
         },
         include: {
           user: {
@@ -175,7 +185,7 @@ export async function getMyWarehouseStockHistory(
               firstName: true,
               lastName: true,
               email: true,
-            }
+            },
           },
           productVariantAssignment: {
             include: {
@@ -183,18 +193,18 @@ export async function getMyWarehouseStockHistory(
                 select: {
                   name: true,
                   code: true,
-                }
+                },
               },
               productVariant: {
                 select: {
                   name: true,
                   sku: true,
-                }
-              }
-            }
-          }
+                },
+              },
+            },
+          },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: "desc" },
         skip: offset,
         take: limit,
       })
@@ -203,21 +213,23 @@ export async function getMyWarehouseStockHistory(
         where: {
           OR: [
             { fromWarehouseId: managedWarehouse.id },
-            { toWarehouseId: managedWarehouse.id }
-          ]
-        }
+            { toWarehouseId: managedWarehouse.id },
+          ],
+        },
       })
 
-      const formattedMovements: StockMovementHistory[] = movements.map((movement: any) => ({
-        id: movement.id,
-        type: movement.type as any,
-        quantity: movement.quantity,
-        fromLocation: movement.fromLocation || undefined,
-        toLocation: movement.toLocation || undefined,
-        notes: movement.notes || undefined,
-        user: movement.user,
-        createdAt: movement.createdAt,
-      }))
+      const formattedMovements: StockMovementHistory[] = movements.map(
+        (movement: any) => ({
+          id: movement.id,
+          type: movement.type as any,
+          quantity: movement.quantity,
+          fromLocation: movement.fromLocation || undefined,
+          toLocation: movement.toLocation || undefined,
+          notes: movement.notes || undefined,
+          user: movement.user,
+          createdAt: movement.createdAt,
+        })
+      )
 
       return {
         movements: formattedMovements,
@@ -226,13 +238,17 @@ export async function getMyWarehouseStockHistory(
           limit,
           total: totalCount,
           totalPages: Math.ceil(totalCount / limit),
-        }
+        },
       }
     },
     [`my-warehouse-stock-history-${managedWarehouse.id}-${page}-${limit}`],
     {
       revalidate: 300, // 5 minutes
-      tags: ["stock-movements", `warehouse-${managedWarehouse.id}`, `user-${session.user.id}`]
+      tags: [
+        "stock-movements",
+        `warehouse-${managedWarehouse.id}`,
+        `user-${session.user.id}`,
+      ],
     }
   )()
 }

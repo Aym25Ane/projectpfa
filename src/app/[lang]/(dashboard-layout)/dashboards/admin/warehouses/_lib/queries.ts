@@ -48,18 +48,22 @@ export async function getWarehouses(input: GetWarehousesSchema) {
                 },
               },
               {
-                manager: {
-                  firstName: {
-                    contains: input.search,
-                    mode: "insensitive" as const,
+                managers: {
+                  some: {
+                    firstName: {
+                      contains: input.search,
+                      mode: "insensitive" as const,
+                    },
                   },
                 },
               },
               {
-                manager: {
-                  lastName: {
-                    contains: input.search,
-                    mode: "insensitive" as const,
+                managers: {
+                  some: {
+                    lastName: {
+                      contains: input.search,
+                      mode: "insensitive" as const,
+                    },
                   },
                 },
               },
@@ -78,9 +82,7 @@ export async function getWarehouses(input: GetWarehousesSchema) {
               })
             } else {
               // Multiple values - use OR condition
-              const booleanValues = activeValues.map(
-                (val) => val === "true"
-              )
+              const booleanValues = activeValues.map((val) => val === "true")
               if (
                 booleanValues.includes(true) &&
                 booleanValues.includes(false)
@@ -147,11 +149,10 @@ export async function getWarehouses(input: GetWarehousesSchema) {
             const desc = direction === "desc"
 
             if (id === "manager") {
-              // Special handling for manager sorting - sort by manager firstName
+              // Special handling for manager sorting - sort by first manager's firstName
+              // Note: Sorting by relation array is complex, falling back to name sort
               orderBy.push({
-                manager: {
-                  firstName: desc ? "desc" : "asc",
-                },
+                name: desc ? "desc" : "asc",
               })
             } else if (id === "search") {
               // For search column, sort by warehouse name
@@ -175,7 +176,7 @@ export async function getWarehouses(input: GetWarehousesSchema) {
           db.warehouse.findMany({
             where,
             include: {
-              manager: {
+              managers: {
                 select: {
                   id: true,
                   firstName: true,
@@ -259,10 +260,7 @@ export async function getManagers() {
             lastName: true,
             email: true,
           },
-          orderBy: [
-            { firstName: "asc" },
-            { lastName: "asc" },
-          ],
+          orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
         })
 
         return managers
@@ -286,7 +284,7 @@ export async function getAvailableManagers() {
       try {
         const users = await db.user.findMany({
           where: {
-            managedWarehouse: null, // Users who are not already managing a warehouse
+            managedWarehouseId: null, // Users who are not already managing a warehouse
           },
           select: {
             id: true,
@@ -294,10 +292,7 @@ export async function getAvailableManagers() {
             lastName: true,
             email: true,
           },
-          orderBy: [
-            { firstName: "asc" },
-            { lastName: "asc" },
-          ],
+          orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
         })
 
         return users
@@ -307,6 +302,42 @@ export async function getAvailableManagers() {
       }
     },
     ["available-warehouse-managers"],
+    {
+      revalidate: 60,
+      tags: ["available-managers"],
+    }
+  )()
+}
+
+// Get available managers plus current managers of a specific warehouse (for editing)
+export async function getAvailableManagersForWarehouse(warehouseId: number) {
+  return unstable_cache(
+    async () => {
+      try {
+        const users = await db.user.findMany({
+          where: {
+            OR: [
+              { managedWarehouseId: null }, // Users not managing any warehouse
+              { managedWarehouseId: warehouseId }, // Current managers of this warehouse
+            ],
+          },
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            managedWarehouseId: true,
+          },
+          orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+        })
+
+        return users
+      } catch (error) {
+        console.error("Error fetching available managers for warehouse:", error)
+        return []
+      }
+    },
+    [`available-warehouse-managers-${warehouseId}`],
     {
       revalidate: 60,
       tags: ["available-managers"],

@@ -1,10 +1,11 @@
 "use server"
 
+import { unstable_cache } from "next/cache"
+import { auth } from "@/auth"
+
 import type { GetStockRequestsSchema } from "./validations"
 
-import { auth } from "@/auth"
 import { db } from "@/lib/prisma"
-import { unstable_cache } from "next/cache"
 
 // Get current user's warehouse (for warehouse managers)
 export async function getCurrentUserWarehouse() {
@@ -14,9 +15,11 @@ export async function getCurrentUserWarehouse() {
   }
 
   try {
-    const warehouse = await db.warehouse.findUnique({
+    const warehouse = await db.warehouse.findFirst({
       where: {
-        managerId: session.user.id,
+        managers: {
+          some: { id: session.user.id },
+        },
       },
       select: {
         id: true,
@@ -193,56 +196,56 @@ const getStockRequestsForWarehouse = unstable_cache(
         orderBy.push({ createdAt: "desc" })
       }
 
-        const [data, total] = await Promise.all([
-          db.stockRequest.findMany({
-            where,
-            include: {
-              requester: {
-                select: {
-                  id: true,
-                  firstName: true,
-                  lastName: true,
-                  email: true,
-                },
-              },
-              sourceWarehouse: {
-                select: {
-                  id: true,
-                  name: true,
-                  city: true,
-                },
-              },
-              requestingWarehouse: {
-                select: {
-                  id: true,
-                  name: true,
-                  city: true,
-                },
-              },
-              reviewer: {
-                select: {
-                  id: true,
-                  firstName: true,
-                  lastName: true,
-                  email: true,
-                },
-              },
-              items: {
-                select: {
-                  id: true,
-                  requestedQuantity: true,
-                  approvedQuantity: true,
-                },
+      const [data, total] = await Promise.all([
+        db.stockRequest.findMany({
+          where,
+          include: {
+            requester: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                email: true,
               },
             },
-            orderBy,
-            skip: offset,
-            take: input.perPage,
-          }),
-          db.stockRequest.count({ where }),
-        ])
+            sourceWarehouse: {
+              select: {
+                id: true,
+                name: true,
+                city: true,
+              },
+            },
+            requestingWarehouse: {
+              select: {
+                id: true,
+                name: true,
+                city: true,
+              },
+            },
+            reviewer: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+              },
+            },
+            items: {
+              select: {
+                id: true,
+                requestedQuantity: true,
+                approvedQuantity: true,
+              },
+            },
+          },
+          orderBy,
+          skip: offset,
+          take: input.perPage,
+        }),
+        db.stockRequest.count({ where }),
+      ])
 
-        const pageCount = Math.ceil(total / input.perPage)
+      const pageCount = Math.ceil(total / input.perPage)
       return { data, pageCount }
     } catch (error) {
       console.error("Error fetching stock requests:", error)
@@ -259,7 +262,7 @@ const getStockRequestsForWarehouse = unstable_cache(
 // Get all stock requests for current warehouse
 export async function getStockRequests(input: GetStockRequestsSchema) {
   const warehouse = await getCurrentUserWarehouse()
-  
+
   if (!warehouse) {
     return { data: [], pageCount: 0 }
   }
@@ -303,7 +306,7 @@ const getStockRequestStatusCountsForWarehouse = unstable_cache(
 export async function getStockRequestStatusCounts() {
   const warehouse = await getCurrentUserWarehouse()
   if (!warehouse) return {}
-  
+
   return getStockRequestStatusCountsForWarehouse(warehouse.id)
 }
 
@@ -343,7 +346,7 @@ const getStockRequestPriorityCountsForWarehouse = unstable_cache(
 export async function getStockRequestPriorityCounts() {
   const warehouse = await getCurrentUserWarehouse()
   if (!warehouse) return {}
-  
+
   return getStockRequestPriorityCountsForWarehouse(warehouse.id)
 }
 
@@ -383,7 +386,7 @@ const getStockRequestSourceTypeCountsForWarehouse = unstable_cache(
 export async function getStockRequestSourceTypeCounts() {
   const warehouse = await getCurrentUserWarehouse()
   if (!warehouse) return {}
-  
+
   return getStockRequestSourceTypeCountsForWarehouse(warehouse.id)
 }
 

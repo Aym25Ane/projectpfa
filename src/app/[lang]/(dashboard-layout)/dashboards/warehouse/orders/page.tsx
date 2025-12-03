@@ -1,13 +1,19 @@
 import * as React from "react"
 import { redirect } from "next/navigation"
-import { Shell } from "@/components/shell"
-import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
+import { OrdersTable } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_components"
+import {
+  getOrderPaymentStatusCounts,
+  getOrderStatusCounts,
+  getOrders,
+  getWarehousesForFilter,
+} from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/queries"
+import { getOrdersSchema } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/validations"
 import { auth } from "@/auth"
+
 import { db } from "@/lib/prisma"
 
-import { getOrdersSchema } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/validations"
-import { getOrderPaymentStatusCounts, getOrders, getOrderStatusCounts, getWarehousesForFilter } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/queries"
-import { OrdersTable } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_components"
+import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
+import { Shell } from "@/components/shell"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
@@ -15,7 +21,9 @@ interface WarehouseOrdersPageProps {
   searchParams: Promise<SearchParams>
 }
 
-export default async function WarehouseOrdersPage(props: WarehouseOrdersPageProps) {
+export default async function WarehouseOrdersPage(
+  props: WarehouseOrdersPageProps
+) {
   const searchParams = await props.searchParams
   const search = getOrdersSchema.parse(searchParams)
 
@@ -26,9 +34,11 @@ export default async function WarehouseOrdersPage(props: WarehouseOrdersPageProp
   }
 
   // Get the warehouse managed by this user
-  const warehouse = await db.warehouse.findUnique({
+  const warehouse = await db.warehouse.findFirst({
     where: {
-      managerId: session.user.id,
+      managers: {
+        some: { id: session.user.id },
+      },
     },
     select: {
       id: true,
@@ -58,7 +68,7 @@ export default async function WarehouseOrdersPage(props: WarehouseOrdersPageProp
           </p>
         </div>
       </div>
-      
+
       <React.Suspense
         fallback={
           <DataTableSkeleton

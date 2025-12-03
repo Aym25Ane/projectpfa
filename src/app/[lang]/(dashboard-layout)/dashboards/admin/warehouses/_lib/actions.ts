@@ -2,7 +2,10 @@
 
 import { revalidateTag, unstable_noStore } from "next/cache"
 
-import type { CreateWarehouseSchema, UpdateWarehouseSchema } from "./validations"
+import type {
+  CreateWarehouseSchema,
+  UpdateWarehouseSchema,
+} from "./validations"
 
 import { getErrorMessage } from "@/lib/handle-error"
 import { db } from "@/lib/prisma"
@@ -11,26 +14,41 @@ export async function createWarehouse(input: CreateWarehouseSchema) {
   unstable_noStore()
 
   try {
-    // Check if the selected user is already managing another warehouse
-    const existingManager = await db.warehouse.findUnique({
-      where: { managerId: input.managerId },
+    // Check if any of the selected users are already managing another warehouse
+    const existingManagers = await db.user.findMany({
+      where: {
+        id: { in: input.managerIds },
+        managedWarehouseId: { not: null },
+      },
+      select: { id: true, firstName: true, lastName: true },
     })
 
-    if (existingManager) {
+    if (existingManagers.length > 0) {
+      const names = existingManagers
+        .map((m) => `${m.firstName} ${m.lastName}`)
+        .join(", ")
       return {
         data: null,
-        error: "This user is already managing another warehouse",
+        error: `The following users are already managing other warehouses: ${names}`,
       }
     }
 
-    // Create the warehouse
+    // Create the warehouse and assign managers
     const warehouse = await db.warehouse.create({
       data: {
         name: input.name,
         address: input.address,
         city: input.city,
-        managerId: input.managerId,
+        managers: {
+          connect: input.managerIds.map((id) => ({ id })),
+        },
       },
+    })
+
+    // Update users to set their managedWarehouseId
+    await db.user.updateMany({
+      where: { id: { in: input.managerIds } },
+      data: { managedWarehouseId: warehouse.id },
     })
 
     revalidateTag("warehouses")
@@ -53,22 +71,60 @@ export async function updateWarehouse(input: UpdateWarehouseSchema) {
   unstable_noStore()
 
   try {
-    const { id, ...updateData } = input
+    const { id, managerIds, ...updateData } = input
 
-    // If updating manager, check if the new manager is already managing another warehouse
-    if (updateData.managerId) {
-      const existingManager = await db.warehouse.findFirst({
+    // If updating managers, check if any new managers are already managing another warehouse
+    if (managerIds && managerIds.length > 0) {
+      const existingManagers = await db.user.findMany({
         where: {
-          managerId: updateData.managerId,
-          id: { not: id }, // Exclude current warehouse
+          id: { in: managerIds },
+          managedWarehouseId: { not: null },
+          NOT: { managedWarehouseId: id }, // Exclude current warehouse managers
         },
+        select: { id: true, firstName: true, lastName: true },
       })
 
-      if (existingManager) {
+      if (existingManagers.length > 0) {
+        const names = existingManagers
+          .map((m) => `${m.firstName} ${m.lastName}`)
+          .join(", ")
         return {
           data: null,
-          error: "This user is already managing another warehouse",
+          error: `The following users are already managing other warehouses: ${names}`,
         }
+      }
+
+      // Get current managers
+      const currentManagers = await db.user.findMany({
+        where: { managedWarehouseId: id },
+        select: { id: true },
+      })
+      const currentManagerIds = currentManagers.map((m) => m.id)
+
+      // Managers to remove (in current but not in new)
+      const managersToRemove = currentManagerIds.filter(
+        (mid) => !managerIds.includes(mid)
+      )
+
+      // Managers to add (in new but not in current)
+      const managersToAdd = managerIds.filter(
+        (mid) => !currentManagerIds.includes(mid)
+      )
+
+      // Remove old managers
+      if (managersToRemove.length > 0) {
+        await db.user.updateMany({
+          where: { id: { in: managersToRemove } },
+          data: { managedWarehouseId: null },
+        })
+      }
+
+      // Add new managers
+      if (managersToAdd.length > 0) {
+        await db.user.updateMany({
+          where: { id: { in: managersToAdd } },
+          data: { managedWarehouseId: id },
+        })
       }
     }
 
@@ -110,7 +166,8 @@ export async function deleteWarehouses(input: { ids: number[] }) {
     if (warehousesWithStock.length > 0) {
       return {
         data: null,
-        error: "Cannot delete warehouses that have stock. Please transfer stock first.",
+        error:
+          "Cannot delete warehouses that have stock. Please transfer stock first.",
       }
     }
 

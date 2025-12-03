@@ -7,9 +7,7 @@ import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
 import type { UpdateWarehouseSchema } from "../_lib/validations"
-import type { WarehouseWithManager } from "../types"
-
-import { updateWarehouseSchema } from "../_lib/validations"
+import type { WarehouseWithManagers } from "../types"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -30,17 +28,21 @@ import {
 } from "@/components/ui/sheet"
 import { Icons } from "@/components/icons"
 import { updateWarehouse } from "../_lib/actions"
+import { updateWarehouseSchema } from "../_lib/validations"
 import { UpdateWarehouseForm } from "./update-warehouse-form"
 
 interface UpdateWarehouseSheetProps
   extends React.ComponentPropsWithRef<typeof Sheet> {
-  warehouse: WarehouseWithManager | null
+  warehouse: WarehouseWithManagers | null
 }
 
-export function UpdateWarehouseSheet({ warehouse, ...props }: UpdateWarehouseSheetProps) {
+export function UpdateWarehouseSheet({
+  warehouse,
+  ...props
+}: UpdateWarehouseSheetProps) {
   const _router = useRouter()
   const [isUpdatePending, setIsUpdatePending] = React.useState(false)
-  
+
   const form = useForm<UpdateWarehouseSchema>({
     resolver: zodResolver(updateWarehouseSchema),
     defaultValues: {
@@ -48,7 +50,7 @@ export function UpdateWarehouseSheet({ warehouse, ...props }: UpdateWarehouseShe
       name: warehouse?.name ?? "",
       address: warehouse?.address ?? "",
       city: warehouse?.city ?? "",
-      managerId: warehouse?.managerId ?? "",
+      managerIds: warehouse?.managers?.map((m) => m.id) ?? [],
       isActive: warehouse?.isActive ?? true,
     },
   })
@@ -60,14 +62,13 @@ export function UpdateWarehouseSheet({ warehouse, ...props }: UpdateWarehouseShe
         name: warehouse.name ?? "",
         address: warehouse.address ?? "",
         city: warehouse.city ?? "",
-        managerId: warehouse.managerId ?? "",
+        managerIds: warehouse.managers?.map((m) => m.id) ?? [],
         isActive: warehouse.isActive ?? true,
       })
     }
   }, [warehouse, form])
 
-
-  //TODO: This must use a async await not a promise . 
+  //TODO: This must use a async await not a promise .
   function onSubmit(input: UpdateWarehouseSchema) {
     setIsUpdatePending(true)
 
@@ -111,7 +112,11 @@ export function UpdateWarehouseSheet({ warehouse, ...props }: UpdateWarehouseShe
             Update the warehouse details and save the changes
           </SheetDescription>
         </SheetHeader>
-        <UpdateWarehouseForm form={form} onSubmit={onSubmit}>
+        <UpdateWarehouseForm
+          form={form}
+          onSubmit={onSubmit}
+          warehouseId={warehouse?.id ?? 0}
+        >
           <div className="flex flex-row items-start space-x-3 space-y-0">
             <FormField
               control={form.control}

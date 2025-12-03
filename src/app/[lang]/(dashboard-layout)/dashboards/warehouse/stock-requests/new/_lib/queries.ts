@@ -34,9 +34,13 @@ async function getCurrentUserWarehouseById(userId: string) {
   return await unstable_cache(
     async (managerId: string) => {
       const warehouse = await db.warehouse.findFirst({
-        where: { managerId },
+        where: {
+          managers: {
+            some: { id: managerId },
+          },
+        },
         include: {
-          manager: {
+          managers: {
             select: {
               firstName: true,
               lastName: true,
@@ -65,12 +69,18 @@ async function getCurrentUserWarehouseById(userId: string) {
         )
       ).size
 
+      // Get first manager name for display
+      const firstManager = warehouse.managers[0]
+      const managerName = firstManager
+        ? `${firstManager.firstName} ${firstManager.lastName}`
+        : "No Manager"
+
       return {
         id: warehouse.id,
         name: warehouse.name,
         city: warehouse.city,
         address: warehouse.address,
-        managerName: `${warehouse.manager.firstName} ${warehouse.manager.lastName}`,
+        managerName,
         totalProducts: uniqueProducts,
         isActive: warehouse.isActive,
       }

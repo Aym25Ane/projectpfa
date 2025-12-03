@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { Download, Trash2 } from "lucide-react"
 
 import type { Table } from "@tanstack/react-table"
-import type { WarehouseWithManager } from "../types"
+import type { WarehouseWithManagers } from "../types"
 
 import { exportTableToCSV } from "@/lib/export"
 
@@ -22,10 +22,12 @@ const _actions = ["export", "delete"] as const
 type Action = (typeof _actions)[number]
 
 interface WarehousesTableActionBarProps {
-  table: Table<WarehouseWithManager>
+  table: Table<WarehouseWithManagers>
 }
 
-export function WarehousesTableActionBar({ table }: WarehousesTableActionBarProps) {
+export function WarehousesTableActionBar({
+  table,
+}: WarehousesTableActionBarProps) {
   const rows = table.getFilteredSelectedRowModel().rows
   const [isPending, startTransition] = React.useTransition()
   const [currentAction, setCurrentAction] = React.useState<Action | null>(null)

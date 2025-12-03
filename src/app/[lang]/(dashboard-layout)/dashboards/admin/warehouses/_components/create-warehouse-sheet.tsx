@@ -7,8 +7,6 @@ import { toast } from "sonner"
 
 import type { CreateWarehouseSchema } from "../_lib/validations"
 
-import { createWarehouseSchema } from "../_lib/validations"
-
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -21,6 +19,7 @@ import {
 } from "@/components/ui/sheet"
 import { Icons } from "@/components/icons"
 import { createWarehouse } from "../_lib/actions"
+import { createWarehouseSchema } from "../_lib/validations"
 import { CreateWarehouseForm } from "./create-warehouse-form"
 
 interface CreateWarehouseSheetProps
@@ -35,7 +34,7 @@ export function CreateWarehouseSheet({ ...props }: CreateWarehouseSheetProps) {
       name: "",
       address: "",
       city: "",
-      managerId: "",
+      managerIds: [],
     },
   })
 

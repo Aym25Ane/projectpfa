@@ -5,19 +5,18 @@ import { Plus } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
 import type { getWarehouses } from "../_lib/queries"
-import type { WarehouseWithManager } from "../types"
+import type { WarehouseWithManagers } from "../types"
 
 import { useDataTable } from "@/hooks/use-data-table"
 import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
-
-import { getWarehousesTableColumns } from "./warehouses-table-columns"
-import { WarehousesTableActionBar } from "./warehouses-table-action-bar"
-import { UpdateWarehouseSheet } from "./update-warehouse-sheet"
 import { CreateWarehouseSheet } from "./create-warehouse-sheet"
 import { DeleteWarehousesDialog } from "./delete-warehouse-dialog"
+import { UpdateWarehouseSheet } from "./update-warehouse-sheet"
+import { WarehousesTableActionBar } from "./warehouses-table-action-bar"
+import { getWarehousesTableColumns } from "./warehouses-table-columns"
 
 interface WarehousesTableProps {
   promises: Promise<[Awaited<ReturnType<typeof getWarehouses>>]>
@@ -27,8 +26,9 @@ export function WarehousesTable({ promises }: WarehousesTableProps) {
   const [{ data, pageCount }] = React.use(promises)
 
   const [rowAction, setRowAction] =
-    React.useState<DataTableRowAction<WarehouseWithManager> | null>(null)
-  const [showCreateWarehouseSheet, setShowCreateWarehouseSheet] = React.useState(false)
+    React.useState<DataTableRowAction<WarehouseWithManagers> | null>(null)
+  const [showCreateWarehouseSheet, setShowCreateWarehouseSheet] =
+    React.useState(false)
 
   const columns = React.useMemo(
     () =>
@@ -39,7 +39,7 @@ export function WarehousesTable({ promises }: WarehousesTableProps) {
   )
 
   const { table } = useDataTable({
-    data: data as WarehouseWithManager[],
+    data: data as WarehouseWithManagers[],
     columns,
     pageCount,
     enableAdvancedFilter: false,

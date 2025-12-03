@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { TrashIcon } from "lucide-react"
 
 import type { Row } from "@tanstack/react-table"
-import type { WarehouseWithManager } from "../types"
+import type { WarehouseWithManagers } from "../types"
 
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { Button } from "@/components/ui/button"
@@ -34,7 +34,7 @@ import { deleteWarehouses } from "../_lib/actions"
 
 interface DeleteWarehousesDialogProps
   extends React.ComponentPropsWithoutRef<typeof Dialog> {
-  warehouses: Row<WarehouseWithManager>["original"][]
+  warehouses: Row<WarehouseWithManagers>["original"][]
   showTrigger?: boolean
   onSuccess?: () => void
 }
@@ -82,7 +82,8 @@ export function DeleteWarehousesDialog({
             <DialogDescription>
               This action cannot be undone. This will permanently delete your{" "}
               <span className="font-medium">{warehouses.length}</span>
-              {warehouses.length === 1 ? " warehouse" : " warehouses"} from our servers.
+              {warehouses.length === 1 ? " warehouse" : " warehouses"} from our
+              servers.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:space-x-0">
@@ -125,7 +126,8 @@ export function DeleteWarehousesDialog({
           <DrawerDescription>
             This action cannot be undone. This will permanently delete your{" "}
             <span className="font-medium">{warehouses.length}</span>
-            {warehouses.length === 1 ? " warehouse" : " warehouses"} from our servers.
+            {warehouses.length === 1 ? " warehouse" : " warehouses"} from our
+            servers.
           </DrawerDescription>
         </DrawerHeader>
         <DrawerFooter className="gap-2 sm:space-x-0">

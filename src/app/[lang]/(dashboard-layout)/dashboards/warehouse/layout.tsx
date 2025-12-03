@@ -5,8 +5,8 @@ import type { ReactNode } from "react"
 
 import { getDictionary } from "@/lib/get-dictionary"
 import { resolveLocaleParam } from "@/lib/locale"
-import { hasPermission } from "@/lib/rbac"
 import { db } from "@/lib/prisma"
+import { hasPermission } from "@/lib/rbac"
 
 import { Layout } from "@/components/layout"
 
@@ -32,10 +32,12 @@ export default async function WarehouseDashboardLayout({
 
   // Additional security: Check if user has an assigned warehouse
   if (userId) {
-    const warehouse = await db.warehouse.findUnique({
-      where: { 
-        managerId: userId,
-        isActive: true 
+    const warehouse = await db.warehouse.findFirst({
+      where: {
+        managers: {
+          some: { id: userId },
+        },
+        isActive: true,
       },
     })
 

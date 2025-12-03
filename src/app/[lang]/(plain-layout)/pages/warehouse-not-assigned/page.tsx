@@ -1,12 +1,15 @@
-import type { Metadata } from "next"
+import Link from "next/link"
 import { redirect } from "next/navigation"
 import { auth } from "@/auth"
-import { hasPermission } from "@/lib/rbac"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Package, AlertTriangle, Mail, ArrowLeft } from "lucide-react"
-import Link from "next/link"
+import { AlertTriangle, ArrowLeft, Mail, Package } from "lucide-react"
+
+import type { Metadata } from "next"
+
 import { db } from "@/lib/prisma"
+import { hasPermission } from "@/lib/rbac"
+
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 export const metadata: Metadata = {
   title: "Warehouse Not Assigned",
@@ -17,22 +20,27 @@ export default async function WarehouseNotAssignedPage() {
   // Check authentication and permissions
   const session = await auth()
   const userId = session?.user?.id
-  
+
   if (!userId) {
     redirect("/en/sign-in")
   }
 
   // Check if user has warehouse manager permissions
-  const hasWarehouseAccess = await hasPermission(userId, "dashboard:warehouse:access")
+  const hasWarehouseAccess = await hasPermission(
+    userId,
+    "dashboard:warehouse:access"
+  )
   if (!hasWarehouseAccess) {
     redirect("/en/pages/unauthorized-401")
   }
 
   // Check if user actually has a warehouse assigned
-  const warehouse = await db.warehouse.findUnique({
-    where: { 
-      managerId: userId,
-      isActive: true 
+  const warehouse = await db.warehouse.findFirst({
+    where: {
+      managers: {
+        some: { id: userId },
+      },
+      isActive: true,
     },
   })
 
@@ -52,9 +60,12 @@ export default async function WarehouseNotAssignedPage() {
                   <Package className="h-16 w-16 text-orange-500" />
                 </div>
               </div>
-              <CardTitle className="text-2xl font-bold">No Warehouse Assigned</CardTitle>
+              <CardTitle className="text-2xl font-bold">
+                No Warehouse Assigned
+              </CardTitle>
               <p className="text-muted-foreground mt-2">
-                You have warehouse manager permissions but no warehouse is currently assigned to your account
+                You have warehouse manager permissions but no warehouse is
+                currently assigned to your account
               </p>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -66,7 +77,8 @@ export default async function WarehouseNotAssignedPage() {
                       Warehouse Access Required
                     </h4>
                     <p className="text-sm text-orange-800 dark:text-orange-200">
-                      To access the warehouse dashboard and manage inventory, you need to be assigned to an active warehouse.
+                      To access the warehouse dashboard and manage inventory,
+                      you need to be assigned to an active warehouse.
                     </p>
                   </div>
                 </div>
@@ -77,7 +89,8 @@ export default async function WarehouseNotAssignedPage() {
                 <ul className="space-y-2 text-sm text-muted-foreground">
                   <li className="flex items-start gap-2">
                     <span className="text-blue-500 mt-1">•</span>
-                    Contact your system administrator to assign you to a warehouse
+                    Contact your system administrator to assign you to a
+                    warehouse
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-blue-500 mt-1">•</span>
@@ -107,7 +120,8 @@ export default async function WarehouseNotAssignedPage() {
 
               <div className="text-center pt-4 border-t">
                 <p className="text-xs text-muted-foreground">
-                  Need help? Contact your system administrator or IT support team.
+                  Need help? Contact your system administrator or IT support
+                  team.
                 </p>
               </div>
             </CardContent>

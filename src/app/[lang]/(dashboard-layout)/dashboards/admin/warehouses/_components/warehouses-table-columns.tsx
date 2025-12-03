@@ -1,15 +1,11 @@
 "use client"
 
 import * as React from "react"
-import {
-  CalendarIcon,
-  Ellipsis,
-  Building2,
-} from "lucide-react"
+import { Building2, CalendarIcon, Ellipsis } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
 import type { ColumnDef } from "@tanstack/react-table"
-import type { WarehouseWithManager } from "../types"
+import type { WarehouseWithManagers } from "../types"
 
 import { formatDate } from "@/lib/format"
 
@@ -26,17 +22,17 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
 
-export type WarehouseRow = WarehouseWithManager
+export type WarehouseRow = WarehouseWithManagers
 
 interface GetWarehousesTableColumnsProps {
   setRowAction: React.Dispatch<
-    React.SetStateAction<DataTableRowAction<WarehouseWithManager> | null>
+    React.SetStateAction<DataTableRowAction<WarehouseWithManagers> | null>
   >
 }
 
 export function getWarehousesTableColumns({
   setRowAction,
-}: GetWarehousesTableColumnsProps): ColumnDef<WarehouseWithManager>[] {
+}: GetWarehousesTableColumnsProps): ColumnDef<WarehouseWithManagers>[] {
   return [
     {
       id: "select",
@@ -72,9 +68,7 @@ export function getWarehousesTableColumns({
       cell: ({ row }) => {
         return (
           <div className="flex flex-col gap-1">
-            <span className="font-medium">
-              {row.original.name}
-            </span>
+            <span className="font-medium">{row.original.name}</span>
             <span className="text-sm text-muted-foreground">
               {row.original.address}, {row.original.city}
             </span>
@@ -112,9 +106,7 @@ export function getWarehousesTableColumns({
         <DataTableColumnHeader column={column} title="Address" />
       ),
       cell: ({ row }) => (
-        <span className="max-w-48 truncate">
-          {row.getValue("address")}
-        </span>
+        <span className="max-w-48 truncate">{row.getValue("address")}</span>
       ),
       enableColumnFilter: false,
       enableSorting: true,
@@ -126,9 +118,7 @@ export function getWarehousesTableColumns({
         <DataTableColumnHeader column={column} title="City" />
       ),
       cell: ({ row }) => (
-        <span className="max-w-32 truncate">
-          {row.getValue("city")}
-        </span>
+        <span className="max-w-32 truncate">{row.getValue("city")}</span>
       ),
       enableColumnFilter: false,
       enableHiding: true,
@@ -136,26 +126,32 @@ export function getWarehousesTableColumns({
     },
     {
       id: "manager",
-      accessorFn: (row) => 
-        row.manager ? `${row.manager.firstName} ${row.manager.lastName}` : "No Manager",
+      accessorFn: (row) =>
+        row.managers?.length > 0
+          ? row.managers.map((m) => `${m.firstName} ${m.lastName}`).join(", ")
+          : "No Managers",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Manager" />
+        <DataTableColumnHeader column={column} title="Managers" />
       ),
       cell: ({ row }) => {
-        const manager = row.original.manager
+        const managers = row.original.managers
 
-        if (!manager) {
-          return <Badge variant="outline">No Manager</Badge>
+        if (!managers || managers.length === 0) {
+          return <Badge variant="outline">No Managers</Badge>
         }
 
         return (
           <div className="flex flex-col gap-1">
-            <span className="font-medium">
-              {manager.firstName} {manager.lastName}
-            </span>
-            <span className="text-sm text-muted-foreground">
-              {manager.email}
-            </span>
+            {managers.map((manager) => (
+              <div key={manager.id} className="flex flex-col">
+                <span className="font-medium">
+                  {manager.firstName} {manager.lastName}
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  {manager.email}
+                </span>
+              </div>
+            ))}
           </div>
         )
       },

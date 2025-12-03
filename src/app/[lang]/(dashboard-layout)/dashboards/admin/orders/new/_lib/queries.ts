@@ -18,7 +18,7 @@ export async function getWarehousesForOrder(): Promise<WarehouseForOrder[]> {
       const warehouses = await db.warehouse.findMany({
         where: { isActive: true },
         include: {
-          manager: {
+          managers: {
             select: {
               firstName: true,
               lastName: true,
@@ -47,12 +47,18 @@ export async function getWarehousesForOrder(): Promise<WarehouseForOrder[]> {
           )
         ).size
 
+        // Get first manager name for display
+        const firstManager = warehouse.managers[0]
+        const managerName = firstManager
+          ? `${firstManager.firstName} ${firstManager.lastName}`
+          : "No Manager"
+
         return {
           id: warehouse.id,
           name: warehouse.name,
           city: warehouse.city,
           address: warehouse.address,
-          managerName: `${warehouse.manager.firstName} ${warehouse.manager.lastName}`,
+          managerName,
           totalProducts: uniqueProducts,
           isActive: warehouse.isActive,
         }

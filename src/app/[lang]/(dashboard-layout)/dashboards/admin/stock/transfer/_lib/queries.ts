@@ -1,14 +1,16 @@
+import type { TransferProduct, Warehouse } from "../types"
+import type { TransferSearchParams } from "./validations"
+
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
-import type { TransferSearchParams } from "./validations"
-import type { TransferProduct, Warehouse } from "../types"
 
 // Get products available for transfer
 export async function getTransferProducts(params: TransferSearchParams) {
   return await unstable_cache(
     async () => {
       try {
-        const { search, category, page, limit, lowStock, availableOnly } = params
+        const { search, category, page, limit, lowStock, availableOnly } =
+          params
         const offset = (page - 1) * limit
 
         console.log("Transfer query params:", params)
@@ -99,40 +101,44 @@ export async function getTransferProducts(params: TransferSearchParams) {
         })
 
         // Group by product and calculate totals
-        const productGroups = stockData.reduce((acc, stock) => {
-          const product = stock.productVariantAssignment.product
-          const productId = product.id
+        const productGroups = stockData.reduce(
+          (acc, stock) => {
+            const product = stock.productVariantAssignment.product
+            const productId = product.id
 
-          if (!acc[productId]) {
-            acc[productId] = {
-              product,
-              stocks: [],
-              totalQuantity: 0,
-              totalReserved: 0,
-              totalAvailable: 0,
+            if (!acc[productId]) {
+              acc[productId] = {
+                product,
+                stocks: [],
+                totalQuantity: 0,
+                totalReserved: 0,
+                totalAvailable: 0,
+              }
             }
-          }
 
-          const availableQuantity = stock.quantity - stock.reservedQuantity
-          
-          acc[productId].stocks.push(stock)
-          acc[productId].totalQuantity += stock.quantity
-          acc[productId].totalReserved += stock.reservedQuantity
-          acc[productId].totalAvailable += availableQuantity
+            const availableQuantity = stock.quantity - stock.reservedQuantity
 
-          return acc
-        }, {} as Record<number, any>)
+            acc[productId].stocks.push(stock)
+            acc[productId].totalQuantity += stock.quantity
+            acc[productId].totalReserved += stock.reservedQuantity
+            acc[productId].totalAvailable += availableQuantity
+
+            return acc
+          },
+          {} as Record<number, any>
+        )
 
         // Convert to TransferProduct array and apply filters
         const allProducts: TransferProduct[] = Object.values(productGroups)
           .map((group: any) => {
             const { product, stocks } = group
-            
+
             const variants = stocks
               .map((stock: any) => {
                 const variant = stock.productVariantAssignment.productVariant
-                const availableQuantity = stock.quantity - stock.reservedQuantity
-                
+                const availableQuantity =
+                  stock.quantity - stock.reservedQuantity
+
                 let variantName = "Standard"
                 let colorName = undefined
                 let sizeName = undefined
@@ -173,8 +179,10 @@ export async function getTransferProducts(params: TransferSearchParams) {
               })
               .filter((variant: any) => {
                 // Apply availability filters at variant level
-                if (availableOnly === "true" && variant.availableQuantity <= 0) return false
-                if (lowStock === "true" && variant.availableQuantity > 5) return false
+                if (availableOnly === "true" && variant.availableQuantity <= 0)
+                  return false
+                if (lowStock === "true" && variant.availableQuantity > 5)
+                  return false
                 return true
               })
 
@@ -188,8 +196,14 @@ export async function getTransferProducts(params: TransferSearchParams) {
               categoryName: product.category.name,
               buyPrice: product.buyPrice,
               image: product.images?.[0],
-              totalAvailable: variants.reduce((sum: number, v: any) => sum + v.availableQuantity, 0),
-              totalReserved: variants.reduce((sum: number, v: any) => sum + v.reservedQuantity, 0),
+              totalAvailable: variants.reduce(
+                (sum: number, v: any) => sum + v.availableQuantity,
+                0
+              ),
+              totalReserved: variants.reduce(
+                (sum: number, v: any) => sum + v.reservedQuantity,
+                0
+              ),
               variants,
             }
           })
@@ -232,7 +246,7 @@ export async function getWarehouses() {
             isActive: true,
           },
           include: {
-            manager: {
+            managers: {
               select: {
                 firstName: true,
                 lastName: true,
@@ -244,14 +258,21 @@ export async function getWarehouses() {
           },
         })
 
-        return warehouses.map(warehouse => ({
-          id: warehouse.id,
-          name: warehouse.name,
-          address: warehouse.address,
-          city: warehouse.city,
-          managerName: `${warehouse.manager.firstName} ${warehouse.manager.lastName}`,
-          isActive: warehouse.isActive,
-        })) as Warehouse[]
+        return warehouses.map((warehouse) => {
+          const firstManager = warehouse.managers[0]
+          const managerName = firstManager
+            ? `${firstManager.firstName} ${firstManager.lastName}`
+            : "No Manager"
+
+          return {
+            id: warehouse.id,
+            name: warehouse.name,
+            address: warehouse.address,
+            city: warehouse.city,
+            managerName,
+            isActive: warehouse.isActive,
+          }
+        }) as Warehouse[]
       } catch (error) {
         console.error("Error fetching warehouses:", error)
         throw new Error("Failed to fetch warehouses")
@@ -296,7 +317,9 @@ export async function getTransferCategories() {
 }
 
 // Get product stock details for validation
-export const getProductStockForTransfer = async (variantAssignmentId: number) => {
+export const getProductStockForTransfer = async (
+  variantAssignmentId: number
+) => {
   try {
     const assignment = await db.productVariantAssignment.findUnique({
       where: {

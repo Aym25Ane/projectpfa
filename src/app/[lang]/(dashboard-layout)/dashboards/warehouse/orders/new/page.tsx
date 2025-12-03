@@ -1,14 +1,15 @@
 import * as React from "react"
 import { Suspense } from "react"
 import { redirect } from "next/navigation"
-import { Shell } from "@/components/shell"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { AlertTriangle } from "lucide-react"
+import { getWarehousesForOrder } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_lib/queries"
 import { auth } from "@/auth"
+import { AlertTriangle } from "lucide-react"
+
 import { db } from "@/lib/prisma"
 
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { SinglePageOrderCreation } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/single-page-order-creation"
-import { getWarehousesForOrder } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_lib/queries"
+import { Shell } from "@/components/shell"
 
 export default async function WarehouseCreateOrderPage() {
   // Get current session
@@ -18,9 +19,11 @@ export default async function WarehouseCreateOrderPage() {
   }
 
   // Check if the user manages a warehouse
-  const warehouse = await db.warehouse.findUnique({
+  const warehouse = await db.warehouse.findFirst({
     where: {
-      managerId: session.user.id,
+      managers: {
+        some: { id: session.user.id },
+      },
     },
   })
 
@@ -43,7 +46,8 @@ export default async function WarehouseCreateOrderPage() {
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground">
-              No active warehouses with stock found. Please contact your admin for assistance.
+              No active warehouses with stock found. Please contact your admin
+              for assistance.
             </p>
           </CardContent>
         </Card>
@@ -59,7 +63,7 @@ export default async function WarehouseCreateOrderPage() {
           Create a new order from any available warehouse
         </p>
       </div>
-      
+
       <Suspense fallback={<CreateOrderPageSkeleton />}>
         <SinglePageOrderCreation warehouses={warehouses} />
       </Suspense>

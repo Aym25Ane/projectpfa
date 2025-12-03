@@ -61,9 +61,12 @@ export const getWarehousesSchema = z.object({
 // Create warehouse schema
 export const createWarehouseSchema = z.object({
   name: z.string().min(1, "Name is required").max(100, "Name is too long"),
-  address: z.string().min(1, "Address is required").max(255, "Address is too long"),
+  address: z
+    .string()
+    .min(1, "Address is required")
+    .max(255, "Address is too long"),
   city: z.string().min(1, "City is required").max(100, "City is too long"),
-  managerId: z.string().min(1, "Manager is required"),
+  managerIds: z.array(z.string()).min(1, "At least one manager is required"),
 })
 
 // Update warehouse schema

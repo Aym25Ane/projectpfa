@@ -1,7 +1,12 @@
 import type { User, Warehouse } from "@prisma/client"
 
-export type WarehouseWithManager = Warehouse & {
-  manager: Pick<User, "id" | "firstName" | "lastName" | "email">
+export type WarehouseManager = Pick<
+  User,
+  "id" | "firstName" | "lastName" | "email"
+>
+
+export type WarehouseWithManagers = Warehouse & {
+  managers: WarehouseManager[]
 }
 
-export type WarehouseRow = WarehouseWithManager
+export type WarehouseRow = WarehouseWithManagers

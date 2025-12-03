@@ -22,7 +22,7 @@ export async function getWarehousesWithStats(
       const warehouses = await db.warehouse.findMany({
         where: { isActive: true },
         include: {
-          manager: {
+          managers: {
             select: {
               firstName: true,
               lastName: true,
@@ -77,13 +77,16 @@ export async function getWarehousesWithStats(
           )
         ).size
 
+        const firstManager = warehouse.managers[0]
         return {
           id: warehouse.id,
           name: warehouse.name,
           address: warehouse.address,
           city: warehouse.city,
-          managerName: `${warehouse.manager.firstName} ${warehouse.manager.lastName}`,
-          managerEmail: warehouse.manager.email,
+          managerName: firstManager
+            ? `${firstManager.firstName} ${firstManager.lastName}`
+            : "No Manager",
+          managerEmail: firstManager?.email ?? "",
           isActive: warehouse.isActive,
           stats: {
             totalProducts: uniqueProducts,
@@ -338,7 +341,7 @@ export async function getWarehouseById(warehouseId: number) {
       return await db.warehouse.findUnique({
         where: { id: warehouseId },
         include: {
-          manager: {
+          managers: {
             select: {
               firstName: true,
               lastName: true,

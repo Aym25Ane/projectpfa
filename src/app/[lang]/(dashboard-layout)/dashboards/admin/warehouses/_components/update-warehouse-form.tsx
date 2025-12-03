@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react"
 
-import type { UpdateWarehouseSchema } from "../_lib/validations"
 import type * as React from "react"
 import type { UseFormReturn } from "react-hook-form"
+import type { UpdateWarehouseSchema } from "../_lib/validations"
 
 import {
   Form,
@@ -15,44 +15,50 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { getManagers } from "../_lib/queries"
+import { MultiSelect } from "@/components/ui/multi-select"
+import { getAvailableManagersForWarehouse } from "../_lib/queries"
 
 interface UpdateWarehouseFormProps
   extends Omit<React.ComponentPropsWithRef<"form">, "onSubmit"> {
   children: React.ReactNode
   form: UseFormReturn<UpdateWarehouseSchema>
   onSubmit: (data: UpdateWarehouseSchema) => void
+  warehouseId: number
 }
 
 export function UpdateWarehouseForm({
   form,
   onSubmit,
   children,
+  warehouseId,
 }: UpdateWarehouseFormProps) {
   const [availableManagers, setAvailableManagers] = useState<
-    { id: string; firstName: string; lastName: string; email: string }[]
+    {
+      id: string
+      firstName: string
+      lastName: string
+      email: string
+      managedWarehouseId: number | null
+    }[]
   >([])
 
   useEffect(() => {
-    const getAvailableManagers = async () => {
+    const fetchAvailableManagers = async () => {
       try {
-        const managers = await getManagers()
+        const managers = await getAvailableManagersForWarehouse(warehouseId)
         setAvailableManagers(managers)
       } catch (error) {
-        console.error('Failed to fetch available managers:', error)
+        console.error("Failed to fetch available managers:", error)
       }
     }
 
-    void getAvailableManagers()
-  }, [])
+    void fetchAvailableManagers()
+  }, [warehouseId])
+
+  const managerOptions = availableManagers.map((manager) => ({
+    value: manager.id,
+    label: `${manager.firstName} ${manager.lastName} (${manager.email})`,
+  }))
 
   return (
     <Form {...form}>
@@ -104,29 +110,18 @@ export function UpdateWarehouseForm({
 
         <FormField
           control={form.control}
-          name="managerId"
+          name="managerIds"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Manager</FormLabel>
-              <Select
-                onValueChange={field.onChange}
-                value={field.value ?? undefined}
-              >
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a manager" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectGroup>
-                    {availableManagers.map((manager) => (
-                      <SelectItem key={manager.id} value={manager.id}>
-                        {manager.firstName} {manager.lastName}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+              <FormLabel>Managers</FormLabel>
+              <FormControl>
+                <MultiSelect
+                  options={managerOptions}
+                  onChange={field.onChange}
+                  selected={field.value ?? []}
+                  placeholder="Select managers"
+                />
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}

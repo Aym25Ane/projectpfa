@@ -1,8 +1,10 @@
+import { auth } from "@/auth"
+
+import type { TransferHistoryItem } from "../types"
+import type { GetTransferHistorySchema } from "./validations"
+
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
-import { auth } from "@/auth"
-import type { GetTransferHistorySchema } from "./validations"
-import type { TransferHistoryItem } from "../types"
 
 // Get transfer history following the products table pattern
 export async function getTransferHistory(input: GetTransferHistorySchema) {
@@ -19,9 +21,11 @@ export async function getTransferHistory(input: GetTransferHistorySchema) {
         const offset = (page - 1) * perPage
 
         // Get the warehouse managed by this user
-        const warehouse = await db.warehouse.findUnique({
+        const warehouse = await db.warehouse.findFirst({
           where: {
-            managerId: session.user.id,
+            managers: {
+              some: { id: session.user.id },
+            },
           },
           select: {
             id: true,
@@ -75,7 +79,7 @@ export async function getTransferHistory(input: GetTransferHistorySchema) {
             productVariantAssignment: {
               product: {
                 category: {
-                  name: { 
+                  name: {
                     in: category,
                     mode: "insensitive" as const,
                   },
@@ -108,7 +112,7 @@ export async function getTransferHistory(input: GetTransferHistorySchema) {
               default:
                 return // Skip invalid periods
             }
-            
+
             periodFilters.push({
               createdAt: {
                 gte: startDate,
@@ -230,65 +234,67 @@ export async function getTransferHistory(input: GetTransferHistorySchema) {
         const now = new Date()
         const fortyEightHoursAgo = new Date(now.getTime() - 48 * 60 * 60 * 1000)
 
-        const transfers: TransferHistoryItem[] = stockMovements.map((movement) => {
-          const assignment = movement.productVariantAssignment
-          const product = assignment.product
-          const variant = assignment.productVariant
+        const transfers: TransferHistoryItem[] = stockMovements.map(
+          (movement) => {
+            const assignment = movement.productVariantAssignment
+            const product = assignment.product
+            const variant = assignment.productVariant
 
-          // Determine variant name
-          let variantName = "Standard"
-          let colorName = undefined
-          let sizeName = undefined
-          let customType = undefined
-          let customValue = undefined
-          let colorHex = undefined
+            // Determine variant name
+            let variantName = "Standard"
+            let colorName = undefined
+            let sizeName = undefined
+            let customType = undefined
+            let customValue = undefined
+            let colorHex = undefined
 
-          if (variant.color || variant.size) {
-            const parts = []
-            if (variant.color) {
-              parts.push(variant.color.name)
-              colorName = variant.color.name
-              colorHex = variant.color.hexCode || undefined
+            if (variant.color || variant.size) {
+              const parts = []
+              if (variant.color) {
+                parts.push(variant.color.name)
+                colorName = variant.color.name
+                colorHex = variant.color.hexCode || undefined
+              }
+              if (variant.size) {
+                parts.push(variant.size.name)
+                sizeName = variant.size.name
+              }
+              variantName = parts.join(" - ")
+            } else if (variant.customType) {
+              variantName = `${variant.customType.name}: ${variant.customValue}`
+              customType = variant.customType.name
+              customValue = variant.customValue || undefined
             }
-            if (variant.size) {
-              parts.push(variant.size.name)
-              sizeName = variant.size.name
-            }
-            variantName = parts.join(" - ")
-          } else if (variant.customType) {
-            variantName = `${variant.customType.name}: ${variant.customValue}`
-            customType = variant.customType.name
-            customValue = variant.customValue || undefined
-          }
 
-          return {
-            id: movement.id,
-            quantity: movement.quantity,
-            transferredAt: movement.createdAt, // Keep as Date object from Prisma
-            isNew: movement.createdAt >= fortyEightHoursAgo,
-            notes: movement.notes || undefined,
-            product: {
-              id: product.id,
-              name: product.name,
-              code: product.code,
-              image: product.images?.[0],
-              categoryName: product.category.name,
-            },
-            variant: {
-              id: variant.id,
-              name: variantName,
-              colorName,
-              sizeName,
-              customType,
-              customValue,
-              colorHex,
-            },
-            transferredBy: {
-              id: movement.user.id,
-              name: `${movement.user.firstName} ${movement.user.lastName}`,
-            },
+            return {
+              id: movement.id,
+              quantity: movement.quantity,
+              transferredAt: movement.createdAt, // Keep as Date object from Prisma
+              isNew: movement.createdAt >= fortyEightHoursAgo,
+              notes: movement.notes || undefined,
+              product: {
+                id: product.id,
+                name: product.name,
+                code: product.code,
+                image: product.images?.[0],
+                categoryName: product.category.name,
+              },
+              variant: {
+                id: variant.id,
+                name: variantName,
+                colorName,
+                sizeName,
+                customType,
+                customValue,
+                colorHex,
+              },
+              transferredBy: {
+                id: movement.user.id,
+                name: `${movement.user.firstName} ${movement.user.lastName}`,
+              },
+            }
           }
-        })
+        )
 
         const pageCount = Math.ceil(total / perPage)
 
@@ -320,9 +326,11 @@ export async function getTransferCategoryCounts() {
     async () => {
       try {
         // Get the warehouse managed by this user
-        const warehouse = await db.warehouse.findUnique({
+        const warehouse = await db.warehouse.findFirst({
           where: {
-            managerId: session.user.id,
+            managers: {
+              some: { id: session.user.id },
+            },
           },
           select: {
             id: true,
@@ -356,7 +364,8 @@ export async function getTransferCategoryCounts() {
 
         const counts: Record<string, number> = {}
         categoryData.forEach((movement) => {
-          const categoryName = movement.productVariantAssignment.product.category.name
+          const categoryName =
+            movement.productVariantAssignment.product.category.name
           counts[categoryName] = (counts[categoryName] || 0) + 1
         })
 
@@ -385,9 +394,11 @@ export async function getTransferPeriodCounts() {
     async () => {
       try {
         // Get the warehouse managed by this user
-        const warehouse = await db.warehouse.findUnique({
+        const warehouse = await db.warehouse.findFirst({
           where: {
-            managerId: session.user.id,
+            managers: {
+              some: { id: session.user.id },
+            },
           },
           select: {
             id: true,
@@ -402,8 +413,8 @@ export async function getTransferPeriodCounts() {
         const periods = {
           "24h": new Date(now.getTime() - 24 * 60 * 60 * 1000),
           "48h": new Date(now.getTime() - 48 * 60 * 60 * 1000),
-          "week": new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000),
-          "month": new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
+          week: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000),
+          month: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
         }
 
         const counts: Record<string, number> = {}

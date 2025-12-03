@@ -1,62 +1,66 @@
 "use server"
 
-import { z } from "zod"
 import { revalidateTag } from "next/cache"
 import { auth } from "@/auth"
+import { z } from "zod"
+
+import type { StockRequestCreationResult } from "../types"
+
 import { db } from "@/lib/prisma"
 
 import { createStockRequestSchema } from "./validations"
-import type {  StockRequestCreationResult } from "../types"
 
 // Generate unique request number
 async function generateRequestNumber(): Promise<string> {
   const year = new Date().getFullYear()
   const maxRetries = 5
-  
+
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {
       // Get the count of existing requests for this year
       const count = await db.stockRequest.count({
         where: {
           requestNumber: {
-            startsWith: `REQ-${year}-`
-          }
-        }
+            startsWith: `REQ-${year}-`,
+          },
+        },
       })
-      
+
       // Generate the next sequential number with some randomness for concurrent requests
-      const nextNumber = (count + 1 + attempt).toString().padStart(3, '0')
+      const nextNumber = (count + 1 + attempt).toString().padStart(3, "0")
       const requestNumber = `REQ-${year}-${nextNumber}`
-      
+
       // Check if this number already exists
       const existing = await db.stockRequest.findUnique({
         where: { requestNumber },
-        select: { id: true }
+        select: { id: true },
       })
-      
+
       if (!existing) {
         return requestNumber
       }
-      
+
       // If it exists, increment and try again
       continue
-      
     } catch (error) {
-      console.error(`Request number generation attempt ${attempt + 1} failed:`, error)
-      
+      console.error(
+        `Request number generation attempt ${attempt + 1} failed:`,
+        error
+      )
+
       if (attempt === maxRetries - 1) {
         // Final fallback with timestamp to ensure uniqueness
         const timestamp = Date.now().toString().slice(-4)
         return `REQ-${year}-T${timestamp}`
       }
-      
+
       // Wait a bit before retrying
-      await new Promise(resolve => setTimeout(resolve, 50 * (attempt + 1)))
+      await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)))
     }
   }
-  
+
   // This should never be reached
-  throw new Error('Failed to generate unique request number after all retries')
+  throw new Error("Failed to generate unique request number after all retries")
 }
 
 // Create new stock request
@@ -66,98 +70,107 @@ export async function createStockRequest(
   try {
     // Validate input
     const validatedInput = createStockRequestSchema.parse(input)
-    
+
     // Get current user session
     const session = await auth()
     if (!session?.user?.id) {
       return {
         success: false,
-        error: "Not authenticated"
+        error: "Not authenticated",
       }
     }
 
     // Get user's warehouse
     const userWarehouse = await db.warehouse.findFirst({
-      where: { managerId: session.user.id }
+      where: {
+        managers: {
+          some: { id: session.user.id },
+        },
+      },
     })
 
     if (!userWarehouse) {
       return {
         success: false,
-        error: "User is not a warehouse manager"
+        error: "User is not a warehouse manager",
       }
     }
 
     // Validate source warehouse (if requesting from another warehouse)
-    if (validatedInput.sourceType === 'WAREHOUSE' && validatedInput.sourceWarehouseId) {
+    if (
+      validatedInput.sourceType === "WAREHOUSE" &&
+      validatedInput.sourceWarehouseId
+    ) {
       if (validatedInput.sourceWarehouseId === userWarehouse.id) {
         return {
           success: false,
-          error: "Cannot request stock from your own warehouse"
+          error: "Cannot request stock from your own warehouse",
         }
       }
 
       const sourceWarehouse = await db.warehouse.findUnique({
-        where: { id: validatedInput.sourceWarehouseId }
+        where: { id: validatedInput.sourceWarehouseId },
       })
 
       if (!sourceWarehouse || !sourceWarehouse.isActive) {
         return {
           success: false,
-          error: "Source warehouse not found or inactive"
+          error: "Source warehouse not found or inactive",
         }
       }
     }
 
     // Validate all requested items exist and have available stock
     for (const item of validatedInput.items) {
-      if (validatedInput.sourceType === 'MAIN_STOCK') {
+      if (validatedInput.sourceType === "MAIN_STOCK") {
         const mainStock = await db.mainStock.findFirst({
           where: {
             productVariantAssignmentId: item.productVariantAssignmentId,
             productVariantAssignment: {
-              isActive: true
-            }
-          }
+              isActive: true,
+            },
+          },
         })
 
         if (!mainStock) {
           return {
             success: false,
-            error: "One or more requested items not found in main stock"
+            error: "One or more requested items not found in main stock",
           }
         }
 
-        const availableQuantity = mainStock.quantity - mainStock.reservedQuantity
+        const availableQuantity =
+          mainStock.quantity - mainStock.reservedQuantity
         if (availableQuantity < item.requestedQuantity) {
           return {
             success: false,
-            error: `Insufficient stock for item. Available: ${availableQuantity}, Requested: ${item.requestedQuantity}`
+            error: `Insufficient stock for item. Available: ${availableQuantity}, Requested: ${item.requestedQuantity}`,
           }
         }
-      } else if (validatedInput.sourceType === 'WAREHOUSE') {
+      } else if (validatedInput.sourceType === "WAREHOUSE") {
         const warehouseStock = await db.warehouseStock.findFirst({
           where: {
             warehouseId: validatedInput.sourceWarehouseId,
             productVariantAssignmentId: item.productVariantAssignmentId,
             productVariantAssignment: {
-              isActive: true
-            }
-          }
+              isActive: true,
+            },
+          },
         })
 
         if (!warehouseStock) {
           return {
             success: false,
-            error: "One or more requested items not found in source warehouse"
+            error: "One or more requested items not found in source warehouse",
           }
         }
 
-        const availableQuantity = warehouseStock.quantity - warehouseStock.reservedQuantity
+        const availableQuantity =
+          warehouseStock.quantity - warehouseStock.reservedQuantity
         if (availableQuantity < item.requestedQuantity) {
           return {
             success: false,
-            error: `Insufficient stock for item. Available: ${availableQuantity}, Requested: ${item.requestedQuantity}`
+            error: `Insufficient stock for item. Available: ${availableQuantity}, Requested: ${item.requestedQuantity}`,
           }
         }
       }
@@ -176,31 +189,40 @@ export async function createStockRequest(
           requestingWarehouseId: userWarehouse.id,
           sourceType: validatedInput.sourceType,
           sourceWarehouseId: validatedInput.sourceWarehouseId,
-          status: 'PENDING',
+          status: "PENDING",
           priority: validatedInput.priority,
           requestNotes: validatedInput.notes,
-          totalItems: validatedInput.items.reduce((sum, item) => sum + item.requestedQuantity, 0),
-        }
+          totalItems: validatedInput.items.reduce(
+            (sum, item) => sum + item.requestedQuantity,
+            0
+          ),
+        },
       })
 
       // Create stock request items
       for (const item of validatedInput.items) {
         // Get available quantity snapshot
         let availableQuantity = 0
-        
-        if (validatedInput.sourceType === 'MAIN_STOCK') {
+
+        if (validatedInput.sourceType === "MAIN_STOCK") {
           const mainStock = await tx.mainStock.findFirst({
-            where: { productVariantAssignmentId: item.productVariantAssignmentId }
+            where: {
+              productVariantAssignmentId: item.productVariantAssignmentId,
+            },
           })
-          availableQuantity = mainStock ? (mainStock.quantity - mainStock.reservedQuantity) : 0
+          availableQuantity = mainStock
+            ? mainStock.quantity - mainStock.reservedQuantity
+            : 0
         } else {
           const warehouseStock = await tx.warehouseStock.findFirst({
             where: {
               warehouseId: validatedInput.sourceWarehouseId,
-              productVariantAssignmentId: item.productVariantAssignmentId
-            }
+              productVariantAssignmentId: item.productVariantAssignmentId,
+            },
           })
-          availableQuantity = warehouseStock ? (warehouseStock.quantity - warehouseStock.reservedQuantity) : 0
+          availableQuantity = warehouseStock
+            ? warehouseStock.quantity - warehouseStock.reservedQuantity
+            : 0
         }
 
         await tx.stockRequestItem.create({
@@ -209,7 +231,7 @@ export async function createStockRequest(
             productVariantAssignmentId: item.productVariantAssignmentId,
             requestedQuantity: item.requestedQuantity,
             availableQuantity, // Snapshot at request time
-          }
+          },
         })
       }
 
@@ -222,35 +244,44 @@ export async function createStockRequest(
           userRoles: {
             some: {
               role: {
-                name: 'admin'
-              }
-            }
-          }
+                name: "admin",
+              },
+            },
+          },
         },
-        select: { id: true }
+        select: { id: true },
       })
-      recipientIds.push(...admins.map(admin => admin.id))
+      recipientIds.push(...admins.map((admin) => admin.id))
 
-      // For warehouse-to-warehouse requests, also notify source warehouse manager
-      if (validatedInput.sourceType === 'WAREHOUSE' && validatedInput.sourceWarehouseId) {
+      // For warehouse-to-warehouse requests, also notify source warehouse managers
+      if (
+        validatedInput.sourceType === "WAREHOUSE" &&
+        validatedInput.sourceWarehouseId
+      ) {
         const sourceWarehouse = await tx.warehouse.findUnique({
           where: { id: validatedInput.sourceWarehouseId },
-          select: { managerId: true }
+          select: {
+            managers: {
+              select: { id: true },
+            },
+          },
         })
-        if (sourceWarehouse?.managerId) {
-          recipientIds.push(sourceWarehouse.managerId)
+        if (sourceWarehouse?.managers) {
+          recipientIds.push(...sourceWarehouse.managers.map((m) => m.id))
         }
       }
 
       // Create notifications (excluding the requester)
-      const uniqueRecipientIds = [...new Set(recipientIds)].filter(id => id !== session.user.id)
+      const uniqueRecipientIds = [...new Set(recipientIds)].filter(
+        (id) => id !== session.user.id
+      )
       for (const recipientId of uniqueRecipientIds) {
         await tx.stockRequestNotification.create({
           data: {
             requestId: stockRequest.id,
             recipientId,
-            notificationType: 'NEW_REQUEST',
-          }
+            notificationType: "NEW_REQUEST",
+          },
         })
       }
 
@@ -272,31 +303,40 @@ export async function createStockRequest(
       totalItems: result.totalItems,
       message: `Stock request ${result.requestNumber} created successfully`,
     }
-
   } catch (error) {
     console.error("Error creating stock request:", error)
-    
+
     if (error instanceof z.ZodError) {
       return {
         success: false,
-        error: "Invalid input data: " + error.errors.map(e => e.message).join(", ")
+        error:
+          "Invalid input data: " +
+          error.errors.map((e) => e.message).join(", "),
       }
     }
 
     // Handle Prisma unique constraint violation
-    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "P2002"
+    ) {
       const meta = (error as any).meta
-      if (meta?.target?.includes('requestNumber')) {
+      if (meta?.target?.includes("requestNumber")) {
         return {
           success: false,
-          error: "Request number conflict occurred. Please try again."
+          error: "Request number conflict occurred. Please try again.",
         }
       }
     }
 
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to create stock request"
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to create stock request",
     }
   }
 }
@@ -305,11 +345,11 @@ export async function createStockRequest(
 export async function validateProductVariantForStockRequest(
   productId: number,
   variantAssignmentId: number,
-  sourceType: 'MAIN_STOCK' | 'WAREHOUSE',
+  sourceType: "MAIN_STOCK" | "WAREHOUSE",
   sourceWarehouseId?: number
 ) {
   try {
-    if (sourceType === 'MAIN_STOCK') {
+    if (sourceType === "MAIN_STOCK") {
       const mainStock = await db.mainStock.findFirst({
         where: {
           productVariantAssignmentId: variantAssignmentId,
@@ -323,11 +363,11 @@ export async function validateProductVariantForStockRequest(
                   color: true,
                   size: true,
                   customType: true,
-                }
-              }
-            }
-          }
-        }
+                },
+              },
+            },
+          },
+        },
       })
 
       if (!mainStock) {
@@ -386,7 +426,7 @@ export async function validateProductVariantForStockRequest(
         product,
         variant: productVariant,
       }
-    } else if (sourceType === 'WAREHOUSE' && sourceWarehouseId) {
+    } else if (sourceType === "WAREHOUSE" && sourceWarehouseId) {
       const warehouseStock = await db.warehouseStock.findFirst({
         where: {
           warehouseId: sourceWarehouseId,
@@ -401,11 +441,11 @@ export async function validateProductVariantForStockRequest(
                   color: true,
                   size: true,
                   customType: true,
-                }
-              }
-            }
-          }
-        }
+                },
+              },
+            },
+          },
+        },
       })
 
       if (!warehouseStock) {
@@ -444,7 +484,8 @@ export async function validateProductVariantForStockRequest(
         }
       }
 
-      const availableStock = warehouseStock.quantity - warehouseStock.reservedQuantity
+      const availableStock =
+        warehouseStock.quantity - warehouseStock.reservedQuantity
       if (availableStock <= 0) {
         return {
           valid: false,
