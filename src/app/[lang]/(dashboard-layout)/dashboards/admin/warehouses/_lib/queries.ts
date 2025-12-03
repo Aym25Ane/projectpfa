@@ -278,6 +278,7 @@ export async function getManagers() {
 }
 
 // Get available users who can be warehouse managers (not already managing a warehouse)
+// Only includes users with the "dashboard:warehouse:access" permission
 export async function getAvailableManagers() {
   return unstable_cache(
     async () => {
@@ -285,6 +286,20 @@ export async function getAvailableManagers() {
         const users = await db.user.findMany({
           where: {
             managedWarehouseId: null, // Users who are not already managing a warehouse
+            // Only users with warehouse dashboard access permission
+            userRoles: {
+              some: {
+                role: {
+                  permissions: {
+                    some: {
+                      permission: {
+                        name: "dashboard:warehouse:access",
+                      },
+                    },
+                  },
+                },
+              },
+            },
           },
           select: {
             id: true,
@@ -310,12 +325,27 @@ export async function getAvailableManagers() {
 }
 
 // Get available managers plus current managers of a specific warehouse (for editing)
+// Only includes users with the "dashboard:warehouse:access" permission
 export async function getAvailableManagersForWarehouse(warehouseId: number) {
   return unstable_cache(
     async () => {
       try {
         const users = await db.user.findMany({
           where: {
+            // Only users with warehouse dashboard access permission
+            userRoles: {
+              some: {
+                role: {
+                  permissions: {
+                    some: {
+                      permission: {
+                        name: "dashboard:warehouse:access",
+                      },
+                    },
+                  },
+                },
+              },
+            },
             OR: [
               { managedWarehouseId: null }, // Users not managing any warehouse
               { managedWarehouseId: warehouseId }, // Current managers of this warehouse

@@ -57,7 +57,8 @@ export function UpdateWarehouseForm({
 
   const managerOptions = availableManagers.map((manager) => ({
     value: manager.id,
-    label: `${manager.firstName} ${manager.lastName} (${manager.email})`,
+    label: `${manager.firstName} ${manager.lastName}`,
+    description: manager.email,
   }))
 
   return (

@@ -105,7 +105,16 @@ export function UpdateWarehouseSheet({
 
   return (
     <Sheet {...props}>
-      <SheetContent className="flex flex-col gap-6 sm:max-w-xl">
+      <SheetContent
+        className="flex flex-col gap-6 sm:max-w-lg"
+        onInteractOutside={(e) => {
+          // Prevent sheet from closing when clicking on popover content
+          const target = e.target as HTMLElement
+          if (target.closest("[data-radix-popper-content-wrapper]")) {
+            e.preventDefault()
+          }
+        }}
+      >
         <SheetHeader className="text-left">
           <SheetTitle>Update Warehouse</SheetTitle>
           <SheetDescription>

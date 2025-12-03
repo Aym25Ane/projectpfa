@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/command"
 import {
   Popover,
-  PopoverContent,
+  PopoverContentWithoutPortal,
   PopoverTrigger,
 } from "@/components/ui/popover"
 
@@ -66,13 +66,13 @@ export function MultiSelect({
   const selectables = options.filter((option) => !selected.includes(option.value))
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={setOpen} modal={false}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className={cn("justify-between h-auto min-h-10", className)}
+          className={cn("justify-between h-auto min-h-10 w-full", className)}
           onClick={() => setOpen(!open)}
         >
           <div className="flex gap-1 flex-wrap">
@@ -122,7 +122,7 @@ export function MultiSelect({
           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-full p-0">
+      <PopoverContentWithoutPortal className="w-full p-0" onOpenAutoFocus={(e) => e.preventDefault()}>
         <Command className={className}>
           <CommandInput
             placeholder="Search..."
@@ -166,7 +166,7 @@ export function MultiSelect({
             </CommandGroup>
           </CommandList>
         </Command>
-      </PopoverContent>
+      </PopoverContentWithoutPortal>
     </Popover>
   )
 }
