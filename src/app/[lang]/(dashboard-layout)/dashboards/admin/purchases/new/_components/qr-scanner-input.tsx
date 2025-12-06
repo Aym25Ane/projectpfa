@@ -1,24 +1,57 @@
 "use client"
 
 import * as React from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Scan, RotateCcw, Zap, CheckCircle, AlertCircle } from "lucide-react"
 import { toast } from "sonner"
-import { scanQRCode } from "../_lib/actions"
+import {
+  AlertCircle,
+  CheckCircle,
+  Loader2,
+  RotateCcw,
+  Scan,
+  Zap,
+} from "lucide-react"
+
 import type { ScannedItem } from "../types"
+
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { scanQRCode } from "../_lib/actions"
 
 interface QRScannerInputProps {
   onItemScanned: (item: ScannedItem, isDuplicate: boolean) => void
   onError: (error: string) => void
   scanCount: number
   isProcessing: boolean
-  cartItems: ScannedItem[] // Add cart items to detect duplicates
+  cartItems: ScannedItem[]
 }
 
+interface QueueItem {
+  id: string // Unique ID for this scan event
+  qrCode: string
+  timestamp: number
+}
+
+interface ProcessingResult {
+  qrCode: string
+  success: boolean
+  productName?: string
+  isDuplicate?: boolean
+  error?: string
+}
+
+/**
+ * QR Scanner with proper queue-based processing
+ *
+ * Design principles:
+ * 1. Every scan goes into a queue immediately (no blocking)
+ * 2. Queue processes items sequentially to avoid race conditions
+ * 3. Same QR code can be scanned multiple times - each scan = +1 quantity
+ * 4. Visual feedback shows queue status and processing
+ * 5. Scanner input is never blocked - always ready for next scan
+ */
 export function QRScannerInput({
   onItemScanned,
   onError,
@@ -27,227 +60,311 @@ export function QRScannerInput({
   cartItems,
 }: QRScannerInputProps) {
   const [scannerInput, setScannerInput] = React.useState("")
-  const [lastScan, setLastScan] = React.useState<string>("")
-  const [processingQueue, setProcessingQueue] = React.useState<string[]>([])
-  const [currentlyProcessing, setCurrentlyProcessing] = React.useState(false)
-  
+  const [lastScanResult, setLastScanResult] =
+    React.useState<ProcessingResult | null>(null)
+  const [queue, setQueue] = React.useState<QueueItem[]>([])
+  const [isProcessingQueue, setIsProcessingQueue] = React.useState(false)
+
   const inputRef = React.useRef<HTMLInputElement>(null)
-  const timeoutRef = React.useRef<NodeJS.Timeout | null>(null)
-  const queueRef = React.useRef<string[]>([])
-  const processedCodesRef = React.useRef<Map<string, number>>(new Map()) // Track processed codes with timestamps
+  const inputTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
+  const processingRef = React.useRef(false)
+  const queueRef = React.useRef<QueueItem[]>([])
+  const scanIdCounter = React.useRef(0)
+  // Keep fresh reference to cartItems for the queue processor
+  const cartItemsRef = React.useRef(cartItems)
+
+  // Keep refs in sync with state/props
+  React.useEffect(() => {
+    queueRef.current = queue
+  }, [queue])
+
+  React.useEffect(() => {
+    cartItemsRef.current = cartItems
+  }, [cartItems])
+
+  // Compute number of items in cart (sum of quantities)
+  const inCartCount = React.useMemo(() => {
+    return cartItems.reduce((sum, it) => sum + (it.quantity ?? 0), 0)
+  }, [cartItems])
 
   // Auto-focus the input when component mounts
   React.useEffect(() => {
-    if (inputRef.current) {
-      inputRef.current.focus()
-    }
+    inputRef.current?.focus()
   }, [])
 
-  // Handle scanner input processing
-  const handleScannerInput = React.useCallback(async (value: string) => {
-    if (!value.trim()) {
+  // Process a single QR code
+  const processQRCode = React.useCallback(
+    async (qrCode: string): Promise<ProcessingResult> => {
+      try {
+        const result = await scanQRCode(qrCode)
+
+        if (result.success && result.item) {
+          // Check if this item is already in the cart (use ref for fresh value)
+          const existingItem = cartItemsRef.current.find(
+            (item) =>
+              item.variantAssignmentId === result.item!.variantAssignmentId
+          )
+          const isDuplicate = !!existingItem
+
+          // Always call onItemScanned - parent handles quantity increment
+          onItemScanned(result.item, isDuplicate)
+
+          return {
+            qrCode,
+            success: true,
+            productName: result.item.productName,
+            isDuplicate,
+          }
+        } else {
+          const errorMessage = result.error || "Invalid QR code"
+          onError(errorMessage)
+          return {
+            qrCode,
+            success: false,
+            error: errorMessage,
+          }
+        }
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error ? error.message : "Scanning failed"
+        onError(errorMessage)
+        return {
+          qrCode,
+          success: false,
+          error: errorMessage,
+        }
+      }
+    },
+    [onItemScanned, onError]
+  )
+
+  // Process the queue sequentially
+  const processQueue = React.useCallback(async () => {
+    // Prevent concurrent processing
+    if (processingRef.current) {
       return
     }
 
-    // Prevent duplicate processing - allow re-scanning after 2 seconds
-    const now = Date.now()
-    const lastProcessed = processedCodesRef.current.get(value)
-    if (lastProcessed && (now - lastProcessed) < 2000) {
-      return // Processed too recently
-    }
+    processingRef.current = true
+    setIsProcessingQueue(true)
 
-    // Mark as processed with timestamp
-    processedCodesRef.current.set(value, now)
-    
-    // Clean up old processed codes (older than 30 seconds)
-    for (const [code, timestamp] of processedCodesRef.current.entries()) {
-      if (now - timestamp > 30000) {
-        processedCodesRef.current.delete(code)
-      }
-    }
+    while (queueRef.current.length > 0) {
+      const item = queueRef.current[0]
 
-    try {
-      const result = await scanQRCode(value)
-      
-      if (result.success && result.item) {
-        // Check if this item is already in the cart (duplicate detection)
-        // Use variantAssignmentId for precise matching
-        const existingItem = cartItems.find(item => 
-          item.variantAssignmentId === result.item!.variantAssignmentId
-        )
+      // Process the item
+      const result = await processQRCode(item.qrCode)
 
-        const isDuplicate = !!existingItem
-        onItemScanned(result.item, isDuplicate)
-        setLastScan(value)
-        
-        if (isDuplicate) {
-          toast.success(`Updated quantity for ${result.item.productName}`)
+      // Update last scan result
+      setLastScanResult(result)
+
+      // Show toast notification
+      if (result.success) {
+        if (result.isDuplicate) {
+          toast.success(`+1 ${result.productName}`, {
+            description: "Quantity updated",
+            duration: 1500,
+          })
         } else {
-          toast.success(`Added ${result.item.productName} to cart`)
+          toast.success(`Added ${result.productName}`, {
+            duration: 1500,
+          })
         }
       } else {
-        const errorMessage = result.error || "Invalid QR code"
-        onError(errorMessage)
-        toast.error(errorMessage)
+        toast.error(result.error || "Scan failed", {
+          duration: 2000,
+        })
       }
-    } catch (_error) {
-      const errorMessage = "Scanning failed"
-      onError(errorMessage)
-      toast.error(errorMessage)
-    }
-  }, [cartItems, onItemScanned, onError])
 
-  // Process queue continuously
-  const processQueue = React.useCallback(async () => {
-    if (currentlyProcessing || queueRef.current.length === 0) {
-      return
+      // Remove processed item from queue
+      setQueue((prev) => prev.slice(1))
+      queueRef.current = queueRef.current.slice(1)
+
+      // Small delay between processing to prevent overwhelming the server
+      if (queueRef.current.length > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
     }
 
-    setCurrentlyProcessing(true)
-    const nextCode = queueRef.current.shift()
-    
-    if (nextCode) {
-      setProcessingQueue([...queueRef.current]) // Update UI
-      await handleScannerInput(nextCode)
-    }
-    
-    setCurrentlyProcessing(false)
-    
-    // Process next item if queue has more
-    if (queueRef.current.length > 0) {
-      setTimeout(processQueue, 100) // Small delay between processing
-    }
-  }, [currentlyProcessing, handleScannerInput])
+    processingRef.current = false
+    setIsProcessingQueue(false)
+  }, [processQRCode])
 
-  // Add to queue
-  const addToQueue = React.useCallback((qrCode: string) => {
-    if (!qrCode.trim() || qrCode === lastScan) {
-      return
-    }
+  // Add a scan to the queue
+  const addToQueue = React.useCallback(
+    (qrCode: string) => {
+      const trimmedCode = qrCode.trim()
+      if (!trimmedCode) return
 
-    // Check if already in queue
-    if (!queueRef.current.includes(qrCode)) {
-      queueRef.current.push(qrCode)
-      setProcessingQueue([...queueRef.current])
-      
-      // Start processing if not already processing
-      if (!currentlyProcessing) {
+      // Generate unique ID for this scan event
+      scanIdCounter.current += 1
+      const newItem: QueueItem = {
+        id: `scan-${scanIdCounter.current}-${Date.now()}`,
+        qrCode: trimmedCode,
+        timestamp: Date.now(),
+      }
+
+      // Add to queue immediately
+      setQueue((prev) => [...prev, newItem])
+      queueRef.current = [...queueRef.current, newItem]
+
+      // Start processing if not already running
+      if (!processingRef.current) {
         processQueue()
       }
-    }
-  }, [lastScan, currentlyProcessing, processQueue])
+    },
+    [processQueue]
+  )
 
-  // Handle input change with queue
+  // Handle input change - detect complete QR codes
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value
     setScannerInput(value)
 
     // Clear existing timeout
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current)
+    if (inputTimeoutRef.current) {
+      clearTimeout(inputTimeoutRef.current)
     }
 
-    // Auto-submit when input matches complete QR code pattern (with small delay)
+    // QR code pattern: productRef-variantAssignmentId-variantId
+    // Example: PROD-001-123-456
     const qrCodePattern = /^.+-\d+-\d+$/
+
     if (qrCodePattern.test(value)) {
-      timeoutRef.current = setTimeout(() => {
+      // Small delay to ensure the scanner has finished sending characters
+      // Most barcode scanners send all characters within 50-100ms
+      inputTimeoutRef.current = setTimeout(() => {
         addToQueue(value)
-        setScannerInput("") // Clear input for next scan
-        
-        // Keep focus on input for continuous scanning
-        if (inputRef.current) {
-          inputRef.current.focus()
-        }
-      }, 150) // 150ms delay to ensure complete input
+        setScannerInput("") // Clear input immediately for next scan
+        inputRef.current?.focus()
+      }, 100)
     }
   }
 
-  // Handle manual submit
-  const handleManualSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (scannerInput.trim()) {
-      addToQueue(scannerInput.trim())
-      setScannerInput("")
-      
-      if (inputRef.current) {
-        inputRef.current.focus()
+  // Handle keyboard events for manual entry and scanner "Enter" key
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault()
+
+      // Clear any pending timeout
+      if (inputTimeoutRef.current) {
+        clearTimeout(inputTimeoutRef.current)
+        inputTimeoutRef.current = null
+      }
+
+      if (scannerInput.trim()) {
+        addToQueue(scannerInput)
+        setScannerInput("")
       }
     }
   }
 
-  // Clear input and refocus
-  const handleClear = () => {
-    setScannerInput("")
-    setLastScan("")
-    queueRef.current = []
-    setProcessingQueue([])
-    processedCodesRef.current.clear() // Clear processed codes
-    
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current)
-      timeoutRef.current = null
+  // Handle manual submit button
+  const handleManualSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (inputTimeoutRef.current) {
+      clearTimeout(inputTimeoutRef.current)
+      inputTimeoutRef.current = null
     }
-    
-    if (inputRef.current) {
-      inputRef.current.focus()
+
+    if (scannerInput.trim()) {
+      addToQueue(scannerInput)
+      setScannerInput("")
+      inputRef.current?.focus()
     }
   }
 
-  // Cleanup timeout on unmount
+  // Clear everything and reset
+  const handleClear = () => {
+    // Clear input
+    setScannerInput("")
+    setLastScanResult(null)
+
+    // Clear queue
+    setQueue([])
+    queueRef.current = []
+
+    // Clear timeout
+    if (inputTimeoutRef.current) {
+      clearTimeout(inputTimeoutRef.current)
+      inputTimeoutRef.current = null
+    }
+
+    // Refocus
+    inputRef.current?.focus()
+
+    toast.info("Scanner cleared")
+  }
+
+  // Cleanup on unmount
   React.useEffect(() => {
     return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current)
-        timeoutRef.current = null
+      if (inputTimeoutRef.current) {
+        clearTimeout(inputTimeoutRef.current)
       }
     }
   }, [])
 
-  const isActivelyScanning = processingQueue.length > 0 || currentlyProcessing
+  const queueLength = queue.length
+  const isActive = isProcessingQueue || queueLength > 0
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2">
           <Scan className="h-5 w-5" />
           QR Code Scanner
-          {isActivelyScanning && (
-            <Badge variant="secondary" className="ml-auto animate-pulse">
-              <Zap className="h-3 w-3 mr-1" />
+          {isActive && (
+            <Badge variant="secondary" className="ml-auto">
+              <Loader2 className="h-3 w-3 mr-1 animate-spin" />
               Processing
             </Badge>
           )}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Scanner Status */}
+        {/* Scanner Status Bar */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className={`w-2 h-2 rounded-full ${isActivelyScanning ? 'bg-yellow-500 animate-pulse' : 'bg-green-500'}`} />
+            <div
+              className={`w-2 h-2 rounded-full transition-colors ${
+                isActive ? "bg-yellow-500 animate-pulse" : "bg-green-500"
+              }`}
+            />
             <span className="text-sm text-muted-foreground">
-              {isActivelyScanning ? 'Processing scans...' : 'Ready to scan'}
+              {isActive ? "Processing..." : "Ready to scan"}
             </span>
           </div>
-          <Badge variant="outline">
-            {scanCount} scanned
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="tabular-nums">
+              {inCartCount} in cart
+            </Badge>
+            <Badge variant="secondary" className="tabular-nums">
+              {scanCount} scanned
+            </Badge>
+          </div>
         </div>
 
         {/* Queue Status */}
-        {processingQueue.length > 0 && (
-          <Alert>
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>
-              {processingQueue.length} items in queue
+        {queueLength > 0 && (
+          <Alert className="py-2">
+            <Zap className="h-4 w-4" />
+            <AlertDescription className="flex items-center justify-between">
+              <span>
+                {queueLength} item{queueLength > 1 ? "s" : ""} in queue
+              </span>
+              <span className="text-xs text-muted-foreground">
+                Processing...
+              </span>
             </AlertDescription>
           </Alert>
         )}
 
         {/* Scanner Input */}
-        <form onSubmit={handleManualSubmit} className="space-y-4">
+        <form onSubmit={handleManualSubmit}>
           <div className="space-y-2">
             <label htmlFor="scanner-input" className="text-sm font-medium">
-              Scan or enter QR code
+              Scan or type QR code
             </label>
             <div className="flex gap-2">
               <Input
@@ -256,24 +373,30 @@ export function QRScannerInput({
                 type="text"
                 value={scannerInput}
                 onChange={handleInputChange}
-                placeholder="Point scanner here or type QR code..."
-                className="font-mono"
+                onKeyDown={handleKeyDown}
+                placeholder="Point scanner here..."
+                className="font-mono text-base"
                 disabled={isProcessing}
                 autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
                 autoFocus
               />
-              <Button 
-                type="submit" 
+              <Button
+                type="submit"
                 disabled={!scannerInput.trim() || isProcessing}
-                size="sm"
+                size="icon"
+                title="Submit scan"
               >
                 <Scan className="h-4 w-4" />
               </Button>
-              <Button 
-                type="button" 
-                variant="outline" 
+              <Button
+                type="button"
+                variant="outline"
                 onClick={handleClear}
-                size="sm"
+                size="icon"
+                title="Clear scanner"
               >
                 <RotateCcw className="h-4 w-4" />
               </Button>
@@ -281,25 +404,53 @@ export function QRScannerInput({
           </div>
         </form>
 
-        {/* Last Scan Info */}
-        {lastScan && (
-          <div className="p-3 bg-muted rounded-lg">
+        {/* Last Scan Result */}
+        {lastScanResult && (
+          <div
+            className={`p-3 rounded-lg border ${
+              lastScanResult.success
+                ? "bg-green-50 border-green-200 dark:bg-green-950/20 dark:border-green-900"
+                : "bg-red-50 border-red-200 dark:bg-red-950/20 dark:border-red-900"
+            }`}
+          >
             <div className="flex items-center gap-2 text-sm">
-              <CheckCircle className="h-4 w-4 text-green-600" />
-              <span className="font-medium">Last scan:</span>
-              <code className="text-xs bg-background px-2 py-1 rounded">
-                {lastScan}
-              </code>
+              {lastScanResult.success ? (
+                <>
+                  <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
+                  <span className="font-medium">
+                    {lastScanResult.isDuplicate ? "+1" : "Added"}:
+                  </span>
+                  <span>{lastScanResult.productName}</span>
+                </>
+              ) : (
+                <>
+                  <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
+                  <span className="font-medium">Error:</span>
+                  <span>{lastScanResult.error}</span>
+                </>
+              )}
             </div>
+            <code className="text-xs text-muted-foreground mt-1 block">
+              {lastScanResult.qrCode}
+            </code>
           </div>
         )}
 
         {/* Instructions */}
-        <div className="text-xs text-muted-foreground space-y-1">
-          <p>• Point your handheld scanner at a QR code</p>
-          <p>• Scans are processed automatically</p>
-          <p>• You can scan multiple items rapidly</p>
-          <p>• Duplicate items will increment quantity</p>
+        <div className="text-xs text-muted-foreground space-y-1 pt-2 border-t">
+          <p>
+            • <strong>Rapid scanning:</strong> Scan as fast as your scanner
+            allows
+          </p>
+          <p>
+            • <strong>Same product:</strong> Each scan adds +1 quantity
+          </p>
+          <p>
+            • <strong>Queue:</strong> Scans are queued and processed in order
+          </p>
+          <p>
+            • <strong>Manual:</strong> Type code and press Enter or click scan
+          </p>
         </div>
       </CardContent>
     </Card>

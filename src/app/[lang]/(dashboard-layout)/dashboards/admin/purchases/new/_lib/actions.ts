@@ -2,15 +2,22 @@
 
 import { revalidatePath, revalidateTag } from "next/cache"
 import { auth } from "@/auth"
+
+import type {
+  ManualSelectionItem,
+  PurchaseBatchResult,
+  ScannedItem,
+} from "../types"
+
 import { db } from "@/lib/prisma"
-import { 
-  qrCodeSchema, 
-  manualSelectionBatchSchema, 
-  processPurchaseSchema,
-  qrCodeFormatSchema 
-} from "./validations"
+
 import { getProductByQRCode, validateProductVariantAssignment } from "./queries"
-import type { ScannedItem, PurchaseBatchResult, ManualSelectionItem } from "../types"
+import {
+  manualSelectionBatchSchema,
+  processPurchaseSchema,
+  qrCodeFormatSchema,
+  qrCodeSchema,
+} from "./validations"
 
 // Scan QR code and return product details
 export async function scanQRCode(qrCode: string) {
@@ -23,31 +30,33 @@ export async function scanQRCode(qrCode: string) {
     // Validate QR code format
     const formatValidation = qrCodeFormatSchema.safeParse(qrCode)
     if (!formatValidation.success) {
-      return { 
-        success: false, 
-        error: "Invalid QR code format. Expected: PRODUCTCODE-VARIANTID-ASSIGNMENTID" 
+      return {
+        success: false,
+        error:
+          "Invalid QR code format. Expected: PRODUCTCODE-VARIANTID-ASSIGNMENTID",
       }
     }
 
     const validatedInput = qrCodeSchema.parse({ code: qrCode })
-    
+
     const result = await getProductByQRCode(validatedInput.code)
-    
+
     if (!result) {
-      return { 
-        success: false, 
-        error: "Product not found or QR code is invalid" 
+      return {
+        success: false,
+        error: "Product not found or QR code is invalid",
       }
     }
 
     const { assignment, product, variant } = result
 
     // Format variant details
-    const variantDetails = variant.color && variant.size 
-      ? `${variant.color.name} / ${variant.size.name}`
-      : variant.customType && variant.customValue
-      ? `${variant.customType.name}: ${variant.customValue}`
-      : variant.name
+    const variantDetails =
+      variant.color && variant.size
+        ? `${variant.color.name} / ${variant.size.name}`
+        : variant.customType && variant.customValue
+          ? `${variant.customType.name}: ${variant.customValue}`
+          : variant.name
 
     // Get provider name
     const provider = await db.user.findUnique({
@@ -55,9 +64,9 @@ export async function scanQRCode(qrCode: string) {
       select: { firstName: true, lastName: true },
     })
 
-    const providerName = provider 
-      ? `${provider.firstName} ${provider.lastName}` 
-      : 'Unknown Provider'
+    const providerName = provider
+      ? `${provider.firstName} ${provider.lastName}`
+      : "Unknown Provider"
 
     const scannedItem: ScannedItem = {
       id: `${assignment.id}-${Date.now()}`,
@@ -69,9 +78,8 @@ export async function scanQRCode(qrCode: string) {
       buyPrice: product.buyPrice,
       quantity: 1,
       provider: providerName,
-      imageUrl: product.images[0] || undefined,
       addedAt: new Date(),
-      addMethod: 'SCANNER',
+      addMethod: "SCANNER",
     }
 
     return {
@@ -114,11 +122,12 @@ export async function addManualItems(items: ManualSelectionItem[]) {
       const { assignment, product, variant } = validation
 
       // Format variant details
-      const variantDetails = variant!.color && variant!.size 
-        ? `${variant!.color.name} / ${variant!.size.name}`
-        : variant!.customType && variant!.customValue
-        ? `${variant!.customType.name}: ${variant!.customValue}`
-        : variant!.name
+      const variantDetails =
+        variant!.color && variant!.size
+          ? `${variant!.color.name} / ${variant!.size.name}`
+          : variant!.customType && variant!.customValue
+            ? `${variant!.customType.name}: ${variant!.customValue}`
+            : variant!.name
 
       // Get provider name
       const provider = await db.user.findUnique({
@@ -126,9 +135,9 @@ export async function addManualItems(items: ManualSelectionItem[]) {
         select: { firstName: true, lastName: true },
       })
 
-      const providerName = provider 
-        ? `${provider.firstName} ${provider.lastName}` 
-        : 'Unknown Provider'
+      const providerName = provider
+        ? `${provider.firstName} ${provider.lastName}`
+        : "Unknown Provider"
 
       const cartItem: ScannedItem = {
         id: `${assignment!.id}-${Date.now()}-${Math.random()}`,
@@ -140,9 +149,8 @@ export async function addManualItems(items: ManualSelectionItem[]) {
         buyPrice: product!.buyPrice,
         quantity: item.quantity,
         provider: providerName,
-        imageUrl: product!.images[0] || undefined,
         addedAt: new Date(),
-        addMethod: 'MANUAL',
+        addMethod: "MANUAL",
       }
 
       cartItems.push(cartItem)
@@ -175,100 +183,110 @@ export async function processPurchase(
     const validatedInput = processPurchaseSchema.parse({ items, notes })
 
     // Start transaction with extended timeout
-    const result = await db.$transaction(async (tx) => {
-      // Create purchase batch
-      const purchaseBatch = await tx.purchaseBatch.create({
-        data: {
-          adminId: session.user.id,
-          totalPrice: validatedInput.items.reduce((sum, item) => sum + (item.buyPrice * item.quantity), 0),
-          notes: validatedInput.notes,
-        },
-      })
-
-      // Collect existing barcodes for efficiency
-      const variantAssignmentIds = validatedInput.items.map(item => item.variantAssignmentId)
-      const existingBarcodes = await tx.barcode.findMany({
-        where: {
-          productVariantAssignmentId: { in: variantAssignmentIds },
-          trackingType: "STANDARD",
-        },
-      })
-
-      const barcodeMap = new Map(existingBarcodes.map(b => [b.productVariantAssignmentId, b]))
-
-      // Process each item individually but efficiently
-      for (const item of validatedInput.items) {
-        // Create purchase record
-        const purchase = await tx.purchase.create({
+    const result = await db.$transaction(
+      async (tx) => {
+        // Create purchase batch
+        const purchaseBatch = await tx.purchaseBatch.create({
           data: {
-            batchId: purchaseBatch.id,
-            productId: item.productId,
-            productVariantAssignmentId: item.variantAssignmentId,
-            quantity: item.quantity,
-            totalPrice: item.buyPrice * item.quantity,
-            status: "CONFIRMED",
+            adminId: session.user.id,
+            totalPrice: validatedInput.items.reduce(
+              (sum, item) => sum + item.buyPrice * item.quantity,
+              0
+            ),
+            notes: validatedInput.notes,
           },
         })
 
-        // Create stock movement
-        await tx.stockMovement.create({
-          data: {
-            type: "PURCHASE",
-            productVariantAssignmentId: item.variantAssignmentId,
-            quantity: item.quantity,
-            toLocation: "MAIN_STOCK",
-            userId: session.user.id,
-            purchaseId: purchase.id,
-          },
-        })
-
-        // Update or create main stock
-        await tx.mainStock.upsert({
+        // Collect existing barcodes for efficiency
+        const variantAssignmentIds = validatedInput.items.map(
+          (item) => item.variantAssignmentId
+        )
+        const existingBarcodes = await tx.barcode.findMany({
           where: {
-            productVariantAssignmentId: item.variantAssignmentId,
-          },
-          update: {
-            quantity: {
-              increment: item.quantity,
-            },
-          },
-          create: {
-            productVariantAssignmentId: item.variantAssignmentId,
-            quantity: item.quantity,
-          },
-        })
-
-        // Update barcode location (if exists)
-        await tx.barcode.updateMany({
-          where: {
-            productVariantAssignmentId: item.variantAssignmentId,
+            productVariantAssignmentId: { in: variantAssignmentIds },
             trackingType: "STANDARD",
           },
-          data: {
-            currentLocation: "MAIN_STOCK",
-          },
         })
 
-        // Create barcode scan record for audit
-        const barcode = barcodeMap.get(item.variantAssignmentId)
+        const barcodeMap = new Map(
+          existingBarcodes.map((b) => [b.productVariantAssignmentId, b])
+        )
 
-        if (barcode) {
-          await tx.barcodeScans.create({
+        // Process each item individually but efficiently
+        for (const item of validatedInput.items) {
+          // Create purchase record
+          const purchase = await tx.purchase.create({
             data: {
-              barcodeId: barcode.id,
-              scannedBy: session.user.id,
-              scanType: "PURCHASE",
+              batchId: purchaseBatch.id,
+              productId: item.productId,
+              productVariantAssignmentId: item.variantAssignmentId,
               quantity: item.quantity,
+              totalPrice: item.buyPrice * item.quantity,
+              status: "CONFIRMED",
+            },
+          })
+
+          // Create stock movement
+          await tx.stockMovement.create({
+            data: {
+              type: "PURCHASE",
+              productVariantAssignmentId: item.variantAssignmentId,
+              quantity: item.quantity,
+              toLocation: "MAIN_STOCK",
+              userId: session.user.id,
               purchaseId: purchase.id,
             },
           })
-        }
-      }
 
-      return purchaseBatch
-    }, {
-      timeout: 60000, // 60 seconds timeout for large batches
-    })
+          // Update or create main stock
+          await tx.mainStock.upsert({
+            where: {
+              productVariantAssignmentId: item.variantAssignmentId,
+            },
+            update: {
+              quantity: {
+                increment: item.quantity,
+              },
+            },
+            create: {
+              productVariantAssignmentId: item.variantAssignmentId,
+              quantity: item.quantity,
+            },
+          })
+
+          // Update barcode location (if exists)
+          await tx.barcode.updateMany({
+            where: {
+              productVariantAssignmentId: item.variantAssignmentId,
+              trackingType: "STANDARD",
+            },
+            data: {
+              currentLocation: "MAIN_STOCK",
+            },
+          })
+
+          // Create barcode scan record for audit
+          const barcode = barcodeMap.get(item.variantAssignmentId)
+
+          if (barcode) {
+            await tx.barcodeScans.create({
+              data: {
+                barcodeId: barcode.id,
+                scannedBy: session.user.id,
+                scanType: "PURCHASE",
+                quantity: item.quantity,
+                purchaseId: purchase.id,
+              },
+            })
+          }
+        }
+
+        return purchaseBatch
+      },
+      {
+        timeout: 60000, // 60 seconds timeout for large batches
+      }
+    )
 
     // Revalidate caches
     revalidateTag("main-stock")
@@ -276,16 +294,24 @@ export async function processPurchase(
     revalidateTag("stock-movements")
     revalidateTag("barcodes")
     revalidateTag("stock")
-    
+
     // Revalidate specific product caches
-    const productIds = Array.from(new Set(validatedInput.items.map(item => item.productId)))
-    productIds.forEach(productId => {
+    const productIds = Array.from(
+      new Set(validatedInput.items.map((item) => item.productId))
+    )
+    productIds.forEach((productId) => {
       revalidateTag(`product-${productId}`)
       revalidateTag(`product-detail-${productId}`)
     })
 
-    const totalItems = validatedInput.items.reduce((sum, item) => sum + item.quantity, 0)
-    const totalValue = validatedInput.items.reduce((sum, item) => sum + (item.buyPrice * item.quantity), 0)
+    const totalItems = validatedInput.items.reduce(
+      (sum, item) => sum + item.quantity,
+      0
+    )
+    const totalValue = validatedInput.items.reduce(
+      (sum, item) => sum + item.buyPrice * item.quantity,
+      0
+    )
 
     return {
       success: true,
@@ -323,7 +349,9 @@ export async function validateCartItems(items: ScannedItem[]) {
       })
 
       if (!assignment) {
-        errors.push(`Product variant for ${item.productName} is no longer available`)
+        errors.push(
+          `Product variant for ${item.productName} is no longer available`
+        )
         continue
       }
 
@@ -348,8 +376,8 @@ export async function validateCartItems(items: ScannedItem[]) {
       }
     }
 
-    revalidateTag("purchase-batches");
-    revalidatePath("/dashboards/admin/purchases");
+    revalidateTag("purchase-batches")
+    revalidatePath("/dashboards/admin/purchases")
     return {
       success: true,
       valid: errors.length === 0,

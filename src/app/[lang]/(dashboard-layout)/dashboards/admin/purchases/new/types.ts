@@ -10,9 +10,8 @@ export interface ScannedItem {
   buyPrice: number
   quantity: number
   provider: string
-  imageUrl?: string
   addedAt: Date
-  addMethod: 'SCANNER' | 'MANUAL'
+  addMethod: "SCANNER" | "MANUAL"
 }
 
 export interface PurchaseCart {
@@ -88,13 +87,13 @@ export interface ProductWithVariants {
 }
 
 export interface PurchaseMode {
-  mode: 'SCANNER' | 'MANUAL'
+  mode: "SCANNER" | "MANUAL"
 }
 
 export interface ActivityLogEntry {
   id: string
   timestamp: Date
-  type: 'SCAN' | 'MANUAL_ADD' | 'REMOVE' | 'UPDATE' | 'ERROR'
+  type: "SCAN" | "MANUAL_ADD" | "REMOVE" | "UPDATE" | "ERROR"
   message: string
   productName?: string
   variantDetails?: string
