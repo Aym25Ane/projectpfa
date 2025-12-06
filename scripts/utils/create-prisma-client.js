@@ -38,7 +38,8 @@ const createPrismaClient = () => {
 
   const prisma = new PrismaClient({ adapter })
 
-  prisma.$on("beforeExit", async () => {
+  // Note: beforeExit hook is not supported in client engine, using process.on instead
+  process.on("beforeExit", async () => {
     await pool.end()
   })
 

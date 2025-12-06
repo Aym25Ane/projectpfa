@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment } from "react"
+import { Fragment, useContext, useMemo } from "react"
 import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
 
@@ -9,11 +9,23 @@ import type {
   LocaleType,
   NavigationNestedItem,
   NavigationRootItem,
+  NavigationType,
 } from "@/types"
 
-import { navigationsData, adminNavigationsData, warehouseNavigationsData } from "@/data/navigations"
+import {
+  adminNavigationsData,
+  navigationsData,
+  sellerNavigationsData,
+  warehouseNavigationsData,
+} from "@/data/navigations"
 
+import {
+  adminNavigationPermissions,
+  sellerNavigationPermissions,
+  warehouseNavigationPermissions,
+} from "@/configs/navigation-permissions"
 import { ensureLocalizedPathname } from "@/lib/i18n"
+import { filterNavigationByPermissions } from "@/lib/navigation-filter"
 import {
   cn,
   getDictionaryValue,
@@ -21,6 +33,7 @@ import {
   titleCaseToCamelCase,
 } from "@/lib/utils"
 
+import { PermissionContext } from "@/contexts/permission-context"
 import { Badge } from "@/components/ui/badge"
 import {
   Menubar,
@@ -34,6 +47,32 @@ import {
 } from "@/components/ui/menubar"
 import { DynamicIcon } from "@/components/dynamic-icon"
 
+/**
+ * Gets the base navigation data and permission map for a given dashboard type.
+ */
+function getNavigationConfig(pathname: string): {
+  data: NavigationType[]
+  permissionMap: Record<string, string | string[]>
+} {
+  if (pathname.includes("/dashboards/warehouse")) {
+    return {
+      data: warehouseNavigationsData,
+      permissionMap: warehouseNavigationPermissions,
+    }
+  } else if (pathname.includes("/dashboards/admin")) {
+    return {
+      data: adminNavigationsData,
+      permissionMap: adminNavigationPermissions,
+    }
+  } else if (pathname.includes("/dashboards/seller")) {
+    return {
+      data: sellerNavigationsData,
+      permissionMap: sellerNavigationPermissions,
+    }
+  }
+  return { data: navigationsData, permissionMap: {} }
+}
+
 export function TopBarHeaderMenubar({
   dictionary,
 }: {
@@ -42,20 +81,27 @@ export function TopBarHeaderMenubar({
   const pathname = usePathname()
   const params = useParams()
 
+  // Get permissions from context (may be null if not in a PermissionProvider)
+  const permissionContext = useContext(PermissionContext)
+
   const locale = params.lang as LocaleType
 
-  // Determine which navigation data to use based on current route
-  const getNavigationData = () => {
-    if (pathname.includes('/dashboards/warehouse')) {
-      return warehouseNavigationsData
-    } else if (pathname.includes('/dashboards/admin')) {
-      return adminNavigationsData
-    }
-    // Default fallback
-    return navigationsData
-  }
+  // Get filtered navigation data based on permissions
+  const currentNavigationData = useMemo(() => {
+    const { data, permissionMap } = getNavigationConfig(pathname)
 
-  const currentNavigationData = getNavigationData()
+    // If we have permission context, filter the navigation
+    if (permissionContext) {
+      return filterNavigationByPermissions(
+        data,
+        permissionMap,
+        permissionContext.permissions
+      )
+    }
+
+    // No permission context, return full navigation (fallback)
+    return data
+  }, [pathname, permissionContext])
 
   const renderMenuItem = (item: NavigationRootItem | NavigationNestedItem) => {
     const title = getDictionaryValue(

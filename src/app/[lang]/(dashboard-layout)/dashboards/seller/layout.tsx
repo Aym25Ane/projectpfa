@@ -5,9 +5,9 @@ import type { ReactNode } from "react"
 
 import { getDictionary } from "@/lib/get-dictionary"
 import { resolveLocaleParam } from "@/lib/locale"
-import { hasPermission } from "@/lib/rbac"
+import { getUserPermissions, hasPermission } from "@/lib/rbac"
 
-import { Layout } from "@/components/layout"
+import { DashboardLayoutWrapper } from "@/components/layout/dashboard-layout-wrapper"
 
 export default async function SellerDashboardLayout({
   children,
@@ -29,7 +29,17 @@ export default async function SellerDashboardLayout({
     redirect(`/${locale}/pages/unauthorized-401`)
   }
 
+  // Get user permissions for navigation filtering
+  const permissionSet = userId
+    ? await getUserPermissions(userId)
+    : new Set<string>()
+  const permissions = Array.from(permissionSet)
+
   const dictionary = await getDictionary(locale)
 
-  return <Layout dictionary={dictionary}>{children}</Layout>
+  return (
+    <DashboardLayoutWrapper dictionary={dictionary} permissions={permissions}>
+      {children}
+    </DashboardLayoutWrapper>
+  )
 }

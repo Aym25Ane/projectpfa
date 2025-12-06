@@ -1,23 +1,35 @@
 "use client"
 
+import { useContext, useMemo } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { ChevronDown } from "lucide-react"
-import { useMemo } from "react"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
 import type {
   LocaleType,
   NavigationNestedItem,
   NavigationRootItem,
+  NavigationType,
 } from "@/types"
 
-import { navigationsData, adminNavigationsData, warehouseNavigationsData, sellerNavigationsData } from "@/data/navigations"
+import {
+  adminNavigationsData,
+  navigationsData,
+  sellerNavigationsData,
+  warehouseNavigationsData,
+} from "@/data/navigations"
 
 import { i18n } from "@/configs/i18n"
+import {
+  adminNavigationPermissions,
+  sellerNavigationPermissions,
+  warehouseNavigationPermissions,
+} from "@/configs/navigation-permissions"
 import { ensureLocalizedPathname } from "@/lib/i18n"
+import { filterNavigationByPermissions } from "@/lib/navigation-filter"
 import {
   getDictionaryValue,
   isActivePathname,
@@ -25,6 +37,7 @@ import {
 } from "@/lib/utils"
 
 import { useSettings } from "@/hooks/use-settings"
+import { PermissionContext } from "@/contexts/permission-context"
 import { Badge } from "@/components/ui/badge"
 import {
   Collapsible,
@@ -48,6 +61,32 @@ import {
 import { DynamicIcon } from "@/components/dynamic-icon"
 import { CommandMenu } from "./command-menu"
 
+/**
+ * Gets the base navigation data and permission map for a given dashboard type.
+ */
+function getNavigationConfig(pathname: string): {
+  data: NavigationType[]
+  permissionMap: Record<string, string | string[]>
+} {
+  if (pathname.includes("/dashboards/warehouse")) {
+    return {
+      data: warehouseNavigationsData,
+      permissionMap: warehouseNavigationPermissions,
+    }
+  } else if (pathname.includes("/dashboards/admin")) {
+    return {
+      data: adminNavigationsData,
+      permissionMap: adminNavigationPermissions,
+    }
+  } else if (pathname.includes("/dashboards/seller")) {
+    return {
+      data: sellerNavigationsData,
+      permissionMap: sellerNavigationPermissions,
+    }
+  }
+  return { data: navigationsData, permissionMap: {} }
+}
+
 export function Sidebar({ dictionary }: { dictionary: DictionaryType }) {
   const pathname = usePathname()
   const params = useParams()
@@ -55,39 +94,36 @@ export function Sidebar({ dictionary }: { dictionary: DictionaryType }) {
   const { openMobile, setOpenMobile, isMobile } = useSidebar()
   const { settings } = useSettings()
 
+  // Get permissions from context (may be null if not in a PermissionProvider)
+  const permissionContext = useContext(PermissionContext)
+
   const locale = params.lang as LocaleType
   const direction = i18n.localeDirection[locale]
   const isRTL = direction === "rtl"
   const isHoizontalAndDesktop = settings.layout === "horizontal" && !isMobile
 
   // Determine which navigation data to use based on current route and session
+  // Filter by permissions if available
   const currentNavigationData = useMemo(() => {
-    // If session is loading or user is being signed out, preserve the current navigation
-    if (status === 'loading' || !session?.user) {
-      // During logout, maintain the navigation based on current pathname
-      if (pathname.includes('/dashboards/warehouse')) {
-        return warehouseNavigationsData
-      } else if (pathname.includes('/dashboards/admin')) {
-        return adminNavigationsData
-      } else if (pathname.includes('/dashboards/seller')) {
-        return sellerNavigationsData
-      }
-      return navigationsData // Only fallback for non-dashboard routes
+    const { data, permissionMap } = getNavigationConfig(pathname)
+
+    // If session is loading or user is being signed out, show base navigation
+    if (status === "loading" || !session?.user) {
+      return data
     }
 
-    // When user is authenticated, determine navigation based on route and user permissions
-    // Note: Users on warehouse routes should have warehouse assigned (enforced by layout)
-    if (pathname.includes('/dashboards/warehouse')) {
-      return warehouseNavigationsData
-    } else if (pathname.includes('/dashboards/admin')) {
-      return adminNavigationsData
-    } else if (pathname.includes('/dashboards/seller')) {
-      return sellerNavigationsData
+    // If we have permission context, filter the navigation
+    if (permissionContext) {
+      return filterNavigationByPermissions(
+        data,
+        permissionMap,
+        permissionContext.permissions
+      )
     }
-    
-    // Default fallback only for authenticated users on non-dashboard routes
-    return navigationsData
-  }, [pathname, session?.user, status])
+
+    // No permission context, return full navigation (fallback)
+    return data
+  }, [pathname, session?.user, status, permissionContext])
 
   // If the layout is horizontal and not on mobile, don't render the sidebar. (We use a menubar for horizontal layout navigation.)
   if (isHoizontalAndDesktop) return null

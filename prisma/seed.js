@@ -9,39 +9,309 @@ const { createPrismaClient } = require("../scripts/utils/create-prisma-client")
 const prisma = createPrismaClient()
 
 const PERMISSIONS = [
-  // dashboard access
-  { name: "dashboard:admin:access", module: "dashboard" },
-  { name: "dashboard:seller:access", module: "dashboard" },
-  { name: "dashboard:warehouse:access", module: "dashboard" },
-  { name: "dashboard:provider:access", module: "dashboard" },
-  // products
-  { name: "products:view", module: "products" },
-  { name: "products:create", module: "products" },
-  { name: "products:update", module: "products" },
-  { name: "products:delete", module: "products" },
-  // orders
-  { name: "orders:view", module: "orders" },
-  { name: "orders:create", module: "orders" },
-  { name: "orders:update", module: "orders" },
-  { name: "orders:cancel", module: "orders" },
-  // users & roles
-  { name: "users:view", module: "users" },
-  { name: "users:assign-role", module: "users" },
-  { name: "roles:manage", module: "users" },
-  // categories
-  { name: "categories:view", module: "products" },
-  { name: "categories:manage", module: "products" },
-  // purchases
-  { name: "purchases:view", module: "purchases" },
-  { name: "purchases:create", module: "purchases" },
-  // commissions
-  { name: "commissions:view", module: "commissions" },
-  // warehouses
-  { name: "warehouses:view", module: "warehouses" },
-  { name: "warehouses:manage", module: "warehouses" },
-  // warehouse stock
-  { name: "warehouse-stock:view", module: "warehouse-stock" },
-  { name: "warehouse-stock:manage", module: "warehouse-stock" },
+  // ========================
+  // Dashboard Access
+  // ========================
+  {
+    name: "dashboard:admin:access",
+    module: "dashboard",
+    description: "Access to admin dashboard",
+  },
+  {
+    name: "dashboard:seller:access",
+    module: "dashboard",
+    description: "Access to seller dashboard",
+  },
+  {
+    name: "dashboard:warehouse:access",
+    module: "dashboard",
+    description: "Access to warehouse dashboard",
+  },
+  {
+    name: "dashboard:provider:access",
+    module: "dashboard",
+    description: "Access to provider dashboard",
+  },
+
+  // ========================
+  // Analytics
+  // ========================
+  {
+    name: "analytics:view",
+    module: "analytics",
+    description: "View analytics and reports",
+  },
+
+  // ========================
+  // Products
+  // ========================
+  { name: "products:view", module: "products", description: "View products" },
+  {
+    name: "products:create",
+    module: "products",
+    description: "Create products",
+  },
+  {
+    name: "products:update",
+    module: "products",
+    description: "Update products",
+  },
+  {
+    name: "products:delete",
+    module: "products",
+    description: "Delete products",
+  },
+
+  // ========================
+  // Categories
+  // ========================
+  {
+    name: "categories:view",
+    module: "categories",
+    description: "View categories",
+  },
+  {
+    name: "categories:manage",
+    module: "categories",
+    description: "Manage categories",
+  },
+
+  // ========================
+  // Variants
+  // ========================
+  {
+    name: "variants:view",
+    module: "variants",
+    description: "View variant types (colors, sizes)",
+  },
+  {
+    name: "variants:manage",
+    module: "variants",
+    description: "Manage variant types",
+  },
+
+  // ========================
+  // Product Variants
+  // ========================
+  {
+    name: "product-variants:view",
+    module: "product-variants",
+    description: "View product variants",
+  },
+  {
+    name: "product-variants:manage",
+    module: "product-variants",
+    description: "Manage product variants",
+  },
+
+  // ========================
+  // Purchases
+  // ========================
+  {
+    name: "purchases:view",
+    module: "purchases",
+    description: "View purchases",
+  },
+  {
+    name: "purchases:create",
+    module: "purchases",
+    description: "Create purchases",
+  },
+
+  // ========================
+  // Returns
+  // ========================
+  { name: "returns:view", module: "returns", description: "View returns" },
+  { name: "returns:create", module: "returns", description: "Create returns" },
+
+  // ========================
+  // Stock
+  // ========================
+  { name: "stock:view", module: "stock", description: "View main stock" },
+  { name: "stock:manage", module: "stock", description: "Manage main stock" },
+  {
+    name: "stock:transfer",
+    module: "stock",
+    description: "Transfer stock between locations",
+  },
+
+  // ========================
+  // Warehouse Stock
+  // ========================
+  {
+    name: "warehouse-stock:view",
+    module: "warehouse-stock",
+    description: "View warehouse stock",
+  },
+  {
+    name: "warehouse-stock:manage",
+    module: "warehouse-stock",
+    description: "Manage warehouse stock",
+  },
+
+  // ========================
+  // Stock Requests
+  // ========================
+  {
+    name: "stock-requests:view",
+    module: "stock-requests",
+    description: "View stock requests",
+  },
+  {
+    name: "stock-requests:create",
+    module: "stock-requests",
+    description: "Create stock requests",
+  },
+  {
+    name: "stock-requests:approve",
+    module: "stock-requests",
+    description: "Approve stock requests",
+  },
+
+  // ========================
+  // Stock Movements
+  // ========================
+  {
+    name: "stock-movements:view",
+    module: "stock-movements",
+    description: "View stock movement history",
+  },
+
+  // ========================
+  // Orders
+  // ========================
+  { name: "orders:view", module: "orders", description: "View orders" },
+  { name: "orders:create", module: "orders", description: "Create orders" },
+  { name: "orders:update", module: "orders", description: "Update orders" },
+  { name: "orders:cancel", module: "orders", description: "Cancel orders" },
+
+  // ========================
+  // Delivery Fees
+  // ========================
+  {
+    name: "delivery-fees:view",
+    module: "delivery-fees",
+    description: "View delivery fees",
+  },
+  {
+    name: "delivery-fees:manage",
+    module: "delivery-fees",
+    description: "Manage delivery fees",
+  },
+
+  // ========================
+  // Users
+  // ========================
+  { name: "users:view", module: "users", description: "View users" },
+  { name: "users:manage", module: "users", description: "Manage users" },
+  {
+    name: "users:assign-role",
+    module: "users",
+    description: "Assign roles to users",
+  },
+
+  // ========================
+  // Roles
+  // ========================
+  {
+    name: "roles:manage",
+    module: "roles",
+    description: "Manage roles and permissions",
+  },
+
+  // ========================
+  // Warehouses
+  // ========================
+  {
+    name: "warehouses:view",
+    module: "warehouses",
+    description: "View warehouses",
+  },
+  {
+    name: "warehouses:manage",
+    module: "warehouses",
+    description: "Manage warehouses",
+  },
+
+  // ========================
+  // Commissions
+  // ========================
+  {
+    name: "commissions:view",
+    module: "commissions",
+    description: "View commissions",
+  },
+
+  // ========================
+  // Support
+  // ========================
+  {
+    name: "support:view",
+    module: "support",
+    description: "View support tickets",
+  },
+  {
+    name: "support:manage",
+    module: "support",
+    description: "Manage support tickets",
+  },
+
+  // ========================
+  // Automation
+  // ========================
+  {
+    name: "automation:view",
+    module: "automation",
+    description: "View automated processes",
+  },
+  {
+    name: "automation:manage",
+    module: "automation",
+    description: "Manage automated processes",
+  },
+
+  // ========================
+  // POS
+  // ========================
+  { name: "pos:access", module: "pos", description: "Access POS system" },
+
+  // ========================
+  // Alerts & Notifications
+  // ========================
+  { name: "alerts:view", module: "alerts", description: "View alerts" },
+  {
+    name: "notifications:view",
+    module: "notifications",
+    description: "View notifications",
+  },
+
+  // ========================
+  // Reports
+  // ========================
+  { name: "reports:view", module: "reports", description: "View reports" },
+
+  // ========================
+  // Inventory (Seller specific)
+  // ========================
+  {
+    name: "inventory:view",
+    module: "inventory",
+    description: "View inventory overview",
+  },
+
+  // ========================
+  // Profile & Settings
+  // ========================
+  {
+    name: "profile:view",
+    module: "account",
+    description: "View and edit own profile",
+  },
+  {
+    name: "settings:view",
+    module: "account",
+    description: "View and edit own settings",
+  },
 ]
 
 const ROLES = [
@@ -55,39 +325,102 @@ const ROLES = [
 const ROLE_POLICIES = {
   admin: "ALL",
   manager: new Set([
+    // Dashboard access
     "dashboard:warehouse:access",
+    // Analytics
+    "analytics:view",
+    // Products
     "products:view",
     "products:create",
     "products:update",
+    // Categories
+    "categories:view",
+    // Variants
+    "variants:view",
+    "product-variants:view",
+    // Purchases
+    "purchases:view",
+    "purchases:create",
+    // Returns
+    "returns:view",
+    "returns:create",
+    // Stock
+    "stock:view",
+    "stock:transfer",
+    "warehouse-stock:view",
+    "warehouse-stock:manage",
+    "stock-requests:view",
+    "stock-requests:create",
+    "stock-requests:approve",
+    "stock-movements:view",
+    // Orders
     "orders:view",
     "orders:create",
     "orders:update",
-    "categories:view",
-    "purchases:view",
-    "purchases:create",
+    // Commissions
     "commissions:view",
+    // Warehouses
     "warehouses:view",
-    "warehouse-stock:view",
-    "warehouse-stock:manage",
+    // POS
+    "pos:access",
+    // Alerts & Notifications
+    "alerts:view",
+    "notifications:view",
+    // Reports
+    "reports:view",
+    // Support
+    "support:view",
+    // Account
+    "profile:view",
+    "settings:view",
   ]),
   seller: new Set([
+    // Dashboard access
     "dashboard:seller:access",
+    // Products
     "products:view",
-    "orders:create",
+    // Inventory
+    "inventory:view",
+    // Orders
     "orders:view",
+    "orders:create",
+    // Support
+    "support:view",
+    // Account
+    "profile:view",
+    "settings:view",
   ]),
-  affiliate: new Set(["orders:view", "commissions:view"]),
+  affiliate: new Set([
+    // Orders
+    "orders:view",
+    // Commissions
+    "commissions:view",
+    // Account
+    "profile:view",
+    "settings:view",
+  ]),
   provider: new Set([
+    // Dashboard access
     "dashboard:provider:access",
+    // Products
     "products:view",
     "products:create",
     "products:update",
+    // Categories
     "categories:view",
+    // Variants
+    "variants:view",
+    "product-variants:view",
+    // Purchases
     "purchases:view",
     "purchases:create",
+    // Warehouses
     "warehouses:view",
     "warehouse-stock:view",
     "warehouse-stock:manage",
+    // Account
+    "profile:view",
+    "settings:view",
   ]),
 }
 
@@ -96,8 +429,12 @@ async function main() {
   for (const p of PERMISSIONS) {
     await prisma.permission.upsert({
       where: { name: p.name },
-      update: { module: p.module },
-      create: { name: p.name, module: p.module },
+      update: { module: p.module, description: p.description || null },
+      create: {
+        name: p.name,
+        module: p.module,
+        description: p.description || null,
+      },
     })
   }
 
