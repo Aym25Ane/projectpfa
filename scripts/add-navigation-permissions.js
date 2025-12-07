@@ -102,6 +102,18 @@ const NEW_PERMISSIONS = [
     description: "Manage delivery fees",
   },
 
+  // Customers
+  {
+    name: "customers:view",
+    module: "customers",
+    description: "View customers",
+  },
+  {
+    name: "customers:manage",
+    module: "customers",
+    description: "Manage customers (blacklist, loyalty, etc.)",
+  },
+
   // Users (additional)
   { name: "users:manage", module: "users", description: "Manage users" },
 

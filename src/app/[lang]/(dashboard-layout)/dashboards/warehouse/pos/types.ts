@@ -1,17 +1,28 @@
-import type { 
-  Product,
-  ProductVariantAssignment,
-  ProductVariant,
-  WarehouseStock,
+import type {
   Category,
   ColorVariant,
-  SizeVariant,
   CustomVariantType,
   Customer,
-  Order,
-  OrderItem,
-  Warehouse
+  LoyaltyCard,
+  POSPaymentMethod,
+  POSSale,
+  POSSaleItem,
+  Product,
+  ProductVariant,
+  ProductVariantAssignment,
+  SizeVariant,
+  Warehouse,
+  WarehouseStock,
 } from "@prisma/client"
+
+// ================================
+// POS Payment Method (from Prisma enum)
+// ================================
+export type { POSPaymentMethod, POSSaleStatus } from "@prisma/client"
+
+// ================================
+// Product Types
+// ================================
 
 // Product with complete variant information
 export type POSProduct = Product & {
@@ -27,6 +38,10 @@ export type POSProduct = Product & {
     })[]
   })[]
 }
+
+// ================================
+// Cart Types
+// ================================
 
 // Cart item structure
 export interface CartItem {
@@ -51,34 +66,58 @@ export interface CartState {
   totalPrice: number
 }
 
-// Customer information for order
+// ================================
+// Customer Types
+// ================================
+
+// Customer information for POS sale
 export interface POSCustomer {
   id?: number
   phone: string
   name?: string
   orderCount?: number
+  // Loyalty info
+  loyaltyCard?: {
+    id: string
+    cardNumber: string
+    currentBalance: number
+    isActive: boolean
+  } | null
 }
 
-// Order creation payload
-export interface CreatePOSOrderData {
-  customer: POSCustomer
+// ================================
+// POS Sale Types (NEW - using POSSale table)
+// ================================
+
+// Sale creation payload
+export interface CreatePOSSaleData {
+  customer?: {
+    id?: number
+    name?: string
+    phone?: string
+  }
   items: Array<{
+    productId: number
     productVariantAssignmentId: number
     warehouseStockId: number
     quantity: number
-    price: number
+    unitPrice: number
+    productName: string
+    variantName: string
+    sku: string
   }>
-  address: string
-  deliveryFeeId: number
-  paymentMethod: "CASH_ON_DELIVERY" | "CASH" | "CREDIT_CARD" | "DEBIT_CARD" | "BANK_TRANSFER" | "MOBILE_PAYMENT" | "CHEQUE"
+  paymentMethod: POSPaymentMethod
+  discountAmount?: number
+  discountReason?: string
+  loyaltyPointsToUse?: number
   notes?: string
 }
 
-// Order with complete information for ticket
-export type POSOrderWithDetails = Order & {
-  orderItems: (OrderItem & {
+// Sale with complete information for receipt
+export type POSSaleWithDetails = POSSale & {
+  items: (POSSaleItem & {
+    product: Product
     productVariantAssignment: ProductVariantAssignment & {
-      product: Product
       productVariant: ProductVariant & {
         color: ColorVariant | null
         size: SizeVariant | null
@@ -86,9 +125,25 @@ export type POSOrderWithDetails = Order & {
       }
     }
   })[]
-  customer: Customer
-  fulfillmentWarehouse: Warehouse
+  customer: Customer | null
+  warehouse: Warehouse
+  cashier: {
+    id: string
+    firstName: string
+    lastName: string
+  }
 }
+
+// Sale result from createPOSSale action
+export interface POSSaleResult {
+  success: boolean
+  data?: POSSaleWithDetails
+  error?: string
+}
+
+// ================================
+// QR/Barcode Types
+// ================================
 
 // QR Code scan result
 export interface QRScanResult {
@@ -101,6 +156,10 @@ export interface QRScanResult {
   error?: string
 }
 
+// ================================
+// Search/Filter Types
+// ================================
+
 // Product search and filter parameters
 export interface ProductSearchParams {
   search?: string
@@ -108,6 +167,10 @@ export interface ProductSearchParams {
   page?: number
   perPage?: number
 }
+
+// ================================
+// UI State Types
+// ================================
 
 // Variant selection state
 export interface VariantSelection {
@@ -129,4 +192,15 @@ export interface AddToCartResult {
   wasUpdated: boolean
   wasMaxReached: boolean
   newQuantity: number
+}
+
+// ================================
+// Loyalty Types
+// ================================
+
+export interface LoyaltyInfo {
+  card: LoyaltyCard | null
+  pointsToEarn: number // Points that would be earned from current cart
+  maxRedeemablePoints: number // Max points that can be redeemed
+  maxDiscount: number // Max discount from points
 }

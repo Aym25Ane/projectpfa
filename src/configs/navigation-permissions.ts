@@ -58,6 +58,9 @@ export const adminNavigationPermissions: NavigationPermissionMap = {
   // Content - Delivery Fee
   "/dashboards/admin/deliveryFee": "delivery-fees:view",
 
+  // Management - Customers
+  "/dashboards/admin/customers": "customers:view",
+
   // Management - Users
   "/dashboards/admin/users": "users:view",
 
@@ -96,8 +99,10 @@ export const warehouseNavigationPermissions: NavigationPermissionMap = {
 
   // Orders & Sales
   "/dashboards/warehouse/pos": "pos:access",
+  "/dashboards/warehouse/pos-sales": "pos:access",
   "/dashboards/warehouse/orders": "orders:view",
   "/dashboards/warehouse/orders/new": "orders:create",
+  "/dashboards/warehouse/customers": "customers:view",
 
   // Alerts & Monitoring
   "/dashboards/warehouse/alerts": "alerts:view",
@@ -305,6 +310,18 @@ export const ALL_NAVIGATION_PERMISSIONS = [
     description: "Manage delivery fees",
   },
 
+  // Customers
+  {
+    name: "customers:view",
+    module: "customers",
+    description: "View customers",
+  },
+  {
+    name: "customers:manage",
+    module: "customers",
+    description: "Manage customers (blacklist, loyalty, etc.)",
+  },
+
   // Users (some already exist)
   { name: "users:view", module: "users", description: "View users" },
   { name: "users:manage", module: "users", description: "Manage users" },
@@ -428,6 +445,8 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, string[] | "ALL"> = {
     "orders:view",
     "orders:create",
     "orders:update",
+    "customers:view",
+    "customers:manage",
     "commissions:view",
     "warehouses:view",
     "pos:access",

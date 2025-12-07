@@ -1,0 +1,6 @@
+export { CustomersTable } from "./customers-table"
+export { CustomerDetailSheet } from "./customer-detail-sheet"
+export { BlacklistCustomerDialog } from "./blacklist-customer-dialog"
+export { UnblacklistCustomerDialog } from "./unblacklist-customer-dialog"
+export { CreateLoyaltyCardDialog } from "./create-loyalty-card-dialog"
+export { DeleteCustomerDialog } from "./delete-customer-dialog"

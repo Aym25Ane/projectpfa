@@ -14,15 +14,15 @@
 
 ## Requirements Summary
 
-| Feature | Decision |
-|---------|----------|
-| **Returns** | Full sale return only → mark as `RETURNED` status, restore stock, create new sale if needed |
-| **Payments** | Simple enum on POSSale - one payment method per sale, no split payments |
-| **Loan** | Just a payment method (`LOAN`) - customer pays later |
-| **Loyalty Points** | Never expire, can be activated/deactivated per customer |
-| **Return Window** | No time limit - can return anytime |
-| **Offline Mode** | Ignore for now - not implementing |
-| **Reports** | Separate session later |
+| Feature            | Decision                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| **Returns**        | Full sale return only → mark as `RETURNED` status, restore stock, create new sale if needed |
+| **Payments**       | Simple enum on POSSale - one payment method per sale, no split payments                     |
+| **Loan**           | Just a payment method (`LOAN`) - customer pays later                                        |
+| **Loyalty Points** | Never expire, can be activated/deactivated per customer                                     |
+| **Return Window**  | No time limit - can return anytime                                                          |
+| **Offline Mode**   | Ignore for now - not implementing                                                           |
+| **Reports**        | Separate session later                                                                      |
 
 ---
 
@@ -125,51 +125,51 @@ src/app/[lang]/(dashboard-layout)/dashboards/warehouse/pos/
 model POSSale {
   id            String          @id @default(cuid())
   saleNumber    String          @unique // Format: POS-{warehouseId}-{timestamp}
-  
+
   // Location & Staff
   warehouseId   Int
   cashierId     String          // User who processed the sale
-  
+
   // Customer (optional for walk-ins)
   customerId    Int?
   customerName  String?         // For walk-ins without registration
   customerPhone String?         // For walk-ins without registration
-  
+
   // Financial
   subtotal      Float           // Sum of all items before discount
   discountAmount Float          @default(0)
   discountReason String?
   totalAmount   Float           // Final amount (subtotal - discount)
-  
+
   // Payment - Simple enum, no separate table
   paymentMethod POSPaymentMethod
   paidAt        DateTime?       // When payment was received (null for LOAN until paid)
-  
+
   // Loyalty
   loyaltyPointsEarned  Int      @default(0)
   loyaltyPointsUsed    Int      @default(0)
   loyaltyDiscount      Float    @default(0)
-  
+
   // Status
   status        POSSaleStatus   @default(COMPLETED)
   returnedAt    DateTime?       // When sale was returned (if status = RETURNED)
   returnReason  String?         // Why it was returned
   returnedById  String?         // Who processed the return
-  
+
   notes         String?
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
-  
+
   // Relations
   warehouse     Warehouse       @relation("WarehousePOSSales", fields: [warehouseId], references: [id])
   cashier       User            @relation("CashierPOSSales", fields: [cashierId], references: [id])
   customer      Customer?       @relation(fields: [customerId], references: [id])
   returnedBy    User?           @relation("ReturnProcessorPOSSales", fields: [returnedById], references: [id])
-  
+
   items         POSSaleItem[]
   stockMovements StockMovement[] @relation("POSSaleStockMovements")
   loyaltyTransaction LoyaltyTransaction?
-  
+
   @@index([warehouseId, createdAt])
   @@index([customerId])
   @@index([status])
@@ -179,30 +179,30 @@ model POSSale {
 model POSSaleItem {
   id                         Int      @id @default(autoincrement())
   saleId                     String
-  
+
   // Product info
   productId                  Int
   productVariantAssignmentId Int
   warehouseStockId           Int
-  
+
   // Snapshot of product info at time of sale
   productName                String
   variantName                String
   sku                        String
-  
+
   // Pricing
   quantity                   Int
   unitPrice                  Float
   totalPrice                 Float    // quantity * unitPrice
-  
+
   createdAt                  DateTime @default(now())
-  
+
   // Relations
   sale                     POSSale                  @relation(fields: [saleId], references: [id], onDelete: Cascade)
   product                  Product                  @relation(fields: [productId], references: [id])
   productVariantAssignment ProductVariantAssignment @relation("POSSaleItemVariant", fields: [productVariantAssignmentId], references: [id])
   warehouseStock           WarehouseStock           @relation("POSSaleItemStock", fields: [warehouseStockId], references: [id])
-  
+
   @@index([saleId])
 }
 
@@ -214,22 +214,22 @@ model LoyaltyCard {
   id              String    @id @default(cuid())
   customerId      Int       @unique  // One card per customer
   cardNumber      String    @unique  // Physical card number or auto-generated
-  
+
   // Points (never expire)
   currentBalance  Int       @default(0)
   totalEarned     Int       @default(0)
   totalRedeemed   Int       @default(0)
-  
+
   // Status - can activate/deactivate
   isActive        Boolean   @default(true)
-  
+
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
-  
+
   // Relations
   customer        Customer  @relation(fields: [customerId], references: [id])
   transactions    LoyaltyTransaction[]
-  
+
   @@index([cardNumber])
 }
 
@@ -238,17 +238,17 @@ model LoyaltyTransaction {
   cardId      String
   type        LoyaltyTransactionType
   points      Int                     // Positive for earn, negative for redeem/deduct
-  
+
   // Reference to what caused this transaction
   saleId      String?                 @unique // Sale that earned/redeemed points
-  
+
   description String?
   createdAt   DateTime                @default(now())
-  
+
   // Relations
   card        LoyaltyCard             @relation(fields: [cardId], references: [id])
   sale        POSSale?                @relation(fields: [saleId], references: [id])
-  
+
   @@index([cardId, createdAt])
 }
 
@@ -283,7 +283,7 @@ enum LoyaltyTransactionType {
 // Add to Customer model:
 model Customer {
   // ... existing fields ...
-  
+
   loyaltyCard   LoyaltyCard?
   posSales      POSSale[]
 }
@@ -291,7 +291,7 @@ model Customer {
 // Add to User model:
 model User {
   // ... existing fields ...
-  
+
   posSalesCashier    POSSale[] @relation("CashierPOSSales")
   posSalesReturned   POSSale[] @relation("ReturnProcessorPOSSales")
 }
@@ -299,35 +299,35 @@ model User {
 // Add to Warehouse model:
 model Warehouse {
   // ... existing fields ...
-  
+
   posSales      POSSale[] @relation("WarehousePOSSales")
 }
 
 // Add to Product model:
 model Product {
   // ... existing fields ...
-  
+
   posSaleItems  POSSaleItem[]
 }
 
 // Add to ProductVariantAssignment model:
 model ProductVariantAssignment {
   // ... existing fields ...
-  
+
   posSaleItems  POSSaleItem[] @relation("POSSaleItemVariant")
 }
 
 // Add to WarehouseStock model:
 model WarehouseStock {
   // ... existing fields ...
-  
+
   posSaleItems  POSSaleItem[] @relation("POSSaleItemStock")
 }
 
 // Add to StockMovement model:
 model StockMovement {
   // ... existing fields ...
-  
+
   posSaleId     String?
   posSale       POSSale? @relation("POSSaleStockMovements", fields: [posSaleId], references: [id])
 }
@@ -402,11 +402,11 @@ export interface CreatePOSSaleData {
   notes?: string
 }
 
-export type POSPaymentMethod = 
-  | "CASH" 
-  | "CARD" 
-  | "BANK_TRANSFER" 
-  | "MOBILE_PAYMENT" 
+export type POSPaymentMethod =
+  | "CASH"
+  | "CARD"
+  | "BANK_TRANSFER"
+  | "MOBILE_PAYMENT"
   | "LOAN"
 
 export type POSSaleStatus = "COMPLETED" | "RETURNED"
@@ -428,24 +428,27 @@ export async function getUnpaidLoans(warehouseId: number) {
       warehouseId,
       paymentMethod: "LOAN",
       paidAt: null,
-      status: "COMPLETED"
+      status: "COMPLETED",
     },
     include: {
       customer: true,
-      items: true
+      items: true,
     },
-    orderBy: { createdAt: "desc" }
+    orderBy: { createdAt: "desc" },
   })
 }
 
 // Mark loan as paid
-export async function markLoanAsPaid(saleId: string, actualPaymentMethod: POSPaymentMethod) {
+export async function markLoanAsPaid(
+  saleId: string,
+  actualPaymentMethod: POSPaymentMethod
+) {
   return db.pOSSale.update({
     where: { id: saleId },
     data: {
       paymentMethod: actualPaymentMethod, // How they actually paid
-      paidAt: new Date()
-    }
+      paidAt: new Date(),
+    },
   })
 }
 ```
@@ -460,20 +463,20 @@ export async function returnSale(saleId: string, reason: string) {
     // 1. Get sale with items
     const sale = await tx.pOSSale.findUnique({
       where: { id: saleId },
-      include: { items: true }
+      include: { items: true },
     })
-    
+
     if (!sale || sale.status === "RETURNED") {
       throw new Error("Sale not found or already returned")
     }
-    
+
     // 2. Restore ALL items to warehouse stock
     for (const item of sale.items) {
       await tx.warehouseStock.update({
         where: { id: item.warehouseStockId },
-        data: { quantity: { increment: item.quantity } }
+        data: { quantity: { increment: item.quantity } },
       })
-      
+
       // 3. Create stock movement for return
       await tx.stockMovement.create({
         data: {
@@ -484,17 +487,17 @@ export async function returnSale(saleId: string, reason: string) {
           toWarehouseId: sale.warehouseId,
           posSaleId: sale.id,
           userId: currentUserId,
-          notes: `Return: ${reason}`
-        }
+          notes: `Return: ${reason}`,
+        },
       })
     }
-    
+
     // 4. Deduct loyalty points if any were earned
     if (sale.loyaltyPointsEarned > 0) {
       // Create negative loyalty transaction
       // Update card balance
     }
-    
+
     // 5. Update sale status
     return tx.pOSSale.update({
       where: { id: saleId },
@@ -502,8 +505,8 @@ export async function returnSale(saleId: string, reason: string) {
         status: "RETURNED",
         returnedAt: new Date(),
         returnReason: reason,
-        returnedById: currentUserId
-      }
+        returnedById: currentUserId,
+      },
     })
   })
 }
@@ -512,6 +515,7 @@ export async function returnSale(saleId: string, reason: string) {
 #### Step 3.2: Return UI
 
 Simple dialog flow:
+
 1. Enter sale number or scan receipt barcode
 2. Display sale details (customer, items, total)
 3. Enter return reason (required)
@@ -526,13 +530,13 @@ Simple dialog flow:
 // Create loyalty card for customer
 export async function createLoyaltyCard(customerId: number) {
   const cardNumber = `LC-${Date.now().toString(36).toUpperCase()}`
-  
+
   return db.loyaltyCard.create({
     data: {
       customerId,
       cardNumber,
-      isActive: true
-    }
+      isActive: true,
+    },
   })
 }
 
@@ -540,7 +544,7 @@ export async function createLoyaltyCard(customerId: number) {
 export async function toggleLoyaltyCard(cardId: string, isActive: boolean) {
   return db.loyaltyCard.update({
     where: { id: cardId },
-    data: { isActive }
+    data: { isActive },
   })
 }
 
@@ -551,23 +555,25 @@ export async function getCustomerLoyalty(customerId: number) {
     include: {
       transactions: {
         orderBy: { createdAt: "desc" },
-        take: 10
-      }
-    }
+        take: 10,
+      },
+    },
   })
 }
 
 // Redeem points during checkout
 export async function redeemPoints(cardId: string, pointsToUse: number) {
   const card = await db.loyaltyCard.findUnique({ where: { id: cardId } })
-  
+
   if (!card || !card.isActive || card.currentBalance < pointsToUse) {
     throw new Error("Invalid redemption")
   }
-  
+
   // Calculate discount value
-  const discount = Math.floor(pointsToUse / LOYALTY_CONFIG.pointsToDiscount) * LOYALTY_CONFIG.discountValue
-  
+  const discount =
+    Math.floor(pointsToUse / LOYALTY_CONFIG.pointsToDiscount) *
+    LOYALTY_CONFIG.discountValue
+
   return { pointsToUse, discount }
 }
 ```
@@ -579,13 +585,13 @@ export async function redeemPoints(cardId: string, pointsToUse: number) {
 export const LOYALTY_CONFIG = {
   // Earning: 1 point per 10 MAD spent
   pointsPerAmount: 10,
-  
+
   // Redemption: 100 points = 10 MAD discount
   pointsToDiscount: 100,
   discountValue: 10,
-  
+
   // Minimum points to redeem
-  minRedeemPoints: 100
+  minRedeemPoints: 100,
 }
 
 // Calculate points earned from amount
@@ -619,24 +625,50 @@ src/app/[lang]/(dashboard-layout)/dashboards/warehouse/pos/_lib/
 
 ```typescript
 // === actions.ts ===
-export async function createPOSSale(data: CreatePOSSaleData): Promise<POSSaleResult>
-export async function getPOSSaleByNumber(saleNumber: string): Promise<POSSale | null>
-export async function getWarehousePOSSales(params: QueryParams): Promise<POSSaleListResult>
+export async function createPOSSale(
+  data: CreatePOSSaleData
+): Promise<POSSaleResult>
+export async function getPOSSaleByNumber(
+  saleNumber: string
+): Promise<POSSale | null>
+export async function getWarehousePOSSales(
+  params: QueryParams
+): Promise<POSSaleListResult>
 
 // === return-actions.ts ===
-export async function lookupSaleForReturn(saleNumber: string): Promise<SaleLookupResult>
-export async function processReturn(saleId: string, reason: string): Promise<ReturnResult>
+export async function lookupSaleForReturn(
+  saleNumber: string
+): Promise<SaleLookupResult>
+export async function processReturn(
+  saleId: string,
+  reason: string
+): Promise<ReturnResult>
 
 // === loan-actions.ts ===
 export async function getUnpaidLoans(warehouseId: number): Promise<POSSale[]>
-export async function markLoanAsPaid(saleId: string, method: POSPaymentMethod): Promise<POSSale>
-export async function getCustomerLoanHistory(customerId: number): Promise<POSSale[]>
+export async function markLoanAsPaid(
+  saleId: string,
+  method: POSPaymentMethod
+): Promise<POSSale>
+export async function getCustomerLoanHistory(
+  customerId: number
+): Promise<POSSale[]>
 
 // === loyalty-actions.ts ===
-export async function createLoyaltyCard(customerId: number): Promise<LoyaltyCard>
-export async function getLoyaltyBalance(customerId: number): Promise<LoyaltyInfo>
-export async function toggleLoyaltyCardStatus(cardId: string, isActive: boolean): Promise<LoyaltyCard>
-export async function calculateLoyaltyForCheckout(customerId: number, cartTotal: number): Promise<LoyaltyCheckoutInfo>
+export async function createLoyaltyCard(
+  customerId: number
+): Promise<LoyaltyCard>
+export async function getLoyaltyBalance(
+  customerId: number
+): Promise<LoyaltyInfo>
+export async function toggleLoyaltyCardStatus(
+  cardId: string,
+  isActive: boolean
+): Promise<LoyaltyCard>
+export async function calculateLoyaltyForCheckout(
+  customerId: number,
+  cartTotal: number
+): Promise<LoyaltyCheckoutInfo>
 ```
 
 ---
@@ -662,21 +694,25 @@ src/app/[lang]/(dashboard-layout)/dashboards/warehouse/pos/_components/
 ### Component Updates
 
 **payment-method-selection.tsx**
+
 - Use `POSPaymentMethod` enum
 - Clear LOAN option with warning
 - Remove CHEQUE, CASH_ON_DELIVERY
 
 **customer-form.tsx**
+
 - Show loyalty balance if card exists
 - "Create Loyalty Card" button
 - Warning if customer has unpaid loans
 
 **shopping-cart.tsx**
+
 - Add discount input
 - Show loyalty points available
 - "Use Points" checkbox/input
 
 **order-ticket.tsx** → **sale-receipt.tsx**
+
 - Show actual payment method
 - Show loyalty points earned
 - LOAN warning message
@@ -688,7 +724,7 @@ src/app/[lang]/(dashboard-layout)/dashboards/warehouse/
 ├── pos/                    # Existing
 ├── pos-sales/              # NEW - Sales history
 │   └── page.tsx
-├── pos-returns/            # NEW - Return processing  
+├── pos-returns/            # NEW - Return processing
 │   └── page.tsx
 └── pos-loans/              # NEW - Unpaid loans
     └── page.tsx
@@ -742,30 +778,30 @@ src/app/[lang]/(dashboard-layout)/dashboards/warehouse/
 // src/constants/pos-config.ts
 export const POS_CONFIG = {
   saleNumberPrefix: "POS",
-  
+
   loyalty: {
     enabled: true,
-    pointsPerAmount: 10,      // 1 point per 10 MAD
-    pointsToDiscount: 100,    // 100 points = 10 MAD
+    pointsPerAmount: 10, // 1 point per 10 MAD
+    pointsToDiscount: 100, // 100 points = 10 MAD
     discountValue: 10,
-    minRedeemPoints: 100
+    minRedeemPoints: 100,
   },
-  
+
   returns: {
-    requireReason: true
+    requireReason: true,
   },
-  
+
   paymentMethods: [
     { value: "CASH", label: "Cash", icon: "Banknote" },
     { value: "CARD", label: "Card", icon: "CreditCard" },
     { value: "BANK_TRANSFER", label: "Bank Transfer", icon: "Building2" },
     { value: "MOBILE_PAYMENT", label: "Mobile Payment", icon: "Smartphone" },
-    { value: "LOAN", label: "Pay Later (Loan)", icon: "Clock", warning: true }
-  ]
+    { value: "LOAN", label: "Pay Later (Loan)", icon: "Clock", warning: true },
+  ],
 }
 ```
 
 ---
 
-*Document created: December 7, 2025*
-*Simplified based on requirements clarification*
+_Document created: December 7, 2025_
+_Simplified based on requirements clarification_

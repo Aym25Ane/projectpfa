@@ -155,6 +155,10 @@ model User {
 
   remindersCreated AutomatedReminder[] @relation("AutomatedReminderCreatedBy")
   remindersUpdated AutomatedReminder[] @relation("AutomatedReminderUpdatedBy")
+
+  // POS Sales relations
+  posSalesCashier  POSSale[] @relation("CashierPOSSales")
+  posSalesReturned POSSale[] @relation("ReturnProcessorPOSSales")
 }
 
 model Account {
@@ -298,6 +302,9 @@ model Product {
   reactions                 ProductReaction[]
   comments                  ProductComment[]
   reminderSelections        AutomatedReminderProduct[]
+
+  // POS Sale Items relation
+  posSaleItems POSSaleItem[]
 }
 
 model ProductSellerPrice {
@@ -366,6 +373,9 @@ model Warehouse {
   // Stock Request System Relations
   stockRequestsRequesting StockRequest[] @relation("RequestingWarehouse") // Requests made by this warehouse
   stockRequestsSource     StockRequest[] @relation("SourceWarehouse") // Requests made from this warehouse's stock
+
+  // POS Sales relations
+  posSales POSSale[] @relation("WarehousePOSSales")
 }
 
 model Category {
@@ -392,8 +402,10 @@ enum StockLocation {
 enum StockMovementType {
   PURCHASE // From provider to main stock
   TRANSFER // From main stock to warehouse
-  SALE // From any stock to customer
-  RETURN // Return to stock
+  SALE // From any stock to customer (online order)
+  POS_SALE // In-store POS sale
+  RETURN // Return to stock (online order)
+  POS_RETURN // POS sale return (stock restored)
   ADJUSTMENT // Manual stock adjustment
 }
 
@@ -489,6 +501,9 @@ model ProductVariantAssignment {
   // Stock Request System Relations
   stockRequestItems StockRequestItem[] // Stock request items for this product variant assignment
 
+  // POS Sale Items relation
+  posSaleItems POSSaleItem[] @relation("POSSaleItemVariant")
+
   @@unique([productId, productVariantId])
 }
 
@@ -506,6 +521,9 @@ model WarehouseStock {
   warehouse                Warehouse                @relation(fields: [warehouseId], references: [id])
   productVariantAssignment ProductVariantAssignment @relation(fields: [productVariantAssignmentId], references: [id])
   orderItems               OrderItem[] // Items ordered from this warehouse stock
+
+  // POS Sale Items relation
+  posSaleItems POSSaleItem[] @relation("POSSaleItemStock")
 
   @@unique([warehouseId, productVariantAssignmentId])
 }
@@ -557,6 +575,10 @@ model StockMovement {
   purchase                 Purchase?                @relation(fields: [purchaseId], references: [id])
   order                    Order?                   @relation(fields: [orderId], references: [id])
   barcode                  Barcode?                 @relation(fields: [barcodeId], references: [id])
+
+  // POS Sale relation
+  posSaleId String?
+  posSale   POSSale? @relation("POSSaleStockMovements", fields: [posSaleId], references: [id])
 }
 
 // ----------------------------------- Stock Request System -----------------------------------
@@ -863,6 +885,10 @@ model Customer {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   orders          Order[]
+
+  // POS relations
+  posSales    POSSale[]
+  loyaltyCard LoyaltyCard?
 }
 
 model Order {
@@ -1108,4 +1134,159 @@ model AutomatedReminderRun {
 
   @@index([reminderId, scheduledFor])
   @@index([status])
+}
+
+// --------------------------------------- POS Sales System -------------------------------------------
+// Separate table for Point of Sale (in-warehouse) sales - NOT the same as online orders
+
+model POSSale {
+  id            String           @id @default(cuid())
+  saleNumber    String           @unique // Format: POS-{warehouseId}-{timestamp}
+
+  // Location & Staff
+  warehouseId   Int
+  cashierId     String // User who processed the sale
+
+  // Customer (optional for walk-ins)
+  customerId    Int?
+  customerName  String? // For walk-ins without registration
+  customerPhone String? // For walk-ins without registration
+
+  // Financial
+  subtotal     Float // Sum of all items before discount
+  discountAmount Float   @default(0)
+  discountReason String?
+  totalAmount  Float // Final amount (subtotal - discount - loyaltyDiscount)
+
+  // Payment - Simple enum, no separate table
+  paymentMethod POSPaymentMethod
+  paidAt        DateTime? // When payment was received (null for LOAN until paid)
+
+  // Loyalty
+  loyaltyPointsEarned Int   @default(0)
+  loyaltyPointsUsed   Int   @default(0)
+  loyaltyDiscount     Float @default(0)
+
+  // Status
+  status       POSSaleStatus @default(COMPLETED)
+  returnedAt   DateTime? // When sale was returned (if status = RETURNED)
+  returnReason String? // Why it was returned
+  returnedById String? // Who processed the return
+
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  warehouse  Warehouse @relation("WarehousePOSSales", fields: [warehouseId], references: [id])
+  cashier    User      @relation("CashierPOSSales", fields: [cashierId], references: [id])
+  customer   Customer? @relation(fields: [customerId], references: [id])
+  returnedBy User?     @relation("ReturnProcessorPOSSales", fields: [returnedById], references: [id])
+
+  items               POSSaleItem[]
+  stockMovements      StockMovement[]       @relation("POSSaleStockMovements")
+  loyaltyTransactions LoyaltyTransaction[] // Changed from singular to plural (one sale can have multiple transactions)
+
+  @@index([warehouseId, createdAt])
+  @@index([customerId])
+  @@index([status])
+  @@index([paymentMethod, paidAt]) // For finding unpaid loans
+}
+
+model POSSaleItem {
+  id     Int    @id @default(autoincrement())
+  saleId String
+
+  // Product info
+  productId                  Int
+  productVariantAssignmentId Int
+  warehouseStockId           Int
+
+  // Snapshot of product info at time of sale
+  productName String
+  variantName String
+  sku         String
+
+  // Pricing
+  quantity   Int
+  unitPrice  Float
+  totalPrice Float // quantity * unitPrice
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  sale                     POSSale                  @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product                  Product                  @relation(fields: [productId], references: [id])
+  productVariantAssignment ProductVariantAssignment @relation("POSSaleItemVariant", fields: [productVariantAssignmentId], references: [id])
+  warehouseStock           WarehouseStock           @relation("POSSaleItemStock", fields: [warehouseStockId], references: [id])
+
+  @@index([saleId])
+}
+
+// --------------------------------------- Loyalty System -------------------------------------------
+// Loyalty card system for walk-in customers (in-warehouse)
+
+model LoyaltyCard {
+  id         String @id @default(cuid())
+  customerId Int    @unique // One card per customer
+  cardNumber String @unique // Physical card number or auto-generated
+
+  // Points (never expire)
+  currentBalance Int @default(0)
+  totalEarned    Int @default(0)
+  totalRedeemed  Int @default(0)
+
+  // Status - can activate/deactivate
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  customer     Customer             @relation(fields: [customerId], references: [id])
+  transactions LoyaltyTransaction[]
+
+  @@index([cardNumber])
+}
+
+model LoyaltyTransaction {
+  id     String                 @id @default(cuid())
+  cardId String
+  type   LoyaltyTransactionType
+  points Int // Positive for earn, negative for redeem/deduct
+
+  // Reference to what caused this transaction
+  saleId String? // Sale that earned/redeemed points (removed @unique - one sale can have multiple transactions)
+
+  description String?
+  createdAt   DateTime @default(now())
+
+  // Relations
+  card LoyaltyCard @relation(fields: [cardId], references: [id])
+  sale POSSale?    @relation(fields: [saleId], references: [id])
+
+  @@index([cardId, createdAt])
+  @@index([saleId])
+}
+
+// --------------------------------------- POS Enums -------------------------------------------
+
+enum POSSaleStatus {
+  COMPLETED // Normal completed sale
+  RETURNED // Entire sale was returned
+}
+
+enum POSPaymentMethod {
+  CASH // Cash payment
+  CARD // Credit/Debit card
+  BANK_TRANSFER // Bank transfer
+  MOBILE_PAYMENT // Mobile payment (e.g., Orange Money)
+  LOAN // Customer will pay later
+}
+
+enum LoyaltyTransactionType {
+  EARN // Points earned from purchase
+  REDEEM // Points redeemed for discount
+  RETURN_DEDUCT // Points deducted due to return
+  MANUAL_ADJUST // Manual adjustment by admin
 }

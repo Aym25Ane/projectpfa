@@ -3,14 +3,14 @@
 import * as React from "react"
 import { CheckCircle, Download, Printer, Receipt, X } from "lucide-react"
 
-import type { POSOrderWithDetails } from "../types"
+import type { POSSaleWithDetails } from "../types"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 
 interface OrderTicketProps {
-  order: POSOrderWithDetails
+  order: POSSaleWithDetails
   onClose: () => void
 }
 
@@ -242,7 +242,7 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>Receipt - ${order.orderNumber}</title>
+        <title>Receipt - ${order.saleNumber}</title>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <style>${thermalCSS}</style>
@@ -272,7 +272,7 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
 
     printWindow.document.close()
     printWindow.focus()
-  }, [order.orderNumber, printerWidth])
+  }, [order.saleNumber, printerWidth])
 
   // Download as image functionality (simplified)
   const handleDownload = React.useCallback(() => {
@@ -285,7 +285,7 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-hidden flex flex-col">
         <DialogTitle className="sr-only">
-          Order Receipt - {order.orderNumber}
+          Order Receipt - {order.saleNumber}
         </DialogTitle>
 
         {/* Header */}
@@ -311,7 +311,7 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
                     Order Created Successfully!
                   </p>
                   <p className="text-sm text-green-600">
-                    Order #{order.orderNumber}
+                    Order #{order.saleNumber}
                   </p>
                 </div>
               </div>
@@ -392,7 +392,7 @@ export function OrderTicket({ order, onClose }: OrderTicketProps) {
 
 // Separate Receipt Content Component for better print formatting
 interface ReceiptContentProps {
-  order: POSOrderWithDetails
+  order: POSSaleWithDetails
 }
 
 function ReceiptContent({ order }: ReceiptContentProps) {
@@ -421,9 +421,9 @@ function ReceiptContent({ order }: ReceiptContentProps) {
           <div className="logo-area">
             <div className="logo-text">MAROC AFFILIATE</div>
           </div>
-          <div className="medium">{order.fulfillmentWarehouse.name}</div>
-          <div className="small">{order.fulfillmentWarehouse.address}</div>
-          <div className="small">{order.fulfillmentWarehouse.city}</div>
+          <div className="medium">{order.warehouse.name}</div>
+          <div className="small">{order.warehouse.address}</div>
+          <div className="small">{order.warehouse.city}</div>
         </div>
 
         <div className="separator"></div>
@@ -431,8 +431,8 @@ function ReceiptContent({ order }: ReceiptContentProps) {
         {/* Order Info Section */}
         <div className="order-info">
           <div className="row">
-            <span className="medium">Order #:</span>
-            <span className="medium extra-bold">{order.orderNumber}</span>
+            <span className="medium">Sale #:</span>
+            <span className="medium extra-bold">{order.saleNumber}</span>
           </div>
           <div className="row">
             <span className="medium">Date:</span>
@@ -450,11 +450,15 @@ function ReceiptContent({ order }: ReceiptContentProps) {
         <div className="customer-info">
           <div className="medium extra-bold">CUSTOMER:</div>
           <div className="medium">
-            {order.customer.name || "Walk-in Customer"}
+            {order.customer?.name || order.customerName || "Walk-in Customer"}
           </div>
-          {order.customer.phone !== "000-000-0000" && (
-            <div className="medium">Tel: {order.customer.phone}</div>
-          )}
+          {(order.customer?.phone || order.customerPhone) &&
+            (order.customer?.phone || order.customerPhone) !==
+              "000-000-0000" && (
+              <div className="medium">
+                Tel: {order.customer?.phone || order.customerPhone}
+              </div>
+            )}
         </div>
 
         <div className="separator"></div>
@@ -464,28 +468,24 @@ function ReceiptContent({ order }: ReceiptContentProps) {
           <div className="medium extra-bold center">ITEMS</div>
           <div className="separator"></div>
 
-          {order.orderItems.map((item, index) => (
+          {order.items.map((item, index) => (
             <div key={index} className="item-line">
               {/* Item Name */}
-              <div className="medium extra-bold">
-                {item.productVariantAssignment.product.name}
-              </div>
+              <div className="medium extra-bold">{item.productName}</div>
 
-              {/* Item Details - Removed SKU */}
-              <div className="small">
-                {item.productVariantAssignment.productVariant.name}
-              </div>
+              {/* Item Details */}
+              <div className="small">{item.variantName}</div>
 
               {/* Quantity, Price, and Total */}
               <div className="row-3">
                 <div className="medium">{item.quantity} x</div>
-                <div className="medium">${item.price.toFixed(2)}</div>
+                <div className="medium">${item.unitPrice.toFixed(2)}</div>
                 <div className="medium extra-bold">
                   ${item.totalPrice.toFixed(2)}
                 </div>
               </div>
 
-              {index < order.orderItems.length - 1 && (
+              {index < order.items.length - 1 && (
                 <div
                   style={{ margin: "4px 0", borderBottom: "1px dotted #999" }}
                 ></div>
@@ -496,19 +496,41 @@ function ReceiptContent({ order }: ReceiptContentProps) {
 
         <div className="separator"></div>
 
-        {/* Totals Section - Simplified */}
+        {/* Totals Section */}
         <div className="totals-section">
+          {order.discountAmount > 0 && (
+            <>
+              <div className="row">
+                <span className="medium">Subtotal:</span>
+                <span className="medium">${order.subtotal.toFixed(2)}</span>
+              </div>
+              <div className="row">
+                <span className="medium">Discount:</span>
+                <span className="medium">
+                  -${order.discountAmount.toFixed(2)}
+                </span>
+              </div>
+            </>
+          )}
+          {order.loyaltyDiscount > 0 && (
+            <div className="row">
+              <span className="medium">Loyalty Discount:</span>
+              <span className="medium">
+                -${order.loyaltyDiscount.toFixed(2)}
+              </span>
+            </div>
+          )}
           <div className="row grand-total">
             <span className="large">TOTAL:</span>
             <span className="large extra-bold">
-              ${(order.totalPrice + order.deliveryFeeAmount).toFixed(2)}
+              ${order.totalAmount.toFixed(2)}
             </span>
           </div>
         </div>
 
         <div className="separator"></div>
 
-        {/* Payment Section - Removed Status */}
+        {/* Payment Section */}
         <div className="payment-section">
           <div className="row">
             <span className="medium">Payment:</span>
@@ -516,6 +538,14 @@ function ReceiptContent({ order }: ReceiptContentProps) {
               {order.paymentMethod.replace("_", " ")}
             </span>
           </div>
+          {order.loyaltyPointsEarned > 0 && (
+            <div className="row">
+              <span className="medium">Points Earned:</span>
+              <span className="medium extra-bold">
+                +{order.loyaltyPointsEarned}
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="separator"></div>
@@ -526,8 +556,6 @@ function ReceiptContent({ order }: ReceiptContentProps) {
           <div className="medium">Visit us again soon</div>
           <div className="medium">www.marocaffiliate.com</div>
         </div>
-
-        {/* Removed Print Timestamp */}
       </div>
     </div>
   )

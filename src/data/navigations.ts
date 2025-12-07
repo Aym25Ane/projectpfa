@@ -132,6 +132,11 @@ export const adminNavigationsData: NavigationType[] = [
     title: "Management",
     items: [
       {
+        title: "Customers",
+        href: "/dashboards/admin/customers",
+        iconName: "UserCheck",
+      },
+      {
         title: "Users",
         href: "/dashboards/admin/users",
         iconName: "Users",
@@ -248,13 +253,24 @@ export const warehouseNavigationsData: NavigationType[] = [
   },
 
   {
-    title: "Orders Sales",
+    title: "Point of Sale",
     items: [
       {
-        title: "POS System",
+        title: "POS Terminal",
         href: "/dashboards/warehouse/pos",
-        iconName: "CreditCard",
+        iconName: "Monitor",
       },
+      {
+        title: "Sales History",
+        href: "/dashboards/warehouse/pos-sales",
+        iconName: "Receipt",
+      },
+    ],
+  },
+
+  {
+    title: "Orders And Customers",
+    items: [
       {
         title: "Order Management",
         iconName: "ShoppingBasket",
@@ -272,6 +288,11 @@ export const warehouseNavigationsData: NavigationType[] = [
             href: "/dashboards/warehouse/orders?status=pending",
           },
         ],
+      },
+      {
+        title: "Customers",
+        href: "/dashboards/warehouse/customers",
+        iconName: "UserCheck",
       },
     ],
   },

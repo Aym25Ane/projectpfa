@@ -1,89 +1,91 @@
 "use client"
 
 import * as React from "react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
-import { Badge } from "@/components/ui/badge"
-import { 
-  CreditCard, 
-  Banknote, 
-  Smartphone, 
-  Building2, 
-  Receipt, 
+import {
+  ArrowLeft,
+  Banknote,
+  Building2,
   Check,
-  ArrowLeft 
+  Clock,
+  CreditCard,
+  Smartphone,
 } from "lucide-react"
-import { cn } from "@/lib/utils"
+
+import type { POSPaymentMethod } from "@prisma/client"
 import type { POSCustomer } from "../types"
 
-// Payment method options with icons and labels
-const PAYMENT_METHODS = [
+import { cn } from "@/lib/utils"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+
+// Payment method options matching POSPaymentMethod enum from database
+const PAYMENT_METHODS: {
+  value: POSPaymentMethod
+  label: string
+  description: string
+  icon: React.ComponentType<{ className?: string }>
+  color: string
+  popular: boolean
+}[] = [
   {
-    value: "CASH" as const,
+    value: "CASH",
     label: "Cash",
     description: "Cash payment",
     icon: Banknote,
     color: "bg-green-500",
-    popular: true
+    popular: true,
   },
   {
-    value: "CASH_ON_DELIVERY" as const,
-    label: "Cash on Delivery",
-    description: "Pay when delivered",
-    icon: Receipt,
+    value: "CARD",
+    label: "Card",
+    description: "Credit or Debit card",
+    icon: CreditCard,
     color: "bg-blue-500",
-    popular: true
+    popular: true,
   },
   {
-    value: "CREDIT_CARD" as const,
-    label: "Credit Card",
-    description: "Visa, Mastercard, etc.",
-    icon: CreditCard,
-    color: "bg-purple-500",
-    popular: false
-  },
-  {
-    value: "DEBIT_CARD" as const,
-    label: "Debit Card",
-    description: "Bank debit card",
-    icon: CreditCard,
-    color: "bg-indigo-500",
-    popular: false
-  },
-  {
-    value: "MOBILE_PAYMENT" as const,
+    value: "MOBILE_PAYMENT",
     label: "Mobile Payment",
-    description: "Apple Pay, Google Pay",
+    description: "Orange Money, etc.",
     icon: Smartphone,
     color: "bg-orange-500",
-    popular: true
+    popular: true,
   },
   {
-    value: "BANK_TRANSFER" as const,
+    value: "BANK_TRANSFER",
     label: "Bank Transfer",
     description: "Wire transfer",
     icon: Building2,
-    color: "bg-gray-500",
-    popular: false
+    color: "bg-purple-500",
+    popular: false,
   },
   {
-    value: "CHEQUE" as const,
-    label: "Cheque",
-    description: "Bank cheque",
-    icon: Check,
-    color: "bg-teal-500",
-    popular: false
-  }
-] as const
+    value: "LOAN",
+    label: "Loan",
+    description: "Customer will pay later",
+    icon: Clock,
+    color: "bg-yellow-500",
+    popular: false,
+  },
+]
 
-export type PaymentMethod = typeof PAYMENT_METHODS[number]["value"]
+export type { POSPaymentMethod }
 
 interface PaymentMethodSelectionProps {
   customer: POSCustomer | null
   cartTotal: number
   cartItemCount: number
-  onPaymentMethodSelect: (paymentMethod: PaymentMethod) => void
+  loyaltyPointsToRedeem?: number
+  onPaymentMethodSelect: (paymentMethod: POSPaymentMethod) => void
   onBack: () => void
   isProcessing?: boolean
 }
@@ -92,13 +94,18 @@ export function PaymentMethodSelection({
   customer,
   cartTotal,
   cartItemCount,
+  loyaltyPointsToRedeem = 0,
   onPaymentMethodSelect,
   onBack,
-  isProcessing = false
+  isProcessing = false,
 }: PaymentMethodSelectionProps) {
-  const [selectedMethod, setSelectedMethod] = React.useState<PaymentMethod | null>(null)
+  const [selectedMethod, setSelectedMethod] =
+    React.useState<POSPaymentMethod | null>(null)
 
-  const handleMethodSelect = (method: PaymentMethod) => {
+  // Calculate final total after loyalty discount
+  const finalTotal = cartTotal - loyaltyPointsToRedeem
+
+  const handleMethodSelect = (method: POSPaymentMethod) => {
     setSelectedMethod(method)
     // Small delay for visual feedback
     setTimeout(() => {
@@ -107,8 +114,8 @@ export function PaymentMethodSelection({
   }
 
   // Popular methods first
-  const popularMethods = PAYMENT_METHODS.filter(method => method.popular)
-  const otherMethods = PAYMENT_METHODS.filter(method => !method.popular)
+  const popularMethods = PAYMENT_METHODS.filter((method) => method.popular)
+  const otherMethods = PAYMENT_METHODS.filter((method) => !method.popular)
 
   return (
     <Dialog open={true}>
@@ -116,9 +123,9 @@ export function PaymentMethodSelection({
         <DialogHeader className="pb-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Button 
-                variant="ghost" 
-                size="sm" 
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={onBack}
                 disabled={isProcessing}
               >
@@ -137,16 +144,37 @@ export function PaymentMethodSelection({
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-2">
               <div className="text-sm text-gray-600">
-                {customer ? `Customer: ${customer.name || "Customer"}` : "Walk-in Customer"}
+                {customer
+                  ? `Customer: ${customer.name || "Customer"}`
+                  : "Walk-in Customer"}
               </div>
               <Badge variant="secondary" className="text-xs">
-                {cartItemCount} item{cartItemCount !== 1 ? 's' : ''}
+                {cartItemCount} item{cartItemCount !== 1 ? "s" : ""}
               </Badge>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-lg font-semibold">Total Amount</span>
+
+            {/* Subtotal */}
+            <div className="flex items-center justify-between text-sm text-gray-600 mb-1">
+              <span>Subtotal</span>
+              <span>{cartTotal.toFixed(2)} MAD</span>
+            </div>
+
+            {/* Loyalty Discount */}
+            {loyaltyPointsToRedeem > 0 && (
+              <div className="flex items-center justify-between text-sm text-amber-600 mb-1">
+                <span className="flex items-center gap-1">
+                  <span>🎁</span>
+                  <span>Loyalty Points ({loyaltyPointsToRedeem} pts)</span>
+                </span>
+                <span>-{loyaltyPointsToRedeem.toFixed(2)} MAD</span>
+              </div>
+            )}
+
+            {/* Final Total */}
+            <div className="flex items-center justify-between pt-2 border-t mt-2">
+              <span className="text-lg font-semibold">Total to Pay</span>
               <span className="text-2xl font-bold text-primary">
-                ${cartTotal.toFixed(2)}
+                {finalTotal.toFixed(2)} MAD
               </span>
             </div>
           </CardContent>
@@ -157,32 +185,38 @@ export function PaymentMethodSelection({
           {/* Popular Methods */}
           <div>
             <h3 className="text-sm font-medium text-gray-700 mb-3 flex items-center gap-2">
-              <Badge variant="default" className="text-xs px-2 py-1">Popular</Badge>
+              <Badge variant="default" className="text-xs px-2 py-1">
+                Popular
+              </Badge>
               Most Used Payment Methods
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {popularMethods.map((method) => {
                 const Icon = method.icon
                 const isSelected = selectedMethod === method.value
-                
+
                 return (
                   <Card
                     key={method.value}
                     className={cn(
                       "cursor-pointer transition-all duration-200 hover:shadow-md border-2",
-                      isSelected 
-                        ? "border-primary bg-primary/5 shadow-md" 
+                      isSelected
+                        ? "border-primary bg-primary/5 shadow-md"
                         : "border-gray-200 hover:border-gray-300",
                       isProcessing && "opacity-50 cursor-not-allowed"
                     )}
-                    onClick={() => !isProcessing && handleMethodSelect(method.value)}
+                    onClick={() =>
+                      !isProcessing && handleMethodSelect(method.value)
+                    }
                   >
                     <CardContent className="p-4">
                       <div className="flex items-center gap-3">
-                        <div className={cn(
-                          "w-12 h-12 rounded-lg flex items-center justify-center",
-                          method.color
-                        )}>
+                        <div
+                          className={cn(
+                            "w-12 h-12 rounded-lg flex items-center justify-center",
+                            method.color
+                          )}
+                        >
                           <Icon className="h-6 w-6 text-white" />
                         </div>
                         <div className="flex-1">
@@ -215,25 +249,29 @@ export function PaymentMethodSelection({
               {otherMethods.map((method) => {
                 const Icon = method.icon
                 const isSelected = selectedMethod === method.value
-                
+
                 return (
                   <Card
                     key={method.value}
                     className={cn(
                       "cursor-pointer transition-all duration-200 hover:shadow-md border-2",
-                      isSelected 
-                        ? "border-primary bg-primary/5 shadow-md" 
+                      isSelected
+                        ? "border-primary bg-primary/5 shadow-md"
                         : "border-gray-200 hover:border-gray-300",
                       isProcessing && "opacity-50 cursor-not-allowed"
                     )}
-                    onClick={() => !isProcessing && handleMethodSelect(method.value)}
+                    onClick={() =>
+                      !isProcessing && handleMethodSelect(method.value)
+                    }
                   >
                     <CardContent className="p-4">
                       <div className="flex items-center gap-3">
-                        <div className={cn(
-                          "w-10 h-10 rounded-lg flex items-center justify-center",
-                          method.color
-                        )}>
+                        <div
+                          className={cn(
+                            "w-10 h-10 rounded-lg flex items-center justify-center",
+                            method.color
+                          )}
+                        >
                           <Icon className="h-5 w-5 text-white" />
                         </div>
                         <div className="flex-1">
@@ -265,7 +303,12 @@ export function PaymentMethodSelection({
               <div className="flex items-center gap-3">
                 <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse" />
                 <span className="text-blue-800 font-medium">
-                  Processing {PAYMENT_METHODS.find(m => m.value === selectedMethod)?.label} payment...
+                  Processing{" "}
+                  {
+                    PAYMENT_METHODS.find((m) => m.value === selectedMethod)
+                      ?.label
+                  }{" "}
+                  payment...
                 </span>
               </div>
             </CardContent>
