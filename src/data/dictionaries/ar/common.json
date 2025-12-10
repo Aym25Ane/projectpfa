@@ -173,6 +173,8 @@
     "pointOfSale": "نقطة البيع",
     "posTerminal": "محطة نقطة البيع",
     "salesHistory": "سجل المبيعات",
+    "salesList": "قائمة المبيعات",
+    "salesReports": "تقارير المبيعات",
     "ordersCustomers": "الطلبات والعملاء",
     "ordersAndCustomers": "الطلبات والعملاء",
     "customerManagement": "إدارة العملاء",

@@ -10,6 +10,20 @@ export const adminNavigationsData: NavigationType[] = [
         href: "/dashboards/admin/analytics",
         iconName: "ChartPie",
       },
+      {
+        title: "POS Sales",
+        iconName: "ReceiptText",
+        items: [
+          {
+            title: "Sales List",
+            href: "/dashboards/admin/pos-sales",
+          },
+          {
+            title: "Reports",
+            href: "/dashboards/admin/pos-sales/stats",
+          },
+        ],
+      },
     ],
   },
 
@@ -264,6 +278,11 @@ export const warehouseNavigationsData: NavigationType[] = [
         title: "Sales History",
         href: "/dashboards/warehouse/pos-sales",
         iconName: "Receipt",
+      },
+      {
+        title: "Sales Reports",
+        href: "/dashboards/warehouse/pos-sales/stats",
+        iconName: "ChartColumn",
       },
     ],
   },

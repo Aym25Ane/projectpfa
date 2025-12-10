@@ -24,6 +24,8 @@ export type NavigationPermissionMap = {
 export const adminNavigationPermissions: NavigationPermissionMap = {
   // Dashboard
   "/dashboards/admin/analytics": "analytics:view",
+  "/dashboards/admin/pos-sales": "pos:access",
+  "/dashboards/admin/pos-sales/stats": "pos:access",
 
   // Inventory - Products
   "/dashboards/admin/products": "products:view",
@@ -100,6 +102,7 @@ export const warehouseNavigationPermissions: NavigationPermissionMap = {
   // Orders & Sales
   "/dashboards/warehouse/pos": "pos:access",
   "/dashboards/warehouse/pos-sales": "pos:access",
+  "/dashboards/warehouse/pos-sales/stats": "pos:access",
   "/dashboards/warehouse/orders": "orders:view",
   "/dashboards/warehouse/orders/new": "orders:create",
   "/dashboards/warehouse/customers": "customers:view",

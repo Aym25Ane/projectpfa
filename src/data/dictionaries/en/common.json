@@ -173,6 +173,8 @@
     "pointOfSale": "Point of Sale",
     "posTerminal": "POS Terminal",
     "salesHistory": "Sales History",
+    "salesList": "Sales List",
+    "salesReports": "Sales Reports",
     "ordersCustomers": "Orders & Customers",
     "ordersAndCustomers": "Orders & Customers",
     "customerManagement": "Customer Management",

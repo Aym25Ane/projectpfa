@@ -1,18 +1,21 @@
 import * as React from "react"
+import Link from "next/link"
 import { redirect } from "next/navigation"
 import { auth } from "@/auth"
+import { BarChart3 } from "lucide-react"
 
 import { db } from "@/lib/prisma"
 
-import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
-import { Shell } from "@/components/shell"
-import { POSSalesTable } from "./_components"
+import { Button } from "@/components/ui/button"
+import { POSSalesTable } from "@/components/dashboards/pos-sales/_components"
 import {
   getPOSSalePaymentMethodCounts,
   getPOSSaleStatusCounts,
   getPOSSales,
-} from "./_lib/queries"
-import { getPOSSalesSchema } from "./_lib/validations"
+} from "@/components/dashboards/pos-sales/_lib/queries"
+import { getPOSSalesSchema } from "@/components/dashboards/pos-sales/_lib/validations"
+import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
+import { Shell } from "@/components/shell"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
@@ -47,7 +50,7 @@ export default async function POSSalesPage(props: POSSalesPageProps) {
     redirect("/dashboards/warehouse/no-warehouse")
   }
 
-  const promises = Promise.all([
+  const tablePromise = Promise.all([
     getPOSSales(search, warehouse.id),
     getPOSSaleStatusCounts(warehouse.id),
     getPOSSalePaymentMethodCounts(warehouse.id),
@@ -62,6 +65,12 @@ export default async function POSSalesPage(props: POSSalesPageProps) {
             View and manage point of sale transactions for {warehouse.name}
           </p>
         </div>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/dashboards/warehouse/pos-sales/stats">
+            <BarChart3 className="mr-2 h-4 w-4" />
+            View Reports
+          </Link>
+        </Button>
       </div>
       <React.Suspense
         fallback={
@@ -69,20 +78,20 @@ export default async function POSSalesPage(props: POSSalesPageProps) {
             columnCount={8}
             filterCount={2}
             cellWidths={[
-              "10rem", // saleNumber
-              "12rem", // customer
-              "10rem", // status
-              "10rem", // paymentMethod
-              "12rem", // items count
-              "10rem", // total
-              "12rem", // date
-              "6rem", // actions
+              "10rem",
+              "12rem",
+              "10rem",
+              "10rem",
+              "12rem",
+              "10rem",
+              "12rem",
+              "6rem",
             ]}
             shrinkZero
           />
         }
       >
-        <POSSalesTable promises={promises} />
+        <POSSalesTable promises={tablePromise} />
       </React.Suspense>
     </Shell>
   )

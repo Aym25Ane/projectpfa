@@ -173,6 +173,8 @@
     "pointOfSale": "Point de vente",
     "posTerminal": "Terminal PDV",
     "salesHistory": "Historique des ventes",
+    "salesList": "Liste des ventes",
+    "salesReports": "Rapports de ventes",
     "ordersCustomers": "Commandes & clients",
     "ordersAndCustomers": "Commandes & clients",
     "customerManagement": "Gestion des clients",

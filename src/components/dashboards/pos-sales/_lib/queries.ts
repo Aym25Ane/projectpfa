@@ -1,0 +1,1110 @@
+"use server"
+
+import type {
+  CashierPerformance,
+  DateRangePreset,
+  HourlyTrend,
+  LoyaltyMetrics,
+  POSSalesExtendedStats,
+  POSSalesSummary,
+  TopProduct,
+} from "./types"
+import type { GetPOSSalesSchema } from "./validations"
+
+import { db } from "@/lib/prisma"
+import { unstable_cache } from "@/lib/unstable-cache"
+
+// Utility function to calculate percentage change
+function percentageChange(current: number, previous: number): number {
+  if (previous === 0) {
+    return current === 0 ? 0 : 1 // 100% increase if previous was 0
+  }
+  return (current - previous) / Math.abs(previous)
+}
+
+// Utility function to convert string or array to array
+function parseFilterValue(value: string | string[] | undefined): string[] {
+  if (!value) return []
+  if (Array.isArray(value)) return value
+  // Handle comma-separated strings
+  return value
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean)
+}
+
+export async function getPOSSales(
+  input: GetPOSSalesSchema,
+  warehouseId?: number
+) {
+  return await unstable_cache(
+    async () => {
+      try {
+        const offset = (input.page - 1) * input.per_page
+
+        const where: Record<string, any> = {}
+        if (warehouseId) {
+          where.warehouseId = warehouseId
+        }
+        const filters: any[] = []
+
+        // Search by sale number, customer name, or phone
+        if (input.search) {
+          filters.push({
+            OR: [
+              {
+                saleNumber: {
+                  contains: input.search,
+                  mode: "insensitive" as const,
+                },
+              },
+              {
+                customer: {
+                  name: {
+                    contains: input.search,
+                    mode: "insensitive" as const,
+                  },
+                },
+              },
+              {
+                customer: {
+                  phone: {
+                    contains: input.search,
+                    mode: "insensitive" as const,
+                  },
+                },
+              },
+              {
+                customerName: {
+                  contains: input.search,
+                  mode: "insensitive" as const,
+                },
+              },
+              {
+                customerPhone: {
+                  contains: input.search,
+                  mode: "insensitive" as const,
+                },
+              },
+            ],
+          })
+        }
+
+        // Sale number filter
+        if (input.saleNumber) {
+          filters.push({
+            saleNumber: {
+              contains: input.saleNumber,
+              mode: "insensitive" as const,
+            },
+          })
+        }
+
+        // Customer phone filter
+        if (input.customerPhone) {
+          filters.push({
+            OR: [
+              {
+                customer: {
+                  phone: {
+                    contains: input.customerPhone,
+                    mode: "insensitive" as const,
+                  },
+                },
+              },
+              {
+                customerPhone: {
+                  contains: input.customerPhone,
+                  mode: "insensitive" as const,
+                },
+              },
+            ],
+          })
+        }
+
+        // Status filter
+        if (input.status && input.status.length > 0) {
+          const statusValues = parseFilterValue(input.status)
+          if (statusValues.length > 0) {
+            filters.push({
+              status: {
+                in: statusValues,
+              },
+            })
+          }
+        }
+
+        // Payment Method filter
+        if (input.paymentMethod && input.paymentMethod.length > 0) {
+          const paymentMethodValues = parseFilterValue(input.paymentMethod)
+          if (paymentMethodValues.length > 0) {
+            filters.push({
+              paymentMethod: {
+                in: paymentMethodValues,
+              },
+            })
+          }
+        }
+
+        // Unpaid loans filter
+        if (input.unpaidLoansOnly) {
+          filters.push({
+            paymentMethod: "LOAN",
+            paidAt: null,
+          })
+        }
+
+        // Date range filter
+        if (input.createdAt && input.createdAt.length > 0) {
+          const dateFilter: any = {}
+
+          // Handle start date
+          if (input.createdAt[0]) {
+            const startDate = new Date(parseInt(input.createdAt[0]))
+
+            if (!isNaN(startDate.getTime())) {
+              startDate.setHours(0, 0, 0, 0)
+              dateFilter.gte = startDate
+            }
+          }
+
+          // Handle end date
+          if (input.createdAt[1]) {
+            const endDate = new Date(parseInt(input.createdAt[1]))
+
+            if (!isNaN(endDate.getTime())) {
+              endDate.setHours(23, 59, 59, 999)
+              dateFilter.lte = endDate
+            }
+          }
+
+          if (Object.keys(dateFilter).length > 0) {
+            filters.push({ createdAt: dateFilter })
+          }
+        }
+
+        if (filters.length > 0) {
+          where.AND = filters
+        }
+
+        // Build orderBy
+        const orderBy: any[] = []
+        if (input.sort && input.sort.length > 0) {
+          const sortItems = Array.isArray(input.sort)
+            ? input.sort
+            : [input.sort]
+          for (const sortItem of sortItems) {
+            const [id, direction] = sortItem.split(".")
+            if (id && direction) {
+              // Handle special column mappings
+              if (id === "customerName") {
+                orderBy.push({ customer: { name: direction } })
+              } else if (id === "customerPhone") {
+                orderBy.push({ customer: { phone: direction } })
+              } else if (id === "cashierName") {
+                orderBy.push({ cashier: { firstName: direction } })
+              } else {
+                orderBy.push({ [id]: direction })
+              }
+            }
+          }
+        }
+
+        // Default sort by createdAt desc
+        if (orderBy.length === 0) {
+          orderBy.push({ createdAt: "desc" })
+        }
+
+        // Execute the query
+        const [data, total] = await Promise.all([
+          db.pOSSale.findMany({
+            where,
+            orderBy,
+            skip: offset,
+            take: input.per_page,
+            include: {
+              customer: {
+                select: {
+                  id: true,
+                  name: true,
+                  phone: true,
+                },
+              },
+              cashier: {
+                select: {
+                  id: true,
+                  firstName: true,
+                  lastName: true,
+                  email: true,
+                },
+              },
+              warehouse: {
+                select: {
+                  id: true,
+                  name: true,
+                  city: true,
+                },
+              },
+              items: {
+                select: {
+                  id: true,
+                  productName: true,
+                  variantName: true,
+                  sku: true,
+                  quantity: true,
+                  unitPrice: true,
+                  totalPrice: true,
+                },
+              },
+              _count: {
+                select: {
+                  items: true,
+                },
+              },
+            },
+          }),
+          db.pOSSale.count({ where }),
+        ])
+
+        const pageCount = Math.ceil(total / input.per_page)
+
+        return {
+          data,
+          pageCount,
+          total,
+        }
+      } catch (error) {
+        console.error("Error fetching POS sales:", error)
+        return {
+          data: [],
+          pageCount: 0,
+          total: 0,
+        }
+      }
+    },
+    [`pos-sales-${warehouseId ?? "all"}`, JSON.stringify(input)],
+    {
+      revalidate: 30,
+      tags: ["pos-sales", `warehouse-${warehouseId}`],
+    }
+  )()
+}
+
+export async function getPOSSaleStatusCounts(warehouseId?: number) {
+  return await unstable_cache(
+    async () => {
+      try {
+        const counts = await db.pOSSale.groupBy({
+          by: ["status"],
+          where: warehouseId ? { warehouseId } : undefined,
+          _count: true,
+        })
+
+        const result: Record<string, number> = {}
+        for (const count of counts) {
+          result[count.status] = count._count
+        }
+
+        return result
+      } catch (error) {
+        console.error("Error fetching POS sale status counts:", error)
+        return {}
+      }
+    },
+    [`pos-sales-status-counts-${warehouseId ?? "all"}`],
+    {
+      revalidate: 30,
+      tags: ["pos-sales", `warehouse-${warehouseId}`],
+    }
+  )()
+}
+
+export async function getPOSSalePaymentMethodCounts(warehouseId?: number) {
+  return await unstable_cache(
+    async () => {
+      try {
+        const counts = await db.pOSSale.groupBy({
+          by: ["paymentMethod"],
+          where: warehouseId ? { warehouseId } : undefined,
+          _count: true,
+        })
+
+        const result: Record<string, number> = {}
+        for (const count of counts) {
+          result[count.paymentMethod] = count._count
+        }
+
+        return result
+      } catch (error) {
+        console.error("Error fetching POS sale payment method counts:", error)
+        return {}
+      }
+    },
+    [`pos-sales-payment-method-counts-${warehouseId ?? "all"}`],
+    {
+      revalidate: 30,
+      tags: ["pos-sales", `warehouse-${warehouseId}`],
+    }
+  )()
+}
+
+// Get summary stats for dashboard (simplified version - for the main pos-sales page)
+// Note: For the full stats page, use getPOSSalesExtendedStats which has better period comparison
+export async function getPOSSalesSummary(
+  warehouseId?: number,
+  preset: DateRangePreset = "today"
+): Promise<POSSalesSummary> {
+  return await unstable_cache(
+    async () => {
+      try {
+        const { current, previous, periodLabel, comparisonLabel } =
+          getDateRangeWithComparison(preset)
+        const warehouseFilter = warehouseId ? { warehouseId } : {}
+
+        const currentCompletedFilter = {
+          ...warehouseFilter,
+          status: "COMPLETED" as const,
+          createdAt: { gte: current.start, lte: current.end },
+        }
+
+        const previousCompletedFilter = {
+          ...warehouseFilter,
+          status: "COMPLETED" as const,
+          createdAt: { gte: previous.start, lte: previous.end },
+        }
+
+        const currentReturnedFilter = {
+          ...warehouseFilter,
+          status: "RETURNED" as const,
+          createdAt: { gte: current.start, lte: current.end },
+        }
+
+        const [
+          currentSalesCount,
+          previousSalesCount,
+          currentRevenueAggregate,
+          previousRevenueAggregate,
+          currentReturnsAggregate,
+          currentReturnsCount,
+          currentDiscountAggregate,
+          outstandingLoans,
+        ] = await Promise.all([
+          db.pOSSale.count({ where: currentCompletedFilter }),
+          db.pOSSale.count({ where: previousCompletedFilter }),
+          db.pOSSale.aggregate({
+            where: currentCompletedFilter,
+            _sum: { totalAmount: true },
+          }),
+          db.pOSSale.aggregate({
+            where: previousCompletedFilter,
+            _sum: { totalAmount: true },
+          }),
+          db.pOSSale.aggregate({
+            where: currentReturnedFilter,
+            _sum: { totalAmount: true },
+          }),
+          db.pOSSale.count({ where: currentReturnedFilter }),
+          db.pOSSale.aggregate({
+            where: { ...currentCompletedFilter, discountAmount: { gt: 0 } },
+            _sum: { discountAmount: true },
+            _count: true,
+          }),
+          // Outstanding loans - ALWAYS global
+          db.pOSSale.aggregate({
+            where: {
+              ...warehouseFilter,
+              paymentMethod: "LOAN",
+              paidAt: null,
+              status: "COMPLETED",
+            },
+            _sum: { totalAmount: true },
+            _count: true,
+          }),
+        ])
+
+        const currentRevenue = currentRevenueAggregate._sum.totalAmount || 0
+        const previousRevenue = previousRevenueAggregate._sum.totalAmount || 0
+        const currentReturnsAmount =
+          currentReturnsAggregate._sum.totalAmount || 0
+        const currentNetRevenue = currentRevenue - currentReturnsAmount
+
+        // Calculate previous net revenue (we'd need returns for prev period too for accurate comparison)
+        const previousNetRevenue = previousRevenue // Simplified - could add returns query for prev period
+
+        const currentAverageOrderValue =
+          currentSalesCount === 0 ? 0 : currentRevenue / currentSalesCount
+        const previousAverageOrderValue =
+          previousSalesCount === 0 ? 0 : previousRevenue / previousSalesCount
+
+        const summary: POSSalesSummary = {
+          periodLabel,
+          comparisonLabel,
+          sales: {
+            value: currentSalesCount,
+            change: percentageChange(currentSalesCount, previousSalesCount),
+          },
+          revenue: {
+            value: currentRevenue,
+            change: percentageChange(currentRevenue, previousRevenue),
+          },
+          averageOrderValue: {
+            value: currentAverageOrderValue,
+            change: percentageChange(
+              currentAverageOrderValue,
+              previousAverageOrderValue
+            ),
+          },
+          returns: {
+            count: currentReturnsCount,
+            amount: currentReturnsAmount,
+          },
+          discounts: {
+            totalAmount: currentDiscountAggregate._sum.discountAmount || 0,
+            salesWithDiscount: currentDiscountAggregate._count || 0,
+          },
+          netRevenue: {
+            value: currentNetRevenue,
+            change: percentageChange(currentNetRevenue, previousNetRevenue),
+          },
+          outstandingLoans: {
+            amount: outstandingLoans._sum.totalAmount || 0,
+            count: outstandingLoans._count,
+          },
+        }
+
+        return summary
+      } catch (error) {
+        console.error("Error fetching POS sales summary:", error)
+        return {
+          periodLabel: "Today",
+          comparisonLabel: "vs yesterday",
+          sales: { value: 0, change: 0 },
+          revenue: { value: 0, change: 0 },
+          averageOrderValue: { value: 0, change: 0 },
+          returns: { count: 0, amount: 0 },
+          discounts: { totalAmount: 0, salesWithDiscount: 0 },
+          netRevenue: { value: 0, change: 0 },
+          outstandingLoans: { amount: 0, count: 0 },
+        }
+      }
+    },
+    [`pos-sales-summary-${warehouseId ?? "all"}-${preset}`],
+    {
+      revalidate: 60,
+      tags: ["pos-sales", `warehouse-${warehouseId ?? "all"}`],
+    }
+  )()
+}
+
+// Date range helper - returns current period and previous period for comparison
+function getDateRangeWithComparison(preset: DateRangePreset): {
+  current: { start: Date; end: Date }
+  previous: { start: Date; end: Date }
+  periodLabel: string
+  comparisonLabel: string
+} {
+  const now = new Date()
+
+  // Current period end is always end of today (or today for yesterday)
+  const currentEnd = new Date(now)
+  currentEnd.setHours(23, 59, 59, 999)
+
+  const currentStart = new Date(now)
+  currentStart.setHours(0, 0, 0, 0)
+
+  switch (preset) {
+    case "today": {
+      // Current: today, Previous: yesterday
+      const previousStart = new Date(currentStart)
+      previousStart.setDate(previousStart.getDate() - 1)
+      const previousEnd = new Date(previousStart)
+      previousEnd.setHours(23, 59, 59, 999)
+
+      return {
+        current: { start: currentStart, end: currentEnd },
+        previous: { start: previousStart, end: previousEnd },
+        periodLabel: "Today",
+        comparisonLabel: "vs yesterday",
+      }
+    }
+    case "yesterday": {
+      // Current: yesterday, Previous: day before yesterday
+      const yesterdayStart = new Date(currentStart)
+      yesterdayStart.setDate(yesterdayStart.getDate() - 1)
+      const yesterdayEnd = new Date(yesterdayStart)
+      yesterdayEnd.setHours(23, 59, 59, 999)
+
+      const previousStart = new Date(yesterdayStart)
+      previousStart.setDate(previousStart.getDate() - 1)
+      const previousEnd = new Date(previousStart)
+      previousEnd.setHours(23, 59, 59, 999)
+
+      return {
+        current: { start: yesterdayStart, end: yesterdayEnd },
+        previous: { start: previousStart, end: previousEnd },
+        periodLabel: "Yesterday",
+        comparisonLabel: "vs day before",
+      }
+    }
+    case "last7days": {
+      // Current: last 7 days (including today), Previous: 7 days before that
+      const start7 = new Date(currentStart)
+      start7.setDate(start7.getDate() - 6) // 7 days including today
+
+      const previousEnd = new Date(start7)
+      previousEnd.setDate(previousEnd.getDate() - 1)
+      previousEnd.setHours(23, 59, 59, 999)
+      const previousStart = new Date(previousEnd)
+      previousStart.setDate(previousStart.getDate() - 6)
+      previousStart.setHours(0, 0, 0, 0)
+
+      return {
+        current: { start: start7, end: currentEnd },
+        previous: { start: previousStart, end: previousEnd },
+        periodLabel: "Last 7 Days",
+        comparisonLabel: "vs previous 7 days",
+      }
+    }
+    case "last30days": {
+      // Current: last 30 days (including today), Previous: 30 days before that
+      const start30 = new Date(currentStart)
+      start30.setDate(start30.getDate() - 29) // 30 days including today
+
+      const previousEnd = new Date(start30)
+      previousEnd.setDate(previousEnd.getDate() - 1)
+      previousEnd.setHours(23, 59, 59, 999)
+      const previousStart = new Date(previousEnd)
+      previousStart.setDate(previousStart.getDate() - 29)
+      previousStart.setHours(0, 0, 0, 0)
+
+      return {
+        current: { start: start30, end: currentEnd },
+        previous: { start: previousStart, end: previousEnd },
+        periodLabel: "Last 30 Days",
+        comparisonLabel: "vs previous 30 days",
+      }
+    }
+    default:
+      return {
+        current: { start: currentStart, end: currentEnd },
+        previous: {
+          start: new Date(currentStart.getTime() - 86400000),
+          end: new Date(currentEnd.getTime() - 86400000),
+        },
+        periodLabel: "Today",
+        comparisonLabel: "vs yesterday",
+      }
+  }
+}
+
+// Simple date range helper (for individual queries that don't need comparison)
+function getDateRange(preset: DateRangePreset): { start: Date; end: Date } {
+  const { current } = getDateRangeWithComparison(preset)
+  return current
+}
+
+// Get top selling products
+export async function getTopProducts(
+  warehouseId?: number,
+  preset: DateRangePreset = "today",
+  limit = 10
+): Promise<TopProduct[]> {
+  return await unstable_cache(
+    async () => {
+      try {
+        const { start, end } = getDateRange(preset)
+        const warehouseFilter = warehouseId ? { warehouseId } : {}
+
+        const topProducts = await db.pOSSaleItem.groupBy({
+          by: ["productName", "variantName", "sku"],
+          where: {
+            sale: {
+              ...warehouseFilter,
+              status: "COMPLETED",
+              createdAt: { gte: start, lte: end },
+            },
+          },
+          _sum: {
+            quantity: true,
+            totalPrice: true,
+          },
+          orderBy: {
+            _sum: { totalPrice: "desc" },
+          },
+          take: limit,
+        })
+
+        return topProducts.map((p) => ({
+          productName: p.productName,
+          variantName: p.variantName,
+          sku: p.sku,
+          totalQuantity: p._sum.quantity || 0,
+          totalRevenue: p._sum.totalPrice || 0,
+        }))
+      } catch (error) {
+        console.error("Error fetching top products:", error)
+        return []
+      }
+    },
+    [`top-products-${warehouseId ?? "all"}-${preset}-${limit}`],
+    {
+      revalidate: 60,
+      tags: ["pos-sales", `warehouse-${warehouseId ?? "all"}`],
+    }
+  )()
+}
+
+// Get cashier performance
+export async function getCashierPerformance(
+  warehouseId?: number,
+  preset: DateRangePreset = "today",
+  limit = 10
+): Promise<CashierPerformance[]> {
+  return await unstable_cache(
+    async () => {
+      try {
+        const { start, end } = getDateRange(preset)
+        const warehouseFilter = warehouseId ? { warehouseId } : {}
+
+        // Get sales grouped by cashier
+        const cashierSales = await db.pOSSale.groupBy({
+          by: ["cashierId"],
+          where: {
+            ...warehouseFilter,
+            status: "COMPLETED",
+            createdAt: { gte: start, lte: end },
+          },
+          _count: true,
+          _sum: { totalAmount: true },
+          orderBy: { _sum: { totalAmount: "desc" } },
+          take: limit,
+        })
+
+        // Get returns count per cashier
+        const cashierReturns = await db.pOSSale.groupBy({
+          by: ["cashierId"],
+          where: {
+            ...warehouseFilter,
+            status: "RETURNED",
+            createdAt: { gte: start, lte: end },
+          },
+          _count: true,
+        })
+
+        const returnsMap = new Map(
+          cashierReturns.map((r) => [r.cashierId, r._count])
+        )
+
+        // Get cashier names
+        const cashierIds = cashierSales.map((c) => c.cashierId)
+        const cashiers = await db.user.findMany({
+          where: { id: { in: cashierIds } },
+          select: { id: true, firstName: true, lastName: true },
+        })
+        const cashierMap = new Map(cashiers.map((c) => [c.id, c]))
+
+        return cashierSales.map((c) => {
+          const cashier = cashierMap.get(c.cashierId)
+          const revenue = c._sum.totalAmount || 0
+          const count = c._count
+          return {
+            cashierId: c.cashierId,
+            cashierName: cashier
+              ? `${cashier.firstName} ${cashier.lastName}`.trim()
+              : "Unknown",
+            salesCount: count,
+            totalRevenue: revenue,
+            returnsCount: returnsMap.get(c.cashierId) || 0,
+            averageBasket: count > 0 ? revenue / count : 0,
+          }
+        })
+      } catch (error) {
+        console.error("Error fetching cashier performance:", error)
+        return []
+      }
+    },
+    [`cashier-performance-${warehouseId ?? "all"}-${preset}-${limit}`],
+    {
+      revalidate: 60,
+      tags: ["pos-sales", `warehouse-${warehouseId ?? "all"}`],
+    }
+  )()
+}
+
+// Get hourly sales trend
+export async function getHourlyTrend(
+  warehouseId?: number,
+  preset: DateRangePreset = "today"
+): Promise<HourlyTrend[]> {
+  return await unstable_cache(
+    async () => {
+      try {
+        const { start, end } = getDateRange(preset)
+        const warehouseFilter = warehouseId ? { warehouseId } : {}
+
+        const sales = await db.pOSSale.findMany({
+          where: {
+            ...warehouseFilter,
+            status: "COMPLETED",
+            createdAt: { gte: start, lte: end },
+          },
+          select: {
+            createdAt: true,
+            totalAmount: true,
+          },
+        })
+
+        // Initialize all 24 hours
+        const hourlyData: HourlyTrend[] = Array.from(
+          { length: 24 },
+          (_, i) => ({
+            hour: i,
+            salesCount: 0,
+            revenue: 0,
+          })
+        )
+
+        // Aggregate by hour
+        for (const sale of sales) {
+          const hour = sale.createdAt.getHours()
+          hourlyData[hour].salesCount++
+          hourlyData[hour].revenue += sale.totalAmount
+        }
+
+        return hourlyData
+      } catch (error) {
+        console.error("Error fetching hourly trend:", error)
+        return []
+      }
+    },
+    [`hourly-trend-${warehouseId ?? "all"}-${preset}`],
+    {
+      revalidate: 60,
+      tags: ["pos-sales", `warehouse-${warehouseId ?? "all"}`],
+    }
+  )()
+}
+
+// Get loyalty metrics
+export async function getLoyaltyMetrics(
+  warehouseId?: number,
+  preset: DateRangePreset = "today"
+): Promise<LoyaltyMetrics> {
+  return await unstable_cache(
+    async () => {
+      try {
+        const { start, end } = getDateRange(preset)
+        const warehouseFilter = warehouseId ? { warehouseId } : {}
+
+        const aggregate = await db.pOSSale.aggregate({
+          where: {
+            ...warehouseFilter,
+            status: "COMPLETED",
+            createdAt: { gte: start, lte: end },
+          },
+          _sum: {
+            loyaltyPointsEarned: true,
+            loyaltyPointsUsed: true,
+          },
+        })
+
+        const earned = aggregate._sum?.loyaltyPointsEarned || 0
+        const redeemed = aggregate._sum?.loyaltyPointsUsed || 0
+
+        return {
+          pointsEarned: earned,
+          pointsRedeemed: redeemed,
+          redemptionRate: earned > 0 ? redeemed / earned : 0,
+        }
+      } catch (error) {
+        console.error("Error fetching loyalty metrics:", error)
+        return { pointsEarned: 0, pointsRedeemed: 0, redemptionRate: 0 }
+      }
+    },
+    [`loyalty-metrics-${warehouseId ?? "all"}-${preset}`],
+    {
+      revalidate: 60,
+      tags: ["pos-sales", `warehouse-${warehouseId ?? "all"}`],
+    }
+  )()
+}
+
+// Get extended stats (combines all stats for the stats page)
+// This is the main function that calculates all metrics correctly
+export async function getPOSSalesExtendedStats(
+  warehouseId?: number,
+  preset: DateRangePreset = "today"
+): Promise<POSSalesExtendedStats> {
+  return await unstable_cache(
+    async () => {
+      try {
+        const { current, previous, periodLabel, comparisonLabel } =
+          getDateRangeWithComparison(preset)
+        const warehouseFilter = warehouseId ? { warehouseId } : {}
+
+        // Build filters for current period
+        const currentCompletedFilter = {
+          ...warehouseFilter,
+          status: "COMPLETED" as const,
+          createdAt: { gte: current.start, lte: current.end },
+        }
+
+        const currentReturnedFilter = {
+          ...warehouseFilter,
+          status: "RETURNED" as const,
+          createdAt: { gte: current.start, lte: current.end },
+        }
+
+        // Build filters for previous period (comparison)
+        const previousCompletedFilter = {
+          ...warehouseFilter,
+          status: "COMPLETED" as const,
+          createdAt: { gte: previous.start, lte: previous.end },
+        }
+
+        const previousReturnedFilter = {
+          ...warehouseFilter,
+          status: "RETURNED" as const,
+          createdAt: { gte: previous.start, lte: previous.end },
+        }
+
+        // Run all queries in parallel for performance
+        const [
+          // Current period - completed sales
+          currentCompletedAggregate,
+          currentSalesCount,
+          // Current period - returns
+          currentReturnedAggregate,
+          currentReturnsCount,
+          // Current period - discounts
+          currentDiscountAggregate,
+          // Previous period - completed sales
+          previousCompletedAggregate,
+          previousSalesCount,
+          // Previous period - returns
+          previousReturnedAggregate,
+          // Outstanding loans (ALWAYS global - not filtered by date)
+          outstandingLoans,
+          // Additional metrics for current period
+          topProducts,
+          cashierPerformance,
+          hourlyTrend,
+          paymentMethodCounts,
+          statusCounts,
+          loyalty,
+          uniqueCustomersCount,
+          itemsSoldCount,
+        ] = await Promise.all([
+          // Current period aggregates
+          db.pOSSale.aggregate({
+            where: currentCompletedFilter,
+            _sum: { totalAmount: true, subtotal: true },
+          }),
+          db.pOSSale.count({
+            where: currentCompletedFilter,
+          }),
+          db.pOSSale.aggregate({
+            where: currentReturnedFilter,
+            _sum: { totalAmount: true },
+          }),
+          db.pOSSale.count({
+            where: currentReturnedFilter,
+          }),
+          db.pOSSale.aggregate({
+            where: {
+              ...currentCompletedFilter,
+              discountAmount: { gt: 0 },
+            },
+            _sum: { discountAmount: true },
+            _count: true,
+          }),
+          // Previous period aggregates
+          db.pOSSale.aggregate({
+            where: previousCompletedFilter,
+            _sum: { totalAmount: true },
+          }),
+          db.pOSSale.count({
+            where: previousCompletedFilter,
+          }),
+          db.pOSSale.aggregate({
+            where: previousReturnedFilter,
+            _sum: { totalAmount: true },
+          }),
+          // Outstanding loans - GLOBAL (not filtered by date range)
+          db.pOSSale.aggregate({
+            where: {
+              ...warehouseFilter,
+              paymentMethod: "LOAN",
+              paidAt: null,
+              status: "COMPLETED",
+            },
+            _sum: { totalAmount: true },
+            _count: true,
+          }),
+          // Other metrics
+          getTopProducts(warehouseId, preset, 10),
+          getCashierPerformance(warehouseId, preset, 10),
+          getHourlyTrend(warehouseId, preset),
+          db.pOSSale.groupBy({
+            by: ["paymentMethod"],
+            where: currentCompletedFilter,
+            _count: true,
+          }),
+          db.pOSSale.groupBy({
+            by: ["status"],
+            where: {
+              ...warehouseFilter,
+              createdAt: { gte: current.start, lte: current.end },
+            },
+            _count: true,
+          }),
+          getLoyaltyMetrics(warehouseId, preset),
+          db.pOSSale.findMany({
+            where: currentCompletedFilter,
+            select: { customerId: true },
+            distinct: ["customerId"],
+          }),
+          db.pOSSaleItem.aggregate({
+            where: { sale: currentCompletedFilter },
+            _sum: { quantity: true },
+          }),
+        ])
+
+        // Calculate current period metrics
+        const currentRevenue = currentCompletedAggregate._sum.totalAmount || 0
+        const currentReturnsAmount =
+          currentReturnedAggregate._sum.totalAmount || 0
+        const currentNetRevenue = currentRevenue - currentReturnsAmount
+        const currentAvgOrderValue =
+          currentSalesCount > 0 ? currentRevenue / currentSalesCount : 0
+
+        // Calculate previous period metrics
+        const previousRevenue = previousCompletedAggregate._sum.totalAmount || 0
+        const previousReturnsAmount =
+          previousReturnedAggregate._sum.totalAmount || 0
+        const previousNetRevenue = previousRevenue - previousReturnsAmount
+        const previousAvgOrderValue =
+          previousSalesCount > 0 ? previousRevenue / previousSalesCount : 0
+
+        // Build summary with all metrics
+        const summary: POSSalesSummary = {
+          periodLabel,
+          comparisonLabel,
+          sales: {
+            value: currentSalesCount,
+            change: percentageChange(currentSalesCount, previousSalesCount),
+          },
+          revenue: {
+            value: currentRevenue,
+            change: percentageChange(currentRevenue, previousRevenue),
+          },
+          averageOrderValue: {
+            value: currentAvgOrderValue,
+            change: percentageChange(
+              currentAvgOrderValue,
+              previousAvgOrderValue
+            ),
+          },
+          returns: {
+            count: currentReturnsCount,
+            amount: currentReturnsAmount,
+          },
+          discounts: {
+            totalAmount: currentDiscountAggregate._sum.discountAmount || 0,
+            salesWithDiscount: currentDiscountAggregate._count || 0,
+          },
+          netRevenue: {
+            value: currentNetRevenue,
+            change: percentageChange(currentNetRevenue, previousNetRevenue),
+          },
+          outstandingLoans: {
+            amount: outstandingLoans._sum.totalAmount || 0,
+            count: outstandingLoans._count,
+          },
+        }
+
+        // Transform payment method counts
+        const paymentMix: Record<string, number> = {}
+        for (const pm of paymentMethodCounts) {
+          paymentMix[pm.paymentMethod] = pm._count
+        }
+
+        // Transform status counts
+        const statusMap: Record<string, number> = {}
+        for (const sc of statusCounts) {
+          statusMap[sc.status] = sc._count
+        }
+
+        return {
+          summary,
+          topProducts,
+          cashierPerformance,
+          hourlyTrend,
+          paymentMix,
+          statusCounts: statusMap,
+          loyalty,
+          uniqueCustomers: uniqueCustomersCount.filter((c) => c.customerId)
+            .length,
+          itemsSold: itemsSoldCount._sum.quantity || 0,
+        }
+      } catch (error) {
+        console.error("Error fetching extended stats:", error)
+        return {
+          summary: {
+            periodLabel: "Today",
+            comparisonLabel: "vs yesterday",
+            sales: { value: 0, change: 0 },
+            revenue: { value: 0, change: 0 },
+            averageOrderValue: { value: 0, change: 0 },
+            returns: { count: 0, amount: 0 },
+            discounts: { totalAmount: 0, salesWithDiscount: 0 },
+            netRevenue: { value: 0, change: 0 },
+            outstandingLoans: { amount: 0, count: 0 },
+          },
+          topProducts: [],
+          cashierPerformance: [],
+          hourlyTrend: [],
+          paymentMix: {},
+          statusCounts: {},
+          loyalty: { pointsEarned: 0, pointsRedeemed: 0, redemptionRate: 0 },
+          uniqueCustomers: 0,
+          itemsSold: 0,
+        }
+      }
+    },
+    [`extended-stats-${warehouseId ?? "all"}-${preset}`],
+    {
+      revalidate: 60,
+      tags: ["pos-sales", `warehouse-${warehouseId ?? "all"}`],
+    }
+  )()
+}
+
+// Get warehouses for filter dropdown
+export async function getWarehousesForStats() {
+  return unstable_cache(
+    async () => {
+      try {
+        const warehouses = await db.warehouse.findMany({
+          where: { isActive: true },
+          select: {
+            id: true,
+            name: true,
+            city: true,
+          },
+          orderBy: { name: "asc" },
+        })
+
+        return warehouses
+      } catch (error) {
+        console.error("Error fetching warehouses for stats:", error)
+        return []
+      }
+    },
+    ["warehouses-for-stats"],
+    {
+      revalidate: 300,
+      tags: ["warehouses"],
+    }
+  )()
+}
