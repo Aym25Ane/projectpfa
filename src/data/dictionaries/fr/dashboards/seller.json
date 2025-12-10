@@ -171,6 +171,7 @@
           "outOfStock": "Rupture de stock"
         },
         "sortOptions": {
+          "recommended": "Recommandé",
           "name": "Nom",
           "price": "Prix",
           "quantity": "Stock",

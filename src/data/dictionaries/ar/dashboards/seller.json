@@ -171,6 +171,7 @@
           "outOfStock": "نفد المخزون"
         },
         "sortOptions": {
+          "recommended": "موصى به",
           "name": "الاسم",
           "price": "السعر",
           "quantity": "المخزون",

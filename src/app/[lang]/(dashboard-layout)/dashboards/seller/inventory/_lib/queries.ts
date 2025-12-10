@@ -7,6 +7,7 @@ import type { Prisma } from "@prisma/client"
 import type { SellerInventoryProduct, WarehouseForSeller } from "../types"
 
 import { db } from "@/lib/prisma"
+import { getRecommendedProducts } from "@/lib/recommendations"
 import {
   buildProductVisibilityWhere,
   loadSellerVisibilityContext,
@@ -265,10 +266,90 @@ export async function getSellerInventoryProducts(params: {
         }
       }
 
+      // For "recommended" sort, fetch recommendation scores and sort by them
+      let sortedProductIds = uniqueProductIds
+      console.log(
+        "[Inventory] Sort option:",
+        sort,
+        "| Products:",
+        uniqueProductIds.length
+      )
+      if (sort === "recommended") {
+        try {
+          console.log(
+            "[Inventory] Fetching recommendations for sellerId:",
+            sellerContext.sellerId,
+            "warehouseId:",
+            warehouseId
+          )
+          const recommendations = await getRecommendedProducts(
+            {
+              sellerId: sellerContext.sellerId,
+              warehouseId,
+              sellerType: sellerContext.sellerType,
+            },
+            {
+              weights: {
+                trending: 0.25,
+                history: 0.35,
+                similarSellers: 0.2,
+                engagement: 0.05,
+                stockAvailability: 0.1,
+                newness: 0.05,
+              },
+              maxResults: uniqueProductIds.length,
+            }
+          )
+
+          console.log(
+            "[Inventory] Got",
+            recommendations.length,
+            "recommendations"
+          )
+          if (recommendations.length > 0) {
+            console.log(
+              "[Inventory] Top recommendations:",
+              recommendations.slice(0, 5).map((r) => ({
+                id: r.productId,
+                score: r.score,
+                sources: r.sources,
+              }))
+            )
+          }
+
+          // Create a score map for sorting
+          const scoreMap = new Map(
+            recommendations.map((r) => [r.productId, r.score])
+          )
+
+          // Sort by recommendation score (descending)
+          // Products without scores get -1 to push them to the end
+          sortedProductIds = [...uniqueProductIds].sort((a, b) => {
+            const scoreA = scoreMap.get(a) ?? -1
+            const scoreB = scoreMap.get(b) ?? -1
+            return scoreB - scoreA
+          })
+
+          console.log(
+            "[Inventory] Sorted order (first 5):",
+            sortedProductIds.slice(0, 5)
+          )
+        } catch (error) {
+          console.warn(
+            "[Inventory] Failed to get recommendations, using default sort:",
+            error
+          )
+          sortedProductIds = [...uniqueProductIds].sort((a, b) => a - b)
+        }
+      } else {
+        sortedProductIds = [...uniqueProductIds].sort((a, b) => a - b)
+      }
+
       const offset = (pageNum - 1) * limitNum
-      const paginatedProductIds = uniqueProductIds
-        .sort()
-        .slice(offset, offset + limitNum)
+      const paginatedProductIds = sortedProductIds.slice(
+        offset,
+        offset + limitNum
+      )
 
       const baseProductVariantAssignmentWhere: Prisma.ProductVariantAssignmentWhereInput =
         warehouseStockWhere.productVariantAssignment ?? {}
@@ -309,16 +390,20 @@ export async function getSellerInventoryProducts(params: {
             },
           },
         },
+        // For "recommended" sort, we've already sorted productIds in JS by recommendation score
+        // For other sorts, use Prisma's orderBy
         orderBy:
-          sort === "quantity"
-            ? { quantity: order }
-            : sort === "price"
-              ? {
-                  productVariantAssignment: {
-                    product: { sellingPrice: order },
-                  },
-                }
-              : { productVariantAssignment: { product: { [sort]: order } } },
+          sort === "recommended"
+            ? undefined // Already sorted by recommendation score
+            : sort === "quantity"
+              ? { quantity: order }
+              : sort === "price"
+                ? {
+                    productVariantAssignment: {
+                      product: { sellingPrice: order },
+                    },
+                  }
+                : { productVariantAssignment: { product: { [sort]: order } } },
       })
 
       const productMap = new Map<number, any>()
@@ -431,7 +516,16 @@ export async function getSellerInventoryProducts(params: {
         })
       }
 
-      const products: SellerInventoryProduct[] = Array.from(productMap.values())
+      // Convert map to array, maintaining order for recommended sort
+      let products: SellerInventoryProduct[]
+      if (sort === "recommended") {
+        // Maintain the order from paginatedProductIds (which is sorted by recommendation score)
+        products = paginatedProductIds
+          .map((id) => productMap.get(id))
+          .filter((p): p is SellerInventoryProduct => p !== undefined)
+      } else {
+        products = Array.from(productMap.values())
+      }
 
       return {
         products,

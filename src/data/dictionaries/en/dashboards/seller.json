@@ -171,6 +171,7 @@
           "outOfStock": "Out of Stock"
         },
         "sortOptions": {
+          "recommended": "Recommended",
           "name": "Name",
           "price": "Price",
           "quantity": "Stock",
