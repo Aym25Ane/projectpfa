@@ -340,3 +340,163 @@ export async function deletePOSSales(saleIds: string[]) {
     }
   }
 }
+
+/**
+ * Generate product sales report for a given date range
+ * Groups sales by product, calculates totals and margins
+ */
+export async function generateProductSalesReport(
+  warehouseId: number,
+  dateFrom: Date,
+  dateTo: Date
+) {
+  try {
+    const session = await auth()
+
+    if (!session?.user?.id) {
+      return {
+        success: false,
+        error: "Not authenticated",
+      }
+    }
+
+    // Get warehouse info
+    const warehouse = await db.warehouse.findUnique({
+      where: { id: warehouseId },
+      select: { id: true, name: true },
+    })
+
+    if (!warehouse) {
+      return {
+        success: false,
+        error: "Warehouse not found",
+      }
+    }
+
+    // Set date range boundaries
+    const startDate = new Date(dateFrom)
+    startDate.setHours(0, 0, 0, 0)
+
+    const endDate = new Date(dateTo)
+    endDate.setHours(23, 59, 59, 999)
+
+    // Get all completed sales items in the date range
+    const salesItems = await db.pOSSaleItem.findMany({
+      where: {
+        sale: {
+          warehouseId,
+          status: "COMPLETED",
+          createdAt: {
+            gte: startDate,
+            lte: endDate,
+          },
+        },
+      },
+      include: {
+        product: {
+          select: {
+            id: true,
+            name: true,
+            wareHousePrice: true, // Cost price
+          },
+        },
+      },
+    })
+
+    // Group by product (using productId as unique identifier)
+    const productMap = new Map<
+      number,
+      {
+        productId: number
+        productName: string
+        quantity: number
+        totalAmount: number
+        costPrice: number
+        priceSum: number // For calculating average
+        priceCount: number
+      }
+    >()
+
+    for (const item of salesItems) {
+      const key = item.productId // Use productId as unique key
+
+      if (productMap.has(key)) {
+        const existing = productMap.get(key)!
+        existing.quantity += item.quantity
+        existing.totalAmount += item.totalPrice
+        existing.priceSum += item.unitPrice * item.quantity // Weight by quantity for proper average
+        existing.priceCount += item.quantity
+      } else {
+        productMap.set(key, {
+          productId: item.productId,
+          productName: item.productName,
+          quantity: item.quantity,
+          totalAmount: item.totalPrice,
+          costPrice: item.product.wareHousePrice,
+          priceSum: item.unitPrice * item.quantity,
+          priceCount: item.quantity,
+        })
+      }
+    }
+
+    // Convert to report items
+    const items = Array.from(productMap.values()).map((item) => {
+      const avgUnitPrice =
+        item.priceCount > 0 ? item.priceSum / item.priceCount : 0
+      const totalCost = item.costPrice * item.quantity
+      const margin = item.totalAmount - totalCost
+
+      return {
+        productId: item.productId,
+        productName: item.productName,
+        quantity: item.quantity,
+        avgUnitPrice: Math.round(avgUnitPrice * 100) / 100,
+        totalAmount: Math.round(item.totalAmount * 100) / 100,
+        costPrice: item.costPrice,
+        totalCost: Math.round(totalCost * 100) / 100,
+        margin: Math.round(margin * 100) / 100,
+      }
+    })
+
+    // Sort by total amount descending
+    items.sort((a, b) => b.totalAmount - a.totalAmount)
+
+    // Calculate summary
+    const summary = items.reduce(
+      (acc, item) => ({
+        totalQuantity: acc.totalQuantity + item.quantity,
+        totalAmount: acc.totalAmount + item.totalAmount,
+        totalCost: acc.totalCost + item.totalCost,
+        totalMargin: acc.totalMargin + item.margin,
+      }),
+      {
+        totalQuantity: 0,
+        totalAmount: 0,
+        totalCost: 0,
+        totalMargin: 0,
+      }
+    )
+
+    return {
+      success: true,
+      data: {
+        items,
+        summary,
+        dateRange: {
+          from: startDate,
+          to: endDate,
+        },
+        warehouseId: warehouse.id,
+        warehouseName: warehouse.name,
+        generatedAt: new Date(),
+      },
+    }
+  } catch (error) {
+    console.error("Error generating product sales report:", error)
+    return {
+      success: false,
+      error:
+        error instanceof Error ? error.message : "Failed to generate report",
+    }
+  }
+}

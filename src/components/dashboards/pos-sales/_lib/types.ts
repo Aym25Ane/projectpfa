@@ -8,7 +8,8 @@ export interface POSSalesSummary {
   comparisonLabel: string
   sales: POSSalesMetricWithChange
   revenue: POSSalesMetricWithChange
-  averageOrderValue: POSSalesMetricWithChange
+  /** Gross profit = Revenue - Cost of Goods Sold */
+  grossProfit: POSSalesMetricWithChange
   // Returns in the selected period
   returns: {
     count: number
@@ -75,3 +76,32 @@ export type DateRangePreset =
   | "last7days"
   | "last30days"
   | "custom"
+
+// Product Sales Report types
+export interface ProductSalesReportItem {
+  productId: number
+  productName: string
+  quantity: number // Total quantity sold (Qté)
+  avgUnitPrice: number // Average selling price (PU)
+  totalAmount: number // Total revenue (Montant = PU * Qté)
+  costPrice: number // Warehouse price (cost per unit)
+  totalCost: number // Total cost (costPrice * quantity)
+  margin: number // Profit margin (Marge = totalAmount - totalCost)
+}
+
+export interface ProductSalesReport {
+  items: ProductSalesReportItem[]
+  summary: {
+    totalQuantity: number
+    totalAmount: number
+    totalCost: number
+    totalMargin: number
+  }
+  dateRange: {
+    from: Date
+    to: Date
+  }
+  warehouseId: number
+  warehouseName: string
+  generatedAt: Date
+}

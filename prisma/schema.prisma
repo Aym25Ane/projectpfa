@@ -161,6 +161,10 @@ model User {
   posSalesReturned POSSale[]     @relation("ReturnProcessorPOSSales")
   posCartHolds     POSCartHold[] @relation("CashierCartHolds")
 
+  // Cash Management
+  cashBalancesInitialized WarehouseCashBalance[] @relation("CashBalanceInitializer")
+  cashWithdrawals         CashWithdrawal[]       @relation("CashWithdrawer")
+
   // Recommendation System
   sellerPreferences SellerPreferences?
 }
@@ -440,6 +444,10 @@ model Warehouse {
   // POS Sales relations
   posSales  POSSale[]     @relation("WarehousePOSSales")
   cartHolds POSCartHold[] @relation("WarehouseCartHolds")
+
+  // Cash Management
+  cashBalance     WarehouseCashBalance? @relation("WarehouseCashBalance")
+  cashWithdrawals CashWithdrawal[]      @relation("WarehouseCashWithdrawals")
 
   // Recommendation System
   trendingScores ProductTrendingScore[]
@@ -1421,3 +1429,49 @@ model POSCartHoldItem {
   @@index([holdId])
   @@index([warehouseStockId])
 }
+
+// --------------------------------------- Cash Management System -------------------------------------------
+// Track cumulative cash balance, withdrawals, and operations per warehouse
+
+// Initial cash balance when warehouse started tracking cash
+// Only ONE record per warehouse - represents the starting point
+model WarehouseCashBalance {
+  id          Int   @id @default(autoincrement())
+  warehouseId Int   @unique // Only one balance record per warehouse
+  
+  initialBalance Float     @default(0) // Starting cash amount when tracking began
+  initializedAt  DateTime  @default(now())
+  initializedById String
+  
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  warehouse     Warehouse @relation("WarehouseCashBalance", fields: [warehouseId], references: [id])
+  initializedBy User      @relation("CashBalanceInitializer", fields: [initializedById], references: [id])
+
+  @@index([warehouseId])
+}
+
+// Cash withdrawals - admin takes money from warehouse
+model CashWithdrawal {
+  id          Int    @id @default(autoincrement())
+  warehouseId Int
+  amount      Float
+  reason      String?
+
+  withdrawnAt   DateTime @default(now())
+  withdrawnById String
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  warehouse   Warehouse @relation("WarehouseCashWithdrawals", fields: [warehouseId], references: [id])
+  withdrawnBy User      @relation("CashWithdrawer", fields: [withdrawnById], references: [id])
+
+  @@index([warehouseId])
+  @@index([withdrawnById])
+  @@index([withdrawnAt])
+}
+

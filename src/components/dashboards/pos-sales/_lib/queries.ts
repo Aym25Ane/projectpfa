@@ -361,6 +361,7 @@ export async function getPOSSalesSummary(
           getDateRangeWithComparison(preset)
         const warehouseFilter = warehouseId ? { warehouseId } : {}
 
+        // Filter for completed sales (ALL payment methods - for total sales count)
         const currentCompletedFilter = {
           ...warehouseFilter,
           status: "COMPLETED" as const,
@@ -373,6 +374,29 @@ export async function getPOSSalesSummary(
           createdAt: { gte: previous.start, lte: previous.end },
         }
 
+        // Filter for "realized" revenue (cash received - excludes unpaid loans)
+        // This counts: CASH, CARD, BANK_TRANSFER, and PAID loans
+        // We use OR with proper typing
+        const currentRealizedFilter = {
+          ...warehouseFilter,
+          status: "COMPLETED" as const,
+          createdAt: { gte: current.start, lte: current.end },
+          OR: [
+            { paymentMethod: { not: "LOAN" as const } }, // Non-loan payments
+            { paymentMethod: "LOAN" as const, paidAt: { not: null } }, // Paid loans
+          ],
+        }
+
+        const previousRealizedFilter = {
+          ...warehouseFilter,
+          status: "COMPLETED" as const,
+          createdAt: { gte: previous.start, lte: previous.end },
+          OR: [
+            { paymentMethod: { not: "LOAN" as const } },
+            { paymentMethod: "LOAN" as const, paidAt: { not: null } },
+          ],
+        }
+
         const currentReturnedFilter = {
           ...warehouseFilter,
           status: "RETURNED" as const,
@@ -382,21 +406,38 @@ export async function getPOSSalesSummary(
         const [
           currentSalesCount,
           previousSalesCount,
-          currentRevenueAggregate,
-          previousRevenueAggregate,
+          // Gross revenue (all completed sales including unpaid loans)
+          currentGrossRevenueAggregate,
+          previousGrossRevenueAggregate,
+          // Realized revenue (only money actually received - excludes unpaid loans)
+          currentRealizedRevenueAggregate,
+          previousRealizedRevenueAggregate,
           currentReturnsAggregate,
           currentReturnsCount,
           currentDiscountAggregate,
           outstandingLoans,
+          // Cost of goods sold for realized sales only (for accurate profit)
+          currentRealizedCostData,
+          previousRealizedCostData,
         ] = await Promise.all([
           db.pOSSale.count({ where: currentCompletedFilter }),
           db.pOSSale.count({ where: previousCompletedFilter }),
+          // Gross revenue (all completed)
           db.pOSSale.aggregate({
             where: currentCompletedFilter,
             _sum: { totalAmount: true },
           }),
           db.pOSSale.aggregate({
             where: previousCompletedFilter,
+            _sum: { totalAmount: true },
+          }),
+          // Realized revenue (excludes unpaid loans)
+          db.pOSSale.aggregate({
+            where: currentRealizedFilter,
+            _sum: { totalAmount: true },
+          }),
+          db.pOSSale.aggregate({
+            where: previousRealizedFilter,
             _sum: { totalAmount: true },
           }),
           db.pOSSale.aggregate({
@@ -420,21 +461,68 @@ export async function getPOSSalesSummary(
             _sum: { totalAmount: true },
             _count: true,
           }),
+          // Cost of goods sold for REALIZED sales only (excludes unpaid loans)
+          db.pOSSaleItem.findMany({
+            where: {
+              sale: { is: currentRealizedFilter },
+            },
+            select: {
+              quantity: true,
+              product: {
+                select: {
+                  wareHousePrice: true,
+                },
+              },
+            },
+          }),
+          // Cost of goods sold for previous period (realized only)
+          db.pOSSaleItem.findMany({
+            where: {
+              sale: { is: previousRealizedFilter },
+            },
+            select: {
+              quantity: true,
+              product: {
+                select: {
+                  wareHousePrice: true,
+                },
+              },
+            },
+          }),
         ])
 
-        const currentRevenue = currentRevenueAggregate._sum.totalAmount || 0
-        const previousRevenue = previousRevenueAggregate._sum.totalAmount || 0
+        // Gross revenue = all completed sales (for total revenue display)
+        const currentGrossRevenue =
+          currentGrossRevenueAggregate._sum.totalAmount || 0
+        const previousGrossRevenue =
+          previousGrossRevenueAggregate._sum.totalAmount || 0
+
+        // Realized revenue = money actually received (excludes unpaid loans)
+        const currentRealizedRevenue =
+          currentRealizedRevenueAggregate._sum.totalAmount || 0
+        const previousRealizedRevenue =
+          previousRealizedRevenueAggregate._sum.totalAmount || 0
+
         const currentReturnsAmount =
           currentReturnsAggregate._sum.totalAmount || 0
-        const currentNetRevenue = currentRevenue - currentReturnsAmount
 
-        // Calculate previous net revenue (we'd need returns for prev period too for accurate comparison)
-        const previousNetRevenue = previousRevenue // Simplified - could add returns query for prev period
+        // Calculate cost of goods sold (COGS) for REALIZED sales only
+        // This ensures profit is only calculated on money actually received
+        const currentCOGS = currentRealizedCostData.reduce(
+          (sum, item) => sum + item.product.wareHousePrice * item.quantity,
+          0
+        )
+        const previousCOGS = previousRealizedCostData.reduce(
+          (sum, item) => sum + item.product.wareHousePrice * item.quantity,
+          0
+        )
 
-        const currentAverageOrderValue =
-          currentSalesCount === 0 ? 0 : currentRevenue / currentSalesCount
-        const previousAverageOrderValue =
-          previousSalesCount === 0 ? 0 : previousRevenue / previousSalesCount
+        // Gross Profit = Realized Revenue - COGS (only on money actually received)
+        const currentGrossProfit = currentRealizedRevenue - currentCOGS
+        const previousGrossProfit = previousRealizedRevenue - previousCOGS
+
+        // Net revenue = Gross revenue - Returns (total bookings minus returned)
+        const currentNetRevenue = currentGrossRevenue - currentReturnsAmount
 
         const summary: POSSalesSummary = {
           periodLabel,
@@ -444,15 +532,16 @@ export async function getPOSSalesSummary(
             change: percentageChange(currentSalesCount, previousSalesCount),
           },
           revenue: {
-            value: currentRevenue,
-            change: percentageChange(currentRevenue, previousRevenue),
+            // Show GROSS revenue (all completed sales including unpaid loans)
+            // This represents total sales volume
+            value: currentGrossRevenue,
+            change: percentageChange(currentGrossRevenue, previousGrossRevenue),
           },
-          averageOrderValue: {
-            value: currentAverageOrderValue,
-            change: percentageChange(
-              currentAverageOrderValue,
-              previousAverageOrderValue
-            ),
+          grossProfit: {
+            // Show profit on REALIZED revenue only (excludes unpaid loans)
+            // This represents actual money earned
+            value: currentGrossProfit,
+            change: percentageChange(currentGrossProfit, previousGrossProfit),
           },
           returns: {
             count: currentReturnsCount,
@@ -464,7 +553,10 @@ export async function getPOSSalesSummary(
           },
           netRevenue: {
             value: currentNetRevenue,
-            change: percentageChange(currentNetRevenue, previousNetRevenue),
+            change: percentageChange(
+              currentNetRevenue,
+              previousGrossRevenue // Simplified comparison
+            ),
           },
           outstandingLoans: {
             amount: outstandingLoans._sum.totalAmount || 0,
@@ -480,7 +572,7 @@ export async function getPOSSalesSummary(
           comparisonLabel: "vs yesterday",
           sales: { value: 0, change: 0 },
           revenue: { value: 0, change: 0 },
-          averageOrderValue: { value: 0, change: 0 },
+          grossProfit: { value: 0, change: 0 },
           returns: { count: 0, amount: 0 },
           discounts: { totalAmount: 0, salesWithDiscount: 0 },
           netRevenue: { value: 0, change: 0 },
@@ -894,6 +986,9 @@ export async function getPOSSalesExtendedStats(
           loyalty,
           uniqueCustomersCount,
           itemsSoldCount,
+          // Cost of goods sold for profit calculation
+          currentCostItems,
+          previousCostItems,
         ] = await Promise.all([
           // Current period aggregates
           db.pOSSale.aggregate({
@@ -968,6 +1063,22 @@ export async function getPOSSalesExtendedStats(
             where: { sale: currentCompletedFilter },
             _sum: { quantity: true },
           }),
+          // Cost of goods sold for current period
+          db.pOSSaleItem.findMany({
+            where: { sale: currentCompletedFilter },
+            select: {
+              quantity: true,
+              product: { select: { wareHousePrice: true } },
+            },
+          }),
+          // Cost of goods sold for previous period
+          db.pOSSaleItem.findMany({
+            where: { sale: previousCompletedFilter },
+            select: {
+              quantity: true,
+              product: { select: { wareHousePrice: true } },
+            },
+          }),
         ])
 
         // Calculate current period metrics
@@ -975,16 +1086,24 @@ export async function getPOSSalesExtendedStats(
         const currentReturnsAmount =
           currentReturnedAggregate._sum.totalAmount || 0
         const currentNetRevenue = currentRevenue - currentReturnsAmount
-        const currentAvgOrderValue =
-          currentSalesCount > 0 ? currentRevenue / currentSalesCount : 0
 
         // Calculate previous period metrics
         const previousRevenue = previousCompletedAggregate._sum.totalAmount || 0
         const previousReturnsAmount =
           previousReturnedAggregate._sum.totalAmount || 0
         const previousNetRevenue = previousRevenue - previousReturnsAmount
-        const previousAvgOrderValue =
-          previousSalesCount > 0 ? previousRevenue / previousSalesCount : 0
+
+        // Calculate cost of goods sold (COGS) and gross profit
+        const currentCOGS = currentCostItems.reduce(
+          (sum, item) => sum + item.product.wareHousePrice * item.quantity,
+          0
+        )
+        const previousCOGS = previousCostItems.reduce(
+          (sum, item) => sum + item.product.wareHousePrice * item.quantity,
+          0
+        )
+        const currentGrossProfit = currentRevenue - currentCOGS
+        const previousGrossProfit = previousRevenue - previousCOGS
 
         // Build summary with all metrics
         const summary: POSSalesSummary = {
@@ -998,12 +1117,9 @@ export async function getPOSSalesExtendedStats(
             value: currentRevenue,
             change: percentageChange(currentRevenue, previousRevenue),
           },
-          averageOrderValue: {
-            value: currentAvgOrderValue,
-            change: percentageChange(
-              currentAvgOrderValue,
-              previousAvgOrderValue
-            ),
+          grossProfit: {
+            value: currentGrossProfit,
+            change: percentageChange(currentGrossProfit, previousGrossProfit),
           },
           returns: {
             count: currentReturnsCount,
@@ -1055,7 +1171,7 @@ export async function getPOSSalesExtendedStats(
             comparisonLabel: "vs yesterday",
             sales: { value: 0, change: 0 },
             revenue: { value: 0, change: 0 },
-            averageOrderValue: { value: 0, change: 0 },
+            grossProfit: { value: 0, change: 0 },
             returns: { count: 0, amount: 0 },
             discounts: { totalAmount: 0, salesWithDiscount: 0 },
             netRevenue: { value: 0, change: 0 },

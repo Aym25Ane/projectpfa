@@ -13,6 +13,7 @@ interface StatCardProps {
   change?: number
   icon?: ReactNode
   className?: string
+  valueClassName?: string
 }
 
 export function StatCard({
@@ -22,6 +23,7 @@ export function StatCard({
   change,
   icon,
   className,
+  valueClassName,
 }: StatCardProps) {
   const isPositive = change && change > 0
   const isNegative = change && change < 0
@@ -34,7 +36,12 @@ export function StatCard({
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
               {title}
             </p>
-            <p className="text-2xl sm:text-3xl font-bold tracking-tight">
+            <p
+              className={cn(
+                "text-2xl sm:text-3xl font-bold tracking-tight",
+                valueClassName
+              )}
+            >
               {value}
             </p>
             {subtitle && (

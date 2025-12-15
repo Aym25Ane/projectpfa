@@ -1,4 +1,4 @@
-import { CreditCard, Gauge, ShoppingBag } from "lucide-react"
+import { CreditCard, ShoppingBag, TrendingUp } from "lucide-react"
 
 import type { POSSalesSummary } from "../_lib/types"
 
@@ -30,9 +30,9 @@ export function POSSalesSummaryGrid({ summary }: POSSalesSummaryGridProps) {
       formatStyle: "currency" as const,
     },
     {
-      title: "Average Basket",
-      icon: Gauge,
-      data: summary.averageOrderValue,
+      title: "Gross Profit",
+      icon: TrendingUp,
+      data: summary.grossProfit,
       formatStyle: "currency" as const,
     },
   ]

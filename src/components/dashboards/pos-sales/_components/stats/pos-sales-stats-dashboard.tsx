@@ -1,7 +1,6 @@
 import {
   AlertTriangle,
   Award,
-  CreditCard,
   DollarSign,
   Package,
   Percent,
@@ -69,11 +68,14 @@ export function POSSalesStatsDashboard({
           icon={<ShoppingCart className="h-4 w-4" />}
         />
         <StatCard
-          title="Avg. Order Value"
-          value={formatCurrency(summary.averageOrderValue.value)}
-          change={summary.averageOrderValue.change}
-          subtitle={summary.comparisonLabel}
-          icon={<CreditCard className="h-4 w-4" />}
+          title="Gross Profit"
+          value={formatCurrency(summary.grossProfit.value)}
+          change={summary.grossProfit.change}
+          subtitle="Revenue - Cost"
+          icon={<TrendingDown className="h-4 w-4" />}
+          valueClassName={
+            summary.grossProfit.value >= 0 ? "text-green-600" : "text-red-600"
+          }
         />
       </div>
 

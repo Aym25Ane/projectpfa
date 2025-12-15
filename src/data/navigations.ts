@@ -24,6 +24,11 @@ export const adminNavigationsData: NavigationType[] = [
           },
         ],
       },
+      {
+        title: "Cash Management",
+        href: "/dashboards/admin/cash",
+        iconName: "Wallet",
+      },
     ],
   },
 
@@ -283,6 +288,11 @@ export const warehouseNavigationsData: NavigationType[] = [
         title: "Sales Reports",
         href: "/dashboards/warehouse/pos-sales/stats",
         iconName: "ChartColumn",
+      },
+      {
+        title: "Cash Management",
+        href: "/dashboards/warehouse/cash",
+        iconName: "Wallet",
       },
     ],
   },

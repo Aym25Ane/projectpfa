@@ -91,7 +91,11 @@ export default async function POSSalesPage(props: POSSalesPageProps) {
           />
         }
       >
-        <POSSalesTable promises={tablePromise} />
+        <POSSalesTable
+          promises={tablePromise}
+          warehouseId={warehouse.id}
+          warehouseName={warehouse.name}
+        />
       </React.Suspense>
     </Shell>
   )
