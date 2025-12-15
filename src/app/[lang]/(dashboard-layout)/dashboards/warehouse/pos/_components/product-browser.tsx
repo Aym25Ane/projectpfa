@@ -3,19 +3,20 @@
 import * as React from "react"
 import { CloudOff } from "lucide-react"
 
-import type { POSProduct, ProductSearchParams } from "../types"
+import type { POSPriceMode, POSProduct, ProductSearchParams } from "../types"
 
 import {
   useOfflineCategories,
   useOfflineProducts,
 } from "@/hooks/use-offline-products"
-import { useOffline } from "@/contexts/offline-context"
+import { useOfflineOptional } from "@/contexts/offline-context"
 import { getCategories, getWarehouseProducts } from "../_lib/queries"
 import { ProductBrowserFilters } from "./product-browser-filters"
 import { ProductBrowserGrid } from "./product-browser-grid"
 
 interface ProductBrowserProps {
   searchParams: ProductSearchParams
+  priceMode: POSPriceMode
   onAddToCart: (
     product: POSProduct,
     variantAssignmentId: number,
@@ -25,9 +26,13 @@ interface ProductBrowserProps {
 
 export function ProductBrowser({
   searchParams,
+  priceMode,
   onAddToCart,
 }: ProductBrowserProps) {
-  const { isOnline, isDatabaseReady } = useOffline()
+  const offlineContext = useOfflineOptional()
+  const isOfflineFeatureEnabled = Boolean(offlineContext)
+  const isOnline = offlineContext?.isOnline ?? true
+  const isDatabaseReady = offlineContext?.isDatabaseReady ?? false
 
   const [products, setProducts] = React.useState<POSProduct[]>([])
   const [categories, setCategories] = React.useState<
@@ -43,7 +48,10 @@ export function ProductBrowser({
     useOfflineProducts({
       categoryId: searchParams.categoryId,
       search: searchParams.search,
-      enabled: isDatabaseReady && !isOnline,
+      enabled:
+        isOfflineFeatureEnabled &&
+        isDatabaseReady &&
+        offlineContext?.isOnline === false,
     })
 
   const { categories: offlineCategories, isLoading: offlineCategoriesLoading } =
@@ -102,7 +110,11 @@ export function ProductBrowser({
       }
 
       // Use offline data (either because offline or server failed)
-      if (isDatabaseReady && !offlineProductsLoading) {
+      if (
+        isOfflineFeatureEnabled &&
+        isDatabaseReady &&
+        !offlineProductsLoading
+      ) {
         // Convert offline products to POSProduct format (simplified)
         const convertedProducts = offlineProducts.map((op) =>
           convertOfflineProduct(op)
@@ -123,6 +135,7 @@ export function ProductBrowser({
     searchParams,
     isOnline,
     isDatabaseReady,
+    isOfflineFeatureEnabled,
     offlineProducts,
     offlineProductsLoading,
   ])
@@ -176,7 +189,11 @@ export function ProductBrowser({
       {isProductsLoading ? (
         <ProductGridSkeleton />
       ) : (
-        <ProductBrowserGrid products={products} onAddToCart={onAddToCart} />
+        <ProductBrowserGrid
+          products={products}
+          onAddToCart={onAddToCart}
+          priceMode={priceMode}
+        />
       )}
     </div>
   )

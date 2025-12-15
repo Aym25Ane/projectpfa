@@ -4,7 +4,7 @@ import { auth } from "@/auth"
 
 import { db } from "@/lib/prisma"
 
-import { POSOfflineWrapper } from "./_components/pos-offline-wrapper"
+import { POSInterface } from "./_components/pos-interface"
 
 interface PageProps {
   params: Promise<{ lang: string }>
@@ -39,7 +39,7 @@ export default async function POSPage({ params }: PageProps) {
 
   return (
     <div className="h-[calc(100vh-3.55rem)] overflow-hidden">
-      <POSOfflineWrapper warehouseId={warehouse.id} />
+      <POSInterface />
     </div>
   )
 }

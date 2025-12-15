@@ -2,16 +2,29 @@
 
 import * as React from "react"
 import { useSearchParams } from "next/navigation"
-import { Grid3X3, QrCode, ShoppingCart, User } from "lucide-react"
+import { Grid3X3, ListChecks, QrCode, User } from "lucide-react"
 
 import type { POSPaymentMethod } from "@prisma/client"
-import type { POSCustomer, POSProduct, ProductSearchParams } from "../types"
+import type {
+  POSCartHoldWithItems,
+  POSCustomer,
+  POSPriceMode,
+  POSProduct,
+  ProductSearchParams,
+} from "../types"
 
 import { cn } from "@/lib/utils"
 
 import { useCart } from "../_hooks/use-cart"
 import { usePOSSale } from "../_hooks/use-pos-sale"
+import { toast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
+import {
+  cancelPOSCartHold,
+  listPOSCartHolds,
+  savePOSCartHold,
+} from "../_lib/cart-hold-actions"
+import { CartHoldDrawer } from "./cart-hold-drawer"
 import { CustomerForm } from "./customer-form"
 import { OrderTicket } from "./order-ticket"
 import { PaymentMethodSelection } from "./payment-method-selection"
@@ -27,6 +40,11 @@ export function POSInterface() {
   const [showOrderTicket, setShowOrderTicket] = React.useState(false)
   const [customer, setCustomer] = React.useState<POSCustomer | null>(null)
   const [loyaltyPointsToRedeem, setLoyaltyPointsToRedeem] = React.useState(0)
+  const [priceMode, setPriceMode] = React.useState<POSPriceMode>("customer")
+  const [cartHolds, setCartHolds] = React.useState<POSCartHoldWithItems[]>([])
+  const [isHoldDrawerOpen, setIsHoldDrawerOpen] = React.useState(false)
+  const [isSavingHold, setIsSavingHold] = React.useState(false)
+  const [isLoadingHolds, setIsLoadingHolds] = React.useState(false)
 
   const {
     cart,
@@ -35,8 +53,208 @@ export function POSInterface() {
     updateQuantity,
     updatePrice,
     clearCart,
+    applyPriceMode,
+    replaceCart,
   } = useCart()
   const { createSale, isCreating, createdSale } = usePOSSale()
+
+  const refreshCartHolds = React.useCallback(async () => {
+    setIsLoadingHolds(true)
+
+    try {
+      const response = await listPOSCartHolds()
+
+      if (response.success && response.data) {
+        setCartHolds(response.data)
+      } else if (response.error) {
+        toast({
+          title: "Unable to load waiting list",
+          description: response.error,
+          variant: "destructive",
+        })
+      }
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Failed to load waiting list"
+      toast({
+        title: "Waiting list error",
+        description: message,
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoadingHolds(false)
+    }
+  }, [])
+
+  React.useEffect(() => {
+    refreshCartHolds()
+  }, [refreshCartHolds])
+
+  React.useEffect(() => {
+    const interval = window.setInterval(() => {
+      refreshCartHolds()
+    }, 60_000)
+
+    return () => window.clearInterval(interval)
+  }, [refreshCartHolds])
+
+  const loadHoldIntoCart = React.useCallback(
+    (hold: POSCartHoldWithItems) => {
+      const mappedItems = hold.items.map((item) => ({
+        id: `hold-${item.id}-${Date.now()}`,
+        productId: item.productId,
+        productVariantAssignmentId: item.productVariantAssignmentId,
+        productName: item.productName,
+        variantName: item.variantName,
+        sku: item.sku,
+        quantity: item.quantity,
+        price: item.unitPrice,
+        customerPrice: item.customerPrice,
+        bulkPrice: item.bulkPrice,
+        totalPrice: item.unitPrice * item.quantity,
+        availableQuantity: item.availableQuantity,
+        warehouseStockId: item.warehouseStockId,
+        imageUrl: item.imageUrl ?? undefined,
+      }))
+
+      replaceCart(mappedItems)
+    },
+    [replaceCart]
+  )
+
+  const handleResumeHold = React.useCallback(
+    async (holdId: string) => {
+      setIsLoadingHolds(true)
+
+      try {
+        const hold = cartHolds.find((item) => item.id === holdId)
+
+        if (!hold) {
+          toast({
+            title: "Hold not found",
+            description: "The selected hold is no longer available.",
+            variant: "destructive",
+          })
+          await refreshCartHolds()
+          return
+        }
+
+        loadHoldIntoCart(hold)
+
+        const result = await cancelPOSCartHold(holdId)
+        if (!result.success) {
+          toast({
+            title: "Unable to update waiting list",
+            description: result.error ?? "Unexpected error",
+            variant: "destructive",
+          })
+        } else {
+          toast({
+            title: `Hold ${hold.holdNumber} restored`,
+            description: `${hold.items.length} items back in cart`,
+          })
+        }
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : "Failed to resume hold"
+        toast({
+          title: "Waiting list error",
+          description: message,
+          variant: "destructive",
+        })
+      } finally {
+        setIsHoldDrawerOpen(false)
+        await refreshCartHolds()
+        setIsLoadingHolds(false)
+      }
+    },
+    [cartHolds, loadHoldIntoCart, refreshCartHolds]
+  )
+
+  const handleCancelHold = React.useCallback(
+    async (holdId: string) => {
+      setIsLoadingHolds(true)
+
+      try {
+        const result = await cancelPOSCartHold(holdId)
+
+        if (!result.success) {
+          toast({
+            title: "Unable to cancel hold",
+            description: result.error ?? "Unexpected error",
+            variant: "destructive",
+          })
+        } else {
+          toast({
+            title: "Hold cancelled",
+            description: `Hold ${result.data?.holdNumber ?? ""} released`,
+          })
+        }
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : "Failed to cancel hold"
+        toast({
+          title: "Unable to cancel hold",
+          description: message,
+          variant: "destructive",
+        })
+      } finally {
+        setIsHoldDrawerOpen(false)
+        await refreshCartHolds()
+        setIsLoadingHolds(false)
+      }
+    },
+    [refreshCartHolds]
+  )
+
+  const handleHoldCart = React.useCallback(async () => {
+    if (!cart.items.length) {
+      toast({
+        title: "Nothing to hold",
+        description: "Add products to the cart first.",
+      })
+      return
+    }
+
+    setIsSavingHold(true)
+
+    const response = await savePOSCartHold({
+      expiresInMinutes: 30,
+      items: cart.items.map((item) => ({
+        productId: item.productId,
+        productVariantAssignmentId: item.productVariantAssignmentId,
+        warehouseStockId: item.warehouseStockId,
+        quantity: item.quantity,
+        unitPrice: item.price,
+        customerPrice: item.customerPrice,
+        bulkPrice: item.bulkPrice,
+        productName: item.productName,
+        variantName: item.variantName,
+        sku: item.sku,
+        imageUrl: item.imageUrl,
+      })),
+    })
+
+    setIsSavingHold(false)
+
+    if (!response.success) {
+      toast({
+        title: "Unable to save hold",
+        description: response.error ?? "Unexpected error",
+        variant: "destructive",
+      })
+      await refreshCartHolds()
+      return
+    }
+
+    toast({
+      title: "Cart on hold",
+      description: `Hold ${response.data?.holdNumber ?? ""} is ready`,
+    })
+
+    clearCart()
+    await refreshCartHolds()
+  }, [cart.items, clearCart, refreshCartHolds])
 
   // Parse search params for ProductBrowser
   const productSearchParams: ProductSearchParams = React.useMemo(() => {
@@ -88,6 +306,9 @@ export function POSInterface() {
           .join(" • ") || variant.sku
 
       // Add to cart using the existing cart format
+      const basePrice =
+        priceMode === "bulk" ? product.sellingPrice : product.posPrice
+
       addToCart({
         productId: product.id,
         productVariantAssignmentId: variantAssignment.id,
@@ -95,14 +316,16 @@ export function POSInterface() {
         variantName,
         sku: variant.sku,
         quantity,
-        price: product.posPrice, // Use POS price for warehouse sales
+        price: basePrice,
+        customerPrice: product.posPrice,
+        bulkPrice: product.sellingPrice,
         availableQuantity:
           warehouseStock.quantity - warehouseStock.reservedQuantity,
         warehouseStockId: warehouseStock.id,
         imageUrl: product.images?.[0],
       })
     },
-    [addToCart]
+    [addToCart, priceMode]
   )
 
   // Derived values from cart
@@ -119,7 +342,8 @@ export function POSInterface() {
     setLoyaltyPointsToRedeem(0)
     clearCart()
     setActiveTab("scan")
-  }, [clearCart])
+    refreshCartHolds()
+  }, [clearCart, refreshCartHolds])
 
   const handleCheckout = React.useCallback(() => {
     if (items.length === 0) return
@@ -141,6 +365,9 @@ export function POSInterface() {
   const handlePaymentMethodSelect = React.useCallback(
     async (paymentMethod: POSPaymentMethod) => {
       if (!customer) return
+      if (paymentMethod === "LOAN" && !customer.id) {
+        return
+      }
 
       setShowPaymentSelection(false)
 
@@ -169,9 +396,10 @@ export function POSInterface() {
 
       if (result.success) {
         setShowOrderTicket(true)
+        refreshCartHolds()
       }
     },
-    [items, createSale, customer, loyaltyPointsToRedeem]
+    [items, createSale, customer, loyaltyPointsToRedeem, refreshCartHolds]
   )
 
   const handleCustomerSkip = React.useCallback(async () => {
@@ -187,10 +415,50 @@ export function POSInterface() {
     setShowPaymentSelection(true)
   }, [])
 
+  const handlePriceModeChange = React.useCallback(
+    (mode: POSPriceMode) => {
+      setPriceMode(mode)
+      applyPriceMode(mode)
+    },
+    [applyPriceMode]
+  )
+
   return (
     <div className="flex h-full overflow-hidden">
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-h-0">
+        <div className="flex items-center justify-between gap-3 border-b bg-card/50 px-4 py-2">
+          <div>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">
+              Price mode
+            </p>
+            <p className="text-sm font-medium">
+              {priceMode === "customer"
+                ? "Customer (POS) pricing"
+                : "Bulk (seller) pricing"}
+            </p>
+          </div>
+          <div className="inline-flex rounded-full border bg-background p-1">
+            <Button
+              type="button"
+              variant={priceMode === "customer" ? "default" : "ghost"}
+              size="sm"
+              className="rounded-full"
+              onClick={() => handlePriceModeChange("customer")}
+            >
+              Customer
+            </Button>
+            <Button
+              type="button"
+              variant={priceMode === "bulk" ? "default" : "ghost"}
+              size="sm"
+              className="rounded-full"
+              onClick={() => handlePriceModeChange("bulk")}
+            >
+              Bulk
+            </Button>
+          </div>
+        </div>
         {/* Scanner/Content Area */}
         <div className="flex-1 flex items-center justify-center overflow-hidden">
           {activeTab === "scan" ? (
@@ -205,6 +473,7 @@ export function POSInterface() {
             <div className="w-full h-full p-4 overflow-auto">
               <ProductBrowser
                 searchParams={productSearchParams}
+                priceMode={priceMode}
                 onAddToCart={handleAddToCart}
               />
             </div>
@@ -243,18 +512,17 @@ export function POSInterface() {
             <Button
               variant="ghost"
               className="flex-1 rounded-none h-16 flex-col gap-1 border-r relative"
-              onClick={handleCheckout}
-              disabled={items.length === 0}
+              onClick={() => setIsHoldDrawerOpen(true)}
             >
               <div className="relative">
-                <ShoppingCart className="h-5 w-5" />
-                {totalItems > 0 && (
+                <ListChecks className="h-5 w-5" />
+                {cartHolds.length > 0 && (
                   <div className="absolute -top-2 -right-2 bg-blue-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-semibold">
-                    {totalItems}
+                    {cartHolds.length}
                   </div>
                 )}
               </div>
-              <span className="text-xs font-medium">Cart</span>
+              <span className="text-xs font-medium">Waiting list</span>
             </Button>
 
             <Button
@@ -270,14 +538,19 @@ export function POSInterface() {
       </div>
 
       {/* Cart Sidebar - Always visible */}
-      <div className="w-80 xl:w-96 border-l bg-card/30">
+      <div className="w-[22rem] xl:w-[26rem] border-l bg-card/30">
         <ShoppingCartComponent
           onCheckout={handleCheckout}
           isProcessing={isCreating}
+          isSavingHold={isSavingHold}
           cart={cart}
           removeFromCart={removeFromCart}
           updateQuantity={updateQuantity}
           updatePrice={updatePrice}
+          onClearCart={clearCart}
+          onHoldCart={handleHoldCart}
+          onOpenHoldDrawer={() => setIsHoldDrawerOpen(true)}
+          holdCount={cartHolds.length}
         />
       </div>
 
@@ -312,6 +585,15 @@ export function POSInterface() {
       {showOrderTicket && createdSale && (
         <OrderTicket order={createdSale} onClose={onNewOrder} />
       )}
+
+      <CartHoldDrawer
+        open={isHoldDrawerOpen}
+        onOpenChange={setIsHoldDrawerOpen}
+        holds={cartHolds}
+        isLoading={isLoadingHolds}
+        onResume={handleResumeHold}
+        onCancel={handleCancelHold}
+      />
     </div>
   )
 }

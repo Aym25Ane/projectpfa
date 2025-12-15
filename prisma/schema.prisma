@@ -157,8 +157,9 @@ model User {
   remindersUpdated AutomatedReminder[] @relation("AutomatedReminderUpdatedBy")
 
   // POS Sales relations
-  posSalesCashier  POSSale[] @relation("CashierPOSSales")
-  posSalesReturned POSSale[] @relation("ReturnProcessorPOSSales")
+  posSalesCashier  POSSale[]     @relation("CashierPOSSales")
+  posSalesReturned POSSale[]     @relation("ReturnProcessorPOSSales")
+  posCartHolds     POSCartHold[] @relation("CashierCartHolds")
 
   // Recommendation System
   sellerPreferences SellerPreferences?
@@ -307,7 +308,8 @@ model Product {
   reminderSelections        AutomatedReminderProduct[]
 
   // POS Sale Items relation
-  posSaleItems POSSaleItem[]
+  posSaleItems  POSSaleItem[]
+  cartHoldItems POSCartHoldItem[]
 
   // Recommendation System
   trendingScores ProductTrendingScore[]
@@ -436,7 +438,8 @@ model Warehouse {
   stockRequestsSource     StockRequest[] @relation("SourceWarehouse") // Requests made from this warehouse's stock
 
   // POS Sales relations
-  posSales POSSale[] @relation("WarehousePOSSales")
+  posSales  POSSale[]     @relation("WarehousePOSSales")
+  cartHolds POSCartHold[] @relation("WarehouseCartHolds")
 
   // Recommendation System
   trendingScores ProductTrendingScore[]
@@ -566,7 +569,8 @@ model ProductVariantAssignment {
   stockRequestItems StockRequestItem[] // Stock request items for this product variant assignment
 
   // POS Sale Items relation
-  posSaleItems POSSaleItem[] @relation("POSSaleItemVariant")
+  posSaleItems  POSSaleItem[]    @relation("POSSaleItemVariant")
+  cartHoldItems POSCartHoldItem[]
 
   @@unique([productId, productVariantId])
 }
@@ -587,7 +591,8 @@ model WarehouseStock {
   orderItems               OrderItem[] // Items ordered from this warehouse stock
 
   // POS Sale Items relation
-  posSaleItems POSSaleItem[] @relation("POSSaleItemStock")
+  posSaleItems  POSSaleItem[]    @relation("POSSaleItemStock")
+  cartHoldItems POSCartHoldItem[]
 
   @@unique([warehouseId, productVariantAssignmentId])
 }
@@ -1241,11 +1246,14 @@ model POSSale {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  cartHoldId String? @unique
+
   // Relations
-  warehouse  Warehouse @relation("WarehousePOSSales", fields: [warehouseId], references: [id])
-  cashier    User      @relation("CashierPOSSales", fields: [cashierId], references: [id])
-  customer   Customer? @relation(fields: [customerId], references: [id])
-  returnedBy User?     @relation("ReturnProcessorPOSSales", fields: [returnedById], references: [id])
+  warehouse  Warehouse   @relation("WarehousePOSSales", fields: [warehouseId], references: [id])
+  cashier    User        @relation("CashierPOSSales", fields: [cashierId], references: [id])
+  customer   Customer?   @relation(fields: [customerId], references: [id])
+  returnedBy User?       @relation("ReturnProcessorPOSSales", fields: [returnedById], references: [id])
+  cartHold   POSCartHold? @relation("HoldSale", fields: [cartHoldId], references: [id])
 
   items               POSSaleItem[]
   stockMovements      StockMovement[]      @relation("POSSaleStockMovements")
@@ -1353,4 +1361,63 @@ enum LoyaltyTransactionType {
   REDEEM // Points redeemed for discount
   RETURN_DEDUCT // Points deducted due to return
   MANUAL_ADJUST // Manual adjustment by admin
+}
+
+enum POSCartHoldStatus {
+  ACTIVE
+  CONVERTED
+  CANCELLED
+  EXPIRED
+}
+
+model POSCartHold {
+  id           String           @id @default(cuid())
+  holdNumber   String           @unique
+  warehouseId  Int
+  cashierId    String
+  customerName  String?
+  customerPhone String?
+  notes        String?
+  status       POSCartHoldStatus @default(ACTIVE)
+  expiresAt    DateTime?
+  convertedAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  warehouse Warehouse @relation("WarehouseCartHolds", fields: [warehouseId], references: [id])
+  cashier   User      @relation("CashierCartHolds", fields: [cashierId], references: [id])
+  items     POSCartHoldItem[]
+  sale      POSSale?  @relation("HoldSale")
+
+  @@index([warehouseId, status])
+  @@index([cashierId, status])
+}
+
+model POSCartHoldItem {
+  id                         Int      @id @default(autoincrement())
+  holdId                     String
+  productId                  Int
+  productVariantAssignmentId Int
+  warehouseStockId           Int
+
+  productName String
+  variantName String
+  sku         String
+  imageUrl    String?
+
+  quantity      Int
+  unitPrice     Float
+  customerPrice Float
+  bulkPrice     Float
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  hold                     POSCartHold             @relation(fields: [holdId], references: [id], onDelete: Cascade)
+  product                  Product                 @relation(fields: [productId], references: [id])
+  productVariantAssignment ProductVariantAssignment @relation(fields: [productVariantAssignmentId], references: [id])
+  warehouseStock           WarehouseStock          @relation(fields: [warehouseStockId], references: [id])
+
+  @@index([holdId])
+  @@index([warehouseStockId])
 }

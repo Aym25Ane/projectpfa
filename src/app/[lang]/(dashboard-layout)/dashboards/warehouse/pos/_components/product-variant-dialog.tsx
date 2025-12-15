@@ -4,7 +4,7 @@ import * as React from "react"
 import Image from "next/image"
 import { Loader2, Package, Plus, ShoppingCart } from "lucide-react"
 
-import type { POSProduct } from "../types"
+import type { POSPriceMode, POSProduct } from "../types"
 
 import { formatCurrency } from "@/lib/utils"
 
@@ -33,6 +33,7 @@ interface ProductVariantDialogProps {
   isOpen: boolean
   onClose: () => void
   onVariantSelect: (variantAssignmentId: number, quantity: number) => void
+  priceMode: POSPriceMode
 }
 
 export function ProductVariantDialog({
@@ -40,6 +41,7 @@ export function ProductVariantDialog({
   isOpen,
   onClose,
   onVariantSelect,
+  priceMode,
 }: ProductVariantDialogProps) {
   const [, setSelectedVariantId] = React.useState<number | null>(null)
   const [, setQuantities] = React.useState<Record<number, number>>({})
@@ -61,6 +63,10 @@ export function ProductVariantDialog({
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })
+
+  const primaryPrice =
+    priceMode === "bulk" ? product.sellingPrice : product.posPrice
+  const priceLabel = priceMode === "bulk" ? "Bulk price" : "Customer price"
 
   // Get available variants with stock
   const availableVariants = product.productVariantAssignments.filter(
@@ -180,9 +186,9 @@ export function ProductVariantDialog({
                         {product.category.name}
                       </Badge>
                       <span className="text-muted-foreground">
-                        Price:{" "}
+                        {priceLabel}:{" "}
                         <span className="text-primary font-bold text-lg">
-                          {formatPrice(product.sellingPrice)}
+                          {formatPrice(primaryPrice)}
                         </span>
                       </span>
                     </div>

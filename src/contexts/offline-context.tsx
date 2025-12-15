@@ -292,6 +292,10 @@ export function useOffline(): OfflineContextValue {
   return context
 }
 
+export function useOfflineOptional(): OfflineContextValue | null {
+  return React.useContext(OfflineContext)
+}
+
 /**
  * Hook to check if we're in offline mode (no network or has pending unsynced data)
  */

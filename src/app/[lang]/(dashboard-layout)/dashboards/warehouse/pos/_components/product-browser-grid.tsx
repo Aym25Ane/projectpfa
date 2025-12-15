@@ -1,24 +1,39 @@
 "use client"
 
 import * as React from "react"
-import type { POSProduct } from "../types"
+
+import type { POSPriceMode, POSProduct } from "../types"
+
 import { ProductBrowserCard } from "./product-browser-card"
 import { ProductVariantDialog } from "./product-variant-dialog"
 
 interface ProductBrowserGridProps {
   products: POSProduct[]
-  onAddToCart: (product: POSProduct, variantAssignmentId: number, quantity: number) => void
+  priceMode: POSPriceMode
+  onAddToCart: (
+    product: POSProduct,
+    variantAssignmentId: number,
+    quantity: number
+  ) => void
 }
 
-export function ProductBrowserGrid({ products, onAddToCart }: ProductBrowserGridProps) {
-  const [selectedProduct, setSelectedProduct] = React.useState<POSProduct | null>(null)
+export function ProductBrowserGrid({
+  products,
+  onAddToCart,
+  priceMode,
+}: ProductBrowserGridProps) {
+  const [selectedProduct, setSelectedProduct] =
+    React.useState<POSProduct | null>(null)
   const [isDialogOpen, setIsDialogOpen] = React.useState(false)
 
   const handleProductSelect = (product: POSProduct) => {
     // Check if product has multiple variants
     const availableVariants = product.productVariantAssignments.filter(
-      assignment => assignment.isActive && 
-      assignment.warehouseStocks.some(stock => (stock.quantity - stock.reservedQuantity) > 0)
+      (assignment) =>
+        assignment.isActive &&
+        assignment.warehouseStocks.some(
+          (stock) => stock.quantity - stock.reservedQuantity > 0
+        )
     )
 
     if (availableVariants.length === 1) {
@@ -32,7 +47,10 @@ export function ProductBrowserGrid({ products, onAddToCart }: ProductBrowserGrid
     }
   }
 
-  const handleVariantSelect = (variantAssignmentId: number, quantity: number) => {
+  const handleVariantSelect = (
+    variantAssignmentId: number,
+    quantity: number
+  ) => {
     if (selectedProduct) {
       onAddToCart(selectedProduct, variantAssignmentId, quantity)
       setIsDialogOpen(false)
@@ -64,7 +82,8 @@ export function ProductBrowserGrid({ products, onAddToCart }: ProductBrowserGrid
         {/* Results Count - Touch friendly */}
         <div className="flex items-center justify-between">
           <p className="text-lg font-medium text-muted-foreground">
-            {products.length} {products.length === 1 ? 'product' : 'products'} available
+            {products.length} {products.length === 1 ? "product" : "products"}{" "}
+            available
           </p>
         </div>
 
@@ -74,6 +93,7 @@ export function ProductBrowserGrid({ products, onAddToCart }: ProductBrowserGrid
             <ProductBrowserCard
               key={product.id}
               product={product}
+              priceMode={priceMode}
               onSelect={handleProductSelect}
             />
           ))}
@@ -87,6 +107,7 @@ export function ProductBrowserGrid({ products, onAddToCart }: ProductBrowserGrid
           isOpen={isDialogOpen}
           onClose={handleCloseDialog}
           onVariantSelect={handleVariantSelect}
+          priceMode={priceMode}
         />
       )}
     </>

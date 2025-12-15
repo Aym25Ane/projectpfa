@@ -20,6 +20,15 @@ import type {
 // ================================
 export type { POSPaymentMethod, POSSaleStatus } from "@prisma/client"
 
+// TODO: Replace with Prisma generated enum once migrations are applied
+export type POSCartHoldStatus = "ACTIVE" | "CONVERTED" | "CANCELLED" | "EXPIRED"
+
+// ================================
+// Pricing Modes
+// ================================
+
+export type POSPriceMode = "customer" | "bulk"
+
 // ================================
 // Product Types
 // ================================
@@ -53,6 +62,8 @@ export interface CartItem {
   sku: string
   quantity: number
   price: number
+  customerPrice: number
+  bulkPrice: number
   totalPrice: number
   availableQuantity: number
   warehouseStockId: number
@@ -64,6 +75,80 @@ export interface CartState {
   items: CartItem[]
   totalItems: number
   totalPrice: number
+}
+
+// ================================
+// Cart Hold Types
+// ================================
+
+export interface CartHoldItemInput {
+  productId: number
+  productVariantAssignmentId: number
+  warehouseStockId: number
+  quantity: number
+  unitPrice: number
+  customerPrice: number
+  bulkPrice: number
+  productName: string
+  variantName: string
+  sku: string
+  imageUrl?: string
+}
+
+export interface POSCartHoldItemSnapshot {
+  id: number
+  holdId: string
+  productId: number
+  productVariantAssignmentId: number
+  warehouseStockId: number
+  quantity: number
+  unitPrice: number
+  customerPrice: number
+  bulkPrice: number
+  productName: string
+  variantName: string
+  sku: string
+  imageUrl?: string | null
+  availableQuantity: number
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface POSCartHoldWithItems {
+  id: string
+  holdNumber: string
+  warehouseId: number
+  cashierId: string
+  customerName?: string | null
+  customerPhone?: string | null
+  notes?: string | null
+  status: POSCartHoldStatus
+  expiresAt?: Date | null
+  convertedAt?: Date | null
+  createdAt: Date
+  updatedAt: Date
+  items: POSCartHoldItemSnapshot[]
+}
+
+export interface SaveCartHoldPayload {
+  holdId?: string
+  customerName?: string
+  customerPhone?: string
+  notes?: string
+  expiresInMinutes?: number
+  items: CartHoldItemInput[]
+}
+
+export interface POSCartHoldActionResult {
+  success: boolean
+  data?: POSCartHoldWithItems
+  error?: string
+}
+
+export interface POSCartHoldListResult {
+  success: boolean
+  data?: POSCartHoldWithItems[]
+  error?: string
 }
 
 // ================================
@@ -111,6 +196,7 @@ export interface CreatePOSSaleData {
   discountReason?: string
   loyaltyPointsToUse?: number
   notes?: string
+  cartHoldId?: string
 }
 
 // Sale with complete information for receipt

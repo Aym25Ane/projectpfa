@@ -191,6 +191,28 @@ export async function createPOSSale(saleData: CreatePOSSaleData) {
     const saleNumber = `POS-${userWarehouse.managedWarehouse.id}-${Date.now()}`
 
     const result = await db.$transaction(async (tx) => {
+      const cartHold = saleData.cartHoldId
+        ? await tx.pOSCartHold.findUnique({
+            where: { id: saleData.cartHoldId },
+            include: { items: true },
+          })
+        : null
+
+      if (saleData.cartHoldId) {
+        if (
+          !cartHold ||
+          cartHold.warehouseId !== userWarehouse.managedWarehouse!.id
+        ) {
+          throw new Error(
+            "The waiting cart you selected is no longer available"
+          )
+        }
+
+        if (cartHold.status !== "ACTIVE") {
+          throw new Error("This cart hold has already been closed")
+        }
+      }
+
       // Handle customer if provided
       let customerId: number | null = null
       let customerName: string | null = null
@@ -261,6 +283,7 @@ export async function createPOSSale(saleData: CreatePOSSaleData) {
           loyaltyDiscount,
           status: "COMPLETED",
           notes: saleData.notes,
+          cartHoldId: cartHold?.id,
         },
       })
 
@@ -374,6 +397,52 @@ export async function createPOSSale(saleData: CreatePOSSaleData) {
         }
       }
 
+      if (cartHold) {
+        const reductions = new Map<number, number>()
+        for (const item of cartHold.items) {
+          reductions.set(
+            item.warehouseStockId,
+            (reductions.get(item.warehouseStockId) ?? 0) + item.quantity
+          )
+        }
+
+        if (reductions.size) {
+          const stocks = await tx.warehouseStock.findMany({
+            where: { id: { in: Array.from(reductions.keys()) } },
+            select: { id: true, reservedQuantity: true },
+          })
+
+          const stockMap = new Map(
+            stocks.map((stock) => [stock.id, stock.reservedQuantity])
+          )
+
+          for (const [stockId, quantity] of reductions) {
+            const reserved = stockMap.get(stockId) ?? 0
+
+            if (reserved < quantity) {
+              throw new Error("Reserved stock mismatch while converting hold")
+            }
+
+            await tx.warehouseStock.update({
+              where: { id: stockId },
+              data: {
+                reservedQuantity: {
+                  decrement: quantity,
+                },
+              },
+            })
+          }
+        }
+
+        await tx.pOSCartHold.update({
+          where: { id: cartHold.id },
+          data: {
+            status: "CONVERTED",
+            convertedAt: new Date(),
+          },
+        })
+      }
+
       return sale
     })
 
@@ -418,6 +487,7 @@ export async function createPOSSale(saleData: CreatePOSSaleData) {
     revalidateTag("warehouse-stock")
     revalidateTag(`warehouse-${userWarehouse.managedWarehouse!.id}`)
     revalidateTag("pos-sales")
+    revalidateTag("pos-cart-holds")
 
     return {
       success: true,

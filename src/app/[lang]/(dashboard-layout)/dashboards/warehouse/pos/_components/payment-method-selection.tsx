@@ -194,6 +194,8 @@ export function PaymentMethodSelection({
               {popularMethods.map((method) => {
                 const Icon = method.icon
                 const isSelected = selectedMethod === method.value
+                const loanDisabled = method.value === "LOAN" && !customer?.id
+                const isDisabled = isProcessing || loanDisabled
 
                 return (
                   <Card
@@ -203,10 +205,17 @@ export function PaymentMethodSelection({
                       isSelected
                         ? "border-primary bg-primary/5 shadow-md"
                         : "border-gray-200 hover:border-gray-300",
-                      isProcessing && "opacity-50 cursor-not-allowed"
+                      isDisabled && "opacity-50 cursor-not-allowed"
                     )}
+                    role="button"
+                    aria-disabled={isDisabled}
+                    title={
+                      loanDisabled
+                        ? "Loan payments require a registered customer"
+                        : undefined
+                    }
                     onClick={() =>
-                      !isProcessing && handleMethodSelect(method.value)
+                      !isDisabled && handleMethodSelect(method.value)
                     }
                   >
                     <CardContent className="p-4">
@@ -226,6 +235,11 @@ export function PaymentMethodSelection({
                           <p className="text-sm text-gray-600">
                             {method.description}
                           </p>
+                          {loanDisabled && (
+                            <p className="text-xs text-amber-600 font-medium mt-1">
+                              Requires registered customer
+                            </p>
+                          )}
                         </div>
                         {isSelected && (
                           <div className="w-6 h-6 bg-primary rounded-full flex items-center justify-center">
@@ -249,6 +263,8 @@ export function PaymentMethodSelection({
               {otherMethods.map((method) => {
                 const Icon = method.icon
                 const isSelected = selectedMethod === method.value
+                const loanDisabled = method.value === "LOAN" && !customer?.id
+                const isDisabled = isProcessing || loanDisabled
 
                 return (
                   <Card
@@ -258,10 +274,17 @@ export function PaymentMethodSelection({
                       isSelected
                         ? "border-primary bg-primary/5 shadow-md"
                         : "border-gray-200 hover:border-gray-300",
-                      isProcessing && "opacity-50 cursor-not-allowed"
+                      isDisabled && "opacity-50 cursor-not-allowed"
                     )}
+                    role="button"
+                    aria-disabled={isDisabled}
+                    title={
+                      loanDisabled
+                        ? "Loan payments require a registered customer"
+                        : undefined
+                    }
                     onClick={() =>
-                      !isProcessing && handleMethodSelect(method.value)
+                      !isDisabled && handleMethodSelect(method.value)
                     }
                   >
                     <CardContent className="p-4">
@@ -281,6 +304,11 @@ export function PaymentMethodSelection({
                           <p className="text-xs text-gray-600">
                             {method.description}
                           </p>
+                          {loanDisabled && (
+                            <p className="text-[11px] text-amber-600 font-medium mt-1">
+                              Requires registered customer
+                            </p>
+                          )}
                         </div>
                         {isSelected && (
                           <div className="w-5 h-5 bg-primary rounded-full flex items-center justify-center">

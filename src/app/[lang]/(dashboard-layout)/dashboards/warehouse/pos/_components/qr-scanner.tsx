@@ -1,16 +1,25 @@
 "use client"
 
 import * as React from "react"
-import { Card, CardContent} from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { QrCode, RotateCcw, CheckCircle, AlertCircle, ShoppingCart } from "lucide-react"
+import {
+  AlertCircle,
+  CheckCircle,
+  QrCode,
+  RotateCcw,
+  ShoppingCart,
+} from "lucide-react"
+
+import type { AddToCartResult, CartItem, CartState } from "../types"
+
 import { cn } from "@/lib/utils"
-import { scanBarcode } from "../_lib/actions"
+
 import { toast } from "@/hooks/use-toast"
-import type { CartState, CartItem, AddToCartResult } from "../types"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { scanBarcode } from "../_lib/actions"
 
 interface QRScannerProps {
   onScanSuccess: () => void
@@ -24,7 +33,7 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
   const [processingQueue, setProcessingQueue] = React.useState<string[]>([])
   const [currentlyProcessing, setCurrentlyProcessing] = React.useState(false)
   const [scanCount, setScanCount] = React.useState(0)
-  
+
   const inputRef = React.useRef<HTMLInputElement>(null)
   const timeoutRef = React.useRef<NodeJS.Timeout | null>(null)
   const queueRef = React.useRef<string[]>([])
@@ -38,94 +47,103 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
   }, [])
 
   // Handle scanner input processing
-  const handleScannerInput = React.useCallback(async (value: string) => {
-    if (!value.trim()) {
-      return
-    }
-
-    // Remove duplicate prevention - allow immediate re-scanning for quantity increment
-    // Only prevent the exact same scan within 100ms to avoid rapid-fire duplicates
-    const now = Date.now()
-    const lastProcessed = processedCodesRef.current.get(value)
-    if (lastProcessed && (now - lastProcessed) < 100) {
-      return
-    }
-
-    processedCodesRef.current.set(value, now)
-    
-    // Clean up old processed codes more frequently
-    for (const [code, timestamp] of processedCodesRef.current.entries()) {
-      if (now - timestamp > 5000) { // Clean up after 5 seconds instead of 30
-        processedCodesRef.current.delete(code)
+  const handleScannerInput = React.useCallback(
+    async (value: string) => {
+      if (!value.trim()) {
+        return
       }
-    }
 
-    try {
-      const result = await scanBarcode(value)
-      
-      if (result.success && result.data) {
-        console.log('Scanned product data:', result.data) // Debug log
-        
-        // Check if this item is already in the cart
-        const existingItem = cart.items.find(item => 
-          item.productVariantAssignmentId === result.data!.productVariantAssignmentId
-        )
+      // Remove duplicate prevention - allow immediate re-scanning for quantity increment
+      // Only prevent the exact same scan within 100ms to avoid rapid-fire duplicates
+      const now = Date.now()
+      const lastProcessed = processedCodesRef.current.get(value)
+      if (lastProcessed && now - lastProcessed < 100) {
+        return
+      }
 
-        // Add product to cart using the returned data structure
-        const addResult = addToCart({
-          productId: result.data.productId,
-          productVariantAssignmentId: result.data.productVariantAssignmentId,
-          productName: result.data.productName,
-          variantName: result.data.variantName,
-          sku: result.data.sku,
-          quantity: 1,
-          price: result.data.price,
-          availableQuantity: result.data.availableQuantity,
-          warehouseStockId: result.data.warehouseStockId,
-          imageUrl: result.data.imageUrl
-        })
+      processedCodesRef.current.set(value, now)
 
-        setLastScan(value)
-        setScanCount(prev => prev + 1)
-        
-        // Show appropriate message based on add result
-        if (existingItem) {
-          if (addResult.wasMaxReached) {
+      // Clean up old processed codes more frequently
+      for (const [code, timestamp] of processedCodesRef.current.entries()) {
+        if (now - timestamp > 5000) {
+          // Clean up after 5 seconds instead of 30
+          processedCodesRef.current.delete(code)
+        }
+      }
+
+      try {
+        const result = await scanBarcode(value)
+
+        if (result.success && result.data) {
+          console.log("Scanned product data:", result.data) // Debug log
+
+          // Check if this item is already in the cart
+          const existingItem = cart.items.find(
+            (item) =>
+              item.productVariantAssignmentId ===
+              result.data!.productVariantAssignmentId
+          )
+
+          // Add product to cart using the returned data structure
+          const addResult = addToCart({
+            productId: result.data.productId,
+            productVariantAssignmentId: result.data.productVariantAssignmentId,
+            productName: result.data.productName,
+            variantName: result.data.variantName,
+            sku: result.data.sku,
+            quantity: 1,
+            price: result.data.price,
+            customerPrice: result.data.price,
+            bulkPrice: result.data.price,
+            availableQuantity: result.data.availableQuantity,
+            warehouseStockId: result.data.warehouseStockId,
+            imageUrl: result.data.imageUrl,
+          })
+
+          setLastScan(value)
+          setScanCount((prev) => prev + 1)
+
+          // Show appropriate message based on add result
+          if (existingItem) {
+            if (addResult.wasMaxReached) {
+              toast({
+                title: "Maximum Quantity Reached",
+                description: `Cannot add more ${result.data.productName}. Maximum available: ${addResult.newQuantity}`,
+                variant: "destructive",
+              })
+            } else if (addResult.wasUpdated) {
+              toast({
+                title: "Quantity Updated",
+                description: `Updated quantity for ${result.data.productName} to ${addResult.newQuantity}`,
+              })
+            }
+          } else {
             toast({
-              title: "Maximum Quantity Reached",
-              description: `Cannot add more ${result.data.productName}. Maximum available: ${addResult.newQuantity}`,
-              variant: "destructive"
-            })
-          } else if (addResult.wasUpdated) {
-            toast({
-              title: "Quantity Updated",
-              description: `Updated quantity for ${result.data.productName} to ${addResult.newQuantity}`,
+              title: "Product Added",
+              description: `${result.data.productName} added to cart`,
             })
           }
+
+          onScanSuccess()
         } else {
+          const errorMessage =
+            result.error || "Invalid QR code or product not available"
           toast({
-            title: "Product Added",
-            description: `${result.data.productName} added to cart`,
+            title: "Scan Failed",
+            description: errorMessage,
+            variant: "destructive",
           })
         }
-
-        onScanSuccess()
-      } else {
-        const errorMessage = result.error || "Invalid QR code or product not available"
+      } catch (_error) {
         toast({
-          title: "Scan Failed",
-          description: errorMessage,
-          variant: "destructive"
+          title: "Error",
+          description: "Scanning failed",
+          variant: "destructive",
         })
       }
-    } catch (_error) {
-      toast({
-        title: "Error",
-        description: "Scanning failed",
-        variant: "destructive"
-      })
-    }
-  }, [cart.items, addToCart, onScanSuccess])
+    },
+    [cart.items, addToCart, onScanSuccess]
+  )
 
   // Process queue continuously
   const processQueue = React.useCallback(async () => {
@@ -135,33 +153,36 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
 
     setCurrentlyProcessing(true)
     const nextCode = queueRef.current.shift()
-    
+
     if (nextCode) {
       setProcessingQueue([...queueRef.current])
       await handleScannerInput(nextCode)
     }
-    
+
     setCurrentlyProcessing(false)
-    
+
     if (queueRef.current.length > 0) {
       setTimeout(processQueue, 100)
     }
   }, [currentlyProcessing, handleScannerInput])
 
   // Add to queue - Allow duplicate scans for quantity increment
-  const addToQueue = React.useCallback((qrCode: string) => {
-    if (!qrCode.trim()) {
-      return
-    }
+  const addToQueue = React.useCallback(
+    (qrCode: string) => {
+      if (!qrCode.trim()) {
+        return
+      }
 
-    // Always add to queue - remove duplicate prevention to allow quantity increment
-    queueRef.current.push(qrCode)
-    setProcessingQueue([...queueRef.current])
-    
-    if (!currentlyProcessing) {
-      processQueue()
-    }
-  }, [currentlyProcessing, processQueue])
+      // Always add to queue - remove duplicate prevention to allow quantity increment
+      queueRef.current.push(qrCode)
+      setProcessingQueue([...queueRef.current])
+
+      if (!currentlyProcessing) {
+        processQueue()
+      }
+    },
+    [currentlyProcessing, processQueue]
+  )
 
   // Handle input change with queue
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -177,7 +198,7 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
       timeoutRef.current = setTimeout(() => {
         addToQueue(value)
         setScannerInput("")
-        
+
         if (inputRef.current) {
           inputRef.current.focus()
         }
@@ -191,7 +212,7 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
     if (scannerInput.trim()) {
       addToQueue(scannerInput.trim())
       setScannerInput("")
-      
+
       if (inputRef.current) {
         inputRef.current.focus()
       }
@@ -205,12 +226,12 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
     queueRef.current = []
     setProcessingQueue([])
     processedCodesRef.current.clear()
-    
+
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current)
       timeoutRef.current = null
     }
-    
+
     if (inputRef.current) {
       inputRef.current.focus()
     }
@@ -236,19 +257,26 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
           {/* Status Indicator */}
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-              <div className={cn(
-                "w-3 h-3 rounded-full",
-                isActivelyScanning ? 'bg-yellow-500 animate-pulse' : 'bg-green-500'
-              )} />
+              <div
+                className={cn(
+                  "w-3 h-3 rounded-full",
+                  isActivelyScanning
+                    ? "bg-yellow-500 animate-pulse"
+                    : "bg-green-500"
+                )}
+              />
               <span className="text-sm text-muted-foreground font-medium">
-                {isActivelyScanning ? 'Processing...' : 'Ready'}
+                {isActivelyScanning ? "Processing..." : "Ready"}
               </span>
             </div>
             <div className="flex items-center gap-3">
               <Badge variant="outline" className="text-sm py-1 px-2">
                 {scanCount}
               </Badge>
-              <Badge variant="secondary" className="flex items-center gap-2 text-sm py-1 px-2">
+              <Badge
+                variant="secondary"
+                className="flex items-center gap-2 text-sm py-1 px-2"
+              >
                 <ShoppingCart className="h-4 w-4" />
                 {cart.items.length}
               </Badge>
@@ -278,11 +306,11 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
                     <div className="absolute bottom-0 right-0 w-full h-1 bg-blue-500 rounded-full" />
                     <div className="absolute bottom-0 right-0 w-1 h-full bg-blue-500 rounded-full" />
                   </div>
-                  
+
                   {/* Scanning line */}
-                  <div 
+                  <div
                     className="absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-blue-400 to-transparent opacity-80"
-                    style={{ animation: 'scanLine 2s ease-in-out infinite' }} 
+                    style={{ animation: "scanLine 2s ease-in-out infinite" }}
                   />
                 </div>
               </div>
@@ -292,7 +320,9 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
                   <div className="w-16 h-16 mx-auto bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg flex items-center justify-center mb-3">
                     <QrCode className="h-8 w-8 text-white" />
                   </div>
-                  <p className="text-sm text-gray-600 dark:text-gray-300 font-medium">Ready</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-300 font-medium">
+                    Ready
+                  </p>
                 </div>
               </div>
             )}
@@ -327,8 +357,8 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
                 autoComplete="off"
                 autoFocus
               />
-              <Button 
-                type="submit" 
+              <Button
+                type="submit"
                 disabled={!scannerInput.trim() || currentlyProcessing}
                 size="lg"
                 className="h-12 px-4"
@@ -336,10 +366,10 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
                 <QrCode className="h-5 w-5" />
               </Button>
             </div>
-            
-            <Button 
-              type="button" 
-              variant="outline" 
+
+            <Button
+              type="button"
+              variant="outline"
               onClick={handleClear}
               className="w-full h-10 text-sm"
               size="lg"

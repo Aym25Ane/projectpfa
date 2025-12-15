@@ -1,34 +1,55 @@
 "use client"
 
 import * as React from "react"
+import {
+  CreditCard,
+  ListChecks,
+  Loader2,
+  Minus,
+  Package,
+  PauseCircle,
+  Plus,
+  ShoppingCart,
+  Trash2,
+} from "lucide-react"
+
+import type { CartItem, CartState } from "../types"
+
+import { cn } from "@/lib/utils"
+
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { Input } from "@/components/ui/input"
-import { ShoppingCart, Plus, Minus, Trash2, Package, CreditCard, Loader2 } from "lucide-react"
-import { cn } from "@/lib/utils"
-import type { CartItem, CartState } from "../types"
+import { ScrollArea } from "@/components/ui/scroll-area"
 
 interface ShoppingCartProps {
   onCheckout: () => void
   isProcessing?: boolean
+  isSavingHold?: boolean
   cart: CartState
   removeFromCart: (itemId: string) => void
   updateQuantity: (itemId: string, quantity: number) => void
   updatePrice: (itemId: string, price: number) => void
+  onClearCart: () => void
+  onHoldCart: () => void
+  onOpenHoldDrawer: () => void
+  holdCount: number
 }
 
-export function ShoppingCartComponent({ 
+export function ShoppingCartComponent({
   onCheckout,
   isProcessing = false,
+  isSavingHold = false,
   cart,
   removeFromCart,
   updateQuantity,
-  updatePrice
+  updatePrice,
+  onClearCart,
+  onHoldCart,
+  onOpenHoldDrawer,
+  holdCount,
 }: ShoppingCartProps) {
-  
   return (
     <div className="h-full flex flex-col">
       {/* Cart Items */}
@@ -50,7 +71,9 @@ export function ShoppingCartComponent({
                 key={item.id}
                 item={item}
                 onRemove={() => removeFromCart(item.id)}
-                onUpdateQuantity={(quantity) => updateQuantity(item.id, quantity)}
+                onUpdateQuantity={(quantity) =>
+                  updateQuantity(item.id, quantity)
+                }
                 onUpdatePrice={(price) => updatePrice(item.id, price)}
               />
             ))}
@@ -58,43 +81,74 @@ export function ShoppingCartComponent({
         )}
       </ScrollArea>
 
-      {/* Cart Summary and Checkout - Touch Optimized */}
+      {/* Cart Summary and Actions */}
       {cart.items.length > 0 && (
         <div className="border-t bg-white p-4 space-y-4">
-          {/* Summary */}
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <span className="text-lg font-semibold text-gray-700">Items ({cart.totalItems})</span>
-              <span className="text-2xl font-bold text-gray-900">${cart.totalPrice.toFixed(2)}</span>
-            </div>
-            
-            <Separator />
-            
-            <div className="flex justify-between items-center">
-              <span className="text-xl font-bold">Total</span>
-              <span className="text-3xl font-bold text-primary">${cart.totalPrice.toFixed(2)}</span>
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div className="flex items-center justify-between">
+              <div className="text-sm text-muted-foreground">
+                Items ({cart.totalItems})
+              </div>
+              <div className="text-3xl font-bold text-slate-900">
+                ${cart.totalPrice.toFixed(2)}
+              </div>
             </div>
           </div>
 
-          {/* Checkout Button - Touch Optimized */}
-          <Button
-            onClick={onCheckout}
-            disabled={cart.items.length === 0 || isProcessing}
-            size="lg"
-            className="w-full h-16 text-xl font-bold rounded-2xl"
-          >
-            {isProcessing ? (
-              <>
-                <Loader2 className="h-6 w-6 mr-3 animate-spin" />
-                Processing...
-              </>
-            ) : (
-              <>
-                <CreditCard className="h-6 w-6 mr-3" />
-                Proceed to Checkout
-              </>
-            )}
-          </Button>
+          <div className="grid grid-cols-2 gap-3">
+            <Button
+              variant="outline"
+              onClick={onHoldCart}
+              disabled={cart.items.length === 0 || isProcessing || isSavingHold}
+              className="h-14 justify-center gap-2 rounded-2xl"
+            >
+              {isSavingHold ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                <PauseCircle className="h-5 w-5" />
+              )}
+              Hold cart
+            </Button>
+
+            <Button
+              variant="secondary"
+              onClick={onOpenHoldDrawer}
+              className="h-14 justify-center gap-2 rounded-2xl"
+            >
+              <ListChecks className="h-5 w-5" /> Waiting list
+              {holdCount > 0 && (
+                <Badge className="bg-slate-900 text-white">{holdCount}</Badge>
+              )}
+            </Button>
+
+            <Button
+              onClick={onCheckout}
+              disabled={cart.items.length === 0 || isProcessing}
+              className="h-16 text-lg font-semibold rounded-2xl"
+            >
+              {isProcessing ? (
+                <>
+                  <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                  Processing checkout
+                </>
+              ) : (
+                <>
+                  <CreditCard className="h-5 w-5 mr-2" />
+                  Checkout
+                </>
+              )}
+            </Button>
+
+            <Button
+              variant="ghost"
+              onClick={onClearCart}
+              disabled={cart.items.length === 0 || isProcessing}
+              className="h-16 text-lg font-semibold rounded-2xl border border-dashed"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Clear cart
+            </Button>
+          </div>
         </div>
       )}
     </div>
@@ -109,22 +163,30 @@ interface CartItemCardProps {
   onUpdatePrice: (price: number) => void
 }
 
-function CartItemCard({ item, onRemove, onUpdateQuantity, onUpdatePrice }: CartItemCardProps) {
+function CartItemCard({
+  item,
+  onRemove,
+  onUpdateQuantity,
+  onUpdatePrice,
+}: CartItemCardProps) {
   const [isUpdating, setIsUpdating] = React.useState(false)
   const [priceInput, setPriceInput] = React.useState(item.price.toString())
   const [isEditingPrice, setIsEditingPrice] = React.useState(false)
 
-  const handleQuantityChange = React.useCallback(async (newQuantity: number) => {
-    if (newQuantity < 1 || newQuantity > item.availableQuantity) return
-    
-    setIsUpdating(true)
-    try {
-      onUpdateQuantity(newQuantity)
-    } finally {
-      // Small delay to show loading state
-      setTimeout(() => setIsUpdating(false), 200)
-    }
-  }, [item.availableQuantity, onUpdateQuantity])
+  const handleQuantityChange = React.useCallback(
+    async (newQuantity: number) => {
+      if (newQuantity < 1 || newQuantity > item.availableQuantity) return
+
+      setIsUpdating(true)
+      try {
+        onUpdateQuantity(newQuantity)
+      } finally {
+        // Small delay to show loading state
+        setTimeout(() => setIsUpdating(false), 200)
+      }
+    },
+    [item.availableQuantity, onUpdateQuantity]
+  )
 
   const handleIncrement = React.useCallback(() => {
     if (item.quantity < item.availableQuantity) {
@@ -149,14 +211,17 @@ function CartItemCard({ item, onRemove, onUpdateQuantity, onUpdatePrice }: CartI
     }
   }, [priceInput, onUpdatePrice, item.price])
 
-  const handlePriceKeyDown = React.useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      handlePriceSubmit()
-    } else if (e.key === 'Escape') {
-      setPriceInput(item.price.toString())
-      setIsEditingPrice(false)
-    }
-  }, [handlePriceSubmit, item.price])
+  const handlePriceKeyDown = React.useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === "Enter") {
+        handlePriceSubmit()
+      } else if (e.key === "Escape") {
+        setPriceInput(item.price.toString())
+        setIsEditingPrice(false)
+      }
+    },
+    [handlePriceSubmit, item.price]
+  )
 
   // Update price input when item price changes externally
   React.useEffect(() => {
@@ -173,15 +238,18 @@ function CartItemCard({ item, onRemove, onUpdateQuantity, onUpdatePrice }: CartI
             {/* Product Image - Larger for touch */}
             <div className="w-20 h-20 bg-gray-100 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 border border-gray-200">
               {item.imageUrl ? (
-                <img 
-                  src={item.imageUrl} 
-                  alt={item.productName}
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    console.log('Image failed to load:', item.imageUrl)
-                    e.currentTarget.style.display = 'none'
-                  }}
-                />
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={item.imageUrl}
+                    alt={item.productName}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      console.log("Image failed to load:", item.imageUrl)
+                      e.currentTarget.style.display = "none"
+                    }}
+                  />
+                </>
               ) : (
                 <Package className="h-8 w-8 text-gray-400" />
               )}
@@ -192,9 +260,7 @@ function CartItemCard({ item, onRemove, onUpdateQuantity, onUpdatePrice }: CartI
               <h3 className="font-semibold text-gray-900 text-lg leading-tight mb-2 line-clamp-2">
                 {item.productName}
               </h3>
-              <p className="text-sm text-gray-600 mb-1">
-                {item.variantName}
-              </p>
+              <p className="text-sm text-gray-600 mb-1">{item.variantName}</p>
             </div>
           </div>
 
@@ -279,16 +345,18 @@ function CartItemCard({ item, onRemove, onUpdateQuantity, onUpdatePrice }: CartI
             >
               <Minus className="h-6 w-6" />
             </Button>
-            
+
             <div className="bg-gray-100 rounded-xl px-6 py-3 min-w-[60px] text-center border-2">
-              <span className={cn(
-                "text-xl font-bold text-gray-900",
-                isUpdating && "opacity-50"
-              )}>
+              <span
+                className={cn(
+                  "text-xl font-bold text-gray-900",
+                  isUpdating && "opacity-50"
+                )}
+              >
                 {item.quantity}
               </span>
             </div>
-            
+
             <Button
               variant="outline"
               size="sm"
@@ -302,14 +370,17 @@ function CartItemCard({ item, onRemove, onUpdateQuantity, onUpdatePrice }: CartI
 
           {/* Stock Status - Larger badge */}
           <div className="flex-shrink-0">
-            <Badge 
-              variant={item.quantity === item.availableQuantity ? "destructive" : "secondary"}
+            <Badge
+              variant={
+                item.quantity === item.availableQuantity
+                  ? "destructive"
+                  : "secondary"
+              }
               className="text-sm px-4 py-2 font-semibold"
             >
-              {item.quantity === item.availableQuantity 
+              {item.quantity === item.availableQuantity
                 ? "Max reached"
-                : `${item.availableQuantity - item.quantity} left`
-              }
+                : `${item.availableQuantity - item.quantity} left`}
             </Badge>
           </div>
         </div>
