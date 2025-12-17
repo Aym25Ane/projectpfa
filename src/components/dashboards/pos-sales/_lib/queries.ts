@@ -100,6 +100,50 @@ export async function getPOSSales(
           })
         }
 
+        // Customer name filter (from column filter)
+        if (input.customerName) {
+          filters.push({
+            OR: [
+              {
+                customer: {
+                  name: {
+                    contains: input.customerName,
+                    mode: "insensitive" as const,
+                  },
+                },
+              },
+              {
+                customerName: {
+                  contains: input.customerName,
+                  mode: "insensitive" as const,
+                },
+              },
+              // Also search by sale number
+              {
+                saleNumber: {
+                  contains: input.customerName,
+                  mode: "insensitive" as const,
+                },
+              },
+              // Also search by phone
+              {
+                customer: {
+                  phone: {
+                    contains: input.customerName,
+                    mode: "insensitive" as const,
+                  },
+                },
+              },
+              {
+                customerPhone: {
+                  contains: input.customerName,
+                  mode: "insensitive" as const,
+                },
+              },
+            ],
+          })
+        }
+
         // Customer phone filter
         if (input.customerPhone) {
           filters.push({

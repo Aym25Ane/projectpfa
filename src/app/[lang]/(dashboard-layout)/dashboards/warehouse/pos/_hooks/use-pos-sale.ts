@@ -9,11 +9,16 @@ import { createPOSSale } from "../_lib/actions"
 
 interface SaleResult {
   success: boolean
-  sale?: POSSaleWithDetails
+  data?: POSSaleWithDetails
   error?: string
 }
 
-export function usePOSSale() {
+interface UsePOSSaleOptions {
+  /** If true, suppresses the default toast notifications */
+  silent?: boolean
+}
+
+export function usePOSSale(options: UsePOSSaleOptions = {}) {
   const [isCreating, setIsCreating] = React.useState(false)
   const [createdSale, setCreatedSale] =
     React.useState<POSSaleWithDetails | null>(null)
@@ -27,34 +32,40 @@ export function usePOSSale() {
 
         if (result.success && result.data) {
           setCreatedSale(result.data)
-          toast({
-            title: "Sale completed successfully",
-            description: `Sale #${result.data.saleNumber} has been created`,
-          })
-          return { success: true, sale: result.data }
+          if (!options.silent) {
+            toast({
+              title: "Sale completed successfully",
+              description: `Sale #${result.data.saleNumber} has been created`,
+            })
+          }
+          return { success: true, data: result.data }
         } else {
-          toast({
-            title: "Failed to create sale",
-            description: result.error || "An unexpected error occurred",
-            variant: "destructive",
-          })
+          if (!options.silent) {
+            toast({
+              title: "Failed to create sale",
+              description: result.error || "An unexpected error occurred",
+              variant: "destructive",
+            })
+          }
           return { success: false, error: result.error }
         }
       } catch (error) {
         const errorMessage =
           error instanceof Error ? error.message : "Failed to create sale"
 
-        toast({
-          title: "Sale creation failed",
-          description: errorMessage,
-          variant: "destructive",
-        })
+        if (!options.silent) {
+          toast({
+            title: "Sale creation failed",
+            description: errorMessage,
+            variant: "destructive",
+          })
+        }
         return { success: false, error: errorMessage }
       } finally {
         setIsCreating(false)
       }
     },
-    []
+    [options.silent]
   )
 
   const resetSale = React.useCallback(() => {

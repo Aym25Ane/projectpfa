@@ -24,6 +24,7 @@ import {
   listPOSCartHolds,
   savePOSCartHold,
 } from "../_lib/cart-hold-actions"
+import { printPOSReceipt } from "../_lib/print-utils"
 import { CartHoldDrawer } from "./cart-hold-drawer"
 import { CustomerForm } from "./customer-form"
 import { OrderTicket } from "./order-ticket"
@@ -45,6 +46,8 @@ export function POSInterface() {
   const [isHoldDrawerOpen, setIsHoldDrawerOpen] = React.useState(false)
   const [isSavingHold, setIsSavingHold] = React.useState(false)
   const [isLoadingHolds, setIsLoadingHolds] = React.useState(false)
+  const [isQuickSaleProcessing, setIsQuickSaleProcessing] =
+    React.useState(false)
 
   const {
     cart,
@@ -56,7 +59,11 @@ export function POSInterface() {
     applyPriceMode,
     replaceCart,
   } = useCart()
+
+  // Regular checkout uses hook with toasts
   const { createSale, isCreating, createdSale } = usePOSSale()
+  // Quick sale uses silent hook (handles its own toasts)
+  const { createSale: createQuickSale } = usePOSSale({ silent: true })
 
   const refreshCartHolds = React.useCallback(async () => {
     setIsLoadingHolds(true)
@@ -423,6 +430,74 @@ export function POSInterface() {
     setShowPaymentSelection(true)
   }, [])
 
+  // Quick Sale: Walk-in customer + Cash payment + Auto-print receipt
+  const handleQuickSale = React.useCallback(async () => {
+    if (items.length === 0) return
+
+    setIsQuickSaleProcessing(true)
+
+    // Create sale with walk-in customer and cash payment (using silent hook)
+    const result = await createQuickSale({
+      customer: {
+        name: "Walk-in Customer",
+        phone: "000-000-0000",
+      },
+      items: items.map((item) => ({
+        productId: item.productId,
+        productVariantAssignmentId: item.productVariantAssignmentId,
+        warehouseStockId: item.warehouseStockId,
+        quantity: item.quantity,
+        unitPrice: item.price,
+        productName: item.productName,
+        variantName: item.variantName,
+        sku: item.sku,
+      })),
+      paymentMethod: "CASH",
+      notes: "Vente Rapide",
+    })
+
+    setIsQuickSaleProcessing(false)
+
+    if (result.success && result.data) {
+      // Auto-print receipt
+      const printerWidth =
+        (localStorage.getItem("thermal-printer-width") as "58mm" | "80mm") ||
+        "80mm"
+      const printed = printPOSReceipt(result.data, printerWidth)
+
+      if (!printed) {
+        toast({
+          title: "Impression échouée",
+          description: "Impossible d'ouvrir la fenêtre d'impression",
+          variant: "destructive",
+        })
+      }
+
+      // Reset for new order
+      clearCart()
+      refreshCartHolds()
+
+      toast({
+        title: "Vente créée",
+        description: `Vente #${result.data.saleNumber} - ${result.data.totalAmount.toFixed(2)} DH`,
+      })
+    } else {
+      toast({
+        title: "Erreur",
+        description: result.error || "Échec de la création de la vente",
+        variant: "destructive",
+      })
+    }
+  }, [items, createQuickSale, clearCart, refreshCartHolds])
+
+  // Open cash drawer - placeholder for future implementation
+  const handleOpenDrawer = React.useCallback(() => {
+    toast({
+      title: "Tiroir caisse",
+      description: "Fonctionnalité bientôt disponible",
+    })
+  }, [])
+
   const handlePriceModeChange = React.useCallback(
     (mode: POSPriceMode) => {
       setPriceMode(mode)
@@ -550,7 +625,10 @@ export function POSInterface() {
       <div className="w-[22rem] xl:w-[26rem] border-l bg-card/30">
         <ShoppingCartComponent
           onCheckout={handleCheckout}
+          onQuickSale={handleQuickSale}
+          onOpenDrawer={handleOpenDrawer}
           isProcessing={isCreating}
+          isQuickSaleProcessing={isQuickSaleProcessing}
           isSavingHold={isSavingHold}
           cart={cart}
           removeFromCart={removeFromCart}

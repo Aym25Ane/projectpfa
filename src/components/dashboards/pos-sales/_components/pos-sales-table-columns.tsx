@@ -415,8 +415,14 @@ export function getPOSSalesTableColumns({
         <DataTableColumnHeader column={column} title="Loyalty" />
       ),
       cell: ({ row }) => {
-        const { loyaltyPointsEarned, loyaltyPointsUsed } = row.original
-        if (loyaltyPointsEarned === 0 && loyaltyPointsUsed === 0) {
+        const { loyaltyPointsEarned, loyaltyPointsUsed, customer } =
+          row.original
+        // Walk-in customers (no customer.id) should not show loyalty points
+        const isWalkIn = !customer?.id
+        if (
+          isWalkIn ||
+          (loyaltyPointsEarned === 0 && loyaltyPointsUsed === 0)
+        ) {
           return <span className="text-muted-foreground">-</span>
         }
         return (

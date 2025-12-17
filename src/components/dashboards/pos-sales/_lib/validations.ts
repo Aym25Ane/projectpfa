@@ -6,6 +6,7 @@ const posSalesSearchParamsSchema = z.object({
   per_page: z.coerce.number().default(10),
   search: z.string().optional(),
   saleNumber: z.string().optional(),
+  customerName: z.string().optional(),
   customerPhone: z.string().optional(),
   status: z
     .union([z.string(), z.array(z.string())])
