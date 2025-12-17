@@ -42,65 +42,72 @@ export function generateStockReceiptHTML(data: StockExportData): string {
 
     body {
       font-family: 'Courier New', monospace;
-      font-size: 10px;
-      line-height: 1.3;
+      font-size: 11px;
+      line-height: 1.4;
       width: 76mm;
       max-width: 76mm;
+      font-weight: bold;
     }
 
     .header {
       text-align: center;
-      padding-bottom: 4px;
-      border-bottom: 1px dashed #000;
-      margin-bottom: 4px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #000;
+      margin-bottom: 6px;
     }
 
     .header h1 {
       font-size: 14px;
       font-weight: bold;
-      margin-bottom: 2px;
+      margin-bottom: 4px;
     }
 
     .header .warehouse {
-      font-size: 12px;
+      font-size: 13px;
       font-weight: bold;
     }
 
     .header .date {
-      font-size: 9px;
+      font-size: 10px;
       color: #333;
+      margin-top: 4px;
+      font-weight: normal;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 9px;
+      font-size: 10px;
     }
 
     thead {
-      border-bottom: 1px solid #000;
+      border-bottom: 2px solid #000;
     }
 
     th {
       font-weight: bold;
       text-align: left;
-      padding: 2px 1px;
-      font-size: 8px;
+      padding: 4px 2px;
+      font-size: 10px;
+      border: 1px solid #000;
+      background-color: #f0f0f0;
     }
 
     td {
-      padding: 2px 1px;
+      padding: 3px 2px;
       vertical-align: top;
+      border: 1px solid #000;
+      font-weight: bold;
     }
 
     .product-cell {
-      max-width: 32mm;
+      max-width: 28mm;
       overflow: hidden;
     }
 
     .product-name {
       font-weight: bold;
-      font-size: 9px;
+      font-size: 10px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -110,30 +117,31 @@ export function generateStockReceiptHTML(data: StockExportData): string {
     .price-cell,
     .value-cell {
       text-align: right;
-      font-size: 9px;
+      font-size: 10px;
+      font-weight: bold;
     }
 
     .totals {
-      border-top: 1px dashed #000;
-      margin-top: 4px;
-      padding-top: 4px;
+      border-top: 2px solid #000;
+      margin-top: 6px;
+      padding-top: 6px;
     }
 
     .totals-row {
       display: flex;
       justify-content: space-between;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: bold;
-      padding: 2px 0;
+      padding: 3px 0;
     }
 
     .footer {
-      margin-top: 8px;
-      padding-top: 4px;
-      border-top: 1px dashed #000;
+      margin-top: 10px;
+      padding-top: 6px;
+      border-top: 2px solid #000;
       text-align: center;
-      font-size: 8px;
-      color: #666;
+      font-size: 10px;
+      color: #333;
     }
 
     @media print {

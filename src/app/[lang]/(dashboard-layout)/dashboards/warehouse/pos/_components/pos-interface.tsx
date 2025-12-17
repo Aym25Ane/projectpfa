@@ -372,6 +372,8 @@ export function POSInterface() {
       setShowPaymentSelection(false)
 
       // Create sale with selected payment method (no mapping needed - types match database)
+      // Only apply loyalty points for registered customers (those with an id)
+      const isWalkIn = !customer.id
       const result = await createSale({
         customer: {
           id: customer.id,
@@ -389,8 +391,11 @@ export function POSInterface() {
           sku: item.sku,
         })),
         paymentMethod,
+        // Walk-in customers (no id) don't use loyalty points
         loyaltyPointsToUse:
-          loyaltyPointsToRedeem > 0 ? loyaltyPointsToRedeem : undefined,
+          !isWalkIn && loyaltyPointsToRedeem > 0
+            ? loyaltyPointsToRedeem
+            : undefined,
         notes: "POS Sale",
       })
 
@@ -404,12 +409,15 @@ export function POSInterface() {
 
   const handleCustomerSkip = React.useCallback(async () => {
     // Create default customer for walk-in (using format: phone number based on warehouse)
+    // Walk-in customers have no id, so they won't get loyalty points
     const defaultCustomer: POSCustomer = {
       phone: "000-000-0000", // Default format as requested
       name: "Walk-in Customer",
+      // No id - this indicates a walk-in customer who doesn't earn/use loyalty points
     }
 
     setCustomer(defaultCustomer)
+    setLoyaltyPointsToRedeem(0) // Walk-in customers don't get loyalty points
     setShowCustomerForm(false)
     // Show payment method selection instead of creating order immediately
     setShowPaymentSelection(true)
@@ -467,6 +475,7 @@ export function POSInterface() {
                 onScanSuccess={() => {}}
                 cart={cart}
                 addToCart={addToCart}
+                priceMode={priceMode}
               />
             </div>
           ) : (

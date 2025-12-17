@@ -25,9 +25,15 @@ interface QRScannerProps {
   onScanSuccess: () => void
   cart: CartState
   addToCart: (item: Omit<CartItem, "id" | "totalPrice">) => AddToCartResult
+  priceMode: "customer" | "bulk"
 }
 
-export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
+export function QRScanner({
+  onScanSuccess,
+  cart,
+  addToCart,
+  priceMode,
+}: QRScannerProps) {
   const [scannerInput, setScannerInput] = React.useState("")
   const [lastScan, setLastScan] = React.useState<string>("")
   const [processingQueue, setProcessingQueue] = React.useState<string[]>([])
@@ -38,6 +44,7 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
   const timeoutRef = React.useRef<NodeJS.Timeout | null>(null)
   const queueRef = React.useRef<string[]>([])
   const processedCodesRef = React.useRef<Map<string, number>>(new Map())
+  const isProcessingRef = React.useRef(false) // Extra lock to prevent double processing
 
   // Auto-focus the input when component mounts
   React.useEffect(() => {
@@ -53,20 +60,25 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
         return
       }
 
-      // Remove duplicate prevention - allow immediate re-scanning for quantity increment
-      // Only prevent the exact same scan within 100ms to avoid rapid-fire duplicates
-      const now = Date.now()
-      const lastProcessed = processedCodesRef.current.get(value)
-      if (lastProcessed && now - lastProcessed < 100) {
+      // Prevent double processing - use ref for immediate check
+      if (isProcessingRef.current) {
         return
       }
 
+      // Prevent the exact same scan within 500ms to avoid rapid-fire duplicates from scanner
+      const now = Date.now()
+      const lastProcessed = processedCodesRef.current.get(value)
+      if (lastProcessed && now - lastProcessed < 500) {
+        return
+      }
+
+      // Set processing lock immediately
+      isProcessingRef.current = true
       processedCodesRef.current.set(value, now)
 
-      // Clean up old processed codes more frequently
+      // Clean up old processed codes
       for (const [code, timestamp] of processedCodesRef.current.entries()) {
         if (now - timestamp > 5000) {
-          // Clean up after 5 seconds instead of 30
           processedCodesRef.current.delete(code)
         }
       }
@@ -75,14 +87,19 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
         const result = await scanBarcode(value)
 
         if (result.success && result.data) {
-          console.log("Scanned product data:", result.data) // Debug log
-
           // Check if this item is already in the cart
           const existingItem = cart.items.find(
             (item) =>
               item.productVariantAssignmentId ===
               result.data!.productVariantAssignmentId
           )
+
+          // Use the correct price based on priceMode (same as manual selection)
+          // customerPrice = posPrice, bulkPrice = sellingPrice
+          const basePrice =
+            priceMode === "bulk"
+              ? result.data.bulkPrice
+              : result.data.customerPrice
 
           // Add product to cart using the returned data structure
           const addResult = addToCart({
@@ -92,9 +109,9 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
             variantName: result.data.variantName,
             sku: result.data.sku,
             quantity: 1,
-            price: result.data.price,
-            customerPrice: result.data.price,
-            bulkPrice: result.data.price,
+            price: basePrice,
+            customerPrice: result.data.customerPrice,
+            bulkPrice: result.data.bulkPrice,
             availableQuantity: result.data.availableQuantity,
             warehouseStockId: result.data.warehouseStockId,
             imageUrl: result.data.imageUrl,
@@ -140,9 +157,14 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
           description: "Scanning failed",
           variant: "destructive",
         })
+      } finally {
+        // Release processing lock after a short delay to prevent rapid re-processing
+        setTimeout(() => {
+          isProcessingRef.current = false
+        }, 200)
       }
     },
-    [cart.items, addToCart, onScanSuccess]
+    [cart.items, addToCart, onScanSuccess, priceMode]
   )
 
   // Process queue continuously
@@ -194,15 +216,41 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
     }
 
     // Auto-submit when input looks like a barcode/QR code
+    // Increased timeout to 300ms to allow scanner to complete sending all characters
     if (value.length >= 6) {
       timeoutRef.current = setTimeout(() => {
-        addToQueue(value)
-        setScannerInput("")
+        // Only process if we're not already processing
+        if (!isProcessingRef.current) {
+          addToQueue(value)
+          setScannerInput("")
+        }
 
         if (inputRef.current) {
           inputRef.current.focus()
         }
-      }, 150)
+      }, 300)
+    }
+  }
+
+  // Handle key down for Enter key (scanners often send Enter at the end)
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault()
+
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current)
+        timeoutRef.current = null
+      }
+
+      const value = scannerInput.trim()
+      if (value && !isProcessingRef.current) {
+        addToQueue(value)
+        setScannerInput("")
+      }
+
+      if (inputRef.current) {
+        inputRef.current.focus()
+      }
     }
   }
 
@@ -351,6 +399,7 @@ export function QRScanner({ onScanSuccess, cart, addToCart }: QRScannerProps) {
                 type="text"
                 value={scannerInput}
                 onChange={handleInputChange}
+                onKeyDown={handleKeyDown}
                 placeholder="Point scanner here..."
                 className="font-mono text-lg h-12"
                 disabled={currentlyProcessing}

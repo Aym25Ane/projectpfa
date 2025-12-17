@@ -91,7 +91,7 @@ export function ProductSalesReportDialog({
     const rows = report.items.map((item) => [
       item.productName,
       item.quantity.toString(),
-      item.avgUnitPrice.toFixed(2),
+      item.unitPrice.toFixed(2),
       item.totalAmount.toFixed(2),
       item.margin.toFixed(2),
     ])
@@ -184,14 +184,18 @@ export function ProductSalesReportDialog({
 
             {/* Report table */}
             <div className="flex-1 overflow-auto border rounded-md">
-              <Table>
+              <Table className="[&_th]:border [&_td]:border">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Produit</TableHead>
-                    <TableHead className="text-right">Qté</TableHead>
-                    <TableHead className="text-right">PU</TableHead>
-                    <TableHead className="text-right">Montant</TableHead>
-                    <TableHead className="text-right">Marge</TableHead>
+                    <TableHead className="font-bold">Produit</TableHead>
+                    <TableHead className="text-right font-bold">Qté</TableHead>
+                    <TableHead className="text-right font-bold">PU</TableHead>
+                    <TableHead className="text-right font-bold">
+                      Montant
+                    </TableHead>
+                    <TableHead className="text-right font-bold">
+                      Marge
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -205,8 +209,10 @@ export function ProductSalesReportDialog({
                       </TableCell>
                     </TableRow>
                   ) : (
-                    report.items.map((item) => (
-                      <TableRow key={item.productId}>
+                    report.items.map((item, index) => (
+                      <TableRow
+                        key={`${item.productId}-${item.unitPrice}-${index}`}
+                      >
                         <TableCell className="font-medium">
                           {item.productName}
                         </TableCell>
@@ -214,7 +220,7 @@ export function ProductSalesReportDialog({
                           {item.quantity}
                         </TableCell>
                         <TableCell className="text-right">
-                          {formatCurrency(item.avgUnitPrice)}
+                          {formatCurrency(item.unitPrice)}
                         </TableCell>
                         <TableCell className="text-right font-medium">
                           {formatCurrency(item.totalAmount)}
@@ -274,7 +280,7 @@ function generateThermalReceiptHTML(
         <div class="product-name">${escapeHTML(item.productName)}</div>
       </td>
       <td class="qty-cell">${item.quantity}</td>
-      <td class="price-cell">${formatPrice(item.avgUnitPrice)}</td>
+      <td class="price-cell">${formatPrice(item.unitPrice)}</td>
       <td class="price-cell">${formatPrice(item.totalAmount)}</td>
       <td class="price-cell ${item.margin >= 0 ? "positive" : "negative"}">${formatPrice(item.margin)}</td>
     </tr>
@@ -302,70 +308,77 @@ function generateThermalReceiptHTML(
 
     body {
       font-family: 'Courier New', monospace;
-      font-size: 10px;
-      line-height: 1.3;
+      font-size: 11px;
+      line-height: 1.4;
       width: 76mm;
       max-width: 76mm;
+      font-weight: bold;
     }
 
     .header {
       text-align: center;
-      padding-bottom: 4px;
-      border-bottom: 1px dashed #000;
-      margin-bottom: 4px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #000;
+      margin-bottom: 6px;
     }
 
     .header h1 {
-      font-size: 12px;
+      font-size: 14px;
       font-weight: bold;
-      margin-bottom: 2px;
+      margin-bottom: 4px;
     }
 
     .header .warehouse {
-      font-size: 11px;
+      font-size: 13px;
       font-weight: bold;
     }
 
     .header .date-range {
-      font-size: 9px;
-      margin-top: 2px;
+      font-size: 11px;
+      margin-top: 4px;
+      font-weight: bold;
     }
 
     .header .date {
-      font-size: 8px;
+      font-size: 10px;
       color: #333;
+      font-weight: normal;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 9px;
+      font-size: 10px;
     }
 
     thead {
-      border-bottom: 1px solid #000;
+      border-bottom: 2px solid #000;
     }
 
     th {
       font-weight: bold;
       text-align: left;
-      padding: 2px 1px;
-      font-size: 8px;
+      padding: 4px 2px;
+      font-size: 10px;
+      border: 1px solid #000;
+      background-color: #f0f0f0;
     }
 
     td {
-      padding: 2px 1px;
+      padding: 3px 2px;
       vertical-align: top;
+      border: 1px solid #000;
+      font-weight: bold;
     }
 
     .product-cell {
-      max-width: 30mm;
+      max-width: 28mm;
       overflow: hidden;
     }
 
     .product-name {
       font-weight: bold;
-      font-size: 8px;
+      font-size: 10px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -374,30 +387,39 @@ function generateThermalReceiptHTML(
     .qty-cell,
     .price-cell {
       text-align: right;
-      font-size: 8px;
+      font-size: 10px;
+      font-weight: bold;
+    }
+
+    .positive {
+      color: #000;
+    }
+
+    .negative {
+      color: #c00;
     }
 
     .totals {
-      border-top: 1px dashed #000;
-      margin-top: 4px;
-      padding-top: 4px;
+      border-top: 2px solid #000;
+      margin-top: 6px;
+      padding-top: 6px;
     }
 
     .totals-row {
       display: flex;
       justify-content: space-between;
-      font-size: 10px;
+      font-size: 12px;
       font-weight: bold;
-      padding: 2px 0;
+      padding: 3px 0;
     }
 
     .footer {
-      margin-top: 8px;
-      padding-top: 4px;
-      border-top: 1px dashed #000;
+      margin-top: 10px;
+      padding-top: 6px;
+      border-top: 2px solid #000;
       text-align: center;
-      font-size: 8px;
-      color: #666;
+      font-size: 10px;
+      color: #333;
     }
 
     @media print {

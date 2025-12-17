@@ -373,12 +373,30 @@ export async function generateProductSalesReport(
       }
     }
 
-    // Set date range boundaries
-    const startDate = new Date(dateFrom)
-    startDate.setHours(0, 0, 0, 0)
+    // Set date range boundaries using UTC to avoid timezone issues
+    const startDate = new Date(
+      Date.UTC(
+        dateFrom.getUTCFullYear(),
+        dateFrom.getUTCMonth(),
+        dateFrom.getUTCDate(),
+        0,
+        0,
+        0,
+        0
+      )
+    )
 
-    const endDate = new Date(dateTo)
-    endDate.setHours(23, 59, 59, 999)
+    const endDate = new Date(
+      Date.UTC(
+        dateTo.getUTCFullYear(),
+        dateTo.getUTCMonth(),
+        dateTo.getUTCDate(),
+        23,
+        59,
+        59,
+        999
+      )
+    )
 
     // Get all completed sales items in the date range
     const salesItems = await db.pOSSaleItem.findMany({
@@ -403,46 +421,41 @@ export async function generateProductSalesReport(
       },
     })
 
-    // Group by product (using productId as unique identifier)
-    const productMap = new Map<
-      number,
+    // Group by product AND price (separate rows for same product sold at different prices)
+    const productPriceMap = new Map<
+      string,
       {
         productId: number
         productName: string
+        unitPrice: number
         quantity: number
         totalAmount: number
         costPrice: number
-        priceSum: number // For calculating average
-        priceCount: number
       }
     >()
 
     for (const item of salesItems) {
-      const key = item.productId // Use productId as unique key
+      // Use productId + unitPrice as unique key to group by price
+      const key = `${item.productId}-${item.unitPrice}`
 
-      if (productMap.has(key)) {
-        const existing = productMap.get(key)!
+      if (productPriceMap.has(key)) {
+        const existing = productPriceMap.get(key)!
         existing.quantity += item.quantity
         existing.totalAmount += item.totalPrice
-        existing.priceSum += item.unitPrice * item.quantity // Weight by quantity for proper average
-        existing.priceCount += item.quantity
       } else {
-        productMap.set(key, {
+        productPriceMap.set(key, {
           productId: item.productId,
           productName: item.productName,
+          unitPrice: item.unitPrice,
           quantity: item.quantity,
           totalAmount: item.totalPrice,
           costPrice: item.product.wareHousePrice,
-          priceSum: item.unitPrice * item.quantity,
-          priceCount: item.quantity,
         })
       }
     }
 
     // Convert to report items
-    const items = Array.from(productMap.values()).map((item) => {
-      const avgUnitPrice =
-        item.priceCount > 0 ? item.priceSum / item.priceCount : 0
+    const items = Array.from(productPriceMap.values()).map((item) => {
       const totalCost = item.costPrice * item.quantity
       const margin = item.totalAmount - totalCost
 
@@ -450,7 +463,7 @@ export async function generateProductSalesReport(
         productId: item.productId,
         productName: item.productName,
         quantity: item.quantity,
-        avgUnitPrice: Math.round(avgUnitPrice * 100) / 100,
+        unitPrice: Math.round(item.unitPrice * 100) / 100,
         totalAmount: Math.round(item.totalAmount * 100) / 100,
         costPrice: item.costPrice,
         totalCost: Math.round(totalCost * 100) / 100,
@@ -458,8 +471,12 @@ export async function generateProductSalesReport(
       }
     })
 
-    // Sort by total amount descending
-    items.sort((a, b) => b.totalAmount - a.totalAmount)
+    // Sort by product name first, then by unit price descending
+    items.sort((a, b) => {
+      const nameCompare = a.productName.localeCompare(b.productName)
+      if (nameCompare !== 0) return nameCompare
+      return b.unitPrice - a.unitPrice
+    })
 
     // Calculate summary
     const summary = items.reduce(

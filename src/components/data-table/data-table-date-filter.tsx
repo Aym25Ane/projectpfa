@@ -83,6 +83,12 @@ export function DataTableDateFilter<TData>({
     return date ? [date] : []
   }, [columnFilterValue, multiple])
 
+  // Convert a local date to UTC midnight timestamp
+  // This ensures the date selected in the UI matches the date used in server queries
+  const toUTCTimestamp = React.useCallback((d: Date): number => {
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  }, [])
+
   const onSelect = React.useCallback(
     (date: Date | DateRange | undefined) => {
       if (!date) {
@@ -91,14 +97,15 @@ export function DataTableDateFilter<TData>({
       }
 
       if (multiple && !("getTime" in date)) {
-        const from = date.from?.getTime()
-        const to = date.to?.getTime()
+        // Convert to UTC timestamps to avoid timezone issues
+        const from = date.from ? toUTCTimestamp(date.from) : undefined
+        const to = date.to ? toUTCTimestamp(date.to) : undefined
         column.setFilterValue(from || to ? [from, to] : undefined)
       } else if (!multiple && "getTime" in date) {
-        column.setFilterValue(date.getTime())
+        column.setFilterValue(toUTCTimestamp(date))
       }
     },
-    [column, multiple]
+    [column, multiple, toUTCTimestamp]
   )
 
   const onReset = React.useCallback(

@@ -82,7 +82,7 @@ export interface ProductSalesReportItem {
   productId: number
   productName: string
   quantity: number // Total quantity sold (Qté)
-  avgUnitPrice: number // Average selling price (PU)
+  unitPrice: number // Selling price (PU) - actual price, not average
   totalAmount: number // Total revenue (Montant = PU * Qté)
   costPrice: number // Warehouse price (cost per unit)
   totalCost: number // Total cost (costPrice * quantity)

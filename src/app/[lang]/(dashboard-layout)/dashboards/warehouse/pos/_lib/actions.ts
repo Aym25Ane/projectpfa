@@ -103,21 +103,26 @@ export async function scanBarcode(barcode: string) {
       }
     }
 
-    // Determine price based on warehouse pricing
-    const price = productVariantAssignment.product.wareHousePrice
+    // Get prices - same as manual selection:
+    // customerPrice = posPrice (used when priceMode is "customer")
+    // bulkPrice = sellingPrice (used when priceMode is "bulk")
+    const product = productVariantAssignment.product
+    const customerPrice = product.posPrice
+    const bulkPrice = product.sellingPrice
 
     return {
       success: true,
       data: {
-        productId: productVariantAssignment.product.id,
+        productId: product.id,
         productVariantAssignmentId: productVariantAssignment.id,
-        productName: productVariantAssignment.product.name,
+        productName: product.name,
         variantName: productVariantAssignment.productVariant.name,
         sku: productVariantAssignment.productVariant.sku,
-        price,
+        customerPrice,
+        bulkPrice,
         availableQuantity,
         warehouseStockId: warehouseStock.id,
-        imageUrl: productVariantAssignment.product.images[0] || undefined, // Use first image from array
+        imageUrl: product.images[0] || undefined,
       },
     }
   } catch (error) {

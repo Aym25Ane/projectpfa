@@ -102,8 +102,16 @@ export function PaymentMethodSelection({
   const [selectedMethod, setSelectedMethod] =
     React.useState<POSPaymentMethod | null>(null)
 
+  // Check if customer is a registered customer (has id) - walk-in customers don't get loyalty points
+  const isRegisteredCustomer = !!customer?.id
+
+  // Only apply loyalty discount for registered customers
+  const effectiveLoyaltyPoints = isRegisteredCustomer
+    ? loyaltyPointsToRedeem
+    : 0
+
   // Calculate final total after loyalty discount
-  const finalTotal = cartTotal - loyaltyPointsToRedeem
+  const finalTotal = cartTotal - effectiveLoyaltyPoints
 
   const handleMethodSelect = (method: POSPaymentMethod) => {
     setSelectedMethod(method)
@@ -159,14 +167,14 @@ export function PaymentMethodSelection({
               <span>{cartTotal.toFixed(2)} MAD</span>
             </div>
 
-            {/* Loyalty Discount */}
-            {loyaltyPointsToRedeem > 0 && (
+            {/* Loyalty Discount - only for registered customers */}
+            {effectiveLoyaltyPoints > 0 && (
               <div className="flex items-center justify-between text-sm text-amber-600 mb-1">
                 <span className="flex items-center gap-1">
                   <span>🎁</span>
-                  <span>Loyalty Points ({loyaltyPointsToRedeem} pts)</span>
+                  <span>Loyalty Points ({effectiveLoyaltyPoints} pts)</span>
                 </span>
-                <span>-{loyaltyPointsToRedeem.toFixed(2)} MAD</span>
+                <span>-{effectiveLoyaltyPoints.toFixed(2)} MAD</span>
               </div>
             )}
 

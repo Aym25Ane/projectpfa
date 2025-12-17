@@ -10,6 +10,7 @@ import {
   CreditCard,
   Ellipsis,
   Package,
+  Printer,
   Undo2,
   User,
 } from "lucide-react"
@@ -39,6 +40,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
 import { markLoanAsPaid } from "../_lib/actions"
+import { printOrderReceipt } from "../_lib/print-utils"
 
 // Type for POS sale with relations
 export type POSSaleWithRelations = POSSale & {
@@ -488,6 +490,17 @@ export function getPOSSalesTableColumns({
         const isUnpaidLoan = isLoan && !sale.paidAt
         const canReturn = sale.status === "COMPLETED"
 
+        const handlePrint = () => {
+          const printerWidth =
+            (localStorage.getItem("thermal-printer-width") as
+              | "58mm"
+              | "80mm") || "80mm"
+          const success = printOrderReceipt(sale, printerWidth)
+          if (!success) {
+            toast.error("Impossible d'ouvrir la fenêtre d'impression")
+          }
+        }
+
         return (
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
@@ -500,6 +513,14 @@ export function getPOSSalesTableColumns({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-40">
+              {/* Print receipt */}
+              <DropdownMenuItem onSelect={handlePrint}>
+                <Printer className="mr-2 h-4 w-4 text-blue-600" />
+                Imprimer
+              </DropdownMenuItem>
+
+              <DropdownMenuSeparator />
+
               {/* Mark loan as paid */}
               {isUnpaidLoan && (
                 <DropdownMenuItem

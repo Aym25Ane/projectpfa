@@ -158,23 +158,47 @@ export async function getPOSSales(
         if (input.createdAt && input.createdAt.length > 0) {
           const dateFilter: any = {}
 
-          // Handle start date
+          // Handle start date - use UTC to avoid timezone issues
           if (input.createdAt[0]) {
-            const startDate = new Date(parseInt(input.createdAt[0]))
+            const timestamp = parseInt(input.createdAt[0])
+            const startDate = new Date(timestamp)
 
             if (!isNaN(startDate.getTime())) {
-              startDate.setHours(0, 0, 0, 0)
-              dateFilter.gte = startDate
+              // Set to start of day in UTC to match client's selected date
+              const startOfDay = new Date(
+                Date.UTC(
+                  startDate.getUTCFullYear(),
+                  startDate.getUTCMonth(),
+                  startDate.getUTCDate(),
+                  0,
+                  0,
+                  0,
+                  0
+                )
+              )
+              dateFilter.gte = startOfDay
             }
           }
 
-          // Handle end date
+          // Handle end date - use UTC to avoid timezone issues
           if (input.createdAt[1]) {
-            const endDate = new Date(parseInt(input.createdAt[1]))
+            const timestamp = parseInt(input.createdAt[1])
+            const endDate = new Date(timestamp)
 
             if (!isNaN(endDate.getTime())) {
-              endDate.setHours(23, 59, 59, 999)
-              dateFilter.lte = endDate
+              // Set to end of day in UTC to match client's selected date
+              const endOfDay = new Date(
+                Date.UTC(
+                  endDate.getUTCFullYear(),
+                  endDate.getUTCMonth(),
+                  endDate.getUTCDate(),
+                  23,
+                  59,
+                  59,
+                  999
+                )
+              )
+              dateFilter.lte = endOfDay
             }
           }
 
