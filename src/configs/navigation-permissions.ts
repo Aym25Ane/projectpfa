@@ -56,6 +56,9 @@ export const adminNavigationPermissions: NavigationPermissionMap = {
 
   // Content - Orders
   "/dashboards/admin/orders": "orders:view",
+  "/dashboards/admin/orders/pending": "orders:view",
+  "/dashboards/admin/orders/confirmed": "orders:view",
+  "/dashboards/admin/orders/processing": "orders:view",
   "/dashboards/admin/orders/new": "orders:create",
 
   // Content - Delivery Fee
@@ -106,6 +109,9 @@ export const warehouseNavigationPermissions: NavigationPermissionMap = {
   "/dashboards/warehouse/pos-sales/stats": "pos:access",
   "/dashboards/warehouse/cash": "pos:access", // Cash management
   "/dashboards/warehouse/orders": "orders:view",
+  "/dashboards/warehouse/orders/pending": "orders:view",
+  "/dashboards/warehouse/orders/confirmed": "orders:view",
+  "/dashboards/warehouse/orders/processing": "orders:view",
   "/dashboards/warehouse/orders/new": "orders:create",
   "/dashboards/warehouse/customers": "customers:view",
 
@@ -138,6 +144,9 @@ export const sellerNavigationPermissions: NavigationPermissionMap = {
 
   // Orders
   "/dashboards/seller/orders": "orders:view",
+  "/dashboards/seller/orders/pending": "orders:view",
+  "/dashboards/seller/orders/confirmed": "orders:view",
+  "/dashboards/seller/orders/processing": "orders:view",
   "/dashboards/seller/orders/new": "orders:create",
 
   // Support

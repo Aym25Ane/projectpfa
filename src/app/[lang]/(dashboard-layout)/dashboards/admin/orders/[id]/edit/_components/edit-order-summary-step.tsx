@@ -1,67 +1,89 @@
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { FileCheck, Save, ArrowLeft, Package, User, AlertTriangle } from "lucide-react"
+import {
+  AlertTriangle,
+  ArrowLeft,
+  FileCheck,
+  Package,
+  Save,
+  User,
+} from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import type { EditStepProps } from "../types"
 
 import { formatPrice } from "@/lib/format"
-import { editOrder } from "../_lib/actions"
-import type { EditStepProps } from "../types"
-import Image from "next/image"
 
-export function EditOrderSummaryStep({ 
-  orderId, 
-  order 
-}: EditStepProps) {
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Separator } from "@/components/ui/separator"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { editOrder } from "../_lib/actions"
+
+export function EditOrderSummaryStep({ orderId, order }: EditStepProps) {
   const router = useRouter()
-  
+
   const [isSaving, setIsSaving] = React.useState(false)
-  
+
   // Get data from session storage
   const [cartItems] = React.useState(() => {
-    if (typeof window !== 'undefined') {
-      const saved = sessionStorage.getItem('editOrderCartItems')
+    if (typeof window !== "undefined") {
+      const saved = sessionStorage.getItem("editOrderCartItems")
       return saved ? JSON.parse(saved) : []
     }
     return []
   })
 
-  const [customerData,] = React.useState(() => {
-    if (typeof window !== 'undefined') {
-      const saved = sessionStorage.getItem('editOrderCustomerData')
-      return saved ? JSON.parse(saved) : {
-        customerData: {
-          name: order.customer.name || "",
-          phone: order.customer.phone,
-          address: order.address,
-          notes: order.notes || "",
-        },
-        selectedDeliveryFeeId: order.deliveryFeeId,
-        paymentMethod: order.paymentMethod,
-      }
+  const [customerData] = React.useState(() => {
+    if (typeof window !== "undefined") {
+      const saved = sessionStorage.getItem("editOrderCustomerData")
+      return saved
+        ? JSON.parse(saved)
+        : {
+            customerData: {
+              name: order.customer.name || "",
+              phone: order.customer.phone,
+              address: order.address,
+              notes: order.notes || "",
+            },
+            selectedDeliveryFeeId: order.deliveryFeeId,
+            paymentMethod: order.paymentMethod,
+          }
     }
     return {}
   })
 
   // Analyze changes
   const activeItems = cartItems.filter((item: any) => !item.isRemoved)
-  const existingItems = activeItems.filter((item: any) => item.isExisting && !item.isRemoved)
+  const existingItems = activeItems.filter(
+    (item: any) => item.isExisting && !item.isRemoved
+  )
   const newItems = activeItems.filter((item: any) => !item.isExisting)
   const modifiedItems = existingItems.filter((item: any) => item.isModified)
   const removedItems = cartItems.filter((item: any) => item.isRemoved)
 
   // Calculate totals
-  const totalItems = activeItems.reduce((sum: number, item: any) => sum + item.quantity, 0)
-  const totalValue = activeItems.reduce((sum: number, item: any) => sum + (item.sellingPrice * item.quantity), 0)
-  
+  const totalItems = activeItems.reduce(
+    (sum: number, item: any) => sum + item.quantity,
+    0
+  )
+  const totalValue = activeItems.reduce(
+    (sum: number, item: any) => sum + item.sellingPrice * item.quantity,
+    0
+  )
+
   const deliveryFee = order.deliveryFee.fee // This should be updated based on selectedDeliveryFeeId
   const finalTotal = totalValue + deliveryFee
 
@@ -90,11 +112,13 @@ export function EditOrderSummaryStep({
           quantity: item.quantity,
           price: item.sellingPrice,
         })),
-        removedItemIds: removedItems.map((item: any) => item.orderItemId).filter(Boolean),
+        removedItemIds: removedItems
+          .map((item: any) => item.orderItemId)
+          .filter(Boolean),
         deliveryFeeId: customerData.selectedDeliveryFeeId,
         deliveryFeeAmount: customerData.customerData.deliveryFee || 0,
         paymentMethod: customerData.paymentMethod,
-        status: order.status,
+        status: order.status as "PENDING" | "CONFIRMED",
         paymentStatus: order.paymentStatus,
         notes: customerData.customerData.notes,
       }
@@ -103,9 +127,9 @@ export function EditOrderSummaryStep({
 
       if (result.success) {
         // Clear session storage
-        sessionStorage.removeItem('editOrderCartItems')
-        sessionStorage.removeItem('editOrderCustomerData')
-        
+        sessionStorage.removeItem("editOrderCartItems")
+        sessionStorage.removeItem("editOrderCustomerData")
+
         toast.success(result.message || "Order updated successfully")
         router.push(`/dashboards/admin/orders/${orderId}`)
       } else {
@@ -124,7 +148,8 @@ export function EditOrderSummaryStep({
     router.push(`/dashboards/admin/orders/${orderId}/edit?step=2`)
   }
 
-  const hasChanges = newItems.length > 0 || modifiedItems.length > 0 || removedItems.length > 0
+  const hasChanges =
+    newItems.length > 0 || modifiedItems.length > 0 || removedItems.length > 0
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -150,19 +175,27 @@ export function EditOrderSummaryStep({
               <div className="space-y-4">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="text-center p-3 bg-green-50 rounded">
-                    <p className="text-lg font-bold text-green-600">{newItems.length}</p>
+                    <p className="text-lg font-bold text-green-600">
+                      {newItems.length}
+                    </p>
                     <p className="text-sm text-green-700">New Items</p>
                   </div>
                   <div className="text-center p-3 bg-blue-50 rounded">
-                    <p className="text-lg font-bold text-blue-600">{modifiedItems.length}</p>
+                    <p className="text-lg font-bold text-blue-600">
+                      {modifiedItems.length}
+                    </p>
                     <p className="text-sm text-blue-700">Modified Items</p>
                   </div>
                   <div className="text-center p-3 bg-red-50 rounded">
-                    <p className="text-lg font-bold text-red-600">{removedItems.length}</p>
+                    <p className="text-lg font-bold text-red-600">
+                      {removedItems.length}
+                    </p>
                     <p className="text-sm text-red-700">Removed Items</p>
                   </div>
                   <div className="text-center p-3 bg-gray-50 rounded">
-                    <p className="text-lg font-bold text-gray-600">{existingItems.length - modifiedItems.length}</p>
+                    <p className="text-lg font-bold text-gray-600">
+                      {existingItems.length - modifiedItems.length}
+                    </p>
                     <p className="text-sm text-gray-700">Unchanged</p>
                   </div>
                 </div>
@@ -196,14 +229,16 @@ export function EditOrderSummaryStep({
                     <TableCell>
                       <div className="flex items-center gap-3">
                         {item.imageUrl && (
-                          <Image 
-                            src={item.imageUrl} 
+                          <Image
+                            src={item.imageUrl}
                             alt={item.productName}
                             className="h-8 w-8 rounded object-cover"
                           />
                         )}
                         <div>
-                          <p className="font-medium text-sm">{item.productName}</p>
+                          <p className="font-medium text-sm">
+                            {item.productName}
+                          </p>
                           <p className="text-xs text-muted-foreground">
                             {item.productCode} • {item.variantDetails}
                           </p>
@@ -212,17 +247,22 @@ export function EditOrderSummaryStep({
                     </TableCell>
                     <TableCell>{formatPrice(item.sellingPrice)}</TableCell>
                     <TableCell>{item.quantity}</TableCell>
-                    <TableCell>{formatPrice(item.sellingPrice * item.quantity)}</TableCell>
+                    <TableCell>
+                      {formatPrice(item.sellingPrice * item.quantity)}
+                    </TableCell>
                     <TableCell>
                       <div className="flex flex-col gap-1">
-                        <Badge 
+                        <Badge
                           variant={item.isExisting ? "secondary" : "default"}
                           className="text-xs w-fit"
                         >
                           {item.isExisting ? "Existing" : "New"}
                         </Badge>
                         {item.isModified && (
-                          <Badge variant="outline" className="text-xs text-amber-600 w-fit">
+                          <Badge
+                            variant="outline"
+                            className="text-xs text-amber-600 w-fit"
+                          >
                             Modified
                           </Badge>
                         )}
@@ -256,12 +296,18 @@ export function EditOrderSummaryStep({
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <div>
-                            <p className="font-medium text-sm line-through">{item.productName}</p>
-                            <p className="text-xs text-muted-foreground">{item.productCode}</p>
+                            <p className="font-medium text-sm line-through">
+                              {item.productName}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {item.productCode}
+                            </p>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="line-through">{item.quantity}</TableCell>
+                      <TableCell className="line-through">
+                        {item.quantity}
+                      </TableCell>
                       <TableCell className="line-through">
                         {formatPrice(item.sellingPrice * item.quantity)}
                       </TableCell>
@@ -285,21 +331,29 @@ export function EditOrderSummaryStep({
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
                 <p className="font-medium">Name</p>
-                <p className="text-muted-foreground">{customerData.customerData?.name}</p>
+                <p className="text-muted-foreground">
+                  {customerData.customerData?.name}
+                </p>
               </div>
               <div>
                 <p className="font-medium">Phone</p>
-                <p className="text-muted-foreground">{customerData.customerData?.phone}</p>
+                <p className="text-muted-foreground">
+                  {customerData.customerData?.phone}
+                </p>
               </div>
             </div>
             <div>
               <p className="font-medium text-sm">Address</p>
-              <p className="text-muted-foreground text-sm">{customerData.customerData?.address}</p>
+              <p className="text-muted-foreground text-sm">
+                {customerData.customerData?.address}
+              </p>
             </div>
             {customerData.customerData?.notes && (
               <div>
                 <p className="font-medium text-sm">Notes</p>
-                <p className="text-muted-foreground text-sm italic">{customerData.customerData.notes}</p>
+                <p className="text-muted-foreground text-sm italic">
+                  {customerData.customerData.notes}
+                </p>
               </div>
             )}
           </CardContent>
@@ -332,25 +386,39 @@ export function EditOrderSummaryStep({
                 <span>{formatPrice(deliveryFee)}</span>
               </div>
             </div>
-            
+
             <Separator />
-            
+
             <div className="space-y-2">
               <div className="flex justify-between font-medium">
                 <span>New Total:</span>
-                <span className="text-green-600">{formatPrice(finalTotal)}</span>
+                <span className="text-green-600">
+                  {formatPrice(finalTotal)}
+                </span>
               </div>
               <div className="flex justify-between text-sm text-muted-foreground">
                 <span>Original Total:</span>
-                <span>{formatPrice(order.totalPrice + order.deliveryFeeAmount)}</span>
+                <span>
+                  {formatPrice(order.totalPrice + order.deliveryFeeAmount)}
+                </span>
               </div>
               <div className="flex justify-between text-sm">
                 <span>Difference:</span>
-                <span className={finalTotal !== (order.totalPrice + order.deliveryFeeAmount) ? 
-                  (finalTotal > (order.totalPrice + order.deliveryFeeAmount) ? "text-red-600" : "text-green-600") : 
-                  "text-muted-foreground"
-                }>
-                  {finalTotal > (order.totalPrice + order.deliveryFeeAmount) ? "+" : ""}{formatPrice(finalTotal - (order.totalPrice + order.deliveryFeeAmount))}
+                <span
+                  className={
+                    finalTotal !== order.totalPrice + order.deliveryFeeAmount
+                      ? finalTotal > order.totalPrice + order.deliveryFeeAmount
+                        ? "text-red-600"
+                        : "text-green-600"
+                      : "text-muted-foreground"
+                  }
+                >
+                  {finalTotal > order.totalPrice + order.deliveryFeeAmount
+                    ? "+"
+                    : ""}
+                  {formatPrice(
+                    finalTotal - (order.totalPrice + order.deliveryFeeAmount)
+                  )}
                 </span>
               </div>
             </div>
@@ -365,7 +433,7 @@ export function EditOrderSummaryStep({
 
         {/* Action Buttons */}
         <div className="space-y-3">
-          <Button 
+          <Button
             onClick={handleSaveChanges}
             className="w-full"
             disabled={isSaving}
@@ -379,9 +447,9 @@ export function EditOrderSummaryStep({
               </>
             )}
           </Button>
-          
-          <Button 
-            variant="outline" 
+
+          <Button
+            variant="outline"
             onClick={handleGoBack}
             className="w-full"
             disabled={isSaving}
@@ -390,15 +458,13 @@ export function EditOrderSummaryStep({
             Back to Customer Info
           </Button>
 
-          <Button 
-            variant="ghost" 
+          <Button
+            variant="ghost"
             className="w-full"
             disabled={isSaving}
             asChild
           >
-            <a href={`/dashboards/admin/orders/${orderId}`}>
-              Cancel Changes
-            </a>
+            <a href={`/dashboards/admin/orders/${orderId}`}>Cancel Changes</a>
           </Button>
         </div>
 
@@ -407,8 +473,8 @@ export function EditOrderSummaryStep({
           <Alert>
             <AlertTriangle className="h-4 w-4" />
             <AlertDescription className="text-xs">
-              Saving will immediately update the order and adjust warehouse stock quantities.
-              This action cannot be easily undone.
+              Saving will immediately update the order and adjust warehouse
+              stock quantities. This action cannot be easily undone.
             </AlertDescription>
           </Alert>
         )}

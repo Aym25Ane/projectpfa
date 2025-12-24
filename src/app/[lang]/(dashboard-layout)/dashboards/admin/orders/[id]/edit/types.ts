@@ -1,5 +1,10 @@
-import type { 
-  Order, OrderItem, Customer, DeliveryFee, ProductVariantAssignment, WarehouseStock
+import type {
+  Customer,
+  DeliveryFee,
+  Order,
+  OrderItem,
+  ProductVariantAssignment,
+  WarehouseStock,
 } from "@prisma/client"
 
 // Extended order type for editing with all necessary relations
@@ -23,34 +28,36 @@ export type OrderForEdit = Order & {
     city: string
     fee: number
   }
-  orderItems: Array<OrderItem & {
-    productVariantAssignment: ProductVariantAssignment & {
-      product: {
-        id: number
-        name: string
-        code: string
-        images: string[]
-        sellingPrice: number
+  orderItems: Array<
+    OrderItem & {
+      productVariantAssignment: ProductVariantAssignment & {
+        product: {
+          id: number
+          name: string
+          code: string
+          images: string[]
+          sellingPrice: number
+        }
+        productVariant: {
+          id: number
+          name: string
+          sku: string
+        } | null
+        warehouseStocks: Array<{
+          id: number
+          warehouseId: number
+          quantity: number
+          reservedQuantity: number
+        }>
       }
-      productVariant: {
-        id: number
-        name: string
-        sku: string
-      } | null
-      warehouseStocks: Array<{
+      warehouseStock: {
         id: number
         warehouseId: number
         quantity: number
         reservedQuantity: number
-      }>
+      }
     }
-    warehouseStock: {
-      id: number
-      warehouseId: number
-      quantity: number
-      reservedQuantity: number
-    }
-  }>
+  >
 }
 
 // Customer with order history for edit
@@ -110,7 +117,7 @@ export interface EditOrderCartItem {
   availableStock: number
   imageUrl?: string
   addedAt: Date
-  addMethod: 'SCANNER' | 'MANUAL' | 'EXISTING'
+  addMethod: "SCANNER" | "MANUAL" | "EXISTING"
   isExisting: boolean
   isModified: boolean
   isRemoved: boolean
@@ -130,11 +137,13 @@ export interface EditOrderCart {
 export interface EditStepProps {
   orderId: number
   order: OrderForEdit
+  isWarehouseContext?: boolean
+  isSellerContext?: boolean
 }
 
 // Product selection step props for edit
 export interface EditProductSelectionStepProps extends EditStepProps {
-  mode: 'scanner' | 'manual'
+  mode: "scanner" | "manual"
 }
 
 // Customer info step props for edit
@@ -186,8 +195,8 @@ export interface EditManualItemSelection {
 
 // Search params for edit page
 export interface EditPageSearchParams {
-  step: '1' | '2' | '3'
-  mode: 'scanner' | 'manual'
+  step: "1" | "2" | "3"
+  mode: "scanner" | "manual"
 }
 
 // Edit progress state

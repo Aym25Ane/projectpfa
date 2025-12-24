@@ -1,0 +1,67 @@
+import * as React from "react"
+
+import { PendingOrdersTable } from "./_components/pending-orders-table"
+import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
+import { Shell } from "@/components/shell"
+import {
+  getOrderPaymentStatusCounts,
+  getOrderStatusCounts,
+  getOrders,
+  getWarehousesForFilter,
+} from "../_lib/queries"
+import { getOrdersSchema } from "../_lib/validations"
+
+type SearchParams = Record<string, string | string[] | undefined>
+
+interface PendingOrdersPageProps {
+  searchParams: Promise<SearchParams>
+}
+
+export default async function PendingOrdersPage(props: PendingOrdersPageProps) {
+  const searchParams = await props.searchParams
+  const search = getOrdersSchema.parse(searchParams)
+
+  const promises = Promise.all([
+    getOrders(search, undefined, undefined, { statusFilter: "PENDING" }),
+    getOrderStatusCounts(),
+    getOrderPaymentStatusCounts(),
+    getWarehousesForFilter(),
+  ])
+
+  return (
+    <Shell className="gap-2">
+      <div className="flex flex-col space-y-2 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Pending Orders</h1>
+          <p className="text-muted-foreground">Review and confirm new orders</p>
+        </div>
+      </div>
+
+      <React.Suspense
+        fallback={
+          <DataTableSkeleton
+            columnCount={12}
+            filterCount={3}
+            cellWidths={[
+              "10rem",
+              "12rem",
+              "16rem",
+              "12rem",
+              "10rem",
+              "10rem",
+              "12rem",
+              "10rem",
+              "10rem",
+              "8rem",
+              "8rem",
+              "8rem",
+            ]}
+            shrinkZero
+          />
+        }
+      >
+        <PendingOrdersTable promises={promises} />
+      </React.Suspense>
+    </Shell>
+  )
+}

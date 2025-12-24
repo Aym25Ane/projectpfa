@@ -1,12 +1,11 @@
 import * as React from "react"
 import { Suspense } from "react"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 
-import { Shell } from "@/components/shell"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
-
-import { getOrderForEdit } from "./_lib/queries"
 import { SinglePageOrderEdit } from "./_components/single-page-order-edit"
+import { Shell } from "@/components/shell"
+import { getOrderForEdit } from "./_lib/queries"
 
 interface EditOrderPageProps {
   params: Promise<{
@@ -21,18 +20,21 @@ export default async function EditOrderPage(props: EditOrderPageProps) {
 
   // Fetch order data
   const order = await getOrderForEdit(orderId)
-  
+
   if (!order) {
     notFound()
+  }
+
+  // Only allow editing orders in PENDING or CONFIRMED status
+  // PROCESSING orders cannot be edited
+  if (order.status === "PROCESSING") {
+    redirect(`/dashboards/admin/orders/${orderId}`)
   }
 
   return (
     <Shell className="gap-6">
       <Suspense fallback={<EditOrderPageSkeleton />}>
-        <SinglePageOrderEdit 
-          orderId={orderId}
-          order={order}
-        />
+        <SinglePageOrderEdit orderId={orderId} order={order} />
       </Suspense>
     </Shell>
   )

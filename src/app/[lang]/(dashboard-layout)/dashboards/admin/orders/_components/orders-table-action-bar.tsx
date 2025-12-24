@@ -3,7 +3,7 @@
 import * as React from "react"
 import { SelectTrigger } from "@radix-ui/react-select"
 import { toast } from "sonner"
-import { Download, Trash2, Package, CreditCard } from "lucide-react"
+import { CreditCard, Download, Package, Trash2, Truck } from "lucide-react"
 
 import type { Table } from "@tanstack/react-table"
 import type { OrderWithRelations } from "./orders-table-columns"
@@ -22,25 +22,46 @@ import {
   DataTableActionBarAction,
   DataTableActionBarSelection,
 } from "@/components/data-table/data-table-action-bar"
-import { deleteOrders, updateOrders } from "../_lib/actions"
+import { deleteOrders, sendToProcessing, updateOrders } from "../_lib/actions"
 
-const _actions = ["update-status", "update-payment", "export", "delete"] as const
+const _actions = [
+  "update-status",
+  "update-payment",
+  "export",
+  "delete",
+  "send-to-processing",
+] as const
 
 type Action = (typeof _actions)[number]
 
 interface OrdersTableActionBarProps {
   table: Table<OrderWithRelations>
+  isSellerContext?: boolean
 }
 
-export function OrdersTableActionBar({ table }: OrdersTableActionBarProps) {
+export function OrdersTableActionBar({
+  table,
+  isSellerContext = false,
+}: OrdersTableActionBarProps) {
   const rows = table.getFilteredSelectedRowModel().rows
   const [isPending, startTransition] = React.useTransition()
   const [currentAction, setCurrentAction] = React.useState<Action | null>(null)
 
   // Check if any selected orders are confirmed (to disable delete)
   const hasConfirmedOrders = React.useMemo(() => {
-    return rows.some(row => row.original.status === 'CONFIRMED')
+    return rows.some((row) => row.original.status === "CONFIRMED")
   }, [rows])
+
+  // Check if all selected orders are confirmed (to enable ship)
+  const allConfirmedOrders = React.useMemo(() => {
+    return (
+      rows.length > 0 &&
+      rows.every((row) => row.original.status === "CONFIRMED")
+    )
+  }, [rows])
+
+  // Check if can ship (not seller and all orders are confirmed)
+  const canShip = !isSellerContext && allConfirmedOrders
 
   const getIsActionPending = React.useCallback(
     (action: Action) => isPending && currentAction === action,
@@ -79,7 +100,9 @@ export function OrdersTableActionBar({ table }: OrdersTableActionBarProps) {
           toast.error(error)
           return
         }
-        toast.success(`Payment status updated to ${paymentStatus.toLowerCase()}`)
+        toast.success(
+          `Payment status updated to ${paymentStatus.toLowerCase()}`
+        )
       })
     },
     [rows]
@@ -98,7 +121,9 @@ export function OrdersTableActionBar({ table }: OrdersTableActionBarProps) {
   const onOrderDelete = React.useCallback(() => {
     // Prevent deletion if any confirmed orders are selected
     if (hasConfirmedOrders) {
-      toast.error("Cannot delete confirmed orders. Only pending orders can be deleted.")
+      toast.error(
+        "Cannot delete confirmed orders. Only pending orders can be deleted."
+      )
       return
     }
 
@@ -116,6 +141,27 @@ export function OrdersTableActionBar({ table }: OrdersTableActionBarProps) {
       toast.success("Orders deleted")
     })
   }, [rows, table, hasConfirmedOrders])
+
+  const onSendToProcessing = React.useCallback(() => {
+    if (!allConfirmedOrders) {
+      toast.error("Only confirmed orders can be sent to processing.")
+      return
+    }
+
+    setCurrentAction("send-to-processing")
+    startTransition(async () => {
+      const { error } = await sendToProcessing({
+        ids: rows.map((row) => row.original.id),
+      })
+
+      if (error) {
+        toast.error(error)
+        return
+      }
+      table.toggleAllRowsSelected(false)
+      toast.success("Orders sent to processing")
+    })
+  }, [rows, table, allConfirmedOrders])
 
   return (
     <DataTableActionBar table={table} visible={rows.length > 0}>
@@ -168,9 +214,28 @@ export function OrdersTableActionBar({ table }: OrdersTableActionBarProps) {
         >
           <Download />
         </DataTableActionBarAction>
+        {!isSellerContext && (
+          <DataTableActionBarAction
+            size="icon"
+            tooltip={
+              canShip
+                ? "Send to processing"
+                : "Select confirmed orders to send to processing"
+            }
+            isPending={getIsActionPending("send-to-processing")}
+            onClick={onSendToProcessing}
+            disabled={!canShip}
+          >
+            <Truck />
+          </DataTableActionBarAction>
+        )}
         <DataTableActionBarAction
           size="icon"
-          tooltip={hasConfirmedOrders ? "Cannot delete confirmed orders" : "Delete orders"}
+          tooltip={
+            hasConfirmedOrders
+              ? "Cannot delete confirmed orders"
+              : "Delete orders"
+          }
           isPending={getIsActionPending("delete")}
           onClick={onOrderDelete}
           disabled={hasConfirmedOrders}

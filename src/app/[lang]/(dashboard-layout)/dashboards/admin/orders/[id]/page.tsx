@@ -1,17 +1,32 @@
 import { Suspense } from "react"
-import { notFound } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, Package, User, MapPin, CreditCard, Truck, Calendar, FileText, Edit } from "lucide-react"
+import { notFound } from "next/navigation"
+import {
+  ArrowLeft,
+  Calendar,
+  CreditCard,
+  Edit,
+  FileText,
+  MapPin,
+  Package,
+  Truck,
+  User,
+} from "lucide-react"
 
-import { Button } from "@/components/ui/button"
+import { formatDate, formatPrice } from "@/lib/format"
+
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
-
-import { formatDate, formatPrice } from "@/lib/format"
+import {
+  OrderItemsList,
+  OrderStatusBadge,
+  OrderTimeline,
+  PaymentStatusBadge,
+} from "../_components"
 import { getOrderById } from "../_lib/queries"
-import { OrderStatusBadge, PaymentStatusBadge, OrderItemsList, OrderTimeline } from "../_components"
 
 interface OrderDetailsPageProps {
   params: Promise<{
@@ -28,7 +43,11 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
   }
 
   const orderNumber = order.orderNumber
-  const totalQuantity = order.orderItems.reduce((sum: number, item: any) => sum + item.quantity, 0)
+  const totalQuantity = order.orderItems.reduce(
+    (sum: number, item: any) => sum + item.quantity,
+    0
+  )
+  const grandTotal = order.totalPrice + order.deliveryFee.fee
 
   return (
     <section className="container p-4">
@@ -51,12 +70,15 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
         <div className="flex items-center gap-2">
           <OrderStatusBadge status={order.status} />
           <PaymentStatusBadge status={order.paymentStatus} />
-          <Button size="sm" asChild>
-            <Link href={`/dashboards/admin/orders/${orderId}/edit`}>
-              <Edit className="h-4 w-4 mr-2" />
-              Edit Order
-            </Link>
-          </Button>
+          {/* Only show edit button for PENDING and CONFIRMED orders */}
+          {(order.status === "PENDING" || order.status === "CONFIRMED") && (
+            <Button size="sm" asChild>
+              <Link href={`/dashboards/admin/orders/${orderId}/edit`}>
+                <Edit className="h-4 w-4 mr-2" />
+                Edit Order
+              </Link>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -103,7 +125,9 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
             <CardContent className="space-y-4">
               <div>
                 <p className="font-medium">{order.customer.name}</p>
-                <p className="text-sm text-muted-foreground">{order.customer.phone}</p>
+                <p className="text-sm text-muted-foreground">
+                  {order.customer.phone}
+                </p>
                 {order.customer.isBlacklisted && (
                   <Badge variant="destructive" className="mt-1">
                     Blacklisted
@@ -128,7 +152,9 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
               </div>
               <div>
                 <p className="text-sm font-medium">City</p>
-                <p className="text-sm text-muted-foreground">{order.deliveryFee.city}</p>
+                <p className="text-sm text-muted-foreground">
+                  {order.deliveryFee.city}
+                </p>
               </div>
               <div>
                 <p className="text-sm font-medium">Delivery Fee</p>
@@ -168,9 +194,12 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
                   <span>Delivery Fee</span>
                   <span>{formatPrice(order.deliveryFee.fee)}</span>
                 </div>
+                <Separator />
                 <div className="flex justify-between font-medium">
-                  <span>Total</span>
-                  <span className="text-green-600">{formatPrice(order.totalPrice)}</span>
+                  <span>Grand Total</span>
+                  <span className="text-green-600">
+                    {formatPrice(grandTotal)}
+                  </span>
                 </div>
               </div>
             </CardContent>
@@ -190,12 +219,18 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
                 <p className="text-sm text-muted-foreground">
                   {order.seller.firstName} {order.seller.lastName}
                 </p>
-                <p className="text-xs text-muted-foreground">{order.seller.email}</p>
+                <p className="text-xs text-muted-foreground">
+                  {order.seller.email}
+                </p>
               </div>
               <div>
                 <p className="text-sm font-medium">Fulfillment Warehouse</p>
-                <p className="text-sm text-muted-foreground">{order.fulfillmentWarehouse.name}</p>
-                <p className="text-xs text-muted-foreground">{order.fulfillmentWarehouse.city}</p>
+                <p className="text-sm text-muted-foreground">
+                  {order.fulfillmentWarehouse.name}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {order.fulfillmentWarehouse.city}
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -210,7 +245,9 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground italic">{order.notes}</p>
+                <p className="text-sm text-muted-foreground italic">
+                  {order.notes}
+                </p>
               </CardContent>
             </Card>
           )}
@@ -220,9 +257,11 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
   )
 }
 
-export default async function OrderDetailsPage({ params }: OrderDetailsPageProps) {
+export default async function OrderDetailsPage({
+  params,
+}: OrderDetailsPageProps) {
   const { id } = await params
-  
+
   return (
     <Suspense fallback={<OrderDetailsSkeleton />}>
       <OrderDetailsContent orderId={id} />

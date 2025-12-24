@@ -3,7 +3,7 @@ import { z } from "zod"
 // Base search params schema for orders
 const ordersSearchParamsSchema = z.object({
   page: z.coerce.number().default(1),
-  per_page: z.coerce.number().default(10),
+  perPage: z.coerce.number().default(10),
   search: z.string().optional(),
   orderNumber: z.string().optional(),
   customerPhone: z.string().optional(),
@@ -13,7 +13,10 @@ const ordersSearchParamsSchema = z.object({
     .transform((val) => {
       if (!val) return undefined
       if (typeof val === "string") {
-        return val.split(",").map((v) => v.trim()).filter(Boolean)
+        return val
+          .split(",")
+          .map((v) => v.trim())
+          .filter(Boolean)
       }
       return val
     }),
@@ -23,7 +26,10 @@ const ordersSearchParamsSchema = z.object({
     .transform((val) => {
       if (!val) return undefined
       if (typeof val === "string") {
-        return val.split(",").map((v) => v.trim()).filter(Boolean)
+        return val
+          .split(",")
+          .map((v) => v.trim())
+          .filter(Boolean)
       }
       return val
     }),
@@ -33,7 +39,10 @@ const ordersSearchParamsSchema = z.object({
     .transform((val) => {
       if (!val) return undefined
       if (typeof val === "string") {
-        return val.split(",").map((v) => v.trim()).filter(Boolean)
+        return val
+          .split(",")
+          .map((v) => v.trim())
+          .filter(Boolean)
       }
       return val
     }),
@@ -43,7 +52,10 @@ const ordersSearchParamsSchema = z.object({
     .transform((val) => {
       if (!val) return undefined
       if (typeof val === "string") {
-        return val.split(",").map((v) => v.trim()).filter(Boolean)
+        return val
+          .split(",")
+          .map((v) => v.trim())
+          .filter(Boolean)
       }
       return val
     }),
@@ -97,7 +109,7 @@ export const getOrdersSchema = ordersSearchParamsSchema.extend({
 // Order update schema
 export const updateOrderSchema = z.object({
   id: z.number(),
-  status: z.enum(["PENDING", "CONFIRMED"]).optional(),
+  status: z.enum(["PENDING", "CONFIRMED", "PROCESSING"]).optional(),
   paymentStatus: z.enum(["UNPAID", "PAID", "REFUNDED"]).optional(),
   notes: z.string().optional(),
   deliveryPersonId: z.string().optional(),
@@ -113,7 +125,7 @@ export const updateOrderItemSchema = z.object({
 // Order update with items schema
 export const updateOrderWithItemsSchema = z.object({
   id: z.number(),
-  status: z.enum(["PENDING", "CONFIRMED"]).optional(),
+  status: z.enum(["PENDING", "CONFIRMED", "PROCESSING"]).optional(),
   paymentStatus: z.enum(["UNPAID", "PAID", "REFUNDED"]).optional(),
   notes: z.string().optional(),
   deliveryPersonId: z.string().optional(),
@@ -123,7 +135,7 @@ export const updateOrderWithItemsSchema = z.object({
 // Bulk order update schema
 export const updateOrdersSchema = z.object({
   ids: z.array(z.number()).min(1, "At least one order must be selected"),
-  status: z.enum(["PENDING", "CONFIRMED"]).optional(),
+  status: z.enum(["PENDING", "CONFIRMED", "PROCESSING"]).optional(),
   paymentStatus: z.enum(["UNPAID", "PAID", "REFUNDED"]).optional(),
 })
 
@@ -158,13 +170,31 @@ export const updateOrderItemPriceSchema = z.object({
   price: z.number().min(0, "Price must be positive"),
 })
 
+// Send to processing schema - only for confirmed orders
+export const sendToProcessingSchema = z.object({
+  ids: z.array(z.number()).min(1, "At least one order must be selected"),
+})
+
+// Return to confirmed schema - only for processing orders
+export const returnToConfirmedSchema = z.object({
+  ids: z.array(z.number()).min(1, "At least one order must be selected"),
+})
+
 export type GetOrdersSchema = z.infer<typeof getOrdersSchema>
 export type UpdateOrderSchema = z.infer<typeof updateOrderSchema>
 export type UpdateOrderItemSchema = z.infer<typeof updateOrderItemSchema>
-export type UpdateOrderWithItemsSchema = z.infer<typeof updateOrderWithItemsSchema>
+export type UpdateOrderWithItemsSchema = z.infer<
+  typeof updateOrderWithItemsSchema
+>
 export type UpdateOrdersSchema = z.infer<typeof updateOrdersSchema>
 export type DeleteOrdersSchema = z.infer<typeof deleteOrdersSchema>
 export type AddOrderItemSchema = z.infer<typeof addOrderItemSchema>
 export type RemoveOrderItemSchema = z.infer<typeof removeOrderItemSchema>
-export type UpdateOrderItemQuantitySchema = z.infer<typeof updateOrderItemQuantitySchema>
-export type UpdateOrderItemPriceSchema = z.infer<typeof updateOrderItemPriceSchema>
+export type UpdateOrderItemQuantitySchema = z.infer<
+  typeof updateOrderItemQuantitySchema
+>
+export type UpdateOrderItemPriceSchema = z.infer<
+  typeof updateOrderItemPriceSchema
+>
+export type SendToProcessingSchema = z.infer<typeof sendToProcessingSchema>
+export type ReturnToConfirmedSchema = z.infer<typeof returnToConfirmedSchema>

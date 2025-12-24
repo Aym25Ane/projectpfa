@@ -1,21 +1,24 @@
 "use server"
 
-import { revalidateTag, revalidatePath } from "next/cache"
+import { revalidatePath, revalidateTag } from "next/cache"
 import { auth } from "@/auth"
-import { db } from "@/lib/prisma"
+
+import type {
+  EditCustomerLookupSchema,
+  EditManualOrderItemsBatchSchema,
+  EditOrderQRCodeSchema,
+  EditOrderSchema,
+} from "./validations"
+
 import { getErrorMessage } from "@/lib/handle-error"
+import { db } from "@/lib/prisma"
+
 import { calculateDeliveryFee } from "./delivery-utils"
 import {
-  editOrderSchema,
-  editOrderQRCodeSchema,
-  editManualOrderItemsBatchSchema,
   editCustomerLookupSchema,
-} from "./validations"
-import type {
-  EditOrderSchema,
-  EditOrderQRCodeSchema,
-  EditManualOrderItemsBatchSchema,
-  EditCustomerLookupSchema,
+  editManualOrderItemsBatchSchema,
+  editOrderQRCodeSchema,
+  editOrderSchema,
 } from "./validations"
 
 export interface OrderEditResult {
@@ -27,7 +30,9 @@ export interface OrderEditResult {
 }
 
 // QR code scanning for order edit
-export async function scanQRCodeForOrderEdit(input: EditOrderQRCodeSchema): Promise<{
+export async function scanQRCodeForOrderEdit(
+  input: EditOrderQRCodeSchema
+): Promise<{
   success: boolean
   data?: any
   error?: string
@@ -53,7 +58,7 @@ export async function scanQRCodeForOrderEdit(input: EditOrderQRCodeSchema): Prom
       return { success: false, error: "Order not found" }
     }
 
-    if (order.status === 'CONFIRMED') {
+    if (order.status === "CONFIRMED") {
       return { success: false, error: "Cannot edit confirmed orders" }
     }
 
@@ -120,7 +125,10 @@ export async function scanQRCodeForOrderEdit(input: EditOrderQRCodeSchema): Prom
 
     const warehouseStock = assignment.warehouseStocks[0]
     if (!warehouseStock) {
-      return { success: false, error: "Product not available in this warehouse" }
+      return {
+        success: false,
+        error: "Product not available in this warehouse",
+      }
     }
 
     // Calculate available stock (excluding reservations from current order being edited)
@@ -139,7 +147,10 @@ export async function scanQRCodeForOrderEdit(input: EditOrderQRCodeSchema): Prom
       0
     )
 
-    const availableStock = warehouseStock.quantity - warehouseStock.reservedQuantity + currentOrderReservedQty
+    const availableStock =
+      warehouseStock.quantity -
+      warehouseStock.reservedQuantity +
+      currentOrderReservedQty
 
     if (availableStock <= 0) {
       return { success: false, error: "Product is out of stock" }
@@ -171,7 +182,9 @@ export async function scanQRCodeForOrderEdit(input: EditOrderQRCodeSchema): Prom
 }
 
 // Add manual items to order edit cart
-export async function addManualOrderItemsForEdit(input: EditManualOrderItemsBatchSchema): Promise<{
+export async function addManualOrderItemsForEdit(
+  input: EditManualOrderItemsBatchSchema
+): Promise<{
   success: boolean
   data?: any[]
   error?: string
@@ -197,7 +210,7 @@ export async function addManualOrderItemsForEdit(input: EditManualOrderItemsBatc
       return { success: false, error: "Order not found" }
     }
 
-    if (order.status === 'CONFIRMED') {
+    if (order.status === "CONFIRMED") {
       return { success: false, error: "Cannot edit confirmed orders" }
     }
 
@@ -244,7 +257,9 @@ export async function addManualOrderItemsForEdit(input: EditManualOrderItemsBatc
         continue // Skip items not in the correct warehouse
       }
 
-      if (warehouseStock.productVariantAssignment.product.status !== "AVAILABLE") {
+      if (
+        warehouseStock.productVariantAssignment.product.status !== "AVAILABLE"
+      ) {
         continue // Skip unavailable products
       }
 
@@ -264,7 +279,10 @@ export async function addManualOrderItemsForEdit(input: EditManualOrderItemsBatc
         0
       )
 
-      const availableStock = warehouseStock.quantity - warehouseStock.reservedQuantity + currentOrderReservedQty
+      const availableStock =
+        warehouseStock.quantity -
+        warehouseStock.reservedQuantity +
+        currentOrderReservedQty
 
       if (availableStock < item.quantity) {
         continue // Skip items without sufficient stock
@@ -276,8 +294,11 @@ export async function addManualOrderItemsForEdit(input: EditManualOrderItemsBatc
         warehouseStockId: warehouseStock.id,
         productName: warehouseStock.productVariantAssignment.product.name,
         productCode: warehouseStock.productVariantAssignment.product.code,
-        variantDetails: warehouseStock.productVariantAssignment.productVariant?.name || "No Variant",
-        sellingPrice: warehouseStock.productVariantAssignment.product.sellingPrice,
+        variantDetails:
+          warehouseStock.productVariantAssignment.productVariant?.name ||
+          "No Variant",
+        sellingPrice:
+          warehouseStock.productVariantAssignment.product.sellingPrice,
         quantity: item.quantity,
         availableStock,
         imageUrl: warehouseStock.productVariantAssignment.product.images?.[0],
@@ -300,7 +321,9 @@ export async function addManualOrderItemsForEdit(input: EditManualOrderItemsBatc
 }
 
 // Customer lookup for order edit
-export async function lookupCustomerForOrderEdit(input: EditCustomerLookupSchema): Promise<{
+export async function lookupCustomerForOrderEdit(
+  input: EditCustomerLookupSchema
+): Promise<{
   success: boolean
   data?: any
   error?: string
@@ -348,7 +371,11 @@ export async function lookupCustomerForOrderEdit(input: EditCustomerLookupSchema
     const totalOrders = customer.orders.length
     const totalSpent = customer.orders
       .filter((order: any) => order.status === "CONFIRMED")
-      .reduce((sum: number, order: any) => sum + (order.totalPrice + order.deliveryFeeAmount), 0)
+      .reduce(
+        (sum: number, order: any) =>
+          sum + (order.totalPrice + order.deliveryFeeAmount),
+        0
+      )
     const totalItems = customer.orders
       .flatMap((order: any) => order.orderItems)
       .reduce((sum: number, item: any) => sum + item.quantity, 0)
@@ -376,7 +403,9 @@ export async function lookupCustomerForOrderEdit(input: EditCustomerLookupSchema
 }
 
 // Main order edit function
-export async function editOrder(orderData: EditOrderSchema): Promise<OrderEditResult> {
+export async function editOrder(
+  orderData: EditOrderSchema
+): Promise<OrderEditResult> {
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -405,227 +434,266 @@ export async function editOrder(orderData: EditOrderSchema): Promise<OrderEditRe
       return { success: false, error: "Order not found" }
     }
 
-    // Check if seller has permission to edit this order
-    if (currentOrder.sellerId !== session.user.id) {
-      return { success: false, error: "You don't have permission to edit this order" }
+    // Check permissions to edit this order
+    // Allow: the order's seller, warehouse managers of the order's warehouse, or admins
+    const isOrderSeller = currentOrder.sellerId === session.user.id
+
+    // Check if user is a warehouse manager for this order's warehouse
+    const userWarehouse = await db.warehouse.findFirst({
+      where: {
+        id: currentOrder.fulfillmentWarehouseId,
+        managers: {
+          some: { id: session.user.id },
+        },
+      },
+    })
+    const isWarehouseManager = !!userWarehouse
+
+    // Check if user has admin access (can edit any order)
+    const userRoles = await db.userRole.findMany({
+      where: { userId: session.user.id },
+      include: { role: true },
+    })
+    const isAdmin = userRoles.some((ur) => ur.role.name === "admin")
+
+    if (!isOrderSeller && !isWarehouseManager && !isAdmin) {
+      return {
+        success: false,
+        error: "You don't have permission to edit this order",
+      }
     }
 
-    const result = await db.$transaction(async (tx) => {
-      let customerId = validatedInput.customerId
+    const result = await db.$transaction(
+      async (tx) => {
+        let customerId = validatedInput.customerId
 
-      // Create or update customer if needed
-      if (!customerId) {
-        const existingCustomer = await tx.customer.findUnique({
-          where: { phone: validatedInput.customerInfo.phone },
-        })
+        // Create or update customer if needed
+        if (!customerId) {
+          const existingCustomer = await tx.customer.findUnique({
+            where: { phone: validatedInput.customerInfo.phone },
+          })
 
-        if (existingCustomer) {
-          customerId = existingCustomer.id
-          // Update existing customer info
-          await tx.customer.update({
-            where: { id: existingCustomer.id },
-            data: {
-              name: validatedInput.customerInfo.name,
-            },
-          })
-        } else {
-          // Create new customer
-          const newCustomer = await tx.customer.create({
-            data: {
-              phone: validatedInput.customerInfo.phone,
-              name: validatedInput.customerInfo.name,
-            },
-          })
-          customerId = newCustomer.id
+          if (existingCustomer) {
+            customerId = existingCustomer.id
+            // Update existing customer info
+            await tx.customer.update({
+              where: { id: existingCustomer.id },
+              data: {
+                name: validatedInput.customerInfo.name,
+              },
+            })
+          } else {
+            // Create new customer
+            const newCustomer = await tx.customer.create({
+              data: {
+                phone: validatedInput.customerInfo.phone,
+                name: validatedInput.customerInfo.name,
+              },
+            })
+            customerId = newCustomer.id
+          }
         }
-      }
 
-      // Handle removed items - restore stock
-      if (validatedInput.removedItemIds.length > 0) {
-        const removedItems = currentOrder.orderItems.filter(item => 
-          validatedInput.removedItemIds.includes(item.id)
-        )
-
-        for (const item of removedItems) {
-          // Restore warehouse stock
-          const warehouseStock = item.productVariantAssignment.warehouseStocks.find(
-            ws => ws.warehouseId === currentOrder.fulfillmentWarehouseId
+        // Handle removed items - restore stock
+        if (validatedInput.removedItemIds.length > 0) {
+          const removedItems = currentOrder.orderItems.filter((item) =>
+            validatedInput.removedItemIds.includes(item.id)
           )
 
-          if (warehouseStock) {
-            await tx.warehouseStock.update({
-              where: { id: warehouseStock.id },
-              data: {
-                reservedQuantity: {
-                  decrement: item.quantity,
+          for (const item of removedItems) {
+            // Restore warehouse stock
+            const warehouseStock =
+              item.productVariantAssignment.warehouseStocks.find(
+                (ws) => ws.warehouseId === currentOrder.fulfillmentWarehouseId
+              )
+
+            if (warehouseStock) {
+              await tx.warehouseStock.update({
+                where: { id: warehouseStock.id },
+                data: {
+                  reservedQuantity: {
+                    decrement: item.quantity,
+                  },
                 },
+              })
+            }
+
+            // Create stock movement record
+            await tx.stockMovement.create({
+              data: {
+                type: "RETURN",
+                productVariantAssignmentId: item.productVariantAssignmentId,
+                quantity: item.quantity,
+                toLocation: "WAREHOUSE",
+                toWarehouseId: currentOrder.fulfillmentWarehouseId!,
+                orderId: currentOrder.id,
+                userId: session.user.id,
+                notes: `Order edit - item removed - ${currentOrder.orderNumber}`,
               },
             })
           }
+
+          // Delete removed order items
+          await tx.orderItem.deleteMany({
+            where: {
+              id: { in: validatedInput.removedItemIds },
+            },
+          })
+        }
+
+        // Handle existing item updates
+        for (const itemUpdate of validatedInput.existingItems) {
+          const currentItem = currentOrder.orderItems.find(
+            (item) => item.id === itemUpdate.id
+          )
+          if (!currentItem) continue
+
+          const quantityDiff = itemUpdate.quantity - currentItem.quantity
+
+          // Update order item
+          await tx.orderItem.update({
+            where: { id: itemUpdate.id },
+            data: {
+              quantity: itemUpdate.quantity,
+              price: itemUpdate.price,
+              totalPrice: itemUpdate.totalPrice,
+            },
+          })
+
+          // Adjust warehouse stock reservations if quantity changed
+          if (quantityDiff !== 0) {
+            const warehouseStock =
+              currentItem.productVariantAssignment.warehouseStocks.find(
+                (ws) => ws.warehouseId === currentOrder.fulfillmentWarehouseId
+              )
+
+            if (warehouseStock) {
+              await tx.warehouseStock.update({
+                where: { id: warehouseStock.id },
+                data: {
+                  reservedQuantity: {
+                    increment: quantityDiff, // Positive = more reserved, Negative = less reserved
+                  },
+                },
+              })
+            }
+
+            // Create stock movement record for adjustment
+            if (quantityDiff !== 0) {
+              await tx.stockMovement.create({
+                data: {
+                  type: "ADJUSTMENT",
+                  productVariantAssignmentId:
+                    currentItem.productVariantAssignmentId,
+                  quantity: quantityDiff,
+                  fromLocation: "WAREHOUSE",
+                  fromWarehouseId: currentOrder.fulfillmentWarehouseId!,
+                  orderId: currentOrder.id,
+                  userId: session.user.id,
+                  notes: `Order edit - quantity updated from ${currentItem.quantity} to ${itemUpdate.quantity} - ${currentOrder.orderNumber}`,
+                },
+              })
+            }
+          }
+        }
+
+        // Handle new items
+        for (const newItem of validatedInput.newItems) {
+          // Create new order item
+          await tx.orderItem.create({
+            data: {
+              orderId: validatedInput.id,
+              productId: newItem.productId,
+              productVariantAssignmentId: newItem.variantAssignmentId,
+              warehouseStockId: newItem.warehouseStockId,
+              quantity: newItem.quantity,
+              price: newItem.price,
+              totalPrice: newItem.price * newItem.quantity,
+            },
+          })
+
+          // Reserve warehouse stock
+          await tx.warehouseStock.update({
+            where: { id: newItem.warehouseStockId },
+            data: {
+              reservedQuantity: {
+                increment: newItem.quantity,
+              },
+            },
+          })
 
           // Create stock movement record
           await tx.stockMovement.create({
             data: {
-              type: 'RETURN',
-              productVariantAssignmentId: item.productVariantAssignmentId,
-              quantity: item.quantity,
-              toLocation: 'WAREHOUSE',
-              toWarehouseId: currentOrder.fulfillmentWarehouseId!,
+              type: "ADJUSTMENT",
+              productVariantAssignmentId: newItem.variantAssignmentId,
+              quantity: newItem.quantity,
+              fromLocation: "WAREHOUSE",
+              fromWarehouseId: currentOrder.fulfillmentWarehouseId!,
               orderId: currentOrder.id,
               userId: session.user.id,
-              notes: `Order edit - item removed - ${currentOrder.orderNumber}`,
+              notes: `Order edit - new item added - ${currentOrder.orderNumber}`,
             },
           })
         }
 
-        // Delete removed order items
-        await tx.orderItem.deleteMany({
-          where: {
-            id: { in: validatedInput.removedItemIds },
-          },
-        })
-      }
-
-      // Handle existing item updates
-      for (const itemUpdate of validatedInput.existingItems) {
-        const currentItem = currentOrder.orderItems.find(item => item.id === itemUpdate.id)
-        if (!currentItem) continue
-
-        const quantityDiff = itemUpdate.quantity - currentItem.quantity
-
-        // Update order item
-        await tx.orderItem.update({
-          where: { id: itemUpdate.id },
-          data: {
-            quantity: itemUpdate.quantity,
-            price: itemUpdate.price,
-            totalPrice: itemUpdate.totalPrice,
-          },
+        // Calculate new totals
+        const updatedOrderItems = await tx.orderItem.findMany({
+          where: { orderId: validatedInput.id },
+          select: { totalPrice: true },
         })
 
-        // Adjust warehouse stock reservations if quantity changed
-        if (quantityDiff !== 0) {
-          const warehouseStock = currentItem.productVariantAssignment.warehouseStocks.find(
-            ws => ws.warehouseId === currentOrder.fulfillmentWarehouseId
+        const newTotalPrice = updatedOrderItems.reduce(
+          (sum, item) => sum + item.totalPrice,
+          0
+        )
+
+        // CRITICAL: Use the new delivery calculation logic
+        let deliveryFeeAmount = validatedInput.deliveryFeeAmount
+
+        // If delivery fee changed, recalculate using the new delivery utils
+        if (validatedInput.deliveryFeeId !== currentOrder.deliveryFeeId) {
+          // Extract city from customer address for delivery calculation
+          const customerCity =
+            validatedInput.customerInfo.address.split(",").pop()?.trim() ||
+            validatedInput.customerInfo.address
+
+          const deliveryResult = await calculateDeliveryFee(
+            currentOrder.fulfillmentWarehouseId!,
+            customerCity
           )
 
-          if (warehouseStock) {
-            await tx.warehouseStock.update({
-              where: { id: warehouseStock.id },
-              data: {
-                reservedQuantity: {
-                  increment: quantityDiff, // Positive = more reserved, Negative = less reserved
-                },
-              },
-            })
-          }
-
-          // Create stock movement record for adjustment
-          if (quantityDiff !== 0) {
-            await tx.stockMovement.create({
-              data: {
-                type: 'ADJUSTMENT',
-                productVariantAssignmentId: currentItem.productVariantAssignmentId,
-                quantity: quantityDiff,
-                fromLocation: 'WAREHOUSE',
-                fromWarehouseId: currentOrder.fulfillmentWarehouseId!,
-                orderId: currentOrder.id,
-                userId: session.user.id,
-                notes: `Order edit - quantity updated from ${currentItem.quantity} to ${itemUpdate.quantity} - ${currentOrder.orderNumber}`,
-              },
-            })
+          if (deliveryResult) {
+            deliveryFeeAmount = deliveryResult.fee
+            console.log(
+              `Delivery fee recalculated: ${deliveryFeeAmount} DH (${deliveryResult.deliveryType})`
+            )
           }
         }
-      }
 
-      // Handle new items
-      for (const newItem of validatedInput.newItems) {
-        // Create new order item
-        await tx.orderItem.create({
+        // Update order
+        const updatedOrder = await tx.order.update({
+          where: { id: validatedInput.id },
           data: {
-            orderId: validatedInput.id,
-            productId: newItem.productId,
-            productVariantAssignmentId: newItem.variantAssignmentId,
-            warehouseStockId: newItem.warehouseStockId,
-            quantity: newItem.quantity,
-            price: newItem.price,
-            totalPrice: newItem.price * newItem.quantity,
+            customerId,
+            address: validatedInput.customerInfo.address,
+            deliveryFeeId: validatedInput.deliveryFeeId,
+            deliveryFeeAmount: deliveryFeeAmount,
+            totalPrice: newTotalPrice,
+            paymentMethod: validatedInput.paymentMethod,
+            status: validatedInput.status,
+            paymentStatus: validatedInput.paymentStatus,
+            notes: validatedInput.notes,
+            updatedAt: new Date(),
           },
         })
 
-        // Reserve warehouse stock
-        await tx.warehouseStock.update({
-          where: { id: newItem.warehouseStockId },
-          data: {
-            reservedQuantity: {
-              increment: newItem.quantity,
-            },
-          },
-        })
-
-        // Create stock movement record
-        await tx.stockMovement.create({
-          data: {
-            type: 'ADJUSTMENT',
-            productVariantAssignmentId: newItem.variantAssignmentId,
-            quantity: newItem.quantity,
-            fromLocation: 'WAREHOUSE',
-            fromWarehouseId: currentOrder.fulfillmentWarehouseId!,
-            orderId: currentOrder.id,
-            userId: session.user.id,
-            notes: `Order edit - new item added - ${currentOrder.orderNumber}`,
-          },
-        })
+        return updatedOrder
+      },
+      {
+        timeout: 60000, // 60 seconds timeout
       }
-
-      // Calculate new totals
-      const updatedOrderItems = await tx.orderItem.findMany({
-        where: { orderId: validatedInput.id },
-        select: { totalPrice: true },
-      })
-
-      const newTotalPrice = updatedOrderItems.reduce((sum, item) => sum + item.totalPrice, 0)
-
-      // CRITICAL: Use the new delivery calculation logic
-      let deliveryFeeAmount = validatedInput.deliveryFeeAmount
-      
-      // If delivery fee changed, recalculate using the new delivery utils
-      if (validatedInput.deliveryFeeId !== currentOrder.deliveryFeeId) {
-        // Extract city from customer address for delivery calculation
-        const customerCity = validatedInput.customerInfo.address.split(',').pop()?.trim() || validatedInput.customerInfo.address
-        
-        const deliveryResult = await calculateDeliveryFee(
-          currentOrder.fulfillmentWarehouseId!,
-          customerCity
-        )
-        
-        if (deliveryResult) {
-          deliveryFeeAmount = deliveryResult.fee
-          console.log(`Delivery fee recalculated: ${deliveryFeeAmount} DH (${deliveryResult.deliveryType})`)
-        }
-      }
-
-      // Update order
-      const updatedOrder = await tx.order.update({
-        where: { id: validatedInput.id },
-        data: {
-          customerId,
-          address: validatedInput.customerInfo.address,
-          deliveryFeeId: validatedInput.deliveryFeeId,
-          deliveryFeeAmount: deliveryFeeAmount,
-          totalPrice: newTotalPrice,
-          paymentMethod: validatedInput.paymentMethod,
-          status: validatedInput.status,
-          paymentStatus: validatedInput.paymentStatus,
-          notes: validatedInput.notes,
-          updatedAt: new Date(),
-        },
-      })
-
-      return updatedOrder
-    }, {
-      timeout: 60000, // 60 seconds timeout
-    })
+    )
 
     // Revalidate caches
     revalidateTag("orders")

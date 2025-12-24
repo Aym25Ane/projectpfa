@@ -1,0 +1,110 @@
+import * as React from "react"
+import { redirect } from "next/navigation"
+import {
+  getOrderPaymentStatusCounts,
+  getOrderStatusCounts,
+  getOrders,
+  getWarehousesForFilter,
+} from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/queries"
+import { getOrdersSchema } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/validations"
+import { auth } from "@/auth"
+
+import { db } from "@/lib/prisma"
+
+import { PendingOrdersTable } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/pending/_components/pending-orders-table"
+import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
+import { Shell } from "@/components/shell"
+
+type SearchParams = Record<string, string | string[] | undefined>
+
+interface SellerPendingOrdersPageProps {
+  searchParams: Promise<SearchParams>
+}
+
+export default async function SellerPendingOrdersPage(
+  props: SellerPendingOrdersPageProps
+) {
+  const searchParams = await props.searchParams
+  const search = getOrdersSchema.parse(searchParams)
+
+  // Get current session
+  const session = await auth()
+  if (!session?.user?.id) {
+    redirect("/sign-in")
+  }
+
+  // Check if user has seller role
+  const userWithRoles = await db.user.findUnique({
+    where: {
+      id: session.user.id,
+    },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      userRoles: {
+        select: {
+          role: {
+            select: {
+              name: true,
+            },
+          },
+        },
+      },
+    },
+  })
+
+  const hasSellerRole = userWithRoles?.userRoles.some(
+    (ur) => ur.role.name === "seller"
+  )
+
+  if (!hasSellerRole) {
+    redirect("/dashboards/seller/no-access")
+  }
+
+  // Get pending orders for this specific seller
+  const promises = Promise.all([
+    getOrders(search, undefined, session.user.id, { statusFilter: "PENDING" }),
+    getOrderStatusCounts(undefined, session.user.id),
+    getOrderPaymentStatusCounts(undefined, session.user.id),
+    getWarehousesForFilter(),
+  ])
+
+  return (
+    <Shell className="gap-2">
+      <div className="flex flex-col space-y-2 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Pending Orders</h1>
+          <p className="text-muted-foreground">
+            Your orders awaiting confirmation
+          </p>
+        </div>
+      </div>
+
+      <React.Suspense
+        fallback={
+          <DataTableSkeleton
+            columnCount={11}
+            filterCount={3}
+            cellWidths={[
+              "10rem",
+              "12rem",
+              "16rem",
+              "12rem",
+              "10rem",
+              "10rem",
+              "12rem",
+              "10rem",
+              "8rem",
+              "8rem",
+              "8rem",
+            ]}
+            shrinkZero
+          />
+        }
+      >
+        <PendingOrdersTable promises={promises} isSellerContext />
+      </React.Suspense>
+    </Shell>
+  )
+}

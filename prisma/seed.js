@@ -200,6 +200,20 @@ const PERMISSIONS = [
   },
 
   // ========================
+  // Customers
+  // ========================
+  {
+    name: "customers:view",
+    module: "customers",
+    description: "View customers",
+  },
+  {
+    name: "customers:manage",
+    module: "customers",
+    description: "Manage customers (blacklist, loyalty, etc.)",
+  },
+
+  // ========================
   // Users
   // ========================
   { name: "users:view", module: "users", description: "View users" },
@@ -357,6 +371,9 @@ const ROLE_POLICIES = {
     "orders:view",
     "orders:create",
     "orders:update",
+    // Customers
+    "customers:view",
+    "customers:manage",
     // Commissions
     "commissions:view",
     // Warehouses
@@ -621,23 +638,39 @@ async function main() {
         create: { userId: managerUser.id, roleId: managerRole.id },
       })
 
-      // Create demo warehouse with this manager
-      await prisma.warehouse.upsert({
-        where: { managerId: managerUser.id },
-        update: {
-          name: "Main Warehouse",
-          address: "123 Storage Street",
-          city: "New York",
-          isActive: true,
-        },
-        create: {
-          name: "Main Warehouse",
-          address: "123 Storage Street",
-          city: "New York",
-          managerId: managerUser.id,
-          isActive: true,
-        },
+      // Create demo warehouse with this manager (many-to-many relation)
+      // First check if warehouse exists by name
+      let warehouse = await prisma.warehouse.findFirst({
+        where: { name: "Main Warehouse" },
       })
+
+      if (warehouse) {
+        // Update existing warehouse and connect manager
+        await prisma.warehouse.update({
+          where: { id: warehouse.id },
+          data: {
+            address: "123 Storage Street",
+            city: "New York",
+            isActive: true,
+            managers: {
+              connect: { id: managerUser.id },
+            },
+          },
+        })
+      } else {
+        // Create new warehouse with manager
+        await prisma.warehouse.create({
+          data: {
+            name: "Main Warehouse",
+            address: "123 Storage Street",
+            city: "New York",
+            isActive: true,
+            managers: {
+              connect: { id: managerUser.id },
+            },
+          },
+        })
+      }
     }
   }
 

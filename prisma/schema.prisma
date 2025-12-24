@@ -1026,6 +1026,7 @@ model OrderItem {
 enum OrderStatus {
   PENDING
   CONFIRMED
+  PROCESSING // Orders in the operations stage - being actively worked on by admin/warehouse
 }
 
 enum PaymentMethod {

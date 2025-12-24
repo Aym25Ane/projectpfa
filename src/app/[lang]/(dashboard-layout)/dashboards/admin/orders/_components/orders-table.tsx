@@ -1,13 +1,13 @@
 "use client"
 
 import * as React from "react"
-import { Plus } from "lucide-react"
 import Link from "next/link"
+import { Plus } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
 import type {
-  getOrderStatusCounts,
   getOrderPaymentStatusCounts,
+  getOrderStatusCounts,
   getOrders,
   getWarehousesForFilter,
 } from "../_lib/queries"
@@ -18,12 +18,9 @@ import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
-
-import { getOrdersTableColumns } from "./orders-table-columns"
-import { UpdateOrderSheet } from "./update-order-sheet"
 import { DeleteOrdersDialog } from "./delete-orders-dialog"
 import { OrdersTableActionBar } from "./orders-table-action-bar"
-
+import { getOrdersTableColumns } from "./orders-table-columns"
 
 interface OrdersTableProps {
   promises: Promise<
@@ -38,9 +35,17 @@ interface OrdersTableProps {
   isSellerContext?: boolean
 }
 
-export function OrdersTable({ promises, isWarehouseContext = false, isSellerContext = false }: OrdersTableProps) {
-  const [{ data, pageCount }, statusCounts, paymentStatusCounts, warehouseOptions] =
-    React.use(promises)
+export function OrdersTable({
+  promises,
+  isWarehouseContext = false,
+  isSellerContext = false,
+}: OrdersTableProps) {
+  const [
+    { data, pageCount },
+    statusCounts,
+    paymentStatusCounts,
+    warehouseOptions,
+  ] = React.use(promises)
 
   const [rowAction, setRowAction] =
     React.useState<DataTableRowAction<OrderWithRelations> | null>(null)
@@ -55,7 +60,13 @@ export function OrdersTable({ promises, isWarehouseContext = false, isSellerCont
         isWarehouseContext,
         isSellerContext,
       }),
-    [statusCounts, paymentStatusCounts, warehouseOptions, isWarehouseContext, isSellerContext]
+    [
+      statusCounts,
+      paymentStatusCounts,
+      warehouseOptions,
+      isWarehouseContext,
+      isSellerContext,
+    ]
   )
 
   const { table } = useDataTable({
@@ -76,17 +87,24 @@ export function OrdersTable({ promises, isWarehouseContext = false, isSellerCont
     <>
       <DataTable
         table={table}
-        actionBar={<OrdersTableActionBar table={table} />}
+        actionBar={
+          <OrdersTableActionBar
+            table={table}
+            isSellerContext={isSellerContext}
+          />
+        }
       >
         <DataTableToolbar table={table}>
           <Button asChild size="sm" className="h-8">
-            <Link href={
-              isSellerContext 
-                ? "/dashboards/seller/orders/new" 
-                : isWarehouseContext 
-                ? "/dashboards/warehouse/orders/new" 
-                : "/dashboards/admin/orders/new"
-            }>
+            <Link
+              href={
+                isSellerContext
+                  ? "/dashboards/seller/orders/new"
+                  : isWarehouseContext
+                    ? "/dashboards/warehouse/orders/new"
+                    : "/dashboards/admin/orders/new"
+              }
+            >
               <Plus className="mr-2 size-4" />
               Create Order
             </Link>
@@ -94,11 +112,6 @@ export function OrdersTable({ promises, isWarehouseContext = false, isSellerCont
           <DataTableSortList table={table} align="end" />
         </DataTableToolbar>
       </DataTable>
-      <UpdateOrderSheet
-        open={rowAction?.variant === "update"}
-        onOpenChange={() => setRowAction(null)}
-        order={rowAction?.row.original ?? null}
-      />
       <DeleteOrdersDialog
         open={rowAction?.variant === "delete"}
         onOpenChange={() => setRowAction(null)}

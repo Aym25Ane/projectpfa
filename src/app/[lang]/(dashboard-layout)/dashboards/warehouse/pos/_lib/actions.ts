@@ -223,10 +223,17 @@ export async function createPOSSale(saleData: CreatePOSSaleData) {
       let customerName: string | null = null
       let customerPhone: string | null = null
 
+      // Check if this is a walk-in customer (phone starts with 000 or is the default walk-in pattern)
+      const isWalkInCustomer =
+        saleData.customer?.phone?.startsWith("000") ||
+        saleData.customer?.name === "Walk-in Customer"
+
       if (saleData.customer) {
-        if (saleData.customer.id) {
+        if (saleData.customer.id && !isWalkInCustomer) {
+          // Only use customer ID for registered customers, not walk-ins
           customerId = saleData.customer.id
-        } else if (saleData.customer.phone) {
+        } else if (saleData.customer.phone && !isWalkInCustomer) {
+          // Only look up/create customer for non-walk-in
           // Try to find existing customer by phone
           let customer = await tx.customer.findUnique({
             where: { phone: saleData.customer.phone },
@@ -245,7 +252,7 @@ export async function createPOSSale(saleData: CreatePOSSaleData) {
         }
       }
 
-      // For walk-in without registration
+      // For walk-in without registration (store name/phone but no customer ID)
       if (!customerId && saleData.customer) {
         customerName = saleData.customer.name || null
         customerPhone = saleData.customer.phone || null

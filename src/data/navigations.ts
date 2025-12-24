@@ -131,8 +131,20 @@ export const adminNavigationsData: NavigationType[] = [
         iconName: "ShoppingBasket",
         items: [
           {
-            title: "Order List",
+            title: "All Orders",
             href: "/dashboards/admin/orders",
+          },
+          {
+            title: "Pending",
+            href: "/dashboards/admin/orders/pending",
+          },
+          {
+            title: "Confirmed",
+            href: "/dashboards/admin/orders/confirmed",
+          },
+          {
+            title: "Processing",
+            href: "/dashboards/admin/orders/processing",
           },
           {
             title: "Create Order",
@@ -309,12 +321,20 @@ export const warehouseNavigationsData: NavigationType[] = [
             href: "/dashboards/warehouse/orders",
           },
           {
-            title: "Create Order",
-            href: "/dashboards/warehouse/orders/new",
+            title: "Pending",
+            href: "/dashboards/warehouse/orders/pending",
           },
           {
-            title: "Pending Orders",
-            href: "/dashboards/warehouse/orders?status=pending",
+            title: "Confirmed",
+            href: "/dashboards/warehouse/orders/confirmed",
+          },
+          {
+            title: "Processing",
+            href: "/dashboards/warehouse/orders/processing",
+          },
+          {
+            title: "Create Order",
+            href: "/dashboards/warehouse/orders/new",
           },
         ],
       },
@@ -419,9 +439,24 @@ export const sellerNavigationsData: NavigationType[] = [
     title: "Order Management",
     items: [
       {
-        title: "Order List",
+        title: "All Orders",
         href: "/dashboards/seller/orders",
         iconName: "ShoppingBasket",
+      },
+      {
+        title: "Pending",
+        href: "/dashboards/seller/orders/pending",
+        iconName: "Clock",
+      },
+      {
+        title: "Confirmed",
+        href: "/dashboards/seller/orders/confirmed",
+        iconName: "Check",
+      },
+      {
+        title: "Processing",
+        href: "/dashboards/seller/orders/processing",
+        iconName: "RefreshCw",
       },
       {
         title: "Create Order",

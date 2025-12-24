@@ -186,6 +186,8 @@
     "activityLog": "Activity Log",
     "orderManagement": "Order Management",
     "allOrders": "All Orders",
+    "pending": "Pending",
+    "confirmed": "Confirmed",
     "allRequests": "All Requests",
     "newRequest": "New Request",
     "stockRequests": "Stock Requests",
@@ -235,64 +237,136 @@
     "typeCommand": "Type a command or search..."
   },
   "landingPage": {
+    "nav": {
+      "signIn": "Sign In",
+      "signUp": "Sign Up",
+      "menu": "Menu",
+      "dashboard": "Dashboard",
+      "allDashboards": "All Dashboards"
+    },
     "badge": {
-      "new": "New",
-      "inventorySystemOut": "Your Premium Opportunity Awaits"
+      "platform": "🇲🇦 #1 Affiliate Platform in Morocco"
     },
     "hero": {
-      "readyToElevate": "Ready to",
-      "elevate": "Elevate",
-      "yourBusiness": "Your Business?",
-      "subtitle": "Join our exclusive platform and transform your business with premium tools, sophisticated analytics, and unparalleled opportunities for growth."
-    },
-    "cta": {
-      "startJourney": "Start Your Journey",
-      "watchDemo": "Watch Demo",
-      "signIn": "Sign In",
-      "signUp": "Sign Up"
-    },
-    "features": {
-      "lightningFast": {
-        "title": "Lightning Fast",
-        "description": "Experience unparalleled speed and performance with our optimized platform."
-      },
-      "enterpriseSecurity": {
-        "title": "Enterprise Security",
-        "description": "Bank-level security protocols protect your data and business operations."
-      },
-      "growthAnalytics": {
-        "title": "Growth Analytics",
-        "description": "Advanced insights and analytics to accelerate your business growth."
-      },
-      "qrTracking": {
-        "title": "QR Code Tracking",
-        "description": "Real-time inventory tracking with barcode scanning across multiple locations."
-      },
-      "multiWarehouse": {
-        "title": "Multi-Warehouse",
-        "description": "Distribute inventory across multiple warehouses with smart fulfillment."
-      },
-      "commissionSystem": {
-        "title": "Commission System",
-        "description": "Automated affiliate management with role-based access control."
-      },
-      "smartDistribution": {
-        "title": "Smart Distribution",
-        "description": "Optimize delivery costs with location-based order fulfillment."
-      },
-      "auditTrail": {
-        "title": "Audit Trail",
-        "description": "Complete traceability from provider to customer with detailed logs."
-      },
-      "roleBasedAccess": {
-        "title": "Role-Based Access",
-        "description": "Secure admin, warehouse, and seller permission systems."
+      "title": "Sell More,",
+      "titleAccent": "Ship for Less",
+      "subtitle": "Join Maroc Affiliate and ship from the warehouse closest to your customer. Reduce delivery costs by 30-50% with our multi-warehouse network.",
+      "cta": "Start Selling Today",
+      "ctaSecondary": "See How It Works",
+      "image": {
+        "warehouseLabel": "Active Warehouse",
+        "comingSoon": "Coming Soon",
+        "costReduction": "Delivery Savings",
+        "coverage": "All Morocco"
       }
     },
+    "stats": {
+      "warehouses": { "value": "3", "label": "Warehouse Locations" },
+      "sellers": { "value": "100+", "label": "Active Sellers" },
+      "cities": { "value": "50+", "label": "Cities Covered" }
+    },
+    "howItWorks": {
+      "title": "How It Works",
+      "subtitle": "Start selling in 3 simple steps",
+      "steps": {
+        "step1": {
+          "number": "01",
+          "title": "Create Your Account",
+          "description": "Sign up as a seller and add your products with prices and affiliate commissions."
+        },
+        "step2": {
+          "number": "02",
+          "title": "Receive Orders",
+          "description": "Customers order through your affiliates. We automatically route to the nearest warehouse."
+        },
+        "step3": {
+          "number": "03",
+          "title": "We Ship, You Save",
+          "description": "Orders ship from the closest warehouse. Shorter distance = lower delivery costs for you."
+        }
+      }
+    },
+    "benefits": {
+      "title": "Why Sellers Choose Us",
+      "subtitle": "Everything you need to grow your business in Morocco",
+      "items": {
+        "multiWarehouse": {
+          "title": "Multi-Warehouse Network",
+          "description": "Ship from Fès, Casablanca, or Marrakech - whichever is closest to your customer."
+        },
+        "reduceCosts": {
+          "title": "Cut Delivery Costs 30-50%",
+          "description": "Same city shipping means shorter routes and significantly lower delivery fees."
+        },
+        "inventory": {
+          "title": "Real-Time Inventory",
+          "description": "Track stock across all warehouses with instant updates and low-stock alerts."
+        },
+        "affiliates": {
+          "title": "Built-in Affiliate Network",
+          "description": "Your products promoted by affiliates across Morocco. Set commissions, they drive sales."
+        },
+        "orders": {
+          "title": "Complete Order Management",
+          "description": "From order to delivery, track everything in real-time. No more WhatsApp chaos."
+        },
+        "secure": {
+          "title": "Secure & Reliable",
+          "description": "Bank-level security for your business data with 99.9% uptime guarantee."
+        }
+      }
+    },
+    "warehouse": {
+      "title": "Our Warehouse Network",
+      "subtitle": "Strategic locations across Morocco for optimal delivery",
+      "current": "Current Warehouse",
+      "comingSoon": "Coming Soon",
+      "cities": {
+        "fes": "Fès",
+        "casablanca": "Casablanca",
+        "marrakech": "Marrakech"
+      },
+      "benefit": "The closer the warehouse to your customer, the less you pay for delivery."
+    },
     "testimonial": {
-      "quote": "ShadBoard transformed our business operations completely. The elegance and functionality are unmatched.",
-      "author": "Sarah Chen",
-      "position": "CEO, TechVision Inc."
+      "badge": "Seller Success Story",
+      "quote": "Before Maroc Affiliate, I was paying 45 DH per delivery from Fès to Casablanca. Now with the Casa warehouse, my deliveries there cost only 20 DH. I'm saving thousands every month!",
+      "author": "Fatima Z.",
+      "role": "Hijab Seller",
+      "city": "Fès"
+    },
+    "faq": {
+      "title": "Frequently Asked Questions",
+      "items": {
+        "q1": {
+          "question": "How does the multi-warehouse system reduce my costs?",
+          "answer": "When your customer is in Casablanca and we ship from our Casa warehouse instead of Fès, you pay local delivery rates (15-25 DH) instead of inter-city rates (40-50 DH). Same product, much lower shipping cost."
+        },
+        "q2": {
+          "question": "Which cities have warehouses?",
+          "answer": "Currently, our main warehouse is in Fès. Casablanca and Marrakech warehouses are opening soon. Delivery is available to all cities in Morocco."
+        },
+        "q3": {
+          "question": "How do affiliate commissions work?",
+          "answer": "You set the commission percentage for each product. When an affiliate makes a sale through their unique link, they earn that commission automatically. You only pay when you make a sale."
+        },
+        "q4": {
+          "question": "Can I track my inventory in real-time?",
+          "answer": "Yes! Our dashboard shows stock levels across all warehouses in real-time. You get alerts when stock is low and can request transfers between warehouses."
+        }
+      }
+    },
+    "cta": {
+      "title": "Ready to Reduce Your Delivery Costs?",
+      "subtitle": "Join hundreds of Moroccan sellers already saving money with Maroc Affiliate.",
+      "button": "Create Free Account",
+      "signIn": "Sign In",
+      "signUp": "Sign Up",
+      "watchDemo": "Watch Demo"
+    },
+    "footer": {
+      "copyright": "© 2024 Maroc Affiliate. The platform for Moroccan sellers.",
+      "location": "Fès, Morocco"
     }
   },
   "supportTickets": {

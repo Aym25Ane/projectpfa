@@ -1,8 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { toast } from "sonner"
 import Link from "next/link"
+import { toast } from "sonner"
 import {
   CalendarIcon,
   CreditCard,
@@ -13,7 +13,16 @@ import {
 } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
-import type { Order, Customer, User as PrismaUser, Warehouse as PrismaWarehouse, DeliveryFee, OrderItem, Product, ProductVariant } from "@prisma/client"
+import type {
+  Customer,
+  DeliveryFee,
+  Order,
+  OrderItem,
+  User as PrismaUser,
+  Warehouse as PrismaWarehouse,
+  Product,
+  ProductVariant,
+} from "@prisma/client"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { formatDate, formatPrice } from "@/lib/format"
@@ -36,7 +45,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
-import { updateOrder } from "../_lib/actions"
+import { sendToProcessing, updateOrder } from "../_lib/actions"
 
 export type OrderWithRelations = Order & {
   customer: Pick<Customer, "id" | "name" | "phone" | "isBlacklisted">
@@ -103,27 +112,29 @@ export function getOrdersTableColumns({
     },
     // Order Number column
     {
-    accessorKey: "orderNumber",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Order Number" />
-    ),
-    cell: ({ row }) => {
-      const orderNumber = row.original.orderNumber
-      return (
-        <Button
-          variant="link"
-          asChild
-          className="h-auto p-0 font-medium text-primary hover:underline"
-        >
-          <Link href={`/dashboards/${isSellerContext ? 'seller' : isWarehouseContext ? 'warehouse' : 'admin'}/orders/${row.original.id}`}>
-            {orderNumber}
-          </Link>
-        </Button>
-      )
+      accessorKey: "orderNumber",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Order Number" />
+      ),
+      cell: ({ row }) => {
+        const orderNumber = row.original.orderNumber
+        return (
+          <Button
+            variant="link"
+            asChild
+            className="h-auto p-0 font-medium text-primary hover:underline"
+          >
+            <Link
+              href={`/dashboards/${isSellerContext ? "seller" : isWarehouseContext ? "warehouse" : "admin"}/orders/${row.original.id}`}
+            >
+              {orderNumber}
+            </Link>
+          </Button>
+        )
+      },
+      enableSorting: true,
+      enableHiding: false,
     },
-    enableSorting: true,
-    enableHiding: false,
-  },
     // Customer Name column
     {
       id: "customerName",
@@ -162,9 +173,7 @@ export function getOrdersTableColumns({
       ),
       cell: ({ row }) => {
         const { customer } = row.original
-        return (
-          <span className="font-mono text-sm">{customer.phone}</span>
-        )
+        return <span className="font-mono text-sm">{customer.phone}</span>
       },
       meta: {
         label: "Customer Phone",
@@ -189,7 +198,8 @@ export function getOrdersTableColumns({
     // City & Delivery Fee column
     {
       id: "cityDelivery",
-      accessorFn: (row) => `${row.deliveryFee.city} (${formatPrice(row.deliveryFeeAmount)})`,
+      accessorFn: (row) =>
+        `${row.deliveryFee.city} (${formatPrice(row.deliveryFeeAmount)})`,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="City" />
       ),
@@ -207,16 +217,31 @@ export function getOrdersTableColumns({
     // Order Items column
     {
       id: "orderItems",
-      accessorFn: (row) => row.orderItems.map(item => `${item.productVariantAssignment.product.name} (${item.quantity} / ${item.productVariantAssignment.productVariant.name})`).join(", "),
+      accessorFn: (row) =>
+        row.orderItems
+          .map(
+            (item) =>
+              `${item.productVariantAssignment.product.name} (${item.quantity} / ${item.productVariantAssignment.productVariant.name})`
+          )
+          .join(", "),
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Order Items" />
       ),
       cell: ({ row }) => (
         <div className="max-w-60">
           {row.original.orderItems.map((item) => (
-            <div key={item.id} className="text-sm whitespace-nowrap overflow-hidden text-ellipsis">
-              <span className="font-medium">● {item.productVariantAssignment.product.name}</span>
-              <span className="text-muted-foreground"> ({item.quantity} / {item.productVariantAssignment.productVariant.name})</span>
+            <div
+              key={item.id}
+              className="text-sm whitespace-nowrap overflow-hidden text-ellipsis"
+            >
+              <span className="font-medium">
+                ● {item.productVariantAssignment.product.name}
+              </span>
+              <span className="text-muted-foreground">
+                {" "}
+                ({item.quantity} /{" "}
+                {item.productVariantAssignment.productVariant.name})
+              </span>
             </div>
           ))}
         </div>
@@ -247,7 +272,7 @@ export function getOrdersTableColumns({
       enableSorting: true,
     },
     {
-      id: "warehouse",
+      id: "warehouseId",
       accessorFn: (row) => row.fulfillmentWarehouse.name,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Warehouse" />
@@ -266,7 +291,7 @@ export function getOrdersTableColumns({
       meta: {
         label: "Warehouse",
         variant: "multiSelect",
-        options: warehouseOptions.map(warehouse => ({
+        options: warehouseOptions.map((warehouse) => ({
           label: `${warehouse.name} (${warehouse.city})`,
           value: warehouse.id.toString(),
           count: 0, // Will be calculated separately if needed
@@ -279,15 +304,21 @@ export function getOrdersTableColumns({
     },
     {
       id: "items",
-      accessorFn: (row) => row.orderItems.reduce((sum, item) => sum + item.quantity, 0),
+      accessorFn: (row) =>
+        row.orderItems.reduce((sum, item) => sum + item.quantity, 0),
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Total Quantity" />
       ),
       cell: ({ row }) => {
-        const totalQuantity = row.original.orderItems.reduce((sum, item) => sum + item.quantity, 0)
+        const totalQuantity = row.original.orderItems.reduce(
+          (sum, item) => sum + item.quantity,
+          0
+        )
         return (
           <div className="flex flex-col items-center gap-1">
-              <span className="font-large text-bold text-purple-600">{totalQuantity}</span>
+            <span className="font-large text-bold text-purple-600">
+              {totalQuantity}
+            </span>
           </div>
         )
       },
@@ -301,13 +332,16 @@ export function getOrdersTableColumns({
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Note" />
       ),
-      cell: ({ row }) => row.original.notes ? <span className="italic text-amber-600">{row.original.notes}</span> : null,
+      cell: ({ row }) =>
+        row.original.notes ? (
+          <span className="italic text-amber-600">{row.original.notes}</span>
+        ) : null,
       enableColumnFilter: false,
       enableSorting: false,
     },
     {
       id: "totalPrice",
-      accessorKey: "totalPrice", 
+      accessorKey: "totalPrice",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Total" />
       ),
@@ -335,10 +369,17 @@ export function getOrdersTableColumns({
         const statusConfig = {
           PENDING: { color: "bg-yellow-100 text-yellow-800", label: "Pending" },
           CONFIRMED: { color: "bg-blue-100 text-blue-800", label: "Confirmed" },
+          PROCESSING: {
+            color: "bg-purple-100 text-purple-800",
+            label: "Processing",
+          },
         }
-        
-        const config = statusConfig[status as keyof typeof statusConfig] || { color: "bg-gray-100 text-gray-800", label: status }
-        
+
+        const config = statusConfig[status as keyof typeof statusConfig] || {
+          color: "bg-gray-100 text-gray-800",
+          label: status,
+        }
+
         return (
           <Badge variant="outline" className={config.color}>
             {config.label}
@@ -368,15 +409,20 @@ export function getOrdersTableColumns({
       cell: ({ row }) => {
         const paymentStatus = row.getValue<string>("paymentStatus")
         const paymentMethod = row.original.paymentMethod
-        
+
         const statusConfig = {
           UNPAID: { color: "bg-red-100 text-red-800", label: "Unpaid" },
           PAID: { color: "bg-green-100 text-green-800", label: "Paid" },
-          REFUNDED: { color: "bg-orange-100 text-orange-800", label: "Refunded" },
+          REFUNDED: {
+            color: "bg-orange-100 text-orange-800",
+            label: "Refunded",
+          },
         }
-        
-        const config = statusConfig[paymentStatus as keyof typeof statusConfig] || { color: "bg-gray-100 text-gray-800", label: paymentStatus }
-        
+
+        const config = statusConfig[
+          paymentStatus as keyof typeof statusConfig
+        ] || { color: "bg-gray-100 text-gray-800", label: paymentStatus }
+
         return (
           <div className="flex flex-col gap-1">
             <Badge variant="outline" className={config.color}>
@@ -421,6 +467,8 @@ export function getOrdersTableColumns({
       id: "actions",
       cell: function Cell({ row }) {
         const [isUpdatePending, startUpdateTransition] = React.useTransition()
+        const canShip = !isSellerContext // Only admin and warehouse can ship
+        const isConfirmed = row.original.status === "CONFIRMED"
 
         return (
           <DropdownMenu modal={false}>
@@ -434,10 +482,12 @@ export function getOrdersTableColumns({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-40">
-              <DropdownMenuItem
-                onSelect={() => setRowAction({ row, variant: "update" })}
-              >
-                Edit
+              <DropdownMenuItem asChild>
+                <Link
+                  href={`/dashboards/${isSellerContext ? "seller" : isWarehouseContext ? "warehouse" : "admin"}/orders/${row.original.id}/edit`}
+                >
+                  Edit Order
+                </Link>
               </DropdownMenuItem>
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>Order Status</DropdownMenuSubTrigger>
@@ -445,27 +495,55 @@ export function getOrdersTableColumns({
                   <DropdownMenuRadioGroup
                     value={row.original.status}
                     onValueChange={(value) => {
-                      startUpdateTransition(() => {
-                        toast.promise(
-                          updateOrder({
-                            id: row.original.id,
-                            status: value as any,
-                          }),
-                          {
-                            loading: "Updating...",
-                            success: "Order status updated",
-                            error: (err) => getErrorMessage(err),
-                          }
-                        )
-                      })
+                      // Handle PROCESSING status separately
+                      if (value === "PROCESSING") {
+                        startUpdateTransition(() => {
+                          toast.promise(
+                            sendToProcessing({ ids: [row.original.id] }),
+                            {
+                              loading: "Sending to processing...",
+                              success: "Order sent to processing",
+                              error: (err) => getErrorMessage(err),
+                            }
+                          )
+                        })
+                      } else {
+                        startUpdateTransition(() => {
+                          toast.promise(
+                            updateOrder({
+                              id: row.original.id,
+                              status: value as any,
+                            }),
+                            {
+                              loading: "Updating...",
+                              success: "Order status updated",
+                              error: (err) => getErrorMessage(err),
+                            }
+                          )
+                        })
+                      }
                     }}
                   >
-                    <DropdownMenuRadioItem value="PENDING" disabled={isUpdatePending}>
+                    <DropdownMenuRadioItem
+                      value="PENDING"
+                      disabled={isUpdatePending}
+                    >
                       Pending
                     </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="CONFIRMED" disabled={isUpdatePending}>
+                    <DropdownMenuRadioItem
+                      value="CONFIRMED"
+                      disabled={isUpdatePending}
+                    >
                       Confirmed
                     </DropdownMenuRadioItem>
+                    {canShip && (
+                      <DropdownMenuRadioItem
+                        value="PROCESSING"
+                        disabled={isUpdatePending || !isConfirmed}
+                      >
+                        Processing {!isConfirmed && "(Confirm first)"}
+                      </DropdownMenuRadioItem>
+                    )}
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
@@ -490,13 +568,22 @@ export function getOrdersTableColumns({
                       })
                     }}
                   >
-                    <DropdownMenuRadioItem value="UNPAID" disabled={isUpdatePending}>
+                    <DropdownMenuRadioItem
+                      value="UNPAID"
+                      disabled={isUpdatePending}
+                    >
                       Unpaid
                     </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="PAID" disabled={isUpdatePending}>
+                    <DropdownMenuRadioItem
+                      value="PAID"
+                      disabled={isUpdatePending}
+                    >
                       Paid
                     </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="REFUNDED" disabled={isUpdatePending}>
+                    <DropdownMenuRadioItem
+                      value="REFUNDED"
+                      disabled={isUpdatePending}
+                    >
                       Refunded
                     </DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
@@ -519,12 +606,12 @@ export function getOrdersTableColumns({
 
   // Filter columns based on context
   if (isWarehouseContext) {
-    return columns.filter(col => col.id !== "warehouse")
+    return columns.filter((col) => col.id !== "warehouseId")
   }
-  
+
   if (isSellerContext) {
-    return columns.filter(col => col.id !== "seller")
+    return columns.filter((col) => col.id !== "seller")
   }
-  
+
   return columns
 }

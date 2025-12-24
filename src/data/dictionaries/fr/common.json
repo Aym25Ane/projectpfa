@@ -186,6 +186,8 @@
     "activityLog": "Journal d'activité",
     "orderManagement": "Gestion des commandes",
     "allOrders": "Toutes les commandes",
+    "pending": "En attente",
+    "confirmed": "Confirmé",
     "allRequests": "Toutes les demandes",
     "newRequest": "Nouvelle demande",
     "stockRequests": "Demandes de stock",
@@ -235,64 +237,136 @@
     "typeCommand": "Tapez une commande ou recherchez..."
   },
   "landingPage": {
+    "nav": {
+      "signIn": "Connexion",
+      "signUp": "Inscription",
+      "menu": "Menu",
+      "dashboard": "Tableau de bord",
+      "allDashboards": "Tous les tableaux"
+    },
     "badge": {
-      "new": "Nouveau",
-      "inventorySystemOut": "Votre opportunité premium vous attend"
+      "platform": "🇲🇦 Plateforme d'affiliation #1 au Maroc"
     },
     "hero": {
-      "readyToElevate": "Prêt à",
-      "elevate": "faire évoluer",
-      "yourBusiness": "votre entreprise ?",
-      "subtitle": "Rejoignez notre plateforme exclusive et transformez votre activité avec des outils premium, des analyses avancées et des opportunités de croissance incomparables."
-    },
-    "cta": {
-      "startJourney": "Commencer",
-      "watchDemo": "Voir la démo",
-      "signIn": "Se connecter",
-      "signUp": "S'inscrire"
-    },
-    "features": {
-      "lightningFast": {
-        "title": "Ultra rapide",
-        "description": "Profitez d'une vitesse et de performances inégalées grâce à notre plateforme optimisée."
-      },
-      "enterpriseSecurity": {
-        "title": "Sécurité niveau entreprise",
-        "description": "Des protocoles dignes des banques protègent vos données et vos opérations."
-      },
-      "growthAnalytics": {
-        "title": "Analyses de croissance",
-        "description": "Des insights avancés pour accélérer la croissance de votre entreprise."
-      },
-      "qrTracking": {
-        "title": "Suivi par QR Code",
-        "description": "Suivi du stock en temps réel via le scan de codes-barres sur plusieurs sites."
-      },
-      "multiWarehouse": {
-        "title": "Multi-entrepôts",
-        "description": "Répartissez votre stock sur plusieurs entrepôts avec une exécution intelligente."
-      },
-      "commissionSystem": {
-        "title": "Système de commissions",
-        "description": "Gestion automatisée des affiliés avec contrôle d'accès par rôle."
-      },
-      "smartDistribution": {
-        "title": "Distribution intelligente",
-        "description": "Optimisez les coûts de livraison grâce à une exécution basée sur la localisation."
-      },
-      "auditTrail": {
-        "title": "Traçabilité complète",
-        "description": "Traçabilité totale du fournisseur au client avec journaux détaillés."
-      },
-      "roleBasedAccess": {
-        "title": "Accès basé sur les rôles",
-        "description": "Systèmes d'autorisations sécurisés pour les administrateurs, entrepôts et vendeurs."
+      "title": "Vendez plus,",
+      "titleAccent": "Livrez moins cher",
+      "subtitle": "Rejoignez Maroc Affiliate et expédiez depuis l'entrepôt le plus proche de votre client. Réduisez vos frais de livraison de 30 à 50% grâce à notre réseau multi-entrepôts.",
+      "cta": "Commencer à vendre",
+      "ctaSecondary": "Comment ça marche",
+      "image": {
+        "warehouseLabel": "Entrepôt actif",
+        "comingSoon": "Bientôt",
+        "costReduction": "Économies livraison",
+        "coverage": "Tout le Maroc"
       }
     },
+    "stats": {
+      "warehouses": { "value": "3", "label": "Entrepôts" },
+      "sellers": { "value": "100+", "label": "Vendeurs actifs" },
+      "cities": { "value": "50+", "label": "Villes couvertes" }
+    },
+    "howItWorks": {
+      "title": "Comment ça marche",
+      "subtitle": "Commencez à vendre en 3 étapes simples",
+      "steps": {
+        "step1": {
+          "number": "01",
+          "title": "Créez votre compte",
+          "description": "Inscrivez-vous en tant que vendeur et ajoutez vos produits avec les prix et commissions d'affiliation."
+        },
+        "step2": {
+          "number": "02",
+          "title": "Recevez des commandes",
+          "description": "Les clients commandent via vos affiliés. Nous acheminons automatiquement vers l'entrepôt le plus proche."
+        },
+        "step3": {
+          "number": "03",
+          "title": "On expédie, vous économisez",
+          "description": "Les commandes partent de l'entrepôt le plus proche. Distance plus courte = frais de livraison réduits."
+        }
+      }
+    },
+    "benefits": {
+      "title": "Pourquoi les vendeurs nous choisissent",
+      "subtitle": "Tout ce dont vous avez besoin pour développer votre business au Maroc",
+      "items": {
+        "multiWarehouse": {
+          "title": "Réseau multi-entrepôts",
+          "description": "Expédiez depuis Fès, Casablanca ou Marrakech - celui le plus proche de votre client."
+        },
+        "reduceCosts": {
+          "title": "Réduisez vos coûts de 30-50%",
+          "description": "La livraison dans la même ville signifie des trajets plus courts et des frais nettement réduits."
+        },
+        "inventory": {
+          "title": "Stock en temps réel",
+          "description": "Suivez le stock dans tous les entrepôts avec mises à jour instantanées et alertes de stock bas."
+        },
+        "affiliates": {
+          "title": "Réseau d'affiliés intégré",
+          "description": "Vos produits promus par des affiliés dans tout le Maroc. Fixez les commissions, ils génèrent les ventes."
+        },
+        "orders": {
+          "title": "Gestion complète des commandes",
+          "description": "De la commande à la livraison, suivez tout en temps réel. Fini le chaos WhatsApp."
+        },
+        "secure": {
+          "title": "Sécurisé et fiable",
+          "description": "Sécurité bancaire pour vos données avec garantie de disponibilité de 99,9%."
+        }
+      }
+    },
+    "warehouse": {
+      "title": "Notre réseau d'entrepôts",
+      "subtitle": "Des emplacements stratégiques au Maroc pour une livraison optimale",
+      "current": "Entrepôt actuel",
+      "comingSoon": "Bientôt disponible",
+      "cities": {
+        "fes": "Fès",
+        "casablanca": "Casablanca",
+        "marrakech": "Marrakech"
+      },
+      "benefit": "Plus l'entrepôt est proche de votre client, moins vous payez la livraison."
+    },
     "testimonial": {
-      "quote": "ShadBoard a complètement transformé nos opérations. L'élégance et les fonctionnalités sont inégalées.",
-      "author": "Sarah Chen",
-      "position": "PDG, TechVision Inc."
+      "badge": "Témoignage vendeur",
+      "quote": "Avant Maroc Affiliate, je payais 45 DH par livraison de Fès vers Casablanca. Maintenant avec l'entrepôt de Casa, mes livraisons là-bas ne coûtent que 20 DH. J'économise des milliers chaque mois !",
+      "author": "Fatima Z.",
+      "role": "Vendeuse de hijabs",
+      "city": "Fès"
+    },
+    "faq": {
+      "title": "Questions fréquentes",
+      "items": {
+        "q1": {
+          "question": "Comment le système multi-entrepôts réduit mes coûts ?",
+          "answer": "Quand votre client est à Casablanca et qu'on expédie depuis notre entrepôt Casa au lieu de Fès, vous payez le tarif local (15-25 DH) au lieu du tarif inter-ville (40-50 DH). Même produit, frais de port bien moindres."
+        },
+        "q2": {
+          "question": "Quelles villes ont des entrepôts ?",
+          "answer": "Actuellement, notre entrepôt principal est à Fès. Les entrepôts de Casablanca et Marrakech ouvrent bientôt. La livraison est disponible dans toutes les villes du Maroc."
+        },
+        "q3": {
+          "question": "Comment fonctionnent les commissions d'affiliation ?",
+          "answer": "Vous définissez le pourcentage de commission pour chaque produit. Quand un affilié fait une vente via son lien unique, il gagne cette commission automatiquement. Vous ne payez que quand vous vendez."
+        },
+        "q4": {
+          "question": "Puis-je suivre mon inventaire en temps réel ?",
+          "answer": "Oui ! Notre tableau de bord affiche les niveaux de stock dans tous les entrepôts en temps réel. Vous recevez des alertes quand le stock est bas et pouvez demander des transferts entre entrepôts."
+        }
+      }
+    },
+    "cta": {
+      "title": "Prêt à réduire vos frais de livraison ?",
+      "subtitle": "Rejoignez des centaines de vendeurs marocains qui économisent déjà avec Maroc Affiliate.",
+      "button": "Créer un compte gratuit",
+      "signIn": "Connexion",
+      "signUp": "Inscription",
+      "watchDemo": "Voir la démo"
+    },
+    "footer": {
+      "copyright": "© 2024 Maroc Affiliate. La plateforme des vendeurs marocains.",
+      "location": "Fès, Maroc"
     }
   },
   "supportTickets": {

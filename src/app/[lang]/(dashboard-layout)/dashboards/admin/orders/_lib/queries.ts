@@ -5,22 +5,17 @@ import type { GetOrdersSchema } from "./validations"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
-// Utility function to convert string or array to array
-function parseFilterValue(value: string | string[] | undefined): string[] {
-  if (!value) return []
-  if (Array.isArray(value)) return value
-  // Handle comma-separated strings
-  return value
-    .split(",")
-    .map((v) => v.trim())
-    .filter(Boolean)
-}
-
-export async function getOrders(input: GetOrdersSchema, filterWarehouseId?: number, filterSellerId?: string) {
+export async function getOrders(
+  input: GetOrdersSchema,
+  filterWarehouseId?: number,
+  filterSellerId?: string,
+  options?: { statusFilter?: "PENDING" | "CONFIRMED" | "PROCESSING" }
+) {
   return await unstable_cache(
     async () => {
       try {
-        const offset = (input.page - 1) * input.per_page
+        const offset = (input.page - 1) * input.perPage
+        const statusFilter = options?.statusFilter
 
         const where: any = {}
         const filters: any[] = []
@@ -108,45 +103,52 @@ export async function getOrders(input: GetOrdersSchema, filterWarehouseId?: numb
           })
         }
 
-        // Status filter
-        if (input.status && input.status.length > 0) {
-          const statusValues = parseFilterValue(input.status)
-          if (statusValues.length > 0) {
-            filters.push({
-              status: {
-                in: statusValues,
-              },
-            })
-          }
+        // Status filter - if statusFilter option is provided, use it
+        // Otherwise, use the URL query parameter if provided
+        if (statusFilter) {
+          // Use the explicit status filter from options (for status-specific pages)
+          filters.push({
+            status: statusFilter,
+          })
+        } else if (input.status && input.status.length > 0) {
+          // Status is already transformed to string[] by the validation schema
+          filters.push({
+            status: {
+              in: input.status,
+            },
+          })
         }
 
         // Payment Status filter
         if (input.paymentStatus && input.paymentStatus.length > 0) {
-          const paymentStatusValues = parseFilterValue(input.paymentStatus)
-          if (paymentStatusValues.length > 0) {
-            filters.push({
-              paymentStatus: {
-                in: paymentStatusValues,
-              },
-            })
-          }
+          // PaymentStatus is already transformed to string[] by the validation schema
+          filters.push({
+            paymentStatus: {
+              in: input.paymentStatus,
+            },
+          })
         }
 
         // Payment Method filter
         if (input.paymentMethod && input.paymentMethod.length > 0) {
-          const paymentMethodValues = parseFilterValue(input.paymentMethod)
-          if (paymentMethodValues.length > 0) {
-            filters.push({
-              paymentMethod: {
-                in: paymentMethodValues,
-              },
-            })
-          }
+          // PaymentMethod is already transformed to string[] by the validation schema
+          filters.push({
+            paymentMethod: {
+              in: input.paymentMethod,
+            },
+          })
         }
 
         // Warehouse filter (only apply user filtering if no context filtering is active)
-        if (!filterWarehouseId && input.warehouseId && input.warehouseId.length > 0) {
-          const warehouseIds = parseFilterValue(input.warehouseId).map(id => parseInt(id)).filter(id => !isNaN(id))
+        if (
+          !filterWarehouseId &&
+          input.warehouseId &&
+          input.warehouseId.length > 0
+        ) {
+          // WarehouseId is already transformed to string[] by the validation schema
+          const warehouseIds = input.warehouseId
+            .map((id) => parseInt(id))
+            .filter((id) => !isNaN(id))
           if (warehouseIds.length > 0) {
             filters.push({
               fulfillmentWarehouseId: {
@@ -306,19 +308,24 @@ export async function getOrders(input: GetOrdersSchema, filterWarehouseId?: numb
             },
             orderBy,
             skip: offset,
-            take: input.per_page,
+            take: input.perPage,
           }),
           db.order.count({ where }),
         ])
 
-        const pageCount = Math.ceil(total / input.per_page)
+        const pageCount = Math.ceil(total / input.perPage)
         return { data, pageCount }
       } catch (error) {
         console.error("Error fetching orders:", error)
         return { data: [], pageCount: 0 }
       }
     },
-    [JSON.stringify(input), filterWarehouseId?.toString() || "all", filterSellerId || "all"],
+    [
+      JSON.stringify(input),
+      filterWarehouseId?.toString() || "all",
+      filterSellerId || "all",
+      options?.statusFilter || "all",
+    ],
     {
       revalidate: 1,
       tags: ["orders"],
@@ -326,7 +333,10 @@ export async function getOrders(input: GetOrdersSchema, filterWarehouseId?: numb
   )()
 }
 
-export async function getOrderStatusCounts(filterWarehouseId?: number, filterSellerId?: string) {
+export async function getOrderStatusCounts(
+  filterWarehouseId?: number,
+  filterSellerId?: string
+) {
   return unstable_cache(
     async () => {
       try {
@@ -358,7 +368,11 @@ export async function getOrderStatusCounts(filterWarehouseId?: number, filterSel
         return {}
       }
     },
-    ["order-status-counts", filterWarehouseId?.toString() || "all", filterSellerId || "all"],
+    [
+      "order-status-counts",
+      filterWarehouseId?.toString() || "all",
+      filterSellerId || "all",
+    ],
     {
       revalidate: 60,
       tags: ["orders"],
@@ -366,7 +380,10 @@ export async function getOrderStatusCounts(filterWarehouseId?: number, filterSel
   )()
 }
 
-export async function getOrderPaymentStatusCounts(filterWarehouseId?: number, filterSellerId?: string) {
+export async function getOrderPaymentStatusCounts(
+  filterWarehouseId?: number,
+  filterSellerId?: string
+) {
   return unstable_cache(
     async () => {
       try {
@@ -398,7 +415,11 @@ export async function getOrderPaymentStatusCounts(filterWarehouseId?: number, fi
         return {}
       }
     },
-    ["order-payment-status-counts", filterWarehouseId?.toString() || "all", filterSellerId || "all"],
+    [
+      "order-payment-status-counts",
+      filterWarehouseId?.toString() || "all",
+      filterSellerId || "all",
+    ],
     {
       revalidate: 60,
       tags: ["orders"],

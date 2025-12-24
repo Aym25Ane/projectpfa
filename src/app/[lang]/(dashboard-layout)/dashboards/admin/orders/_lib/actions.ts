@@ -1,27 +1,34 @@
 "use server"
 
 import { revalidateTag } from "next/cache"
-import { db } from "@/lib/prisma"
-import { getErrorMessage } from "@/lib/handle-error"
-import { 
-  updateOrderSchema, 
-  updateOrdersSchema, 
-  deleteOrdersSchema,
-  updateOrderWithItemsSchema,
-  addOrderItemSchema,
-  removeOrderItemSchema,
-  updateOrderItemQuantitySchema,
-  updateOrderItemPriceSchema
-} from "./validations"
-import type { 
-  UpdateOrderSchema, 
-  UpdateOrdersSchema, 
-  DeleteOrdersSchema,
-  UpdateOrderWithItemsSchema,
+
+import type {
   AddOrderItemSchema,
+  DeleteOrdersSchema,
   RemoveOrderItemSchema,
+  ReturnToConfirmedSchema,
+  SendToProcessingSchema,
+  UpdateOrderItemPriceSchema,
   UpdateOrderItemQuantitySchema,
-  UpdateOrderItemPriceSchema
+  UpdateOrderSchema,
+  UpdateOrderWithItemsSchema,
+  UpdateOrdersSchema,
+} from "./validations"
+
+import { getErrorMessage } from "@/lib/handle-error"
+import { db } from "@/lib/prisma"
+
+import {
+  addOrderItemSchema,
+  deleteOrdersSchema,
+  removeOrderItemSchema,
+  returnToConfirmedSchema,
+  sendToProcessingSchema,
+  updateOrderItemPriceSchema,
+  updateOrderItemQuantitySchema,
+  updateOrderSchema,
+  updateOrderWithItemsSchema,
+  updateOrdersSchema,
 } from "./validations"
 
 export async function updateOrder(input: UpdateOrderSchema) {
@@ -37,12 +44,12 @@ export async function updateOrder(input: UpdateOrderSchema) {
             productVariantAssignment: {
               include: {
                 mainStock: true,
-                warehouseStocks: true
-              }
-            }
-          }
-        }
-      }
+                warehouseStocks: true,
+              },
+            },
+          },
+        },
+      },
     })
 
     if (!currentOrder) {
@@ -50,8 +57,10 @@ export async function updateOrder(input: UpdateOrderSchema) {
     }
 
     // Check if status is changing from PENDING to CONFIRMED or CONFIRMED to PENDING
-    const isConfirming = currentOrder.status === 'PENDING' && validatedInput.status === 'CONFIRMED'
-    const isRevertingToPending = currentOrder.status === 'CONFIRMED' && validatedInput.status === 'PENDING'
+    const isConfirming =
+      currentOrder.status === "PENDING" && validatedInput.status === "CONFIRMED"
+    const isRevertingToPending =
+      currentOrder.status === "CONFIRMED" && validatedInput.status === "PENDING"
 
     await db.$transaction(async (tx) => {
       // Update the order
@@ -59,9 +68,15 @@ export async function updateOrder(input: UpdateOrderSchema) {
         where: { id: validatedInput.id },
         data: {
           ...(validatedInput.status && { status: validatedInput.status }),
-          ...(validatedInput.paymentStatus && { paymentStatus: validatedInput.paymentStatus }),
-          ...(validatedInput.notes !== undefined && { notes: validatedInput.notes }),
-          ...(validatedInput.deliveryPersonId !== undefined && { deliveryPersonId: validatedInput.deliveryPersonId }),
+          ...(validatedInput.paymentStatus && {
+            paymentStatus: validatedInput.paymentStatus,
+          }),
+          ...(validatedInput.notes !== undefined && {
+            notes: validatedInput.notes,
+          }),
+          ...(validatedInput.deliveryPersonId !== undefined && {
+            deliveryPersonId: validatedInput.deliveryPersonId,
+          }),
           updatedAt: new Date(),
         },
       })
@@ -70,38 +85,38 @@ export async function updateOrder(input: UpdateOrderSchema) {
       if (isConfirming) {
         for (const orderItem of currentOrder.orderItems) {
           const { productVariantAssignment } = orderItem
-          
+
           // Update WarehouseStock only (decrement both quantity and reserved)
           const warehouseStock = productVariantAssignment.warehouseStocks.find(
             (ws: any) => ws.warehouseId === currentOrder.fulfillmentWarehouseId
           )
-          
+
           if (warehouseStock) {
             await tx.warehouseStock.update({
               where: { id: warehouseStock.id },
               data: {
                 quantity: {
-                  decrement: orderItem.quantity
+                  decrement: orderItem.quantity,
                 },
                 reservedQuantity: {
-                  decrement: orderItem.quantity
-                }
-              }
+                  decrement: orderItem.quantity,
+                },
+              },
             })
           }
 
           // Create stock movement record
           await tx.stockMovement.create({
             data: {
-              type: 'SALE',
+              type: "SALE",
               productVariantAssignmentId: productVariantAssignment.id,
               quantity: -orderItem.quantity, // Negative for outgoing
-              fromLocation: 'WAREHOUSE',
+              fromLocation: "WAREHOUSE",
               fromWarehouseId: currentOrder.fulfillmentWarehouseId,
               orderId: currentOrder.id,
               userId: currentOrder.sellerId, // Use the seller as the user who performed the action
               notes: `Order confirmed - ${currentOrder.orderNumber}`,
-            }
+            },
           })
         }
       }
@@ -110,38 +125,38 @@ export async function updateOrder(input: UpdateOrderSchema) {
       if (isRevertingToPending) {
         for (const orderItem of currentOrder.orderItems) {
           const { productVariantAssignment } = orderItem
-          
+
           // Update WarehouseStock only (increment quantity, restore to reserved)
           const warehouseStock = productVariantAssignment.warehouseStocks.find(
             (ws: any) => ws.warehouseId === currentOrder.fulfillmentWarehouseId
           )
-          
+
           if (warehouseStock) {
             await tx.warehouseStock.update({
               where: { id: warehouseStock.id },
               data: {
                 quantity: {
-                  increment: orderItem.quantity
+                  increment: orderItem.quantity,
                 },
                 reservedQuantity: {
-                  increment: orderItem.quantity
-                }
-              }
+                  increment: orderItem.quantity,
+                },
+              },
             })
           }
 
           // Create stock movement record
           await tx.stockMovement.create({
             data: {
-              type: 'RETURN',
+              type: "RETURN",
               productVariantAssignmentId: productVariantAssignment.id,
               quantity: orderItem.quantity, // Positive for incoming
-              toLocation: 'WAREHOUSE',
+              toLocation: "WAREHOUSE",
               toWarehouseId: currentOrder.fulfillmentWarehouseId,
               orderId: currentOrder.id,
               userId: currentOrder.sellerId,
               notes: `Order reverted to pending - restored as reserved - ${currentOrder.orderNumber}`,
-            }
+            },
           })
         }
       }
@@ -151,11 +166,17 @@ export async function updateOrder(input: UpdateOrderSchema) {
     revalidateTag("products")
     revalidateTag("warehouse-stock")
     revalidateTag(`warehouse-${currentOrder.fulfillmentWarehouseId}`)
-    
+
     // Revalidate product tags for each product in the order
     if (isConfirming) {
-      const productIds = [...new Set(currentOrder.orderItems.map(item => item.productVariantAssignment.productId))]
-      productIds.forEach(productId => {
+      const productIds = [
+        ...new Set(
+          currentOrder.orderItems.map(
+            (item) => item.productVariantAssignment.productId
+          )
+        ),
+      ]
+      productIds.forEach((productId) => {
         revalidateTag(`product-${productId}`)
       })
     }
@@ -177,12 +198,12 @@ export async function updateOrders(input: UpdateOrdersSchema) {
     const validatedInput = updateOrdersSchema.parse(input)
 
     // Handle inventory updates for status changes
-    if (validatedInput.status === 'CONFIRMED') {
+    if (validatedInput.status === "CONFIRMED") {
       // Get all orders that are currently PENDING and being updated to CONFIRMED
       const ordersToConfirm = await db.order.findMany({
         where: {
           id: { in: validatedInput.ids },
-          status: 'PENDING'
+          status: "PENDING",
         },
         include: {
           orderItems: {
@@ -190,12 +211,12 @@ export async function updateOrders(input: UpdateOrdersSchema) {
               productVariantAssignment: {
                 include: {
                   mainStock: true,
-                  warehouseStocks: true
-                }
-              }
-            }
-          }
-        }
+                  warehouseStocks: true,
+                },
+              },
+            },
+          },
+        },
       })
 
       await db.$transaction(async (tx) => {
@@ -208,7 +229,9 @@ export async function updateOrders(input: UpdateOrdersSchema) {
           },
           data: {
             status: validatedInput.status,
-            ...(validatedInput.paymentStatus && { paymentStatus: validatedInput.paymentStatus }),
+            ...(validatedInput.paymentStatus && {
+              paymentStatus: validatedInput.paymentStatus,
+            }),
             updatedAt: new Date(),
           },
         })
@@ -217,63 +240,73 @@ export async function updateOrders(input: UpdateOrdersSchema) {
         for (const order of ordersToConfirm) {
           for (const orderItem of order.orderItems) {
             const { productVariantAssignment } = orderItem
-            
+
             // Update WarehouseStock only
-            const warehouseStock = productVariantAssignment.warehouseStocks.find(
-              (ws: any) => ws.warehouseId === order.fulfillmentWarehouseId
-            )
-            
+            const warehouseStock =
+              productVariantAssignment.warehouseStocks.find(
+                (ws: any) => ws.warehouseId === order.fulfillmentWarehouseId
+              )
+
             if (warehouseStock) {
               await tx.warehouseStock.update({
                 where: { id: warehouseStock.id },
                 data: {
                   quantity: {
-                    decrement: orderItem.quantity
+                    decrement: orderItem.quantity,
                   },
                   reservedQuantity: {
-                    decrement: orderItem.quantity
-                  }
-                }
+                    decrement: orderItem.quantity,
+                  },
+                },
               })
             }
 
             // Create stock movement record
             await tx.stockMovement.create({
               data: {
-                type: 'SALE',
+                type: "SALE",
                 productVariantAssignmentId: productVariantAssignment.id,
                 quantity: -orderItem.quantity,
-                fromLocation: 'WAREHOUSE',
+                fromLocation: "WAREHOUSE",
                 fromWarehouseId: order.fulfillmentWarehouseId,
                 orderId: order.id,
                 userId: order.sellerId,
                 notes: `Bulk order confirmation - ${order.orderNumber}`,
-              }
+              },
             })
           }
         }
       })
-      
+
       // Revalidate product and warehouse tags for confirmed orders
-      const allProductIds = [...new Set(ordersToConfirm.flatMap((order: any) => 
-        order.orderItems.map((item: any) => item.productVariantAssignment.productId)
-      ))]
-      allProductIds.forEach(productId => {
+      const allProductIds = [
+        ...new Set(
+          ordersToConfirm.flatMap((order: any) =>
+            order.orderItems.map(
+              (item: any) => item.productVariantAssignment.productId
+            )
+          )
+        ),
+      ]
+      allProductIds.forEach((productId) => {
         revalidateTag(`product-${productId}`)
       })
-      
+
       // Revalidate warehouse tags
-      const allWarehouseIds = [...new Set(ordersToConfirm.map((order: any) => order.fulfillmentWarehouseId))]
-      allWarehouseIds.forEach(warehouseId => {
+      const allWarehouseIds = [
+        ...new Set(
+          ordersToConfirm.map((order: any) => order.fulfillmentWarehouseId)
+        ),
+      ]
+      allWarehouseIds.forEach((warehouseId) => {
         revalidateTag(`warehouse-${warehouseId}`)
       })
-      
-    } else if (validatedInput.status === 'PENDING') {
+    } else if (validatedInput.status === "PENDING") {
       // Get all orders that are currently CONFIRMED and being reverted to PENDING
       const ordersToRevert = await db.order.findMany({
         where: {
           id: { in: validatedInput.ids },
-          status: 'CONFIRMED'
+          status: "CONFIRMED",
         },
         include: {
           orderItems: {
@@ -281,12 +314,12 @@ export async function updateOrders(input: UpdateOrdersSchema) {
               productVariantAssignment: {
                 include: {
                   mainStock: true,
-                  warehouseStocks: true
-                }
-              }
-            }
-          }
-        }
+                  warehouseStocks: true,
+                },
+              },
+            },
+          },
+        },
       })
 
       await db.$transaction(async (tx) => {
@@ -299,7 +332,9 @@ export async function updateOrders(input: UpdateOrdersSchema) {
           },
           data: {
             status: validatedInput.status,
-            ...(validatedInput.paymentStatus && { paymentStatus: validatedInput.paymentStatus }),
+            ...(validatedInput.paymentStatus && {
+              paymentStatus: validatedInput.paymentStatus,
+            }),
             updatedAt: new Date(),
           },
         })
@@ -308,57 +343,67 @@ export async function updateOrders(input: UpdateOrdersSchema) {
         for (const order of ordersToRevert) {
           for (const orderItem of order.orderItems) {
             const { productVariantAssignment } = orderItem
-            
+
             // Update WarehouseStock only
-            const warehouseStock = productVariantAssignment.warehouseStocks.find(
-              (ws: any) => ws.warehouseId === order.fulfillmentWarehouseId
-            )
-            
+            const warehouseStock =
+              productVariantAssignment.warehouseStocks.find(
+                (ws: any) => ws.warehouseId === order.fulfillmentWarehouseId
+              )
+
             if (warehouseStock) {
               await tx.warehouseStock.update({
                 where: { id: warehouseStock.id },
                 data: {
                   quantity: {
-                    increment: orderItem.quantity
+                    increment: orderItem.quantity,
                   },
                   reservedQuantity: {
-                    increment: orderItem.quantity
-                  }
-                }
+                    increment: orderItem.quantity,
+                  },
+                },
               })
             }
 
             // Create stock movement record
             await tx.stockMovement.create({
               data: {
-                type: 'RETURN',
+                type: "RETURN",
                 productVariantAssignmentId: productVariantAssignment.id,
                 quantity: orderItem.quantity,
-                toLocation: 'WAREHOUSE',
+                toLocation: "WAREHOUSE",
                 toWarehouseId: order.fulfillmentWarehouseId,
                 orderId: order.id,
                 userId: order.sellerId,
                 notes: `Bulk order revert to pending - restored as reserved - ${order.orderNumber}`,
-              }
+              },
             })
           }
         }
       })
-      
+
       // Revalidate product and warehouse tags for reverted orders
-      const allProductIds = [...new Set(ordersToRevert.flatMap((order: any) => 
-        order.orderItems.map((item: any) => item.productVariantAssignment.productId)
-      ))]
-      allProductIds.forEach(productId => {
+      const allProductIds = [
+        ...new Set(
+          ordersToRevert.flatMap((order: any) =>
+            order.orderItems.map(
+              (item: any) => item.productVariantAssignment.productId
+            )
+          )
+        ),
+      ]
+      allProductIds.forEach((productId) => {
         revalidateTag(`product-${productId}`)
       })
-      
+
       // Revalidate warehouse tags
-      const allWarehouseIds = [...new Set(ordersToRevert.map((order: any) => order.fulfillmentWarehouseId))]
-      allWarehouseIds.forEach(warehouseId => {
+      const allWarehouseIds = [
+        ...new Set(
+          ordersToRevert.map((order: any) => order.fulfillmentWarehouseId)
+        ),
+      ]
+      allWarehouseIds.forEach((warehouseId) => {
         revalidateTag(`warehouse-${warehouseId}`)
       })
-      
     } else {
       // Regular update without inventory changes
       await db.order.updateMany({
@@ -369,7 +414,9 @@ export async function updateOrders(input: UpdateOrdersSchema) {
         },
         data: {
           status: validatedInput.status,
-          ...(validatedInput.paymentStatus && { paymentStatus: validatedInput.paymentStatus }),
+          ...(validatedInput.paymentStatus && {
+            paymentStatus: validatedInput.paymentStatus,
+          }),
           updatedAt: new Date(),
         },
       })
@@ -378,7 +425,7 @@ export async function updateOrders(input: UpdateOrdersSchema) {
     revalidateTag("orders")
     revalidateTag("products")
     revalidateTag("warehouse-stock")
-    
+
     return {
       data: null,
       error: null,
@@ -398,26 +445,32 @@ export async function deleteOrders(input: DeleteOrdersSchema) {
     // Check if any of the orders to be deleted are confirmed
     const ordersToCheck = await db.order.findMany({
       where: {
-        id: { in: validatedInput.ids }
+        id: { in: validatedInput.ids },
       },
       select: {
         id: true,
         orderNumber: true,
-        status: true
-      }
+        status: true,
+      },
     })
 
     // Prevent deletion of confirmed orders
-    const confirmedOrders = ordersToCheck.filter(order => order.status === 'CONFIRMED')
+    const confirmedOrders = ordersToCheck.filter(
+      (order) => order.status === "CONFIRMED"
+    )
     if (confirmedOrders.length > 0) {
-      const orderNumbers = confirmedOrders.map(order => order.orderNumber).join(', ')
-      throw new Error(`Cannot delete confirmed orders: ${orderNumbers}. Only pending orders can be deleted.`)
+      const orderNumbers = confirmedOrders
+        .map((order) => order.orderNumber)
+        .join(", ")
+      throw new Error(
+        `Cannot delete confirmed orders: ${orderNumbers}. Only pending orders can be deleted.`
+      )
     }
 
     // Get orders to be deleted with their items to handle inventory restoration (only PENDING orders at this point)
     const ordersToDelete = await db.order.findMany({
       where: {
-        id: { in: validatedInput.ids }
+        id: { in: validatedInput.ids },
       },
       include: {
         orderItems: {
@@ -425,12 +478,12 @@ export async function deleteOrders(input: DeleteOrdersSchema) {
             productVariantAssignment: {
               include: {
                 mainStock: true,
-                warehouseStocks: true
-              }
-            }
-          }
-        }
-      }
+                warehouseStocks: true,
+              },
+            },
+          },
+        },
+      },
     })
 
     await db.$transaction(async (tx) => {
@@ -438,37 +491,37 @@ export async function deleteOrders(input: DeleteOrdersSchema) {
       for (const order of ordersToDelete) {
         for (const orderItem of order.orderItems) {
           const { productVariantAssignment } = orderItem
-          
+
           // For PENDING orders: restore reserved quantities back to available
-          
+
           // Update WarehouseStock only - reduce reserved quantity
           const warehouseStock = productVariantAssignment.warehouseStocks.find(
             (ws: any) => ws.warehouseId === order.fulfillmentWarehouseId
           )
-          
+
           if (warehouseStock) {
             await tx.warehouseStock.update({
               where: { id: warehouseStock.id },
               data: {
                 reservedQuantity: {
-                  decrement: orderItem.quantity
-                }
-              }
+                  decrement: orderItem.quantity,
+                },
+              },
             })
           }
 
           // Create stock movement record for restoration
           await tx.stockMovement.create({
             data: {
-              type: 'RETURN',
+              type: "RETURN",
               productVariantAssignmentId: productVariantAssignment.id,
               quantity: orderItem.quantity, // Positive for incoming
-              toLocation: 'WAREHOUSE',
+              toLocation: "WAREHOUSE",
               toWarehouseId: order.fulfillmentWarehouseId,
               orderId: order.id,
               userId: order.sellerId,
               notes: `Pending order deleted - restored reserved quantity - ${order.orderNumber}`,
-            }
+            },
           })
         }
       }
@@ -495,19 +548,151 @@ export async function deleteOrders(input: DeleteOrdersSchema) {
     revalidateTag("orders")
     revalidateTag("products")
     revalidateTag("warehouse-stock")
-    
+
     // Revalidate specific warehouse and product tags
-    const allWarehouseIds = [...new Set(ordersToDelete.map(order => order.fulfillmentWarehouseId))]
-    allWarehouseIds.forEach(warehouseId => {
+    const allWarehouseIds = [
+      ...new Set(ordersToDelete.map((order) => order.fulfillmentWarehouseId)),
+    ]
+    allWarehouseIds.forEach((warehouseId) => {
       if (warehouseId) revalidateTag(`warehouse-${warehouseId}`)
     })
-    
-    const allProductIds = [...new Set(ordersToDelete.flatMap(order => 
-      order.orderItems.map(item => item.productVariantAssignment.productId)
-    ))]
-    allProductIds.forEach(productId => {
+
+    const allProductIds = [
+      ...new Set(
+        ordersToDelete.flatMap((order) =>
+          order.orderItems.map(
+            (item) => item.productVariantAssignment.productId
+          )
+        )
+      ),
+    ]
+    allProductIds.forEach((productId) => {
       revalidateTag(`product-${productId}`)
     })
+
+    return {
+      data: null,
+      error: null,
+    }
+  } catch (err) {
+    return {
+      data: null,
+      error: getErrorMessage(err),
+    }
+  }
+}
+
+/**
+ * Send orders to processing - Only for CONFIRMED orders
+ * Can only be called by admin or warehouse users
+ */
+export async function sendToProcessing(input: SendToProcessingSchema) {
+  try {
+    const validatedInput = sendToProcessingSchema.parse(input)
+
+    // Get all orders to check their current status
+    const ordersToProcess = await db.order.findMany({
+      where: {
+        id: { in: validatedInput.ids },
+      },
+      select: {
+        id: true,
+        orderNumber: true,
+        status: true,
+      },
+    })
+
+    // Check that all orders are CONFIRMED
+    const nonConfirmedOrders = ordersToProcess.filter(
+      (order) => order.status !== "CONFIRMED"
+    )
+    if (nonConfirmedOrders.length > 0) {
+      const orderNumbers = nonConfirmedOrders
+        .map((order) => order.orderNumber)
+        .join(", ")
+      throw new Error(
+        `Only confirmed orders can be sent to processing. The following orders are not confirmed: ${orderNumbers}`
+      )
+    }
+
+    // Update all orders to PROCESSING
+    await db.order.updateMany({
+      where: {
+        id: { in: validatedInput.ids },
+        status: "CONFIRMED", // Extra safety check
+      },
+      data: {
+        status: "PROCESSING",
+        updatedAt: new Date(),
+      },
+    })
+
+    revalidateTag("orders")
+    revalidateTag("pending-orders")
+    revalidateTag("confirmed-orders")
+    revalidateTag("processing-orders")
+
+    return {
+      data: null,
+      error: null,
+    }
+  } catch (err) {
+    return {
+      data: null,
+      error: getErrorMessage(err),
+    }
+  }
+}
+
+/**
+ * Return orders to confirmed - Only for PROCESSING orders
+ * Can only be called by admin or warehouse users
+ */
+export async function returnToConfirmed(input: ReturnToConfirmedSchema) {
+  try {
+    const validatedInput = returnToConfirmedSchema.parse(input)
+
+    // Get all orders to check their current status
+    const ordersToReturn = await db.order.findMany({
+      where: {
+        id: { in: validatedInput.ids },
+      },
+      select: {
+        id: true,
+        orderNumber: true,
+        status: true,
+      },
+    })
+
+    // Check that all orders are PROCESSING
+    const nonProcessingOrders = ordersToReturn.filter(
+      (order) => order.status !== "PROCESSING"
+    )
+    if (nonProcessingOrders.length > 0) {
+      const orderNumbers = nonProcessingOrders
+        .map((order) => order.orderNumber)
+        .join(", ")
+      throw new Error(
+        `Only processing orders can be returned to confirmed. The following orders are not in processing: ${orderNumbers}`
+      )
+    }
+
+    // Update all orders to CONFIRMED
+    await db.order.updateMany({
+      where: {
+        id: { in: validatedInput.ids },
+        status: "PROCESSING", // Extra safety check
+      },
+      data: {
+        status: "CONFIRMED",
+        updatedAt: new Date(),
+      },
+    })
+
+    revalidateTag("orders")
+    revalidateTag("pending-orders")
+    revalidateTag("confirmed-orders")
+    revalidateTag("processing-orders")
 
     return {
       data: null,
@@ -534,12 +719,12 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
             productVariantAssignment: {
               include: {
                 mainStock: true,
-                warehouseStocks: true
-              }
-            }
-          }
-        }
-      }
+                warehouseStocks: true,
+              },
+            },
+          },
+        },
+      },
     })
 
     if (!currentOrder) {
@@ -547,12 +732,13 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
     }
 
     // Check if order can be edited (only PENDING orders can have items modified)
-    if (validatedInput.orderItems && currentOrder.status === 'CONFIRMED') {
+    if (validatedInput.orderItems && currentOrder.status === "CONFIRMED") {
       throw new Error("Cannot edit items for confirmed orders")
     }
 
     // Check if status is changing from PENDING to CONFIRMED
-    const isConfirming = currentOrder.status === 'PENDING' && validatedInput.status === 'CONFIRMED'
+    const isConfirming =
+      currentOrder.status === "PENDING" && validatedInput.status === "CONFIRMED"
 
     await db.$transaction(async (tx) => {
       // Update the order basic information
@@ -560,15 +746,21 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
         where: { id: validatedInput.id },
         data: {
           ...(validatedInput.status && { status: validatedInput.status }),
-          ...(validatedInput.paymentStatus && { paymentStatus: validatedInput.paymentStatus }),
-          ...(validatedInput.notes !== undefined && { notes: validatedInput.notes }),
-          ...(validatedInput.deliveryPersonId !== undefined && { deliveryPersonId: validatedInput.deliveryPersonId }),
+          ...(validatedInput.paymentStatus && {
+            paymentStatus: validatedInput.paymentStatus,
+          }),
+          ...(validatedInput.notes !== undefined && {
+            notes: validatedInput.notes,
+          }),
+          ...(validatedInput.deliveryPersonId !== undefined && {
+            deliveryPersonId: validatedInput.deliveryPersonId,
+          }),
           updatedAt: new Date(),
         },
       })
 
       // Handle order items updates if provided and order is PENDING
-      if (validatedInput.orderItems && currentOrder.status === 'PENDING') {
+      if (validatedInput.orderItems && currentOrder.status === "PENDING") {
         // Calculate inventory adjustments for changed quantities
         const inventoryAdjustments: Array<{
           variantAssignmentId: number
@@ -580,7 +772,9 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
 
         // Update each order item
         for (const itemUpdate of validatedInput.orderItems) {
-          const currentItem = currentOrder.orderItems.find(item => item.id === itemUpdate.id)
+          const currentItem = currentOrder.orderItems.find(
+            (item) => item.id === itemUpdate.id
+          )
           if (!currentItem) continue
 
           const quantityDiff = itemUpdate.quantity - currentItem.quantity
@@ -592,7 +786,7 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
               warehouseId: currentOrder.fulfillmentWarehouseId!,
               quantityDiff,
               oldQuantity: currentItem.quantity,
-              newQuantity: itemUpdate.quantity
+              newQuantity: itemUpdate.quantity,
             })
           }
 
@@ -603,7 +797,7 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
               quantity: itemUpdate.quantity,
               price: itemUpdate.price,
               totalPrice: itemUpdate.price * itemUpdate.quantity,
-            }
+            },
           })
         }
 
@@ -613,8 +807,8 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
           const warehouseStock = await tx.warehouseStock.findFirst({
             where: {
               productVariantAssignmentId: adjustment.variantAssignmentId,
-              warehouseId: adjustment.warehouseId
-            }
+              warehouseId: adjustment.warehouseId,
+            },
           })
 
           if (warehouseStock) {
@@ -622,17 +816,17 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
               where: { id: warehouseStock.id },
               data: {
                 reservedQuantity: {
-                  increment: adjustment.quantityDiff // Positive = more reserved, Negative = less reserved
-                }
-              }
+                  increment: adjustment.quantityDiff, // Positive = more reserved, Negative = less reserved
+                },
+              },
             })
           }
 
           // Update MainStock reserved quantity
           const mainStock = await tx.mainStock.findFirst({
             where: {
-              productVariantAssignmentId: adjustment.variantAssignmentId
-            }
+              productVariantAssignmentId: adjustment.variantAssignmentId,
+            },
           })
 
           if (mainStock) {
@@ -640,9 +834,9 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
               where: { id: mainStock.id },
               data: {
                 reservedQuantity: {
-                  increment: adjustment.quantityDiff
-                }
-              }
+                  increment: adjustment.quantityDiff,
+                },
+              },
             })
           }
 
@@ -650,15 +844,15 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
           if (adjustment.quantityDiff !== 0) {
             await tx.stockMovement.create({
               data: {
-                type: 'ADJUSTMENT',
+                type: "ADJUSTMENT",
                 productVariantAssignmentId: adjustment.variantAssignmentId,
                 quantity: adjustment.quantityDiff,
-                fromLocation: 'WAREHOUSE',
+                fromLocation: "WAREHOUSE",
                 fromWarehouseId: adjustment.warehouseId,
                 orderId: currentOrder.id,
                 userId: currentOrder.sellerId,
                 notes: `Order item quantity updated from ${adjustment.oldQuantity} to ${adjustment.newQuantity} - ${currentOrder.orderNumber}`,
-              }
+              },
             })
           }
         }
@@ -668,19 +862,19 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
       if (isConfirming) {
         for (const orderItem of currentOrder.orderItems) {
           const { productVariantAssignment } = orderItem
-          
+
           // Update MainStock
           if (productVariantAssignment.mainStock) {
             await tx.mainStock.update({
               where: { id: productVariantAssignment.mainStock.id },
               data: {
                 quantity: {
-                  decrement: orderItem.quantity
+                  decrement: orderItem.quantity,
                 },
                 reservedQuantity: {
-                  decrement: orderItem.quantity
-                }
-              }
+                  decrement: orderItem.quantity,
+                },
+              },
             })
           }
 
@@ -688,33 +882,33 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
           const warehouseStock = productVariantAssignment.warehouseStocks.find(
             (ws: any) => ws.warehouseId === currentOrder.fulfillmentWarehouseId
           )
-          
+
           if (warehouseStock) {
             await tx.warehouseStock.update({
               where: { id: warehouseStock.id },
               data: {
                 quantity: {
-                  decrement: orderItem.quantity
+                  decrement: orderItem.quantity,
                 },
                 reservedQuantity: {
-                  decrement: orderItem.quantity
-                }
-              }
+                  decrement: orderItem.quantity,
+                },
+              },
             })
           }
 
           // Create stock movement record for sale
           await tx.stockMovement.create({
             data: {
-              type: 'SALE',
+              type: "SALE",
               productVariantAssignmentId: productVariantAssignment.id,
               quantity: -orderItem.quantity, // Negative for outgoing
-              fromLocation: 'WAREHOUSE',
+              fromLocation: "WAREHOUSE",
               fromWarehouseId: currentOrder.fulfillmentWarehouseId!,
               orderId: currentOrder.id,
               userId: currentOrder.sellerId,
               notes: `Order confirmed - ${currentOrder.orderNumber}`,
-            }
+            },
           })
         }
       }
@@ -725,10 +919,16 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
     revalidateTag("warehouse-stock")
     revalidateTag(`warehouse-${currentOrder.fulfillmentWarehouseId}`)
     revalidateTag(`order-${currentOrder.id}`)
-    
+
     // Revalidate product tags for each product in the order
-    const productIds = [...new Set(currentOrder.orderItems.map(item => item.productVariantAssignment.productId))]
-    productIds.forEach(productId => {
+    const productIds = [
+      ...new Set(
+        currentOrder.orderItems.map(
+          (item) => item.productVariantAssignment.productId
+        )
+      ),
+    ]
+    productIds.forEach((productId) => {
       revalidateTag(`product-${productId}`)
     })
 
@@ -753,7 +953,7 @@ export async function addOrderItem(data: AddOrderItemSchema) {
       // Get the order to verify it exists and get warehouse info
       const order = await tx.order.findUnique({
         where: { id: validatedInput.orderId },
-        select: { 
+        select: {
           id: true,
           status: true,
           fulfillmentWarehouseId: true,
@@ -765,7 +965,7 @@ export async function addOrderItem(data: AddOrderItemSchema) {
         throw new Error("Order not found")
       }
 
-      if (order.status === 'CONFIRMED') {
+      if (order.status === "CONFIRMED") {
         throw new Error("Cannot add items to confirmed orders")
       }
 
@@ -790,11 +990,15 @@ export async function addOrderItem(data: AddOrderItemSchema) {
         throw new Error("Product not available in the order's warehouse")
       }
 
-      if (warehouseStock.productVariantAssignmentId !== validatedInput.productVariantAssignmentId) {
+      if (
+        warehouseStock.productVariantAssignmentId !==
+        validatedInput.productVariantAssignmentId
+      ) {
         throw new Error("Product variant assignment mismatch")
       }
 
-      const availableQuantity = warehouseStock.quantity - warehouseStock.reservedQuantity
+      const availableQuantity =
+        warehouseStock.quantity - warehouseStock.reservedQuantity
       if (availableQuantity < validatedInput.quantity) {
         throw new Error(`Insufficient stock. Available: ${availableQuantity}`)
       }
@@ -842,7 +1046,9 @@ export async function addOrderItem(data: AddOrderItemSchema) {
 
       // Update main stock reservation
       const mainStock = await tx.mainStock.findFirst({
-        where: { productVariantAssignmentId: validatedInput.productVariantAssignmentId },
+        where: {
+          productVariantAssignmentId: validatedInput.productVariantAssignmentId,
+        },
       })
 
       if (mainStock) {
@@ -862,8 +1068,11 @@ export async function addOrderItem(data: AddOrderItemSchema) {
         select: { totalPrice: true },
       })
 
-      const newTotalPrice = orderItems.reduce((sum, item) => sum + item.totalPrice, 0)
-      
+      const newTotalPrice = orderItems.reduce(
+        (sum, item) => sum + item.totalPrice,
+        0
+      )
+
       // Update order total price
       await tx.order.update({
         where: { id: validatedInput.orderId },
@@ -880,9 +1089,9 @@ export async function addOrderItem(data: AddOrderItemSchema) {
     return { data: result.orderItem, error: null }
   } catch (error) {
     console.error("Error adding order item:", error)
-    return { 
+    return {
       data: null,
-      error: getErrorMessage(error)
+      error: getErrorMessage(error),
     }
   }
 }
@@ -910,7 +1119,7 @@ export async function removeOrderItem(data: RemoveOrderItemSchema) {
         throw new Error("Order item not found")
       }
 
-      if (orderItem.order.status === 'CONFIRMED') {
+      if (orderItem.order.status === "CONFIRMED") {
         throw new Error("Cannot remove items from confirmed orders")
       }
 
@@ -936,7 +1145,9 @@ export async function removeOrderItem(data: RemoveOrderItemSchema) {
 
       // Update main stock reservation
       const mainStock = await tx.mainStock.findFirst({
-        where: { productVariantAssignmentId: orderItem.productVariantAssignmentId },
+        where: {
+          productVariantAssignmentId: orderItem.productVariantAssignmentId,
+        },
       })
 
       if (mainStock) {
@@ -961,8 +1172,11 @@ export async function removeOrderItem(data: RemoveOrderItemSchema) {
         select: { totalPrice: true },
       })
 
-      const newTotalPrice = remainingOrderItems.reduce((sum, item) => sum + item.totalPrice, 0)
-      
+      const newTotalPrice = remainingOrderItems.reduce(
+        (sum, item) => sum + item.totalPrice,
+        0
+      )
+
       // Update order total price
       await tx.order.update({
         where: { id: orderItem.orderId },
@@ -979,14 +1193,16 @@ export async function removeOrderItem(data: RemoveOrderItemSchema) {
     return { data: result, error: null }
   } catch (error) {
     console.error("Error removing order item:", error)
-    return { 
+    return {
       data: null,
-      error: getErrorMessage(error)
+      error: getErrorMessage(error),
     }
   }
 }
 
-export async function updateOrderItemQuantity(data: UpdateOrderItemQuantitySchema) {
+export async function updateOrderItemQuantity(
+  data: UpdateOrderItemQuantitySchema
+) {
   try {
     const validatedInput = updateOrderItemQuantitySchema.parse(data)
 
@@ -1009,7 +1225,7 @@ export async function updateOrderItemQuantity(data: UpdateOrderItemQuantitySchem
         throw new Error("Order item not found")
       }
 
-      if (currentOrderItem.order.status === 'CONFIRMED') {
+      if (currentOrderItem.order.status === "CONFIRMED") {
         throw new Error("Cannot modify items in confirmed orders")
       }
 
@@ -1017,7 +1233,8 @@ export async function updateOrderItemQuantity(data: UpdateOrderItemQuantitySchem
       const warehouseStock = await tx.warehouseStock.findFirst({
         where: {
           warehouseId: currentOrderItem.order.fulfillmentWarehouseId,
-          productVariantAssignmentId: currentOrderItem.productVariantAssignmentId,
+          productVariantAssignmentId:
+            currentOrderItem.productVariantAssignmentId,
         },
       })
 
@@ -1025,8 +1242,12 @@ export async function updateOrderItemQuantity(data: UpdateOrderItemQuantitySchem
         throw new Error("Warehouse stock not found")
       }
 
-      const quantityDifference = validatedInput.quantity - currentOrderItem.quantity
-      const availableQuantity = warehouseStock.quantity - warehouseStock.reservedQuantity + currentOrderItem.quantity
+      const quantityDifference =
+        validatedInput.quantity - currentOrderItem.quantity
+      const availableQuantity =
+        warehouseStock.quantity -
+        warehouseStock.reservedQuantity +
+        currentOrderItem.quantity
 
       if (validatedInput.quantity > availableQuantity) {
         throw new Error(`Insufficient stock. Available: ${availableQuantity}`)
@@ -1071,7 +1292,10 @@ export async function updateOrderItemQuantity(data: UpdateOrderItemQuantitySchem
 
       // Update main stock reservation
       const mainStock = await tx.mainStock.findFirst({
-        where: { productVariantAssignmentId: currentOrderItem.productVariantAssignmentId },
+        where: {
+          productVariantAssignmentId:
+            currentOrderItem.productVariantAssignmentId,
+        },
       })
 
       if (mainStock) {
@@ -1091,8 +1315,11 @@ export async function updateOrderItemQuantity(data: UpdateOrderItemQuantitySchem
         select: { totalPrice: true },
       })
 
-      const newTotalPrice = orderItems.reduce((sum, item) => sum + item.totalPrice, 0)
-      
+      const newTotalPrice = orderItems.reduce(
+        (sum, item) => sum + item.totalPrice,
+        0
+      )
+
       // Update order total price
       await tx.order.update({
         where: { id: currentOrderItem.orderId },
@@ -1109,9 +1336,9 @@ export async function updateOrderItemQuantity(data: UpdateOrderItemQuantitySchem
     return { data: result.orderItem, error: null }
   } catch (error) {
     console.error("Error updating order item quantity:", error)
-    return { 
+    return {
       data: null,
-      error: getErrorMessage(error)
+      error: getErrorMessage(error),
     }
   }
 }
@@ -1138,7 +1365,7 @@ export async function updateOrderItemPrice(data: UpdateOrderItemPriceSchema) {
         throw new Error("Order item not found")
       }
 
-      if (currentOrderItem.order.status === 'CONFIRMED') {
+      if (currentOrderItem.order.status === "CONFIRMED") {
         throw new Error("Cannot modify items in confirmed orders")
       }
 
@@ -1175,8 +1402,11 @@ export async function updateOrderItemPrice(data: UpdateOrderItemPriceSchema) {
         select: { totalPrice: true },
       })
 
-      const newTotalPrice = orderItems.reduce((sum, item) => sum + item.totalPrice, 0)
-      
+      const newTotalPrice = orderItems.reduce(
+        (sum, item) => sum + item.totalPrice,
+        0
+      )
+
       // Update order total price
       await tx.order.update({
         where: { id: currentOrderItem.orderId },
@@ -1193,9 +1423,9 @@ export async function updateOrderItemPrice(data: UpdateOrderItemPriceSchema) {
     return { data: result.orderItem, error: null }
   } catch (error) {
     console.error("Error updating order item price:", error)
-    return { 
+    return {
       data: null,
-      error: getErrorMessage(error)
+      error: getErrorMessage(error),
     }
   }
 }
