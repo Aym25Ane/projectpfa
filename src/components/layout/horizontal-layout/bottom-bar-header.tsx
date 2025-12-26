@@ -1,6 +1,5 @@
 "use client"
 
-import Image from "next/image"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 
@@ -10,6 +9,7 @@ import type { LocaleType } from "@/types"
 import { ensureLocalizedPathname } from "@/lib/i18n"
 
 import { LanguageDropdown } from "@/components/language-dropdown"
+import { MarocAffiliateLogo } from "@/components/maroc-affiliate-logo"
 import { FullscreenToggle } from "@/components/layout/full-screen-toggle"
 import { NotificationDropdown } from "@/components/layout/notification-dropdown"
 import { UserDropdown } from "@/components/layout/user-dropdown"
@@ -31,14 +31,12 @@ export function BottomBarHeader({
         href={ensureLocalizedPathname("/", locale)}
         className="hidden text-foreground font-black lg:flex"
       >
-        <Image
-          src="/images/icons/shadboard.svg"
-          alt=""
-          height={24}
-          width={24}
-          className="dark:invert"
+        <MarocAffiliateLogo
+          showTagline={false}
+          size="sm"
+          tone="auto"
+          glow={false}
         />
-        <span>Maroc Affiliate</span>
       </Link>
       <div className="flex gap-2">
         <NotificationDropdown dictionary={dictionary} />

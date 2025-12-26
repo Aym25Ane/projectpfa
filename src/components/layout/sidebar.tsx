@@ -1,7 +1,6 @@
 "use client"
 
 import { useContext, useMemo } from "react"
-import Image from "next/image"
 import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
 import { useSession } from "next-auth/react"
@@ -60,6 +59,7 @@ import {
 } from "@/components/ui/sidebar"
 import { DynamicIcon } from "@/components/dynamic-icon"
 import { CommandMenu } from "./command-menu"
+import { MarocAffiliateLogo } from "../maroc-affiliate-logo"
 
 /**
  * Gets the base navigation data and permission map for a given dashboard type.
@@ -201,14 +201,12 @@ export function Sidebar({ dictionary }: { dictionary: DictionaryType }) {
           className="w-fit flex text-foreground font-black p-2 pb-0 mb-2"
           onClick={() => isMobile && setOpenMobile(!openMobile)}
         >
-          <Image
-            src="/images/icons/shadboard.svg"
-            alt=""
-            height={24}
-            width={24}
-            className="dark:invert"
+          <MarocAffiliateLogo
+            showTagline={false}
+            size="sm"
+            tone="auto"
+            glow={false}
           />
-          <span>Shadboard</span>
         </Link>
         <CommandMenu dictionary={dictionary} buttonClassName="max-w-full" />
       </SidebarHeader>
