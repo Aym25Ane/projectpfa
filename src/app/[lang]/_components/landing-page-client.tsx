@@ -39,6 +39,7 @@ import { useSettings } from "@/hooks/use-settings"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { MarocAffiliateLogo } from "@/components/maroc-affiliate-logo"
 
 interface LandingPageClientProps {
   dictionary: Record<string, any>
@@ -114,17 +115,13 @@ function Navbar({
     >
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16 md:h-20">
-          <Link
+          <MarocAffiliateLogo
             href={ensureLocalizedPathname("/", lang)}
-            className="flex items-center gap-2 group"
-          >
-            <div className="w-10 h-10 bg-gradient-to-br from-violet-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/20 group-hover:shadow-indigo-500/40 transition-all duration-300">
-              <Package className="w-6 h-6 text-white" />
-            </div>
-            <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-slate-300">
-              Maroc Affiliate
-            </span>
-          </Link>
+            showTagline={false}
+            size="sm"
+            tone="auto"
+            className="text-left"
+          />
 
           <div className="hidden md:flex items-center gap-6">
             <div className="relative group">

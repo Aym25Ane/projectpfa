@@ -1,7 +1,5 @@
 "use client"
 
-import Image from "next/image"
-import Link from "next/link"
 import { useParams } from "next/navigation"
 import {
   MapPin,
@@ -20,6 +18,21 @@ import { ensureLocalizedPathname } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
 import { LanguageDropdown } from "../language-dropdown"
+import { MarocAffiliateLogo } from "../maroc-affiliate-logo"
+
+type HeroDictionary = {
+  title?: string
+  subtitle?: string
+  badge?: string
+  timelineLabel?: string
+  highlight?: string
+  deliveryTime?: string
+  deliveryLabel?: string
+}
+
+type StatEntry = { value?: string; label?: string } | string | undefined
+
+type StepsDictionary = Record<string, { title?: string; description?: string }>
 
 interface AuthProps extends ComponentProps<"div"> {
   dictionary: DictionaryType
@@ -38,20 +51,14 @@ export function Auth({ className, children, dictionary, ...props }: AuthProps) {
       {...props}
     >
       <div className="relative grid flex-1 overflow-hidden overflow-x-hidden">
-        <div className="absolute top-0 inset-x-0 flex justify-between items-center px-4 py-2.5">
-          <Link
+        <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 py-2.5">
+          <MarocAffiliateLogo
             href={ensureLocalizedPathname("/", locale)}
-            className="flex text-foreground font-black z-50"
-          >
-            <Image
-              src="/images/icons/shadboard.svg"
-              alt=""
-              height={24}
-              width={24}
-              className="dark:invert"
-            />
-            <span>Shadboard</span>
-          </Link>
+            showTagline={false}
+            size="sm"
+            tone="auto"
+            className="z-50"
+          />
           <LanguageDropdown dictionary={dictionary} />
         </div>
         <div className="max-w-[28rem] w-full m-auto px-6 py-12 space-y-6">
@@ -68,28 +75,42 @@ function AuthShowcase({
   className,
   ...props
 }: { dictionary: DictionaryType } & ComponentProps<"aside">) {
-  const hero = dictionary.landingPage?.hero ?? {}
-  const stats = hero.stats ?? {}
-  const howSteps = dictionary.landingPage?.howItWorks?.steps ?? {}
-  const steps = (
-    Object.values(howSteps) as { title?: string; description?: string }[]
-  ).slice(0, 3)
+  const hero = (dictionary.landingPage?.hero ?? {}) as HeroDictionary
+  const stats = (dictionary.landingPage?.stats ?? {}) as Record<string, StatEntry>
+  const howSteps = (dictionary.landingPage?.howItWorks?.steps ?? {}) as StepsDictionary
+  const steps = Object.values(howSteps).slice(0, 3)
+
+  const formatStat = (
+    entry: StatEntry,
+    fallbackValue: string,
+    fallbackLabel: string
+  ) => {
+    if (typeof entry === "string") {
+      return { value: entry, label: fallbackLabel }
+    }
+
+    if (entry && typeof entry === "object") {
+      return {
+        value: entry.value ?? fallbackValue,
+        label: entry.label ?? fallbackLabel,
+      }
+    }
+
+    return { value: fallbackValue, label: fallbackLabel }
+  }
 
   const statItems = [
     {
       icon: Warehouse,
-      value: stats.warehouses ?? "3+",
-      label: stats.warehousesLabel ?? "Warehouses",
+      ...formatStat(stats.warehouses, "3+", "Warehouses"),
     },
     {
       icon: MapPin,
-      value: stats.sellers ?? "500+",
-      label: stats.sellersLabel ?? "Active Sellers",
+      ...formatStat(stats.sellers, "500+", "Active Sellers"),
     },
     {
       icon: TrendingUp,
-      value: stats.savings ?? "30-50%",
-      label: stats.savingsLabel ?? "Delivery Savings",
+      ...formatStat(stats.savings, "30-50%", "Delivery Savings"),
     },
     {
       icon: Truck,
