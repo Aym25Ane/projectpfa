@@ -175,7 +175,7 @@ function Navbar({
               </Link>
             ) : (
               <div className="flex items-center gap-3">
-                <Link href={ensureLocalizedPathname("/signin", lang)}>
+                <Link href={ensureLocalizedPathname("/sign-in", lang)}>
                   <Button
                     variant="ghost"
                     className="rounded-full font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
@@ -260,7 +260,7 @@ function Navbar({
                 ) : (
                   <div className="space-y-3">
                     <Link
-                      href={ensureLocalizedPathname("/signin", lang)}
+                      href={ensureLocalizedPathname("/sign-in", lang)}
                       className="block"
                     >
                       <Button
