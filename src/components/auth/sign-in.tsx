@@ -14,10 +14,7 @@ export function SignIn({ dictionary }: { dictionary: DictionaryType }) {
   const signInCopy = authDictionary.signIn ?? {}
 
   return (
-    <Auth
-      imgSrc="/images/illustrations/misc/welcome.svg"
-      dictionary={dictionary}
-    >
+    <Auth dictionary={dictionary}>
       <AuthHeader>
         <AuthTitle>{signInCopy.title ?? "Sign In"}</AuthTitle>
         <AuthDescription>

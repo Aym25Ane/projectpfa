@@ -14,10 +14,7 @@ export function Register({ dictionary }: { dictionary: DictionaryType }) {
   const signUpCopy = authDictionary.signUp ?? {}
 
   return (
-    <Auth
-      imgSrc="/images/illustrations/misc/welcome.svg"
-      dictionary={dictionary}
-    >
+    <Auth dictionary={dictionary}>
       <AuthHeader>
         <AuthTitle>{signUpCopy.title ?? "Sign Up"}</AuthTitle>
         <AuthDescription>

@@ -160,12 +160,6 @@ export type NavigationNestedItem =
   | NavigationNestedItemWithHrefType
   | NavigationNestedItemWithItemsType
 
-export interface OAuthLinkType {
-  href: string
-  label: string
-  icon: IconType
-}
-
 export interface FileType {
   id: string
   name: string

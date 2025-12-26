@@ -17,7 +17,7 @@ export async function getProductDetails(
 ) {
   const session = await auth()
   if (!session?.user?.id) {
-  redirect("/sign-in")
+    redirect("/sign-in")
   }
 
   // Validate warehouse if warehouseId is provided
@@ -249,7 +249,7 @@ export async function getProductVariantStock(
 ) {
   const session = await auth()
   if (!session?.user?.id) {
-  redirect("/sign-in")
+    redirect("/sign-in")
   }
 
   // Validate warehouse if warehouseId is provided

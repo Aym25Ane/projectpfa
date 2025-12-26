@@ -28,8 +28,6 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { SeparatorWithText } from "@/components/ui/separator"
-import { OAuthLinks } from "./oauth-links"
 
 type AuthDictionary = NonNullable<DictionaryType["auth"]>
 
@@ -65,7 +63,6 @@ export function SignInForm({ dictionary }: { dictionary: AuthDictionary }) {
   const signInButton = signInCopy.button ?? {}
   const signInFooter = signInCopy.footer ?? {}
   const signInToast = signInCopy.toast ?? {}
-  const oauthSeparator = shared.oauthSeparator ?? "Or continue with"
   const signInErrors = signInCopy.errors ?? {}
   const signInAlert = signInCopy.alert ?? {}
   const redirectingMessage =
@@ -407,8 +404,6 @@ export function SignInForm({ dictionary }: { dictionary: AuthDictionary }) {
               {signInFooter.link ?? links.signUp ?? "Sign up"}
             </Link>
           </div>
-          <SeparatorWithText>{oauthSeparator}</SeparatorWithText>
-          <OAuthLinks />
         </form>
       </div>
     </Form>

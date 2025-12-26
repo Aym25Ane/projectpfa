@@ -24,8 +24,6 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { SeparatorWithText } from "@/components/ui/separator"
-import { OAuthLinks } from "./oauth-links"
 
 type AuthDictionary = NonNullable<DictionaryType["auth"]>
 
@@ -53,7 +51,6 @@ export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
   const shared = dictionary.shared ?? {}
   const fields = shared.fields ?? {}
   const links = shared.links ?? {}
-  const oauthSeparator = shared.oauthSeparator ?? "Or continue with"
   const signUpCopy = dictionary.signUp ?? {}
   const signUpButton = signUpCopy.button ?? {}
   const signUpFooter = signUpCopy.footer ?? {}
@@ -236,8 +233,6 @@ export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
             {signUpFooter.link ?? links.signIn ?? "Sign in"}
           </Link>
         </div>
-        <SeparatorWithText>{oauthSeparator}</SeparatorWithText>
-        <OAuthLinks />
       </form>
     </Form>
   )
