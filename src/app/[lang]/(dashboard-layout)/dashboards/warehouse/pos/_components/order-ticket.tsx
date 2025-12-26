@@ -419,7 +419,7 @@ function ReceiptContent({ order }: ReceiptContentProps) {
         {/* Logo and Store Header */}
         <div className="store-header center">
           <div className="logo-area">
-            <div className="logo-text">MAROC AFFILIATE</div>
+            <div className="logo-text">Noure Hijab</div>
           </div>
           <div className="medium">{order.warehouse.name}</div>
           <div className="small">{order.warehouse.address}</div>

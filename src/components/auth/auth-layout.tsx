@@ -76,8 +76,12 @@ function AuthShowcase({
   ...props
 }: { dictionary: DictionaryType } & ComponentProps<"aside">) {
   const hero = (dictionary.landingPage?.hero ?? {}) as HeroDictionary
-  const stats = (dictionary.landingPage?.stats ?? {}) as Record<string, StatEntry>
-  const howSteps = (dictionary.landingPage?.howItWorks?.steps ?? {}) as StepsDictionary
+  const stats = (dictionary.landingPage?.stats ?? {}) as Record<
+    string,
+    StatEntry
+  >
+  const howSteps = (dictionary.landingPage?.howItWorks?.steps ??
+    {}) as StepsDictionary
   const steps = Object.values(howSteps).slice(0, 3)
 
   const formatStat = (

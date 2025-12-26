@@ -218,7 +218,7 @@ export function generatePOSReceiptHTML(
   <div class="receipt">
     <!-- Header -->
     <div class="header">
-      <div class="logo-text">MAROC AFFILIATE</div>
+      <div class="logo-text">NOURE HIJAB</div>
       <div class="warehouse-name">${escapeHTML(order.warehouse.name)}</div>
       <div class="small">${escapeHTML(order.warehouse.city || "")}</div>
     </div>
@@ -331,7 +331,7 @@ export function generatePOSReceiptHTML(
     <div class="footer">
       <div class="thank-you">MERCI!</div>
       <div class="medium">À bientôt</div>
-      <div class="small">www.marocaffiliate.com</div>
+      <div class="small">www.nourhijab.com</div>
     </div>
   </div>
 
