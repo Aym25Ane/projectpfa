@@ -5,15 +5,19 @@ import { useSession } from "next-auth/react"
 import { ArrowRight, Sparkles } from "lucide-react"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
+import type { LocaleType } from "@/types"
+
 import { getUserDashboardUrl } from "@/lib/dashboard-redirect"
+import { ensureLocalizedPathname } from "@/lib/i18n"
 
 import { Button } from "@/components/ui/button"
 
 interface SmartCTAProps {
   dictionary: DictionaryType
+  locale: LocaleType
 }
 
-export function SmartCTA({ dictionary }: SmartCTAProps) {
+export function SmartCTA({ dictionary, locale }: SmartCTAProps) {
   const { data: session, status } = useSession()
   const landingTexts = dictionary.landingPage
 
@@ -38,7 +42,10 @@ export function SmartCTA({ dictionary }: SmartCTAProps) {
             size="lg"
             className="group bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 shadow-2xl hover:shadow-3xl transition-all duration-500 text-sm sm:text-base lg:text-lg px-6 sm:px-8 py-4 sm:py-6 rounded-xl sm:rounded-2xl w-full sm:w-auto min-h-[48px]"
           >
-            <Link href={primaryDashboardUrl} className="flex items-center justify-center w-full">
+            <Link
+              href={ensureLocalizedPathname(primaryDashboardUrl, locale)}
+              className="flex items-center justify-center w-full"
+            >
               <span>Go to Dashboard</span>
               <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5 group-hover:translate-x-1 transition-transform duration-300" />
             </Link>
@@ -48,7 +55,10 @@ export function SmartCTA({ dictionary }: SmartCTAProps) {
             size="lg"
             className="group bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 shadow-2xl hover:shadow-3xl transition-all duration-500 text-sm sm:text-base lg:text-lg px-6 sm:px-8 py-4 sm:py-6 rounded-xl sm:rounded-2xl w-full sm:w-auto min-h-[48px]"
           >
-            <Link href="/dashboards" className="flex items-center justify-center w-full">
+            <Link
+              href={ensureLocalizedPathname("/dashboards", locale)}
+              className="flex items-center justify-center w-full"
+            >
               <span>Access Dashboard</span>
               <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5 group-hover:translate-x-1 transition-transform duration-300" />
             </Link>
@@ -74,7 +84,10 @@ export function SmartCTA({ dictionary }: SmartCTAProps) {
         size="lg"
         className="group bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 shadow-2xl hover:shadow-3xl transition-all duration-500 text-sm sm:text-base lg:text-lg px-6 sm:px-8 py-4 sm:py-6 rounded-xl sm:rounded-2xl w-full sm:w-auto min-h-[48px]"
       >
-        <Link href="/sign-in" className="flex items-center justify-center w-full">
+        <Link
+          href={ensureLocalizedPathname("/register", locale)}
+          className="flex items-center justify-center w-full"
+        >
           <span>{landingTexts.cta.startJourney}</span>
           <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5 group-hover:translate-x-1 transition-transform duration-300" />
         </Link>

@@ -2,8 +2,11 @@ import Image from "next/image"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 
+import type { LocaleType } from "@/types"
+
 import { SocialProofBadgeAvatarsData } from "../_data/social-proof-badge-avatars"
 
+import { ensureLocalizedPathname } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
 import { AspectRatio } from "@/components/ui/aspect-ratio"
@@ -11,7 +14,7 @@ import { AvatarStack } from "@/components/ui/avatar"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 
-export function Hero() {
+export function Hero({ locale }: { locale: LocaleType }) {
   return (
     <section className="container space-y-10">
       <div className="grid place-items-center text-center gap-y-4">
@@ -25,13 +28,16 @@ export function Hero() {
         </p>
         <div className="flex gap-x-2">
           <Link
-            href="/dashboards/admin/analytics"
+            href={ensureLocalizedPathname(
+              "/dashboards/admin/analytics",
+              locale
+            )}
             className={buttonVariants({ size: "lg" })}
           >
             Demo
           </Link>
           <Link
-            href="/docs"
+            href={ensureLocalizedPathname("/docs", locale)}
             className={buttonVariants({ variant: "secondary", size: "lg" })}
           >
             Documentation

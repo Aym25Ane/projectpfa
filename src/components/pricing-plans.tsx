@@ -3,8 +3,10 @@
 import { useRouter } from "next/navigation"
 import { Check } from "lucide-react"
 
+import type { LocaleType } from "@/types"
 import type { ComponentProps, ReactNode } from "react"
 
+import { ensureLocalizedPathname } from "@/lib/i18n"
 import { cn, formatCurrency, getDiscountedPrice } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
@@ -52,7 +54,10 @@ function RenderPrice({
   )
 }
 
-type PricingPlansCardProps = PricingPlansType & { discountRate?: number }
+type PricingPlansCardProps = PricingPlansType & {
+  discountRate?: number
+  locale?: LocaleType
+}
 
 function PricingPlansCard({
   title,
@@ -67,8 +72,18 @@ function PricingPlansCard({
   buttonContent,
   content,
   href,
+  locale,
 }: PricingPlansCardProps) {
   const router = useRouter()
+
+  const handleClick = () => {
+    if (href) {
+      const localizedHref = locale
+        ? ensureLocalizedPathname(href, locale)
+        : href
+      router.push(localizedHref)
+    }
+  }
 
   return (
     <Card
@@ -109,7 +124,7 @@ function PricingPlansCard({
             size="lg"
             className="w-full"
             disabled={isCurrentPlan}
-            onClick={() => router.push(href)}
+            onClick={handleClick}
             {...buttonOptions}
           >
             {buttonContent || (isCurrentPlan ? "Your Current Plan" : "Upgrade")}
@@ -124,12 +139,14 @@ interface PricingPlansProps {
   data: PricingPlansType[]
   discountRate?: number
   className?: string
+  locale?: LocaleType
 }
 
 export function PricingPlans({
   data,
   discountRate,
   className,
+  locale,
 }: PricingPlansProps) {
   return (
     <ul className={cn("grid gap-4 md:grid-cols-3", className)}>
@@ -137,6 +154,7 @@ export function PricingPlans({
         <PricingPlansCard
           key={item.title}
           discountRate={discountRate}
+          locale={locale}
           {...item}
         />
       ))}

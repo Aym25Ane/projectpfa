@@ -32,6 +32,7 @@ import type { LocaleType, ModeType } from "@/types"
 import type { Session } from "next-auth"
 
 import { getUserDashboardUrl } from "@/lib/dashboard-redirect"
+import { ensureLocalizedPathname } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
 import { useSettings } from "@/hooks/use-settings"
@@ -113,7 +114,10 @@ function Navbar({
     >
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16 md:h-20">
-          <Link href={"/" + lang} className="flex items-center gap-2 group">
+          <Link
+            href={ensureLocalizedPathname("/", lang)}
+            className="flex items-center gap-2 group"
+          >
             <div className="w-10 h-10 bg-gradient-to-br from-violet-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/20 group-hover:shadow-indigo-500/40 transition-all duration-300">
               <Package className="w-6 h-6 text-white" />
             </div>
@@ -132,7 +136,7 @@ function Navbar({
                 {languages.map((language) => (
                   <Link
                     key={language.code}
-                    href={"/" + language.code}
+                    href={ensureLocalizedPathname("/", language.code)}
                     className={cn(
                       "flex items-center gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors",
                       lang === language.code &&
@@ -171,7 +175,7 @@ function Navbar({
               </Link>
             ) : (
               <div className="flex items-center gap-3">
-                <Link href={"/" + lang + "/auth/signin"}>
+                <Link href={ensureLocalizedPathname("/signin", lang)}>
                   <Button
                     variant="ghost"
                     className="rounded-full font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
@@ -179,7 +183,7 @@ function Navbar({
                     {t.signIn || "Sign In"}
                   </Button>
                 </Link>
-                <Link href={"/" + lang + "/auth/signup"}>
+                <Link href={ensureLocalizedPathname("/register", lang)}>
                   <Button className="bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white rounded-full px-6 font-medium shadow-lg shadow-indigo-500/25 transition-all hover:shadow-indigo-500/40">
                     {t.signUp || "Sign Up"}
                   </Button>
@@ -213,7 +217,7 @@ function Navbar({
                   {languages.map((language) => (
                     <Link
                       key={language.code}
-                      href={"/" + language.code}
+                      href={ensureLocalizedPathname("/", language.code)}
                       className={cn(
                         "flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors",
                         lang === language.code &&
@@ -255,7 +259,10 @@ function Navbar({
                   </Link>
                 ) : (
                   <div className="space-y-3">
-                    <Link href={"/" + lang + "/auth/signin"} className="block">
+                    <Link
+                      href={ensureLocalizedPathname("/signin", lang)}
+                      className="block"
+                    >
                       <Button
                         variant="outline"
                         className="w-full rounded-xl py-6 border-slate-200 dark:border-slate-700"
@@ -263,7 +270,10 @@ function Navbar({
                         {t.signIn || "Sign In"}
                       </Button>
                     </Link>
-                    <Link href={"/" + lang + "/auth/signup"} className="block">
+                    <Link
+                      href={ensureLocalizedPathname("/register", lang)}
+                      className="block"
+                    >
                       <Button className="w-full bg-gradient-to-r from-violet-600 to-indigo-600 text-white rounded-xl py-6 shadow-lg shadow-indigo-500/25">
                         {t.signUp || "Sign Up"}
                       </Button>
@@ -347,7 +357,7 @@ function HeroSection({
                 </Link>
               ) : (
                 <>
-                  <Link href={"/" + lang + "/auth/signup"}>
+                  <Link href={ensureLocalizedPathname("/register", lang)}>
                     <Button
                       size="lg"
                       className="bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white rounded-full px-8 h-14 text-lg font-medium shadow-xl shadow-indigo-500/30 transition-all hover:-translate-y-1"
@@ -1040,7 +1050,7 @@ function CTASection({
                 </Button>
               </Link>
             ) : (
-              <Link href={"/" + lang + "/auth/signup"}>
+              <Link href={ensureLocalizedPathname("/register", lang)}>
                 <Button
                   size="lg"
                   className="bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white rounded-full px-10 h-16 text-lg font-bold shadow-2xl shadow-indigo-500/40 transition-all hover:-translate-y-1 border border-white/10"

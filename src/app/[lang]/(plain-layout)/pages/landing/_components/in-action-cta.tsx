@@ -1,9 +1,13 @@
 import Link from "next/link"
 
+import type { LocaleType } from "@/types"
+
+import { ensureLocalizedPathname } from "@/lib/i18n"
+
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 
-export function InActionCTA() {
+export function InActionCTA({ locale }: { locale: LocaleType }) {
   return (
     <section id="ready-to-build" className="container">
       <Card className="flex flex-col justify-evenly items-center gap-3 text-center px-6 py-12 md:flex-row md:text-start">
@@ -18,13 +22,16 @@ export function InActionCTA() {
         </div>
         <div className="flex gap-2 md:flex-col">
           <Link
-            href="/dashboards/admin/analytics"
+            href={ensureLocalizedPathname(
+              "/dashboards/admin/analytics",
+              locale
+            )}
             className={buttonVariants({ size: "lg" })}
           >
             Demo
           </Link>
           <Link
-            href="/docs"
+            href={ensureLocalizedPathname("/docs", locale)}
             className={buttonVariants({ variant: "secondary", size: "lg" })}
           >
             Documentation

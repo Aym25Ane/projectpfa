@@ -1,3 +1,5 @@
+import type { LocaleType } from "@/types"
+
 import { ContactUs } from "./_components/contact-us"
 import { CoreBenefits } from "./_components/core-benefits"
 import { CoreFeatures } from "./_components/core-features"
@@ -9,16 +11,22 @@ import { ReadyToBuildCTA } from "./_components/ready-to-build-cta"
 import { TrustedBy } from "./_components/trusted-by"
 import { WhatPeopleSay } from "./_components/what-people-say"
 
-export default function LandingPage() {
+export default async function LandingPage({
+  params,
+}: {
+  params: Promise<{ lang: LocaleType }>
+}) {
+  const { lang } = await params
+
   return (
     <div className="py-16 space-y-16 bg-muted/40">
-      <Hero />
+      <Hero locale={lang} />
       <TrustedBy />
       <CoreBenefits />
       <WhatPeopleSay />
       <ReadyToBuildCTA />
       <CoreFeatures />
-      <InActionCTA />
+      <InActionCTA locale={lang} />
       <PricingPlans />
       <Faqs />
       <ContactUs />

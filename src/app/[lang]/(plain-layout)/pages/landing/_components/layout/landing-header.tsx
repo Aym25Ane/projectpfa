@@ -51,10 +51,13 @@ export function LandingHeader({ dictionary }: { dictionary: DictionaryType }) {
           <ul className="place-self-center flex gap-2">
             {headerNavigationData.map((nav) => {
               const isActive = isActivePathname(nav.href, fullPathname, true)
+              const href = nav.href.startsWith("/")
+                ? ensureLocalizedPathname(nav.href, locale)
+                : nav.href
               return (
                 <li key={nav.href}>
                   <Link
-                    href={nav.href}
+                    href={href}
                     className={buttonVariants({
                       variant: isActive ? "secondary" : "ghost",
                     })}

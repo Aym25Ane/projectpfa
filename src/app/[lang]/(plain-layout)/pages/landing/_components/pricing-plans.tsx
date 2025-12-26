@@ -1,8 +1,10 @@
+import type { LocaleType } from "@/types"
+
 import { pricingPlansData } from "../_data/pricing-plans"
 
 import { PricingPlansList } from "./pricing-plans-list"
 
-export function PricingPlans() {
+export function PricingPlans({ locale }: { locale?: LocaleType }) {
   return (
     <section id="pricing" className="container grid gap-8">
       <div className="text-center mx-auto space-y-1.5">
@@ -13,7 +15,7 @@ export function PricingPlans() {
           it a smart investment for your projects.
         </p>
       </div>
-      <PricingPlansList data={pricingPlansData} />
+      <PricingPlansList data={pricingPlansData} locale={locale} />
     </section>
   )
 }

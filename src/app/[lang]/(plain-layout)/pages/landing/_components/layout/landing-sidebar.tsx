@@ -83,6 +83,9 @@ export function LandingSidebar({ fullPathname }: { fullPathname: string }) {
             <SidebarMenu>
               {headerNavigationData.map((nav) => {
                 const isActive = isActivePathname(nav.href, fullPathname, true)
+                const href = nav.href.startsWith("/")
+                  ? ensureLocalizedPathname(nav.href, locale)
+                  : nav.href
 
                 if (nav.href) {
                   return (
@@ -92,7 +95,7 @@ export function LandingSidebar({ fullPathname }: { fullPathname: string }) {
                         onClick={() => setOpenMobile(!openMobile)}
                         asChild
                       >
-                        <Link href={nav.href}>
+                        <Link href={href}>
                           <span>{nav.label}</span>
                         </Link>
                       </SidebarMenuButton>

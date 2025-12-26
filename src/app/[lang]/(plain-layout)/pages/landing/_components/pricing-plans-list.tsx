@@ -3,6 +3,7 @@
 import { useState } from "react"
 
 import type { PricingPlansType } from "@/components/pricing-plans"
+import type { LocaleType } from "@/types"
 
 import { ratingToPercentage } from "@/lib/utils"
 
@@ -12,7 +13,13 @@ import { PricingPlans } from "@/components/pricing-plans"
 
 const DISCOUNT_RATE = 0.15
 
-export function PricingPlansList({ data }: { data: PricingPlansType[] }) {
+export function PricingPlansList({
+  data,
+  locale,
+}: {
+  data: PricingPlansType[]
+  locale?: LocaleType
+}) {
   const [discountRate, setDiscountRate] = useState(0)
 
   const hasDiscount = discountRate !== 0
@@ -29,7 +36,7 @@ export function PricingPlansList({ data }: { data: PricingPlansType[] }) {
         <Switch checked={hasDiscount} onCheckedChange={toggleDiscount} />
         <span>Yearly (Save {formattedDiscount})</span>
       </Label>
-      <PricingPlans data={data} discountRate={discountRate} />
+      <PricingPlans data={data} discountRate={discountRate} locale={locale} />
     </>
   )
 }
