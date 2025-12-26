@@ -1,13 +1,18 @@
 "use server"
 
 import { revalidatePath, revalidateTag } from "next/cache"
-import { db } from "@/lib/prisma"
-import { createProductSchemaRefined } from "./validations"
-import type { CreateProductInput } from "./validations"
+
 import type { CreateProductResult } from "../types"
+import type { CreateProductInput } from "./validations"
+
+import { db } from "@/lib/prisma"
+
+import { createProductSchemaRefined } from "./validations"
 
 // Create a new product
-export async function createProduct(input: CreateProductInput): Promise<CreateProductResult> {
+export async function createProduct(
+  input: CreateProductInput
+): Promise<CreateProductResult> {
   try {
     const validatedData = createProductSchemaRefined.parse(input)
 
@@ -20,45 +25,46 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
       new Set([...validatedData.allowedSellerIds, ...specialPricingSellerIds])
     )
 
-    const [existingProduct, productVariants, category, sellers] = await Promise.all([
-      // Check if product code already exists
-      db.product.findFirst({
-        where: { code: validatedData.code },
-      }),
-      
-      // Validate that all selected product variants exist
-      db.productVariant.findMany({
-        where: {
-          id: { in: validatedData.productVariantIds },
-        },
-      }),
-      
-      // Validate that the category exists
-      db.category.findUnique({
-        where: { id: validatedData.categoryId },
-      }),
-      
-      // Validate all referenced sellers (allowed list and special pricing)
-      sellerIdsToValidate.length > 0
-        ? db.user.findMany({
-            where: {
-              id: { in: sellerIdsToValidate },
-              userRoles: {
-                some: {
-                  role: {
-                    name: {
-                      in: ["seller", "affiliate", "warehouse_manager"],
+    const [existingProduct, productVariants, category, sellers] =
+      await Promise.all([
+        // Check if product code already exists
+        db.product.findFirst({
+          where: { code: validatedData.code },
+        }),
+
+        // Validate that all selected product variants exist
+        db.productVariant.findMany({
+          where: {
+            id: { in: validatedData.productVariantIds },
+          },
+        }),
+
+        // Validate that the category exists
+        db.category.findUnique({
+          where: { id: validatedData.categoryId },
+        }),
+
+        // Validate all referenced sellers (allowed list and special pricing)
+        sellerIdsToValidate.length > 0
+          ? db.user.findMany({
+              where: {
+                id: { in: sellerIdsToValidate },
+                userRoles: {
+                  some: {
+                    role: {
+                      name: {
+                        in: ["seller", "affiliate", "warehouse_manager"],
+                      },
                     },
                   },
                 },
               },
-            },
-            select: {
-              id: true,
-            },
-          })
-        : Promise.resolve([]),
-    ])
+              select: {
+                id: true,
+              },
+            })
+          : Promise.resolve([]),
+      ])
 
     // Validate results
     if (existingProduct) {
@@ -106,22 +112,25 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
           oldPrice: validatedData.oldPrice,
           posPrice: validatedData.posPrice,
           wareHousePrice: validatedData.wareHousePrice,
-          images: validatedData.images.map(img => img.url),
+          images: validatedData.images.map((img) => img.url),
           video: validatedData.video?.[0]?.url,
           description: validatedData.description,
           ratingStars: validatedData.ratingStars,
           minimumSellerType: validatedData.minimumSellerType,
           variantType: validatedData.variantType,
           isPublic: validatedData.isPublic,
+          status: "AVAILABLE",
           allowedSellerIds: validatedData.allowedSellerIds,
         },
       })
 
       // Create product variant assignments
-      const variantAssignments = validatedData.productVariantIds.map(variantId => ({
-        productId: product.id,
-        productVariantId: variantId,
-      }))
+      const variantAssignments = validatedData.productVariantIds.map(
+        (variantId) => ({
+          productId: product.id,
+          productVariantId: variantId,
+        })
+      )
 
       await tx.productVariantAssignment.createMany({
         data: variantAssignments,
@@ -140,10 +149,9 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
       return product
     })
 
-    
     revalidateTag("products")
     revalidatePath("/dashboards/admin/products")
-  
+
     return {
       success: true,
       data: result,
@@ -161,7 +169,7 @@ export async function createProduct(input: CreateProductInput): Promise<CreatePr
 // Server action wrapper for form submission
 export async function createProductAction(input: CreateProductInput) {
   const result = await createProduct(input)
-  
+
   // Don't redirect here, let the client handle it for better UX
   return result
 }
