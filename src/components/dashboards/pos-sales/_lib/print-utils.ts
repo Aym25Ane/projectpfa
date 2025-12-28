@@ -1,13 +1,56 @@
-import type { POSSaleWithRelations } from "../_components/pos-sales-table-columns"
+import type { POSPaymentMethod } from "@prisma/client"
+
+export interface POSPrintableSaleItem {
+  id?: string | number
+  productName: string
+  variantName?: string | null
+  quantity: number
+  unitPrice: number
+  totalPrice: number
+  sku?: string | null
+}
+
+export interface POSPrintableSale {
+  saleNumber: string
+  createdAt: Date
+  subtotal: number
+  discountAmount: number
+  loyaltyDiscount: number
+  totalAmount: number
+  paymentMethod: POSPaymentMethod | string
+  paidAt?: Date | null
+  loyaltyPointsEarned: number
+  loyaltyPointsUsed: number
+  customer?: {
+    name?: string | null
+    phone?: string | null
+  } | null
+  cashier: {
+    firstName?: string | null
+    lastName?: string | null
+    email?: string | null
+  }
+  warehouse: {
+    name: string
+    city?: string | null
+  }
+  items: POSPrintableSaleItem[]
+}
+
+interface ReceiptOptions {
+  includePrintScript?: boolean
+}
 
 /**
  * Generate thermal receipt HTML for a POS sale.
  * Designed for 80mm thermal receipt printers.
  */
 export function generateOrderReceiptHTML(
-  sale: POSSaleWithRelations,
-  printerWidth: "58mm" | "80mm" = "80mm"
+  sale: POSPrintableSale,
+  printerWidth: "58mm" | "80mm" = "80mm",
+  options: ReceiptOptions = {}
 ): string {
+  const { includePrintScript = true } = options
   const formatDateOnly = (date: Date) => {
     return new Intl.DateTimeFormat("fr-FR", {
       day: "2-digit",
@@ -218,9 +261,9 @@ export function generateOrderReceiptHTML(
   <div class="receipt">
     <!-- Header -->
     <div class="header">
-      <div class="logo-text">MAROC AFFILIATE</div>
+  <div class="logo-text">Noure Hijab</div>
       <div class="warehouse-name">${escapeHTML(sale.warehouse.name)}</div>
-      <div class="small">${escapeHTML(sale.warehouse.city)}</div>
+  <div class="small">${escapeHTML(sale.warehouse.city ?? "")}</div>
     </div>
 
     <div class="separator"></div>
@@ -331,11 +374,13 @@ export function generateOrderReceiptHTML(
     <div class="footer">
       <div class="thank-you">MERCI!</div>
       <div class="medium">À bientôt</div>
-      <div class="small">www.marocaffiliate.com</div>
+      <div class="small">www.nourhijab.com</div>
     </div>
   </div>
 
-  <script>
+  ${
+    includePrintScript
+      ? `<script>
     window.onload = function() {
       setTimeout(function() {
         window.print();
@@ -347,7 +392,9 @@ export function generateOrderReceiptHTML(
     window.onafterprint = function() {
       window.close();
     }
-  </script>
+  </script>`
+      : ""
+  }
 </body>
 </html>
 `
@@ -357,7 +404,7 @@ export function generateOrderReceiptHTML(
  * Print order receipt in a new window.
  */
 export function printOrderReceipt(
-  sale: POSSaleWithRelations,
+  sale: POSPrintableSale,
   printerWidth: "58mm" | "80mm" = "80mm"
 ): boolean {
   const html = generateOrderReceiptHTML(sale, printerWidth)

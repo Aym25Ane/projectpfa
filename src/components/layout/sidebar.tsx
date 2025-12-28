@@ -58,8 +58,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { DynamicIcon } from "@/components/dynamic-icon"
-import { CommandMenu } from "./command-menu"
 import { MarocAffiliateLogo } from "../maroc-affiliate-logo"
+import { CommandMenu } from "./command-menu"
 
 /**
  * Gets the base navigation data and permission map for a given dashboard type.

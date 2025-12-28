@@ -52,6 +52,7 @@ type OrderDialogVariant = VariantDisplaySource & {
   reservedQuantity: number
   availableQuantity: number
   isOrderable: boolean
+  sizeSortOrder?: number | null
 }
 
 interface OrderProductDialogProps {
@@ -249,6 +250,53 @@ export function OrderProductDialog({
       ),
     [productData?.variants]
   )
+
+  const orderedSizes = React.useMemo(() => {
+    if (!variantMatrix.hasVariants) {
+      return []
+    }
+
+    if (!productData?.variants?.length) {
+      return variantMatrix.allSizes
+    }
+
+    const sizeOrderMap = new Map<string, number>()
+
+    productData.variants.forEach((variant: OrderDialogVariant) => {
+      const sizeName = variant.sizeName ?? "Standard"
+      const sortOrder =
+        typeof variant.sizeSortOrder === "number"
+          ? variant.sizeSortOrder
+          : Number.MAX_SAFE_INTEGER
+      const existing = sizeOrderMap.get(sizeName)
+      if (existing === undefined || sortOrder < existing) {
+        sizeOrderMap.set(sizeName, sortOrder)
+      }
+    })
+
+    if (sizeOrderMap.size === 0) {
+      return variantMatrix.allSizes
+    }
+
+    const collator = new Intl.Collator(resolvedLocale, {
+      sensitivity: "base",
+      usage: "sort",
+    })
+
+    return [...variantMatrix.allSizes].sort((a, b) => {
+      const orderA = sizeOrderMap.get(a) ?? Number.MAX_SAFE_INTEGER
+      const orderB = sizeOrderMap.get(b) ?? Number.MAX_SAFE_INTEGER
+      if (orderA === orderB) {
+        return collator.compare(a, b)
+      }
+      return orderA - orderB
+    })
+  }, [
+    variantMatrix.allSizes,
+    variantMatrix.hasVariants,
+    productData?.variants,
+    resolvedLocale,
+  ])
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -462,7 +510,7 @@ export function OrderProductDialog({
                                   {tableDictionary?.columnLabel ??
                                     "Color / Size"}
                                 </TableHead>
-                                {variantMatrix.allSizes.map((size) => (
+                                {orderedSizes.map((size) => (
                                   <TableHead
                                     key={size}
                                     className="min-w-[90px] whitespace-nowrap text-center text-xs font-semibold sm:min-w-[130px] sm:text-sm"
@@ -494,7 +542,7 @@ export function OrderProductDialog({
                                       </div>
                                     </TableCell>
 
-                                    {variantMatrix.allSizes.map((size) => {
+                                    {orderedSizes.map((size) => {
                                       const variant =
                                         colorEntry.bySize.get(size)
 

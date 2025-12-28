@@ -312,6 +312,7 @@ export async function getProductVariantsForOrder(
           colorName?: string
           colorHex?: string
           sizeName?: string
+          sizeSortOrder?: number | null
           customType?: string
           customValue?: string
           quantity: number
@@ -343,6 +344,7 @@ export async function getProductVariantsForOrder(
           colorName: productVariant.color?.name,
           colorHex: productVariant.color?.hexCode || undefined,
           sizeName: productVariant.size?.name,
+          sizeSortOrder: productVariant.size?.sortOrder ?? null,
           customType: productVariant.customType?.name,
           customValue: productVariant.customValue || undefined,
           quantity: stock.quantity,

@@ -9,10 +9,10 @@ import type { LocaleType } from "@/types"
 import { ensureLocalizedPathname } from "@/lib/i18n"
 
 import { LanguageDropdown } from "@/components/language-dropdown"
-import { MarocAffiliateLogo } from "@/components/maroc-affiliate-logo"
 import { FullscreenToggle } from "@/components/layout/full-screen-toggle"
 import { NotificationDropdown } from "@/components/layout/notification-dropdown"
 import { UserDropdown } from "@/components/layout/user-dropdown"
+import { MarocAffiliateLogo } from "@/components/maroc-affiliate-logo"
 import { ModeDropdown } from "@/components/mode-dropdown"
 import { ToggleMobileSidebar } from "../toggle-mobile-sidebar"
 

@@ -40,10 +40,12 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
 import { markLoanAsPaid } from "../_lib/actions"
+import type { POSPrintableSale } from "../_lib/print-utils"
 import { printOrderReceipt } from "../_lib/print-utils"
 
 // Type for POS sale with relations
-export type POSSaleWithRelations = POSSale & {
+export type POSSaleWithRelations = POSSale &
+  POSPrintableSale & {
   customer: Pick<Customer, "id" | "name" | "phone"> | null
   cashier: Pick<PrismaUser, "id" | "firstName" | "lastName" | "email">
   warehouse: Pick<PrismaWarehouse, "id" | "name" | "city">
