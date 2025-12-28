@@ -1,6 +1,7 @@
 import type { DictionaryType } from "@/lib/get-dictionary"
 import type { ReactNode } from "react"
 
+import { ImpersonationBanner } from "../impersonation-banner"
 import { Sidebar } from "../sidebar"
 import { VerticalLayoutHeader } from "./vertical-layout-header"
 
@@ -16,6 +17,7 @@ export function VerticalLayout({
       <Sidebar dictionary={dictionary} />
       <div className="w-full">
         <VerticalLayoutHeader dictionary={dictionary} />
+        <ImpersonationBanner />
         <main className="min-h-[calc(100svh-6.82rem)] bg-muted/40">
           {children}
         </main>

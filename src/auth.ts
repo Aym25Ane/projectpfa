@@ -32,6 +32,7 @@ declare module "next-auth" {
     }
     version?: number
     dashboards?: { admin?: boolean; seller?: boolean; warehouse?: boolean }
+    impersonatedBy?: { id: string; email: string }
   }
 
   interface User {
@@ -53,6 +54,7 @@ declare module "next-auth/jwt" {
     version?: number
     twoFa?: boolean
     dashboards?: { admin?: boolean; seller?: boolean; warehouse?: boolean }
+    impersonatedBy?: { id: string; email: string }
   }
 }
 
@@ -146,6 +148,105 @@ const authConfig: any = {
         }
       },
     }),
+    // Impersonation provider - allows admin to sign in as another user
+    Credentials({
+      id: "impersonation",
+      name: "Impersonation",
+      credentials: {
+        userId: { type: "text" },
+        impersonatedById: { type: "text" },
+        impersonatedByEmail: { type: "text" },
+      },
+      async authorize(credentials) {
+        console.log(
+          `[AUTH] Impersonation authorize called for user: ${credentials?.userId}`
+        )
+
+        if (!credentials?.userId || !credentials?.impersonatedById) {
+          console.log(`[AUTH] Missing impersonation credentials`)
+          return null
+        }
+
+        try {
+          // Find the target user to impersonate
+          const user = await db.user.findUnique({
+            where: { id: credentials.userId as string },
+          })
+
+          if (!user) {
+            console.log(
+              `[AUTH] Impersonation target user not found: ${credentials.userId}`
+            )
+            return null
+          }
+
+          console.log(
+            `[AUTH] Impersonation successful - Admin ${credentials.impersonatedByEmail} now acting as ${user.email}`
+          )
+
+          // Return user object - the JWT callback will handle storing impersonation info
+          return {
+            id: user.id,
+            email: user.email,
+            name: `${user.firstName} ${user.lastName}`,
+            avatar: user.image || "/images/avatars/male-01.svg",
+            status: "ONLINE",
+            // Custom field to track impersonation
+            impersonatedBy: {
+              id: credentials.impersonatedById as string,
+              email: credentials.impersonatedByEmail as string,
+            },
+          } as any
+        } catch (error) {
+          console.error(`[AUTH] Error during impersonation:`, error)
+          return null
+        }
+      },
+    }),
+    // Return provider - allows restoring admin session after impersonation
+    Credentials({
+      id: "return-to-admin",
+      name: "Return to Admin",
+      credentials: {
+        adminId: { type: "text" },
+      },
+      async authorize(credentials) {
+        console.log(
+          `[AUTH] Return to admin called for: ${credentials?.adminId}`
+        )
+
+        if (!credentials?.adminId) {
+          console.log(`[AUTH] Missing admin ID for return`)
+          return null
+        }
+
+        try {
+          // Find the admin user
+          const admin = await db.user.findUnique({
+            where: { id: credentials.adminId as string },
+          })
+
+          if (!admin) {
+            console.log(`[AUTH] Admin not found: ${credentials.adminId}`)
+            return null
+          }
+
+          console.log(`[AUTH] Returning to admin session: ${admin.email}`)
+
+          // Return admin user object (no impersonatedBy - this is a normal session)
+          return {
+            id: admin.id,
+            email: admin.email,
+            name: `${admin.firstName} ${admin.lastName}`,
+            avatar: admin.image || "/images/avatars/male-01.svg",
+            status: "ONLINE",
+          }
+        } catch (error) {
+          console.error(`[AUTH] Error during return to admin:`, error)
+          return null
+        }
+      },
+    }),
   ],
   pages: {
     signIn: "/sign-in",
@@ -163,6 +264,15 @@ const authConfig: any = {
         token.avatar = (user as any).avatar
         token.email = user.email
         token.status = (user as any).status
+
+        // Store impersonation info if this is an impersonation login
+        if ((user as any).impersonatedBy) {
+          token.impersonatedBy = (user as any).impersonatedBy
+          console.log(
+            `[JWT] Impersonation mode - Admin ${token.impersonatedBy.email} acting as ${user.email}`
+          )
+        }
+
         try {
           const u = await db.user.findUnique({
             where: { id: token.id },
@@ -259,11 +369,17 @@ const authConfig: any = {
         session.version = token.version as number | undefined
         session.dashboards = token.dashboards
 
+        // Include impersonation info in session if present
+        if (token.impersonatedBy) {
+          session.impersonatedBy = token.impersonatedBy
+        }
+
         console.log(`[SESSION] Session set for user:`, {
           id: session.user.id,
           email: session.user.email,
           name: session.user.name,
           dashboards: session.dashboards,
+          impersonatedBy: session.impersonatedBy || null,
         })
       }
       return session

@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import {
   CalendarIcon,
   Ellipsis,
+  ExternalLink,
   Mail,
   Shield,
   User,
@@ -302,6 +303,39 @@ export function getUsersTableColumns({
       id: "actions",
       cell: function Cell({ row }) {
         const [isUpdatePending, startUpdateTransition] = React.useTransition()
+        const [isImpersonating, setIsImpersonating] = React.useState(false)
+
+        const handleLoginAs = async () => {
+          setIsImpersonating(true)
+          try {
+            const response = await fetch("/api/admin/impersonate", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ userId: row.original.id }),
+            })
+
+            if (!response.ok) {
+              const data = await response.json()
+              throw new Error(
+                data.error || "Failed to generate impersonation token"
+              )
+            }
+
+            const data = await response.json()
+
+            // Navigate to impersonation page (same window - replaces current session)
+            const impersonateUrl = `/en/impersonate?token=${encodeURIComponent(data.token)}`
+            toast.success(`Logging in as ${data.targetUser.name}...`)
+
+            // Use window.location to navigate (this will replace the admin session)
+            window.location.href = impersonateUrl
+          } catch (error) {
+            toast.error(getErrorMessage(error))
+            setIsImpersonating(false)
+          }
+        }
 
         return (
           <DropdownMenu modal={false}>
@@ -319,6 +353,13 @@ export function getUsersTableColumns({
                 onSelect={() => setRowAction({ row, variant: "update" })}
               >
                 Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={handleLoginAs}
+                disabled={isImpersonating}
+              >
+                <ExternalLink className="mr-2 size-4" />
+                Login As
               </DropdownMenuItem>
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>Verification</DropdownMenuSubTrigger>

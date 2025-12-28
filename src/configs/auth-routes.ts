@@ -6,6 +6,8 @@ export const routeMap = new Map<string, RouteType>([
   ["/forgot-password", { type: "guest" }],
   ["/verify-email", { type: "guest" }],
   ["/new-password", { type: "guest" }],
+  ["/impersonate", { type: "public" }], // Impersonation page (token-protected)
+  ["/return-to-admin", { type: "public" }], // Return to admin page (token-protected)
   ["/", { type: "public" }],
   // PWA-related files
   ["/manifest.json", { type: "public" }],
