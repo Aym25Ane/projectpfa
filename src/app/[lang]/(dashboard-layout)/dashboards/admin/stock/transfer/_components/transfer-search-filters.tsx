@@ -1,11 +1,13 @@
 "use client"
 
 import * as React from "react"
-import { Search, Filter, X } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { Filter, Search, X } from "lucide-react"
 
-import { Input } from "@/components/ui/input"
+import { useDebounce } from "@/hooks/use-debounce"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -13,8 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
-import { useDebounce } from "@/hooks/use-debounce"
 
 interface Category {
   id: number
@@ -26,20 +26,28 @@ interface TransferSearchFiltersProps {
   categories: Category[]
 }
 
-export function TransferSearchFilters({ categories }: TransferSearchFiltersProps) {
+export function TransferSearchFilters({
+  categories,
+}: TransferSearchFiltersProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  
+
   const [search, setSearch] = React.useState(searchParams.get("search") || "")
-  const [category, setCategory] = React.useState(searchParams.get("category") || "")
-  const [lowStock, setLowStock] = React.useState(searchParams.get("lowStock") === "true")
-  const [availableOnly, setAvailableOnly] = React.useState(searchParams.get("availableOnly") === "true")
+  const [category, setCategory] = React.useState(
+    searchParams.get("category") || ""
+  )
+  const [lowStock, setLowStock] = React.useState(
+    searchParams.get("lowStock") === "true"
+  )
+  const [availableOnly, setAvailableOnly] = React.useState(
+    searchParams.get("availableOnly") === "true"
+  )
 
   const debouncedSearch = useDebounce(search, 300)
 
   // Track if this is the initial mount to avoid resetting pagination on load
   const isInitialMount = React.useRef(true)
-  
+
   // Track previous filter values to detect actual changes
   const prevFiltersRef = React.useRef({
     search: searchParams.get("search") || "",
@@ -57,7 +65,7 @@ export function TransferSearchFilters({ categories }: TransferSearchFiltersProps
     }
 
     const prevFilters = prevFiltersRef.current
-    const filtersChanged = 
+    const filtersChanged =
       prevFilters.search !== debouncedSearch ||
       prevFilters.category !== category ||
       prevFilters.lowStock !== lowStock ||
@@ -77,38 +85,38 @@ export function TransferSearchFilters({ categories }: TransferSearchFiltersProps
     }
 
     const params = new URLSearchParams(searchParams.toString())
-    
+
     // Handle search
     if (debouncedSearch) {
       params.set("search", debouncedSearch)
     } else {
       params.delete("search")
     }
-    
+
     // Handle category
     if (category && category !== "all") {
       params.set("category", category)
     } else {
       params.delete("category")
     }
-    
+
     // Handle boolean filters
     if (lowStock) {
       params.set("lowStock", "true")
     } else {
       params.delete("lowStock")
     }
-    
+
     if (availableOnly) {
       params.set("availableOnly", "true")
     } else {
       params.delete("availableOnly")
     }
-    
+
     // Reset to first page only when filters actually change
     params.delete("page")
     params.delete("perPage")
-    
+
     router.push(`?${params.toString()}`)
   }, [debouncedSearch, category, lowStock, availableOnly, router, searchParams])
 
@@ -120,7 +128,8 @@ export function TransferSearchFilters({ categories }: TransferSearchFiltersProps
     router.push("/dashboards/admin/stock/transfer")
   }
 
-  const hasActiveFilters = search || (category && category !== "all") || lowStock || availableOnly
+  const hasActiveFilters =
+    search || (category && category !== "all") || lowStock || availableOnly
 
   return (
     <div className="space-y-4">
@@ -138,7 +147,10 @@ export function TransferSearchFilters({ categories }: TransferSearchFiltersProps
         </div>
 
         {/* Category filter */}
-        <Select value={category || undefined} onValueChange={(value) => setCategory(value || "")}>
+        <Select
+          value={category || undefined}
+          onValueChange={(value) => setCategory(value || "")}
+        >
           <SelectTrigger className="w-full md:w-48">
             <SelectValue placeholder="All Categories" />
           </SelectTrigger>
@@ -163,7 +175,7 @@ export function TransferSearchFilters({ categories }: TransferSearchFiltersProps
             <Filter className="mr-2 h-4 w-4" />
             Low Stock
           </Button>
-          
+
           <Button
             variant={availableOnly ? "default" : "outline"}
             size="sm"
@@ -199,7 +211,7 @@ export function TransferSearchFilters({ categories }: TransferSearchFiltersProps
               </Button>
             </Badge>
           )}
-          
+
           {category && category !== "all" && (
             <Badge variant="secondary" className="gap-1">
               Category: {category}
@@ -213,7 +225,7 @@ export function TransferSearchFilters({ categories }: TransferSearchFiltersProps
               </Button>
             </Badge>
           )}
-          
+
           {lowStock && (
             <Badge variant="secondary" className="gap-1">
               Low Stock
@@ -227,7 +239,7 @@ export function TransferSearchFilters({ categories }: TransferSearchFiltersProps
               </Button>
             </Badge>
           )}
-          
+
           {availableOnly && (
             <Badge variant="secondary" className="gap-1">
               Available Only

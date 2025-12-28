@@ -40,7 +40,7 @@ export function TransferTabs({
   const router = useRouter()
   const searchParams = useSearchParams()
   const pathname = usePathname()
-  
+
   const { cart } = useTransferCart()
   const cartQuantity = cart.totalQuantity
   const cartItems = cart.totalItems

@@ -1,15 +1,14 @@
 import { Suspense } from "react"
 
 import { Skeleton } from "@/components/ui/skeleton"
-
-import { 
-  getTransferProducts, 
-  getWarehouses, 
-  getTransferCategories 
-} from "./_lib/queries"
-import { transferSearchParamsSchema } from "./_lib/validations"
 import { TransferCartProvider } from "./_components/transfer-cart-provider"
 import { TransferTabs } from "./_components/transfer-tabs"
+import {
+  getTransferCategories,
+  getTransferProducts,
+  getWarehouses,
+} from "./_lib/queries"
+import { transferSearchParamsSchema } from "./_lib/validations"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
@@ -17,10 +16,14 @@ interface TransferPageProps {
   searchParams: Promise<SearchParams>
 }
 
-async function TransferContent({ searchParams }: { searchParams: SearchParams }) {
+async function TransferContent({
+  searchParams,
+}: {
+  searchParams: SearchParams
+}) {
   // Validate and parse search parameters
   const params = transferSearchParamsSchema.parse(searchParams)
-  
+
   // Fetch data in parallel
   const [productsData, warehouses, categories] = await Promise.all([
     getTransferProducts(params),
@@ -80,7 +83,7 @@ function TransferLoadingSkeleton() {
 
 export default async function TransferPage(props: TransferPageProps) {
   const searchParams = await props.searchParams
-  
+
   return (
     <TransferCartProvider>
       <div className="container mx-auto py-6">

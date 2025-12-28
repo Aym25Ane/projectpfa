@@ -50,6 +50,17 @@ export function ProductImageGallery({
 
   const { toast } = useToast()
   const imageRef = React.useRef<HTMLDivElement>(null)
+  const videoRef = React.useRef<HTMLVideoElement>(null)
+  const [isPlaying, setIsPlaying] = React.useState(false)
+
+  // Reset video state when slide changes
+  React.useEffect(() => {
+    setIsPlaying(false)
+    if (videoRef.current) {
+      videoRef.current.pause()
+      videoRef.current.currentTime = 0
+    }
+  }, [selectedIndex])
 
   // Combine all media with metadata
   const allMedia = React.useMemo(() => {
@@ -257,15 +268,34 @@ export function ProductImageGallery({
                 priority={selectedIndex === 0}
               />
             ) : (
-              <video
-                src={currentMedia.src}
-                className="w-full h-full object-contain"
-                controls
-                preload="metadata"
-                poster={images[0]} // Use first image as poster if available
-              >
-                Your browser does not support the video tag.
-              </video>
+              <div className="relative w-full h-full group bg-black/5">
+                <video
+                  ref={videoRef}
+                  src={currentMedia.src}
+                  className="w-full h-full object-contain"
+                  controls={isPlaying}
+                  playsInline
+                  preload="metadata"
+                  onPlay={() => setIsPlaying(true)}
+                  onPause={() => setIsPlaying(false)}
+                  onEnded={() => setIsPlaying(false)}
+                >
+                  Your browser does not support the video tag.
+                </video>
+                {!isPlaying && (
+                  <div
+                    className="absolute inset-0 flex items-center justify-center cursor-pointer"
+                    onClick={() => videoRef.current?.play()}
+                  >
+                    <div className="w-20 h-20 bg-white/90 rounded-full flex items-center justify-center shadow-xl backdrop-blur-sm transition-transform duration-200 group-hover:scale-110">
+                      <DynamicIcon
+                        name="Play"
+                        className="h-8 w-8 text-gray-900 ml-1"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
 
             {/* Media Actions Toolbar */}
@@ -426,11 +456,20 @@ export function ProductImageGallery({
                     sizes="80px"
                   />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center">
-                    <DynamicIcon
-                      name="Play"
-                      className="h-6 w-6 text-blue-600"
+                  <div className="w-full h-full bg-gray-100 relative">
+                    <video
+                      src={media.src}
+                      className="w-full h-full object-cover"
+                      muted
+                      preload="metadata"
+                      playsInline
                     />
+                    <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
+                      <DynamicIcon
+                        name="Play"
+                        className="h-6 w-6 text-white drop-shadow-md"
+                      />
+                    </div>
                   </div>
                 )}
 
