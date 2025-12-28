@@ -87,11 +87,7 @@ export function PendingOrdersTable({
     <>
       <DataTable
         table={table}
-        actionBar={
-          !isSellerContext ? (
-            <PendingOrdersActionBar table={table} />
-          ) : undefined
-        }
+        actionBar={<PendingOrdersActionBar table={table} />}
       >
         <DataTableToolbar table={table}>
           <Button asChild size="sm" className="h-8">

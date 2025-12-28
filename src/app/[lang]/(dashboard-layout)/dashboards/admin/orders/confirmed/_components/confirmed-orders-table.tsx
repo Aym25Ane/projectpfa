@@ -20,6 +20,7 @@ import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
 import { ConfirmedOrdersActionBar } from "./confirmed-orders-action-bar"
 import { getConfirmedOrdersTableColumns } from "./confirmed-orders-table-columns"
+import { SellerConfirmedOrdersActionBar } from "./seller-confirmed-orders-action-bar"
 
 interface ConfirmedOrdersTableProps {
   promises: Promise<
@@ -87,9 +88,11 @@ export function ConfirmedOrdersTable({
       <DataTable
         table={table}
         actionBar={
-          !isSellerContext ? (
+          isSellerContext ? (
+            <SellerConfirmedOrdersActionBar table={table} />
+          ) : (
             <ConfirmedOrdersActionBar table={table} />
-          ) : undefined
+          )
         }
       >
         <DataTableToolbar table={table}>

@@ -408,91 +408,83 @@ export function getPendingOrdersTableColumns({
                   Edit Order
                 </Link>
               </DropdownMenuItem>
-              {!isSellerContext && (
-                <>
-                  <DropdownMenuSub>
-                    <DropdownMenuSubTrigger>
-                      Quick Actions
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          startUpdateTransition(() => {
-                            toast.promise(
-                              updateOrder({
-                                id: row.original.id,
-                                status: "CONFIRMED",
-                              }),
-                              {
-                                loading: "Confirming order...",
-                                success: "Order confirmed",
-                                error: (err) => getErrorMessage(err),
-                              }
-                            )
-                          })
-                        }}
-                        disabled={isUpdatePending}
-                      >
-                        Confirm Order
-                      </DropdownMenuItem>
-                    </DropdownMenuSubContent>
-                  </DropdownMenuSub>
-                  <DropdownMenuSub>
-                    <DropdownMenuSubTrigger>
-                      Payment Status
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent>
-                      <DropdownMenuRadioGroup
-                        value={row.original.paymentStatus}
-                        onValueChange={(value) => {
-                          startUpdateTransition(() => {
-                            toast.promise(
-                              updateOrder({
-                                id: row.original.id,
-                                paymentStatus: value as
-                                  | "UNPAID"
-                                  | "PAID"
-                                  | "REFUNDED",
-                              }),
-                              {
-                                loading: "Updating...",
-                                success: "Payment status updated",
-                                error: (err) => getErrorMessage(err),
-                              }
-                            )
-                          })
-                        }}
-                      >
-                        <DropdownMenuRadioItem
-                          value="UNPAID"
-                          disabled={isUpdatePending}
-                        >
-                          Unpaid
-                        </DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem
-                          value="PAID"
-                          disabled={isUpdatePending}
-                        >
-                          Paid
-                        </DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem
-                          value="REFUNDED"
-                          disabled={isUpdatePending}
-                        >
-                          Refunded
-                        </DropdownMenuRadioItem>
-                      </DropdownMenuRadioGroup>
-                    </DropdownMenuSubContent>
-                  </DropdownMenuSub>
-                  <DropdownMenuSeparator />
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>Quick Actions</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
                   <DropdownMenuItem
-                    onSelect={() => setRowAction({ row, variant: "delete" })}
+                    onClick={() => {
+                      startUpdateTransition(() => {
+                        toast.promise(
+                          updateOrder({
+                            id: row.original.id,
+                            status: "CONFIRMED",
+                          }),
+                          {
+                            loading: "Confirming order...",
+                            success: "Order confirmed",
+                            error: (err) => getErrorMessage(err),
+                          }
+                        )
+                      })
+                    }}
+                    disabled={isUpdatePending}
                   >
-                    Delete
-                    <DropdownMenuShortcut>⌘⌫</DropdownMenuShortcut>
+                    Confirm Order
                   </DropdownMenuItem>
-                </>
-              )}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>Payment Status</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuRadioGroup
+                    value={row.original.paymentStatus}
+                    onValueChange={(value) => {
+                      startUpdateTransition(() => {
+                        toast.promise(
+                          updateOrder({
+                            id: row.original.id,
+                            paymentStatus: value as
+                              | "UNPAID"
+                              | "PAID"
+                              | "REFUNDED",
+                          }),
+                          {
+                            loading: "Updating...",
+                            success: "Payment status updated",
+                            error: (err) => getErrorMessage(err),
+                          }
+                        )
+                      })
+                    }}
+                  >
+                    <DropdownMenuRadioItem
+                      value="UNPAID"
+                      disabled={isUpdatePending}
+                    >
+                      Unpaid
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem
+                      value="PAID"
+                      disabled={isUpdatePending}
+                    >
+                      Paid
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem
+                      value="REFUNDED"
+                      disabled={isUpdatePending}
+                    >
+                      Refunded
+                    </DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onSelect={() => setRowAction({ row, variant: "delete" })}
+              >
+                Delete
+                <DropdownMenuShortcut>⌘⌫</DropdownMenuShortcut>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )
@@ -507,7 +499,7 @@ export function getPendingOrdersTableColumns({
   }
 
   if (isSellerContext) {
-    return columns.filter((col) => col.id !== "seller" && col.id !== "select")
+    return columns.filter((col) => col.id !== "seller")
   }
 
   return columns

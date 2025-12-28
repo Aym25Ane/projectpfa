@@ -105,7 +105,7 @@ export function SinglePageOrderEdit({
 
   // Product selection state
   const [activeTab, setActiveTab] = React.useState<"scanner" | "manual">(
-    "scanner"
+    isSellerContext ? "manual" : "scanner"
   )
   const [selectedProductId, setSelectedProductId] = React.useState<
     number | null
@@ -469,7 +469,9 @@ export function SinglePageOrderEdit({
               </CardTitle>
               <div className="flex items-center justify-between">
                 <p className="text-sm text-muted-foreground">
-                  Scan QR codes or manually browse products to modify the order
+                  {isSellerContext
+                    ? "Browse products to modify the order"
+                    : "Scan QR codes or manually browse products to modify the order"}
                 </p>
                 <Button
                   variant="outline"
@@ -493,45 +495,55 @@ export function SinglePageOrderEdit({
             </CardHeader>
             {isProductsVisible && (
               <CardContent>
-                <Tabs
-                  value={activeTab}
-                  onValueChange={handleTabChange}
-                  className="w-full"
-                >
-                  <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger
-                      value="scanner"
-                      className="flex items-center gap-2"
-                    >
-                      <Scan className="h-4 w-4" />
-                      QR Scanner
-                    </TabsTrigger>
-                    <TabsTrigger
-                      value="manual"
-                      className="flex items-center gap-2"
-                    >
-                      <Grid3X3 className="h-4 w-4" />
-                      Manual Selection
-                    </TabsTrigger>
-                  </TabsList>
+                {isSellerContext ? (
+                  // Seller context: Show only manual selection without tabs
+                  <OrderProductGrid
+                    warehouseId={order.fulfillmentWarehouseId}
+                    cartItems={orderCartItems}
+                    onViewProductDetails={handleViewProductDetails}
+                  />
+                ) : (
+                  // Admin/Warehouse context: Show tabs with scanner and manual selection
+                  <Tabs
+                    value={activeTab}
+                    onValueChange={handleTabChange}
+                    className="w-full"
+                  >
+                    <TabsList className="grid w-full grid-cols-2">
+                      <TabsTrigger
+                        value="scanner"
+                        className="flex items-center gap-2"
+                      >
+                        <Scan className="h-4 w-4" />
+                        QR Scanner
+                      </TabsTrigger>
+                      <TabsTrigger
+                        value="manual"
+                        className="flex items-center gap-2"
+                      >
+                        <Grid3X3 className="h-4 w-4" />
+                        Manual Selection
+                      </TabsTrigger>
+                    </TabsList>
 
-                  <TabsContent value="scanner" className="mt-6">
-                    <OrderQRScanner
-                      warehouseId={order.fulfillmentWarehouseId}
-                      onItemScanned={handleItemScanned}
-                      cartItems={orderCartItems}
-                      isProcessing={false}
-                    />
-                  </TabsContent>
+                    <TabsContent value="scanner" className="mt-6">
+                      <OrderQRScanner
+                        warehouseId={order.fulfillmentWarehouseId}
+                        onItemScanned={handleItemScanned}
+                        cartItems={orderCartItems}
+                        isProcessing={false}
+                      />
+                    </TabsContent>
 
-                  <TabsContent value="manual" className="mt-6">
-                    <OrderProductGrid
-                      warehouseId={order.fulfillmentWarehouseId}
-                      cartItems={orderCartItems}
-                      onViewProductDetails={handleViewProductDetails}
-                    />
-                  </TabsContent>
-                </Tabs>
+                    <TabsContent value="manual" className="mt-6">
+                      <OrderProductGrid
+                        warehouseId={order.fulfillmentWarehouseId}
+                        cartItems={orderCartItems}
+                        onViewProductDetails={handleViewProductDetails}
+                      />
+                    </TabsContent>
+                  </Tabs>
+                )}
 
                 {/* Product Details Dialog */}
                 <OrderProductDialog

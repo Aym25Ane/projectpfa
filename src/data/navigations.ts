@@ -439,11 +439,6 @@ export const sellerNavigationsData: NavigationType[] = [
     title: "Order Management",
     items: [
       {
-        title: "All Orders",
-        href: "/dashboards/seller/orders",
-        iconName: "ShoppingBasket",
-      },
-      {
         title: "Pending",
         href: "/dashboards/seller/orders/pending",
         iconName: "Clock",
