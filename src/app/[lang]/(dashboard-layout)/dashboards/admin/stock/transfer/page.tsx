@@ -36,8 +36,6 @@ async function TransferContent({ searchParams }: { searchParams: SearchParams })
         categories={categories}
         warehouses={warehouses}
         pagination={productsData.pagination}
-        params={params}
-        searchParams={searchParams}
       />
     </div>
   )

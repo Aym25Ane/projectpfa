@@ -9,9 +9,9 @@ export async function getTransferProducts(params: TransferSearchParams) {
   return await unstable_cache(
     async () => {
       try {
-        const { search, category, page, limit, lowStock, availableOnly } =
+        const { search, category, page, perPage, lowStock, availableOnly } =
           params
-        const offset = (page - 1) * limit
+        const offset = (page - 1) * perPage
 
         console.log("Transfer query params:", params)
 
@@ -211,16 +211,16 @@ export async function getTransferProducts(params: TransferSearchParams) {
 
         // Apply pagination
         const total = allProducts.length
-        const paginatedProducts = allProducts.slice(offset, offset + limit)
-        const totalPages = Math.ceil(total / limit)
+        const paginatedProducts = allProducts.slice(offset, offset + perPage)
+        const pageCount = Math.ceil(total / perPage)
 
         return {
           products: paginatedProducts,
           pagination: {
             page,
-            limit,
+            perPage,
             total,
-            totalPages,
+            pageCount,
           },
         }
       } catch (error) {

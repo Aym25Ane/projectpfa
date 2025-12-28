@@ -5,7 +5,7 @@ export const transferSearchParamsSchema = z.object({
   search: z.string().optional(),
   category: z.string().optional(),
   page: z.coerce.number().min(1).default(1),
-  limit: z.coerce.number().min(1).max(100).default(20),
+  perPage: z.coerce.number().min(1).max(100).default(12),
   lowStock: z.enum(["true", "false"]).optional(),
   availableOnly: z.enum(["true", "false"]).optional(),
 })

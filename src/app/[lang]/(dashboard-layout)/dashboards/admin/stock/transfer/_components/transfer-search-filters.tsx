@@ -37,8 +37,45 @@ export function TransferSearchFilters({ categories }: TransferSearchFiltersProps
 
   const debouncedSearch = useDebounce(search, 300)
 
+  // Track if this is the initial mount to avoid resetting pagination on load
+  const isInitialMount = React.useRef(true)
+  
+  // Track previous filter values to detect actual changes
+  const prevFiltersRef = React.useRef({
+    search: searchParams.get("search") || "",
+    category: searchParams.get("category") || "",
+    lowStock: searchParams.get("lowStock") === "true",
+    availableOnly: searchParams.get("availableOnly") === "true",
+  })
+
   // Update URL when filters change
   React.useEffect(() => {
+    // Skip the effect on initial mount
+    if (isInitialMount.current) {
+      isInitialMount.current = false
+      return
+    }
+
+    const prevFilters = prevFiltersRef.current
+    const filtersChanged = 
+      prevFilters.search !== debouncedSearch ||
+      prevFilters.category !== category ||
+      prevFilters.lowStock !== lowStock ||
+      prevFilters.availableOnly !== availableOnly
+
+    // Only update URL if filters actually changed
+    if (!filtersChanged) {
+      return
+    }
+
+    // Update prev filters ref
+    prevFiltersRef.current = {
+      search: debouncedSearch,
+      category,
+      lowStock,
+      availableOnly,
+    }
+
     const params = new URLSearchParams(searchParams.toString())
     
     // Handle search
@@ -68,8 +105,9 @@ export function TransferSearchFilters({ categories }: TransferSearchFiltersProps
       params.delete("availableOnly")
     }
     
-    // Reset to first page when filters change
+    // Reset to first page only when filters actually change
     params.delete("page")
+    params.delete("perPage")
     
     router.push(`?${params.toString()}`)
   }, [debouncedSearch, category, lowStock, availableOnly, router, searchParams])

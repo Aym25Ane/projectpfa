@@ -1,12 +1,12 @@
 "use client"
 
-import Link from "next/link"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
 import type { TransferProduct } from "../types"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { DataTablePagination } from "@/components/data-table/data-table-pagination"
 import { ProductTransferGrid } from "./product-transfer-grid"
 import { useTransferCart } from "./transfer-cart-provider"
 import { TransferCartTable } from "./transfer-cart-table"
@@ -24,13 +24,11 @@ interface TransferTabsProps {
     isActive: boolean
   }>
   pagination: {
-    total: number
-    totalPages: number
-  }
-  params: {
     page: number
+    perPage: number
+    total: number
+    pageCount: number
   }
-  searchParams: Record<string, string | string[] | undefined>
 }
 
 export function TransferTabs({
@@ -38,12 +36,32 @@ export function TransferTabs({
   categories,
   warehouses,
   pagination,
-  params,
-  searchParams,
 }: TransferTabsProps) {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const pathname = usePathname()
+  
   const { cart } = useTransferCart()
   const cartQuantity = cart.totalQuantity
   const cartItems = cart.totalItems
+
+  const currentPage = pagination.page > 0 ? pagination.page : 1
+  const currentPerPage = pagination.perPage > 0 ? pagination.perPage : 12
+
+  const handlePageChange = (page: number) => {
+    const params = new URLSearchParams(searchParams)
+    params.set("page", page.toString())
+    const next = params.toString()
+    router.replace(next ? `${pathname}?${next}` : pathname)
+  }
+
+  const handlePerPageChange = (perPage: number) => {
+    const params = new URLSearchParams(searchParams)
+    params.set("perPage", perPage.toString())
+    params.set("page", "1") // Reset to first page
+    const next = params.toString()
+    router.replace(next ? `${pathname}?${next}` : pathname)
+  }
 
   return (
     <Tabs defaultValue="products" className="w-full">
@@ -61,58 +79,41 @@ export function TransferTabs({
       <TabsContent value="products" className="space-y-6">
         <TransferSearchFilters categories={categories} />
         <div className="space-y-4">
+          {/* Results Count */}
           <div className="flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">
-              {products.length === 0 ? (
-                "No products found"
-              ) : (
-                <>
-                  Showing {products.length} of {pagination.total} products
-                  {params.page > 1 && ` (Page ${params.page})`}
-                </>
-              )}
-            </div>
+            <p className="text-sm text-muted-foreground">
+              {pagination.total === 0
+                ? "No products to display"
+                : `Showing ${(currentPage - 1) * currentPerPage + 1} to ${Math.min(currentPage * currentPerPage, pagination.total)} of ${pagination.total} products`}
+            </p>
           </div>
+
+          {/* Products Grid */}
           <ProductTransferGrid products={products} />
+
           {/* Pagination */}
-          {pagination.totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2">
-              {params.page > 1 && (
-                <Button variant="outline" asChild>
-                  <Link
-                    href={`?${new URLSearchParams({
-                      ...Object.fromEntries(
-                        Object.entries(searchParams).filter(
-                          ([key]) => key !== "page"
-                        )
-                      ),
-                      page: (params.page - 1).toString(),
-                    }).toString()}`}
-                  >
-                    Previous
-                  </Link>
-                </Button>
-              )}
-              <span className="text-sm text-muted-foreground">
-                Page {params.page} of {pagination.totalPages}
-              </span>
-              {params.page < pagination.totalPages && (
-                <Button variant="outline" asChild>
-                  <Link
-                    href={`?${new URLSearchParams({
-                      ...Object.fromEntries(
-                        Object.entries(searchParams).filter(
-                          ([key]) => key !== "page"
-                        )
-                      ),
-                      page: (params.page + 1).toString(),
-                    }).toString()}`}
-                  >
-                    Next
-                  </Link>
-                </Button>
-              )}
-            </div>
+          {pagination.pageCount > 1 && (
+            <DataTablePagination
+              table={
+                {
+                  getState: () => ({
+                    pagination: {
+                      pageIndex: currentPage - 1,
+                      pageSize: currentPerPage,
+                    },
+                  }),
+                  getPageCount: () => pagination.pageCount,
+                  setPageIndex: (pageIndex: number) =>
+                    handlePageChange(pageIndex + 1),
+                  setPageSize: handlePerPageChange,
+                  getCanPreviousPage: () => currentPage > 1,
+                  getCanNextPage: () => currentPage < pagination.pageCount,
+                  previousPage: () => handlePageChange(currentPage - 1),
+                  nextPage: () => handlePageChange(currentPage + 1),
+                } as any
+              }
+              rowCount={pagination.total}
+            />
           )}
         </div>
       </TabsContent>

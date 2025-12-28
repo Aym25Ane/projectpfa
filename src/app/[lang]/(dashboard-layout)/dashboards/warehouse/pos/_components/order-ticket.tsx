@@ -3,12 +3,12 @@
 import * as React from "react"
 import { CheckCircle, Download, Printer, Receipt, X } from "lucide-react"
 
+import type { POSPrintableSale } from "@/components/dashboards/pos-sales/_lib/print-utils"
 import type { POSSaleWithDetails } from "../types"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import type { POSPrintableSale } from "@/components/dashboards/pos-sales/_lib/print-utils"
 import {
   generateOrderReceiptHTML,
   printOrderReceipt,
