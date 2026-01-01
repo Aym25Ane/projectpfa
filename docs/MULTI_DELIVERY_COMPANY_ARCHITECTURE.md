@@ -15,6 +15,7 @@ This document outlines the architecture for supporting multiple delivery compani
 ## Current State Analysis
 
 ### Current Schema
+
 ```prisma
 model DeliveryFee {
   id           Int          @id @default(autoincrement())
@@ -26,13 +27,14 @@ model DeliveryFee {
   returnFee    Float        // Return fee
   isDefault    Boolean      @default(false)
   deliveryType DeliveryType @default(INTER_CITY)
-  
+
   warehouse Warehouse? @relation(fields: [warehouseId], references: [id])
   orders    Order[]
 }
 ```
 
 ### Current Limitations
+
 1. **Single company assumption**: All cities belong to one implicit delivery company (Ozone)
 2. **No company metadata**: No information about API endpoints, credentials, or company details
 3. **Flat city structure**: Cities are duplicated if multiple companies serve them
@@ -67,21 +69,21 @@ model DeliveryCompany {
   description String?
   logo        String?  // Logo URL for display
   website     String?
-  
+
   // API Integration (for future use)
   apiBaseUrl        String?  // Base URL for API calls
   apiKeyEncrypted   String?  // Encrypted API key
   apiSecretEncrypted String? // Encrypted API secret
   apiVersion        String?  // API version
   webhookSecret     String?  // For receiving status updates
-  
+
   // Status
   isActive    Boolean  @default(true)
-  
+
   // Metadata
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  
+
   // Relations
   cities      DeliveryCompanyCity[]
   warehouses  WarehouseDeliveryCompany[]
@@ -93,26 +95,26 @@ model DeliveryCompany {
 model DeliveryCompanyCity {
   id                Int      @id @default(autoincrement())
   companyId         Int
-  
+
   // City Information
   name              String   // City name as provided by company
   externalRef       String?  // Company's reference/ID for this city
   region            String?  // Optional regional grouping
-  
+
   // Pricing (defaults - can be overridden per warehouse)
   defaultFee        Float    // Default delivery fee
   defaultReturnFee  Float    @default(0) // Default return fee
-  
+
   // Status
   isActive          Boolean  @default(true)
-  
+
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
-  
+
   // Relations
   company           DeliveryCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
   deliveryFees      DeliveryFee[]
-  
+
   // Ensure unique city per company
   @@unique([companyId, name])
   @@index([companyId, isActive])
@@ -125,17 +127,17 @@ model WarehouseDeliveryCompany {
   id           Int      @id @default(autoincrement())
   warehouseId  Int
   companyId    Int
-  
+
   isPrimary    Boolean  @default(false) // Primary company for this warehouse
   isActive     Boolean  @default(true)
-  
+
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
-  
+
   // Relations
   warehouse    Warehouse       @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
   company      DeliveryCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  
+
   @@unique([warehouseId, companyId])
   @@index([warehouseId, isPrimary])
 }
@@ -159,7 +161,7 @@ model Warehouse {
   invitedSellers     User[]           @relation("WarehouseInvitedSellers")
   stocks             WarehouseStock[]
   // ... other existing relations
-  
+
   // NEW: Delivery company associations
   deliveryCompanies  WarehouseDeliveryCompany[]
 }
@@ -168,18 +170,18 @@ model Warehouse {
 model DeliveryFee {
   id           Int          @id @default(autoincrement())
   reference    String       @unique // e.g., "OZN-CASABLANCA-1" (company-city-warehouse)
-  
+
   // NEW: Link to company and city (replaces plain string city)
   companyId    Int          // Required: which company
   cityId       Int          // Required: which city from that company
-  
+
   warehouseId  Int?         // Optional: warehouse-specific pricing (null = company default)
   fee          Float        // Delivery fee (overrides city default if set)
   localFee     Float?       // Local delivery fee
   returnFee    Float        // Return fee (overrides city default if set)
   isDefault    Boolean      @default(false)
   deliveryType DeliveryType @default(INTER_CITY)
-  
+
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
@@ -188,7 +190,7 @@ model DeliveryFee {
   city         DeliveryCompanyCity @relation(fields: [cityId], references: [id])
   warehouse    Warehouse?          @relation(fields: [warehouseId], references: [id])
   orders       Order[]
-  
+
   // Unique constraint: one fee per company-city-warehouse combination
   @@unique([companyId, cityId, warehouseId, deliveryType])
   @@index([companyId, cityId])
@@ -307,51 +309,50 @@ Query Flow:
 With potentially 5000+ cities across all companies, we need efficient loading:
 
 #### Option A: Lazy Loading with Search (Recommended)
+
 ```typescript
 // Only load cities when user types (minimum 2 characters)
 async function searchCities(
-  warehouseId: number, 
+  warehouseId: number,
   searchQuery: string
 ): Promise<CitySearchResult[]> {
   // Get warehouse's primary company
   const primaryCompany = await db.warehouseDeliveryCompany.findFirst({
     where: { warehouseId, isPrimary: true },
-    select: { companyId: true }
-  });
-  
+    select: { companyId: true },
+  })
+
   // Search cities with limit
   return db.deliveryCompanyCity.findMany({
     where: {
       companyId: primaryCompany.companyId,
       isActive: true,
-      name: { contains: searchQuery, mode: 'insensitive' }
+      name: { contains: searchQuery, mode: "insensitive" },
     },
     take: 50, // Limit results
-    orderBy: { name: 'asc' }
-  });
+    orderBy: { name: "asc" },
+  })
 }
 ```
 
 #### Option B: Pre-load Popular + Lazy Load Rest
+
 ```typescript
 // Pre-load popular cities (marked as isDefault or high order volume)
 async function getCitiesForWarehouse(warehouseId: number) {
-  const primaryCompany = await getPrimaryCompany(warehouseId);
-  
+  const primaryCompany = await getPrimaryCompany(warehouseId)
+
   return {
     popular: await db.deliveryCompanyCity.findMany({
-      where: { 
+      where: {
         companyId: primaryCompany.companyId,
         isActive: true,
-        OR: [
-          { isPopular: true },
-          { orderCount: { gte: 100 } }
-        ]
+        OR: [{ isPopular: true }, { orderCount: { gte: 100 } }],
       },
-      take: 20
+      take: 20,
     }),
-    searchEndpoint: `/api/cities/search?companyId=${primaryCompany.companyId}`
-  };
+    searchEndpoint: `/api/cities/search?companyId=${primaryCompany.companyId}`,
+  }
 }
 ```
 
@@ -360,7 +361,7 @@ async function getCitiesForWarehouse(warehouseId: number) {
 ```prisma
 model DeliveryCompanyCity {
   // ... fields ...
-  
+
   @@index([companyId, isActive])           // Filter cities by company
   @@index([companyId, name])               // Search cities
   @@index([name])                          // Global city search
@@ -368,14 +369,14 @@ model DeliveryCompanyCity {
 
 model DeliveryFee {
   // ... fields ...
-  
+
   @@index([companyId, cityId])             // Fee lookup
   @@index([warehouseId, companyId])        // Warehouse-specific fees
 }
 
 model WarehouseDeliveryCompany {
   // ... fields ...
-  
+
   @@index([warehouseId, isPrimary])        // Get primary company
 }
 ```
@@ -401,7 +402,7 @@ await db.$executeRaw`
     "createdAt" TIMESTAMP DEFAULT NOW(),
     "updatedAt" TIMESTAMP DEFAULT NOW()
   );
-`;
+`
 ```
 
 ### Phase 2: Data Migration
@@ -413,15 +414,15 @@ const ozone = await db.deliveryCompany.create({
     name: "Ozone Express",
     code: "OZN",
     apiBaseUrl: "https://api.ozonexpress.ma",
-    isActive: true
-  }
-});
+    isActive: true,
+  },
+})
 
 // 2. Migrate existing cities to DeliveryCompanyCity
 const existingCities = await db.deliveryFee.groupBy({
-  by: ['city'],
-  _min: { fee: true, returnFee: true }
-});
+  by: ["city"],
+  _min: { fee: true, returnFee: true },
+})
 
 for (const city of existingCities) {
   await db.deliveryCompanyCity.create({
@@ -430,36 +431,36 @@ for (const city of existingCities) {
       name: city.city,
       defaultFee: city._min.fee || 40,
       defaultReturnFee: city._min.returnFee || 0,
-      externalRef: `OZN-${city.city.toUpperCase().replace(/\s/g, '-')}`
-    }
-  });
+      externalRef: `OZN-${city.city.toUpperCase().replace(/\s/g, "-")}`,
+    },
+  })
 }
 
 // 3. Update DeliveryFee records to reference new structure
 const cities = await db.deliveryCompanyCity.findMany({
-  where: { companyId: ozone.id }
-});
+  where: { companyId: ozone.id },
+})
 
 for (const city of cities) {
   await db.deliveryFee.updateMany({
     where: { city: city.name },
-    data: { 
+    data: {
       companyId: ozone.id,
-      cityId: city.id 
-    }
-  });
+      cityId: city.id,
+    },
+  })
 }
 
 // 4. Set Ozone as default for all existing warehouses
-const warehouses = await db.warehouse.findMany();
+const warehouses = await db.warehouse.findMany()
 for (const warehouse of warehouses) {
   await db.warehouseDeliveryCompany.create({
     data: {
       warehouseId: warehouse.id,
       companyId: ozone.id,
-      isPrimary: true
-    }
-  });
+      isPrimary: true,
+    },
+  })
 }
 ```
 
@@ -523,6 +524,7 @@ GET    /api/delivery-fee/calculate?warehouseId=X&cityId=Y
 ### New Admin Pages
 
 1. **Delivery Companies List** (`/dashboards/admin/delivery-companies`)
+
    - List all companies with city count
    - Add/Edit/Delete companies
    - Import cities button (shows instructions for dev)
@@ -535,6 +537,7 @@ GET    /api/delivery-fee/calculate?warehouseId=X&cityId=Y
 ### Updated Pages
 
 1. **Warehouse Settings** (`/dashboards/admin/warehouses/[id]/settings`)
+
    - Add "Delivery Companies" section
    - Checkboxes to enable companies
    - Radio to select primary
@@ -552,29 +555,29 @@ GET    /api/delivery-fee/calculate?warehouseId=X&cityId=Y
 ```typescript
 // scripts/import-delivery-cities.ts
 interface DeliveryCompanyImporter {
-  companyCode: string;
-  fetchCities(): Promise<CityData[]>;
+  companyCode: string
+  fetchCities(): Promise<CityData[]>
 }
 
 // Company-specific implementations
 class OzoneImporter implements DeliveryCompanyImporter {
-  companyCode = 'OZN';
-  
+  companyCode = "OZN"
+
   async fetchCities(): Promise<CityData[]> {
-    const response = await fetch('https://api.ozonexpress.ma/cities');
-    const data = await response.json();
+    const response = await fetch("https://api.ozonexpress.ma/cities")
+    const data = await response.json()
     return Object.entries(data.CITIES).map(([id, city]: [string, any]) => ({
       externalRef: `OZN-${city.REF}-${id}`,
       name: city.NAME,
-      fee: city['DELIVERED-PRICE'],
-      returnFee: city['RETURNED-PRICE']
-    }));
+      fee: city["DELIVERED-PRICE"],
+      returnFee: city["RETURNED-PRICE"],
+    }))
   }
 }
 
 class AmanaImporter implements DeliveryCompanyImporter {
-  companyCode = 'AMN';
-  
+  companyCode = "AMN"
+
   async fetchCities(): Promise<CityData[]> {
     // Amana-specific API logic
   }
@@ -584,37 +587,37 @@ class AmanaImporter implements DeliveryCompanyImporter {
 const importers: Record<string, DeliveryCompanyImporter> = {
   OZN: new OzoneImporter(),
   AMN: new AmanaImporter(),
-};
+}
 
 // Main import function
 async function importCities(companyCode: string) {
-  const importer = importers[companyCode];
-  if (!importer) throw new Error(`Unknown company: ${companyCode}`);
-  
+  const importer = importers[companyCode]
+  if (!importer) throw new Error(`Unknown company: ${companyCode}`)
+
   const company = await db.deliveryCompany.findUnique({
-    where: { code: companyCode }
-  });
-  if (!company) throw new Error(`Company not found in DB: ${companyCode}`);
-  
-  const cities = await importer.fetchCities();
-  
+    where: { code: companyCode },
+  })
+  if (!company) throw new Error(`Company not found in DB: ${companyCode}`)
+
+  const cities = await importer.fetchCities()
+
   for (const city of cities) {
     await db.deliveryCompanyCity.upsert({
-      where: { 
-        companyId_name: { companyId: company.id, name: city.name }
+      where: {
+        companyId_name: { companyId: company.id, name: city.name },
       },
       create: {
         companyId: company.id,
         name: city.name,
         externalRef: city.externalRef,
         defaultFee: city.fee,
-        defaultReturnFee: city.returnFee
+        defaultReturnFee: city.returnFee,
       },
       update: {
         defaultFee: city.fee,
-        defaultReturnFee: city.returnFee
-      }
-    });
+        defaultReturnFee: city.returnFee,
+      },
+    })
   }
 }
 ```
@@ -666,19 +669,19 @@ model DeliveryOrder {
   companyId       Int
   externalOrderId String?  // Delivery company's order ID
   trackingNumber  String?
-  
+
   status          DeliveryOrderStatus @default(PENDING)
   statusHistory   Json     @default("[]") // Array of status changes
-  
+
   sentAt          DateTime?
   deliveredAt     DateTime?
-  
+
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  
+
   order           Order           @relation(fields: [orderId], references: [id])
   company         DeliveryCompany @relation(fields: [companyId], references: [id])
-  
+
   @@index([companyId, status])
 }
 
@@ -698,6 +701,7 @@ enum DeliveryOrderStatus {
 ## Implementation Checklist
 
 ### Database & Schema
+
 - [ ] Create `DeliveryCompany` model
 - [ ] Create `DeliveryCompanyCity` model
 - [ ] Create `WarehouseDeliveryCompany` model
@@ -706,22 +710,26 @@ enum DeliveryOrderStatus {
 - [ ] Create data migration for existing Ozone data
 
 ### Admin Dashboard
+
 - [ ] Delivery Companies list page
 - [ ] Add/Edit delivery company form
 - [ ] Cities view per company
 - [ ] Update warehouse settings page
 
 ### Import Scripts
+
 - [ ] Refactor `import-ozone-cities.js` to use new structure
 - [ ] Create generic importer framework
 - [ ] Add CLI for selecting company to import
 
 ### Order Creation
+
 - [ ] Update `CustomerInfoForm` city lookup
 - [ ] Update `calculateDeliveryFee` function
 - [ ] Test with multiple delivery companies
 
 ### Testing
+
 - [ ] Unit tests for new queries
 - [ ] Integration tests for order creation flow
 - [ ] Performance tests for city search

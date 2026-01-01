@@ -67,10 +67,7 @@ export function CompanyDeliveryFeesTableActionBar({
   return (
     <DataTableActionBar table={table} visible={rows.length > 0}>
       <DataTableActionBarSelection table={table} />
-      <Separator
-        orientation="vertical"
-        className="hidden h-5 sm:block"
-      />
+      <Separator orientation="vertical" className="hidden h-5 sm:block" />
       <div className="flex items-center gap-1.5">
         <DataTableActionBarAction
           size="icon"

@@ -1,17 +1,24 @@
 import * as React from "react"
 import { redirect } from "next/navigation"
+import { getActiveDeliveryCompanies } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/_lib/queries"
 import { auth } from "@/auth"
-import { hasPermission } from "@/lib/rbac"
+import { Building2, MapPin } from "lucide-react"
+
 import { getDictionary } from "@/lib/get-dictionary"
 import { resolveLocaleParam } from "@/lib/locale"
 import { db } from "@/lib/prisma"
+import { hasPermission } from "@/lib/rbac"
 
-import { Shell } from "@/components/shell"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Building2, MapPin } from "lucide-react"
-import { getActiveDeliveryCompanies } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/_lib/queries"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { DeliveryCompanySettings } from "./_components/delivery-company-settings"
+import { Shell } from "@/components/shell"
 
 interface WarehouseOperationalSettingsPageProps {
   params: Promise<{
@@ -19,29 +26,36 @@ interface WarehouseOperationalSettingsPageProps {
   }>
 }
 
-export async function generateMetadata({ params }: WarehouseOperationalSettingsPageProps) {
+export async function generateMetadata({
+  params,
+}: WarehouseOperationalSettingsPageProps) {
   const { lang } = await params
   const locale = resolveLocaleParam(lang)
   const _dictionary = await getDictionary(locale)
-  
+
   return {
     title: "Warehouse Settings",
     description: "Manage your warehouse operational settings",
   }
 }
 
-export default async function WarehouseOperationalSettingsPage({ params }: WarehouseOperationalSettingsPageProps) {
+export default async function WarehouseOperationalSettingsPage({
+  params,
+}: WarehouseOperationalSettingsPageProps) {
   const { lang } = await params
   const locale = resolveLocaleParam(lang)
-  
+
   const session = await auth()
-  
+
   if (!session?.user?.id) {
     redirect(`/${locale}/sign-in`)
   }
 
   // Check warehouse permissions
-  const hasWarehouseAccess = await hasPermission(session.user.id, "dashboard:warehouse:access")
+  const hasWarehouseAccess = await hasPermission(
+    session.user.id,
+    "dashboard:warehouse:access"
+  )
   if (!hasWarehouseAccess) {
     redirect(`/${locale}/pages/unauthorized-401`)
   }
@@ -79,7 +93,9 @@ export default async function WarehouseOperationalSettingsPage({ params }: Wareh
     <Shell className="gap-6">
       {/* Page Header */}
       <div className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">Warehouse Settings</h1>
+        <h1 className="text-2xl font-bold tracking-tight">
+          Warehouse Settings
+        </h1>
         <p className="text-muted-foreground">
           Manage operational settings for {warehouse.name}
         </p>
@@ -92,7 +108,9 @@ export default async function WarehouseOperationalSettingsPage({ params }: Wareh
             <Building2 className="h-5 w-5" />
             Warehouse Information
           </CardTitle>
-          <CardDescription>Basic information about your warehouse</CardDescription>
+          <CardDescription>
+            Basic information about your warehouse
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2">
@@ -108,11 +126,15 @@ export default async function WarehouseOperationalSettingsPage({ params }: Wareh
               </div>
             </div>
             <div className="space-y-1 md:col-span-2">
-              <p className="text-sm font-medium text-muted-foreground">Address</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                Address
+              </p>
               <p>{warehouse.address}</p>
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-medium text-muted-foreground">Status</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                Status
+              </p>
               <Badge variant={warehouse.isActive ? "default" : "secondary"}>
                 {warehouse.isActive ? "Active" : "Inactive"}
               </Badge>

@@ -1,8 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { Check, ChevronsUpDown, Truck, X } from "lucide-react"
 import { toast } from "sonner"
+import { Check, ChevronsUpDown, Truck, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 

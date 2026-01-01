@@ -41,11 +41,18 @@ export const getDeliveryFeesSchema = z.object({
 
 // Create delivery fee schema
 export const createDeliveryFeeSchema = z.object({
-  reference: z.string().min(1, "Reference is required").max(50, "Reference too long"),
+  reference: z
+    .string()
+    .min(1, "Reference is required")
+    .max(50, "Reference too long"),
   city: z.string().min(1, "City is required").max(100, "City name too long"),
   warehouseId: z.coerce.number().nullable().optional(),
   fee: z.coerce.number().min(0, "Fee must be positive"),
-  localFee: z.coerce.number().min(0, "Local fee must be positive").nullable().optional(),
+  localFee: z.coerce
+    .number()
+    .min(0, "Local fee must be positive")
+    .nullable()
+    .optional(),
   returnFee: z.coerce.number().min(0, "Return fee must be positive"),
   deliveryType: z.enum(["LOCAL", "INTER_CITY"]).default("INTER_CITY"),
   isDefault: z.boolean().default(false),
@@ -63,7 +70,9 @@ export const deleteDeliveryFeeSchema = z.object({
 
 // Bulk delete schema
 export const bulkDeleteDeliveryFeesSchema = z.object({
-  ids: z.array(z.coerce.number()).min(1, "At least one delivery fee must be selected"),
+  ids: z
+    .array(z.coerce.number())
+    .min(1, "At least one delivery fee must be selected"),
 })
 
 // Export types
@@ -71,4 +80,6 @@ export type GetDeliveryFeesSchema = z.infer<typeof getDeliveryFeesSchema>
 export type CreateDeliveryFeeSchema = z.infer<typeof createDeliveryFeeSchema>
 export type UpdateDeliveryFeeSchema = z.infer<typeof updateDeliveryFeeSchema>
 export type DeleteDeliveryFeeSchema = z.infer<typeof deleteDeliveryFeeSchema>
-export type BulkDeleteDeliveryFeesSchema = z.infer<typeof bulkDeleteDeliveryFeesSchema>
+export type BulkDeleteDeliveryFeesSchema = z.infer<
+  typeof bulkDeleteDeliveryFeesSchema
+>

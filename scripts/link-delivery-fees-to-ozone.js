@@ -23,7 +23,7 @@ async function main() {
 
   // Get or create Ozone company
   let ozone = await prisma.deliveryCompany.findFirst({ where: { code: "OZN" } })
-  
+
   if (!ozone) {
     console.log("\n📦 Creating Ozone Express delivery company...")
     ozone = await prisma.deliveryCompany.create({
@@ -47,7 +47,9 @@ async function main() {
       where: { companyId: null },
       data: { companyId: ozone.id },
     })
-    console.log(`\n✅ Updated ${updated.count} delivery fees with companyId = ${ozone.id}`)
+    console.log(
+      `\n✅ Updated ${updated.count} delivery fees with companyId = ${ozone.id}`
+    )
   }
 
   // Verify

@@ -1,10 +1,17 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { useForm } from "react-hook-form"
+import { useEffect, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
+import type {
+  CreateDeliveryCompanyInput,
+  UpdateDeliveryCompanyInput,
+} from "../_lib/validations"
+import type { DeliveryCompanyWithStats } from "../types"
+
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -23,20 +30,13 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
-
+import { Textarea } from "@/components/ui/textarea"
 import { createDeliveryCompany, updateDeliveryCompany } from "../_lib/actions"
 import {
   createDeliveryCompanySchema,
   updateDeliveryCompanySchema,
 } from "../_lib/validations"
-import type {
-  CreateDeliveryCompanyInput,
-  UpdateDeliveryCompanyInput,
-} from "../_lib/validations"
-import type { DeliveryCompanyWithStats } from "../types"
 
 interface DeliveryCompanyFormDialogProps {
   open: boolean
@@ -62,20 +62,22 @@ export function DeliveryCompanyFormDialog({
   const [isLoading, setIsLoading] = useState(false)
   const isEditing = !!company
 
-  const form = useForm<CreateDeliveryCompanyInput | UpdateDeliveryCompanyInput>({
-    resolver: zodResolver(
-      isEditing ? updateDeliveryCompanySchema : createDeliveryCompanySchema
-    ),
-    defaultValues: {
-      name: "",
-      code: "",
-      description: "",
-      logo: "",
-      website: "",
-      apiBaseUrl: "",
-      isActive: true,
-    },
-  })
+  const form = useForm<CreateDeliveryCompanyInput | UpdateDeliveryCompanyInput>(
+    {
+      resolver: zodResolver(
+        isEditing ? updateDeliveryCompanySchema : createDeliveryCompanySchema
+      ),
+      defaultValues: {
+        name: "",
+        code: "",
+        description: "",
+        logo: "",
+        website: "",
+        apiBaseUrl: "",
+        isActive: true,
+      },
+    }
+  )
 
   // Reset form when dialog opens/closes or company changes
   useEffect(() => {

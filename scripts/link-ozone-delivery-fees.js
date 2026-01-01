@@ -2,11 +2,11 @@
 
 /**
  * Script to link existing Ozone delivery fees to the Ozone Express delivery company
- * 
+ *
  * This script will:
  * 1. Find the Ozone Express delivery company
  * 2. Link all delivery fees with reference starting with 'OZN-' to this company
- * 
+ *
  * Usage: set -a && source .env.local && set +a && node scripts/link-ozone-delivery-fees.js
  */
 
@@ -41,11 +41,15 @@ async function main() {
       },
     })
 
-    console.log(`📊 Found ${ozoneFeesCount} delivery fees with 'OZN-' reference\n`)
+    console.log(
+      `📊 Found ${ozoneFeesCount} delivery fees with 'OZN-' reference\n`
+    )
 
     if (ozoneFeesCount === 0) {
       console.log("No Ozone delivery fees found.")
-      console.log("Run 'node scripts/import-ozone-cities.js' first to import cities from Ozone API.")
+      console.log(
+        "Run 'node scripts/import-ozone-cities.js' first to import cities from Ozone API."
+      )
       return
     }
 
@@ -76,7 +80,9 @@ async function main() {
       },
     })
 
-    console.log(`✅ Successfully linked ${result.count} delivery fees to Ozone Express`)
+    console.log(
+      `✅ Successfully linked ${result.count} delivery fees to Ozone Express`
+    )
 
     // Show summary
     const totalLinked = await prisma.deliveryFee.count({
@@ -84,7 +90,9 @@ async function main() {
     })
 
     console.log(`\n📊 Summary:`)
-    console.log(`   Total delivery fees linked to Ozone Express: ${totalLinked}`)
+    console.log(
+      `   Total delivery fees linked to Ozone Express: ${totalLinked}`
+    )
 
     console.log("\n✨ Done!")
   } catch (error) {

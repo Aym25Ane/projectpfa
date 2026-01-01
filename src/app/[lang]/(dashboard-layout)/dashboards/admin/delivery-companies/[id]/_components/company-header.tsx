@@ -2,15 +2,15 @@
 
 import Link from "next/link"
 import {
-  Building2,
-  Globe,
-  Server,
-  MapPin,
-  Warehouse,
   ArrowLeft,
+  Building2,
   ExternalLink,
-  TrendingUp,
+  Globe,
+  MapPin,
+  Server,
   TrendingDown,
+  TrendingUp,
+  Warehouse,
 } from "lucide-react"
 
 import type { DeliveryCompanyWithRelations } from "../../types"
@@ -59,7 +59,10 @@ export function CompanyHeader({ company }: CompanyHeaderProps) {
                   </Badge>
                 </div>
                 <CardDescription className="mt-1">
-                  Code: <span className="font-mono font-semibold">{company.code}</span>
+                  Code:{" "}
+                  <span className="font-mono font-semibold">
+                    {company.code}
+                  </span>
                   {company.description && (
                     <span className="ml-2">• {company.description}</span>
                   )}
@@ -148,7 +151,9 @@ function StatsCard({
     <div className="rounded-lg border bg-card p-4">
       <div className="flex items-center gap-2">
         <Icon className="h-4 w-4 text-muted-foreground" />
-        <span className="text-sm font-medium text-muted-foreground">{title}</span>
+        <span className="text-sm font-medium text-muted-foreground">
+          {title}
+        </span>
       </div>
       <div className={`mt-2 text-2xl font-bold ${valueClassName || ""}`}>
         {value}

@@ -2,11 +2,12 @@ import { cache } from "react"
 
 import type {
   DeliveryCompaniesResponse,
-  DeliveryCompanyWithStats,
   DeliveryCompanyWithRelations,
+  DeliveryCompanyWithStats,
 } from "../types"
 
 import { db } from "@/lib/prisma"
+
 import { deliveryCompaniesSearchSchema } from "./validations"
 
 // Base include for delivery company with counts

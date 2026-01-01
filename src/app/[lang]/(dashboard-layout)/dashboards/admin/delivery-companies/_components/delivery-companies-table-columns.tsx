@@ -1,16 +1,17 @@
 "use client"
 
-import { Edit, Trash2, Eye, Building2 } from "lucide-react"
-import type { ColumnDef } from "@tanstack/react-table"
 import Link from "next/link"
+import { Building2, Edit, Eye, Trash2 } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Badge } from "@/components/ui/badge"
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header"
+import type { ColumnDef } from "@tanstack/react-table"
+import type { DeliveryCompanyWithStats } from "../types"
+
 import { formatDate } from "@/lib/format"
 
-import type { DeliveryCompanyWithStats } from "../types"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header"
 
 interface DeliveryCompanyColumnsProps {
   onEdit: (company: DeliveryCompanyWithStats) => void

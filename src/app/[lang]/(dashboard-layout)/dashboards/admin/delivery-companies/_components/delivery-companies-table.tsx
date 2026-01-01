@@ -1,19 +1,21 @@
 "use client"
 
-import { useState, useMemo } from "react"
-import { useSearchParams, useRouter, usePathname } from "next/navigation"
+import { useMemo, useState } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import {
-  useReactTable,
   getCoreRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
+  useReactTable,
 } from "@tanstack/react-table"
+
 import type {
   ColumnFiltersState,
   SortingState,
   VisibilityState,
 } from "@tanstack/react-table"
+import type { DeliveryCompanyWithStats } from "../types"
 
 import { DataTablePagination } from "@/components/ui/data-table/data-table-pagination"
 import {
@@ -24,12 +26,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-
+import { DeleteDeliveryCompanyDialog } from "./delete-delivery-company-dialog"
 import { getDeliveryCompanyColumns } from "./delivery-companies-table-columns"
 import { DeliveryCompaniesTableToolbar } from "./delivery-companies-table-toolbar"
 import { DeliveryCompanyFormDialog } from "./delivery-company-form-dialog"
-import { DeleteDeliveryCompanyDialog } from "./delete-delivery-company-dialog"
-import type { DeliveryCompanyWithStats } from "../types"
 
 interface DeliveryCompaniesTableProps {
   data: DeliveryCompanyWithStats[]
@@ -181,7 +181,9 @@ export function DeliveryCompaniesTable({
                       {header.isPlaceholder ? null : (
                         <div>
                           {typeof header.column.columnDef.header === "function"
-                            ? header.column.columnDef.header(header.getContext())
+                            ? header.column.columnDef.header(
+                                header.getContext()
+                              )
                             : header.column.columnDef.header}
                         </div>
                       )}

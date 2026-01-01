@@ -25,8 +25,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { getAvailableManagers } from "../_lib/queries"
 import { getDeliveryCompaniesForSelect } from "../_lib/actions"
+import { getAvailableManagers } from "../_lib/queries"
 
 interface DeliveryCompanyOption {
   id: number
@@ -52,7 +52,9 @@ export function CreateWarehouseForm({
   const [availableManagers, setAvailableManagers] = useState<
     { id: string; firstName: string; lastName: string; email: string }[]
   >([])
-  const [deliveryCompanies, setDeliveryCompanies] = useState<DeliveryCompanyOption[]>([])
+  const [deliveryCompanies, setDeliveryCompanies] = useState<
+    DeliveryCompanyOption[]
+  >([])
 
   useEffect(() => {
     const fetchData = async () => {
@@ -154,19 +156,24 @@ export function CreateWarehouseForm({
               <FormLabel>Delivery Company</FormLabel>
               <Select
                 value={field.value?.toString() ?? ""}
-                onValueChange={(value) => 
+                onValueChange={(value) =>
                   field.onChange(value ? parseInt(value, 10) : null)
                 }
               >
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select delivery company (optional)">
-                      {field.value && deliveryCompanies.find(c => c.id === field.value) && (
-                        <span className="flex items-center gap-2">
-                          <Truck className="h-4 w-4" />
-                          {deliveryCompanies.find(c => c.id === field.value)?.name}
-                        </span>
-                      )}
+                      {field.value &&
+                        deliveryCompanies.find((c) => c.id === field.value) && (
+                          <span className="flex items-center gap-2">
+                            <Truck className="h-4 w-4" />
+                            {
+                              deliveryCompanies.find(
+                                (c) => c.id === field.value
+                              )?.name
+                            }
+                          </span>
+                        )}
                     </SelectValue>
                   </SelectTrigger>
                 </FormControl>
@@ -177,7 +184,8 @@ export function CreateWarehouseForm({
                         <Truck className="h-4 w-4 text-muted-foreground" />
                         <span>{company.name}</span>
                         <span className="text-xs text-muted-foreground">
-                          ({company.code}) - {company._count.deliveryFees} cities
+                          ({company.code}) - {company._count.deliveryFees}{" "}
+                          cities
                         </span>
                       </div>
                     </SelectItem>
@@ -185,7 +193,8 @@ export function CreateWarehouseForm({
                 </SelectContent>
               </Select>
               <FormDescription>
-                The delivery company determines which cities are available for order delivery
+                The delivery company determines which cities are available for
+                order delivery
               </FormDescription>
               <FormMessage />
             </FormItem>

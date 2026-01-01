@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Ellipsis, MapPin, Building, Truck } from "lucide-react"
+import { Building, Ellipsis, MapPin, Truck } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
 import type { ColumnDef } from "@tanstack/react-table"
@@ -107,7 +107,9 @@ export function getCompanyDeliveryFeesTableColumns({
       ),
       cell: ({ row }) => {
         const returnFee = row.getValue("returnFee") as number
-        return <span className="font-medium text-orange-600">{returnFee} DH</span>
+        return (
+          <span className="font-medium text-orange-600">{returnFee} DH</span>
+        )
       },
       enableSorting: true,
     },

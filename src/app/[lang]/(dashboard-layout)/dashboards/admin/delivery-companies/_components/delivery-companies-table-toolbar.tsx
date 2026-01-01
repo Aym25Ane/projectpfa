@@ -1,11 +1,13 @@
 "use client"
 
-import { X, Plus, Trash2 } from "lucide-react"
+import { Plus, Trash2, X } from "lucide-react"
+
 import type { Table } from "@tanstack/react-table"
+import type { DeliveryCompanyWithStats } from "../types"
 
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { DataTableViewOptions } from "@/components/ui/data-table/data-table-column-toggle"
+import { Input } from "@/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -13,8 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-
-import type { DeliveryCompanyWithStats } from "../types"
 
 interface DeliveryCompaniesTableToolbarProps {
   table: Table<DeliveryCompanyWithStats>

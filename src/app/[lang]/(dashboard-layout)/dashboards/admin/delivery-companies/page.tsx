@@ -1,5 +1,6 @@
 import { Suspense } from "react"
-import { Loader2, Building2 } from "lucide-react"
+import { Building2, Loader2 } from "lucide-react"
+
 import DeliveryCompaniesContent from "./_components/delivery-companies-content"
 
 export default async function DeliveryCompaniesPage({

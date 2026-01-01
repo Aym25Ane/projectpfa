@@ -649,10 +649,7 @@ export async function getDeliveryCitiesForWarehouse(
         // Fallback to all cities if warehouse has no delivery company assigned
         const cities = await db.deliveryFee.findMany({
           where: {
-            OR: [
-              { warehouseId },
-              { warehouseId: null, isDefault: true },
-            ],
+            OR: [{ warehouseId }, { warehouseId: null, isDefault: true }],
           },
           select: {
             id: true,

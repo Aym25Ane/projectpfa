@@ -1,17 +1,17 @@
 import * as React from "react"
 import { notFound } from "next/navigation"
 
+import { CompanyDeliveryFeesTable } from "./_components/company-delivery-fees-table"
+import { CompanyHeader } from "./_components/company-header"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
 import { getDeliveryCompanyById } from "../_lib/queries"
 import {
   getDeliveryFeesForCompany,
-  getWarehouseCounts,
   getDeliveryTypeCounts,
+  getWarehouseCounts,
   getWarehouses,
 } from "./_lib/queries"
-import { CompanyHeader } from "./_components/company-header"
-import { CompanyDeliveryFeesTable } from "./_components/company-delivery-fees-table"
 
 type SearchParams = Record<string, string | string[] | undefined>
 

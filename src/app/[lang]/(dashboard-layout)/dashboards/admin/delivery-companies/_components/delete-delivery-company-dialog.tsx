@@ -3,6 +3,8 @@
 import { useState } from "react"
 import { toast } from "sonner"
 
+import type { DeliveryCompanyWithStats } from "../types"
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,9 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-
 import { deleteDeliveryCompany } from "../_lib/actions"
-import type { DeliveryCompanyWithStats } from "../types"
 
 interface DeleteDeliveryCompanyDialogProps {
   open: boolean
@@ -99,9 +99,7 @@ export function DeleteDeliveryCompanyDialog({
 
   const getDescription = () => {
     if (isMultiple) {
-      const hasWarehouses = companies?.some(
-        (c) => c._count.warehouses > 0
-      )
+      const hasWarehouses = companies?.some((c) => c._count.warehouses > 0)
       if (hasWarehouses) {
         return `Some companies are assigned to warehouses. They cannot be deleted until unassigned.`
       }
@@ -119,9 +117,7 @@ export function DeleteDeliveryCompanyDialog({
   }
 
   const hasWarehousesError = company && company._count.warehouses > 0
-  const hasAnyWarehousesError = companies?.some(
-    (c) => c._count.warehouses > 0
-  )
+  const hasAnyWarehousesError = companies?.some((c) => c._count.warehouses > 0)
   const canDelete = !hasWarehousesError && !hasAnyWarehousesError
 
   return (

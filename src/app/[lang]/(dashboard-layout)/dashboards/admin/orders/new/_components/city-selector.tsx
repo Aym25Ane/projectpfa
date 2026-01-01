@@ -1,7 +1,15 @@
 "use client"
 
 import * as React from "react"
-import { AlertTriangle, Check, ChevronsUpDown, Loader2, MapPin } from "lucide-react"
+import {
+  AlertTriangle,
+  Check,
+  ChevronsUpDown,
+  Loader2,
+  MapPin,
+} from "lucide-react"
+
+import type { SearchCitiesResult } from "../_lib/actions"
 
 import { cn, formatCurrency } from "@/lib/utils"
 
@@ -19,9 +27,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-
-import type { SearchCitiesResult } from "../_lib/actions"
-
 import { searchDeliveryCities } from "../_lib/actions"
 
 interface CityOption {
@@ -61,7 +66,7 @@ export function CitySelector({
   const [cursor, setCursor] = React.useState(0)
   const [total, setTotal] = React.useState(0)
   const [noDeliveryCompany, setNoDeliveryCompany] = React.useState(false)
-  
+
   const listRef = React.useRef<HTMLDivElement>(null)
   const searchTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
   const prevWarehouseIdRef = React.useRef<number | undefined>(undefined)
@@ -111,7 +116,7 @@ export function CitySelector({
         } else {
           setCities(result.cities)
         }
-        
+
         setHasMore(result.hasMore)
         setTotal(result.total)
         setCursor(cursorPos + result.cities.length)
@@ -198,7 +203,9 @@ export function CitySelector({
           {noDeliveryCompany ? (
             <span className="flex items-center gap-2 text-destructive">
               <AlertTriangle className="h-4 w-4 shrink-0" />
-              <span className="truncate text-sm">No delivery company assigned</span>
+              <span className="truncate text-sm">
+                No delivery company assigned
+              </span>
             </span>
           ) : value ? (
             <span className="flex items-center gap-2 truncate">
@@ -218,7 +225,10 @@ export function CitySelector({
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+      <PopoverContent
+        className="w-[var(--radix-popover-trigger-width)] p-0"
+        align="start"
+      >
         <Command shouldFilter={false}>
           <CommandInput
             placeholder={searchPlaceholder}

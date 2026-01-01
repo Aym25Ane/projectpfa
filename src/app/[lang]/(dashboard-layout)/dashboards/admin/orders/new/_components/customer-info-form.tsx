@@ -7,10 +7,7 @@ import { toast } from "sonner"
 
 import type { LocaleType, SellerDashboardDictionary } from "@/types"
 import type { CustomerInfoSchema } from "../_lib/validations"
-import type {
-  CustomerInfo,
-  CustomerWithHistory,
-} from "../types"
+import type { CustomerInfo, CustomerWithHistory } from "../types"
 
 import { formatCurrency } from "@/lib/utils"
 
@@ -458,9 +455,16 @@ export function CustomerInfoForm({
                         value={field.value}
                         onSelect={(cityName) => handleCitySelect(cityName)}
                         disabled={disabled}
-                        placeholder={placeholders?.city ?? "Select delivery city"}
-                        searchPlaceholder={citySelectorDictionary?.searchPlaceholder ?? "Search cities..."}
-                        noResultsText={citySelectorDictionary?.empty ?? "No city found."}
+                        placeholder={
+                          placeholders?.city ?? "Select delivery city"
+                        }
+                        searchPlaceholder={
+                          citySelectorDictionary?.searchPlaceholder ??
+                          "Search cities..."
+                        }
+                        noResultsText={
+                          citySelectorDictionary?.empty ?? "No city found."
+                        }
                         loadingText="Loading cities..."
                       />
                     </FormControl>

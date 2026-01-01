@@ -5,7 +5,7 @@ import { Building2, CalendarIcon, Ellipsis, Truck } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
 import type { ColumnDef } from "@tanstack/react-table"
-import type { WarehouseWithManagers, DeliveryCompanyBasic } from "../types"
+import type { DeliveryCompanyBasic, WarehouseWithManagers } from "../types"
 
 import { formatDate } from "@/lib/format"
 
@@ -29,7 +29,10 @@ interface GetWarehousesTableColumnsProps {
     React.SetStateAction<DataTableRowAction<WarehouseWithManagers> | null>
   >
   deliveryCompanies?: DeliveryCompanyBasic[]
-  onDeliveryCompanyChange?: (warehouseId: number, companyId: number | null) => Promise<{ error?: string | null }>
+  onDeliveryCompanyChange?: (
+    warehouseId: number,
+    companyId: number | null
+  ) => Promise<{ error?: string | null }>
 }
 
 export function getWarehousesTableColumns({

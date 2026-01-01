@@ -4,25 +4,24 @@ import * as React from "react"
 import { Plus } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
+import type { DeliveryFeeWithRelations } from "../../../deliveryFee/types"
 import type {
   getDeliveryFeesForCompany,
-  getWarehouseCounts,
   getDeliveryTypeCounts,
+  getWarehouseCounts,
   getWarehouses,
 } from "../_lib/queries"
-import type { DeliveryFeeWithRelations } from "../../../deliveryFee/types"
 
 import { useDataTable } from "@/hooks/use-data-table"
 import { Button } from "@/components/ui/button"
+import { CreateDeliveryFeeSheet } from "../../../deliveryFee/_components/create-delivery-fee-sheet"
+import { DeleteDeliveryFeesDialog } from "../../../deliveryFee/_components/delete-delivery-fee-dialog"
+import { UpdateDeliveryFeeSheet } from "../../../deliveryFee/_components/update-delivery-fee-sheet"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
-
-import { getCompanyDeliveryFeesTableColumns } from "./company-delivery-fees-table-columns"
 import { CompanyDeliveryFeesTableActionBar } from "./company-delivery-fees-table-action-bar"
-import { UpdateDeliveryFeeSheet } from "../../../deliveryFee/_components/update-delivery-fee-sheet"
-import { CreateDeliveryFeeSheet } from "../../../deliveryFee/_components/create-delivery-fee-sheet"
-import { DeleteDeliveryFeesDialog } from "../../../deliveryFee/_components/delete-delivery-fee-dialog"
+import { getCompanyDeliveryFeesTableColumns } from "./company-delivery-fees-table-columns"
 
 interface CompanyDeliveryFeesTableProps {
   promises: Promise<
@@ -102,7 +101,11 @@ export function CompanyDeliveryFeesTable({
         actionBar={<CompanyDeliveryFeesTableActionBar table={table} />}
       >
         <DataTableToolbar table={table}>
-          <Button onClick={() => setShowCreateSheet(true)} size="sm" className="h-8">
+          <Button
+            onClick={() => setShowCreateSheet(true)}
+            size="sm"
+            className="h-8"
+          >
             <Plus className="mr-2 size-4" />
             Add City
           </Button>

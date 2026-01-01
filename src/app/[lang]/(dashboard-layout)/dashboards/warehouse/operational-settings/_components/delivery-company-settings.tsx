@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { Truck, MapPin } from "lucide-react"
+import { updateWarehouseDeliveryCompany } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/warehouses/_lib/actions"
+import { MapPin, Truck } from "lucide-react"
 
 import type { DeliveryCompanyOption } from "@/components/delivery-company-selector"
 
@@ -15,7 +16,6 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { DeliveryCompanySelector } from "@/components/delivery-company-selector"
-import { updateWarehouseDeliveryCompany } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/warehouses/_lib/actions"
 
 interface CurrentCompany {
   id: number
@@ -39,7 +39,9 @@ export function DeliveryCompanySettings({
   availableCompanies,
 }: DeliveryCompanySettingsProps) {
   const [isEditing, setIsEditing] = React.useState(false)
-  const [company, setCompany] = React.useState<CurrentCompany | null>(currentCompany)
+  const [company, setCompany] = React.useState<CurrentCompany | null>(
+    currentCompany
+  )
 
   const handleCompanyChange = async (companyId: number | null) => {
     const result = await updateWarehouseDeliveryCompany({
@@ -137,9 +139,18 @@ export function DeliveryCompanySettings({
             <div className="rounded-lg bg-muted/50 p-4">
               <h4 className="font-medium mb-2">What does this mean?</h4>
               <ul className="text-sm text-muted-foreground space-y-1">
-                <li>• Orders created from this warehouse will use {company.name} delivery rates</li>
-                <li>• Only cities covered by {company.name} will be available for delivery</li>
-                <li>• Delivery fees will be calculated based on {company.name} pricing</li>
+                <li>
+                  • Orders created from this warehouse will use {company.name}{" "}
+                  delivery rates
+                </li>
+                <li>
+                  • Only cities covered by {company.name} will be available for
+                  delivery
+                </li>
+                <li>
+                  • Delivery fees will be calculated based on {company.name}{" "}
+                  pricing
+                </li>
               </ul>
             </div>
           </div>
@@ -150,8 +161,8 @@ export function DeliveryCompanySettings({
             </div>
             <h3 className="font-semibold mb-1">No Delivery Company Assigned</h3>
             <p className="text-sm text-muted-foreground mb-4 max-w-md">
-              This warehouse does not have a delivery company assigned. 
-              Without a delivery company, city selection for orders may be limited.
+              This warehouse does not have a delivery company assigned. Without
+              a delivery company, city selection for orders may be limited.
             </p>
             <Button onClick={() => setIsEditing(true)}>
               Assign Delivery Company
