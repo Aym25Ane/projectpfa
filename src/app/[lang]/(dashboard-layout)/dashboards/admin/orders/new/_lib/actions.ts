@@ -488,3 +488,91 @@ export async function validateOrderCartItems(items: OrderCartItem[], warehouseId
     }
   }
 }
+
+// Search delivery cities for a warehouse with pagination
+export interface SearchCitiesResult {
+  cities: Array<{
+    city: string
+    fee: number
+    deliveryFeeId: number
+  }>
+  hasMore: boolean
+  total: number
+  noDeliveryCompany?: boolean
+}
+
+export async function searchDeliveryCities(
+  warehouseId: number,
+  search: string = "",
+  cursor: number = 0,
+  limit: number = 30
+): Promise<SearchCitiesResult> {
+  try {
+    // Get warehouse with its delivery company
+    const warehouse = await db.warehouse.findUnique({
+      where: { id: warehouseId },
+      select: {
+        deliveryCompanyId: true,
+        city: true,
+      },
+    })
+
+    // If warehouse has no delivery company assigned, return empty with flag
+    if (!warehouse?.deliveryCompanyId) {
+      return {
+        cities: [],
+        hasMore: false,
+        total: 0,
+        noDeliveryCompany: true,
+      }
+    }
+
+    // Build where clause using warehouse's delivery company
+    const whereClause: any = {
+      companyId: warehouse.deliveryCompanyId,
+    }
+
+    // Add search filter if provided
+    if (search.trim()) {
+      whereClause.city = {
+        contains: search.trim(),
+        mode: "insensitive",
+      }
+    }
+
+    // Get total count for pagination info
+    const total = await db.deliveryFee.count({
+      where: whereClause,
+    })
+
+    // Get paginated cities
+    const cities = await db.deliveryFee.findMany({
+      where: whereClause,
+      select: {
+        id: true,
+        city: true,
+        fee: true,
+      },
+      orderBy: { city: "asc" },
+      skip: cursor,
+      take: limit,
+    })
+
+    return {
+      cities: cities.map((c) => ({
+        city: c.city,
+        fee: c.fee,
+        deliveryFeeId: c.id,
+      })),
+      hasMore: cursor + cities.length < total,
+      total,
+    }
+  } catch (error) {
+    console.error("Error searching delivery cities:", error)
+    return {
+      cities: [],
+      hasMore: false,
+      total: 0,
+    }
+  }
+}

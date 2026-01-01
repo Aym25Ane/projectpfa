@@ -68,6 +68,13 @@ export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
           }
         }
 
+        // Company filter - filter by delivery company
+        if (input.companyId) {
+          filters.push({
+            companyId: input.companyId,
+          })
+        }
+
         // Delivery type filter
         if (input.deliveryType) {
           filters.push({

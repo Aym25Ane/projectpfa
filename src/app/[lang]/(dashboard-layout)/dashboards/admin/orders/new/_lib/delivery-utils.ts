@@ -13,16 +13,17 @@ export interface DeliveryFeeResult {
  * Calculate delivery fee based on warehouse and destination city
  * If warehouse city === destination city, use localFee if available, otherwise use fee
  * If warehouse city !== destination city, use inter-city fee
+ * Now also filters by the warehouse's delivery company
  */
 export async function calculateDeliveryFee(
   warehouseId: number, 
   destinationCity: string
 ): Promise<DeliveryFeeResult | null> {
   try {
-    // Get warehouse information
+    // Get warehouse information including delivery company
     const warehouse = await db.warehouse.findUnique({
       where: { id: warehouseId },
-      select: { city: true }
+      select: { city: true, deliveryCompanyId: true }
     })
 
     if (!warehouse) {
@@ -31,13 +32,23 @@ export async function calculateDeliveryFee(
 
     const isLocal = warehouse.city.toLowerCase() === destinationCity.toLowerCase()
 
+    // Build where conditions - filter by delivery company if warehouse has one
+    const baseConditions: any = {
+      city: {
+        equals: destinationCity,
+        mode: "insensitive"
+      }
+    }
+
+    // Add company filter if warehouse has a delivery company
+    if (warehouse.deliveryCompanyId) {
+      baseConditions.companyId = warehouse.deliveryCompanyId
+    }
+
     // Search for delivery fees with multiple fallback options
     let deliveryFee = await db.deliveryFee.findFirst({
       where: {
-        city: {
-          equals: destinationCity,
-          mode: "insensitive"
-        },
+        ...baseConditions,
         OR: [
           { warehouseId: warehouseId }, // Specific to this warehouse
           { warehouseId: null }         // General delivery fee

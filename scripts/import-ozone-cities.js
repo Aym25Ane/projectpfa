@@ -2,6 +2,7 @@
 
 /**
  * Script to import cities from Ozone Express API into DeliveryFee table
+ * set -a && source .env.local && set +a && node scripts/import-ozone-cities.js to run the script in case the .env.local variables are needed
  * Usage: node scripts/import-ozone-cities.js
  */
 
@@ -30,6 +31,15 @@ async function fetchOzoneCities() {
   }
 }
 
+function parsePrice(value, defaultValue) {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value
+  }
+
+  const numericValue = Number(value)
+  return Number.isFinite(numericValue) ? numericValue : defaultValue
+}
+
 async function importCitiesToDatabase(cities) {
   console.log("Starting import to database...")
 
@@ -41,6 +51,8 @@ async function importCitiesToDatabase(cities) {
     try {
       // Generate a unique reference for each city
       const reference = `OZN-${cityData.REF}-${cityId}`
+      const deliveredPrice = parsePrice(cityData["DELIVERED-PRICE"], 40)
+      const returnPrice = parsePrice(cityData["RETURNED-PRICE"], 0)
 
       // Check if this reference already exists
       const existingFee = await prisma.deliveryFee.findUnique({
@@ -57,10 +69,10 @@ async function importCitiesToDatabase(cities) {
       // Create delivery fee record
       const deliveryFee = await prisma.deliveryFee.create({
         data: {
-          reference: cityData.REF,
+          reference,
           city: cityData.NAME,
-          fee: 40, // Set to 40 for all cities as requested
-          returnFee: cityData["RETURNED-PRICE"] || 0,
+          fee: deliveredPrice,
+          returnFee: returnPrice,
           isDefault: false,
           warehouseId: null, // General delivery fee (not warehouse-specific)
         },

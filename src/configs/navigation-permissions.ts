@@ -61,8 +61,8 @@ export const adminNavigationPermissions: NavigationPermissionMap = {
   "/dashboards/admin/orders/processing": "orders:view",
   "/dashboards/admin/orders/new": "orders:create",
 
-  // Content - Delivery Fee
-  "/dashboards/admin/deliveryFee": "delivery-fees:view",
+  // Content - Delivery Companies
+  "/dashboards/admin/delivery-companies": "delivery-companies:view",
 
   // Management - Customers
   "/dashboards/admin/customers": "customers:view",
@@ -130,6 +130,7 @@ export const warehouseNavigationPermissions: NavigationPermissionMap = {
   // Account
   "/dashboards/warehouse/profile": "profile:view",
   "/dashboards/warehouse/settings": "settings:view",
+  "/dashboards/warehouse/operational-settings": "settings:view",
 }
 
 /**
@@ -322,6 +323,18 @@ export const ALL_NAVIGATION_PERMISSIONS = [
     name: "delivery-fees:manage",
     module: "delivery-fees",
     description: "Manage delivery fees",
+  },
+
+  // Delivery Companies
+  {
+    name: "delivery-companies:view",
+    module: "delivery-companies",
+    description: "View delivery companies",
+  },
+  {
+    name: "delivery-companies:manage",
+    module: "delivery-companies",
+    description: "Manage delivery companies and cities",
   },
 
   // Customers

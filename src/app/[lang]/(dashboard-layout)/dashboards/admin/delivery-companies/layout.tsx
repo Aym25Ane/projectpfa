@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Delivery Fee Management",
-  description: "Manage delivery fees by city and warehouse",
+  title: "Delivery Companies",
+  description: "Manage delivery companies and their city coverage",
 }
 
-export default function DeliveryFeeLayout({
+export default function DeliveryCompaniesLayout({
   children,
 }: {
   children: React.ReactNode

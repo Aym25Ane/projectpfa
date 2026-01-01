@@ -4,29 +4,18 @@ import * as React from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
-import { Check, ChevronsUpDown } from "lucide-react"
 
 import type { LocaleType, SellerDashboardDictionary } from "@/types"
 import type { CustomerInfoSchema } from "../_lib/validations"
 import type {
   CustomerInfo,
   CustomerWithHistory,
-  DeliveryFeeInfo,
 } from "../types"
 
-import { cn, formatCurrency } from "@/lib/utils"
+import { formatCurrency } from "@/lib/utils"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command"
 import {
   Form,
   FormControl,
@@ -36,19 +25,11 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
 import { Textarea } from "@/components/ui/textarea"
 import { lookupCustomerByPhone } from "../_lib/actions"
 import { calculateDeliveryFee } from "../_lib/delivery-utils"
-import {
-  getAllDeliveryCities,
-  getDeliveryFeesForWarehouse,
-} from "../_lib/queries"
 import { customerInfoSchema } from "../_lib/validations"
+import { CitySelector } from "./city-selector"
 
 interface CustomerInfoFormProps {
   warehouseId?: number
@@ -71,13 +52,8 @@ export function CustomerInfoForm({
   const [customer, setCustomer] = React.useState<CustomerWithHistory | null>(
     null
   )
-  const [, setDeliveryFees] = React.useState<DeliveryFeeInfo[]>([])
-  const [availableCities, setAvailableCities] = React.useState<
-    Array<{ city: string; totalFees: number }>
-  >([])
   const [, setIsLookingUp] = React.useState(false)
   const [phoneInput, setPhoneInput] = React.useState("")
-  const [cityOpen, setCityOpen] = React.useState(false)
   const [currentDeliveryFee, setCurrentDeliveryFee] = React.useState<{
     fee: number
     deliveryFeeId?: number
@@ -123,28 +99,14 @@ export function CustomerInfoForm({
     },
   })
 
-  // Load delivery fees and available cities when warehouse is selected
+  // Reset city when warehouse changes
   React.useEffect(() => {
-    if (!warehouseId) return
-
-    const loadDeliveryData = async () => {
-      try {
-        const [fees, cities] = await Promise.all([
-          getDeliveryFeesForWarehouse(warehouseId),
-          getAllDeliveryCities(),
-        ])
-        setDeliveryFees(fees)
-        setAvailableCities(cities)
-      } catch (error) {
-        console.error("Failed to load delivery data:", error)
-        toast.error(
-          messagesDictionary?.loadDeliveryFailed ??
-            "Failed to load delivery information"
-        )
-      }
+    // Clear city selection when warehouse changes (delivery company may be different)
+    if (!initialData) {
+      form.setValue("city", "")
+      setCurrentDeliveryFee(null)
     }
-    loadDeliveryData()
-  }, [warehouseId, messagesDictionary?.loadDeliveryFailed])
+  }, [warehouseId, form, initialData])
 
   // Set initial data when provided
   React.useEffect(() => {
@@ -490,71 +452,18 @@ export function CustomerInfoForm({
                 render={({ field }) => (
                   <FormItem className="flex flex-col">
                     <FormLabel>{labels?.city ?? "Delivery City"}</FormLabel>
-                    <Popover open={cityOpen} onOpenChange={setCityOpen}>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant="outline"
-                            role="combobox"
-                            aria-expanded={cityOpen}
-                            disabled={disabled}
-                            className={cn(
-                              "justify-between",
-                              !field.value && "text-muted-foreground"
-                            )}
-                          >
-                            {field.value ||
-                              placeholders?.city ||
-                              "Select delivery city"}
-                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-full p-0">
-                        <Command>
-                          <CommandInput
-                            placeholder={
-                              citySelectorDictionary?.searchPlaceholder ??
-                              "Search cities..."
-                            }
-                          />
-                          <CommandList>
-                            <CommandEmpty>
-                              {citySelectorDictionary?.empty ??
-                                "No city found."}
-                            </CommandEmpty>
-                            <CommandGroup>
-                              {availableCities.map((cityData) => (
-                                <CommandItem
-                                  key={cityData.city}
-                                  value={cityData.city}
-                                  onSelect={(currentValue) => {
-                                    handleCitySelect(currentValue)
-                                    setCityOpen(false)
-                                  }}
-                                >
-                                  <Check
-                                    className={cn(
-                                      "mr-2 h-4 w-4",
-                                      field.value === cityData.city
-                                        ? "opacity-100"
-                                        : "opacity-0"
-                                    )}
-                                  />
-                                  <div className="flex items-center justify-between w-full">
-                                    <span>{cityData.city}</span>
-                                    <Badge variant="outline" className="ml-2">
-                                      {cityData.totalFees} rate
-                                      {cityData.totalFees !== 1 ? "s" : ""}
-                                    </Badge>
-                                  </div>
-                                </CommandItem>
-                              ))}
-                            </CommandGroup>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
+                    <FormControl>
+                      <CitySelector
+                        warehouseId={warehouseId}
+                        value={field.value}
+                        onSelect={(cityName) => handleCitySelect(cityName)}
+                        disabled={disabled}
+                        placeholder={placeholders?.city ?? "Select delivery city"}
+                        searchPlaceholder={citySelectorDictionary?.searchPlaceholder ?? "Search cities..."}
+                        noResultsText={citySelectorDictionary?.empty ?? "No city found."}
+                        loadingText="Loading cities..."
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}

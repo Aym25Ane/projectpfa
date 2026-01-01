@@ -39,6 +39,7 @@ export async function createWarehouse(input: CreateWarehouseSchema) {
         name: input.name,
         address: input.address,
         city: input.city,
+        deliveryCompanyId: input.deliveryCompanyId ?? null,
         managers: {
           connect: input.managerIds.map((id) => ({ id })),
         },
@@ -54,6 +55,7 @@ export async function createWarehouse(input: CreateWarehouseSchema) {
     revalidateTag("warehouses")
     revalidateTag("warehouse-status-counts")
     revalidateTag("available-managers")
+    revalidateTag("delivery-fees") // Revalidate if warehouse has delivery company
 
     return {
       data: warehouse,
@@ -137,6 +139,7 @@ export async function updateWarehouse(input: UpdateWarehouseSchema) {
     revalidateTag("warehouses")
     revalidateTag("warehouse-status-counts")
     revalidateTag("available-managers")
+    revalidateTag("delivery-fees") // Revalidate delivery fees when warehouse delivery company changes
 
     return {
       data: warehouse,
@@ -229,6 +232,88 @@ export async function updateWarehouseStatus(input: {
   } catch (err) {
     return {
       data: null,
+      error: getErrorMessage(err),
+    }
+  }
+}
+
+export async function updateWarehouseDeliveryCompany(input: {
+  warehouseId: number
+  deliveryCompanyId: number | null
+}) {
+  unstable_noStore()
+
+  try {
+    // If setting a delivery company, verify it exists and is active
+    if (input.deliveryCompanyId !== null) {
+      const company = await db.deliveryCompany.findUnique({
+        where: { id: input.deliveryCompanyId },
+        select: { id: true, isActive: true, name: true },
+      })
+
+      if (!company) {
+        return {
+          data: null,
+          error: "Delivery company not found",
+        }
+      }
+
+      if (!company.isActive) {
+        return {
+          data: null,
+          error: `Delivery company "${company.name}" is not active`,
+        }
+      }
+    }
+
+    const warehouse = await db.warehouse.update({
+      where: { id: input.warehouseId },
+      data: { deliveryCompanyId: input.deliveryCompanyId },
+      include: {
+        deliveryCompany: {
+          select: { id: true, name: true, code: true },
+        },
+      },
+    })
+
+    revalidateTag("warehouses")
+    revalidateTag(`warehouse-${input.warehouseId}`)
+
+    return {
+      data: warehouse,
+      error: null,
+    }
+  } catch (err) {
+    return {
+      data: null,
+      error: getErrorMessage(err),
+    }
+  }
+}
+
+// Get active delivery companies for warehouse forms (server action for client components)
+export async function getDeliveryCompaniesForSelect() {
+  try {
+    const companies = await db.deliveryCompany.findMany({
+      where: { isActive: true },
+      select: {
+        id: true,
+        name: true,
+        code: true,
+        _count: {
+          select: { deliveryFees: true },
+        },
+      },
+      orderBy: { name: "asc" },
+    })
+
+    return {
+      data: companies,
+      error: null,
+    }
+  } catch (err) {
+    return {
+      data: [],
       error: getErrorMessage(err),
     }
   }

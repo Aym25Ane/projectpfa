@@ -7,6 +7,7 @@ export const getDeliveryFeesSchema = z.object({
   search: z.string().optional(),
   city: z.string().optional(),
   warehouseId: z.string().optional(),
+  companyId: z.coerce.number().optional(), // Filter by delivery company
   deliveryType: z.enum(["LOCAL", "INTER_CITY"]).optional(),
   isDefault: z.string().optional(),
   sort: z

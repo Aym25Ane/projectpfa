@@ -102,6 +102,18 @@ const NEW_PERMISSIONS = [
     description: "Manage delivery fees",
   },
 
+  // Delivery Companies
+  {
+    name: "delivery-companies:view",
+    module: "delivery-companies",
+    description: "View delivery companies",
+  },
+  {
+    name: "delivery-companies:manage",
+    module: "delivery-companies",
+    description: "Manage delivery companies and cities",
+  },
+
   // Customers
   {
     name: "customers:view",

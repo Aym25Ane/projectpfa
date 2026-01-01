@@ -1,3 +1,17 @@
+/**
+ * Legacy WhatsApp Message Functions
+ *
+ * These functions are maintained for backward compatibility with existing code.
+ * They use the Meta Cloud API directly.
+ *
+ * For new code, use the provider abstraction instead:
+ * ```typescript
+ * import { getWhatsAppProvider } from "@/lib/whatsapp"
+ * const provider = getWhatsAppProvider()
+ * await provider.sendText({ to, text })
+ * ```
+ */
+
 const DEFAULT_WHATSAPP_API_VERSION = process.env.WHATSAPP_API_VERSION ?? "v22.0"
 
 interface WhatsAppCredentials {
@@ -12,6 +26,7 @@ interface WhatsAppSendContext extends WhatsAppCredentials {
 
 export interface WhatsAppSendSuccess {
   ok: true
+  messageId?: string
 }
 
 export interface WhatsAppSendFailure {
@@ -101,7 +116,12 @@ async function sendWhatsAppRequest({
       }
     }
 
-    return { ok: true }
+    // Extract message ID from response
+    const data = await response.json().catch(() => ({}))
+    const messages = (data as { messages?: Array<{ id: string }> }).messages
+    const messageId = messages?.[0]?.id
+
+    return { ok: true, messageId }
   } catch (error) {
     return {
       ok: false,

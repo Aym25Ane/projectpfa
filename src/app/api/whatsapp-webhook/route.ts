@@ -1,3 +1,10 @@
+/**
+ * WhatsApp Webhook Route
+ *
+ * Handles incoming WhatsApp messages from sellers and responds with stock information.
+ * Supports multiple providers (Meta Cloud API, WasenderAPI) via the provider abstraction.
+ */
+
 import { NextResponse } from "next/server"
 
 import type {
@@ -6,6 +13,7 @@ import type {
   ProductStockSummary,
 } from "@/lib/products/stock-summary"
 import type { SellerVisibilityContext } from "@/lib/seller-visibility"
+import type { WhatsAppIncomingMessage } from "@/lib/whatsapp/types"
 import type { NextRequest } from "next/server"
 
 import { db } from "@/lib/prisma"
@@ -14,95 +22,24 @@ import {
   getProductStockSummariesForSeller,
 } from "@/lib/products/stock-summary"
 import { loadSellerVisibilityContext } from "@/lib/seller-visibility"
-import { sendWhatsAppTextMessage } from "@/lib/whatsapp/messages"
+import {
+  getProviderType,
+  getWhatsAppProvider,
+  getWhatsAppRateLimiter,
+  isProviderConfigured,
+} from "@/lib/whatsapp"
 
+// For Meta webhook verification (backward compatibility)
+// For Meta webhook verification (backward compatibility)
 const VERIFY_TOKEN = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN
-
-interface WhatsAppWebhookMessage {
-  from: string
-  id?: string
-  textBody: string
-}
 
 type SellerCommandContext = {
   visibility: SellerVisibilityContext
 }
 
-function extractTextMessages(payload: unknown): WhatsAppWebhookMessage[] {
-  if (!payload || typeof payload !== "object") {
-    return []
-  }
-
-  const root = payload as Record<string, unknown>
-  const entries = Array.isArray(root.entry) ? root.entry : []
-
-  const messages: WhatsAppWebhookMessage[] = []
-
-  for (const entry of entries) {
-    if (!entry || typeof entry !== "object") {
-      continue
-    }
-
-    const entryRecord = entry as Record<string, unknown>
-    const changes = Array.isArray(entryRecord.changes)
-      ? entryRecord.changes
-      : []
-
-    for (const change of changes) {
-      if (!change || typeof change !== "object") {
-        continue
-      }
-
-      const changeRecord = change as Record<string, unknown>
-      const value = changeRecord.value
-
-      if (!value || typeof value !== "object") {
-        continue
-      }
-
-      const valueRecord = value as Record<string, unknown>
-      const changeMessages = Array.isArray(valueRecord.messages)
-        ? valueRecord.messages
-        : []
-
-      for (const rawMessage of changeMessages) {
-        if (!rawMessage || typeof rawMessage !== "object") {
-          continue
-        }
-
-        const messageRecord = rawMessage as Record<string, unknown>
-
-        if (messageRecord.type !== "text") {
-          continue
-        }
-
-        const text = messageRecord.text
-
-        if (!text || typeof text !== "object") {
-          continue
-        }
-
-        const textRecord = text as Record<string, unknown>
-        const body = typeof textRecord.body === "string" ? textRecord.body : ""
-        const from =
-          typeof messageRecord.from === "string" ? messageRecord.from : ""
-
-        if (!from || !body.trim()) {
-          continue
-        }
-
-        messages.push({
-          from,
-          id:
-            typeof messageRecord.id === "string" ? messageRecord.id : undefined,
-          textBody: body,
-        })
-      }
-    }
-  }
-
-  return messages
-}
+// =============================================================================
+// GET - Webhook Verification (Meta Cloud API)
+// =============================================================================
 
 export async function GET(request: NextRequest) {
   const url = new URL(request.url)
@@ -110,122 +47,226 @@ export async function GET(request: NextRequest) {
   const token = url.searchParams.get("hub.verify_token")
   const challenge = url.searchParams.get("hub.challenge")
 
+  // Meta webhook verification
   if (mode === "subscribe" && token && token === VERIFY_TOKEN) {
+    console.info("[WhatsApp Webhook] Verification successful")
     return new Response(challenge ?? "", { status: 200 })
+  }
+
+  // WasenderAPI may send different verification
+  // For now, just return 200 for any GET if provider is wasender
+  if (getProviderType() === "wasender") {
+    return new Response("OK", { status: 200 })
   }
 
   return new Response("Forbidden", { status: 403 })
 }
 
+// =============================================================================
+// POST - Handle Incoming Messages
+// =============================================================================
+
 export async function POST(request: NextRequest) {
-  const payload = await request.json().catch(() => null)
+  console.log("[WhatsApp Webhook] Received POST request")
+
+  const payload = await request.json().catch((err) => {
+    console.error("[WhatsApp Webhook] JSON parse error:", err)
+    return null
+  })
 
   if (!payload) {
-    console.error({ whatsappWebhookError: "Invalid JSON payload" })
+    console.error("[WhatsApp Webhook] Invalid JSON payload")
     return NextResponse.json({ ok: false })
   }
 
-  const messages = extractTextMessages(payload)
+  console.log(
+    "[WhatsApp Webhook] Payload received:",
+    JSON.stringify(payload, null, 2)
+  )
+
+  // Check if provider is configured
+  if (!isProviderConfigured()) {
+    console.error("[WhatsApp Webhook] No WhatsApp provider configured")
+    return NextResponse.json({ ok: false })
+  }
+
+  console.log("[WhatsApp Webhook] Provider type:", getProviderType())
+
+  // Get the provider
+  let provider
+  try {
+    provider = getWhatsAppProvider()
+  } catch (error) {
+    console.error("[WhatsApp Webhook] Failed to get provider:", error)
+    return NextResponse.json({ ok: false })
+  }
+
+  // Parse messages using the provider's parser
+  const messages = provider.parseWebhookPayload(payload)
 
   if (messages.length === 0) {
+    // No messages to process - this is normal for status updates, etc.
     return NextResponse.json({ ok: true })
   }
 
-  const accessToken = process.env.WHATSAPP_API_TOKEN
-  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID
-  const apiVersion = process.env.WHATSAPP_API_VERSION
+  console.info(
+    `[WhatsApp Webhook] Processing ${messages.length} message(s) via ${provider.name}`
+  )
 
-  if (!accessToken || !phoneNumberId) {
-    console.error({ whatsappWebhookError: "Missing WhatsApp credentials" })
-    return NextResponse.json({ ok: false })
-  }
+  // Get rate limiter
+  const rateLimiter = getWhatsAppRateLimiter()
 
+  // Process each message
   const senderCache = new Map<string, SellerCommandContext | null>()
 
   for (const message of messages) {
-    const normalised = message.textBody.trim().toLowerCase()
-
-    let senderContext = senderCache.get(message.from)
-
-    if (senderContext === undefined) {
-      const resolved = await resolveSellerContext(message.from)
-      senderCache.set(message.from, resolved)
-      senderContext = resolved
-    }
-
-    if (!senderContext) {
-      await respondWithText({
-        accessToken,
-        phoneNumberId,
-        apiVersion,
-        to: message.from,
-        body: "We couldn't find a seller account linked to this number. Please reach out to support to get access.",
-        messageId: message.id,
-      })
-      continue
-    }
-
-    const { visibility } = senderContext
-
-    if (normalised === "stock") {
-      const summaries = await getProductStockSummariesForSeller(visibility)
-      const body = summaries.length
-        ? buildStockListResponse(summaries)
-        : "No stock data is available right now."
-
-      await respondWithText({
-        accessToken,
-        phoneNumberId,
-        apiVersion,
-        to: message.from,
-        body,
-        messageId: message.id,
-      })
-
-      continue
-    }
-
-    if (/^\d+$/.test(normalised)) {
-      const index = Number.parseInt(normalised, 10)
-      const summaries = await getProductStockSummariesForSeller(visibility)
-      const selected = summaries[index - 1]
-
-      let body =
-        "I could not match that number. Send 'stock' to see the list again."
-
-      if (selected) {
-        const detail = await getProductStockDetail(selected.id, {
-          visibility,
-        })
-        body = detail
-          ? buildStockDetailResponse(detail)
-          : "We could not load stock for that product. Send 'stock' to refresh the list."
-      }
-
-      await respondWithText({
-        accessToken,
-        phoneNumberId,
-        apiVersion,
-        to: message.from,
-        body,
-        messageId: message.id,
-      })
-
-      continue
-    }
-
-    await respondWithText({
-      accessToken,
-      phoneNumberId,
-      apiVersion,
-      to: message.from,
-      body: "Send 'stock' to see available products.",
-      messageId: message.id,
-    })
+    await processMessage(message, provider, senderCache, rateLimiter)
   }
 
   return NextResponse.json({ ok: true })
 }
+
+// =============================================================================
+// Message Processing
+// =============================================================================
+
+async function processMessage(
+  message: WhatsAppIncomingMessage,
+  provider: ReturnType<typeof getWhatsAppProvider>,
+  senderCache: Map<string, SellerCommandContext | null>,
+  rateLimiter: ReturnType<typeof getWhatsAppRateLimiter>
+) {
+  const normalised = message.text.trim().toLowerCase()
+
+  // Resolve seller context (with caching)
+  let senderContext = senderCache.get(message.from)
+
+  if (senderContext === undefined) {
+    const resolved = await resolveSellerContext(message.from)
+    senderCache.set(message.from, resolved)
+    senderContext = resolved
+  }
+
+  // Unknown sender
+  if (!senderContext) {
+    await sendThrottledReply(
+      provider,
+      rateLimiter,
+      message.from,
+      "We couldn't find a seller account linked to this number. Please reach out to support to get access.",
+      message.messageId
+    )
+    return
+  }
+
+  const { visibility } = senderContext
+
+  // Handle "stock" command
+  if (normalised === "stock") {
+    const summaries = await getProductStockSummariesForSeller(visibility)
+    const body = summaries.length
+      ? buildStockListResponse(summaries)
+      : "No stock data is available right now."
+
+    await sendThrottledReply(
+      provider,
+      rateLimiter,
+      message.from,
+      body,
+      message.messageId
+    )
+    return
+  }
+
+  // Handle numeric input (product selection)
+  if (/^\d+$/.test(normalised)) {
+    const index = Number.parseInt(normalised, 10)
+    const summaries = await getProductStockSummariesForSeller(visibility)
+    const selected = summaries[index - 1]
+
+    let body =
+      "I could not match that number. Send 'stock' to see the list again."
+
+    if (selected) {
+      const detail = await getProductStockDetail(selected.id, {
+        visibility,
+      })
+      body = detail
+        ? buildStockDetailResponse(detail)
+        : "We could not load stock for that product. Send 'stock' to refresh the list."
+    }
+
+    await sendThrottledReply(
+      provider,
+      rateLimiter,
+      message.from,
+      body,
+      message.messageId
+    )
+    return
+  }
+
+  // Handle "help" command
+  if (normalised === "help" || normalised === "aide") {
+    const helpText = buildHelpResponse()
+    await sendThrottledReply(
+      provider,
+      rateLimiter,
+      message.from,
+      helpText,
+      message.messageId
+    )
+    return
+  }
+
+  // Default response
+  await sendThrottledReply(
+    provider,
+    rateLimiter,
+    message.from,
+    "Send 'stock' to see available products or 'help' for more commands.",
+    message.messageId
+  )
+}
+
+// =============================================================================
+// Send Helpers
+// =============================================================================
+
+async function sendThrottledReply(
+  provider: ReturnType<typeof getWhatsAppProvider>,
+  rateLimiter: ReturnType<typeof getWhatsAppRateLimiter>,
+  to: string,
+  text: string,
+  replyToMessageId?: string
+) {
+  try {
+    const result = await rateLimiter.throttle(() =>
+      provider.sendText({
+        to,
+        text,
+        replyToMessageId,
+      })
+    )
+
+    if (!result.ok) {
+      console.error("[WhatsApp Webhook] Reply failed:", {
+        error: result.error,
+        to,
+        replyToMessageId,
+      })
+    }
+
+    return result
+  } catch (error) {
+    console.error("[WhatsApp Webhook] Reply error:", error)
+    return { ok: false, error: "Failed to send reply" }
+  }
+}
+
+// =============================================================================
+// Seller Context Resolution
+// =============================================================================
 
 async function resolveSellerContext(
   rawPhone: string
@@ -269,28 +310,9 @@ async function resolveSellerContext(
   }
 }
 
-type RespondWithTextInput = {
-  accessToken: string
-  phoneNumberId: string
-  apiVersion?: string
-  to: string
-  body: string
-  messageId?: string
-}
-
-async function respondWithText(input: RespondWithTextInput) {
-  const result = await sendWhatsAppTextMessage(input)
-
-  if (!result.ok) {
-    console.error({
-      whatsappReplyError: result.error,
-      messageId: input.messageId,
-      recipient: input.to,
-    })
-  }
-
-  return result
-}
+// =============================================================================
+// Phone Number Utilities
+// =============================================================================
 
 function buildPhoneCandidates(rawPhone: string): string[] {
   const digitsOnly = rawPhone.replace(/\D+/g, "")
@@ -326,42 +348,58 @@ function buildPhoneCandidates(rawPhone: string): string[] {
   return Array.from(candidates)
 }
 
-function buildStockListResponse(summaries: ProductStockSummary[]) {
-  const header = "Available products:\n"
+// =============================================================================
+// Response Builders
+// =============================================================================
+
+function buildHelpResponse(): string {
+  return [
+    "📱 *Available Commands*",
+    "",
+    "• *stock* - View all available products",
+    "• *1, 2, 3...* - Get detailed stock for a product",
+    "• *help* - Show this help message",
+    "",
+    "Example: Send 'stock' then reply with a number to see sizes/colors.",
+  ].join("\n")
+}
+
+function buildStockListResponse(summaries: ProductStockSummary[]): string {
+  const header = "📦 *Available Products:*\n"
   const lines = summaries.map((summary, index) => {
     const lineNumber = index + 1
     return `${lineNumber}. ${summary.name} — ${summary.availableStock} available`
   })
 
-  return `${header}${lines.join("\n")}\n\nReply with the product number to get detailed stock.`
+  return `${header}${lines.join("\n")}\n\n_Reply with the product number to get detailed stock._`
 }
 
-function buildStockDetailResponse(detail: ProductStockDetail) {
-  const lines = [`${detail.name} (${detail.availableStock})`]
+function buildStockDetailResponse(detail: ProductStockDetail): string {
+  const lines = [`📦 *${detail.name}*`, `Total: ${detail.availableStock} units`]
 
   if (detail.variantType === "COLOR_SIZE" && detail.colorSizeMatrix) {
     const matrixLines = formatColorSizeMatrix(detail.colorSizeMatrix)
 
     if (matrixLines.length > 0) {
-      lines.push("```", ...matrixLines, "```")
+      lines.push("", "```", ...matrixLines, "```")
     } else {
-      lines.push("No detailed stock available for color / size variants.")
+      lines.push("", "_No detailed stock available for color/size variants._")
     }
   } else if (detail.variants.length > 0) {
     const variantLines = detail.variants
       .filter((variant) => variant.availableStock > 0)
-      .map((variant) => `- ${variant.label}: ${variant.availableStock}`)
+      .map((variant) => `• ${variant.label}: ${variant.availableStock}`)
 
     if (variantLines.length > 0) {
-      lines.push(...variantLines)
+      lines.push("", ...variantLines)
     } else {
-      lines.push("All tracked variants are currently out of stock.")
+      lines.push("", "_All tracked variants are currently out of stock._")
     }
   } else {
-    lines.push("No detailed stock available.")
+    lines.push("", "_No detailed stock available._")
   }
 
-  lines.push("", "Reply with another number or send 'stock' to refresh.")
+  lines.push("", "_Reply with another number or send 'stock' to refresh._")
 
   return lines.join("\n")
 }
