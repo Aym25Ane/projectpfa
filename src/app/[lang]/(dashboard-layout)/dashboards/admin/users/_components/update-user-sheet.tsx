@@ -65,6 +65,7 @@ export function UpdateUserSheet({ user, ...props }: UpdateUserSheetProps) {
       phone: user?.phone ?? "",
       isVerifiedByAdmin: user?.isVerifiedByAdmin ?? false,
       sellerType: user?.sellerType ?? undefined,
+      storeName: (user as any)?.storeName ?? "",
     },
   })
   const selectedRoleId = form.watch("roleId")
@@ -105,6 +106,7 @@ export function UpdateUserSheet({ user, ...props }: UpdateUserSheetProps) {
           phone: user.phone ?? "",
           isVerifiedByAdmin: user.isVerifiedByAdmin ?? false,
           sellerType: user.sellerType ?? undefined,
+          storeName: (user as any)?.storeName ?? "",
         })
       }
     }
@@ -264,35 +266,57 @@ export function UpdateUserSheet({ user, ...props }: UpdateUserSheetProps) {
               )}
             />
             {isSellerRole && (
-              <FormField
-                control={form.control}
-                name="sellerType"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Seller Type</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value ?? undefined}
-                    >
+              <>
+                <FormField
+                  control={form.control}
+                  name="sellerType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Seller Type</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value ?? undefined}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a seller type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectGroup>
+                            {SELLER_TYPE_OPTIONS.map((option) => (
+                              <SelectItem
+                                key={option.value}
+                                value={option.value}
+                              >
+                                {SELLER_TYPE_LABELS[option.value]}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="storeName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Store Name</FormLabel>
                       <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a seller type" />
-                        </SelectTrigger>
+                        <Input
+                          placeholder="Enter store name"
+                          {...field}
+                          value={field.value ?? ""}
+                        />
                       </FormControl>
-                      <SelectContent>
-                        <SelectGroup>
-                          {SELLER_TYPE_OPTIONS.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {SELLER_TYPE_LABELS[option.value]}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </>
             )}
             <FormField
               control={form.control}

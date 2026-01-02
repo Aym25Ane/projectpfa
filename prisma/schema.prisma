@@ -73,6 +73,9 @@ model User {
   phone             String
   isVerifiedByAdmin Boolean   @default(false)
 
+  // Store Information (for sellers)
+  storeName String? @unique // Unique store name for sellers
+
   // Banking/Payment Information
   bankName              String? // Will reference bank names added by admin
   bankAccountNumber     String? // RIB/Account number

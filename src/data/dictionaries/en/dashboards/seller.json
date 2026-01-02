@@ -772,7 +772,10 @@
         "bank": "Bank:",
         "account": "Account:",
         "notSpecified": "Not specified",
-        "notSet": "Not set"
+        "notSet": "Not set",
+        "storeInformation": "Store Information",
+        "storeNameChangeNote": "Want to change your store name?",
+        "contactSupport": "Contact Support"
       },
       "sections": {
         "title": "Profile Information",
