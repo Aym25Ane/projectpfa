@@ -95,6 +95,8 @@
     "cmdk": "1.1.1",
     "dangerously-set-html-content": "^1.1.0",
     "date-fns": "3.6.0",
+    "dexie": "^4.2.1",
+    "dexie-react-hooks": "^4.2.0",
     "dnd-kit": "^0.0.2",
     "dompurify": "^3.2.7",
     "embla-carousel-autoplay": "8.5.1",
