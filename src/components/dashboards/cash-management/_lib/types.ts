@@ -1,5 +1,27 @@
 // Types for Cash Management System - Cumulative Cash Tracking
 
+// Date range presets for filtering
+export type DateRangePreset =
+  | "today"
+  | "yesterday"
+  | "last7days"
+  | "last30days"
+  | "thisMonth"
+  | "lastMonth"
+  | "allTime"
+
+// Alert types for cash discrepancies
+export interface CashAlert {
+  type: "error" | "warning" | "info"
+  code:
+    | "NEGATIVE_CASH"
+    | "HIGH_CASH"
+    | "NO_INITIAL_BALANCE"
+    | "LARGE_WITHDRAWAL"
+  message: string
+  value?: number
+}
+
 export interface WarehouseCashBalance {
   id: number
   warehouseId: number
@@ -44,14 +66,18 @@ export interface CashDashboardData {
 
   // Cumulative cash calculation
   initialBalance: number // Starting cash when tracking began
-  totalCashSales: number // All cash sales since tracking started
-  totalCashRefunds: number // All cash refunds since tracking started
+  totalCashSales: number // All cash sales since tracking started (COMPLETED only)
+  totalCashRefunds: number // All cash refunds since tracking started (for display)
   totalWithdrawals: number // All withdrawals since tracking started
-  currentCash: number // initialBalance + totalCashSales - totalCashRefunds - totalWithdrawals
+  currentCash: number // initialBalance + totalCashSales - totalWithdrawals
 
-  // Today's activity (for reference)
+  // Today's activity
   todayCashSales: number
   todayWithdrawals: number
+  todayNetChange: number // todayCashSales - todayWithdrawals
+
+  // Alerts for discrepancies
+  alerts: CashAlert[]
 
   // Sales breakdown by payment method (cumulative)
   salesByPaymentMethod: PaymentMethodSummary[]
@@ -70,6 +96,31 @@ export interface CashDashboardData {
 
   // Recent withdrawals
   withdrawals: CashWithdrawal[]
+}
+
+// Summary for each warehouse (used in admin overview)
+export interface WarehouseCashSummary {
+  warehouseId: number
+  warehouseName: string
+  warehouseCity: string
+  currentCash: number
+  todaySales: number
+  todayWithdrawals: number
+  todayNetChange: number
+  hasInitialBalance: boolean
+  alerts: CashAlert[]
+}
+
+// All warehouses data for admin
+export interface AllWarehousesCashData {
+  warehouses: WarehouseCashSummary[]
+  totals: {
+    totalCash: number
+    totalTodaySales: number
+    totalTodayWithdrawals: number
+    totalNetChange: number
+    warehousesWithAlerts: number
+  }
 }
 
 export interface WithdrawalFormData {

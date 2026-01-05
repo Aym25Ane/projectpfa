@@ -5,7 +5,11 @@ export * from "./types"
 export * from "./validations"
 
 // Queries
-export { getCashDashboardData, getWithdrawalHistory } from "./queries"
+export {
+  getCashDashboardData,
+  getWithdrawalHistory,
+  getAllWarehousesCashData,
+} from "./queries"
 
 // Actions
 export {

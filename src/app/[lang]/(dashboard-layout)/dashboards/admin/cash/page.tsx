@@ -1,6 +1,9 @@
 import { db } from "@/lib/prisma"
 
-import { AdminCashManagement } from "@/components/dashboards/cash-management"
+import {
+  AdminCashManagement,
+  getAllWarehousesCashData,
+} from "@/components/dashboards/cash-management"
 import { Shell } from "@/components/shell"
 
 export default async function AdminCashManagementPage() {
@@ -15,9 +18,15 @@ export default async function AdminCashManagementPage() {
     orderBy: { name: "asc" },
   })
 
+  // Get all warehouses cash data for the overview
+  const allWarehousesData = await getAllWarehousesCashData()
+
   return (
     <Shell>
-      <AdminCashManagement warehouses={warehouses} />
+      <AdminCashManagement
+        warehouses={warehouses}
+        allWarehousesData={allWarehousesData}
+      />
     </Shell>
   )
 }

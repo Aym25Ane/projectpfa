@@ -178,19 +178,16 @@ export function CashRegisterCard({
 
         {/* Total Cash Sales */}
         <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">+ Total Cash Sales</span>
+          <span className="text-muted-foreground">+ Cash Sales (net)</span>
           <span className="font-medium text-green-600">
             +{formatCurrency(totalCashSales)}
           </span>
         </div>
 
-        {/* Total Cash Refunds */}
+        {/* Total Cash Refunds - Info only, not subtracted */}
         {totalCashRefunds > 0 && (
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">- Total Cash Refunds</span>
-            <span className="font-medium text-red-600">
-              -{formatCurrency(totalCashRefunds)}
-            </span>
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span className="italic">↳ Returns excluded: {formatCurrency(totalCashRefunds)}</span>
           </div>
         )}
 
