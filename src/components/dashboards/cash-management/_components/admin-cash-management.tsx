@@ -14,8 +14,12 @@ import {
 import type {
   AllWarehousesCashData,
   CashDashboardData,
+  CashManagementDictionary,
   WarehouseCashSummary,
 } from "../_lib/types"
+
+import { formatPrice } from "@/lib/format"
+import { cn } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -35,8 +39,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { formatPrice } from "@/lib/format"
-import { cn } from "@/lib/utils"
 import { CashManagementDashboard } from "./cash-management-dashboard"
 
 interface Warehouse {
@@ -50,6 +52,50 @@ interface AdminCashManagementProps {
   allWarehousesData: AllWarehousesCashData
   initialData?: CashDashboardData
   initialWarehouseId?: number
+  dictionary?: CashManagementDictionary
+}
+
+// Default admin dictionary
+const defaultAdminDict = {
+  pageTitle: "Cash Management",
+  pageDescriptionOverview: "Monitor cash flow across all warehouses",
+  pageDescriptionDetail: "Viewing {warehouse} details",
+  backToOverview: "← Back to Overview",
+  selectWarehouse: "Select warehouse",
+  overview: {
+    totalCashOnHand: "Total Cash on Hand",
+    acrossWarehouses: "Across {count} warehouse(s)",
+    todaysCashSales: "Today's Cash Sales",
+    totalCashReceived: "Total cash received today",
+    todaysWithdrawals: "Today's Withdrawals",
+    totalWithdrawnToday: "Total withdrawn today",
+    todaysNetChange: "Today's Net Change",
+    salesMinusWithdrawals: "Sales minus withdrawals",
+  },
+  alertsSummary: {
+    warehousesNeedAttention: "{count} warehouse(s) need attention",
+    reviewWarehouses: "Review the warehouses below for details",
+  },
+  table: {
+    title: "All Warehouses",
+    warehouse: "Warehouse",
+    status: "Status",
+    cashOnHand: "Cash on Hand",
+    todaySales: "Today's Sales",
+    todayWithdrawals: "Today's Withdrawals",
+    netChange: "Net Change",
+    actions: "Actions",
+    viewDetails: "View Details",
+    notInitialized: "Not Initialized",
+    alerts: "Alert(s)",
+    warning: "Warning",
+  },
+  selectPrompt: {
+    title: "Select a Warehouse",
+    description:
+      "Choose a warehouse from the dropdown or table to view details",
+  },
+  loading: "Loading cash data...",
 }
 
 export function AdminCashManagement({
@@ -57,7 +103,11 @@ export function AdminCashManagement({
   allWarehousesData,
   initialData,
   initialWarehouseId,
+  dictionary,
 }: AdminCashManagementProps) {
+  // Merge admin-specific dictionary with the provided dictionary
+  const adminDict = dictionary?.admin || defaultAdminDict
+
   const [selectedWarehouseId, setSelectedWarehouseId] = useState<number | null>(
     initialWarehouseId || null
   )
@@ -126,10 +176,8 @@ export function AdminCashManagement({
       return (
         <Badge variant="destructive" className="text-xs">
           <AlertTriangle className="mr-1 h-3 w-3" />
-          {warehouse.alerts.filter((a) => a.type === "error").length} Alert
-          {warehouse.alerts.filter((a) => a.type === "error").length > 1
-            ? "s"
-            : ""}
+          {warehouse.alerts.filter((a) => a.type === "error").length}{" "}
+          {adminDict.table?.alerts || "Alert(s)"}
         </Badge>
       )
     }
@@ -140,14 +188,14 @@ export function AdminCashManagement({
           className="border-amber-200 bg-amber-50 text-amber-800 text-xs"
         >
           <AlertTriangle className="mr-1 h-3 w-3" />
-          Warning
+          {adminDict.table?.warning || "Warning"}
         </Badge>
       )
     }
     if (!warehouse.hasInitialBalance) {
       return (
         <Badge variant="secondary" className="text-xs">
-          Not Initialized
+          {adminDict.table?.notInitialized || "Not Initialized"}
         </Badge>
       )
     }
@@ -159,18 +207,27 @@ export function AdminCashManagement({
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Cash Management</h1>
+          <h1 className="text-2xl font-bold tracking-tight">
+            {adminDict.pageTitle || "Cash Management"}
+          </h1>
           <p className="text-muted-foreground">
             {view === "overview"
-              ? "Monitor cash flow across all warehouses"
-              : `Viewing ${selectedWarehouse?.name || "warehouse"} details`}
+              ? adminDict.pageDescriptionOverview ||
+                "Monitor cash flow across all warehouses"
+              : (
+                  adminDict.pageDescriptionDetail ||
+                  "Viewing {warehouse} details"
+                ).replace(
+                  "{warehouse}",
+                  selectedWarehouse?.name || "warehouse"
+                )}
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           {view === "detail" && (
             <Button variant="outline" onClick={handleBackToOverview}>
-              ← Back to Overview
+              {adminDict.backToOverview || "← Back to Overview"}
             </Button>
           )}
           <div className="flex items-center gap-2">
@@ -180,7 +237,9 @@ export function AdminCashManagement({
               onValueChange={handleWarehouseChange}
             >
               <SelectTrigger className="w-[200px]">
-                <SelectValue placeholder="Select warehouse" />
+                <SelectValue
+                  placeholder={adminDict.selectWarehouse || "Select warehouse"}
+                />
               </SelectTrigger>
               <SelectContent>
                 {warehouses.map((warehouse) => (
@@ -206,7 +265,7 @@ export function AdminCashManagement({
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">
-                  Total Cash on Hand
+                  {adminDict.overview?.totalCashOnHand || "Total Cash on Hand"}
                 </CardTitle>
                 <Banknote className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
@@ -220,8 +279,13 @@ export function AdminCashManagement({
                   {formatPrice(allWarehousesData.totals.totalCash)}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Across {allWarehousesData.warehouses.length} warehouse
-                  {allWarehousesData.warehouses.length !== 1 ? "s" : ""}
+                  {(
+                    adminDict.overview?.acrossWarehouses ||
+                    "Across {count} warehouse(s)"
+                  ).replace(
+                    "{count}",
+                    allWarehousesData.warehouses.length.toString()
+                  )}
                 </p>
               </CardContent>
             </Card>
@@ -230,7 +294,7 @@ export function AdminCashManagement({
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">
-                  Today&apos;s Cash Sales
+                  {adminDict.overview?.todaysCashSales || "Today's Cash Sales"}
                 </CardTitle>
                 <ArrowUpRight className="h-4 w-4 text-emerald-500" />
               </CardHeader>
@@ -239,7 +303,8 @@ export function AdminCashManagement({
                   +{formatPrice(allWarehousesData.totals.totalTodaySales)}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Total cash received today
+                  {adminDict.overview?.totalCashReceived ||
+                    "Total cash received today"}
                 </p>
               </CardContent>
             </Card>
@@ -248,7 +313,8 @@ export function AdminCashManagement({
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">
-                  Today&apos;s Withdrawals
+                  {adminDict.overview?.todaysWithdrawals ||
+                    "Today's Withdrawals"}
                 </CardTitle>
                 <ArrowDownRight className="h-4 w-4 text-amber-500" />
               </CardHeader>
@@ -257,7 +323,8 @@ export function AdminCashManagement({
                   -{formatPrice(allWarehousesData.totals.totalTodayWithdrawals)}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Total withdrawn today
+                  {adminDict.overview?.totalWithdrawnToday ||
+                    "Total withdrawn today"}
                 </p>
               </CardContent>
             </Card>
@@ -266,7 +333,7 @@ export function AdminCashManagement({
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">
-                  Today&apos;s Net Change
+                  {adminDict.overview?.todaysNetChange || "Today's Net Change"}
                 </CardTitle>
                 {allWarehousesData.totals.totalNetChange >= 0 ? (
                   <TrendingUp className="h-4 w-4 text-emerald-500" />
@@ -287,7 +354,8 @@ export function AdminCashManagement({
                   {formatPrice(allWarehousesData.totals.totalNetChange)}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Sales minus withdrawals
+                  {adminDict.overview?.salesMinusWithdrawals ||
+                    "Sales minus withdrawals"}
                 </p>
               </CardContent>
             </Card>
@@ -300,14 +368,17 @@ export function AdminCashManagement({
                 <AlertTriangle className="h-5 w-5 text-amber-600" />
                 <div>
                   <p className="font-medium text-amber-800">
-                    {allWarehousesData.totals.warehousesWithAlerts} warehouse
-                    {allWarehousesData.totals.warehousesWithAlerts !== 1
-                      ? "s"
-                      : ""}{" "}
-                    need attention
+                    {(
+                      adminDict.alertsSummary?.warehousesNeedAttention ||
+                      "{count} warehouse(s) need attention"
+                    ).replace(
+                      "{count}",
+                      allWarehousesData.totals.warehousesWithAlerts.toString()
+                    )}
                   </p>
                   <p className="text-sm text-amber-700">
-                    Review the warehouses below for details
+                    {adminDict.alertsSummary?.reviewWarehouses ||
+                      "Review the warehouses below for details"}
                   </p>
                 </div>
               </CardContent>
@@ -317,21 +388,33 @@ export function AdminCashManagement({
           {/* Warehouses Table */}
           <Card>
             <CardHeader>
-              <CardTitle>All Warehouses</CardTitle>
+              <CardTitle>
+                {adminDict.table?.title || "All Warehouses"}
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Warehouse</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Cash on Hand</TableHead>
-                    <TableHead className="text-right">Today Sales</TableHead>
-                    <TableHead className="text-right">
-                      Today Withdrawals
+                    <TableHead>
+                      {adminDict.table?.warehouse || "Warehouse"}
                     </TableHead>
-                    <TableHead className="text-right">Net Change</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead>{adminDict.table?.status || "Status"}</TableHead>
+                    <TableHead className="text-right">
+                      {adminDict.table?.cashOnHand || "Cash on Hand"}
+                    </TableHead>
+                    <TableHead className="text-right">
+                      {adminDict.table?.todaySales || "Today Sales"}
+                    </TableHead>
+                    <TableHead className="text-right">
+                      {adminDict.table?.todayWithdrawals || "Today Withdrawals"}
+                    </TableHead>
+                    <TableHead className="text-right">
+                      {adminDict.table?.netChange || "Net Change"}
+                    </TableHead>
+                    <TableHead className="text-right">
+                      {adminDict.table?.actions || "Actions"}
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -385,7 +468,7 @@ export function AdminCashManagement({
                             handleViewWarehouse(warehouse.warehouseId)
                           }
                         >
-                          View Details
+                          {adminDict.table?.viewDetails || "View Details"}
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -404,7 +487,7 @@ export function AdminCashManagement({
             <Card>
               <CardContent className="flex items-center justify-center py-12">
                 <div className="animate-pulse text-muted-foreground">
-                  Loading cash data...
+                  {adminDict.loading || "Loading cash data..."}
                 </div>
               </CardContent>
             </Card>
@@ -416,14 +499,18 @@ export function AdminCashManagement({
               canSetInitialBalance={true}
               warehouseName={selectedWarehouse?.name}
               showHeader={false}
+              dictionary={dictionary}
             />
           ) : (
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-12">
                 <Building2 className="h-12 w-12 text-muted-foreground mb-4" />
-                <h3 className="text-lg font-medium">Select a Warehouse</h3>
+                <h3 className="text-lg font-medium">
+                  {adminDict.selectPrompt?.title || "Select a Warehouse"}
+                </h3>
                 <p className="text-sm text-muted-foreground text-center mt-1">
-                  Choose a warehouse from the dropdown or table to view details
+                  {adminDict.selectPrompt?.description ||
+                    "Choose a warehouse from the dropdown or table to view details"}
                 </p>
               </CardContent>
             </Card>

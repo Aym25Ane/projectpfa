@@ -187,7 +187,9 @@ export function CashRegisterCard({
         {/* Total Cash Refunds - Info only, not subtracted */}
         {totalCashRefunds > 0 && (
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="italic">↳ Returns excluded: {formatCurrency(totalCashRefunds)}</span>
+            <span className="italic">
+              ↳ Returns excluded: {formatCurrency(totalCashRefunds)}
+            </span>
           </div>
         )}
 

@@ -98,6 +98,184 @@
           }
         }
       }
+    },
+    "cashManagement": {
+      "pageTitle": "Gestion de Caisse",
+      "pageDescription": "Suivez et gérez les flux de trésorerie de votre entrepôt",
+      "periodActivity": "Activité {period}",
+      "dateRangeSelector": {
+        "today": "Aujourd'hui",
+        "yesterday": "Hier",
+        "last7days": "7 jours",
+        "last30days": "30 jours",
+        "thisMonth": "Ce mois",
+        "lastMonth": "Mois dernier",
+        "allTime": "Tout"
+      },
+      "periodLabels": {
+        "today": "Aujourd'hui",
+        "yesterday": "Hier",
+        "last7days": "7 derniers jours",
+        "last30days": "30 derniers jours",
+        "thisMonth": "Ce mois-ci",
+        "lastMonth": "Mois dernier",
+        "allTime": "Tout le temps"
+      },
+      "alerts": {
+        "error": "Erreur",
+        "warning": "Avertissement",
+        "info": "Info",
+        "negativeCash": "L'encaisse est négative. Veuillez vérifier les transactions.",
+        "highCash": "L'encaisse dépasse {threshold} DH. Pensez à effectuer un retrait.",
+        "noInitialBalance": "Solde initial non défini. Le suivi de la caisse peut être inexact.",
+        "largeWithdrawal": "Retrait important de {amount} DH enregistré."
+      },
+      "header": {
+        "since": "Depuis le {date}",
+        "refresh": "Actualiser les données",
+        "export": "Exporter",
+        "exportAsCsv": "Exporter en CSV"
+      },
+      "periodSummary": {
+        "sales": "Ventes {period}",
+        "withdrawals": "Retraits {period}",
+        "netChange": "Variation nette {period}"
+      },
+      "stats": {
+        "cashOnHand": "Encaisse",
+        "totalCashSales": "Total ventes en espèces",
+        "totalWithdrawn": "Total retiré",
+        "initialBalance": "Solde initial",
+        "transactions": "{count} transactions",
+        "withdrawalsCount": "{count} retraits",
+        "edit": "Modifier",
+        "setInitialBalance": "Définir le solde initial"
+      },
+      "cashFlow": {
+        "title": "Détail des flux de trésorerie",
+        "description": "Comment votre solde de caisse est calculé",
+        "initialBalance": "Solde initial",
+        "cashSalesNet": "Ventes en espèces (net)",
+        "returnsExcluded": "Retours exclus : {amount}",
+        "withdrawals": "Retraits",
+        "cashRetention": "Rétention de trésorerie"
+      },
+      "withdrawals": {
+        "title": "Retraits",
+        "description": "Retraits de caisse récents",
+        "withdrawButton": "Retirer",
+        "noWithdrawals": "Aucun retrait enregistré",
+        "by": "par",
+        "delete": "Supprimer"
+      },
+      "withdrawalStats": {
+        "title": "Statistiques des retraits",
+        "description": "Résumé des retraits de caisse",
+        "totalWithdrawn": "Total retiré",
+        "periodWithdrawals": "Retraits {period}",
+        "totalRecords": "Total des enregistrements",
+        "cashRetentionRate": "Taux de rétention"
+      },
+      "infoCard": {
+        "title": "À propos de la gestion de caisse",
+        "description": "Cette page suit uniquement les espèces. Pour le détail complet des ventes par mode de paiement, consultez la page {salesReports}.",
+        "salesReports": "Rapports de ventes"
+      },
+      "dialogs": {
+        "withdraw": {
+          "title": "Retirer des espèces",
+          "description": "Enregistrer un retrait de caisse. Disponible : {amount}",
+          "amountLabel": "Montant (DH)",
+          "amountPlaceholder": "0.00",
+          "reasonLabel": "Motif (optionnel)",
+          "reasonPlaceholder": "ex: Collecte journalière...",
+          "cancel": "Annuler",
+          "submit": "Retirer"
+        },
+        "initialize": {
+          "titleUpdate": "Modifier le solde initial",
+          "titleCreate": "Initialiser le suivi de caisse",
+          "descriptionUpdate": "Modifier le montant de départ.",
+          "descriptionCreate": "Définir le montant de départ.",
+          "amountLabel": "Solde initial (DH)",
+          "amountPlaceholder": "0.00",
+          "notesLabel": "Notes (optionnel)",
+          "notesPlaceholder": "Remarques...",
+          "cancel": "Annuler",
+          "submitUpdate": "Mettre à jour",
+          "submitCreate": "Initialiser"
+        },
+        "deleteWithdrawal": {
+          "title": "Supprimer le retrait ?",
+          "description": "Êtes-vous sûr de vouloir supprimer ce retrait de {amount} ?",
+          "cancel": "Annuler",
+          "confirm": "Supprimer"
+        }
+      },
+      "toasts": {
+        "withdrawalSuccess": "Retrait enregistré avec succès",
+        "withdrawalError": "Échec de l'enregistrement du retrait",
+        "initializeSuccess": "Suivi de caisse initialisé",
+        "updateSuccess": "Solde initial mis à jour",
+        "initializeError": "Échec de l'enregistrement",
+        "deleteSuccess": "Retrait supprimé avec succès",
+        "deleteError": "Échec de la suppression du retrait",
+        "exportSuccess": "Rapport exporté",
+        "invalidAmount": "Veuillez entrer un montant valide",
+        "exceedsAvailable": "Le montant du retrait dépasse la caisse disponible",
+        "genericError": "Une erreur s'est produite"
+      },
+      "export": {
+        "reportTitle": "Rapport de gestion de caisse",
+        "generated": "Généré le",
+        "summary": "Résumé",
+        "periodActivity": "Activité de la période",
+        "withdrawalsSection": "Retraits",
+        "date": "Date",
+        "amount": "Montant",
+        "reason": "Motif",
+        "by": "Par"
+      },
+      "admin": {
+        "pageTitle": "Gestion de Caisse",
+        "pageDescriptionOverview": "Surveiller les flux de trésorerie de tous les entrepôts",
+        "pageDescriptionDetail": "Détails de {warehouse}",
+        "backToOverview": "← Retour à la vue d'ensemble",
+        "selectWarehouse": "Sélectionner un entrepôt",
+        "overview": {
+          "totalCashOnHand": "Encaisse totale",
+          "acrossWarehouses": "Sur {count} entrepôt(s)",
+          "todaysCashSales": "Ventes du jour",
+          "totalCashReceived": "Total espèces reçues aujourd'hui",
+          "todaysWithdrawals": "Retraits du jour",
+          "totalWithdrawnToday": "Total retiré aujourd'hui",
+          "todaysNetChange": "Variation nette du jour",
+          "salesMinusWithdrawals": "Ventes moins retraits"
+        },
+        "alertsSummary": {
+          "warehousesNeedAttention": "{count} entrepôt(s) nécessite(nt) attention",
+          "reviewWarehouses": "Consultez les entrepôts ci-dessous pour plus de détails"
+        },
+        "table": {
+          "title": "Tous les entrepôts",
+          "warehouse": "Entrepôt",
+          "status": "Statut",
+          "cashOnHand": "Encaisse",
+          "todaySales": "Ventes du jour",
+          "todayWithdrawals": "Retraits du jour",
+          "netChange": "Variation nette",
+          "actions": "Actions",
+          "viewDetails": "Voir détails",
+          "notInitialized": "Non initialisé",
+          "alerts": "Alerte(s)",
+          "warning": "Avertissement"
+        },
+        "selectPrompt": {
+          "title": "Sélectionner un entrepôt",
+          "description": "Choisissez un entrepôt dans la liste ou le tableau pour voir les détails"
+        },
+        "loading": "Chargement des données de caisse..."
+      }
     }
   }
 }

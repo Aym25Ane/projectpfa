@@ -95,8 +95,7 @@ function generateAlerts(
     alerts.push({
       type: "info",
       code: "NO_INITIAL_BALANCE",
-      message:
-        "Initial balance not set. Cash tracking may be inaccurate.",
+      message: "Initial balance not set. Cash tracking may be inaccurate.",
     })
   }
 
@@ -113,17 +112,73 @@ function generateAlerts(
 }
 
 /**
+ * Convert date range preset to actual dates
+ */
+function getDateRangeFromPreset(preset: DateRangePreset): {
+  startDate: Date
+  endDate: Date
+  label: string
+} {
+  const now = new Date()
+  const today = startOfDay(now)
+  const endOfToday = endOfDay(now)
+
+  switch (preset) {
+    case "today":
+      return { startDate: today, endDate: endOfToday, label: "Today" }
+    case "yesterday": {
+      const yesterday = subDays(today, 1)
+      return {
+        startDate: yesterday,
+        endDate: endOfDay(yesterday),
+        label: "Yesterday",
+      }
+    }
+    case "last7days":
+      return {
+        startDate: subDays(today, 6),
+        endDate: endOfToday,
+        label: "Last 7 Days",
+      }
+    case "last30days":
+      return {
+        startDate: subDays(today, 29),
+        endDate: endOfToday,
+        label: "Last 30 Days",
+      }
+    case "thisMonth":
+      return {
+        startDate: startOfMonth(now),
+        endDate: endOfToday,
+        label: "This Month",
+      }
+    case "lastMonth": {
+      const lastMonth = subMonths(now, 1)
+      return {
+        startDate: startOfMonth(lastMonth),
+        endDate: endOfMonth(lastMonth),
+        label: "Last Month",
+      }
+    }
+    case "allTime":
+    default:
+      return { startDate: new Date(0), endDate: endOfToday, label: "All Time" }
+  }
+}
+
+/**
  * Get cumulative cash management dashboard data for a warehouse
  * Cash is calculated from the point tracking was initialized until now
+ * Period activity shows sales/withdrawals within the selected period
  */
 export async function getCashDashboardData(
-  warehouseId: number
+  warehouseId: number,
+  period: DateRangePreset = "today"
 ): Promise<CashDashboardData> {
   return await unstable_cache(
     async () => {
-      const today = new Date()
-      const dayStart = startOfDay(today)
-      const dayEnd = endOfDay(today)
+      const { startDate: periodStart, endDate: periodEnd } =
+        getDateRangeFromPreset(period)
 
       // Get the cash balance record for this warehouse
       const cashBalance = await db.warehouseCashBalance.findUnique({
@@ -192,22 +247,22 @@ export async function getCashDashboardData(
         _sum: { amount: true },
       })
 
-      // Get TODAY's cash sales
-      const todayCashSalesResult = await db.pOSSale.aggregate({
+      // Get PERIOD's cash sales (filtered by date range)
+      const periodCashSalesResult = await db.pOSSale.aggregate({
         where: {
           warehouseId,
           status: "COMPLETED",
           paymentMethod: "CASH",
-          createdAt: { gte: dayStart, lte: dayEnd },
+          createdAt: { gte: periodStart, lte: periodEnd },
         },
         _sum: { totalAmount: true },
       })
 
-      // Get TODAY's withdrawals
-      const todayWithdrawalsResult = await db.cashWithdrawal.aggregate({
+      // Get PERIOD's withdrawals (filtered by date range)
+      const periodWithdrawalsResult = await db.cashWithdrawal.aggregate({
         where: {
           warehouseId,
-          withdrawnAt: { gte: dayStart, lte: dayEnd },
+          withdrawnAt: { gte: periodStart, lte: periodEnd },
         },
         _sum: { amount: true },
         _max: { amount: true },
@@ -282,8 +337,8 @@ export async function getCashDashboardData(
       const totalCashSales = totalCashSalesResult._sum.totalAmount || 0
       const totalCashRefunds = totalCashRefundsResult._sum.totalAmount || 0
       const totalWithdrawals = totalWithdrawalsAmount._sum.amount || 0
-      const todayCashSales = todayCashSalesResult._sum.totalAmount || 0
-      const todayWithdrawals = todayWithdrawalsResult._sum.amount || 0
+      const todayCashSales = periodCashSalesResult._sum.totalAmount || 0
+      const todayWithdrawals = periodWithdrawalsResult._sum.amount || 0
       const todayNetChange = todayCashSales - todayWithdrawals
 
       const cardTotal = paymentMethodMap["CARD"]?.total || 0
@@ -303,12 +358,12 @@ export async function getCashDashboardData(
         0
       )
 
-      // Generate alerts
+      // Generate alerts (use period's withdrawals for large withdrawal alert)
       const alerts = generateAlerts(
         currentCash,
         !!cashBalance,
         todayWithdrawals,
-        todayWithdrawalsResult._max.amount
+        periodWithdrawalsResult._max.amount
       )
 
       return {
@@ -347,10 +402,10 @@ export async function getCashDashboardData(
         withdrawals: allWithdrawals,
       }
     },
-    [`cash-dashboard-cumulative-\${warehouseId}`],
+    [`cash-dashboard-cumulative-${warehouseId}-${period}`],
     {
       revalidate: 30,
-      tags: ["cash-management", `warehouse-\${warehouseId}`, "pos-sales"],
+      tags: ["cash-management", `warehouse-${warehouseId}`, "pos-sales"],
     }
   )()
 }
@@ -533,7 +588,7 @@ export async function getWithdrawalHistory(
     ],
     {
       revalidate: 60,
-      tags: ["cash-management", `warehouse-\${warehouseId}`],
+      tags: ["cash-management", `warehouse-${warehouseId}`],
     }
   )()
 }

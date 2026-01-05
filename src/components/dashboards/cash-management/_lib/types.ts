@@ -132,3 +132,183 @@ export interface InitialBalanceFormData {
   initialBalance: number
   notes?: string
 }
+
+// Dictionary type for internationalization
+export interface CashManagementDictionary {
+  pageTitle: string
+  pageDescription: string
+  periodActivity: string
+  dateRangeSelector: {
+    today: string
+    yesterday: string
+    last7days: string
+    last30days: string
+    thisMonth: string
+    lastMonth?: string
+    allTime: string
+  }
+  periodLabels: {
+    today: string
+    yesterday: string
+    last7days: string
+    last30days: string
+    thisMonth: string
+    lastMonth: string
+    allTime: string
+  }
+  alerts: {
+    error: string
+    warning: string
+    info: string
+    negativeCash: string
+    highCash: string
+    noInitialBalance: string
+    largeWithdrawal: string
+  }
+  header: {
+    since: string
+    refresh: string
+    export: string
+    exportAsCsv: string
+  }
+  periodSummary: {
+    sales: string
+    withdrawals: string
+    netChange: string
+  }
+  stats: {
+    cashOnHand: string
+    totalCashSales: string
+    totalWithdrawn: string
+    initialBalance: string
+    transactions: string
+    withdrawalsCount: string
+    edit: string
+    setInitialBalance: string
+  }
+  cashFlow: {
+    title: string
+    description: string
+    initialBalance: string
+    cashSalesNet: string
+    returnsExcluded: string
+    withdrawals: string
+    cashRetention: string
+  }
+  withdrawals: {
+    title: string
+    description: string
+    withdrawButton: string
+    noWithdrawals: string
+    by: string
+    delete: string
+  }
+  withdrawalStats: {
+    title: string
+    description: string
+    totalWithdrawn: string
+    periodWithdrawals: string
+    totalRecords: string
+    cashRetentionRate: string
+  }
+  infoCard: {
+    title: string
+    description: string
+    salesReports: string
+  }
+  dialogs: {
+    withdraw: {
+      title: string
+      description: string
+      amountLabel: string
+      amountPlaceholder: string
+      reasonLabel: string
+      reasonPlaceholder: string
+      cancel: string
+      submit: string
+    }
+    initialize: {
+      titleUpdate: string
+      titleCreate: string
+      descriptionUpdate: string
+      descriptionCreate: string
+      amountLabel: string
+      amountPlaceholder: string
+      notesLabel: string
+      notesPlaceholder: string
+      cancel: string
+      submitUpdate: string
+      submitCreate: string
+    }
+    deleteWithdrawal: {
+      title: string
+      description: string
+      cancel: string
+      confirm: string
+    }
+  }
+  toasts: {
+    withdrawalSuccess: string
+    withdrawalError: string
+    initializeSuccess: string
+    updateSuccess: string
+    initializeError: string
+    deleteSuccess: string
+    deleteError: string
+    exportSuccess: string
+    invalidAmount: string
+    exceedsAvailable: string
+    genericError: string
+  }
+  export: {
+    reportTitle: string
+    generated: string
+    summary: string
+    periodActivity: string
+    withdrawalsSection: string
+    date: string
+    amount: string
+    reason: string
+    by: string
+  }
+  admin?: {
+    pageTitle?: string
+    pageDescriptionOverview?: string
+    pageDescriptionDetail?: string
+    backToOverview?: string
+    selectWarehouse?: string
+    overview?: {
+      totalCashOnHand?: string
+      acrossWarehouses?: string
+      todaysCashSales?: string
+      totalCashReceived?: string
+      todaysWithdrawals?: string
+      totalWithdrawnToday?: string
+      todaysNetChange?: string
+      salesMinusWithdrawals?: string
+    }
+    alertsSummary?: {
+      warehousesNeedAttention?: string
+      reviewWarehouses?: string
+    }
+    table?: {
+      title?: string
+      warehouse?: string
+      status?: string
+      cashOnHand?: string
+      todaySales?: string
+      todayWithdrawals?: string
+      netChange?: string
+      actions?: string
+      viewDetails?: string
+      notInitialized?: string
+      alerts?: string
+      warning?: string
+    }
+    selectPrompt?: {
+      title?: string
+      description?: string
+    }
+    loading?: string
+  }
+}

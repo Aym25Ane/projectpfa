@@ -1,5 +1,183 @@
 {
   "warehouseDashboard": {
+    "cashManagement": {
+      "pageTitle": "إدارة النقد",
+      "pageDescription": "تتبع وإدارة التدفق النقدي للمستودع",
+      "periodActivity": "نشاط {period}",
+      "dateRangeSelector": {
+        "today": "اليوم",
+        "yesterday": "أمس",
+        "last7days": "7 أيام",
+        "last30days": "30 يوم",
+        "thisMonth": "هذا الشهر",
+        "lastMonth": "الشهر الماضي",
+        "allTime": "كل الوقت"
+      },
+      "periodLabels": {
+        "today": "اليوم",
+        "yesterday": "أمس",
+        "last7days": "آخر 7 أيام",
+        "last30days": "آخر 30 يوم",
+        "thisMonth": "هذا الشهر",
+        "lastMonth": "الشهر الماضي",
+        "allTime": "كل الوقت"
+      },
+      "alerts": {
+        "error": "خطأ",
+        "warning": "تحذير",
+        "info": "معلومات",
+        "negativeCash": "النقد في الصندوق سالب. يرجى التحقق من المعاملات.",
+        "highCash": "النقد في الصندوق يتجاوز {threshold} درهم. فكر في السحب.",
+        "noInitialBalance": "الرصيد الافتتاحي غير محدد. قد يكون تتبع النقد غير دقيق.",
+        "largeWithdrawal": "تم تسجيل سحب كبير بقيمة {amount} درهم."
+      },
+      "header": {
+        "since": "منذ {date}",
+        "refresh": "تحديث البيانات",
+        "export": "تصدير",
+        "exportAsCsv": "تصدير كـ CSV"
+      },
+      "periodSummary": {
+        "sales": "مبيعات {period}",
+        "withdrawals": "سحوبات {period}",
+        "netChange": "صافي التغيير {period}"
+      },
+      "stats": {
+        "cashOnHand": "النقد في الصندوق",
+        "totalCashSales": "إجمالي المبيعات النقدية",
+        "totalWithdrawn": "إجمالي المسحوب",
+        "initialBalance": "الرصيد الافتتاحي",
+        "transactions": "{count} معاملة",
+        "withdrawalsCount": "{count} سحب",
+        "edit": "تعديل",
+        "setInitialBalance": "تعيين الرصيد الافتتاحي"
+      },
+      "cashFlow": {
+        "title": "تفصيل التدفق النقدي",
+        "description": "كيف يتم حساب رصيدك النقدي",
+        "initialBalance": "الرصيد الافتتاحي",
+        "cashSalesNet": "المبيعات النقدية (صافي)",
+        "returnsExcluded": "المرتجعات مستثناة: {amount}",
+        "withdrawals": "السحوبات",
+        "cashRetention": "معدل الاحتفاظ بالنقد"
+      },
+      "withdrawals": {
+        "title": "السحوبات",
+        "description": "السحوبات النقدية الأخيرة",
+        "withdrawButton": "سحب",
+        "noWithdrawals": "لا توجد سحوبات مسجلة",
+        "by": "بواسطة",
+        "delete": "حذف"
+      },
+      "withdrawalStats": {
+        "title": "إحصائيات السحب",
+        "description": "ملخص السحوبات النقدية",
+        "totalWithdrawn": "إجمالي المسحوب",
+        "periodWithdrawals": "سحوبات {period}",
+        "totalRecords": "إجمالي السجلات",
+        "cashRetentionRate": "معدل الاحتفاظ بالنقد"
+      },
+      "infoCard": {
+        "title": "حول إدارة النقد",
+        "description": "هذه الصفحة تتبع النقد الفعلي فقط. للاطلاع على تفاصيل المبيعات حسب طريقة الدفع، راجع صفحة {salesReports}.",
+        "salesReports": "تقارير المبيعات"
+      },
+      "dialogs": {
+        "withdraw": {
+          "title": "سحب نقدي",
+          "description": "تسجيل سحب نقدي. المتاح: {amount}",
+          "amountLabel": "المبلغ (درهم)",
+          "amountPlaceholder": "0.00",
+          "reasonLabel": "السبب (اختياري)",
+          "reasonPlaceholder": "مثال: تحصيل يومي...",
+          "cancel": "إلغاء",
+          "submit": "سحب"
+        },
+        "initialize": {
+          "titleUpdate": "تحديث الرصيد الافتتاحي",
+          "titleCreate": "بدء تتبع النقد",
+          "descriptionUpdate": "تحديث مبلغ النقد الابتدائي.",
+          "descriptionCreate": "تعيين مبلغ النقد الابتدائي.",
+          "amountLabel": "الرصيد الافتتاحي (درهم)",
+          "amountPlaceholder": "0.00",
+          "notesLabel": "ملاحظات (اختياري)",
+          "notesPlaceholder": "أي ملاحظات...",
+          "cancel": "إلغاء",
+          "submitUpdate": "تحديث",
+          "submitCreate": "بدء"
+        },
+        "deleteWithdrawal": {
+          "title": "حذف السحب؟",
+          "description": "هل أنت متأكد من حذف هذا السحب بقيمة {amount}؟",
+          "cancel": "إلغاء",
+          "confirm": "حذف"
+        }
+      },
+      "toasts": {
+        "withdrawalSuccess": "تم تسجيل السحب بنجاح",
+        "withdrawalError": "فشل تسجيل السحب",
+        "initializeSuccess": "تم بدء تتبع النقد",
+        "updateSuccess": "تم تحديث الرصيد الافتتاحي",
+        "initializeError": "فشل الحفظ",
+        "deleteSuccess": "تم حذف السحب بنجاح",
+        "deleteError": "فشل حذف السحب",
+        "exportSuccess": "تم تصدير التقرير",
+        "invalidAmount": "يرجى إدخال مبلغ صحيح",
+        "exceedsAvailable": "مبلغ السحب يتجاوز النقد المتاح",
+        "genericError": "حدث خطأ"
+      },
+      "export": {
+        "reportTitle": "تقرير إدارة النقد",
+        "generated": "تم الإنشاء",
+        "summary": "ملخص",
+        "periodActivity": "نشاط الفترة",
+        "withdrawalsSection": "السحوبات",
+        "date": "التاريخ",
+        "amount": "المبلغ",
+        "reason": "السبب",
+        "by": "بواسطة"
+      },
+      "admin": {
+        "pageTitle": "إدارة النقد",
+        "pageDescriptionOverview": "مراقبة التدفق النقدي لجميع المستودعات",
+        "pageDescriptionDetail": "عرض تفاصيل {warehouse}",
+        "backToOverview": "→ العودة للنظرة العامة",
+        "selectWarehouse": "اختر مستودع",
+        "overview": {
+          "totalCashOnHand": "إجمالي النقد في الصندوق",
+          "acrossWarehouses": "عبر {count} مستودع",
+          "todaysCashSales": "مبيعات اليوم النقدية",
+          "totalCashReceived": "إجمالي النقد المستلم اليوم",
+          "todaysWithdrawals": "سحوبات اليوم",
+          "totalWithdrawnToday": "إجمالي المسحوب اليوم",
+          "todaysNetChange": "صافي تغيير اليوم",
+          "salesMinusWithdrawals": "المبيعات ناقص السحوبات"
+        },
+        "alertsSummary": {
+          "warehousesNeedAttention": "{count} مستودع يحتاج انتباه",
+          "reviewWarehouses": "راجع المستودعات أدناه للتفاصيل"
+        },
+        "table": {
+          "title": "جميع المستودعات",
+          "warehouse": "المستودع",
+          "status": "الحالة",
+          "cashOnHand": "النقد في الصندوق",
+          "todaySales": "مبيعات اليوم",
+          "todayWithdrawals": "سحوبات اليوم",
+          "netChange": "صافي التغيير",
+          "actions": "الإجراءات",
+          "viewDetails": "عرض التفاصيل",
+          "notInitialized": "غير مهيأ",
+          "alerts": "تنبيه",
+          "warning": "تحذير"
+        },
+        "selectPrompt": {
+          "title": "اختر مستودع",
+          "description": "اختر مستودع من القائمة أو الجدول لعرض التفاصيل"
+        },
+        "loading": "جاري تحميل بيانات النقد..."
+      }
+    },
     "supportTickets": {
       "statuses": {
         "ALL": "الكل",

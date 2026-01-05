@@ -7,13 +7,10 @@ import { toast } from "sonner"
 import {
   AlertTriangle,
   ArrowDownFromLine,
-  ArrowUpRight,
   ArrowDownRight,
+  ArrowUpRight,
   Banknote,
-  Building2,
   CalendarClock,
-  Clock,
-  CreditCard,
   Download,
   FileText,
   Info,
@@ -28,10 +25,16 @@ import {
   XCircle,
 } from "lucide-react"
 
-import type { CashAlert, CashDashboardData, CashWithdrawal } from "../_lib/types"
+import type {
+  CashAlert,
+  CashDashboardData,
+  CashManagementDictionary,
+  CashWithdrawal,
+} from "../_lib/types"
 
 import { cn, formatCurrency } from "@/lib/utils"
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,7 +45,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -86,35 +88,151 @@ interface CashManagementDashboardProps {
   canSetInitialBalance?: boolean
   warehouseName?: string
   showHeader?: boolean
+  periodLabel?: string
+  dictionary?: CashManagementDictionary
 }
 
-const paymentMethodConfig: Record<
-  string,
-  { label: string; icon: typeof Banknote; color: string; bgColor: string }
-> = {
-  CASH: {
-    label: "Cash",
-    icon: Banknote,
-    color: "text-emerald-600",
-    bgColor: "bg-emerald-100 dark:bg-emerald-900/30",
+// Default dictionary for fallback (English)
+const defaultDictionary: CashManagementDictionary = {
+  pageTitle: "Cash Management",
+  pageDescription: "Track and manage your warehouse cash flow",
+  periodActivity: "Period Activity",
+  dateRangeSelector: {
+    today: "Today",
+    yesterday: "Yesterday",
+    last7days: "7 Days",
+    last30days: "30 Days",
+    thisMonth: "This Month",
+    lastMonth: "Last Month",
+    allTime: "All Time",
   },
-  CARD: {
-    label: "Card",
-    icon: CreditCard,
-    color: "text-blue-600",
-    bgColor: "bg-blue-100 dark:bg-blue-900/30",
+  periodLabels: {
+    today: "Today",
+    yesterday: "Yesterday",
+    last7days: "Last 7 Days",
+    last30days: "Last 30 Days",
+    thisMonth: "This Month",
+    lastMonth: "Last Month",
+    allTime: "All Time",
   },
-  BANK_TRANSFER: {
-    label: "Bank Transfer",
-    icon: Building2,
-    color: "text-violet-600",
-    bgColor: "bg-violet-100 dark:bg-violet-900/30",
+  alerts: {
+    error: "Error",
+    warning: "Warning",
+    info: "Info",
+    negativeCash: "Cash on hand is negative. Please verify transactions.",
+    highCash:
+      "Cash on hand exceeds {threshold} DH. Consider making a withdrawal.",
+    noInitialBalance:
+      "Initial balance not set. Cash tracking may be inaccurate.",
+    largeWithdrawal: "Large withdrawal of {amount} DH recorded.",
   },
-  LOAN: {
-    label: "Loan",
-    icon: Clock,
-    color: "text-amber-600",
-    bgColor: "bg-amber-100 dark:bg-amber-900/30",
+  header: {
+    since: "Since {date}",
+    refresh: "Refresh data",
+    export: "Export",
+    exportAsCsv: "Export as CSV",
+  },
+  periodSummary: {
+    sales: "{period} Sales",
+    withdrawals: "{period} Withdrawals",
+    netChange: "{period} Net Change",
+  },
+  stats: {
+    cashOnHand: "Cash on Hand",
+    totalCashSales: "Total Cash Sales",
+    totalWithdrawn: "Total Withdrawn",
+    initialBalance: "Initial Balance",
+    transactions: "{count} transactions",
+    withdrawalsCount: "{count} withdrawals",
+    edit: "Edit",
+    setInitialBalance: "Set initial balance",
+  },
+  cashFlow: {
+    title: "Cash Flow Breakdown",
+    description: "How your cash balance is calculated",
+    initialBalance: "Initial Balance",
+    cashSalesNet: "Cash Sales (net)",
+    returnsExcluded: "Returns excluded: {amount}",
+    withdrawals: "Withdrawals",
+    cashRetention: "Cash retention",
+  },
+  withdrawals: {
+    title: "Withdrawals",
+    description: "Recent cash withdrawals",
+    withdrawButton: "Withdraw",
+    noWithdrawals: "No withdrawals recorded yet",
+    by: "by",
+    delete: "Delete",
+  },
+  withdrawalStats: {
+    title: "Withdrawal Stats",
+    description: "Cash withdrawal summary",
+    totalWithdrawn: "Total Withdrawn",
+    periodWithdrawals: "Today's Withdrawals",
+    totalRecords: "Total Records",
+    cashRetentionRate: "Cash Retention Rate",
+  },
+  infoCard: {
+    title: "About Cash Management",
+    description:
+      "This page tracks physical cash only. For complete sales breakdown by payment method, see the {salesReports} page.",
+    salesReports: "Sales Reports",
+  },
+  dialogs: {
+    withdraw: {
+      title: "Withdraw Cash",
+      description: "Record a cash withdrawal. Available: {amount}",
+      amountLabel: "Amount (DH)",
+      amountPlaceholder: "0.00",
+      reasonLabel: "Reason (optional)",
+      reasonPlaceholder: "e.g., Daily collection...",
+      cancel: "Cancel",
+      submit: "Withdraw",
+    },
+    initialize: {
+      titleUpdate: "Update Initial Balance",
+      titleCreate: "Initialize Cash Tracking",
+      descriptionUpdate: "Update the starting cash amount.",
+      descriptionCreate: "Set the starting cash amount.",
+      amountLabel: "Initial Balance (DH)",
+      amountPlaceholder: "0.00",
+      notesLabel: "Notes (optional)",
+      notesPlaceholder: "Any notes...",
+      cancel: "Cancel",
+      submitUpdate: "Update",
+      submitCreate: "Initialize",
+    },
+    deleteWithdrawal: {
+      title: "Delete Withdrawal?",
+      description:
+        "Are you sure you want to delete this withdrawal of {amount}?",
+      cancel: "Cancel",
+      confirm: "Delete",
+    },
+  },
+  toasts: {
+    withdrawalSuccess: "Withdrawal recorded successfully",
+    withdrawalError: "Failed to record withdrawal",
+    initializeSuccess: "Cash tracking initialized",
+    updateSuccess: "Initial balance updated",
+    initializeError: "Failed to save",
+    deleteSuccess: "Withdrawal deleted successfully",
+    deleteError: "Failed to delete withdrawal",
+    exportSuccess: "Report exported",
+    invalidAmount: "Please enter a valid amount",
+    exceedsAvailable: "Withdrawal amount exceeds available cash",
+    genericError: "An error occurred",
+  },
+  export: {
+    reportTitle: "Cash Management Report",
+    generated: "Generated",
+    summary: "Summary",
+    periodActivity: "Period Activity",
+    withdrawalsSection: "Withdrawals",
+    date: "Date",
+    amount: "Amount",
+    reason: "Reason",
+    by: "By",
   },
 }
 
@@ -137,9 +255,57 @@ export function CashManagementDashboard({
   canSetInitialBalance = true,
   warehouseName,
   showHeader = true,
+  periodLabel = "Today",
+  dictionary,
 }: CashManagementDashboardProps) {
   const router = useRouter()
-  
+  // Use provided dictionary or fall back to default, with deep merge for safety
+  const t: CashManagementDictionary = {
+    ...defaultDictionary,
+    ...dictionary,
+    dateRangeSelector: {
+      ...defaultDictionary.dateRangeSelector,
+      ...dictionary?.dateRangeSelector,
+    },
+    periodLabels: {
+      ...defaultDictionary.periodLabels,
+      ...dictionary?.periodLabels,
+    },
+    alerts: { ...defaultDictionary.alerts, ...dictionary?.alerts },
+    header: { ...defaultDictionary.header, ...dictionary?.header },
+    periodSummary: {
+      ...defaultDictionary.periodSummary,
+      ...dictionary?.periodSummary,
+    },
+    stats: { ...defaultDictionary.stats, ...dictionary?.stats },
+    cashFlow: { ...defaultDictionary.cashFlow, ...dictionary?.cashFlow },
+    withdrawals: {
+      ...defaultDictionary.withdrawals,
+      ...dictionary?.withdrawals,
+    },
+    withdrawalStats: {
+      ...defaultDictionary.withdrawalStats,
+      ...dictionary?.withdrawalStats,
+    },
+    infoCard: { ...defaultDictionary.infoCard, ...dictionary?.infoCard },
+    dialogs: {
+      withdraw: {
+        ...defaultDictionary.dialogs.withdraw,
+        ...dictionary?.dialogs?.withdraw,
+      },
+      initialize: {
+        ...defaultDictionary.dialogs.initialize,
+        ...dictionary?.dialogs?.initialize,
+      },
+      deleteWithdrawal: {
+        ...defaultDictionary.dialogs.deleteWithdrawal,
+        ...dictionary?.dialogs?.deleteWithdrawal,
+      },
+    },
+    toasts: { ...defaultDictionary.toasts, ...dictionary?.toasts },
+    export: { ...defaultDictionary.export, ...dictionary?.export },
+  }
+
   const [isWithdrawOpen, setIsWithdrawOpen] = useState(false)
   const [isInitOpen, setIsInitOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -150,7 +316,8 @@ export function CashManagementDashboard({
   )
   const [initNotes, setInitNotes] = useState(data.cashBalance?.notes || "")
   const [deletingId, setDeletingId] = useState<number | null>(null)
-  const [withdrawalToDelete, setWithdrawalToDelete] = useState<CashWithdrawal | null>(null)
+  const [withdrawalToDelete, setWithdrawalToDelete] =
+    useState<CashWithdrawal | null>(null)
 
   const handleWithdraw = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -158,11 +325,11 @@ export function CashManagementDashboard({
     try {
       const numAmount = parseFloat(withdrawAmount)
       if (isNaN(numAmount) || numAmount <= 0) {
-        toast.error("Please enter a valid amount")
+        toast.error(t.toasts.invalidAmount)
         return
       }
       if (numAmount > data.currentCash) {
-        toast.error("Withdrawal amount exceeds available cash")
+        toast.error(t.toasts.exceedsAvailable)
         return
       }
       const result = await recordWithdrawal(warehouseId, {
@@ -170,16 +337,16 @@ export function CashManagementDashboard({
         reason: withdrawReason || undefined,
       })
       if (result.success) {
-        toast.success("Withdrawal recorded successfully")
+        toast.success(t.toasts.withdrawalSuccess)
         setIsWithdrawOpen(false)
         setWithdrawAmount("")
         setWithdrawReason("")
         router.refresh()
       } else {
-        toast.error(result.error || "Failed to record withdrawal")
+        toast.error(result.error || t.toasts.withdrawalError)
       }
     } catch {
-      toast.error("An error occurred")
+      toast.error(t.toasts.genericError)
     } finally {
       setIsLoading(false)
     }
@@ -191,7 +358,7 @@ export function CashManagementDashboard({
     try {
       const numAmount = parseFloat(initAmount)
       if (isNaN(numAmount) || numAmount < 0) {
-        toast.error("Please enter a valid amount")
+        toast.error(t.toasts.invalidAmount)
         return
       }
       const result = await initializeCashBalance(warehouseId, {
@@ -199,14 +366,16 @@ export function CashManagementDashboard({
         notes: initNotes || undefined,
       })
       if (result.success) {
-        toast.success(data.cashBalance ? "Initial balance updated" : "Cash tracking initialized")
+        toast.success(
+          data.cashBalance ? t.toasts.updateSuccess : t.toasts.initializeSuccess
+        )
         setIsInitOpen(false)
         router.refresh()
       } else {
-        toast.error(result.error || "Failed to save")
+        toast.error(result.error || t.toasts.initializeError)
       }
     } catch {
-      toast.error("An error occurred")
+      toast.error(t.toasts.genericError)
     } finally {
       setIsLoading(false)
     }
@@ -218,13 +387,13 @@ export function CashManagementDashboard({
     try {
       const result = await deleteWithdrawal(withdrawalToDelete.id)
       if (result.success) {
-        toast.success("Withdrawal deleted successfully")
+        toast.success(t.toasts.deleteSuccess)
         router.refresh()
       } else {
-        toast.error(result.error || "Failed to delete withdrawal")
+        toast.error(result.error || t.toasts.deleteError)
       }
     } catch {
-      toast.error("An error occurred")
+      toast.error(t.toasts.genericError)
     } finally {
       setDeletingId(null)
       setWithdrawalToDelete(null)
@@ -233,22 +402,31 @@ export function CashManagementDashboard({
 
   const handleExportCSV = () => {
     const rows = [
-      ["Cash Management Report", warehouseName || "Warehouse"],
-      ["Generated", format(new Date(), "yyyy-MM-dd HH:mm")],
+      [t.export.reportTitle, warehouseName || "Warehouse"],
+      [t.export.generated, format(new Date(), "yyyy-MM-dd HH:mm")],
       [],
-      ["Summary"],
-      ["Initial Balance", data.initialBalance.toString()],
-      ["Total Cash Sales", data.totalCashSales.toString()],
-      ["Total Withdrawals", data.totalWithdrawals.toString()],
-      ["Cash on Hand", data.currentCash.toString()],
+      [t.export.summary],
+      [t.stats.initialBalance, data.initialBalance.toString()],
+      [t.stats.totalCashSales, data.totalCashSales.toString()],
+      [t.stats.totalWithdrawn, data.totalWithdrawals.toString()],
+      [t.stats.cashOnHand, data.currentCash.toString()],
       [],
-      ["Today Activity"],
-      ["Today Sales", data.todayCashSales.toString()],
-      ["Today Withdrawals", data.todayWithdrawals.toString()],
-      ["Today Net Change", data.todayNetChange.toString()],
+      [t.export.periodActivity],
+      [
+        t.periodSummary.sales.replace("{period}", periodLabel),
+        data.todayCashSales.toString(),
+      ],
+      [
+        t.periodSummary.withdrawals.replace("{period}", periodLabel),
+        data.todayWithdrawals.toString(),
+      ],
+      [
+        t.periodSummary.netChange.replace("{period}", periodLabel),
+        data.todayNetChange.toString(),
+      ],
       [],
-      ["Withdrawals"],
-      ["Date", "Amount", "Reason", "By"],
+      [t.export.withdrawalsSection],
+      [t.export.date, t.export.amount, t.export.reason, t.export.by],
       ...data.withdrawals.map((w) => [
         format(new Date(w.withdrawnAt), "yyyy-MM-dd HH:mm"),
         w.amount.toString(),
@@ -261,19 +439,19 @@ export function CashManagementDashboard({
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
     const link = document.createElement("a")
     link.href = URL.createObjectURL(blob)
-    link.download = "cash-report-" + (warehouseName || warehouseId) + "-" + format(new Date(), "yyyy-MM-dd") + ".csv"
+    link.download =
+      "cash-report-" +
+      (warehouseName || warehouseId) +
+      "-" +
+      format(new Date(), "yyyy-MM-dd") +
+      ".csv"
     link.click()
-    toast.success("Report exported")
+    toast.success(t.toasts.exportSuccess)
   }
 
   const totalInflow = data.initialBalance + data.totalCashSales
-  const cashPercentage = totalInflow > 0 ? (data.currentCash / totalInflow) * 100 : 0
-
-  const sortedPaymentMethods = [...data.salesByPaymentMethod].sort((a, b) => {
-    if (a.paymentMethod === "CASH") return -1
-    if (b.paymentMethod === "CASH") return 1
-    return b.total - a.total
-  })
+  const cashPercentage =
+    totalInflow > 0 ? (data.currentCash / totalInflow) * 100 : 0
 
   return (
     <div className="space-y-6">
@@ -282,21 +460,31 @@ export function CashManagementDashboard({
         <div className="space-y-3">
           {data.alerts.map((alert, index) => {
             const AlertIcon = getAlertIcon(alert.type)
+            const alertTitle =
+              alert.type === "error"
+                ? t.alerts.error
+                : alert.type === "warning"
+                  ? t.alerts.warning
+                  : t.alerts.info
             return (
               <Alert
                 key={index}
                 variant={alert.type === "error" ? "destructive" : "default"}
                 className={cn(
-                  alert.type === "warning" && "border-amber-500 bg-amber-50 dark:bg-amber-950/20",
-                  alert.type === "info" && "border-blue-500 bg-blue-50 dark:bg-blue-950/20"
+                  alert.type === "warning" &&
+                    "border-amber-500 bg-amber-50 dark:bg-amber-950/20",
+                  alert.type === "info" &&
+                    "border-blue-500 bg-blue-50 dark:bg-blue-950/20"
                 )}
               >
-                <AlertIcon className={cn(
-                  "h-4 w-4",
-                  alert.type === "warning" && "text-amber-600",
-                  alert.type === "info" && "text-blue-600"
-                )} />
-                <AlertTitle className="capitalize">{alert.type}</AlertTitle>
+                <AlertIcon
+                  className={cn(
+                    "h-4 w-4",
+                    alert.type === "warning" && "text-amber-600",
+                    alert.type === "info" && "text-blue-600"
+                  )}
+                />
+                <AlertTitle>{alertTitle}</AlertTitle>
                 <AlertDescription>{alert.message}</AlertDescription>
               </Alert>
             )
@@ -309,33 +497,42 @@ export function CashManagementDashboard({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">
-              {warehouseName ? warehouseName : "Cash Management"}
+              {warehouseName ? warehouseName : t.pageTitle}
             </h1>
-            <p className="text-muted-foreground mt-1">
-              Track and manage your warehouse cash flow
-            </p>
+            <p className="text-muted-foreground mt-1">{t.pageDescription}</p>
           </div>
           <div className="flex items-center gap-3">
             {data.cashBalance && (
               <Badge variant="outline" className="gap-1.5 py-1.5 px-3">
                 <CalendarClock className="h-3.5 w-3.5" />
-                Since {format(new Date(data.cashBalance.initializedAt), "MMM d, yyyy")}
+                {t.header.since.replace(
+                  "{date}",
+                  format(
+                    new Date(data.cashBalance.initializedAt),
+                    "MMM d, yyyy"
+                  )
+                )}
               </Badge>
             )}
-            <Button variant="outline" size="icon" onClick={() => router.refresh()} title="Refresh data">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => router.refresh()}
+              title={t.header.refresh}
+            >
               <RefreshCw className="h-4 w-4" />
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm">
                   <Download className="h-4 w-4 mr-2" />
-                  Export
+                  {t.header.export}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={handleExportCSV}>
                   <FileText className="h-4 w-4 mr-2" />
-                  Export as CSV
+                  {t.header.exportAsCsv}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -343,13 +540,15 @@ export function CashManagementDashboard({
         </div>
       )}
 
-      {/* Today's Activity Summary */}
+      {/* Period Activity Summary */}
       <div className="grid gap-4 sm:grid-cols-3">
         <Card className="border-green-200 dark:border-green-800 bg-gradient-to-br from-green-50 to-green-100/50 dark:from-green-950/50 dark:to-green-900/20">
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-green-700 dark:text-green-300">Today Sales</p>
+                <p className="text-sm font-medium text-green-700 dark:text-green-300">
+                  {t.periodSummary.sales.replace("{period}", periodLabel)}
+                </p>
                 <p className="text-2xl font-bold text-green-700 dark:text-green-300">
                   +{formatCurrency(data.todayCashSales)}
                 </p>
@@ -365,7 +564,9 @@ export function CashManagementDashboard({
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-orange-700 dark:text-orange-300">Today Withdrawals</p>
+                <p className="text-sm font-medium text-orange-700 dark:text-orange-300">
+                  {t.periodSummary.withdrawals.replace("{period}", periodLabel)}
+                </p>
                 <p className="text-2xl font-bold text-orange-700 dark:text-orange-300">
                   -{formatCurrency(data.todayWithdrawals)}
                 </p>
@@ -377,30 +578,47 @@ export function CashManagementDashboard({
           </CardContent>
         </Card>
 
-        <Card className={cn(
-          "border-2",
-          data.todayNetChange >= 0
-            ? "border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-950/50 dark:to-emerald-900/20"
-            : "border-red-200 dark:border-red-800 bg-gradient-to-br from-red-50 to-red-100/50 dark:from-red-950/50 dark:to-red-900/20"
-        )}>
+        <Card
+          className={cn(
+            "border-2",
+            data.todayNetChange >= 0
+              ? "border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-950/50 dark:to-emerald-900/20"
+              : "border-red-200 dark:border-red-800 bg-gradient-to-br from-red-50 to-red-100/50 dark:from-red-950/50 dark:to-red-900/20"
+          )}
+        >
           <CardContent className="pt-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className={cn(
-                  "text-sm font-medium",
-                  data.todayNetChange >= 0 ? "text-emerald-700 dark:text-emerald-300" : "text-red-700 dark:text-red-300"
-                )}>Today Net Change</p>
-                <p className={cn(
-                  "text-2xl font-bold",
-                  data.todayNetChange >= 0 ? "text-emerald-700 dark:text-emerald-300" : "text-red-700 dark:text-red-300"
-                )}>
-                  {data.todayNetChange >= 0 ? "+" : ""}{formatCurrency(data.todayNetChange)}
+                <p
+                  className={cn(
+                    "text-sm font-medium",
+                    data.todayNetChange >= 0
+                      ? "text-emerald-700 dark:text-emerald-300"
+                      : "text-red-700 dark:text-red-300"
+                  )}
+                >
+                  {t.periodSummary.netChange.replace("{period}", periodLabel)}
+                </p>
+                <p
+                  className={cn(
+                    "text-2xl font-bold",
+                    data.todayNetChange >= 0
+                      ? "text-emerald-700 dark:text-emerald-300"
+                      : "text-red-700 dark:text-red-300"
+                  )}
+                >
+                  {data.todayNetChange >= 0 ? "+" : ""}
+                  {formatCurrency(data.todayNetChange)}
                 </p>
               </div>
-              <div className={cn(
-                "p-3 rounded-full",
-                data.todayNetChange >= 0 ? "bg-emerald-100 dark:bg-emerald-900" : "bg-red-100 dark:bg-red-900"
-              )}>
+              <div
+                className={cn(
+                  "p-3 rounded-full",
+                  data.todayNetChange >= 0
+                    ? "bg-emerald-100 dark:bg-emerald-900"
+                    : "bg-red-100 dark:bg-red-900"
+                )}
+              >
                 {data.todayNetChange >= 0 ? (
                   <TrendingUp className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                 ) : (
@@ -415,26 +633,36 @@ export function CashManagementDashboard({
       {/* Main Stats Row */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Cash on Hand - Hero Card */}
-        <Card className={cn(
-          "sm:col-span-2 lg:col-span-1 border-2",
-          data.currentCash < 0
-            ? "border-red-500 bg-gradient-to-br from-red-50 to-red-100/50 dark:from-red-950/50 dark:to-red-900/20"
-            : "border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-950/50 dark:to-emerald-900/20"
-        )}>
+        <Card
+          className={cn(
+            "sm:col-span-2 lg:col-span-1 border-2",
+            data.currentCash < 0
+              ? "border-red-500 bg-gradient-to-br from-red-50 to-red-100/50 dark:from-red-950/50 dark:to-red-900/20"
+              : "border-emerald-200 dark:border-emerald-800 bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-950/50 dark:to-emerald-900/20"
+          )}
+        >
           <CardHeader className="pb-2">
-            <CardTitle className={cn(
-              "text-sm font-medium flex items-center gap-2",
-              data.currentCash < 0 ? "text-red-700 dark:text-red-300" : "text-emerald-700 dark:text-emerald-300"
-            )}>
+            <CardTitle
+              className={cn(
+                "text-sm font-medium flex items-center gap-2",
+                data.currentCash < 0
+                  ? "text-red-700 dark:text-red-300"
+                  : "text-emerald-700 dark:text-emerald-300"
+              )}
+            >
               <Wallet className="h-4 w-4" />
-              Cash on Hand
+              {t.stats.cashOnHand}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className={cn(
-              "text-3xl font-bold",
-              data.currentCash < 0 ? "text-red-700 dark:text-red-300" : "text-emerald-700 dark:text-emerald-300"
-            )}>
+            <div
+              className={cn(
+                "text-3xl font-bold",
+                data.currentCash < 0
+                  ? "text-red-700 dark:text-red-300"
+                  : "text-emerald-700 dark:text-emerald-300"
+              )}
+            >
               {formatCurrency(data.currentCash)}
             </div>
           </CardContent>
@@ -444,14 +672,19 @@ export function CashManagementDashboard({
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <TrendingUp className="h-4 w-4" />
-              Total Cash Sales
+              {t.stats.totalCashSales}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-600 dark:text-green-400">
               +{formatCurrency(data.totalCashSales)}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">{data.totalSales.count} transactions</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {t.stats.transactions.replace(
+                "{count}",
+                data.totalSales.count.toString()
+              )}
+            </p>
           </CardContent>
         </Card>
 
@@ -459,14 +692,19 @@ export function CashManagementDashboard({
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <TrendingDown className="h-4 w-4" />
-              Total Withdrawn
+              {t.stats.totalWithdrawn}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-orange-600 dark:text-orange-400">
               -{formatCurrency(data.totalWithdrawals)}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">{data.withdrawals.length} withdrawals</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {t.stats.withdrawalsCount.replace(
+                "{count}",
+                data.withdrawals.length.toString()
+              )}
+            </p>
           </CardContent>
         </Card>
 
@@ -474,41 +712,80 @@ export function CashManagementDashboard({
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <Banknote className="h-4 w-4" />
-              Initial Balance
+              {t.stats.initialBalance}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(data.initialBalance)}</div>
+            <div className="text-2xl font-bold">
+              {formatCurrency(data.initialBalance)}
+            </div>
             {canSetInitialBalance && (
               <Dialog open={isInitOpen} onOpenChange={setIsInitOpen}>
                 <DialogTrigger asChild>
                   <Button variant="link" className="h-auto p-0 text-xs">
-                    {data.cashBalance ? "Edit" : "Set initial balance"}
+                    {data.cashBalance
+                      ? t.stats.edit
+                      : t.stats.setInitialBalance}
                   </Button>
                 </DialogTrigger>
                 <DialogContent>
                   <form onSubmit={handleInitialize}>
                     <DialogHeader>
-                      <DialogTitle>{data.cashBalance ? "Update Initial Balance" : "Initialize Cash Tracking"}</DialogTitle>
+                      <DialogTitle>
+                        {data.cashBalance
+                          ? t.dialogs.initialize.titleUpdate
+                          : t.dialogs.initialize.titleCreate}
+                      </DialogTitle>
                       <DialogDescription>
-                        {data.cashBalance ? "Update the starting cash amount." : "Set the starting cash amount."}
+                        {data.cashBalance
+                          ? t.dialogs.initialize.descriptionUpdate
+                          : t.dialogs.initialize.descriptionCreate}
                       </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
                       <div className="grid gap-2">
-                        <Label htmlFor="init-amount">Initial Balance (DH)</Label>
-                        <Input id="init-amount" type="number" step="0.01" min="0" placeholder="0.00" value={initAmount} onChange={(e) => setInitAmount(e.target.value)} required className="text-lg" />
+                        <Label htmlFor="init-amount">
+                          {t.dialogs.initialize.amountLabel}
+                        </Label>
+                        <Input
+                          id="init-amount"
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder={t.dialogs.initialize.amountPlaceholder}
+                          value={initAmount}
+                          onChange={(e) => setInitAmount(e.target.value)}
+                          required
+                          className="text-lg"
+                        />
                       </div>
                       <div className="grid gap-2">
-                        <Label htmlFor="init-notes">Notes (optional)</Label>
-                        <Textarea id="init-notes" placeholder="Any notes..." value={initNotes} onChange={(e) => setInitNotes(e.target.value)} />
+                        <Label htmlFor="init-notes">
+                          {t.dialogs.initialize.notesLabel}
+                        </Label>
+                        <Textarea
+                          id="init-notes"
+                          placeholder={t.dialogs.initialize.notesPlaceholder}
+                          value={initNotes}
+                          onChange={(e) => setInitNotes(e.target.value)}
+                        />
                       </div>
                     </div>
                     <DialogFooter>
-                      <Button type="button" variant="outline" onClick={() => setIsInitOpen(false)}>Cancel</Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setIsInitOpen(false)}
+                      >
+                        {t.dialogs.initialize.cancel}
+                      </Button>
                       <Button type="submit" disabled={isLoading}>
-                        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        {data.cashBalance ? "Update" : "Initialize"}
+                        {isLoading && (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        )}
+                        {data.cashBalance
+                          ? t.dialogs.initialize.submitUpdate
+                          : t.dialogs.initialize.submitCreate}
                       </Button>
                     </DialogFooter>
                   </form>
@@ -526,8 +803,8 @@ export function CashManagementDashboard({
           {/* Cash Flow Breakdown */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Cash Flow Breakdown</CardTitle>
-              <CardDescription>How your cash balance is calculated</CardDescription>
+              <CardTitle className="text-lg">{t.cashFlow.title}</CardTitle>
+              <CardDescription>{t.cashFlow.description}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-4">
@@ -536,9 +813,13 @@ export function CashManagementDashboard({
                     <div className="p-2 rounded-full bg-slate-100 dark:bg-slate-800">
                       <Banknote className="h-4 w-4 text-slate-600 dark:text-slate-400" />
                     </div>
-                    <span className="font-medium">Initial Balance</span>
+                    <span className="font-medium">
+                      {t.cashFlow.initialBalance}
+                    </span>
                   </div>
-                  <span className="font-semibold">{formatCurrency(data.initialBalance)}</span>
+                  <span className="font-semibold">
+                    {formatCurrency(data.initialBalance)}
+                  </span>
                 </div>
 
                 <div className="flex items-center justify-between p-3 rounded-lg bg-green-50 dark:bg-green-950/30">
@@ -547,13 +828,22 @@ export function CashManagementDashboard({
                       <Plus className="h-4 w-4 text-green-600 dark:text-green-400" />
                     </div>
                     <div>
-                      <span className="font-medium">Cash Sales (net)</span>
+                      <span className="font-medium">
+                        {t.cashFlow.cashSalesNet}
+                      </span>
                       {data.totalCashRefunds > 0 && (
-                        <p className="text-xs text-muted-foreground">Returns excluded: {formatCurrency(data.totalCashRefunds)}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {t.cashFlow.returnsExcluded.replace(
+                            "{amount}",
+                            formatCurrency(data.totalCashRefunds)
+                          )}
+                        </p>
                       )}
                     </div>
                   </div>
-                  <span className="font-semibold text-green-600 dark:text-green-400">+{formatCurrency(data.totalCashSales)}</span>
+                  <span className="font-semibold text-green-600 dark:text-green-400">
+                    +{formatCurrency(data.totalCashSales)}
+                  </span>
                 </div>
 
                 <div className="flex items-center justify-between p-3 rounded-lg bg-orange-50 dark:bg-orange-950/30">
@@ -561,24 +851,55 @@ export function CashManagementDashboard({
                     <div className="p-2 rounded-full bg-orange-100 dark:bg-orange-900">
                       <ArrowDownFromLine className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                     </div>
-                    <span className="font-medium">Withdrawals</span>
+                    <span className="font-medium">
+                      {t.cashFlow.withdrawals}
+                    </span>
                   </div>
-                  <span className="font-semibold text-orange-600 dark:text-orange-400">-{formatCurrency(data.totalWithdrawals)}</span>
+                  <span className="font-semibold text-orange-600 dark:text-orange-400">
+                    -{formatCurrency(data.totalWithdrawals)}
+                  </span>
                 </div>
 
                 <Separator />
 
-                <div className={cn(
-                  "flex items-center justify-between p-4 rounded-lg border",
-                  data.currentCash < 0 ? "bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800" : "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800"
-                )}>
+                <div
+                  className={cn(
+                    "flex items-center justify-between p-4 rounded-lg border",
+                    data.currentCash < 0
+                      ? "bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800"
+                      : "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800"
+                  )}
+                >
                   <div className="flex items-center gap-3">
-                    <div className={cn("p-2 rounded-full", data.currentCash < 0 ? "bg-red-100 dark:bg-red-900" : "bg-emerald-100 dark:bg-emerald-900")}>
-                      <Wallet className={cn("h-5 w-5", data.currentCash < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400")} />
+                    <div
+                      className={cn(
+                        "p-2 rounded-full",
+                        data.currentCash < 0
+                          ? "bg-red-100 dark:bg-red-900"
+                          : "bg-emerald-100 dark:bg-emerald-900"
+                      )}
+                    >
+                      <Wallet
+                        className={cn(
+                          "h-5 w-5",
+                          data.currentCash < 0
+                            ? "text-red-600 dark:text-red-400"
+                            : "text-emerald-600 dark:text-emerald-400"
+                        )}
+                      />
                     </div>
-                    <span className="font-semibold text-lg">Cash on Hand</span>
+                    <span className="font-semibold text-lg">
+                      {t.stats.cashOnHand}
+                    </span>
                   </div>
-                  <span className={cn("font-bold text-2xl", data.currentCash < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400")}>
+                  <span
+                    className={cn(
+                      "font-bold text-2xl",
+                      data.currentCash < 0
+                        ? "text-red-600 dark:text-red-400"
+                        : "text-emerald-600 dark:text-emerald-400"
+                    )}
+                  >
                     {formatCurrency(data.currentCash)}
                   </span>
                 </div>
@@ -586,10 +907,17 @@ export function CashManagementDashboard({
 
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Cash retention</span>
-                  <span className="font-medium">{Math.max(0, cashPercentage).toFixed(0)}%</span>
+                  <span className="text-muted-foreground">
+                    {t.cashFlow.cashRetention}
+                  </span>
+                  <span className="font-medium">
+                    {Math.max(0, cashPercentage).toFixed(0)}%
+                  </span>
                 </div>
-                <Progress value={Math.min(Math.max(0, cashPercentage), 100)} className="h-2" />
+                <Progress
+                  value={Math.min(Math.max(0, cashPercentage), 100)}
+                  className="h-2"
+                />
               </div>
             </CardContent>
           </Card>
@@ -598,40 +926,71 @@ export function CashManagementDashboard({
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
-                <CardTitle className="text-lg">Withdrawals</CardTitle>
-                <CardDescription>Recent cash withdrawals</CardDescription>
+                <CardTitle className="text-lg">{t.withdrawals.title}</CardTitle>
+                <CardDescription>{t.withdrawals.description}</CardDescription>
               </div>
               {canWithdraw && (
                 <Dialog open={isWithdrawOpen} onOpenChange={setIsWithdrawOpen}>
                   <DialogTrigger asChild>
                     <Button>
                       <ArrowDownFromLine className="h-4 w-4 mr-2" />
-                      Withdraw
+                      {t.withdrawals.withdrawButton}
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
                     <form onSubmit={handleWithdraw}>
                       <DialogHeader>
-                        <DialogTitle>Withdraw Cash</DialogTitle>
+                        <DialogTitle>{t.dialogs.withdraw.title}</DialogTitle>
                         <DialogDescription>
-                          Record a cash withdrawal. Available: {formatCurrency(data.currentCash)}
+                          {t.dialogs.withdraw.description.replace(
+                            "{amount}",
+                            formatCurrency(data.currentCash)
+                          )}
                         </DialogDescription>
                       </DialogHeader>
                       <div className="grid gap-4 py-4">
                         <div className="grid gap-2">
-                          <Label htmlFor="withdraw-amount">Amount (DH)</Label>
-                          <Input id="withdraw-amount" type="number" step="0.01" min="0.01" max={data.currentCash} placeholder="0.00" value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} required className="text-lg" />
+                          <Label htmlFor="withdraw-amount">
+                            {t.dialogs.withdraw.amountLabel}
+                          </Label>
+                          <Input
+                            id="withdraw-amount"
+                            type="number"
+                            step="0.01"
+                            min="0.01"
+                            max={data.currentCash}
+                            placeholder={t.dialogs.withdraw.amountPlaceholder}
+                            value={withdrawAmount}
+                            onChange={(e) => setWithdrawAmount(e.target.value)}
+                            required
+                            className="text-lg"
+                          />
                         </div>
                         <div className="grid gap-2">
-                          <Label htmlFor="withdraw-reason">Reason (optional)</Label>
-                          <Textarea id="withdraw-reason" placeholder="e.g., Daily collection..." value={withdrawReason} onChange={(e) => setWithdrawReason(e.target.value)} />
+                          <Label htmlFor="withdraw-reason">
+                            {t.dialogs.withdraw.reasonLabel}
+                          </Label>
+                          <Textarea
+                            id="withdraw-reason"
+                            placeholder={t.dialogs.withdraw.reasonPlaceholder}
+                            value={withdrawReason}
+                            onChange={(e) => setWithdrawReason(e.target.value)}
+                          />
                         </div>
                       </div>
                       <DialogFooter>
-                        <Button type="button" variant="outline" onClick={() => setIsWithdrawOpen(false)}>Cancel</Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setIsWithdrawOpen(false)}
+                        >
+                          {t.dialogs.withdraw.cancel}
+                        </Button>
                         <Button type="submit" disabled={isLoading}>
-                          {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                          Withdraw
+                          {isLoading && (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          )}
+                          {t.dialogs.withdraw.submit}
                         </Button>
                       </DialogFooter>
                     </form>
@@ -643,36 +1002,66 @@ export function CashManagementDashboard({
               {data.withdrawals.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
                   <ArrowDownFromLine className="h-10 w-10 mx-auto mb-3 opacity-50" />
-                  <p>No withdrawals recorded yet</p>
+                  <p>{t.withdrawals.noWithdrawals}</p>
                 </div>
               ) : (
                 <ScrollArea className="h-[300px]">
                   <div className="space-y-3">
                     {data.withdrawals.map((withdrawal) => (
-                      <div key={withdrawal.id} className="flex items-center justify-between p-3 rounded-lg border bg-card hover:bg-muted/50 transition-colors">
+                      <div
+                        key={withdrawal.id}
+                        className="flex items-center justify-between p-3 rounded-lg border bg-card hover:bg-muted/50 transition-colors"
+                      >
                         <div className="flex items-center gap-3">
                           <div className="p-2 rounded-full bg-orange-100 dark:bg-orange-900/50">
                             <ArrowDownFromLine className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                           </div>
                           <div>
-                            <p className="font-semibold text-orange-600 dark:text-orange-400">-{formatCurrency(withdrawal.amount)}</p>
+                            <p className="font-semibold text-orange-600 dark:text-orange-400">
+                              -{formatCurrency(withdrawal.amount)}
+                            </p>
                             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                              <span>{format(new Date(withdrawal.withdrawnAt), "MMM d, yyyy HH:mm")}</span>
-                              <span>by {withdrawal.withdrawnBy.firstName} {withdrawal.withdrawnBy.lastName}</span>
+                              <span>
+                                {format(
+                                  new Date(withdrawal.withdrawnAt),
+                                  "MMM d, yyyy HH:mm"
+                                )}
+                              </span>
+                              <span>
+                                {t.withdrawals.by}{" "}
+                                {withdrawal.withdrawnBy.firstName}{" "}
+                                {withdrawal.withdrawnBy.lastName}
+                              </span>
                             </div>
-                            {withdrawal.reason && <p className="text-xs text-muted-foreground mt-1 italic">{withdrawal.reason}</p>}
+                            {withdrawal.reason && (
+                              <p className="text-xs text-muted-foreground mt-1 italic">
+                                {withdrawal.reason}
+                              </p>
+                            )}
                           </div>
                         </div>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8" disabled={deletingId === withdrawal.id}>
-                              {deletingId === withdrawal.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              disabled={deletingId === withdrawal.id}
+                            >
+                              {deletingId === withdrawal.id ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <MoreHorizontal className="h-4 w-4" />
+                              )}
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setWithdrawalToDelete(withdrawal)}>
+                            <DropdownMenuItem
+                              className="text-destructive focus:text-destructive"
+                              onClick={() => setWithdrawalToDelete(withdrawal)}
+                            >
                               <Trash2 className="h-4 w-4 mr-2" />
-                              Delete
+                              {t.withdrawals.delete}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -685,113 +1074,87 @@ export function CashManagementDashboard({
           </Card>
         </div>
 
-        {/* Right Column - Payment Methods + Bank Summary */}
+        {/* Right Column - Withdrawal Quick Stats */}
         <div className="space-y-6">
-          {/* Sales by Payment Method */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg">Sales by Method</CardTitle>
-                <Badge variant="secondary">{data.totalSales.count} sales</Badge>
-              </div>
-              <CardDescription>Total: {formatCurrency(data.totalSales.amount)}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {sortedPaymentMethods.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <CreditCard className="h-10 w-10 mx-auto mb-3 opacity-50" />
-                  <p>No sales recorded yet</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {sortedPaymentMethods.map((sale) => {
-                    const config = paymentMethodConfig[sale.paymentMethod] || { label: sale.paymentMethod, icon: Banknote, color: "text-gray-600", bgColor: "bg-gray-100" }
-                    const Icon = config.icon
-                    const percentage = data.totalSales.amount > 0 ? (sale.total / data.totalSales.amount) * 100 : 0
-
-                    return (
-                      <div key={sale.paymentMethod} className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <div className={cn("p-1.5 rounded-md", config.bgColor)}>
-                              <Icon className={cn("h-4 w-4", config.color)} />
-                            </div>
-                            <div>
-                              <span className="text-sm font-medium">{config.label}</span>
-                              <span className="text-xs text-muted-foreground ml-2">({sale.count})</span>
-                            </div>
-                          </div>
-                          <span className="font-semibold">{formatCurrency(sale.total)}</span>
-                        </div>
-                        <Progress value={percentage} className="h-1.5" />
-
-                        {sale.paymentMethod === "LOAN" && (sale.paidCount || sale.unpaidCount) && (
-                          <div className="ml-8 space-y-1 text-xs">
-                            {sale.paidCount !== undefined && sale.paidCount > 0 && (
-                              <div className="flex items-center justify-between text-green-600 dark:text-green-400">
-                                <span>Paid ({sale.paidCount})</span>
-                                <span>{formatCurrency(sale.paidTotal || 0)}</span>
-                              </div>
-                            )}
-                            {sale.unpaidCount !== undefined && sale.unpaidCount > 0 && (
-                              <div className="flex items-center justify-between text-amber-600 dark:text-amber-400">
-                                <span>Outstanding ({sale.unpaidCount})</span>
-                                <span>{formatCurrency(sale.unpaidTotal || 0)}</span>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Bank Summary */}
+          {/* Withdrawal Statistics */}
           <Card>
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
-                <Building2 className="h-5 w-5" />
-                Bank Summary
+                <ArrowDownFromLine className="h-5 w-5" />
+                {t.withdrawalStats.title}
               </CardTitle>
-              <CardDescription>Non-cash payments for reconciliation</CardDescription>
+              <CardDescription>{t.withdrawalStats.description}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-3">
-                <div className="flex items-center justify-between p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30">
+                <div className="flex items-center justify-between p-3 rounded-lg bg-orange-50 dark:bg-orange-950/30">
                   <div className="flex items-center gap-2">
-                    <CreditCard className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                    <span className="text-sm">Card Payments</span>
+                    <ArrowDownFromLine className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                    <span className="text-sm">
+                      {t.withdrawalStats.totalWithdrawn}
+                    </span>
                   </div>
-                  <span className="font-semibold">{formatCurrency(data.bankSummary.cardTotal)}</span>
+                  <span className="font-semibold text-orange-600">
+                    {formatCurrency(data.totalWithdrawals)}
+                  </span>
                 </div>
 
-                <div className="flex items-center justify-between p-3 rounded-lg bg-violet-50 dark:bg-violet-950/30">
+                <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
                   <div className="flex items-center gap-2">
-                    <Building2 className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                    <span className="text-sm">Bank Transfers</span>
+                    <CalendarClock className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm">
+                      {t.withdrawalStats.periodWithdrawals}
+                    </span>
                   </div>
-                  <span className="font-semibold">{formatCurrency(data.bankSummary.bankTransferTotal)}</span>
+                  <span className="font-semibold">
+                    {formatCurrency(data.todayWithdrawals)}
+                  </span>
                 </div>
 
-                {data.bankSummary.paidLoansTotal > 0 && (
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-green-50 dark:bg-green-950/30">
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-4 w-4 text-green-600 dark:text-green-400" />
-                      <span className="text-sm">Paid Loans</span>
-                    </div>
-                    <span className="font-semibold">{formatCurrency(data.bankSummary.paidLoansTotal)}</span>
+                <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                  <div className="flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm">
+                      {t.withdrawalStats.totalRecords}
+                    </span>
                   </div>
-                )}
+                  <span className="font-semibold">
+                    {data.withdrawals.length}
+                  </span>
+                </div>
               </div>
 
               <Separator />
 
-              <div className="flex items-center justify-between">
-                <span className="font-medium">Total to Bank</span>
-                <span className="text-xl font-bold">{formatCurrency(data.bankSummary.totalToBank + data.bankSummary.paidLoansTotal)}</span>
+              <div className="text-center p-4 rounded-lg bg-emerald-50 dark:bg-emerald-950/30">
+                <p className="text-xs text-muted-foreground mb-1">
+                  {t.withdrawalStats.cashRetentionRate}
+                </p>
+                <p className="text-2xl font-bold text-emerald-600">
+                  {Math.max(0, cashPercentage).toFixed(0)}%
+                </p>
+                <Progress
+                  value={Math.min(Math.max(0, cashPercentage), 100)}
+                  className="h-2 mt-2"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Quick Info Card */}
+          <Card className="bg-muted/30">
+            <CardContent className="pt-4">
+              <div className="flex items-start gap-3">
+                <Info className="h-5 w-5 text-blue-500 mt-0.5" />
+                <div className="space-y-1 text-sm">
+                  <p className="font-medium">{t.infoCard.title}</p>
+                  <p className="text-muted-foreground">
+                    {t.infoCard.description.replace(
+                      "{salesReports}",
+                      t.infoCard.salesReports
+                    )}
+                  </p>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -799,19 +1162,38 @@ export function CashManagementDashboard({
       </div>
 
       {/* Delete Confirmation Dialog */}
-      <AlertDialog open={!!withdrawalToDelete} onOpenChange={(open) => !open && setWithdrawalToDelete(null)}>
+      <AlertDialog
+        open={!!withdrawalToDelete}
+        onOpenChange={(open) => !open && setWithdrawalToDelete(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Withdrawal?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t.dialogs.deleteWithdrawal.title}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete this withdrawal of <strong>{withdrawalToDelete && formatCurrency(withdrawalToDelete.amount)}</strong>?
+              {t.dialogs.deleteWithdrawal.description.replace(
+                "{amount}",
+                withdrawalToDelete
+                  ? formatCurrency(withdrawalToDelete.amount)
+                  : ""
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteWithdrawal} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              {deletingId ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Trash2 className="h-4 w-4 mr-2" />}
-              Delete
+            <AlertDialogCancel>
+              {t.dialogs.deleteWithdrawal.cancel}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteWithdrawal}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deletingId ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Trash2 className="h-4 w-4 mr-2" />
+              )}
+              {t.dialogs.deleteWithdrawal.confirm}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -98,6 +98,184 @@
           }
         }
       }
+    },
+    "cashManagement": {
+      "pageTitle": "Cash Management",
+      "pageDescription": "Track and manage your warehouse cash flow",
+      "periodActivity": "{period} Activity",
+      "dateRangeSelector": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "last7days": "7 Days",
+        "last30days": "30 Days",
+        "thisMonth": "This Month",
+        "lastMonth": "Last Month",
+        "allTime": "All Time"
+      },
+      "periodLabels": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "last7days": "Last 7 Days",
+        "last30days": "Last 30 Days",
+        "thisMonth": "This Month",
+        "lastMonth": "Last Month",
+        "allTime": "All Time"
+      },
+      "alerts": {
+        "error": "Error",
+        "warning": "Warning",
+        "info": "Info",
+        "negativeCash": "Cash on hand is negative. Please verify transactions.",
+        "highCash": "Cash on hand exceeds {threshold} DH. Consider making a withdrawal.",
+        "noInitialBalance": "Initial balance not set. Cash tracking may be inaccurate.",
+        "largeWithdrawal": "Large withdrawal of {amount} DH recorded."
+      },
+      "header": {
+        "since": "Since {date}",
+        "refresh": "Refresh data",
+        "export": "Export",
+        "exportAsCsv": "Export as CSV"
+      },
+      "periodSummary": {
+        "sales": "{period} Sales",
+        "withdrawals": "{period} Withdrawals",
+        "netChange": "{period} Net Change"
+      },
+      "stats": {
+        "cashOnHand": "Cash on Hand",
+        "totalCashSales": "Total Cash Sales",
+        "totalWithdrawn": "Total Withdrawn",
+        "initialBalance": "Initial Balance",
+        "transactions": "{count} transactions",
+        "withdrawalsCount": "{count} withdrawals",
+        "edit": "Edit",
+        "setInitialBalance": "Set initial balance"
+      },
+      "cashFlow": {
+        "title": "Cash Flow Breakdown",
+        "description": "How your cash balance is calculated",
+        "initialBalance": "Initial Balance",
+        "cashSalesNet": "Cash Sales (net)",
+        "returnsExcluded": "Returns excluded: {amount}",
+        "withdrawals": "Withdrawals",
+        "cashRetention": "Cash retention"
+      },
+      "withdrawals": {
+        "title": "Withdrawals",
+        "description": "Recent cash withdrawals",
+        "withdrawButton": "Withdraw",
+        "noWithdrawals": "No withdrawals recorded yet",
+        "by": "by",
+        "delete": "Delete"
+      },
+      "withdrawalStats": {
+        "title": "Withdrawal Stats",
+        "description": "Cash withdrawal summary",
+        "totalWithdrawn": "Total Withdrawn",
+        "periodWithdrawals": "{period} Withdrawals",
+        "totalRecords": "Total Records",
+        "cashRetentionRate": "Cash Retention Rate"
+      },
+      "infoCard": {
+        "title": "About Cash Management",
+        "description": "This page tracks physical cash only. For complete sales breakdown by payment method, see the {salesReports} page.",
+        "salesReports": "Sales Reports"
+      },
+      "dialogs": {
+        "withdraw": {
+          "title": "Withdraw Cash",
+          "description": "Record a cash withdrawal. Available: {amount}",
+          "amountLabel": "Amount (DH)",
+          "amountPlaceholder": "0.00",
+          "reasonLabel": "Reason (optional)",
+          "reasonPlaceholder": "e.g., Daily collection...",
+          "cancel": "Cancel",
+          "submit": "Withdraw"
+        },
+        "initialize": {
+          "titleUpdate": "Update Initial Balance",
+          "titleCreate": "Initialize Cash Tracking",
+          "descriptionUpdate": "Update the starting cash amount.",
+          "descriptionCreate": "Set the starting cash amount.",
+          "amountLabel": "Initial Balance (DH)",
+          "amountPlaceholder": "0.00",
+          "notesLabel": "Notes (optional)",
+          "notesPlaceholder": "Any notes...",
+          "cancel": "Cancel",
+          "submitUpdate": "Update",
+          "submitCreate": "Initialize"
+        },
+        "deleteWithdrawal": {
+          "title": "Delete Withdrawal?",
+          "description": "Are you sure you want to delete this withdrawal of {amount}?",
+          "cancel": "Cancel",
+          "confirm": "Delete"
+        }
+      },
+      "toasts": {
+        "withdrawalSuccess": "Withdrawal recorded successfully",
+        "withdrawalError": "Failed to record withdrawal",
+        "initializeSuccess": "Cash tracking initialized",
+        "updateSuccess": "Initial balance updated",
+        "initializeError": "Failed to save",
+        "deleteSuccess": "Withdrawal deleted successfully",
+        "deleteError": "Failed to delete withdrawal",
+        "exportSuccess": "Report exported",
+        "invalidAmount": "Please enter a valid amount",
+        "exceedsAvailable": "Withdrawal amount exceeds available cash",
+        "genericError": "An error occurred"
+      },
+      "export": {
+        "reportTitle": "Cash Management Report",
+        "generated": "Generated",
+        "summary": "Summary",
+        "periodActivity": "Period Activity",
+        "withdrawalsSection": "Withdrawals",
+        "date": "Date",
+        "amount": "Amount",
+        "reason": "Reason",
+        "by": "By"
+      },
+      "admin": {
+        "pageTitle": "Cash Management",
+        "pageDescriptionOverview": "Monitor cash flow across all warehouses",
+        "pageDescriptionDetail": "Viewing {warehouse} details",
+        "backToOverview": "← Back to Overview",
+        "selectWarehouse": "Select warehouse",
+        "overview": {
+          "totalCashOnHand": "Total Cash on Hand",
+          "acrossWarehouses": "Across {count} warehouse(s)",
+          "todaysCashSales": "Today's Cash Sales",
+          "totalCashReceived": "Total cash received today",
+          "todaysWithdrawals": "Today's Withdrawals",
+          "totalWithdrawnToday": "Total withdrawn today",
+          "todaysNetChange": "Today's Net Change",
+          "salesMinusWithdrawals": "Sales minus withdrawals"
+        },
+        "alertsSummary": {
+          "warehousesNeedAttention": "{count} warehouse(s) need attention",
+          "reviewWarehouses": "Review the warehouses below for details"
+        },
+        "table": {
+          "title": "All Warehouses",
+          "warehouse": "Warehouse",
+          "status": "Status",
+          "cashOnHand": "Cash on Hand",
+          "todaySales": "Today Sales",
+          "todayWithdrawals": "Today Withdrawals",
+          "netChange": "Net Change",
+          "actions": "Actions",
+          "viewDetails": "View Details",
+          "notInitialized": "Not Initialized",
+          "alerts": "Alert(s)",
+          "warning": "Warning"
+        },
+        "selectPrompt": {
+          "title": "Select a Warehouse",
+          "description": "Choose a warehouse from the dropdown or table to view details"
+        },
+        "loading": "Loading cash data..."
+      }
     }
   }
 }
