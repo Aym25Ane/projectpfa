@@ -170,6 +170,31 @@ export function getUsersTableColumns({
       enableColumnFilter: true,
     },
     {
+      id: "storeName",
+      accessorKey: "storeName",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Store Name" />
+      ),
+      cell: ({ row }) => {
+        const isSeller = row.original.userRoles.some(
+          (userRole) => userRole.role?.name?.toLowerCase() === "seller"
+        )
+
+        if (!isSeller) {
+          return <span className="text-muted-foreground">—</span>
+        }
+
+        const storeName = (row.original as any).storeName as string | null
+        return storeName ? (
+          <span className="font-medium">{storeName}</span>
+        ) : (
+          <span className="text-muted-foreground italic">Not set</span>
+        )
+      },
+      enableColumnFilter: false,
+      enableSorting: true,
+    },
+    {
       id: "role",
       accessorFn: (row) =>
         row.userRoles.map((ur: any) => ur.role.name).join(", "),

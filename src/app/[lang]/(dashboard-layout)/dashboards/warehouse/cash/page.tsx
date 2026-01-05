@@ -4,21 +4,13 @@ import { auth } from "@/auth"
 
 import { db } from "@/lib/prisma"
 
-import type { DateRangePreset } from "@/components/dashboards/cash-management/_lib/types"
 import {
   CashManagementDashboard,
   getCashDashboardData,
 } from "@/components/dashboards/cash-management"
 import { Shell } from "@/components/shell"
 
-interface PageProps {
-  searchParams: Promise<{ period?: string }>
-}
-
-export default async function CashManagementPage({ searchParams }: PageProps) {
-  const { period } = await searchParams
-  const currentPeriod = (period || "allTime") as DateRangePreset
-  
+export default async function CashManagementPage() {
   // Get current session
   const session = await auth()
   if (!session?.user?.id) {
@@ -42,8 +34,8 @@ export default async function CashManagementPage({ searchParams }: PageProps) {
     redirect("/dashboards/warehouse/no-warehouse")
   }
 
-  // Get cash management data with period filter
-  const data = await getCashDashboardData(warehouse.id, currentPeriod)
+  // Get cash management data
+  const data = await getCashDashboardData(warehouse.id)
 
   return (
     <Shell>
@@ -53,7 +45,6 @@ export default async function CashManagementPage({ searchParams }: PageProps) {
         canWithdraw={true}
         canSetInitialBalance={false} // Only admin can set initial balance
         warehouseName={warehouse.name}
-        currentPeriod={currentPeriod}
       />
     </Shell>
   )

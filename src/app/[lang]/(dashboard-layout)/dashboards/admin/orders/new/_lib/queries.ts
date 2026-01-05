@@ -630,6 +630,70 @@ export async function getDeliveryFeesForWarehouse(
   )()
 }
 
+// Get available delivery cities for a warehouse (from its delivery company)
+export async function getDeliveryCitiesForWarehouse(
+  warehouseId: number
+): Promise<Array<{ city: string; fee: number; deliveryFeeId: number }>> {
+  return await unstable_cache(
+    async () => {
+      // Get warehouse with its delivery company
+      const warehouse = await db.warehouse.findUnique({
+        where: { id: warehouseId },
+        select: {
+          deliveryCompanyId: true,
+          city: true,
+        },
+      })
+
+      if (!warehouse?.deliveryCompanyId) {
+        // Fallback to all cities if warehouse has no delivery company assigned
+        const cities = await db.deliveryFee.findMany({
+          where: {
+            OR: [{ warehouseId }, { warehouseId: null, isDefault: true }],
+          },
+          select: {
+            id: true,
+            city: true,
+            fee: true,
+          },
+          orderBy: { city: "asc" },
+        })
+
+        return cities.map((c) => ({
+          city: c.city,
+          fee: c.fee,
+          deliveryFeeId: c.id,
+        }))
+      }
+
+      // Get cities from the warehouse's delivery company
+      const cities = await db.deliveryFee.findMany({
+        where: {
+          companyId: warehouse.deliveryCompanyId,
+        },
+        select: {
+          id: true,
+          city: true,
+          fee: true,
+        },
+        orderBy: { city: "asc" },
+      })
+
+      return cities.map((c) => ({
+        city: c.city,
+        fee: c.fee,
+        deliveryFeeId: c.id,
+      }))
+    },
+    [`delivery-cities-warehouse-${warehouseId}`],
+    {
+      revalidate: 3600, // 1 hour
+      tags: ["delivery-fees", `warehouse-${warehouseId}`, "delivery-companies"],
+    }
+  )()
+}
+
+// @deprecated Use getDeliveryCitiesForWarehouse instead
 // Get all available delivery cities (for combobox search)
 export async function getAllDeliveryCities(): Promise<
   Array<{ city: string; totalFees: number }>

@@ -1,0 +1,335 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm } from "react-hook-form"
+import { toast } from "sonner"
+
+import type {
+  CreateDeliveryCompanyInput,
+  UpdateDeliveryCompanyInput,
+} from "../_lib/validations"
+import type { DeliveryCompanyWithStats } from "../types"
+
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import { Switch } from "@/components/ui/switch"
+import { Textarea } from "@/components/ui/textarea"
+import { createDeliveryCompany, updateDeliveryCompany } from "../_lib/actions"
+import {
+  createDeliveryCompanySchema,
+  updateDeliveryCompanySchema,
+} from "../_lib/validations"
+
+interface DeliveryCompanyFormDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  company?: DeliveryCompanyWithStats | null
+  onSuccess?: () => void
+}
+
+// Helper function to generate code from name
+function generateCode(name: string): string {
+  return name
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 5)
+}
+
+export function DeliveryCompanyFormDialog({
+  open,
+  onOpenChange,
+  company,
+  onSuccess,
+}: DeliveryCompanyFormDialogProps) {
+  const [isLoading, setIsLoading] = useState(false)
+  const isEditing = !!company
+
+  const form = useForm<CreateDeliveryCompanyInput | UpdateDeliveryCompanyInput>(
+    {
+      resolver: zodResolver(
+        isEditing ? updateDeliveryCompanySchema : createDeliveryCompanySchema
+      ),
+      defaultValues: {
+        name: "",
+        code: "",
+        description: "",
+        logo: "",
+        website: "",
+        apiBaseUrl: "",
+        isActive: true,
+      },
+    }
+  )
+
+  // Reset form when dialog opens/closes or company changes
+  useEffect(() => {
+    if (open) {
+      if (isEditing && company) {
+        form.reset({
+          id: company.id,
+          name: company.name,
+          code: company.code,
+          description: company.description || "",
+          logo: company.logo || "",
+          website: company.website || "",
+          apiBaseUrl: company.apiBaseUrl || "",
+          isActive: company.isActive,
+        })
+      } else {
+        form.reset({
+          name: "",
+          code: "",
+          description: "",
+          logo: "",
+          website: "",
+          apiBaseUrl: "",
+          isActive: true,
+        })
+      }
+    }
+  }, [open, company, isEditing, form])
+
+  // Auto-generate code from name (only when creating)
+  const nameValue = form.watch("name")
+  useEffect(() => {
+    if (!isEditing && nameValue) {
+      const code = generateCode(nameValue)
+      form.setValue("code", code, { shouldValidate: false })
+    }
+  }, [nameValue, isEditing, form])
+
+  async function onSubmit(
+    data: CreateDeliveryCompanyInput | UpdateDeliveryCompanyInput
+  ) {
+    setIsLoading(true)
+
+    try {
+      const result = isEditing
+        ? await updateDeliveryCompany(data as UpdateDeliveryCompanyInput)
+        : await createDeliveryCompany(data as CreateDeliveryCompanyInput)
+
+      if (result.success) {
+        toast.success(
+          isEditing
+            ? "Delivery company updated successfully"
+            : "Delivery company created successfully"
+        )
+        onOpenChange(false)
+        form.reset()
+        onSuccess?.()
+      } else {
+        toast.error(result.error || "Something went wrong")
+      }
+    } catch (error) {
+      toast.error("Something went wrong")
+      console.error("Delivery company form submission error:", error)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[550px]">
+        <DialogHeader>
+          <DialogTitle>
+            {isEditing ? "Edit Delivery Company" : "Create Delivery Company"}
+          </DialogTitle>
+          <DialogDescription>
+            {isEditing
+              ? "Update the delivery company information below."
+              : "Add a new delivery company to work with your warehouses."}
+          </DialogDescription>
+        </DialogHeader>
+
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Company Name</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="e.g., Ozone Express"
+                        {...field}
+                        disabled={isLoading}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="code"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Code</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="e.g., OZN"
+                        {...field}
+                        disabled={isLoading}
+                        className="uppercase"
+                      />
+                    </FormControl>
+                    <FormDescription className="text-xs">
+                      Short code (2-10 chars)
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Brief description of the delivery company (optional)"
+                      className="resize-none"
+                      rows={2}
+                      {...field}
+                      disabled={isLoading}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="website"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Website</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="https://example.com"
+                        type="url"
+                        {...field}
+                        disabled={isLoading}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="logo"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Logo URL</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="https://example.com/logo.png"
+                        type="url"
+                        {...field}
+                        disabled={isLoading}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <FormField
+              control={form.control}
+              name="apiBaseUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>API Base URL (Optional)</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="https://api.example.com"
+                      type="url"
+                      {...field}
+                      disabled={isLoading}
+                    />
+                  </FormControl>
+                  <FormDescription className="text-xs">
+                    For future API integration with the delivery company
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="isActive"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
+                  <div className="space-y-0.5">
+                    <FormLabel>Active Status</FormLabel>
+                    <FormDescription className="text-xs">
+                      Inactive companies won&apos;t be available for selection
+                    </FormDescription>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      disabled={isLoading}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+                disabled={isLoading}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isLoading}>
+                {isLoading
+                  ? isEditing
+                    ? "Saving..."
+                    : "Creating..."
+                  : isEditing
+                    ? "Save Changes"
+                    : "Create Company"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  )
+}

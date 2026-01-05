@@ -218,7 +218,7 @@ export function generatePOSReceiptHTML(
   <div class="receipt">
     <!-- Header -->
     <div class="header">
-      <div class="logo-text">NOUREHIJAB</div>
+      <div class="logo-text">NOURE HIJAB</div>
       <div class="warehouse-name">${escapeHTML(order.warehouse.name)}</div>
       <div class="small">${escapeHTML(order.warehouse.city || "")}</div>
     </div>

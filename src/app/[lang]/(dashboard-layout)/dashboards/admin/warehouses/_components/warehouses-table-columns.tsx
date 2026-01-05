@@ -1,11 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { Building2, CalendarIcon, Ellipsis } from "lucide-react"
+import { Building2, CalendarIcon, Ellipsis, Truck } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
 import type { ColumnDef } from "@tanstack/react-table"
-import type { WarehouseWithManagers } from "../types"
+import type { DeliveryCompanyBasic, WarehouseWithManagers } from "../types"
 
 import { formatDate } from "@/lib/format"
 
@@ -28,10 +28,17 @@ interface GetWarehousesTableColumnsProps {
   setRowAction: React.Dispatch<
     React.SetStateAction<DataTableRowAction<WarehouseWithManagers> | null>
   >
+  deliveryCompanies?: DeliveryCompanyBasic[]
+  onDeliveryCompanyChange?: (
+    warehouseId: number,
+    companyId: number | null
+  ) => Promise<{ error?: string | null }>
 }
 
 export function getWarehousesTableColumns({
   setRowAction,
+  deliveryCompanies: _deliveryCompanies,
+  onDeliveryCompanyChange: _onDeliveryCompanyChange,
 }: GetWarehousesTableColumnsProps): ColumnDef<WarehouseWithManagers>[] {
   return [
     {
@@ -152,6 +159,37 @@ export function getWarehousesTableColumns({
                 </span>
               </div>
             ))}
+          </div>
+        )
+      },
+      enableColumnFilter: false,
+      enableSorting: false,
+    },
+    {
+      id: "deliveryCompany",
+      accessorFn: (row) => row.deliveryCompany?.name || "",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Delivery Company" />
+      ),
+      cell: ({ row }) => {
+        const company = row.original.deliveryCompany
+
+        if (!company) {
+          return (
+            <Badge variant="outline" className="text-muted-foreground">
+              <Truck className="mr-1 h-3 w-3" />
+              Not assigned
+            </Badge>
+          )
+        }
+
+        return (
+          <div className="flex items-center gap-2">
+            <Truck className="h-4 w-4 text-muted-foreground" />
+            <span className="font-medium">{company.name}</span>
+            <Badge variant="secondary" className="text-xs">
+              {company.code}
+            </Badge>
           </div>
         )
       },
