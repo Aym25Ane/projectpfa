@@ -66,8 +66,53 @@ export async function GET(request: NextRequest) {
 // POST - Handle Incoming Messages
 // =============================================================================
 
+/**
+ * Verify WasenderAPI webhook signature
+ * WasenderAPI sends the secret in X-Webhook-Signature header
+ */
+function verifyWasenderSignature(request: NextRequest): boolean {
+  const webhookSecret = process.env.WASENDER_WEBHOOK_SECRET
+
+  // If no secret is configured, skip verification (not recommended for production)
+  if (!webhookSecret) {
+    console.warn(
+      "[WhatsApp Webhook] WASENDER_WEBHOOK_SECRET not configured - skipping signature verification"
+    )
+    return true
+  }
+
+  const signature = request.headers.get("x-webhook-signature")
+
+  if (!signature) {
+    console.warn("[WhatsApp Webhook] No X-Webhook-Signature header found")
+    return false
+  }
+
+  // WasenderAPI uses direct comparison of the secret
+  const isValid = signature === webhookSecret
+
+  if (!isValid) {
+    console.warn("[WhatsApp Webhook] Invalid webhook signature")
+  }
+
+  return isValid
+}
+
 export async function POST(request: NextRequest) {
   console.log("[WhatsApp Webhook] Received POST request")
+  console.log(
+    "[WhatsApp Webhook] Headers:",
+    Object.fromEntries(request.headers.entries())
+  )
+
+  // Verify webhook signature for WasenderAPI
+  if (getProviderType() === "wasender") {
+    if (!verifyWasenderSignature(request)) {
+      console.error("[WhatsApp Webhook] Signature verification failed")
+      return NextResponse.json({ error: "Invalid signature" }, { status: 401 })
+    }
+    console.log("[WhatsApp Webhook] Signature verified successfully")
+  }
 
   const payload = await request.json().catch((err) => {
     console.error("[WhatsApp Webhook] JSON parse error:", err)
