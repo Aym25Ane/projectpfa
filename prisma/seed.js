@@ -200,20 +200,6 @@ const PERMISSIONS = [
   },
 
   // ========================
-  // Delivery Companies
-  // ========================
-  {
-    name: "delivery-companies:view",
-    module: "delivery-companies",
-    description: "View delivery companies",
-  },
-  {
-    name: "delivery-companies:manage",
-    module: "delivery-companies",
-    description: "Manage delivery companies and cities",
-  },
-
-  // ========================
   // Customers
   // ========================
   {

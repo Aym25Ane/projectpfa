@@ -2,34 +2,28 @@
 
 import { revalidatePath, revalidateTag } from "next/cache"
 import { auth } from "@/auth"
-
-import type {
-  ManualOrderItem,
-  OrderCartItem,
-  OrderCreationResult,
-  OrderScanResult,
-} from "../types"
-
 import { db } from "@/lib/prisma"
-
-import {
-  getCustomerByPhone,
-  getProductByQRCodeForOrder,
-  validateProductVariantAssignmentForOrder,
-} from "./queries"
-import {
+import { 
+  orderQRCodeSchema, 
+  orderQRCodeFormatSchema,
+  manualOrderItemsBatchSchema, 
   createOrderSchema,
   customerLookupSchema,
-  manualOrderItemsBatchSchema,
-  orderQRCodeFormatSchema,
-  orderQRCodeSchema,
 } from "./validations"
+import { 
+  getProductByQRCodeForOrder, 
+  validateProductVariantAssignmentForOrder,
+  getCustomerByPhone 
+} from "./queries"
+import type { 
+  OrderCartItem, 
+  OrderScanResult, 
+  ManualOrderItem, 
+  OrderCreationResult,
+} from "../types"
 
 // Scan QR code and return product details for order
-export async function scanQRCodeForOrder(
-  qrCode: string,
-  warehouseId: number
-): Promise<OrderScanResult> {
+export async function scanQRCodeForOrder(qrCode: string, warehouseId: number): Promise<OrderScanResult> {
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -39,39 +33,33 @@ export async function scanQRCodeForOrder(
     // Validate QR code format
     const formatValidation = orderQRCodeFormatSchema.safeParse(qrCode)
     if (!formatValidation.success) {
-      return {
-        success: false,
-        error:
-          "Invalid QR code format. Expected: PRODUCTCODE-VARIANTID-ASSIGNMENTID",
+      return { 
+        success: false, 
+        error: "Invalid QR code format. Expected: PRODUCTCODE-VARIANTID-ASSIGNMENTID" 
       }
     }
 
     const validatedInput = orderQRCodeSchema.parse({ code: qrCode })
-
-    const result = await getProductByQRCodeForOrder(
-      validatedInput.code,
-      warehouseId
-    )
-
+    
+    const result = await getProductByQRCodeForOrder(validatedInput.code, warehouseId)
+    
     if (!result) {
-      return {
-        success: false,
-        error: "Product not found in this warehouse or out of stock",
+      return { 
+        success: false, 
+        error: "Product not found in this warehouse or out of stock" 
       }
     }
 
     const { warehouseStock, assignment, product, variant } = result
 
     // Format variant details
-    const variantDetails =
-      variant.color && variant.size
-        ? `${variant.color.name} / ${variant.size.name}`
-        : variant.customType && variant.customValue
-          ? `${variant.customType.name}: ${variant.customValue}`
-          : variant.name
+    const variantDetails = variant.color && variant.size 
+      ? `${variant.color.name} / ${variant.size.name}`
+      : variant.customType && variant.customValue
+      ? `${variant.customType.name}: ${variant.customValue}`
+      : variant.name
 
-    const availableStock =
-      warehouseStock.quantity - warehouseStock.reservedQuantity
+    const availableStock = warehouseStock.quantity - warehouseStock.reservedQuantity
 
     const cartItem: OrderCartItem = {
       id: `${assignment.id}-${Date.now()}`,
@@ -88,7 +76,7 @@ export async function scanQRCodeForOrder(
       availableStock,
       imageUrl: product.images[0] || undefined,
       addedAt: new Date(),
-      addMethod: "SCANNER",
+      addMethod: 'SCANNER',
     }
 
     return {
@@ -105,10 +93,7 @@ export async function scanQRCodeForOrder(
 }
 
 // Add manually selected items to order cart
-export async function addManualOrderItems(
-  items: ManualOrderItem[],
-  warehouseId: number
-) {
+export async function addManualOrderItems(items: ManualOrderItem[], warehouseId: number) {
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -135,8 +120,7 @@ export async function addManualOrderItems(
       const { warehouseStock, assignment, product, variant } = validation
 
       // Check if requested quantity is available
-      const availableStock =
-        warehouseStock!.quantity - warehouseStock!.reservedQuantity
+      const availableStock = warehouseStock!.quantity - warehouseStock!.reservedQuantity
       if (item.quantity > availableStock) {
         return {
           success: false,
@@ -145,12 +129,11 @@ export async function addManualOrderItems(
       }
 
       // Format variant details
-      const variantDetails =
-        variant!.color && variant!.size
-          ? `${variant!.color.name} / ${variant!.size.name}`
-          : variant!.customType && variant!.customValue
-            ? `${variant!.customType.name}: ${variant!.customValue}`
-            : variant!.name
+      const variantDetails = variant!.color && variant!.size 
+        ? `${variant!.color.name} / ${variant!.size.name}`
+        : variant!.customType && variant!.customValue
+        ? `${variant!.customType.name}: ${variant!.customValue}`
+        : variant!.name
 
       const cartItem: OrderCartItem = {
         id: `${assignment!.id}-${Date.now()}-${Math.random()}`,
@@ -167,7 +150,7 @@ export async function addManualOrderItems(
         availableStock,
         imageUrl: product!.images[0] || undefined,
         addedAt: new Date(),
-        addMethod: "MANUAL",
+        addMethod: 'MANUAL',
       }
 
       cartItems.push(cartItem)
@@ -195,9 +178,9 @@ export async function lookupCustomerByPhone(phone: string) {
     }
 
     const validatedInput = customerLookupSchema.parse({ phone })
-
+    
     const customer = await getCustomerByPhone(validatedInput.phone)
-
+    
     return {
       success: true,
       customer,
@@ -215,9 +198,7 @@ export async function lookupCustomerByPhone(phone: string) {
 }
 
 // Create new order
-export async function createOrder(
-  orderData: any
-): Promise<OrderCreationResult> {
+export async function createOrder(orderData: any): Promise<OrderCreationResult> {
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -229,190 +210,182 @@ export async function createOrder(
     // Get seller info to generate order number
     const seller = await db.user.findUnique({
       where: { id: session.user.id },
-      select: { firstName: true, lastName: true, storeName: true },
+      select: { firstName: true, lastName: true }
     })
 
     if (!seller) {
       return { success: false, error: "Seller not found" }
     }
 
-    // Generate unique order number: storeName_YYYY-MM-DD_uniqueId
-    // Use storeName if available, otherwise fall back to firstName
+    // Generate unique order number: sellerName_YYYY-MM-DD_uniqueId
     const today = new Date()
-    const dateStr = today.toISOString().split("T")[0] // YYYY-MM-DD format
+    const dateStr = today.toISOString().split('T')[0] // YYYY-MM-DD format
     const uniqueId = Date.now().toString().slice(-6) // Last 6 digits of timestamp
-    const sellerIdentifier = seller.storeName || seller.firstName || "seller"
-    const orderNumber = `${sellerIdentifier}_${dateStr}_${uniqueId}`
+    const sellerName = seller.firstName || 'seller'
+    const orderNumber = `${sellerName}_${dateStr}_${uniqueId}`
 
     // Start transaction
-    const result = await db.$transaction(
-      async (tx) => {
-        let customerId = validatedInput.customerId
+    const result = await db.$transaction(async (tx) => {
+      let customerId = validatedInput.customerId
 
-        // Handle customer creation/lookup
-        if (!customerId) {
-          // First try to find existing customer by phone
-          const existingCustomer = await tx.customer.findUnique({
-            where: { phone: validatedInput.customerInfo.phone },
-          })
-
-          if (existingCustomer) {
-            customerId = existingCustomer.id
-          } else {
-            // Create new customer only if not found
-            const customer = await tx.customer.create({
-              data: {
-                phone: validatedInput.customerInfo.phone,
-                name: validatedInput.customerInfo.name,
-              },
-            })
-            customerId = customer.id
-          }
-        }
-
-        // CRITICAL: Validate stock availability in real-time within transaction
-        for (const item of validatedInput.items) {
-          const currentStock = await tx.warehouseStock.findUnique({
-            where: { id: item.warehouseStockId },
-            select: {
-              id: true,
-              quantity: true,
-              reservedQuantity: true,
-              productVariantAssignment: {
-                select: {
-                  product: {
-                    select: { name: true, code: true },
-                  },
-                },
-              },
-            },
-          })
-
-          if (!currentStock) {
-            throw new Error(`Stock not found for item ${item.productId}`)
-          }
-
-          const availableStock =
-            currentStock.quantity - currentStock.reservedQuantity
-
-          if (availableStock < item.quantity) {
-            const productName =
-              currentStock.productVariantAssignment.product.name
-            const productCode =
-              currentStock.productVariantAssignment.product.code
-            throw new Error(
-              `Insufficient stock for ${productName} (${productCode}). Available: ${availableStock}, Requested: ${item.quantity}`
-            )
-          }
-        }
-
-        // Calculate totals
-        const totalPrice = validatedInput.items.reduce(
-          (sum, item) => sum + item.sellingPrice * item.quantity,
-          0
-        )
-
-        // Get delivery fee amount (actual fee to be stored)
-        const deliveryFee = await tx.deliveryFee.findUnique({
-          where: { id: validatedInput.deliveryFeeId },
+      // Handle customer creation/lookup
+      if (!customerId) {
+        // First try to find existing customer by phone
+        const existingCustomer = await tx.customer.findUnique({
+          where: { phone: validatedInput.customerInfo.phone }
         })
 
-        if (!deliveryFee) {
-          throw new Error("Delivery fee not found")
+        if (existingCustomer) {
+          customerId = existingCustomer.id
+        } else {
+          // Create new customer only if not found
+          const customer = await tx.customer.create({
+            data: {
+              phone: validatedInput.customerInfo.phone,
+              name: validatedInput.customerInfo.name,
+            },
+          })
+          customerId = customer.id
+        }
+      }
+
+      // CRITICAL: Validate stock availability in real-time within transaction
+      for (const item of validatedInput.items) {
+        const currentStock = await tx.warehouseStock.findUnique({
+          where: { id: item.warehouseStockId },
+          select: { 
+            id: true,
+            quantity: true, 
+            reservedQuantity: true,
+            productVariantAssignment: {
+              select: {
+                product: {
+                  select: { name: true, code: true }
+                }
+              }
+            }
+          }
+        })
+
+        if (!currentStock) {
+          throw new Error(`Stock not found for item ${item.productId}`)
         }
 
-        // Note: totalPrice now only includes products, no delivery fee
-        // deliveryFeeAmount is stored separately for stats/benefits calculation
+        const availableStock = currentStock.quantity - currentStock.reservedQuantity
+        
+        if (availableStock < item.quantity) {
+          const productName = currentStock.productVariantAssignment.product.name
+          const productCode = currentStock.productVariantAssignment.product.code
+          throw new Error(`Insufficient stock for ${productName} (${productCode}). Available: ${availableStock}, Requested: ${item.quantity}`)
+        }
+      }
 
-        // Create order
-        const order = await tx.order.create({
+      // Calculate totals
+      const totalPrice = validatedInput.items.reduce(
+        (sum, item) => sum + (item.sellingPrice * item.quantity), 
+        0
+      )
+
+      // Get delivery fee amount (actual fee to be stored)
+      const deliveryFee = await tx.deliveryFee.findUnique({
+        where: { id: validatedInput.deliveryFeeId },
+      })
+
+      if (!deliveryFee) {
+        throw new Error("Delivery fee not found")
+      }
+
+      // Note: totalPrice now only includes products, no delivery fee
+      // deliveryFeeAmount is stored separately for stats/benefits calculation
+
+      // Create order
+      const order = await tx.order.create({
+        data: {
+          orderNumber,
+          sellerId: session.user.id,
+          customerId,
+          address: validatedInput.customerInfo.address,
+          deliveryFeeId: validatedInput.deliveryFeeId,
+          deliveryFeeAmount: validatedInput.deliveryFeeAmount, // Store actual delivery fee
+          totalPrice, // Only product prices, no delivery fee
+          paymentMethod: validatedInput.paymentMethod,
+          status: validatedInput.status, // Use the status from input
+          notes: validatedInput.notes,
+          fulfillmentWarehouseId: validatedInput.warehouseId,
+        },
+      })
+
+      // Create order items and update stock based on order status
+      for (const item of validatedInput.items) {
+        // Create order item
+        await tx.orderItem.create({
           data: {
-            orderNumber,
-            sellerId: session.user.id,
-            customerId,
-            address: validatedInput.customerInfo.address,
-            deliveryFeeId: validatedInput.deliveryFeeId,
-            deliveryFeeAmount: validatedInput.deliveryFeeAmount, // Store actual delivery fee
-            totalPrice, // Only product prices, no delivery fee
-            paymentMethod: validatedInput.paymentMethod,
-            status: validatedInput.status, // Use the status from input
-            notes: validatedInput.notes,
-            fulfillmentWarehouseId: validatedInput.warehouseId,
+            orderId: order.id,
+            productId: item.productId,
+            productVariantAssignmentId: item.variantAssignmentId,
+            warehouseStockId: item.warehouseStockId,
+            quantity: item.quantity,
+            price: item.sellingPrice,
+            totalPrice: item.sellingPrice * item.quantity,
           },
         })
 
-        // Create order items and update stock based on order status
-        for (const item of validatedInput.items) {
-          // Create order item
-          await tx.orderItem.create({
+        if (validatedInput.status === 'PENDING') {
+          // For PENDING orders: only reserve the quantity in warehouse stock
+          await tx.warehouseStock.update({
+            where: { id: item.warehouseStockId },
             data: {
-              orderId: order.id,
-              productId: item.productId,
-              productVariantAssignmentId: item.variantAssignmentId,
-              warehouseStockId: item.warehouseStockId,
-              quantity: item.quantity,
-              price: item.sellingPrice,
-              totalPrice: item.sellingPrice * item.quantity,
+              reservedQuantity: {
+                increment: item.quantity,
+              },
             },
           })
 
-          if (validatedInput.status === "PENDING") {
-            // For PENDING orders: only reserve the quantity in warehouse stock
-            await tx.warehouseStock.update({
-              where: { id: item.warehouseStockId },
-              data: {
-                reservedQuantity: {
-                  increment: item.quantity,
-                },
-              },
-            })
+          // Create stock movement record for reservation
+          await tx.stockMovement.create({
+            data: {
+              type: "ADJUSTMENT",
+              productVariantAssignmentId: item.variantAssignmentId,
+              quantity: item.quantity, // Positive for reservation
+              fromLocation: "WAREHOUSE",
+              fromWarehouseId: validatedInput.warehouseId,
+              userId: session.user.id,
+              orderId: order.id,
+              notes: `Order created as pending - reserved quantity - ${orderNumber}`,
+            },
+          })
 
-            // Create stock movement record for reservation
-            await tx.stockMovement.create({
-              data: {
-                type: "ADJUSTMENT",
-                productVariantAssignmentId: item.variantAssignmentId,
-                quantity: item.quantity, // Positive for reservation
-                fromLocation: "WAREHOUSE",
-                fromWarehouseId: validatedInput.warehouseId,
-                userId: session.user.id,
-                orderId: order.id,
-                notes: `Order created as pending - reserved quantity - ${orderNumber}`,
+        } else if (validatedInput.status === 'CONFIRMED') {
+          // For CONFIRMED orders: decrement actual warehouse quantity only
+          await tx.warehouseStock.update({
+            where: { id: item.warehouseStockId },
+            data: {
+              quantity: {
+                decrement: item.quantity,
               },
-            })
-          } else if (validatedInput.status === "CONFIRMED") {
-            // For CONFIRMED orders: decrement actual warehouse quantity only
-            await tx.warehouseStock.update({
-              where: { id: item.warehouseStockId },
-              data: {
-                quantity: {
-                  decrement: item.quantity,
-                },
-              },
-            })
+            },
+          })
 
-            // Create stock movement record for sale
-            await tx.stockMovement.create({
-              data: {
-                type: "SALE",
-                productVariantAssignmentId: item.variantAssignmentId,
-                quantity: -item.quantity, // Negative for outgoing stock
-                fromLocation: "WAREHOUSE",
-                fromWarehouseId: validatedInput.warehouseId,
-                userId: session.user.id,
-                orderId: order.id,
-                notes: `Order created as confirmed - sold directly - ${orderNumber}`,
-              },
-            })
-          }
+          // Create stock movement record for sale
+          await tx.stockMovement.create({
+            data: {
+              type: "SALE",
+              productVariantAssignmentId: item.variantAssignmentId,
+              quantity: -item.quantity, // Negative for outgoing stock
+              fromLocation: "WAREHOUSE",
+              fromWarehouseId: validatedInput.warehouseId,
+              userId: session.user.id,
+              orderId: order.id,
+              notes: `Order created as confirmed - sold directly - ${orderNumber}`,
+            },
+          })
         }
-
-        return order
-      },
-      {
-        timeout: 60000, // 60 seconds timeout
       }
-    )
+
+      return order
+    }, {
+      timeout: 60000, // 60 seconds timeout
+    })
 
     // Revalidate caches
     revalidateTag("orders")
@@ -420,15 +393,12 @@ export async function createOrder(
     revalidateTag("warehouse-stock")
     revalidateTag(`warehouse-${validatedInput.warehouseId}`)
     revalidateTag("stock-movements")
-
+    
     // Revalidate specific paths
     revalidatePath("/dashboards/admin/orders")
     revalidatePath("/dashboards/admin/stock/warehouses")
 
-    const totalItems = validatedInput.items.reduce(
-      (sum, item) => sum + item.quantity,
-      0
-    )
+    const totalItems = validatedInput.items.reduce((sum, item) => sum + item.quantity, 0)
 
     return {
       success: true,
@@ -449,10 +419,7 @@ export async function createOrder(
 }
 
 // Validate order cart items before processing
-export async function validateOrderCartItems(
-  items: OrderCartItem[],
-  warehouseId: number
-) {
+export async function validateOrderCartItems(items: OrderCartItem[], warehouseId: number) {
   try {
     const warnings: string[] = []
     const errors: string[] = []
@@ -475,20 +442,15 @@ export async function validateOrderCartItems(
       })
 
       if (!warehouseStock) {
-        errors.push(
-          `${item.productName} (${item.variantDetails}) is no longer available`
-        )
+        errors.push(`${item.productName} (${item.variantDetails}) is no longer available`)
         continue
       }
 
-      const availableStock =
-        warehouseStock.quantity - warehouseStock.reservedQuantity
-
+      const availableStock = warehouseStock.quantity - warehouseStock.reservedQuantity
+      
       if (availableStock < item.quantity) {
         if (availableStock === 0) {
-          errors.push(
-            `${item.productName} (${item.variantDetails}) is out of stock`
-          )
+          errors.push(`${item.productName} (${item.variantDetails}) is out of stock`)
         } else {
           errors.push(
             `${item.productName} (${item.variantDetails}) has insufficient stock. Available: ${availableStock}, In cart: ${item.quantity}`
@@ -498,19 +460,14 @@ export async function validateOrderCartItems(
       }
 
       // Check if price has changed
-      if (
-        warehouseStock.productVariantAssignment.product.sellingPrice !==
-        item.sellingPrice
-      ) {
+      if (warehouseStock.productVariantAssignment.product.sellingPrice !== item.sellingPrice) {
         warnings.push(
           `Price for ${item.productName} has changed from $${item.sellingPrice} to $${warehouseStock.productVariantAssignment.product.sellingPrice}`
         )
       }
 
       // Check if product is still available
-      if (
-        warehouseStock.productVariantAssignment.product.status !== "AVAILABLE"
-      ) {
+      if (warehouseStock.productVariantAssignment.product.status !== 'AVAILABLE') {
         errors.push(`${item.productName} is no longer available for sale`)
       }
     }
@@ -528,94 +485,6 @@ export async function validateOrderCartItems(
       valid: false,
       errors: ["Failed to validate cart items"],
       warnings: [],
-    }
-  }
-}
-
-// Search delivery cities for a warehouse with pagination
-export interface SearchCitiesResult {
-  cities: Array<{
-    city: string
-    fee: number
-    deliveryFeeId: number
-  }>
-  hasMore: boolean
-  total: number
-  noDeliveryCompany?: boolean
-}
-
-export async function searchDeliveryCities(
-  warehouseId: number,
-  search: string = "",
-  cursor: number = 0,
-  limit: number = 30
-): Promise<SearchCitiesResult> {
-  try {
-    // Get warehouse with its delivery company
-    const warehouse = await db.warehouse.findUnique({
-      where: { id: warehouseId },
-      select: {
-        deliveryCompanyId: true,
-        city: true,
-      },
-    })
-
-    // If warehouse has no delivery company assigned, return empty with flag
-    if (!warehouse?.deliveryCompanyId) {
-      return {
-        cities: [],
-        hasMore: false,
-        total: 0,
-        noDeliveryCompany: true,
-      }
-    }
-
-    // Build where clause using warehouse's delivery company
-    const whereClause: any = {
-      companyId: warehouse.deliveryCompanyId,
-    }
-
-    // Add search filter if provided
-    if (search.trim()) {
-      whereClause.city = {
-        contains: search.trim(),
-        mode: "insensitive",
-      }
-    }
-
-    // Get total count for pagination info
-    const total = await db.deliveryFee.count({
-      where: whereClause,
-    })
-
-    // Get paginated cities
-    const cities = await db.deliveryFee.findMany({
-      where: whereClause,
-      select: {
-        id: true,
-        city: true,
-        fee: true,
-      },
-      orderBy: { city: "asc" },
-      skip: cursor,
-      take: limit,
-    })
-
-    return {
-      cities: cities.map((c) => ({
-        city: c.city,
-        fee: c.fee,
-        deliveryFeeId: c.id,
-      })),
-      hasMore: cursor + cities.length < total,
-      total,
-    }
-  } catch (error) {
-    console.error("Error searching delivery cities:", error)
-    return {
-      cities: [],
-      hasMore: false,
-      total: 0,
     }
   }
 }

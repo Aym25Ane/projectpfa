@@ -1,5 +1,20 @@
 // Types for Cash Management System - Cumulative Cash Tracking
 
+export type DateRangePreset =
+  | "today"
+  | "yesterday"
+  | "last7days"
+  | "last30days"
+  | "thisMonth"
+  | "lastMonth"
+  | "allTime"
+
+export interface DateRangeFilter {
+  preset: DateRangePreset
+  startDate: Date
+  endDate: Date
+}
+
 export interface WarehouseCashBalance {
   id: number
   warehouseId: number
@@ -52,6 +67,12 @@ export interface CashDashboardData {
   // Today's activity (for reference)
   todayCashSales: number
   todayWithdrawals: number
+  todayNetChange: number // todayCashSales - todayWithdrawals
+
+  // Period activity (filtered by date range)
+  periodSales: number
+  periodWithdrawals: number
+  periodNetChange: number
 
   // Sales breakdown by payment method (cumulative)
   salesByPaymentMethod: PaymentMethodSummary[]
@@ -70,6 +91,16 @@ export interface CashDashboardData {
 
   // Recent withdrawals
   withdrawals: CashWithdrawal[]
+
+  // Alerts/Warnings
+  alerts: CashAlert[]
+}
+
+export interface CashAlert {
+  type: "warning" | "error" | "info"
+  code: "NEGATIVE_CASH" | "HIGH_CASH" | "NO_INITIAL_BALANCE" | "LARGE_WITHDRAWAL" | "UNUSUAL_ACTIVITY"
+  message: string
+  value?: number
 }
 
 export interface WithdrawalFormData {
@@ -80,4 +111,30 @@ export interface WithdrawalFormData {
 export interface InitialBalanceFormData {
   initialBalance: number
   notes?: string
+}
+
+// Multi-warehouse summary for admin
+export interface WarehouseCashSummary {
+  warehouseId: number
+  warehouseName: string
+  warehouseCity: string
+  currentCash: number
+  todaySales: number
+  todayWithdrawals: number
+  todayNetChange: number
+  hasInitialBalance: boolean
+  lastWithdrawalAt: Date | null
+  alerts: CashAlert[]
+}
+
+export interface AllWarehousesCashData {
+  warehouses: WarehouseCashSummary[]
+  totals: {
+    totalCash: number
+    totalTodaySales: number
+    totalTodayWithdrawals: number
+    totalNetChange: number
+    warehouseCount: number
+    warehousesWithAlerts: number
+  }
 }

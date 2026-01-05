@@ -1,7 +1,7 @@
 "use server"
 
-import type { DeliveryFeeStatistics, DeliveryFeeWithRelations } from "../types"
 import type { GetDeliveryFeesSchema } from "./validations"
+import type { DeliveryFeeWithRelations, DeliveryFeeStatistics } from "../types"
 
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
@@ -66,13 +66,6 @@ export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
               warehouseId: parseInt(input.warehouseId),
             })
           }
-        }
-
-        // Company filter - filter by delivery company
-        if (input.companyId) {
-          filters.push({
-            companyId: input.companyId,
-          })
         }
 
         // Delivery type filter
@@ -166,10 +159,10 @@ export async function getDeliveryFeeStatistics() {
             },
           }),
           db.deliveryFee.groupBy({
-            by: ["city"],
+            by: ['city'],
           }),
           db.deliveryFee.groupBy({
-            by: ["warehouseId"],
+            by: ['warehouseId'],
             where: {
               warehouseId: {
                 not: null,
@@ -281,7 +274,7 @@ export async function getDeliveryFeeFilters() {
             orderBy: { name: "asc" },
           }),
           db.deliveryFee.groupBy({
-            by: ["city"],
+            by: ['city'],
             _count: {
               city: true,
             },
@@ -292,12 +285,12 @@ export async function getDeliveryFeeFilters() {
         ])
 
         return {
-          warehouses: warehouses.map((w) => ({
+          warehouses: warehouses.map(w => ({
             label: `${w.name} (${w.city})`,
             value: w.id.toString(),
             count: w._count.deliveryFees,
           })),
-          cities: cities.map((c) => ({
+          cities: cities.map(c => ({
             label: c.city,
             value: c.city,
             count: c._count.city,
@@ -325,15 +318,15 @@ export async function getWarehouseCounts() {
     async () => {
       try {
         const warehouseGroups = await db.deliveryFee.groupBy({
-          by: ["warehouseId"],
+          by: ['warehouseId'],
           _count: {
             warehouseId: true,
           },
         })
 
         const warehouseIds = warehouseGroups
-          .filter((w) => w.warehouseId !== null)
-          .map((w) => w.warehouseId!)
+          .filter(w => w.warehouseId !== null)
+          .map(w => w.warehouseId!)
 
         const warehouses = await db.warehouse.findMany({
           where: {
@@ -347,9 +340,9 @@ export async function getWarehouseCounts() {
           },
         })
 
-        const result = warehouseGroups.map((group) => {
-          const warehouse = group.warehouseId
-            ? warehouses.find((w) => w.id === group.warehouseId)
+        const result = warehouseGroups.map(group => {
+          const warehouse = group.warehouseId 
+            ? warehouses.find(w => w.id === group.warehouseId)
             : null
 
           return {
@@ -379,13 +372,13 @@ export async function getDeliveryTypeCounts() {
     async () => {
       try {
         const deliveryTypes = await db.deliveryFee.groupBy({
-          by: ["deliveryType"],
+          by: ['deliveryType'],
           _count: {
             deliveryType: true,
           },
         })
 
-        const result = deliveryTypes.map((dt) => ({
+        const result = deliveryTypes.map(dt => ({
           deliveryType: dt.deliveryType,
           count: dt._count.deliveryType,
         }))
@@ -410,13 +403,13 @@ export async function getCityCounts() {
     async () => {
       try {
         const cities = await db.deliveryFee.groupBy({
-          by: ["city"],
+          by: ['city'],
           _count: {
             city: true,
           },
         })
 
-        const result = cities.map((c) => ({
+        const result = cities.map(c => ({
           city: c.city,
           count: c._count.city,
         }))

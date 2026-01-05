@@ -44,7 +44,6 @@ export async function updateUser(input: UpdateUserSchema & { id: string }) {
       isVerifiedByAdmin,
       roleId,
       sellerType,
-      storeName,
     } = input
 
     // Get existing user to check current state
@@ -62,23 +61,6 @@ export async function updateUser(input: UpdateUserSchema & { id: string }) {
       }
     }
 
-    // Check if store name is being changed and if it's already taken
-    if (storeName && storeName !== existingUser.storeName) {
-      const existingStoreName = await db.user.findFirst({
-        where: {
-          storeName,
-          id: { not: id },
-        },
-      })
-
-      if (existingStoreName) {
-        return {
-          data: null,
-          error: "This store name is already taken by another user.",
-        }
-      }
-    }
-
     // Update user basic info
     await db.user.update({
       where: { id },
@@ -89,7 +71,6 @@ export async function updateUser(input: UpdateUserSchema & { id: string }) {
         phone,
         isVerifiedByAdmin,
         ...(sellerType ? { sellerType } : {}),
-        ...(storeName !== undefined ? { storeName: storeName || null } : {}),
         ...(isVerifiedByAdmin && !existingUser.emailVerified
           ? { emailVerified: new Date() }
           : {}),

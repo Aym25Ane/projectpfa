@@ -11,15 +11,6 @@ export const RegisterSchema = z.object({
     .trim()
     .min(2, { message: "Last Name must contain at least 2 characters." })
     .max(50, { message: "Last Name must contain at most 50 characters." }),
-  storeName: z
-    .string()
-    .trim()
-    .min(3, { message: "Store Name must contain at least 3 characters." })
-    .max(50, { message: "Store Name must contain at most 50 characters." })
-    .regex(/^[a-zA-Z0-9\s\-_]+$/, {
-      message:
-        "Store Name can only contain letters, numbers, spaces, hyphens, and underscores.",
-    }),
   email: z
     .string()
     .email({ message: "Invalid email address" })

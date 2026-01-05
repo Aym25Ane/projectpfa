@@ -9,13 +9,11 @@ import {
   Clock,
   CreditCard,
   Globe2,
-  HelpCircle,
   Mail,
   MapPin,
   Phone,
   Settings,
   Shield,
-  Store,
 } from "lucide-react"
 
 import type { LocaleType } from "@/types"
@@ -104,16 +102,6 @@ export function ProfileOverview({
                   {user.firstName} {user.lastName}
                 </h1>
                 <p className="text-lg text-muted-foreground">{user.email}</p>
-
-                {/* Store Name Display */}
-                {user.storeName && (
-                  <div className="flex items-center justify-center lg:justify-start gap-2 text-muted-foreground">
-                    <Store className="h-4 w-4" />
-                    <span className="font-medium text-foreground">
-                      {user.storeName}
-                    </span>
-                  </div>
-                )}
 
                 {user.isVerifiedByAdmin ? (
                   <Badge
@@ -331,51 +319,6 @@ export function ProfileOverview({
           </div>
         </CardContent>
       </Card>
-
-      {/* Store Information Card - Only shown for sellers with a store name */}
-      {user.storeName && (
-        <Card className="border-0 shadow-sm">
-          <CardContent className="p-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-                  <Store className="h-6 w-6 text-primary" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-lg">
-                    {dictionary.overview.storeInformation ||
-                      "Store Information"}
-                  </h3>
-                  <p className="text-2xl font-bold text-primary">
-                    {user.storeName}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/50 rounded-lg p-3">
-                <HelpCircle className="h-4 w-4 flex-shrink-0" />
-                <span>
-                  {dictionary.overview.storeNameChangeNote ||
-                    "Want to change your store name?"}{" "}
-                  <Button
-                    variant="link"
-                    className="h-auto p-0 text-primary"
-                    onClick={() =>
-                      router.push(
-                        ensureLocalizedPathname(
-                          `${dashboardPrefix}/support/tickets`,
-                          locale
-                        )
-                      )
-                    }
-                  >
-                    {dictionary.overview.contactSupport || "Contact Support"}
-                  </Button>
-                </span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
     </div>
   )
 }

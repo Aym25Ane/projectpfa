@@ -73,9 +73,6 @@ model User {
   phone             String
   isVerifiedByAdmin Boolean   @default(false)
 
-  // Store Information (for sellers)
-  storeName String? @unique // Unique store name for sellers
-
   // Banking/Payment Information
   bankName              String? // Will reference bank names added by admin
   bankAccountNumber     String? // RIB/Account number
@@ -430,10 +427,6 @@ model Warehouse {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Delivery Company - each warehouse works with one delivery company at a time
-  deliveryCompanyId Int?
-  deliveryCompany   DeliveryCompany? @relation(fields: [deliveryCompanyId], references: [id])
-
   // Relations
   managers           User[]           @relation("WarehouseManagers") // Multiple managers per warehouse
   invitedSellers     User[]           @relation("WarehouseInvitedSellers") // Sellers invited by this warehouse
@@ -584,7 +577,7 @@ model ProductVariantAssignment {
   stockRequestItems StockRequestItem[] // Stock request items for this product variant assignment
 
   // POS Sale Items relation
-  posSaleItems  POSSaleItem[]     @relation("POSSaleItemVariant")
+  posSaleItems  POSSaleItem[]    @relation("POSSaleItemVariant")
   cartHoldItems POSCartHoldItem[]
 
   @@unique([productId, productVariantId])
@@ -606,7 +599,7 @@ model WarehouseStock {
   orderItems               OrderItem[] // Items ordered from this warehouse stock
 
   // POS Sale Items relation
-  posSaleItems  POSSaleItem[]     @relation("POSSaleItemStock")
+  posSaleItems  POSSaleItem[]    @relation("POSSaleItemStock")
   cartHoldItems POSCartHoldItem[]
 
   @@unique([warehouseId, productVariantAssignmentId])
@@ -931,44 +924,11 @@ enum ReturnStatus {
   REJECTED
 }
 
-// ========================= DELIVERY COMPANY MODELS =========================
-
-// Delivery Company - Central entity for delivery service providers
-model DeliveryCompany {
-  id          Int     @id @default(autoincrement())
-  name        String  @unique // e.g., "Ozone Express", "Amana", "DHL"
-  code        String  @unique // Short code: "OZN", "AMN", "DHL" (used in references)
-  description String?
-  logo        String? // Logo URL for display
-  website     String?
-
-  // API Integration (for future use)
-  apiBaseUrl         String? // Base URL for API calls
-  apiKeyEncrypted    String? // Encrypted API key
-  apiSecretEncrypted String? // Encrypted API secret
-  apiVersion         String? // API version
-  webhookSecret      String? // For receiving status updates
-
-  // Status
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Relations
-  warehouses   Warehouse[] // Warehouses using this company
-  deliveryFees DeliveryFee[] // Cities/fees for this company
-}
-
 // City-based Delivery Fee Management
-// This IS the city table - each city has its delivery fees
 model DeliveryFee {
-  id        Int    @id @default(autoincrement())
-  reference String @unique // Unique reference for the delivery fee
-
-  // Link to delivery company
-  companyId Int? // Which delivery company (nullable for backward compatibility)
-
-  city         String // Destination city name
+  id           Int          @id @default(autoincrement())
+  reference    String       @unique // Unique reference for the delivery fee
+  city         String // Destination city
   warehouseId  Int? // Source warehouse (null = inter-city default)
   fee          Float // Inter-city delivery fee amount
   localFee     Float? // Local delivery fee (when warehouse.city == deliveryFee.city)
@@ -979,12 +939,10 @@ model DeliveryFee {
   updatedAt    DateTime     @updatedAt
 
   // Relations
-  company   DeliveryCompany? @relation(fields: [companyId], references: [id])
-  warehouse Warehouse?       @relation(fields: [warehouseId], references: [id])
+  warehouse Warehouse? @relation(fields: [warehouseId], references: [id])
   orders    Order[] // Orders using this delivery fee
 
   @@unique([city, warehouseId, deliveryType])
-  @@index([companyId])
 }
 
 // Delivery Type Enum for clarity
@@ -1300,10 +1258,10 @@ model POSSale {
   cartHoldId String? @unique
 
   // Relations
-  warehouse  Warehouse    @relation("WarehousePOSSales", fields: [warehouseId], references: [id])
-  cashier    User         @relation("CashierPOSSales", fields: [cashierId], references: [id])
-  customer   Customer?    @relation(fields: [customerId], references: [id])
-  returnedBy User?        @relation("ReturnProcessorPOSSales", fields: [returnedById], references: [id])
+  warehouse  Warehouse   @relation("WarehousePOSSales", fields: [warehouseId], references: [id])
+  cashier    User        @relation("CashierPOSSales", fields: [cashierId], references: [id])
+  customer   Customer?   @relation(fields: [customerId], references: [id])
+  returnedBy User?       @relation("ReturnProcessorPOSSales", fields: [returnedById], references: [id])
   cartHold   POSCartHold? @relation("HoldSale", fields: [cartHoldId], references: [id])
 
   items               POSSaleItem[]
@@ -1422,30 +1380,30 @@ enum POSCartHoldStatus {
 }
 
 model POSCartHold {
-  id            String            @id @default(cuid())
-  holdNumber    String            @unique
-  warehouseId   Int
-  cashierId     String
+  id           String           @id @default(cuid())
+  holdNumber   String           @unique
+  warehouseId  Int
+  cashierId    String
   customerName  String?
   customerPhone String?
-  notes         String?
-  status        POSCartHoldStatus @default(ACTIVE)
-  expiresAt     DateTime?
-  convertedAt   DateTime?
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  notes        String?
+  status       POSCartHoldStatus @default(ACTIVE)
+  expiresAt    DateTime?
+  convertedAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  warehouse Warehouse         @relation("WarehouseCartHolds", fields: [warehouseId], references: [id])
-  cashier   User              @relation("CashierCartHolds", fields: [cashierId], references: [id])
+  warehouse Warehouse @relation("WarehouseCartHolds", fields: [warehouseId], references: [id])
+  cashier   User      @relation("CashierCartHolds", fields: [cashierId], references: [id])
   items     POSCartHoldItem[]
-  sale      POSSale?          @relation("HoldSale")
+  sale      POSSale?  @relation("HoldSale")
 
   @@index([warehouseId, status])
   @@index([cashierId, status])
 }
 
 model POSCartHoldItem {
-  id                         Int    @id @default(autoincrement())
+  id                         Int      @id @default(autoincrement())
   holdId                     String
   productId                  Int
   productVariantAssignmentId Int
@@ -1464,10 +1422,10 @@ model POSCartHoldItem {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  hold                     POSCartHold              @relation(fields: [holdId], references: [id], onDelete: Cascade)
-  product                  Product                  @relation(fields: [productId], references: [id])
+  hold                     POSCartHold             @relation(fields: [holdId], references: [id], onDelete: Cascade)
+  product                  Product                 @relation(fields: [productId], references: [id])
   productVariantAssignment ProductVariantAssignment @relation(fields: [productVariantAssignmentId], references: [id])
-  warehouseStock           WarehouseStock           @relation(fields: [warehouseStockId], references: [id])
+  warehouseStock           WarehouseStock          @relation(fields: [warehouseStockId], references: [id])
 
   @@index([holdId])
   @@index([warehouseStockId])
@@ -1479,13 +1437,13 @@ model POSCartHoldItem {
 // Initial cash balance when warehouse started tracking cash
 // Only ONE record per warehouse - represents the starting point
 model WarehouseCashBalance {
-  id          Int @id @default(autoincrement())
-  warehouseId Int @unique // Only one balance record per warehouse
-
-  initialBalance  Float    @default(0) // Starting cash amount when tracking began
-  initializedAt   DateTime @default(now())
+  id          Int   @id @default(autoincrement())
+  warehouseId Int   @unique // Only one balance record per warehouse
+  
+  initialBalance Float     @default(0) // Starting cash amount when tracking began
+  initializedAt  DateTime  @default(now())
   initializedById String
-
+  
   notes     String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1499,7 +1457,7 @@ model WarehouseCashBalance {
 
 // Cash withdrawals - admin takes money from warehouse
 model CashWithdrawal {
-  id          Int     @id @default(autoincrement())
+  id          Int    @id @default(autoincrement())
   warehouseId Int
   amount      Float
   reason      String?
@@ -1517,3 +1475,4 @@ model CashWithdrawal {
   @@index([withdrawnById])
   @@index([withdrawnAt])
 }
+

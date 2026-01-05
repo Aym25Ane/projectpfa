@@ -184,14 +184,6 @@ export async function getWarehouses(input: GetWarehousesSchema) {
                   email: true,
                 },
               },
-              deliveryCompany: {
-                select: {
-                  id: true,
-                  name: true,
-                  code: true,
-                  logo: true,
-                },
-              },
             },
             orderBy,
             skip: offset,

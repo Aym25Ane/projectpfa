@@ -37,7 +37,6 @@ export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
     defaultValues: {
       firstName: "",
       lastName: "",
-      storeName: "",
       email: "",
       phone: "",
       password: "",
@@ -58,7 +57,7 @@ export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
   const signUpToast = signUpCopy.toast ?? {}
 
   async function onSubmit(data: RegisterFormType) {
-    const { firstName, lastName, storeName, email, password, phone } = data
+    const { firstName, lastName, email, password, phone } = data
 
     try {
       const res = await fetch("/api/register", {
@@ -70,7 +69,6 @@ export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
         body: JSON.stringify({
           firstName,
           lastName,
-          storeName,
           email,
           phone,
           password,
@@ -160,23 +158,6 @@ export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
               )}
             />
           </div>
-          <FormField
-            control={form.control}
-            name="storeName"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{fields.storeName?.label ?? "Store Name"}</FormLabel>
-                <FormControl>
-                  <Input
-                    type="text"
-                    placeholder={fields.storeName?.placeholder ?? "My Store"}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
           <FormField
             control={form.control}
             name="email"

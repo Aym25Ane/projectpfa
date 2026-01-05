@@ -52,7 +52,6 @@ export function UpdateWarehouseSheet({
       city: warehouse?.city ?? "",
       managerIds: warehouse?.managers?.map((m) => m.id) ?? [],
       isActive: warehouse?.isActive ?? true,
-      deliveryCompanyId: warehouse?.deliveryCompany?.id ?? null,
     },
   })
 
@@ -65,7 +64,6 @@ export function UpdateWarehouseSheet({
         city: warehouse.city ?? "",
         managerIds: warehouse.managers?.map((m) => m.id) ?? [],
         isActive: warehouse.isActive ?? true,
-        deliveryCompanyId: warehouse.deliveryCompany?.id ?? null,
       })
     }
   }, [warehouse, form])

@@ -759,10 +759,7 @@
         "bank": "Banque :",
         "account": "Compte :",
         "notSpecified": "Non renseigné",
-        "notSet": "Non défini",
-        "storeInformation": "Informations de la boutique",
-        "storeNameChangeNote": "Vous voulez changer le nom de votre boutique ?",
-        "contactSupport": "Contacter le support"
+        "notSet": "Non défini"
       },
       "sections": {
         "title": "Informations du profil",

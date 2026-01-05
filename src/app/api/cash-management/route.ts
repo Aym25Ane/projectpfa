@@ -3,6 +3,7 @@ import { auth } from "@/auth"
 
 import type { NextRequest } from "next/server"
 
+import type { DateRangePreset } from "@/components/dashboards/cash-management/_lib/types"
 import { getCashDashboardData } from "@/components/dashboards/cash-management/_lib/queries"
 
 export async function GET(request: NextRequest) {
@@ -14,6 +15,7 @@ export async function GET(request: NextRequest) {
 
     const searchParams = request.nextUrl.searchParams
     const warehouseId = searchParams.get("warehouseId")
+    const period = (searchParams.get("period") || "allTime") as DateRangePreset
 
     if (!warehouseId) {
       return NextResponse.json(
@@ -22,7 +24,7 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const data = await getCashDashboardData(parseInt(warehouseId))
+    const data = await getCashDashboardData(parseInt(warehouseId), period)
 
     return NextResponse.json(data)
   } catch (error) {

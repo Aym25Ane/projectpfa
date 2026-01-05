@@ -49,8 +49,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ issues }, { status: 400 })
     }
 
-    const { email, password, firstName, lastName, phone, storeName } =
-      parsed.data
+    const { email, password, firstName, lastName, phone } = parsed.data
 
     const localeHeader =
       req.headers.get("x-client-locale")?.trim() ||
@@ -69,7 +68,6 @@ export async function POST(req: Request) {
 
     const localeForUser = normalizedLocale ?? (i18n.defaultLocale as LocaleType)
 
-    // Check if email already exists
     const existingUser = await db.user.findUnique({ where: { email } })
 
     if (existingUser) {
@@ -77,21 +75,6 @@ export async function POST(req: Request) {
         {
           path: ["email"],
           message: "An account with this email already exists.",
-        },
-      ]
-
-      return NextResponse.json({ issues }, { status: 400 })
-    }
-
-    // Check if store name already exists
-    const existingStoreName = await db.user.findUnique({ where: { storeName } })
-
-    if (existingStoreName) {
-      const issues: FieldError[] = [
-        {
-          path: ["storeName"],
-          message:
-            "This store name is already taken. Please choose a different one.",
         },
       ]
 
@@ -115,7 +98,6 @@ export async function POST(req: Request) {
         data: {
           firstName,
           lastName,
-          storeName,
           email,
           password: hashedPassword,
           phone: phone,

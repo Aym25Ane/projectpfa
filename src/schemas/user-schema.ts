@@ -135,7 +135,6 @@ export const createUserSchema = z.object({
   commissionRate: z.number().min(0).max(100).optional().nullable(),
   isVerifiedByAdmin: z.boolean().default(true),
   sellerType: z.nativeEnum(SellerType).default(SellerType.NORMAL),
-  storeName: z.string().optional().nullable(),
 })
 
 export type CreateUserSchema = z.infer<typeof createUserSchema>
@@ -152,7 +151,6 @@ export const updateUserSchema = z.object({
   commissionRate: z.number().min(0).max(100).optional().nullable(),
   isVerifiedByAdmin: z.boolean().optional(),
   sellerType: z.nativeEnum(SellerType).optional(),
-  storeName: z.string().optional().nullable(),
 })
 
 export type UpdateUserSchema = z.infer<typeof updateUserSchema>

@@ -759,10 +759,7 @@
         "bank": "البنك:",
         "account": "الحساب:",
         "notSpecified": "غير محدد",
-        "notSet": "غير محدد",
-        "storeInformation": "معلومات المتجر",
-        "storeNameChangeNote": "هل تريد تغيير اسم متجرك؟",
-        "contactSupport": "تواصل مع الدعم"
+        "notSet": "غير محدد"
       },
       "sections": {
         "title": "معلومات الملف الشخصي",
