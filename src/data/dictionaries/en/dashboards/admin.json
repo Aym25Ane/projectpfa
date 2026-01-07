@@ -522,6 +522,94 @@
           }
         }
       }
+    },
+    "whatsappMessaging": {
+      "pageTitle": "WhatsApp Messages",
+      "pageDescription": "Send stock updates and custom messages to WhatsApp groups",
+      "stats": {
+        "groups": "Groups",
+        "activeGroups": "active groups",
+        "products": "Products",
+        "availableProducts": "available products",
+        "messages": "Messages",
+        "sentMessages": "messages sent",
+        "successRate": "Success Rate",
+        "deliveryRate": "delivery rate"
+      },
+      "composer": {
+        "title": "Create Message",
+        "description": "Choose the type of message you want to send",
+        "tabs": {
+          "stockUpdate": "Stock Update",
+          "customMessage": "Custom Message",
+          "templates": "Templates"
+        },
+        "stockUpdate": {
+          "introLabel": "Introduction text (optional)",
+          "introPlaceholder": "e.g. Good morning! Here's the stock update...",
+          "selectProducts": "Select Products",
+          "productCount": "{count} product(s)",
+          "searchProducts": "Search for a product...",
+          "noProducts": "No matching products",
+          "available": "available",
+          "colors": "colors",
+          "outOfStock": "Out of stock"
+        },
+        "customMessage": {
+          "label": "Write your message",
+          "placeholder": "Write your message here...",
+          "hint": "You can use *text* for bold and _text_ for italic"
+        },
+        "templates": {
+          "greeting": "Greeting",
+          "stock": "Stock",
+          "promo": "Promotion",
+          "custom": "Custom"
+        }
+      },
+      "groups": {
+        "title": "Groups",
+        "selectAll": "Select all",
+        "deselectAll": "Deselect all",
+        "search": "Search...",
+        "noGroups": "No groups available. Create a group from the WhatsApp page.",
+        "noMatching": "No matching groups",
+        "selected": "{count} group(s) selected",
+        "members": "{count} member(s)",
+        "willReceive": "Message will be sent to {count} members"
+      },
+      "preview": {
+        "title": "Message Preview",
+        "copy": "Copy"
+      },
+      "send": {
+        "button": "Send Message",
+        "sending": "Sending...",
+        "success": "Successfully sent to {count} group(s)",
+        "partialSuccess": "Failed to send to {count} group(s)",
+        "error": "An error occurred while sending"
+      },
+      "history": {
+        "title": "Recent Messages",
+        "noMessages": "No previous messages",
+        "types": {
+          "STOCK_UPDATE": "Stock update",
+          "CUSTOM": "Custom message",
+          "TEMPLATE": "Template"
+        }
+      },
+      "validation": {
+        "selectGroup": "Please select at least one group",
+        "selectProduct": "Please select at least one product",
+        "enterMessage": "Please enter a message",
+        "selectTemplate": "Please select a template"
+      },
+      "stockMatrix": {
+        "color": "Color",
+        "size": "Size",
+        "total": "Total",
+        "noStock": "-"
+      }
     }
   }
 }

@@ -37,6 +37,18 @@ export class WasenderProvider implements WhatsAppProvider {
     this.webhookSecret = config.webhookSecret
   }
 
+  /**
+   * Extract error message from API response
+   */
+  private parseErrorMessage(data: unknown, fallback: string): string {
+    if (data && typeof data === "object") {
+      const obj = data as Record<string, unknown>
+      if (typeof obj.message === "string") return obj.message
+      if (typeof obj.error === "string") return obj.error
+    }
+    return fallback
+  }
+
   // ===========================================================================
   // Sending Messages
   // ===========================================================================
@@ -108,6 +120,16 @@ export class WasenderProvider implements WhatsAppProvider {
 
       const data = await response.json().catch(() => ({}))
 
+      // Parse rate limit headers from WasenderAPI
+      const rateLimitRemaining = parseInt(
+        response.headers.get("x-ratelimit-remaining") ?? "-1",
+        10
+      )
+      const rateLimitReset = parseInt(
+        response.headers.get("x-ratelimit-reset") ?? "0",
+        10
+      )
+
       if (!response.ok) {
         const errorMessage =
           typeof data === "object" && data !== null
@@ -116,11 +138,28 @@ export class WasenderProvider implements WhatsAppProvider {
               `HTTP ${response.status}`
             : `HTTP ${response.status}`
 
+        // Extract retry_after from response body (WasenderAPI rate limit response)
+        const retryAfter =
+          typeof data === "object" && data !== null
+            ? ((data as Record<string, unknown>).retry_after as
+                | number
+                | undefined)
+            : undefined
+
+        console.warn("[WasenderProvider] Send failed:", {
+          status: response.status,
+          error: errorMessage,
+          retryAfter,
+          rateLimitRemaining,
+          rateLimitReset,
+        })
+
         return {
           ok: false,
           error: String(errorMessage),
           errorCode: String(response.status),
           retryable: response.status >= 500 || response.status === 429,
+          retryAfter,
         }
       }
 
@@ -130,9 +169,23 @@ export class WasenderProvider implements WhatsAppProvider {
           ? ((data as Record<string, unknown>).messageId as string | undefined)
           : undefined
 
+      // Log rate limit info for monitoring
+      if (rateLimitRemaining >= 0 && rateLimitRemaining < 10) {
+        console.warn(
+          `[WasenderProvider] Low rate limit remaining: ${rateLimitRemaining}`
+        )
+      }
+
       return {
         ok: true,
         messageId,
+        rateLimit:
+          rateLimitRemaining >= 0
+            ? {
+                remaining: rateLimitRemaining,
+                reset: rateLimitReset,
+              }
+            : undefined,
       }
     } catch (error) {
       return {
@@ -474,6 +527,504 @@ export class WasenderProvider implements WhatsAppProvider {
 
     return true
   }
+
+  // ===========================================================================
+  // Group Management
+  // ===========================================================================
+
+  /**
+   * Create a new WhatsApp group
+   * @param name - Group display name
+   * @param participants - Array of phone numbers to add
+   * @returns Group info with groupJid
+   */
+  async createGroup(
+    name: string,
+    participants: string[] = []
+  ): Promise<WasenderGroupCreateResult> {
+    try {
+      // Normalize participant phone numbers to JID format
+      const participantJids = participants.map((p) => {
+        const normalized = this.normalizePhoneNumber(p)
+        return `${normalized}@s.whatsapp.net`
+      })
+
+      const response = await fetch(`${this.baseUrl}/api/groups`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${this.apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name,
+          participants: participantJids,
+        }),
+      })
+
+      const data = await response.json().catch(() => ({}))
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: this.parseErrorMessage(data, `HTTP ${response.status}`),
+        }
+      }
+
+      // WasenderAPI response format:
+      // {
+      //   success: true,
+      //   data: {
+      //     id: "123456789-987654321@g.us",
+      //     owner: "1122334455@s.whatsapp.net",
+      //     subject: "My New Group",
+      //     creation: 1678886400,
+      //     participants: [...]
+      //   }
+      // }
+      const groupData = (data as Record<string, unknown>).data as Record<
+        string,
+        unknown
+      >
+
+      return {
+        ok: true,
+        groupJid: groupData.id as string,
+        name: groupData.subject as string,
+        owner: groupData.owner as string,
+        createdAt: groupData.creation
+          ? new Date((groupData.creation as number) * 1000)
+          : new Date(),
+        participants: (
+          groupData.participants as Array<{ id: string; admin?: string }>
+        )?.map((p) => ({
+          jid: p.id,
+          isAdmin: p.admin === "superadmin" || p.admin === "admin",
+        })),
+      }
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : "Unknown error",
+      }
+    }
+  }
+
+  /**
+   * Get all WhatsApp groups for this session
+   */
+  async getGroups(): Promise<WasenderGroupsListResult> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/groups`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${this.apiKey}`,
+        },
+      })
+
+      const data = await response.json().catch(() => ({}))
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: this.parseErrorMessage(data, `HTTP ${response.status}`),
+          groups: [],
+        }
+      }
+
+      // Parse groups array
+      const groupsData =
+        (data as Record<string, unknown>).data ??
+        (data as Record<string, unknown>).groups ??
+        []
+
+      const groups = (groupsData as Array<Record<string, unknown>>).map(
+        (g) => ({
+          groupJid: (g.id ?? g.jid ?? g.groupJid) as string,
+          name: (g.subject ?? g.name) as string,
+          participantCount: (g.participants as Array<unknown>)?.length ?? 0,
+          isAdmin:
+            (g.participants as Array<{ id: string; admin?: string }>)?.some(
+              (p) =>
+                (p.admin === "superadmin" || p.admin === "admin") &&
+                p.id.includes(this.sessionId ?? "")
+            ) ?? false,
+        })
+      )
+
+      return {
+        ok: true,
+        groups,
+      }
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : "Unknown error",
+        groups: [],
+      }
+    }
+  }
+
+  /**
+   * Get group metadata/details
+   */
+  async getGroupMetadata(
+    groupJid: string
+  ): Promise<WasenderGroupMetadataResult> {
+    try {
+      const response = await fetch(
+        `${this.baseUrl}/api/groups/${encodeURIComponent(groupJid)}/metadata`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${this.apiKey}`,
+          },
+        }
+      )
+
+      const data = await response.json().catch(() => ({}))
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: this.parseErrorMessage(data, `HTTP ${response.status}`),
+        }
+      }
+
+      const groupData =
+        ((data as Record<string, unknown>).data as Record<string, unknown>) ??
+        data
+
+      return {
+        ok: true,
+        groupJid: (groupData.id ?? groupJid) as string,
+        name: groupData.subject as string,
+        description: groupData.desc as string | undefined,
+        owner: groupData.owner as string | undefined,
+        createdAt: groupData.creation
+          ? new Date((groupData.creation as number) * 1000)
+          : undefined,
+        participants: (
+          groupData.participants as Array<{ id: string; admin?: string }>
+        )?.map((p) => ({
+          jid: p.id,
+          phoneNumber: this.extractPhoneFromJid(p.id),
+          isAdmin: p.admin === "superadmin" || p.admin === "admin",
+        })),
+      }
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : "Unknown error",
+      }
+    }
+  }
+
+  /**
+   * Get group participants
+   */
+  async getGroupParticipants(
+    groupJid: string
+  ): Promise<WasenderParticipantsResult> {
+    try {
+      const response = await fetch(
+        `${this.baseUrl}/api/groups/${encodeURIComponent(groupJid)}/participants`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${this.apiKey}`,
+          },
+        }
+      )
+
+      const data = await response.json().catch(() => ({}))
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: this.parseErrorMessage(data, `HTTP ${response.status}`),
+          participants: [],
+        }
+      }
+
+      const participantsData =
+        ((data as Record<string, unknown>).data as Array<{
+          id: string
+          admin?: string
+        }>) ?? []
+
+      return {
+        ok: true,
+        participants: participantsData.map((p) => ({
+          jid: p.id,
+          phoneNumber: this.extractPhoneFromJid(p.id),
+          isAdmin: p.admin === "superadmin" || p.admin === "admin",
+        })),
+      }
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : "Unknown error",
+        participants: [],
+      }
+    }
+  }
+
+  /**
+   * Add participants to a group
+   */
+  async addGroupParticipants(
+    groupJid: string,
+    phoneNumbers: string[]
+  ): Promise<WasenderAddParticipantsResult> {
+    try {
+      // Normalize phone numbers (WasenderAPI expects E.164 format without @s.whatsapp.net)
+      const participants = phoneNumbers.map((p) => this.normalizePhoneNumber(p))
+
+      const response = await fetch(
+        `${this.baseUrl}/api/groups/${encodeURIComponent(groupJid)}/participants/add`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${this.apiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ participants }),
+        }
+      )
+
+      const data = await response.json().catch(() => ({}))
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: this.parseErrorMessage(data, `HTTP ${response.status}`),
+          results: [],
+        }
+      }
+
+      // WasenderAPI response format:
+      // {
+      //   success: true,
+      //   data: [
+      //     { status: 200, jid: "123456789", message: "added" },
+      //     { status: 403, jid: "participant2", message: "not-authorized" }
+      //   ]
+      // }
+      const results =
+        ((data as Record<string, unknown>).data as Array<{
+          status: number
+          jid: string
+          message: string
+        }>) ?? []
+
+      return {
+        ok: true,
+        results: results.map((r) => ({
+          phoneNumber: r.jid,
+          status: r.status === 200 ? "added" : "failed",
+          message: r.message,
+        })),
+      }
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : "Unknown error",
+        results: [],
+      }
+    }
+  }
+
+  /**
+   * Remove participants from a group
+   */
+  async removeGroupParticipants(
+    groupJid: string,
+    phoneNumbers: string[]
+  ): Promise<WasenderRemoveParticipantsResult> {
+    try {
+      const participants = phoneNumbers.map((p) => this.normalizePhoneNumber(p))
+
+      const response = await fetch(
+        `${this.baseUrl}/api/groups/${encodeURIComponent(groupJid)}/participants/remove`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${this.apiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ participants }),
+        }
+      )
+
+      const data = await response.json().catch(() => ({}))
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: this.parseErrorMessage(data, `HTTP ${response.status}`),
+          results: [],
+        }
+      }
+
+      const results =
+        ((data as Record<string, unknown>).data as Array<{
+          status: number
+          jid: string
+          message: string
+        }>) ?? []
+
+      return {
+        ok: true,
+        results: results.map((r) => ({
+          phoneNumber: r.jid,
+          status: r.status === 200 ? "removed" : "failed",
+          message: r.message,
+        })),
+      }
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : "Unknown error",
+        results: [],
+      }
+    }
+  }
+
+  /**
+   * Send a text message to a group
+   */
+  async sendGroupMessage(
+    groupJid: string,
+    text: string
+  ): Promise<WhatsAppSendResult> {
+    return this.sendMessage({
+      to: groupJid, // Group JID like "123456789-987654321@g.us"
+      text,
+    })
+  }
+
+  /**
+   * Send an image with caption to a group
+   */
+  async sendGroupImage(
+    groupJid: string,
+    imageUrl: string,
+    caption?: string
+  ): Promise<WhatsAppSendResult> {
+    const payload: Record<string, unknown> = {
+      to: groupJid,
+      imageUrl: imageUrl,
+    }
+
+    if (caption) {
+      payload.text = caption
+    }
+
+    return this.sendMessage(payload)
+  }
+
+  /**
+   * Leave a group
+   */
+  async leaveGroup(groupJid: string): Promise<{ ok: boolean; error?: string }> {
+    try {
+      const response = await fetch(
+        `${this.baseUrl}/api/groups/${encodeURIComponent(groupJid)}/leave`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${this.apiKey}`,
+          },
+        }
+      )
+
+      const data = await response.json().catch(() => ({}))
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: this.parseErrorMessage(data, `HTTP ${response.status}`),
+        }
+      }
+
+      return { ok: true }
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : "Unknown error",
+      }
+    }
+  }
+}
+
+// =============================================================================
+// Group Management Types
+// =============================================================================
+
+export interface WasenderGroupCreateResult {
+  ok: boolean
+  error?: string
+  groupJid?: string
+  name?: string
+  owner?: string
+  createdAt?: Date
+  participants?: Array<{ jid: string; isAdmin: boolean }>
+}
+
+export interface WasenderGroupsListResult {
+  ok: boolean
+  error?: string
+  groups: Array<{
+    groupJid: string
+    name: string
+    participantCount: number
+    isAdmin: boolean
+  }>
+}
+
+export interface WasenderGroupMetadataResult {
+  ok: boolean
+  error?: string
+  groupJid?: string
+  name?: string
+  description?: string
+  owner?: string
+  createdAt?: Date
+  participants?: Array<{
+    jid: string
+    phoneNumber: string
+    isAdmin: boolean
+  }>
+}
+
+export interface WasenderParticipantsResult {
+  ok: boolean
+  error?: string
+  participants: Array<{
+    jid: string
+    phoneNumber: string
+    isAdmin: boolean
+  }>
+}
+
+export interface WasenderAddParticipantsResult {
+  ok: boolean
+  error?: string
+  results: Array<{
+    phoneNumber: string
+    status: "added" | "failed"
+    message: string
+  }>
+}
+
+export interface WasenderRemoveParticipantsResult {
+  ok: boolean
+  error?: string
+  results: Array<{
+    phoneNumber: string
+    status: "removed" | "failed"
+    message: string
+  }>
 }
 
 // =============================================================================

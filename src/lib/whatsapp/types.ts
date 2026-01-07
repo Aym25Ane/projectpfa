@@ -62,6 +62,12 @@ export interface WhatsAppOutgoingDocumentMessage {
 export interface WhatsAppSendSuccess {
   ok: true
   messageId?: string
+  /** Rate limit info from response headers */
+  rateLimit?: {
+    remaining: number
+    reset: number
+    retryAfter?: number
+  }
 }
 
 export interface WhatsAppSendFailure {
@@ -69,6 +75,8 @@ export interface WhatsAppSendFailure {
   error: string
   errorCode?: string
   retryable?: boolean
+  /** Retry after this many seconds (from WasenderAPI rate limit response) */
+  retryAfter?: number
 }
 
 export type WhatsAppSendResult = WhatsAppSendSuccess | WhatsAppSendFailure

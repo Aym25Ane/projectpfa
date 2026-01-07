@@ -3,6 +3,11 @@
  *
  * Handles incoming WhatsApp messages from sellers and responds with stock information.
  * Supports multiple providers (Meta Cloud API, WasenderAPI) via the provider abstraction.
+ *
+ * Implements compliance best practices:
+ * - Opt-out handling (STOP/UNSUBSCRIBE)
+ * - Human-like response delays
+ * - Response rate tracking
  */
 
 import { NextResponse } from "next/server"
@@ -24,17 +29,20 @@ import {
 import { loadSellerVisibilityContext } from "@/lib/seller-visibility"
 import {
   getProviderType,
+  getWebhookSecret,
   getWhatsAppProvider,
   getWhatsAppRateLimiter,
-  isProviderConfigured,
+  isProviderConfiguredAsync,
 } from "@/lib/whatsapp"
+import { getWhatsAppCompliance } from "@/lib/whatsapp/compliance"
 
-// For Meta webhook verification (backward compatibility)
 // For Meta webhook verification (backward compatibility)
 const VERIFY_TOKEN = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN
 
 type SellerCommandContext = {
   visibility: SellerVisibilityContext
+  sellerName?: string
+  sellerFirstName?: string
 }
 
 // =============================================================================
@@ -69,14 +77,16 @@ export async function GET(request: NextRequest) {
 /**
  * Verify WasenderAPI webhook signature
  * WasenderAPI sends the secret in X-Webhook-Signature header
+ * Now fetches secret from database config or falls back to env
  */
-function verifyWasenderSignature(request: NextRequest): boolean {
-  const webhookSecret = process.env.WASENDER_WEBHOOK_SECRET
+async function verifyWasenderSignature(request: NextRequest): Promise<boolean> {
+  // Get webhook secret from config (DB or env)
+  const webhookSecret = await getWebhookSecret()
 
   // If no secret is configured, skip verification (not recommended for production)
   if (!webhookSecret) {
     console.warn(
-      "[WhatsApp Webhook] WASENDER_WEBHOOK_SECRET not configured - skipping signature verification"
+      "[WhatsApp Webhook] Webhook secret not configured - skipping signature verification"
     )
     return true
   }
@@ -107,7 +117,7 @@ export async function POST(request: NextRequest) {
 
   // Verify webhook signature for WasenderAPI
   if (getProviderType() === "wasender") {
-    if (!verifyWasenderSignature(request)) {
+    if (!(await verifyWasenderSignature(request))) {
       console.error("[WhatsApp Webhook] Signature verification failed")
       return NextResponse.json({ error: "Invalid signature" }, { status: 401 })
     }
@@ -130,7 +140,7 @@ export async function POST(request: NextRequest) {
   )
 
   // Check if provider is configured
-  if (!isProviderConfigured()) {
+  if (!(await isProviderConfiguredAsync())) {
     console.error("[WhatsApp Webhook] No WhatsApp provider configured")
     return NextResponse.json({ ok: false })
   }
@@ -182,6 +192,74 @@ async function processMessage(
   rateLimiter: ReturnType<typeof getWhatsAppRateLimiter>
 ) {
   const normalised = message.text.trim().toLowerCase()
+  const compliance = getWhatsAppCompliance()
+
+  // Record that we received a response (for response rate tracking)
+  await compliance.recordResponseReceived("default")
+
+  // ==========================================================================
+  // Point 3: Respect Opt-Out Requests
+  // ==========================================================================
+  if (compliance.isOptOutRequest(normalised)) {
+    await compliance.handleOptOut(message.from)
+    await sendThrottledReply(
+      provider,
+      rateLimiter,
+      message.from,
+      compliance.getOptOutConfirmation(),
+      message.messageId
+    )
+    console.log(`[WhatsApp Webhook] User ${message.from} opted out`)
+    return
+  }
+
+  // Handle opt-in request (START)
+  if (normalised === "start") {
+    // Re-enable messaging for this user
+    try {
+      await db.whatsAppOptOut.delete({
+        where: { phoneNumber: message.from },
+      })
+      await sendThrottledReply(
+        provider,
+        rateLimiter,
+        message.from,
+        "Welcome back! You will now receive messages from us. Send 'stock' to see available products or 'help' for more options.",
+        message.messageId
+      )
+      console.log(`[WhatsApp Webhook] User ${message.from} opted back in`)
+    } catch {
+      // User wasn't opted out
+      await sendThrottledReply(
+        provider,
+        rateLimiter,
+        message.from,
+        "You are already subscribed. Send 'stock' to see available products or 'help' for more options.",
+        message.messageId
+      )
+    }
+    return
+  }
+
+  // Check if user has opted out before processing
+  if (await compliance.hasOptedOut(message.from)) {
+    console.log(
+      `[WhatsApp Webhook] Ignoring message from opted-out user: ${message.from}`
+    )
+    return // Don't respond to opted-out users
+  }
+
+  // ==========================================================================
+  // Point 4: Check messaging limits
+  // ==========================================================================
+  const metrics = compliance.getMetrics()
+  if (!metrics.canSend) {
+    console.warn(
+      `[WhatsApp Webhook] Messaging limit reached: ${metrics.blockReason}`
+    )
+    // Still process the message but don't respond immediately
+    // The message will be queued and sent when limits reset
+  }
 
   // Resolve seller context (with caching)
   let senderContext = senderCache.get(message.from)
@@ -198,20 +276,27 @@ async function processMessage(
       provider,
       rateLimiter,
       message.from,
-      "We couldn't find a seller account linked to this number. Please reach out to support to get access.",
+      "We couldn't find a seller account linked to this number. Please reach out to support to get access.\n\nReply 'STOP' to unsubscribe.",
       message.messageId
     )
     return
   }
 
-  const { visibility } = senderContext
+  const { visibility, sellerFirstName } = senderContext
+
+  // Get personalized greeting
+  const greeting = sellerFirstName
+    ? compliance.getTimeBasedGreeting(sellerFirstName)
+    : ""
 
   // Handle "stock" command
   if (normalised === "stock") {
     const summaries = await getProductStockSummariesForSeller(visibility)
     const body = summaries.length
-      ? buildStockListResponse(summaries)
-      : "No stock data is available right now."
+      ? buildStockListResponse(summaries, sellerFirstName)
+      : greeting
+        ? `${greeting}! No stock data is available right now.`
+        : "No stock data is available right now."
 
     await sendThrottledReply(
       provider,
@@ -269,7 +354,7 @@ async function processMessage(
     provider,
     rateLimiter,
     message.from,
-    "Send 'stock' to see available products or 'help' for more commands.",
+    "Send 'stock' to see available products or 'help' for more commands.\n\nReply 'STOP' to unsubscribe.",
     message.messageId
   )
 }
@@ -294,7 +379,11 @@ async function sendThrottledReply(
       })
     )
 
-    if (!result.ok) {
+    if (result.ok) {
+      // Track message sent for compliance and admin stats
+      const compliance = getWhatsAppCompliance()
+      await compliance.recordMessageSent("default", to)
+    } else {
       console.error("[WhatsApp Webhook] Reply failed:", {
         error: result.error,
         to,
@@ -335,7 +424,11 @@ async function resolveSellerContext(
     where: {
       OR: whereConditions,
     },
-    select: { id: true },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+    },
   })
 
   if (!user) {
@@ -344,7 +437,14 @@ async function resolveSellerContext(
 
   try {
     const visibility = await loadSellerVisibilityContext(user.id)
-    return { visibility }
+    return {
+      visibility,
+      sellerName:
+        user.firstName && user.lastName
+          ? `${user.firstName} ${user.lastName}`
+          : user.firstName || undefined,
+      sellerFirstName: user.firstName || undefined,
+    }
   } catch (error) {
     console.error({
       whatsappSellerContextError:
@@ -406,17 +506,29 @@ function buildHelpResponse(): string {
     "• *help* - Show this help message",
     "",
     "Example: Send 'stock' then reply with a number to see sizes/colors.",
+    "",
+    "───────────────",
+    "Reply *STOP* to unsubscribe.",
+    "Reply *START* to resubscribe.",
   ].join("\n")
 }
 
-function buildStockListResponse(summaries: ProductStockSummary[]): string {
+function buildStockListResponse(
+  summaries: ProductStockSummary[],
+  sellerName?: string
+): string {
+  // Personalized greeting if name is available
+  const greeting = sellerName
+    ? `Hi ${sellerName}! Here's your stock update:\n\n`
+    : ""
+
   const header = "📦 *Available Products:*\n"
   const lines = summaries.map((summary, index) => {
     const lineNumber = index + 1
     return `${lineNumber}. ${summary.name} — ${summary.availableStock} available`
   })
 
-  return `${header}${lines.join("\n")}\n\n_Reply with the product number to get detailed stock._`
+  return `${greeting}${header}${lines.join("\n")}\n\n_Reply with the product number to get detailed stock._`
 }
 
 function buildStockDetailResponse(detail: ProductStockDetail): string {

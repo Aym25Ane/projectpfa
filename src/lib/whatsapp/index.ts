@@ -34,14 +34,27 @@ export type {
 // Provider factory
 export {
   getWhatsAppProvider,
+  getWhatsAppProviderAsync,
   getWhatsAppProviderSafe,
   createWhatsAppProvider,
   clearProviderCache,
   getProviderType,
+  getProviderTypeAsync,
   getProviderInfo,
   isProviderConfigured,
+  isProviderConfiguredAsync,
 } from "./provider"
 export type { WhatsAppProviderType } from "./provider"
+
+// Config service (database config)
+export {
+  getWhatsAppConfig,
+  getWhatsAppConfigFromDB,
+  getEffectiveWhatsAppConfig,
+  getWebhookSecret,
+  clearWhatsAppConfigCache,
+} from "./config-service"
+export type { WhatsAppDatabaseConfig } from "./config-service"
 
 // Individual providers (for direct instantiation if needed)
 export {
@@ -57,6 +70,13 @@ export {
   getWhatsAppRateLimiter,
   resetWhatsAppRateLimiter,
 } from "./rate-limiter"
+
+// Compliance
+export {
+  WhatsAppCompliance,
+  getWhatsAppCompliance,
+  resetWhatsAppCompliance,
+} from "./compliance"
 
 // Legacy exports (for backward compatibility)
 export { sendWhatsAppTextMessage, sendWhatsAppImageMessage } from "./messages"

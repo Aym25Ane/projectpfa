@@ -80,6 +80,7 @@ export const adminNavigationPermissions: NavigationPermissionMap = {
   "/dashboards/admin/support/tickets": "support:view",
 
   // Automation
+  "/dashboards/admin/whatsapp": "automation:manage",
   "/dashboards/admin/automation/whatsapp-reminders": "automation:manage",
 
   // Account - Profile and Settings are accessible to all authenticated users

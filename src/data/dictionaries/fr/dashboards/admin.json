@@ -522,6 +522,94 @@
           }
         }
       }
+    },
+    "whatsappMessaging": {
+      "pageTitle": "Messages WhatsApp",
+      "pageDescription": "Envoyez des mises à jour de stock et des messages personnalisés aux groupes WhatsApp",
+      "stats": {
+        "groups": "Groupes",
+        "activeGroups": "groupes actifs",
+        "products": "Produits",
+        "availableProducts": "produits disponibles",
+        "messages": "Messages",
+        "sentMessages": "messages envoyés",
+        "successRate": "Taux de réussite",
+        "deliveryRate": "taux de livraison"
+      },
+      "composer": {
+        "title": "Créer un message",
+        "description": "Choisissez le type de message que vous souhaitez envoyer",
+        "tabs": {
+          "stockUpdate": "Mise à jour du stock",
+          "customMessage": "Message personnalisé",
+          "templates": "Modèles"
+        },
+        "stockUpdate": {
+          "introLabel": "Texte d'introduction (optionnel)",
+          "introPlaceholder": "Ex: Bonjour! Voici la mise à jour du stock...",
+          "selectProducts": "Sélectionner les produits",
+          "productCount": "{count} produit(s)",
+          "searchProducts": "Rechercher un produit...",
+          "noProducts": "Aucun produit correspondant",
+          "available": "disponible",
+          "colors": "couleurs",
+          "outOfStock": "Rupture de stock"
+        },
+        "customMessage": {
+          "label": "Écrivez votre message",
+          "placeholder": "Écrivez votre message ici...",
+          "hint": "Vous pouvez utiliser *texte* pour le gras et _texte_ pour l'italique"
+        },
+        "templates": {
+          "greeting": "Salutation",
+          "stock": "Stock",
+          "promo": "Promotion",
+          "custom": "Personnalisé"
+        }
+      },
+      "groups": {
+        "title": "Groupes",
+        "selectAll": "Tout sélectionner",
+        "deselectAll": "Tout désélectionner",
+        "search": "Rechercher...",
+        "noGroups": "Aucun groupe disponible. Créez un groupe depuis la page WhatsApp.",
+        "noMatching": "Aucun groupe correspondant",
+        "selected": "{count} groupe(s) sélectionné(s)",
+        "members": "{count} membre(s)",
+        "willReceive": "Le message sera envoyé à {count} membres"
+      },
+      "preview": {
+        "title": "Aperçu du message",
+        "copy": "Copier"
+      },
+      "send": {
+        "button": "Envoyer le message",
+        "sending": "Envoi en cours...",
+        "success": "Envoyé avec succès à {count} groupe(s)",
+        "partialSuccess": "Échec de l'envoi à {count} groupe(s)",
+        "error": "Une erreur s'est produite lors de l'envoi"
+      },
+      "history": {
+        "title": "Messages récents",
+        "noMessages": "Aucun message précédent",
+        "types": {
+          "STOCK_UPDATE": "Mise à jour stock",
+          "CUSTOM": "Message personnalisé",
+          "TEMPLATE": "Modèle"
+        }
+      },
+      "validation": {
+        "selectGroup": "Veuillez sélectionner au moins un groupe",
+        "selectProduct": "Veuillez sélectionner au moins un produit",
+        "enterMessage": "Veuillez saisir un message",
+        "selectTemplate": "Veuillez sélectionner un modèle"
+      },
+      "stockMatrix": {
+        "color": "Couleur",
+        "size": "Taille",
+        "total": "Total",
+        "noStock": "-"
+      }
     }
   }
 }

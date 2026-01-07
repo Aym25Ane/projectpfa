@@ -170,6 +170,9 @@ model User {
 
   // Recommendation System
   sellerPreferences SellerPreferences?
+
+  // WhatsApp Group Management
+  whatsAppGroupMemberships WhatsAppGroupMember[] @relation("SellerWhatsAppGroups")
 }
 
 model Account {
@@ -1517,3 +1520,205 @@ model CashWithdrawal {
   @@index([withdrawnById])
   @@index([withdrawnAt])
 }
+
+// =============================================================================
+// WhatsApp Configuration
+// =============================================================================
+
+// Store WhatsApp provider configuration in database
+// This allows admins to configure the provider without editing env vars
+model WhatsAppConfig {
+  id        String   @id @default(cuid())
+  
+  // Provider type: "wasender" or "meta"
+  provider  String   @default("wasender")
+  isActive  Boolean  @default(true)
+  
+  // WasenderAPI Configuration
+  wasenderApiKey        String?
+  wasenderDefaultDevice String?
+  wasenderWebhookSecret String?
+  wasenderApiBaseUrl    String?  @default("https://api.wasenderapi.com/api/v1")
+  
+  // Meta Cloud API Configuration (for future use)
+  metaApiToken          String?
+  metaPhoneNumberId     String?
+  metaBusinessAccountId String?
+  metaAppSecret         String?
+  metaVerifyToken       String?
+  
+  // Rate limiting configuration
+  minDelayMs            Int      @default(5000)
+  maxDelayMs            Int      @default(10000)
+  rateLimitPerMinute    Int      @default(12)
+  
+  // Compliance settings
+  maxMessagesPerDay     Int      @default(1000)
+  maxHoursPerDay        Int      @default(6)
+  maxConsecutiveDays    Int      @default(3)
+  targetResponseRate    Int      @default(30)  // Percentage
+  
+  // Webhook URL (for display/copy purposes)
+  webhookUrl            String?
+  
+  // Status tracking
+  lastHealthCheck       DateTime?
+  lastHealthStatus      String?   // "healthy", "unhealthy", "unknown"
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+  updatedBy String?
+  
+  @@map("whatsapp_config")
+}
+
+// =============================================================================
+// WhatsApp Compliance - Opt-Out Tracking
+// =============================================================================
+
+// Track users who have opted out of WhatsApp messages
+model WhatsAppOptOut {
+  id          String   @id @default(cuid())
+  phoneNumber String   @unique
+  optedOutAt  DateTime @default(now())
+  reason      String?  // USER_REQUEST, SPAM_REPORT, ADMIN_BLOCK
+  notes       String?
+
+  // Allow opt-back-in
+  optedInAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([phoneNumber])
+  @@index([optedOutAt])
+}
+
+// Track message metrics for compliance monitoring
+model WhatsAppMessageMetric {
+  id          String   @id @default(cuid())
+  date        DateTime @db.Date // Daily aggregation
+  phoneNumber String   // Session phone number
+
+  // Daily metrics
+  messagesSent      Int @default(0)
+  messagesReceived  Int @default(0)
+  hoursActive       Int @default(0)
+  uniqueRecipients  Int @default(0)
+
+  // Response rate tracking
+  responseRate Float? // 0-100
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([date, phoneNumber])
+  @@index([date])
+  @@index([phoneNumber])
+}
+
+// =============================================================================
+// WhatsApp Group Management
+// =============================================================================
+
+// Track WhatsApp groups created through the admin interface
+model WhatsAppGroup {
+  id          String   @id @default(cuid())
+  
+  // WhatsApp Group Info (from WasenderAPI)
+  groupJid    String   @unique  // e.g., "123456789-987654321@g.us"
+  name        String             // Group display name
+  description String?            // Group description
+  
+  // Group status
+  isActive    Boolean  @default(true)
+  isOwner     Boolean  @default(true)  // Are we admin of this group?
+  
+  // Metadata
+  createdOnWhatsApp DateTime?    // When group was created on WhatsApp
+  participantCount  Int          @default(0)
+  
+  // Admin notes
+  notes       String?
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdBy   String?
+  updatedBy   String?
+  
+  // Relations
+  members     WhatsAppGroupMember[]
+  messages    WhatsAppGroupMessage[]
+  
+  @@index([name])
+  @@index([isActive])
+  @@map("whatsapp_groups")
+}
+
+// Track group membership - linking sellers to WhatsApp groups
+model WhatsAppGroupMember {
+  id          String   @id @default(cuid())
+  
+  // Relations
+  groupId     String
+  group       WhatsAppGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  
+  // Member info
+  phoneNumber String              // Phone number in the group
+  sellerId    String?             // Link to seller if applicable
+  seller      User?      @relation("SellerWhatsAppGroups", fields: [sellerId], references: [id], onDelete: SetNull)
+  
+  // WhatsApp participant info
+  participantJid String?          // Full JID like "1234567890@s.whatsapp.net"
+  isAdmin        Boolean @default(false)
+  
+  // Status
+  addedAt     DateTime @default(now())
+  removedAt   DateTime?
+  addStatus   String?   // "added", "not-authorized", "already-in-group"
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@unique([groupId, phoneNumber])
+  @@index([groupId])
+  @@index([sellerId])
+  @@index([phoneNumber])
+  @@map("whatsapp_group_members")
+}
+
+// Track messages sent to groups (for analytics)
+model WhatsAppGroupMessage {
+  id          String   @id @default(cuid())
+  
+  // Relations
+  groupId     String
+  group       WhatsAppGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  
+  // Message info
+  messageId   String?           // WasenderAPI message ID
+  text        String            @db.Text
+  mediaType   String?           // "image", "video", "document", "audio"
+  mediaUrl    String?
+  
+  // Status
+  status      String  @default("sent")  // "sent", "delivered", "read", "failed"
+  sentAt      DateTime @default(now())
+  deliveredAt DateTime?
+  readAt      DateTime?
+  errorMessage String?
+  
+  // Who sent it
+  sentBy      String?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([groupId])
+  @@index([sentAt])
+  @@index([status])
+  @@map("whatsapp_group_messages")
+}
+

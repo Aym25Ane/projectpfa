@@ -1,154 +1,111 @@
 import { Suspense } from "react"
+import { redirect } from "next/navigation"
+import { auth } from "@/auth"
 
-import type { AdminDashboardDictionary, LocaleType } from "@/types"
-import type { WhatsappReminderDictionary } from "./types"
+import type { LocaleType } from "@/types"
 
 import { getDictionary } from "@/lib/get-dictionary"
 import { resolveLocaleParam } from "@/lib/locale"
+import { hasPermission } from "@/lib/rbac"
 
-import { WhatsappReminderPage } from "./_components/whatsapp-reminder-page"
-import { WhatsappReminderPageSkeleton } from "./_components/whatsapp-reminder-skeleton"
+import { Skeleton } from "@/components/ui/skeleton"
+import { WhatsAppMessagingPage } from "./_components/whatsapp-messaging-page"
 import { Shell } from "@/components/shell"
-import { getWhatsappReminderPageData } from "./_lib/queries"
+import { getMessagingPageData } from "./_lib/messaging-queries"
 
 interface WhatsappRemindersPageProps {
   params: Promise<{ lang: string }>
 }
 
-const FALLBACK_DICTIONARY: WhatsappReminderDictionary = {
-  pageTitle: "WhatsApp stock reminders",
-  pageDescription:
-    "Automate the daily post that keeps sellers aligned on focus inventory.",
-  form: {
-    title: "Automation settings",
-    description:
-      "Control who the reminder sends to, when it runs, and how the message starts.",
-    statusLabel: "Automation status",
-    statusHelp: "Toggle off to pause reminders without losing any selections.",
-    providerLabel: "Provider",
-    providerDescription: "Choose which WhatsApp integration executes the send.",
-    providerOptions: {
-      META: "Meta WhatsApp Business Cloud",
-      TWILIO: "Twilio Conversations",
-    },
-    senderIdLabel: "Sender phone number ID",
-    senderIdPlaceholder: "Defaults to WHATSAPP_PHONE_NUMBER_ID when left blank",
-    senderIdDescription:
-      "Optional override for the WhatsApp Business phone number ID used to deliver messages.",
-    sendTimeLabel: "Send time (UTC)",
-    timezoneLabel: "Admin timezone",
-    timezonePlaceholder: "Select timezone",
-    skipWeekendsLabel: "Skip weekends",
-    skipWeekendsDescription:
-      "Enable to avoid sending on Saturdays and Sundays.",
-    introTextLabel: "Intro text",
-    introTextPlaceholder: "Optional headline shown before the product list...",
-    lastRunLabel: "Last sent",
-    nextRunLabel: "Next scheduled",
-    never: "Never",
-    actions: {
-      save: "Save changes",
-      saving: "Saving...",
-      sendNow: "Send now",
-      sending: "Sending...",
-    },
-    confirmSendNow: "Send the reminder to all eligible sellers right now?",
-    toast: {
-      saveSuccess: "Reminder settings updated",
-      saveError: "Unable to save reminder settings",
-      sendSuccess: "Reminder sent",
-      sendError: "Failed to send reminder",
-      previewMissing: "Add an intro or at least one product before sending.",
-    },
-  },
-  products: {
-    title: "Featured products",
-    description: "Pick the items that appear in the daily message.",
-    placeholder: "Select products...",
-    empty: "No products selected yet",
-    reorderHint: "Use the controls to reorder priority.",
-    moveUp: "Move up",
-    moveDown: "Move down",
-    remove: "Remove",
-    stockLabel: "{count} variants",
-  },
-  preview: {
-    title: "Message preview",
-    description:
-      "Live message based on your current settings and stock snapshot.",
-    empty: "Select products to generate the WhatsApp message.",
-    copy: "Copy message",
-    copied: "Message copied",
-  },
-  recipients: {
-    title: "Seller recipients",
-    description:
-      "Each eligible seller receives the reminder as an individual WhatsApp conversation.",
-    summary: "{reachable} of {total} sellers have a WhatsApp-ready number.",
-    empty: "No sellers with WhatsApp numbers are available yet.",
-    columns: {
-      name: "Seller",
-      whatsapp: "WhatsApp",
-      primaryPhone: "Primary phone",
-      secondaryPhone: "Secondary phone",
-    },
-  },
-  history: {
-    title: "Run history",
-    description:
-      "Track recent sends to confirm delivery and diagnose failures.",
-    empty: "No reminder runs yet.",
-    columns: {
-      scheduledFor: "Scheduled for",
-      status: "Status",
-      duration: "Duration",
-      products: "Products",
-      error: "Error",
-    },
-    status: {
-      SUCCESS: "Success",
-      FAILED: "Failed",
-      SKIPPED: "Skipped",
-    },
-  },
+function MessagingPageSkeleton() {
+  return (
+    <div className="space-y-6">
+      {/* Stats skeleton */}
+      <div className="grid gap-4 md:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-24" />
+        ))}
+      </div>
+      {/* Main content skeleton */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2 space-y-6">
+          <Skeleton className="h-[500px]" />
+        </div>
+        <div className="space-y-6">
+          <Skeleton className="h-[350px]" />
+          <Skeleton className="h-12" />
+          <Skeleton className="h-[250px]" />
+        </div>
+      </div>
+    </div>
+  )
 }
 
 export default async function WhatsappRemindersPage({
   params,
 }: WhatsappRemindersPageProps) {
   const { lang } = await params
-  const locale = resolveLocaleParam(lang)
+  const locale = resolveLocaleParam(lang) as LocaleType
+
+  // Auth check
+  const session = await auth()
+  if (!session?.user?.id) {
+    redirect(`/${locale}/auth/login`)
+  }
+
+  // Permission check
+  const hasAccess = await hasPermission(
+    session.user.id,
+    "dashboard:admin:access"
+  )
+  if (!hasAccess) {
+    redirect(`/${locale}/pages/unauthorized-401`)
+  }
+
+  // Get dictionary
   const dictionary = await getDictionary(locale)
-
-  const adminDictionary =
-    (dictionary.adminDashboard as AdminDashboardDictionary | undefined) ??
-    ({} as AdminDashboardDictionary)
-
-  const reminderDictionary =
-    adminDictionary?.automation?.whatsappReminders ?? FALLBACK_DICTIONARY
+  const t = (dictionary.adminDashboard as Record<string, unknown>)
+    ?.whatsappMessaging as Record<string, unknown> | undefined
 
   return (
     <Shell className="gap-6">
-      <Suspense fallback={<WhatsappReminderPageSkeleton />}>
-        <WhatsappReminderPageContent
-          dictionary={reminderDictionary}
-          locale={locale as LocaleType}
-        />
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold tracking-tight">
+          {(t?.pageTitle as string) || "WhatsApp Messages"}
+        </h1>
+        <p className="text-muted-foreground">
+          {(t?.pageDescription as string) ||
+            "Send stock updates and custom messages to WhatsApp groups"}
+        </p>
+      </div>
+      <Suspense fallback={<MessagingPageSkeleton />}>
+        <WhatsappMessagingPageContent locale={locale} />
       </Suspense>
     </Shell>
   )
 }
 
-async function WhatsappReminderPageContent({
-  dictionary,
+async function WhatsappMessagingPageContent({
   locale,
 }: {
-  dictionary: WhatsappReminderDictionary
   locale: LocaleType
 }) {
-  const data = await getWhatsappReminderPageData()
+  const [data, dictionary] = await Promise.all([
+    getMessagingPageData(),
+    getDictionary(locale),
+  ])
+
+  const t = (dictionary.adminDashboard as Record<string, unknown>)
+    ?.whatsappMessaging as Record<string, unknown> | undefined
 
   return (
-    <WhatsappReminderPage dictionary={dictionary} data={data} locale={locale} />
+    <WhatsAppMessagingPage
+      groups={data.groups}
+      products={data.products}
+      recentMessages={data.recentMessages}
+      templates={data.templates}
+      dictionary={t}
+      locale={locale}
+    />
   )
 }

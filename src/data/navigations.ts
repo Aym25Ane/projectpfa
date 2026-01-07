@@ -203,6 +203,11 @@ export const adminNavigationsData: NavigationType[] = [
     title: "Automation",
     items: [
       {
+        title: "WhatsApp",
+        href: "/dashboards/admin/whatsapp",
+        iconName: "MessageSquare",
+      },
+      {
         title: "WhatsApp Reminders",
         href: "/dashboards/admin/automation/whatsapp-reminders",
         iconName: "Bot",

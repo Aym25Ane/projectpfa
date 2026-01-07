@@ -522,6 +522,94 @@
           }
         }
       }
+    },
+    "whatsappMessaging": {
+      "pageTitle": "رسائل WhatsApp",
+      "pageDescription": "أرسل تحديثات المخزون والرسائل المخصصة إلى مجموعات WhatsApp",
+      "stats": {
+        "groups": "المجموعات",
+        "activeGroups": "مجموعات نشطة",
+        "products": "المنتجات",
+        "availableProducts": "منتج متاح",
+        "messages": "الرسائل",
+        "sentMessages": "رسالة مرسلة",
+        "successRate": "نسبة النجاح",
+        "deliveryRate": "معدل التسليم"
+      },
+      "composer": {
+        "title": "إنشاء رسالة",
+        "description": "اختر نوع الرسالة التي تريد إرسالها",
+        "tabs": {
+          "stockUpdate": "تحديث المخزون",
+          "customMessage": "رسالة مخصصة",
+          "templates": "قوالب جاهزة"
+        },
+        "stockUpdate": {
+          "introLabel": "نص تقديمي (اختياري)",
+          "introPlaceholder": "مثال: صباح الخير! إليكم تحديث المخزون...",
+          "selectProducts": "اختر المنتجات",
+          "productCount": "{count} منتج",
+          "searchProducts": "بحث عن منتج...",
+          "noProducts": "لا توجد منتجات مطابقة",
+          "available": "متوفر",
+          "colors": "ألوان",
+          "outOfStock": "غير متوفر"
+        },
+        "customMessage": {
+          "label": "اكتب رسالتك",
+          "placeholder": "اكتب رسالتك هنا...",
+          "hint": "يمكنك استخدام *نص* للنص العريض و _نص_ للمائل"
+        },
+        "templates": {
+          "greeting": "تحية",
+          "stock": "مخزون",
+          "promo": "عرض",
+          "custom": "مخصص"
+        }
+      },
+      "groups": {
+        "title": "المجموعات",
+        "selectAll": "تحديد الكل",
+        "deselectAll": "إلغاء الكل",
+        "search": "بحث...",
+        "noGroups": "لا توجد مجموعات. أنشئ مجموعة من صفحة WhatsApp.",
+        "noMatching": "لا توجد مجموعات مطابقة",
+        "selected": "تم اختيار {count} مجموعة",
+        "members": "{count} عضو",
+        "willReceive": "سيتم إرسال الرسالة إلى {count} عضو"
+      },
+      "preview": {
+        "title": "معاينة الرسالة",
+        "copy": "نسخ"
+      },
+      "send": {
+        "button": "إرسال الرسالة",
+        "sending": "جاري الإرسال...",
+        "success": "تم الإرسال إلى {count} مجموعة بنجاح",
+        "partialSuccess": "فشل الإرسال إلى {count} مجموعة",
+        "error": "حدث خطأ أثناء الإرسال"
+      },
+      "history": {
+        "title": "آخر الرسائل المرسلة",
+        "noMessages": "لا توجد رسائل سابقة",
+        "types": {
+          "STOCK_UPDATE": "تحديث مخزون",
+          "CUSTOM": "رسالة مخصصة",
+          "TEMPLATE": "قالب"
+        }
+      },
+      "validation": {
+        "selectGroup": "الرجاء اختيار مجموعة واحدة على الأقل",
+        "selectProduct": "الرجاء اختيار منتج واحد على الأقل",
+        "enterMessage": "الرجاء كتابة رسالة",
+        "selectTemplate": "الرجاء اختيار قالب"
+      },
+      "stockMatrix": {
+        "color": "اللون",
+        "size": "المقاس",
+        "total": "المجموع",
+        "noStock": "-"
+      }
     }
   }
 }
