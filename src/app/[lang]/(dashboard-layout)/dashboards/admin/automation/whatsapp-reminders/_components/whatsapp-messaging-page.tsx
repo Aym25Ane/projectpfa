@@ -43,11 +43,6 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -71,8 +66,7 @@ import {
 // Types
 // =============================================================================
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Dictionary = Record<string, any>
+type Dictionary = Record<string, unknown>
 
 interface WhatsAppMessagingPageProps {
   groups: WhatsAppGroupForMessaging[]
