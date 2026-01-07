@@ -12,21 +12,13 @@
 
 import { NextResponse } from "next/server"
 
-import type {
-  ColorSizeMatrix,
-  ProductStockDetail,
-  ProductStockSummary,
-} from "@/lib/products/stock-summary"
+import type { ColorSizeMatrix } from "@/lib/products/stock-summary"
 import type { SellerVisibilityContext } from "@/lib/seller-visibility"
 import type { WhatsAppIncomingMessage } from "@/lib/whatsapp/types"
 import type { NextRequest } from "next/server"
 
 import { db } from "@/lib/prisma"
-import {
-  getProductStockDetail,
-  getProductStockSummariesForSeller,
-} from "@/lib/products/stock-summary"
-import { loadSellerVisibilityContext } from "@/lib/seller-visibility"
+import { buildProductVisibilityWhere, loadSellerVisibilityContext } from "@/lib/seller-visibility"
 import {
   getProviderType,
   getWebhookSecret,
@@ -39,10 +31,40 @@ import { getWhatsAppCompliance } from "@/lib/whatsapp/compliance"
 // For Meta webhook verification (backward compatibility)
 const VERIFY_TOKEN = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN
 
+// =============================================================================
+// Types for Warehouse Stock
+// =============================================================================
+
+interface WarehouseInfo {
+  id: number
+  name: string
+}
+
+interface ProductStockSummary {
+  id: number
+  name: string
+  code: string
+  totalStock: number
+  reservedStock: number
+  availableStock: number
+}
+
+interface VariantStockSummary {
+  label: string
+  availableStock: number
+}
+
+interface ProductStockDetail extends ProductStockSummary {
+  variantType: "NONE" | "COLOR_SIZE" | "CUSTOM"
+  variants: VariantStockSummary[]
+  colorSizeMatrix?: ColorSizeMatrix
+}
+
 type SellerCommandContext = {
   visibility: SellerVisibilityContext
   sellerName?: string
   sellerFirstName?: string
+  warehouse?: WarehouseInfo
 }
 
 // =============================================================================
@@ -224,7 +246,7 @@ async function processMessage(
         provider,
         rateLimiter,
         message.from,
-        "Welcome back! You will now receive messages from us. Send 'stock' to see available products or 'help' for more options.",
+        "مرحباً بك مجدداً! ستتلقى الرسائل منا الآن. أرسل 'stock' لعرض المنتجات المتاحة أو 'aide' للمزيد من الأوامر.",
         message.messageId
       )
       console.log(`[WhatsApp Webhook] User ${message.from} opted back in`)
@@ -234,7 +256,7 @@ async function processMessage(
         provider,
         rateLimiter,
         message.from,
-        "You are already subscribed. Send 'stock' to see available products or 'help' for more options.",
+        "أنت مشترك بالفعل. أرسل 'stock' لعرض المنتجات المتاحة أو 'aide' للمزيد من الأوامر.",
         message.messageId
       )
     }
@@ -276,13 +298,13 @@ async function processMessage(
       provider,
       rateLimiter,
       message.from,
-      "We couldn't find a seller account linked to this number. Please reach out to support to get access.\n\nReply 'STOP' to unsubscribe.",
+      "لم نتمكن من العثور على حساب بائع مرتبط بهذا الرقم. يرجى التواصل مع الدعم للحصول على صلاحية الوصول.\n\nأرسل 'STOP' لإلغاء الاشتراك.",
       message.messageId
     )
     return
   }
 
-  const { visibility, sellerFirstName } = senderContext
+  const { visibility, sellerFirstName, warehouse } = senderContext
 
   // Get personalized greeting
   const greeting = sellerFirstName
@@ -291,12 +313,16 @@ async function processMessage(
 
   // Handle "stock" command
   if (normalised === "stock") {
-    const summaries = await getProductStockSummariesForSeller(visibility)
+    // Use warehouse-specific stock if available
+    const summaries = warehouse
+      ? await getWarehouseProductStockSummaries(warehouse.id, visibility)
+      : []
+    
     const body = summaries.length
-      ? buildStockListResponse(summaries, sellerFirstName)
+      ? buildStockListResponse(summaries, sellerFirstName, warehouse?.name)
       : greeting
-        ? `${greeting}! No stock data is available right now.`
-        : "No stock data is available right now."
+        ? `${greeting}! لا تتوفر بيانات المخزون حالياً.`
+        : "لا تتوفر بيانات المخزون حالياً."
 
     await sendThrottledReply(
       provider,
@@ -311,19 +337,23 @@ async function processMessage(
   // Handle numeric input (product selection)
   if (/^\d+$/.test(normalised)) {
     const index = Number.parseInt(normalised, 10)
-    const summaries = await getProductStockSummariesForSeller(visibility)
+    const summaries = warehouse
+      ? await getWarehouseProductStockSummaries(warehouse.id, visibility)
+      : []
     const selected = summaries[index - 1]
 
     let body =
-      "I could not match that number. Send 'stock' to see the list again."
+      "لم نتمكن من العثور على هذا الرقم. أرسل 'stock' لعرض القائمة مرة أخرى."
 
-    if (selected) {
-      const detail = await getProductStockDetail(selected.id, {
-        visibility,
-      })
+    if (selected && warehouse) {
+      const detail = await getWarehouseProductStockDetail(
+        selected.id,
+        warehouse.id,
+        visibility
+      )
       body = detail
-        ? buildStockDetailResponse(detail)
-        : "We could not load stock for that product. Send 'stock' to refresh the list."
+        ? buildStockDetailResponse(detail, warehouse.name)
+        : "لم نتمكن من تحميل المخزون لهذا المنتج. أرسل 'stock' لتحديث القائمة."
     }
 
     await sendThrottledReply(
@@ -354,7 +384,7 @@ async function processMessage(
     provider,
     rateLimiter,
     message.from,
-    "Send 'stock' to see available products or 'help' for more commands.\n\nReply 'STOP' to unsubscribe.",
+    "أرسل 'stock' لعرض المنتجات المتاحة أو 'aide' للمزيد من الأوامر.\n\nأرسل 'STOP' لإلغاء الاشتراك.",
     message.messageId
   )
 }
@@ -435,6 +465,13 @@ async function resolveSellerContext(
     return null
   }
 
+  // Get the first active warehouse (for now we use just one)
+  const warehouse = await db.warehouse.findFirst({
+    where: { isActive: true },
+    select: { id: true, name: true },
+    orderBy: { id: "asc" },
+  })
+
   try {
     const visibility = await loadSellerVisibilityContext(user.id)
     return {
@@ -444,6 +481,7 @@ async function resolveSellerContext(
           ? `${user.firstName} ${user.lastName}`
           : user.firstName || undefined,
       sellerFirstName: user.firstName || undefined,
+      warehouse: warehouse ?? undefined,
     }
   } catch (error) {
     console.error({
@@ -452,6 +490,192 @@ async function resolveSellerContext(
       userId: user.id,
     })
     return null
+  }
+}
+
+// =============================================================================
+// Warehouse Stock Functions
+// =============================================================================
+
+const SIZE_LABEL_ORDER = [
+  "2XS", "XS", "S", "M", "L", "XL", "2XL", "XXL", "3XL", "XXXL", "4XL", "5XL",
+  "T1", "T2", "T3", "T4",
+]
+
+async function getWarehouseProductStockSummaries(
+  warehouseId: number,
+  visibility: SellerVisibilityContext
+): Promise<ProductStockSummary[]> {
+  const visibilityWhere = buildProductVisibilityWhere(visibility)
+  
+  const products = await db.product.findMany({
+    where: visibilityWhere,
+    orderBy: { name: "asc" },
+    select: {
+      id: true,
+      name: true,
+      code: true,
+      productVariantAssignments: {
+        where: { isActive: true },
+        select: {
+          warehouseStocks: {
+            where: { warehouseId },
+            select: {
+              quantity: true,
+              reservedQuantity: true,
+            },
+          },
+        },
+      },
+    },
+  })
+
+  return products.map((product) => {
+    let totalStock = 0
+    let reservedStock = 0
+
+    for (const assignment of product.productVariantAssignments) {
+      for (const ws of assignment.warehouseStocks) {
+        totalStock += ws.quantity
+        reservedStock += ws.reservedQuantity ?? 0
+      }
+    }
+
+    return {
+      id: product.id,
+      name: product.name,
+      code: product.code,
+      totalStock,
+      reservedStock,
+      availableStock: Math.max(totalStock - reservedStock, 0),
+    }
+  }).filter(p => p.availableStock > 0) // Only show products with stock
+}
+
+async function getWarehouseProductStockDetail(
+  productId: number,
+  warehouseId: number,
+  visibility: SellerVisibilityContext
+): Promise<ProductStockDetail | null> {
+  const visibilityWhere = buildProductVisibilityWhere(visibility)
+  
+  const product = await db.product.findFirst({
+    where: { AND: [{ id: productId }, visibilityWhere] },
+    select: {
+      id: true,
+      name: true,
+      code: true,
+      variantType: true,
+      productVariantAssignments: {
+        where: { isActive: true },
+        select: {
+          productVariant: {
+            select: {
+              name: true,
+              color: { select: { name: true } },
+              size: { select: { name: true } },
+              customType: { select: { name: true } },
+              customValue: true,
+            },
+          },
+          warehouseStocks: {
+            where: { warehouseId },
+            select: {
+              quantity: true,
+              reservedQuantity: true,
+            },
+          },
+        },
+      },
+    },
+  })
+
+  if (!product) {
+    return null
+  }
+
+  let totalStock = 0
+  let reservedStock = 0
+  const variants: VariantStockSummary[] = []
+  const colorMap = new Map<string, Map<string, number>>()
+  const sizeSet = new Set<string>()
+
+  for (const assignment of product.productVariantAssignments) {
+    const { productVariant } = assignment
+    
+    const warehouseQuantity = assignment.warehouseStocks.reduce(
+      (total, stock) => total + stock.quantity, 0
+    )
+    const warehouseReserved = assignment.warehouseStocks.reduce(
+      (total, stock) => total + (stock.reservedQuantity ?? 0), 0
+    )
+
+    const assignmentTotal = warehouseQuantity
+    const assignmentReserved = warehouseReserved
+    const availableStock = Math.max(assignmentTotal - assignmentReserved, 0)
+
+    totalStock += assignmentTotal
+    reservedStock += assignmentReserved
+
+    // Build variant label
+    let label = productVariant.name
+    if (product.variantType === "COLOR_SIZE") {
+      const color = productVariant.color?.name ?? "غير محدد"
+      const size = productVariant.size?.name ?? "غير محدد"
+      label = `${color} / ${size}`
+    } else if (product.variantType === "CUSTOM") {
+      const type = productVariant.customType?.name ?? "خيار"
+      const value = productVariant.customValue ?? productVariant.name
+      label = `${type}: ${value}`
+    }
+
+    variants.push({ label, availableStock })
+
+    if (product.variantType === "COLOR_SIZE") {
+      const colorName = productVariant.color?.name ?? "غير محدد"
+      const sizeName = productVariant.size?.name ?? "غير محدد"
+      sizeSet.add(sizeName)
+
+      if (!colorMap.has(colorName)) {
+        colorMap.set(colorName, new Map<string, number>())
+      }
+      const sizeMap = colorMap.get(colorName)!
+      sizeMap.set(sizeName, (sizeMap.get(sizeName) ?? 0) + availableStock)
+    }
+  }
+
+  const availableStock = Math.max(totalStock - reservedStock, 0)
+  let colorSizeMatrix: ColorSizeMatrix | undefined
+
+  if (product.variantType === "COLOR_SIZE" && colorMap.size > 0) {
+    const colors = Array.from(colorMap.keys())
+    const sizes = Array.from(sizeSet).sort((a, b) => {
+      const priorityA = SIZE_LABEL_ORDER.indexOf(a.toUpperCase())
+      const priorityB = SIZE_LABEL_ORDER.indexOf(b.toUpperCase())
+      if (priorityA !== -1 && priorityB !== -1) return priorityA - priorityB
+      if (priorityA !== -1) return -1
+      if (priorityB !== -1) return 1
+      return a.localeCompare(b)
+    })
+
+    const quantities = colors.map((color) => {
+      const sizeMap = colorMap.get(color)!
+      return sizes.map((size) => sizeMap.get(size) ?? 0)
+    })
+
+    colorSizeMatrix = { colors, sizes, quantities }
+  }
+
+  return {
+    id: product.id,
+    name: product.name,
+    code: product.code,
+    variantType: product.variantType,
+    totalStock,
+    reservedStock,
+    availableStock,
+    variants,
+    colorSizeMatrix,
   }
 }
 
@@ -499,40 +723,50 @@ function buildPhoneCandidates(rawPhone: string): string[] {
 
 function buildHelpResponse(): string {
   return [
-    "📱 *Available Commands*",
+    "📱 *الأوامر المتاحة*",
     "",
-    "• *stock* - View all available products",
-    "• *1, 2, 3...* - Get detailed stock for a product",
-    "• *help* - Show this help message",
+    "• *stock* - عرض جميع المنتجات المتاحة",
+    "• *1, 2, 3...* - الحصول على تفاصيل المخزون لمنتج معين",
+    "• *aide* - عرض هذه الرسالة",
     "",
-    "Example: Send 'stock' then reply with a number to see sizes/colors.",
+    "مثال: أرسل 'stock' ثم رد برقم المنتج لمعرفة المقاسات والألوان.",
     "",
     "───────────────",
-    "Reply *STOP* to unsubscribe.",
-    "Reply *START* to resubscribe.",
+    "أرسل *STOP* لإلغاء الاشتراك.",
+    "أرسل *START* للاشتراك مرة أخرى.",
   ].join("\n")
 }
 
 function buildStockListResponse(
   summaries: ProductStockSummary[],
-  sellerName?: string
+  sellerName?: string,
+  warehouseName?: string
 ): string {
   // Personalized greeting if name is available
   const greeting = sellerName
-    ? `Hi ${sellerName}! Here's your stock update:\n\n`
+    ? `مرحباً ${sellerName}! إليك آخر تحديث للمخزون:\n\n`
     : ""
 
-  const header = "📦 *Available Products:*\n"
+  // Include warehouse name if available
+  const warehouseHeader = warehouseName
+    ? `🏭 *المستودع: ${warehouseName}*\n\n`
+    : ""
+
+  const header = "📦 *المنتجات المتاحة:*\n"
   const lines = summaries.map((summary, index) => {
     const lineNumber = index + 1
-    return `${lineNumber}. ${summary.name} — ${summary.availableStock} available`
+    return `${lineNumber}. ${summary.name} — ${summary.availableStock} متوفر`
   })
 
-  return `${greeting}${header}${lines.join("\n")}\n\n_Reply with the product number to get detailed stock._`
+  return `${greeting}${warehouseHeader}${header}${lines.join("\n")}\n\n_أرسل رقم المنتج للحصول على تفاصيل المخزون._`
 }
 
-function buildStockDetailResponse(detail: ProductStockDetail): string {
-  const lines = [`📦 *${detail.name}*`, `Total: ${detail.availableStock} units`]
+function buildStockDetailResponse(detail: ProductStockDetail, warehouseName?: string): string {
+  const lines = [
+    `📦 *${detail.name}*`,
+    warehouseName ? `🏭 المستودع: ${warehouseName}` : "",
+    `المجموع: ${detail.availableStock} قطعة`
+  ].filter(Boolean)
 
   if (detail.variantType === "COLOR_SIZE" && detail.colorSizeMatrix) {
     const matrixLines = formatColorSizeMatrix(detail.colorSizeMatrix)
@@ -540,7 +774,7 @@ function buildStockDetailResponse(detail: ProductStockDetail): string {
     if (matrixLines.length > 0) {
       lines.push("", "```", ...matrixLines, "```")
     } else {
-      lines.push("", "_No detailed stock available for color/size variants._")
+      lines.push("", "_لا تتوفر تفاصيل المخزون حسب اللون/المقاس._")
     }
   } else if (detail.variants.length > 0) {
     const variantLines = detail.variants
@@ -550,13 +784,13 @@ function buildStockDetailResponse(detail: ProductStockDetail): string {
     if (variantLines.length > 0) {
       lines.push("", ...variantLines)
     } else {
-      lines.push("", "_All tracked variants are currently out of stock._")
+      lines.push("", "_جميع المتغيرات غير متوفرة حالياً._")
     }
   } else {
-    lines.push("", "_No detailed stock available._")
+    lines.push("", "_لا تتوفر تفاصيل المخزون._")
   }
 
-  lines.push("", "_Reply with another number or send 'stock' to refresh._")
+  lines.push("", "_أرسل رقم منتج آخر أو 'stock' لتحديث القائمة._")
 
   return lines.join("\n")
 }

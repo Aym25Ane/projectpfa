@@ -102,6 +102,8 @@ async function WhatsappMessagingPageContent({
     <WhatsAppMessagingPage
       groups={data.groups}
       products={data.products}
+      totalProducts={data.totalProducts}
+      warehouses={data.warehouses}
       recentMessages={data.recentMessages}
       templates={data.templates}
       dictionary={t}

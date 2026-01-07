@@ -7,6 +7,8 @@ import { db } from "@/lib/prisma"
 import { hasPermission } from "@/lib/rbac"
 import { getWhatsAppConfigFromDB } from "@/lib/whatsapp/config-service"
 import { WasenderProvider } from "@/lib/whatsapp/providers/wasender.provider"
+import { getProductsForStock } from "./messaging-queries"
+import type { ProductForStock } from "./messaging-queries"
 
 // =============================================================================
 // Types
@@ -23,6 +25,13 @@ interface SendStockUpdateResult {
     success: boolean
     error?: string
   }>
+}
+
+interface FetchProductsResult {
+  success: boolean
+  products: ProductForStock[]
+  total: number
+  error?: string
 }
 
 // =============================================================================
@@ -43,6 +52,36 @@ async function getWasenderProvider(): Promise<WasenderProvider | null> {
   })
 }
 
+// =============================================================================
+// Server Action: Fetch Products with Filters
+// =============================================================================
+
+export async function fetchProductsForMessaging(options: {
+  warehouseId?: number
+  page?: number
+  pageSize?: number
+  search?: string
+}): Promise<FetchProductsResult> {
+  const session = await auth()
+
+  if (!session?.user?.id) {
+    return { success: false, products: [], total: 0, error: "Unauthorized" }
+  }
+
+  const hasAccess = await hasPermission(session.user.id, "dashboard:admin:access")
+  if (!hasAccess) {
+    return { success: false, products: [], total: 0, error: "Insufficient permissions" }
+  }
+
+  try {
+    const result = await getProductsForStock(options)
+    return { success: true, products: result.products, total: result.total }
+  } catch (error) {
+    console.error("Failed to fetch products:", error)
+    return { success: false, products: [], total: 0, error: "Failed to fetch products" }
+  }
+}
+
 // Type for matrix-based stock message
 interface ProductStockData {
   name: string
@@ -57,10 +96,12 @@ interface ProductStockData {
 /**
  * Build stock update message from products
  * Uses code blocks (```) to render matrix in monospace font on WhatsApp
+ * Messages are in Arabic
  */
 function buildStockMessage(
   products: ProductStockData[],
-  introText?: string
+  introText?: string,
+  warehouseName?: string
 ): string {
   const lines: string[] = []
 
@@ -70,8 +111,11 @@ function buildStockMessage(
     lines.push("")
   }
 
-  // Add header
+  // Add header with warehouse name if provided
   lines.push("📦 *تحديث المخزون*")
+  if (warehouseName) {
+    lines.push(`🏭 المستودع: ${warehouseName}`)
+  }
   lines.push("─".repeat(20))
   lines.push("")
 
@@ -306,7 +350,9 @@ export async function sendStockUpdateToGroups(
   groupIds: string[],
   productIds: number[],
   introText?: string,
-  imageUrl?: string
+  imageUrl?: string,
+  warehouseId?: number,
+  warehouseName?: string
 ): Promise<SendStockUpdateResult> {
   const session = await auth()
 
@@ -361,7 +407,7 @@ export async function sendStockUpdateToGroups(
       }
     }
 
-    // Get products with stock info
+    // Get products with stock info (filtered by warehouse if provided)
     const products = await db.product.findMany({
       where: { id: { in: productIds } },
       select: {
@@ -378,7 +424,9 @@ export async function sendStockUpdateToGroups(
               },
             },
             mainStock: true,
-            warehouseStocks: true,
+            warehouseStocks: warehouseId
+              ? { where: { warehouseId } }
+              : true,
           },
         },
       },
@@ -444,10 +492,10 @@ export async function sendStockUpdateToGroups(
           (sum, ws) => sum + (ws.reservedQuantity ?? 0),
           0
         )
-        const available = Math.max(
-          0,
-          mainQty + warehouseQty - mainReserved - warehouseReserved
-        )
+        // When warehouse is selected, only use warehouse stock
+        const available = warehouseId
+          ? Math.max(0, warehouseQty - warehouseReserved)
+          : Math.max(0, mainQty + warehouseQty - mainReserved - warehouseReserved)
 
         if (variantType === "COLOR_SIZE" && variant.color && variant.size) {
           stockMatrix[variant.color.name][variant.size.name] = available
@@ -479,8 +527,8 @@ export async function sendStockUpdateToGroups(
       }
     })
 
-    // Build message
-    const message = buildStockMessage(productData, introText)
+    // Build message with warehouse name if provided
+    const message = buildStockMessage(productData, introText, warehouseName)
 
     // Get groups
     const groups = await db.whatsAppGroup.findMany({

@@ -57,6 +57,8 @@ export interface MessagingPageData {
   products: ProductForStock[]
   recentMessages: MessageHistoryEntry[]
   templates: MessageTemplate[]
+  warehouses: WarehouseForMessaging[]
+  totalProducts: number
 }
 
 export interface MessageTemplate {
@@ -64,6 +66,11 @@ export interface MessageTemplate {
   name: string
   content: string
   type: "GREETING" | "STOCK" | "PROMO" | "CUSTOM"
+}
+
+export interface WarehouseForMessaging {
+  id: number
+  name: string
 }
 
 // =============================================================================
@@ -92,35 +99,89 @@ export async function getGroupsForMessaging(): Promise<
 }
 
 /**
- * Get products with stock information for stock update messages
- * Returns data structured for matrix display (color x size)
+ * Get all active warehouses
  */
-export async function getProductsForStock(): Promise<ProductForStock[]> {
-  const products = await db.product.findMany({
-    where: { status: ProductStatus.AVAILABLE },
+export async function getWarehousesForMessaging(): Promise<WarehouseForMessaging[]> {
+  const warehouses = await db.warehouse.findMany({
+    where: { isActive: true },
     orderBy: { name: "asc" },
     select: {
       id: true,
       name: true,
-      code: true,
-      images: true,
-      productVariantAssignments: {
-        include: {
-          productVariant: {
-            include: {
-              color: true,
-              size: true,
-              customType: true,
-            },
-          },
-          mainStock: true,
-          warehouseStocks: true,
-        },
-      },
     },
   })
 
-  return products.map((product) => {
+  return warehouses
+}
+
+/**
+ * Get products with stock information for stock update messages
+ * Returns data structured for matrix display (color x size)
+ * Supports warehouse filtering and pagination
+ */
+export async function getProductsForStock(options?: {
+  warehouseId?: number
+  page?: number
+  pageSize?: number
+  search?: string
+}): Promise<{ products: ProductForStock[], total: number }> {
+  const { warehouseId, page = 1, pageSize = 20, search } = options ?? {}
+  
+  const where = {
+    status: ProductStatus.AVAILABLE,
+    ...(search && {
+      OR: [
+        { name: { contains: search, mode: "insensitive" as const } },
+        { code: { contains: search, mode: "insensitive" as const } },
+      ],
+    }),
+    // Only include products that have stock in the selected warehouse
+    ...(warehouseId && {
+      productVariantAssignments: {
+        some: {
+          warehouseStocks: {
+            some: {
+              warehouseId,
+              quantity: { gt: 0 },
+            },
+          },
+        },
+      },
+    }),
+  }
+
+  const [total, products] = await Promise.all([
+    db.product.count({ where }),
+    db.product.findMany({
+      where,
+      orderBy: { name: "asc" },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      select: {
+        id: true,
+        name: true,
+        code: true,
+        images: true,
+        productVariantAssignments: {
+          include: {
+            productVariant: {
+              include: {
+                color: true,
+                size: true,
+                customType: true,
+              },
+            },
+            mainStock: true,
+            warehouseStocks: warehouseId
+              ? { where: { warehouseId } }
+              : true,
+          },
+        },
+      },
+    }),
+  ])
+
+  const mappedProducts = products.map((product) => {
     // Collect unique colors and sizes
     const colorsSet = new Set<string>()
     const sizesSet = new Set<string>()
@@ -180,10 +241,10 @@ export async function getProductsForStock(): Promise<ProductForStock[]> {
         (sum: number, ws) => sum + (ws.reservedQuantity ?? 0),
         0
       )
-      const available = Math.max(
-        0,
-        mainQty + warehouseQty - mainReserved - warehouseReserved
-      )
+      // When warehouse is selected, only use warehouse stock
+      const available = warehouseId
+        ? Math.max(0, warehouseQty - warehouseReserved)
+        : Math.max(0, mainQty + warehouseQty - mainReserved - warehouseReserved)
 
       totalStock += available
 
@@ -226,6 +287,8 @@ export async function getProductsForStock(): Promise<ProductForStock[]> {
       variants: variants.sort((a, b) => b.available - a.available),
     }
   })
+
+  return { products: mappedProducts, total }
 }
 
 /**
@@ -297,17 +360,24 @@ export function getMessageTemplates(): MessageTemplate[] {
 /**
  * Get all data for messaging page
  */
-export async function getMessagingPageData(): Promise<MessagingPageData> {
-  const [groups, products, recentMessages] = await Promise.all([
+export async function getMessagingPageData(options?: {
+  warehouseId?: number
+  page?: number
+  pageSize?: number
+}): Promise<MessagingPageData> {
+  const [groups, productResult, recentMessages, warehouses] = await Promise.all([
     getGroupsForMessaging(),
-    getProductsForStock(),
+    getProductsForStock(options),
     getRecentMessages(),
+    getWarehousesForMessaging(),
   ])
 
   return {
     groups,
-    products,
+    products: productResult.products,
+    totalProducts: productResult.total,
     recentMessages,
     templates: getMessageTemplates(),
+    warehouses,
   }
 }
