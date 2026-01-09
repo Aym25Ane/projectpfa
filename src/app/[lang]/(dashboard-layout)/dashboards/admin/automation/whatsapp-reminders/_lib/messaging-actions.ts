@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 
+import type { ProductForStock } from "./messaging-queries"
+
 import { db } from "@/lib/prisma"
 import { hasPermission } from "@/lib/rbac"
 import { getWhatsAppConfigFromDB } from "@/lib/whatsapp/config-service"
 import { WasenderProvider } from "@/lib/whatsapp/providers/wasender.provider"
+
 import { getProductsForStock } from "./messaging-queries"
-import type { ProductForStock } from "./messaging-queries"
 
 // =============================================================================
 // Types
@@ -68,9 +70,17 @@ export async function fetchProductsForMessaging(options: {
     return { success: false, products: [], total: 0, error: "Unauthorized" }
   }
 
-  const hasAccess = await hasPermission(session.user.id, "dashboard:admin:access")
+  const hasAccess = await hasPermission(
+    session.user.id,
+    "dashboard:admin:access"
+  )
   if (!hasAccess) {
-    return { success: false, products: [], total: 0, error: "Insufficient permissions" }
+    return {
+      success: false,
+      products: [],
+      total: 0,
+      error: "Insufficient permissions",
+    }
   }
 
   try {
@@ -78,7 +88,12 @@ export async function fetchProductsForMessaging(options: {
     return { success: true, products: result.products, total: result.total }
   } catch (error) {
     console.error("Failed to fetch products:", error)
-    return { success: false, products: [], total: 0, error: "Failed to fetch products" }
+    return {
+      success: false,
+      products: [],
+      total: 0,
+      error: "Failed to fetch products",
+    }
   }
 }
 
@@ -424,9 +439,7 @@ export async function sendStockUpdateToGroups(
               },
             },
             mainStock: true,
-            warehouseStocks: warehouseId
-              ? { where: { warehouseId } }
-              : true,
+            warehouseStocks: warehouseId ? { where: { warehouseId } } : true,
           },
         },
       },
@@ -495,7 +508,10 @@ export async function sendStockUpdateToGroups(
         // When warehouse is selected, only use warehouse stock
         const available = warehouseId
           ? Math.max(0, warehouseQty - warehouseReserved)
-          : Math.max(0, mainQty + warehouseQty - mainReserved - warehouseReserved)
+          : Math.max(
+              0,
+              mainQty + warehouseQty - mainReserved - warehouseReserved
+            )
 
         if (variantType === "COLOR_SIZE" && variant.color && variant.size) {
           stockMatrix[variant.color.name][variant.size.name] = available

@@ -38,6 +38,8 @@ interface BarcodeData {
   assignmentId: number
   colorName: string
   sizeName: string
+  customTypeName: string
+  customValue: string
   createdAt: Date
 }
 
@@ -61,6 +63,20 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
   const [isGenerating, setIsGenerating] = React.useState(false)
   const [isLoading, setIsLoading] = React.useState(true)
 
+  const [printFilters, setPrintFilters] = React.useState<{
+    color: string
+    size: string
+    customType: string
+    customValue: string
+  }>({
+    color: "ALL",
+    size: "ALL",
+    customType: "ALL",
+    customValue: "ALL",
+  })
+
+  const [quickSetQuantity, setQuickSetQuantity] = React.useState<number>(1)
+
   // Get variant assignments with QR code status
   const variants = React.useMemo(() => {
     return product.productVariantAssignments.map((assignment) => ({
@@ -68,6 +84,8 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
       assignmentId: assignment.id,
       colorName: assignment.productVariant.color?.name || "Unknown",
       sizeName: assignment.productVariant.size?.name || "Unknown",
+      customTypeName: assignment.productVariant.customType?.name || "Unknown",
+      customValue: assignment.productVariant.customValue || "",
       colorHex: assignment.productVariant.color?.hexCode || "#ccc",
       assignment,
       hasQRCode: assignment.barcodes.length > 0,
@@ -89,6 +107,8 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
           assignmentId: assignment.id,
           colorName: variant.color?.name || "Unknown",
           sizeName: variant.size?.name || "Unknown",
+          customTypeName: variant.customType?.name || "Unknown",
+          customValue: variant.customValue || "",
           createdAt: barcode.createdAt,
         })
       })
@@ -203,36 +223,110 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
     })
   }
 
-  const toggleSelectAllPrintItems = () => {
-    if (selectedPrintItems.size === generatedBarcodes.length) {
-      setSelectedPrintItems(new Set())
-    } else {
-      setSelectedPrintItems(
-        new Set(generatedBarcodes.map((b) => b.assignmentId))
-      )
-    }
+  const filteredBarcodes = React.useMemo(() => {
+    const filtered = generatedBarcodes.filter((barcode) => {
+      if (product.variantType === "COLOR_SIZE") {
+        const matchColor =
+          printFilters.color === "ALL" ||
+          barcode.colorName === printFilters.color
+        const matchSize =
+          printFilters.size === "ALL" || barcode.sizeName === printFilters.size
+        return matchColor && matchSize
+      }
+
+      if (product.variantType === "CUSTOM") {
+        const matchType =
+          printFilters.customType === "ALL" ||
+          barcode.customTypeName === printFilters.customType
+        const matchValue =
+          printFilters.customValue === "ALL" ||
+          barcode.customValue === printFilters.customValue
+        return matchType && matchValue
+      }
+
+      // VariantType.NONE
+      return true
+    })
+
+    // Stable, predictable ordering
+    return filtered.sort((a, b) => a.assignmentId - b.assignmentId)
+  }, [generatedBarcodes, printFilters, product.variantType])
+
+  const filteredAssignmentIds = React.useMemo(() => {
+    return new Set(filteredBarcodes.map((b) => b.assignmentId))
+  }, [filteredBarcodes])
+
+  const selectedFilteredCount = React.useMemo(() => {
+    let count = 0
+    selectedPrintItems.forEach((id) => {
+      if (filteredAssignmentIds.has(id)) count += 1
+    })
+    return count
+  }, [filteredAssignmentIds, selectedPrintItems])
+
+  const isAllFilteredSelected =
+    filteredBarcodes.length > 0 &&
+    selectedFilteredCount === filteredBarcodes.length
+
+  const isSomeFilteredSelected =
+    selectedFilteredCount > 0 && !isAllFilteredSelected
+
+  const toggleSelectAllFiltered = (checked: boolean) => {
+    setSelectedPrintItems((prev) => {
+      const next = new Set(prev)
+      if (checked) {
+        filteredAssignmentIds.forEach((id) => next.add(id))
+      } else {
+        filteredAssignmentIds.forEach((id) => next.delete(id))
+      }
+      return next
+    })
   }
 
-  const isAllPrintItemsSelected =
-    selectedPrintItems.size === generatedBarcodes.length &&
-    generatedBarcodes.length > 0
-
-  const setBulkQuantityForSelected = (quantity: number) => {
-    const newQuantities: Record<number, number> = { ...printQuantities }
-    selectedPrintItems.forEach((assignmentId) => {
-      newQuantities[assignmentId] = quantity
+  // When filters change, keep selection scoped to the filtered view.
+  // This ensures "Select all" truly represents the current filter.
+  React.useEffect(() => {
+    setSelectedPrintItems((prev) => {
+      if (prev.size === 0) return prev
+      const next = new Set<number>()
+      prev.forEach((id) => {
+        if (filteredAssignmentIds.has(id)) next.add(id)
+      })
+      return next
     })
-    setPrintQuantities(newQuantities)
+  }, [filteredAssignmentIds])
+
+  const setQuantityForSelectedVariants = () => {
+    const targetIds = Array.from(selectedPrintItems).filter((id) =>
+      filteredAssignmentIds.has(id)
+    )
+
+    if (targetIds.length === 0) {
+      toast.error("Select at least one variant in the current view")
+      return
+    }
+
+    const quantity = Math.max(1, Math.min(500, quickSetQuantity || 1))
+
+    setPrintQuantities((prev) => {
+      const next = { ...prev }
+      targetIds.forEach((id) => {
+        next[id] = quantity
+      })
+      return next
+    })
+
+    toast.success(`Quantity set for ${targetIds.length} variant(s)`)
   }
 
   const printSelectedLabels = () => {
-    // If items are selected, only print those. Otherwise print all.
+    // If items are selected, print only those. Otherwise print current filtered list.
     const itemsToPrint =
       selectedPrintItems.size > 0
         ? generatedBarcodes.filter((barcode) =>
             selectedPrintItems.has(barcode.assignmentId)
           )
-        : generatedBarcodes
+        : filteredBarcodes
 
     const labelsToPrint: Array<{ barcode: BarcodeData; quantity: number }> = []
 
@@ -653,163 +747,260 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
               <CardContent>
                 {/* Print Quantities */}
                 <div className="mb-6 p-4 border rounded-lg bg-muted/50">
-                  <div className="flex items-center justify-between mb-3">
-                    <Label className="text-sm font-medium">
-                      Print Quantities (Labels per QR Code)
-                    </Label>
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        checked={isAllPrintItemsSelected}
-                        onCheckedChange={toggleSelectAllPrintItems}
-                        id="select-all-print-items"
-                      />
-                      <Label
-                        htmlFor="select-all-print-items"
-                        className="text-sm cursor-pointer"
-                      >
-                        Select All ({generatedBarcodes.length})
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-3">
+                    <div className="space-y-0.5">
+                      <Label className="text-sm font-medium">
+                        Print Quantities (Labels per QR Code)
                       </Label>
+                      <p className="text-xs text-muted-foreground">
+                        Set how many label copies to print for each QR code.
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          id="select-all-print-items"
+                          checked={
+                            isAllFilteredSelected
+                              ? true
+                              : isSomeFilteredSelected
+                                ? "indeterminate"
+                                : false
+                          }
+                          onCheckedChange={(value) =>
+                            toggleSelectAllFiltered(value === true)
+                          }
+                          disabled={filteredBarcodes.length === 0}
+                        />
+                        <Label
+                          htmlFor="select-all-print-items"
+                          className="text-sm cursor-pointer"
+                        >
+                          Select all (shown {filteredBarcodes.length})
+                        </Label>
+                      </div>
+                      {selectedFilteredCount > 0 && (
+                        <Badge variant="secondary" className="text-xs">
+                          {selectedFilteredCount} selected
+                        </Badge>
+                      )}
+
+                      {selectedFilteredCount > 0 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 px-2 text-xs"
+                          onClick={() => toggleSelectAllFiltered(false)}
+                        >
+                          Clear
+                        </Button>
+                      )}
                     </div>
                   </div>
 
-                  {/* Bulk Controls */}
-                  <div className="mb-4 p-3 bg-muted rounded border">
-                    <div className="flex items-center justify-between mb-2">
-                      <Label className="text-sm font-semibold">
-                        Bulk Controls
-                      </Label>
-                      {selectedPrintItems.size > 0 && (
-                        <Badge variant="secondary" className="text-xs">
-                          {selectedPrintItems.size} selected
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          const newQuantities: Record<number, number> = {}
-                          generatedBarcodes.forEach((barcode) => {
-                            newQuantities[barcode.assignmentId] = 1
-                          })
-                          setPrintQuantities(newQuantities)
-                          toast.success("Set all quantities to 1")
-                        }}
-                      >
-                        Set All to 1
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          const newQuantities: Record<number, number> = {}
-                          generatedBarcodes.forEach((barcode) => {
-                            newQuantities[barcode.assignmentId] = 5
-                          })
-                          setPrintQuantities(newQuantities)
-                          toast.success("Set all quantities to 5")
-                        }}
-                      >
-                        Set All to 5
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          const newQuantities: Record<number, number> = {}
-                          generatedBarcodes.forEach((barcode) => {
-                            newQuantities[barcode.assignmentId] = 10
-                          })
-                          setPrintQuantities(newQuantities)
-                          toast.success("Set all quantities to 10")
-                        }}
-                      >
-                        Set All to 10
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          const newQuantities: Record<number, number> = {}
-                          generatedBarcodes.forEach((barcode) => {
-                            newQuantities[barcode.assignmentId] = 20
-                          })
-                          setPrintQuantities(newQuantities)
-                          toast.success("Set all quantities to 20")
-                        }}
-                      >
-                        Set All to 20
-                      </Button>
+                  {/* Filters */}
+                  {(product.variantType === "COLOR_SIZE" ||
+                    product.variantType === "CUSTOM") && (
+                    <div className="mb-4 p-3 bg-muted rounded border">
+                      <div className="flex flex-wrap items-center gap-3">
+                        {product.variantType === "COLOR_SIZE" && (
+                          <>
+                            <div className="flex items-center gap-2">
+                              <Label className="text-xs">Color</Label>
+                              <Select
+                                value={printFilters.color}
+                                onValueChange={(value) =>
+                                  setPrintFilters((prev) => ({
+                                    ...prev,
+                                    color: value,
+                                  }))
+                                }
+                              >
+                                <SelectTrigger className="w-40 h-8 text-xs">
+                                  <SelectValue placeholder="All" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="ALL">All</SelectItem>
+                                  {Array.from(
+                                    new Set(
+                                      generatedBarcodes.map((b) => b.colorName)
+                                    )
+                                  )
+                                    .filter((name) => name !== "Unknown")
+                                    .sort()
+                                    .map((name) => (
+                                      <SelectItem key={name} value={name}>
+                                        {name}
+                                      </SelectItem>
+                                    ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
 
-                      {/* Custom quantity control */}
-                      <div className="flex items-center space-x-2">
-                        <Select
-                          onValueChange={(value) => {
-                            const quantity = parseInt(value)
-                            const newQuantities: Record<number, number> = {}
-                            generatedBarcodes.forEach((barcode) => {
-                              newQuantities[barcode.assignmentId] = quantity
-                            })
-                            setPrintQuantities(newQuantities)
-                            toast.success(`Set all quantities to ${quantity}`)
-                          }}
+                            <div className="flex items-center gap-2">
+                              <Label className="text-xs">Size</Label>
+                              <Select
+                                value={printFilters.size}
+                                onValueChange={(value) =>
+                                  setPrintFilters((prev) => ({
+                                    ...prev,
+                                    size: value,
+                                  }))
+                                }
+                              >
+                                <SelectTrigger className="w-40 h-8 text-xs">
+                                  <SelectValue placeholder="All" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="ALL">All</SelectItem>
+                                  {Array.from(
+                                    new Set(
+                                      generatedBarcodes.map((b) => b.sizeName)
+                                    )
+                                  )
+                                    .filter((name) => name !== "Unknown")
+                                    .sort()
+                                    .map((name) => (
+                                      <SelectItem key={name} value={name}>
+                                        {name}
+                                      </SelectItem>
+                                    ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </>
+                        )}
+
+                        {product.variantType === "CUSTOM" && (
+                          <>
+                            <div className="flex items-center gap-2">
+                              <Label className="text-xs">Type</Label>
+                              <Select
+                                value={printFilters.customType}
+                                onValueChange={(value) =>
+                                  setPrintFilters((prev) => ({
+                                    ...prev,
+                                    customType: value,
+                                    customValue:
+                                      value === "ALL"
+                                        ? "ALL"
+                                        : prev.customValue,
+                                  }))
+                                }
+                              >
+                                <SelectTrigger className="w-48 h-8 text-xs">
+                                  <SelectValue placeholder="All" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="ALL">All</SelectItem>
+                                  {Array.from(
+                                    new Set(
+                                      generatedBarcodes.map(
+                                        (b) => b.customTypeName || "Unknown"
+                                      )
+                                    )
+                                  )
+                                    .filter((name) => name !== "Unknown")
+                                    .sort()
+                                    .map((name) => (
+                                      <SelectItem key={name} value={name}>
+                                        {name}
+                                      </SelectItem>
+                                    ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <Label className="text-xs">Value</Label>
+                              <Select
+                                value={printFilters.customValue}
+                                onValueChange={(value) =>
+                                  setPrintFilters((prev) => ({
+                                    ...prev,
+                                    customValue: value,
+                                  }))
+                                }
+                              >
+                                <SelectTrigger className="w-48 h-8 text-xs">
+                                  <SelectValue placeholder="All" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="ALL">All</SelectItem>
+                                  {Array.from(
+                                    new Set(
+                                      generatedBarcodes
+                                        .filter((b) => {
+                                          return (
+                                            printFilters.customType === "ALL" ||
+                                            b.customTypeName ===
+                                              printFilters.customType
+                                          )
+                                        })
+                                        .map((b) => b.customValue)
+                                        .filter(Boolean)
+                                    )
+                                  )
+                                    .sort()
+                                    .map((value) => (
+                                      <SelectItem key={value} value={value}>
+                                        {value}
+                                      </SelectItem>
+                                    ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Quick set for selected variant */}
+                  <div className="mb-4 p-3 bg-muted rounded border">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Label className="text-xs font-medium">
+                          Quick set (selected)
+                        </Label>
+                        <Input
+                          type="number"
+                          min="1"
+                          max="500"
+                          value={quickSetQuantity}
+                          onChange={(e) =>
+                            setQuickSetQuantity(parseInt(e.target.value) || 1)
+                          }
+                          className="w-24 h-8 text-xs"
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={setQuantityForSelectedVariants}
+                          disabled={selectedFilteredCount === 0}
                         >
-                          <SelectTrigger className="w-32 h-8 text-xs">
-                            <SelectValue placeholder="Custom" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="15">Set All to 15</SelectItem>
-                            <SelectItem value="25">Set All to 25</SelectItem>
-                            <SelectItem value="50">Set All to 50</SelectItem>
-                            <SelectItem value="100">Set All to 100</SelectItem>
-                          </SelectContent>
-                        </Select>
+                          Apply
+                        </Button>
                       </div>
 
-                      {/* Selected items controls */}
-                      {selectedPrintItems.size > 0 && (
-                        <>
-                          <div className="w-px h-6 bg-border mx-1" />
-                          <Label className="text-xs font-medium">
-                            Selected Items:
-                          </Label>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setBulkQuantityForSelected(1)}
-                          >
-                            Set to 1
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setBulkQuantityForSelected(5)}
-                          >
-                            Set to 5
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setBulkQuantityForSelected(10)}
-                          >
-                            Set to 10
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setBulkQuantityForSelected(20)}
-                          >
-                            Set to 20
-                          </Button>
-                        </>
-                      )}
+                      <div className="text-xs text-muted-foreground">
+                        {filteredBarcodes.length > 0 && (
+                          <>
+                            Showing {filteredBarcodes.length}
+                            {selectedFilteredCount > 0
+                              ? ` • Selected: ${selectedFilteredCount}`
+                              : ""}
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
 
                   {/* Individual Controls */}
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {generatedBarcodes.map((barcode) => (
+                    {filteredBarcodes.map((barcode) => (
                       <div
                         key={barcode.id}
                         className={`flex items-center justify-between p-2 rounded border ${
@@ -837,37 +1028,36 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                             }}
                           />
                           <span className="text-sm">
-                            {barcode.colorName} - {barcode.sizeName}
+                            {product.variantType === "COLOR_SIZE" && (
+                              <>
+                                <span className="font-medium">
+                                  {barcode.colorName}
+                                </span>
+                                <span className="text-muted-foreground">
+                                  {" "}
+                                  •{" "}
+                                </span>
+                                <span>{barcode.sizeName}</span>
+                              </>
+                            )}
+                            {product.variantType === "CUSTOM" && (
+                              <>
+                                <span className="font-medium">
+                                  {barcode.customTypeName}
+                                </span>
+                                <span className="text-muted-foreground">
+                                  :{" "}
+                                </span>
+                                <span>{barcode.customValue || "—"}</span>
+                              </>
+                            )}
+                            {product.variantType === "NONE" && <>No Variant</>}
                           </span>
                         </div>
                         <div className="flex items-center space-x-2">
-                          <Select
-                            value={String(
-                              printQuantities[barcode.assignmentId] || 1
-                            )}
-                            onValueChange={(value) =>
-                              updatePrintQuantity(
-                                barcode.assignmentId,
-                                parseInt(value)
-                              )
-                            }
-                          >
-                            <SelectTrigger className="w-16 h-8 text-xs">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="1">1</SelectItem>
-                              <SelectItem value="2">2</SelectItem>
-                              <SelectItem value="3">3</SelectItem>
-                              <SelectItem value="5">5</SelectItem>
-                              <SelectItem value="10">10</SelectItem>
-                              <SelectItem value="15">15</SelectItem>
-                              <SelectItem value="20">20</SelectItem>
-                              <SelectItem value="25">25</SelectItem>
-                              <SelectItem value="50">50</SelectItem>
-                              <SelectItem value="100">100</SelectItem>
-                            </SelectContent>
-                          </Select>
+                          <Label className="text-xs text-muted-foreground hidden sm:inline">
+                            Qty
+                          </Label>
                           <Input
                             type="number"
                             min="1"
@@ -879,11 +1069,17 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                                 parseInt(e.target.value) || 1
                               )
                             }
-                            className="w-16 h-8 text-xs"
+                            className="w-20 h-8 text-xs"
                           />
                         </div>
                       </div>
                     ))}
+
+                    {filteredBarcodes.length === 0 && (
+                      <div className="col-span-full p-6 rounded border bg-background text-center text-sm text-muted-foreground">
+                        No QR codes match the current filters.
+                      </div>
+                    )}
                   </div>
 
                   {/* Print Summary */}
@@ -891,14 +1087,20 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
                     <div className="flex justify-between items-center text-sm">
                       <div>
                         <strong>Total labels to print: </strong>
-                        {Object.values(printQuantities).reduce(
-                          (sum, qty) => sum + qty,
-                          generatedBarcodes.length
+                        {(selectedPrintItems.size > 0
+                          ? generatedBarcodes.filter((b) =>
+                              selectedPrintItems.has(b.assignmentId)
+                            )
+                          : filteredBarcodes
+                        ).reduce(
+                          (sum, barcode) =>
+                            sum + (printQuantities[barcode.assignmentId] || 1),
+                          0
                         )}
                       </div>
-                      {selectedPrintItems.size > 0 && (
+                      {selectedFilteredCount > 0 && (
                         <Badge variant="outline">
-                          {selectedPrintItems.size} / {generatedBarcodes.length}{" "}
+                          {selectedFilteredCount} / {filteredBarcodes.length}{" "}
                           selected
                         </Badge>
                       )}
@@ -908,7 +1110,7 @@ export function BarcodeGenerator({ product }: BarcodeGeneratorProps) {
 
                 {/* QR Code Previews */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {generatedBarcodes.map((barcode) => (
+                  {filteredBarcodes.map((barcode) => (
                     <div
                       key={barcode.id}
                       className="bg-white p-6 space-y-3 rounded-lg shadow-sm border"

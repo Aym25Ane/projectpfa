@@ -28,8 +28,8 @@ import type {
   MessageHistoryEntry,
   MessageTemplate,
   ProductForStock,
-  WhatsAppGroupForMessaging,
   WarehouseForMessaging,
+  WhatsAppGroupForMessaging,
 } from "../_lib/messaging-queries"
 
 import { cn } from "@/lib/utils"
@@ -158,10 +158,11 @@ export function WhatsAppMessagingPage({
   )
 
   // Warehouse and pagination state
-  const [selectedWarehouse, setSelectedWarehouse] = React.useState<number | null>(
-    warehouses.length > 0 ? warehouses[0].id : null
-  )
-  const [products, setProducts] = React.useState<ProductForStock[]>(initialProducts)
+  const [selectedWarehouse, setSelectedWarehouse] = React.useState<
+    number | null
+  >(warehouses.length > 0 ? warehouses[0].id : null)
+  const [products, setProducts] =
+    React.useState<ProductForStock[]>(initialProducts)
   const [totalProducts, setTotalProducts] = React.useState(initialTotalProducts)
   const [currentPage, setCurrentPage] = React.useState(1)
   const [isLoadingProducts, setIsLoadingProducts] = React.useState(false)
@@ -176,7 +177,7 @@ export function WhatsAppMessagingPage({
   // Fetch products when warehouse or page changes
   const fetchProducts = React.useCallback(async () => {
     if (!selectedWarehouse) return
-    
+
     setIsLoadingProducts(true)
     try {
       const result = await fetchProductsForMessaging({
@@ -185,7 +186,7 @@ export function WhatsAppMessagingPage({
         pageSize,
         search: productSearch || undefined,
       })
-      
+
       if (result.success) {
         setProducts(result.products)
         setTotalProducts(result.total)
@@ -264,7 +265,9 @@ export function WhatsAppMessagingPage({
           const sizeColWidths = sizes.map((size) => {
             const maxStockLen = Math.max(
               ...colors.map(
-                (color) => String(product.stockMatrix[color]?.[size]?.available ?? 0).length
+                (color) =>
+                  String(product.stockMatrix[color]?.[size]?.available ?? 0)
+                    .length
               )
             )
             return Math.max(size.length, maxStockLen)
@@ -676,16 +679,26 @@ export function WhatsAppMessagingPage({
                         )}{" "}
                         ({selectedProducts.length})
                       </Label>
-                      
+
                       {/* Warehouse Selector */}
                       {warehouses.length > 0 && (
                         <div className="flex items-center gap-2">
                           <Label className="text-sm whitespace-nowrap">
-                            🏭 {t(dictionary, "composer.stockUpdate.warehouse", "المستودع")}:
+                            🏭{" "}
+                            {t(
+                              dictionary,
+                              "composer.stockUpdate.warehouse",
+                              "المستودع"
+                            )}
+                            :
                           </Label>
                           <select
                             value={selectedWarehouse ?? ""}
-                            onChange={(e) => setSelectedWarehouse(e.target.value ? Number(e.target.value) : null)}
+                            onChange={(e) =>
+                              setSelectedWarehouse(
+                                e.target.value ? Number(e.target.value) : null
+                              )
+                            }
                             className="border rounded-md px-2 py-1 text-sm bg-background"
                           >
                             {warehouses.map((w) => (
@@ -696,7 +709,7 @@ export function WhatsAppMessagingPage({
                           </select>
                         </div>
                       )}
-                      
+
                       <div className="relative w-64">
                         <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input
@@ -714,7 +727,7 @@ export function WhatsAppMessagingPage({
                         />
                       </div>
                     </div>
-                    
+
                     {/* Products List */}
                     <ScrollArea className="h-[350px] border rounded-lg">
                       {isLoadingProducts ? (
@@ -722,44 +735,49 @@ export function WhatsAppMessagingPage({
                           <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
                         </div>
                       ) : (
-                      <div className="p-2 space-y-2">
-                        {products.map((product) => (
-                          <ProductItemWithMatrix
-                            key={product.id}
-                            product={product}
-                            isSelected={selectedProducts.includes(product.id)}
-                            isExpanded={expandedProducts.has(product.id)}
-                            onToggleSelect={() => toggleProduct(product.id)}
-                            onToggleExpand={() =>
-                              toggleProductExpansion(product.id)
-                            }
-                            dictionary={dictionary}
-                          />
-                        ))}
-                        {products.length === 0 && (
-                          <div className="text-center py-8 text-muted-foreground">
-                            {t(
-                              dictionary,
-                              "composer.stockUpdate.noProducts",
-                              "No matching products"
-                            )}
-                          </div>
-                        )}
-                      </div>
+                        <div className="p-2 space-y-2">
+                          {products.map((product) => (
+                            <ProductItemWithMatrix
+                              key={product.id}
+                              product={product}
+                              isSelected={selectedProducts.includes(product.id)}
+                              isExpanded={expandedProducts.has(product.id)}
+                              onToggleSelect={() => toggleProduct(product.id)}
+                              onToggleExpand={() =>
+                                toggleProductExpansion(product.id)
+                              }
+                              dictionary={dictionary}
+                            />
+                          ))}
+                          {products.length === 0 && (
+                            <div className="text-center py-8 text-muted-foreground">
+                              {t(
+                                dictionary,
+                                "composer.stockUpdate.noProducts",
+                                "No matching products"
+                              )}
+                            </div>
+                          )}
+                        </div>
                       )}
                     </ScrollArea>
-                    
+
                     {/* Pagination */}
                     {totalPages > 1 && (
                       <div className="flex items-center justify-between pt-2">
                         <p className="text-sm text-muted-foreground">
-                          {t(dictionary, "pagination.showing", "عرض")} {((currentPage - 1) * pageSize) + 1}-{Math.min(currentPage * pageSize, totalProducts)} {t(dictionary, "pagination.of", "من")} {totalProducts}
+                          {t(dictionary, "pagination.showing", "عرض")}{" "}
+                          {(currentPage - 1) * pageSize + 1}-
+                          {Math.min(currentPage * pageSize, totalProducts)}{" "}
+                          {t(dictionary, "pagination.of", "من")} {totalProducts}
                         </p>
                         <div className="flex items-center gap-2">
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                            onClick={() =>
+                              setCurrentPage((p) => Math.max(1, p - 1))
+                            }
                             disabled={currentPage === 1 || isLoadingProducts}
                           >
                             {t(dictionary, "pagination.prev", "السابق")}
@@ -770,8 +788,12 @@ export function WhatsAppMessagingPage({
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                            disabled={currentPage === totalPages || isLoadingProducts}
+                            onClick={() =>
+                              setCurrentPage((p) => Math.min(totalPages, p + 1))
+                            }
+                            disabled={
+                              currentPage === totalPages || isLoadingProducts
+                            }
                           >
                             {t(dictionary, "pagination.next", "التالي")}
                           </Button>

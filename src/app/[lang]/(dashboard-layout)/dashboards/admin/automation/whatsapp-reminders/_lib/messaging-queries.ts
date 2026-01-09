@@ -101,7 +101,9 @@ export async function getGroupsForMessaging(): Promise<
 /**
  * Get all active warehouses
  */
-export async function getWarehousesForMessaging(): Promise<WarehouseForMessaging[]> {
+export async function getWarehousesForMessaging(): Promise<
+  WarehouseForMessaging[]
+> {
   const warehouses = await db.warehouse.findMany({
     where: { isActive: true },
     orderBy: { name: "asc" },
@@ -124,9 +126,9 @@ export async function getProductsForStock(options?: {
   page?: number
   pageSize?: number
   search?: string
-}): Promise<{ products: ProductForStock[], total: number }> {
+}): Promise<{ products: ProductForStock[]; total: number }> {
   const { warehouseId, page = 1, pageSize = 20, search } = options ?? {}
-  
+
   const where = {
     status: ProductStatus.AVAILABLE,
     ...(search && {
@@ -172,9 +174,7 @@ export async function getProductsForStock(options?: {
               },
             },
             mainStock: true,
-            warehouseStocks: warehouseId
-              ? { where: { warehouseId } }
-              : true,
+            warehouseStocks: warehouseId ? { where: { warehouseId } } : true,
           },
         },
       },
@@ -365,12 +365,14 @@ export async function getMessagingPageData(options?: {
   page?: number
   pageSize?: number
 }): Promise<MessagingPageData> {
-  const [groups, productResult, recentMessages, warehouses] = await Promise.all([
-    getGroupsForMessaging(),
-    getProductsForStock(options),
-    getRecentMessages(),
-    getWarehousesForMessaging(),
-  ])
+  const [groups, productResult, recentMessages, warehouses] = await Promise.all(
+    [
+      getGroupsForMessaging(),
+      getProductsForStock(options),
+      getRecentMessages(),
+      getWarehousesForMessaging(),
+    ]
+  )
 
   return {
     groups,
