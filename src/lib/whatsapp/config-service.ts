@@ -62,8 +62,13 @@ export const getWhatsAppConfigFromDB = cache(
       })
 
       if (!config) {
+        console.log("[WhatsApp Config] No config found in database")
         return null
       }
+
+      console.log(
+        `[WhatsApp Config] Found DB config - isActive: ${config.isActive}, provider: ${config.provider}, webhookSecret: ${config.wasenderWebhookSecret?.substring(0, 8)}...`
+      )
 
       return {
         provider: config.provider as "wasender" | "meta",
@@ -250,7 +255,14 @@ export async function getEffectiveWhatsAppConfig(): Promise<{
 export async function getWebhookSecret(): Promise<string | undefined> {
   const config = await getEffectiveWhatsAppConfig()
 
+  console.log(
+    `[WhatsApp Config] getWebhookSecret() - source: ${config.source}, provider: ${config.provider}, isActive: ${config.isActive}`
+  )
+
   if (config.provider === "wasender") {
+    console.log(
+      `[WhatsApp Config] Webhook secret from ${config.source}: ${config.config.wasenderWebhookSecret?.substring(0, 8)}...`
+    )
     return config.config.wasenderWebhookSecret
   }
 
