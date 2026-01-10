@@ -186,12 +186,9 @@ export function getConfirmedOrdersTableColumns({
         <DataTableColumnHeader column={column} title="Order Items" />
       ),
       cell: ({ row }) => (
-        <div className="max-w-60">
+        <div className="min-w-[200px]">
           {row.original.orderItems.map((item) => (
-            <div
-              key={item.id}
-              className="overflow-hidden text-ellipsis whitespace-nowrap text-sm"
-            >
+            <div key={item.id} className="text-xs whitespace-nowrap">
               <span className="font-medium">
                 ● {item.productVariantAssignment.product.name}
               </span>

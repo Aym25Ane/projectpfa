@@ -16,6 +16,7 @@ import {
   DataTableActionBarSelection,
 } from "@/components/data-table/data-table-action-bar"
 import { sendToProcessing } from "../../_lib/actions"
+import { SendToProcessingDialog } from "./send-to-processing-dialog"
 
 const _actions = ["send-to-processing", "export"] as const
 
@@ -31,13 +32,28 @@ export function ConfirmedOrdersActionBar({
   const rows = table.getFilteredSelectedRowModel().rows
   const [isPending, startTransition] = React.useTransition()
   const [currentAction, setCurrentAction] = React.useState<Action | null>(null)
+  const [showConfirmDialog, setShowConfirmDialog] = React.useState(false)
 
   const getIsActionPending = React.useCallback(
     (action: Action) => isPending && currentAction === action,
     [isPending, currentAction]
   )
 
-  const onSendToProcessing = React.useCallback(() => {
+  const ordersToProcess = React.useMemo(
+    () =>
+      rows.map((row) => ({
+        id: row.original.id,
+        orderNumber: row.original.orderNumber,
+        customerName: row.original.customer.name,
+        itemsCount: row.original.orderItems.reduce(
+          (sum, item) => sum + item.quantity,
+          0
+        ),
+      })),
+    [rows]
+  )
+
+  const onSendToProcessingConfirm = React.useCallback(() => {
     setCurrentAction("send-to-processing")
     startTransition(async () => {
       const { error } = await sendToProcessing({
@@ -49,6 +65,7 @@ export function ConfirmedOrdersActionBar({
         return
       }
       table.toggleAllRowsSelected(false)
+      setShowConfirmDialog(false)
       toast.success(`${rows.length} order(s) sent to processing`)
     })
   }, [rows, table])
@@ -64,30 +81,40 @@ export function ConfirmedOrdersActionBar({
   }, [table])
 
   return (
-    <DataTableActionBar table={table} visible={rows.length > 0}>
-      <DataTableActionBarSelection table={table} />
-      <Separator
-        orientation="vertical"
-        className="hidden data-[orientation=vertical]:h-5 sm:block"
+    <>
+      <DataTableActionBar table={table} visible={rows.length > 0}>
+        <DataTableActionBarSelection table={table} />
+        <Separator
+          orientation="vertical"
+          className="hidden data-[orientation=vertical]:h-5 sm:block"
+        />
+        <div className="flex items-center gap-1.5">
+          <DataTableActionBarAction
+            size="icon"
+            tooltip="Send to Processing"
+            isPending={getIsActionPending("send-to-processing")}
+            onClick={() => setShowConfirmDialog(true)}
+          >
+            <ArrowRight />
+          </DataTableActionBarAction>
+          <DataTableActionBarAction
+            size="icon"
+            tooltip="Export orders"
+            isPending={getIsActionPending("export")}
+            onClick={onOrderExport}
+          >
+            <Download />
+          </DataTableActionBarAction>
+        </div>
+      </DataTableActionBar>
+
+      <SendToProcessingDialog
+        open={showConfirmDialog}
+        onOpenChange={setShowConfirmDialog}
+        orders={ordersToProcess}
+        onConfirm={onSendToProcessingConfirm}
+        isPending={getIsActionPending("send-to-processing")}
       />
-      <div className="flex items-center gap-1.5">
-        <DataTableActionBarAction
-          size="icon"
-          tooltip="Send to Processing"
-          isPending={getIsActionPending("send-to-processing")}
-          onClick={onSendToProcessing}
-        >
-          <ArrowRight />
-        </DataTableActionBarAction>
-        <DataTableActionBarAction
-          size="icon"
-          tooltip="Export orders"
-          isPending={getIsActionPending("export")}
-          onClick={onOrderExport}
-        >
-          <Download />
-        </DataTableActionBarAction>
-      </div>
-    </DataTableActionBar>
+    </>
   )
 }
