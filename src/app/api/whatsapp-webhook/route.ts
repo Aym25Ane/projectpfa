@@ -14,7 +14,10 @@ import { NextResponse } from "next/server"
 
 import type { ColorSizeMatrix } from "@/lib/products/stock-summary"
 import type { SellerVisibilityContext } from "@/lib/seller-visibility"
-import type { WhatsAppIncomingMessage, WhatsAppProvider } from "@/lib/whatsapp/types"
+import type {
+  WhatsAppIncomingMessage,
+  WhatsAppProvider,
+} from "@/lib/whatsapp/types"
 import type { NextRequest } from "next/server"
 
 import { db } from "@/lib/prisma"
@@ -125,30 +128,12 @@ async function verifyWasenderSignature(request: NextRequest): Promise<boolean> {
   }
 
   // WasenderAPI uses direct comparison of the secret
-  const isValid = signature === webhookSecret
-
-  if (!isValid) {
-    console.warn("[WhatsApp Webhook] Invalid webhook signature")
-    console.warn(`[WhatsApp Webhook] Received signature: ${signature}`)
-    console.warn(`[WhatsApp Webhook] Expected secret: ${webhookSecret}`)
-    console.warn(
-      `[WhatsApp Webhook] TIP: Update your Webhook Secret in WhatsApp settings to: ${signature}`
-    )
-  }
-
-  return isValid
+  return signature === webhookSecret
 }
 
 export async function POST(request: NextRequest) {
-  console.log("[WhatsApp Webhook] Received POST request")
-  console.log(
-    "[WhatsApp Webhook] Headers:",
-    Object.fromEntries(request.headers.entries())
-  )
-
   // Get provider type from database
   const providerType = await getProviderTypeAsync()
-  console.log("[WhatsApp Webhook] Provider type from DB:", providerType)
 
   // Verify webhook signature for WasenderAPI
   if (providerType === "wasender") {
@@ -156,7 +141,6 @@ export async function POST(request: NextRequest) {
       console.error("[WhatsApp Webhook] Signature verification failed")
       return NextResponse.json({ error: "Invalid signature" }, { status: 401 })
     }
-    console.log("[WhatsApp Webhook] Signature verified successfully")
   }
 
   const payload = await request.json().catch((err) => {
@@ -165,14 +149,8 @@ export async function POST(request: NextRequest) {
   })
 
   if (!payload) {
-    console.error("[WhatsApp Webhook] Invalid JSON payload")
     return NextResponse.json({ ok: false })
   }
-
-  console.log(
-    "[WhatsApp Webhook] Payload received:",
-    JSON.stringify(payload, null, 2)
-  )
 
   // Check if provider is configured
   if (!(await isProviderConfiguredAsync())) {

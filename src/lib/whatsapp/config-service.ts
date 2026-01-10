@@ -2,7 +2,7 @@
  * WhatsApp Configuration Service
  *
  * Fetches and caches WhatsApp configuration from the database.
- * Falls back to environment variables if no database config exists.
+ * All configuration must be stored in the database - no environment variable fallback.
  */
 
 import { cache } from "react"
@@ -62,13 +62,8 @@ export const getWhatsAppConfigFromDB = cache(
       })
 
       if (!config) {
-        console.log("[WhatsApp Config] No config found in database")
         return null
       }
-
-      console.log(
-        `[WhatsApp Config] Found DB config - isActive: ${config.isActive}, provider: ${config.provider}, webhookSecret: ${config.wasenderWebhookSecret?.substring(0, 8)}...`
-      )
 
       return {
         provider: config.provider as "wasender" | "meta",
@@ -132,8 +127,8 @@ export function clearWhatsAppConfigCache(): void {
 // =============================================================================
 
 /**
- * Get the effective WhatsApp configuration.
- * Prefers database config, falls back to environment variables.
+ * Get the effective WhatsApp configuration from the database.
+ * Throws an error if no database config exists or is inactive.
  */
 export async function getEffectiveWhatsAppConfig(): Promise<{
   provider: "wasender" | "meta"
@@ -162,90 +157,47 @@ export async function getEffectiveWhatsAppConfig(): Promise<{
     maxConsecutiveDays: number
     targetResponseRate: number
   }
-  source: "database" | "environment"
+  source: "database"
 }> {
   const dbConfig = await getWhatsAppConfig()
 
-  // If database config exists and is active, use it
-  if (dbConfig && dbConfig.isActive) {
-    return {
-      provider: dbConfig.provider,
-      isActive: true,
-      config: {
-        wasenderApiKey: dbConfig.wasenderApiKey ?? undefined,
-        wasenderDefaultDevice: dbConfig.wasenderDefaultDevice ?? undefined,
-        wasenderWebhookSecret: dbConfig.wasenderWebhookSecret ?? undefined,
-        wasenderApiBaseUrl: dbConfig.wasenderApiBaseUrl ?? undefined,
-        metaApiToken: dbConfig.metaApiToken ?? undefined,
-        metaPhoneNumberId: dbConfig.metaPhoneNumberId ?? undefined,
-        metaBusinessAccountId: dbConfig.metaBusinessAccountId ?? undefined,
-        metaAppSecret: dbConfig.metaAppSecret ?? undefined,
-        metaVerifyToken: dbConfig.metaVerifyToken ?? undefined,
-      },
-      rateLimit: {
-        minDelayMs: dbConfig.minDelayMs,
-        maxDelayMs: dbConfig.maxDelayMs,
-        rateLimitPerMinute: dbConfig.rateLimitPerMinute,
-      },
-      compliance: {
-        maxMessagesPerDay: dbConfig.maxMessagesPerDay,
-        maxHoursPerDay: dbConfig.maxHoursPerDay,
-        maxConsecutiveDays: dbConfig.maxConsecutiveDays,
-        targetResponseRate: dbConfig.targetResponseRate,
-      },
-      source: "database",
-    }
+  // Database config is required - no env fallback
+  if (!dbConfig) {
+    throw new Error(
+      "WhatsApp configuration not found in database. Please configure WhatsApp in admin settings."
+    )
   }
 
-  // Fall back to environment variables
-  const envProvider = (process.env.WHATSAPP_PROVIDER?.toLowerCase() ||
-    "meta") as "wasender" | "meta"
+  if (!dbConfig.isActive) {
+    throw new Error("WhatsApp configuration is disabled in database.")
+  }
 
   return {
-    provider: envProvider,
+    provider: dbConfig.provider,
     isActive: true,
     config: {
-      // WasenderAPI from env
-      wasenderApiKey: process.env.WASENDER_API_KEY,
-      wasenderDefaultDevice: process.env.WASENDER_DEFAULT_DEVICE,
-      wasenderWebhookSecret: process.env.WASENDER_WEBHOOK_SECRET,
-      wasenderApiBaseUrl:
-        process.env.WASENDER_API_BASE_URL ||
-        "https://api.wasenderapi.com/api/v1",
-      // Meta from env
-      metaApiToken: process.env.WHATSAPP_API_TOKEN,
-      metaPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID,
-      metaBusinessAccountId: process.env.WHATSAPP_BUSINESS_ACCOUNT_ID,
-      metaAppSecret: process.env.WHATSAPP_APP_SECRET,
-      metaVerifyToken: process.env.WHATSAPP_VERIFY_TOKEN,
+      wasenderApiKey: dbConfig.wasenderApiKey ?? undefined,
+      wasenderDefaultDevice: dbConfig.wasenderDefaultDevice ?? undefined,
+      wasenderWebhookSecret: dbConfig.wasenderWebhookSecret ?? undefined,
+      wasenderApiBaseUrl: dbConfig.wasenderApiBaseUrl ?? undefined,
+      metaApiToken: dbConfig.metaApiToken ?? undefined,
+      metaPhoneNumberId: dbConfig.metaPhoneNumberId ?? undefined,
+      metaBusinessAccountId: dbConfig.metaBusinessAccountId ?? undefined,
+      metaAppSecret: dbConfig.metaAppSecret ?? undefined,
+      metaVerifyToken: dbConfig.metaVerifyToken ?? undefined,
     },
     rateLimit: {
-      minDelayMs: parseInt(process.env.WHATSAPP_MIN_DELAY_MS || "5000", 10),
-      maxDelayMs: parseInt(process.env.WHATSAPP_MAX_DELAY_MS || "10000", 10),
-      rateLimitPerMinute: parseInt(
-        process.env.WHATSAPP_RATE_LIMIT_PER_MINUTE || "12",
-        10
-      ),
+      minDelayMs: dbConfig.minDelayMs,
+      maxDelayMs: dbConfig.maxDelayMs,
+      rateLimitPerMinute: dbConfig.rateLimitPerMinute,
     },
     compliance: {
-      maxMessagesPerDay: parseInt(
-        process.env.WHATSAPP_MAX_MESSAGES_PER_DAY || "1000",
-        10
-      ),
-      maxHoursPerDay: parseInt(
-        process.env.WHATSAPP_MAX_HOURS_PER_DAY || "6",
-        10
-      ),
-      maxConsecutiveDays: parseInt(
-        process.env.WHATSAPP_MAX_CONSECUTIVE_DAYS || "3",
-        10
-      ),
-      targetResponseRate: parseInt(
-        process.env.WHATSAPP_TARGET_RESPONSE_RATE || "30",
-        10
-      ),
+      maxMessagesPerDay: dbConfig.maxMessagesPerDay,
+      maxHoursPerDay: dbConfig.maxHoursPerDay,
+      maxConsecutiveDays: dbConfig.maxConsecutiveDays,
+      targetResponseRate: dbConfig.targetResponseRate,
     },
-    source: "environment",
+    source: "database",
   }
 }
 
@@ -255,14 +207,7 @@ export async function getEffectiveWhatsAppConfig(): Promise<{
 export async function getWebhookSecret(): Promise<string | undefined> {
   const config = await getEffectiveWhatsAppConfig()
 
-  console.log(
-    `[WhatsApp Config] getWebhookSecret() - source: ${config.source}, provider: ${config.provider}, isActive: ${config.isActive}`
-  )
-
   if (config.provider === "wasender") {
-    console.log(
-      `[WhatsApp Config] Webhook secret from ${config.source}: ${config.config.wasenderWebhookSecret?.substring(0, 8)}...`
-    )
     return config.config.wasenderWebhookSecret
   }
 
