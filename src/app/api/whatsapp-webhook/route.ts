@@ -128,6 +128,11 @@ async function verifyWasenderSignature(request: NextRequest): Promise<boolean> {
 
   if (!isValid) {
     console.warn("[WhatsApp Webhook] Invalid webhook signature")
+    console.warn(`[WhatsApp Webhook] Received signature: ${signature}`)
+    console.warn(`[WhatsApp Webhook] Expected secret: ${webhookSecret}`)
+    console.warn(
+      `[WhatsApp Webhook] TIP: Update your Webhook Secret in WhatsApp settings to: ${signature}`
+    )
   }
 
   return isValid
