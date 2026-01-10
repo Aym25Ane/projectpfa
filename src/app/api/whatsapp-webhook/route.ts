@@ -23,9 +23,9 @@ import {
   loadSellerVisibilityContext,
 } from "@/lib/seller-visibility"
 import {
-  getProviderType,
+  getProviderTypeAsync,
   getWebhookSecret,
-  getWhatsAppProvider,
+  getWhatsAppProviderAsync,
   getWhatsAppRateLimiter,
   isProviderConfiguredAsync,
 } from "@/lib/whatsapp"
@@ -88,7 +88,8 @@ export async function GET(request: NextRequest) {
 
   // WasenderAPI may send different verification
   // For now, just return 200 for any GET if provider is wasender
-  if (getProviderType() === "wasender") {
+  const providerType = await getProviderTypeAsync()
+  if (providerType === "wasender") {
     return new Response("OK", { status: 200 })
   }
 
@@ -145,8 +146,12 @@ export async function POST(request: NextRequest) {
     Object.fromEntries(request.headers.entries())
   )
 
+  // Get provider type from database
+  const providerType = await getProviderTypeAsync()
+  console.log("[WhatsApp Webhook] Provider type from DB:", providerType)
+
   // Verify webhook signature for WasenderAPI
-  if (getProviderType() === "wasender") {
+  if (providerType === "wasender") {
     if (!(await verifyWasenderSignature(request))) {
       console.error("[WhatsApp Webhook] Signature verification failed")
       return NextResponse.json({ error: "Invalid signature" }, { status: 401 })
@@ -175,12 +180,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false })
   }
 
-  console.log("[WhatsApp Webhook] Provider type:", getProviderType())
-
-  // Get the provider
+  // Get the provider (async version uses DB config)
   let provider
   try {
-    provider = getWhatsAppProvider()
+    provider = await getWhatsAppProviderAsync()
   } catch (error) {
     console.error("[WhatsApp Webhook] Failed to get provider:", error)
     return NextResponse.json({ ok: false })
