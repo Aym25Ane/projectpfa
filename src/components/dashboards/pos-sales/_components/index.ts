@@ -1,5 +1,6 @@
 export { POSSalesTable } from "./pos-sales-table"
 export { ReturnSaleDialog } from "./return-sale-dialog"
+export { POSSaleDetailDialog } from "./pos-sale-detail-dialog"
 export { ProductSalesReportDialog } from "./product-sales-report-dialog"
 export { getPOSSalesTableColumns } from "./pos-sales-table-columns"
 export type {

@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
+import { POSSaleDetailDialog } from "./pos-sale-detail-dialog"
 import { getPOSSalesTableColumns } from "./pos-sales-table-columns"
 import { ProductSalesReportDialog } from "./product-sales-report-dialog"
 import { ReturnSaleDialog } from "./return-sale-dialog"
@@ -116,6 +117,12 @@ export function POSSalesTable({
 
       <ReturnSaleDialog
         open={rowAction?.variant === "return"}
+        onOpenChange={() => setRowAction(null)}
+        sale={rowAction?.row.original ?? null}
+      />
+
+      <POSSaleDetailDialog
+        open={rowAction?.variant === "view"}
         onOpenChange={() => setRowAction(null)}
         sale={rowAction?.row.original ?? null}
       />

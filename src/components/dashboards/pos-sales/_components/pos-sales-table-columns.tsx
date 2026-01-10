@@ -9,7 +9,7 @@ import {
   Clock,
   CreditCard,
   Ellipsis,
-  Package,
+  Eye,
   Printer,
   Undo2,
   User,
@@ -70,7 +70,7 @@ export interface POSSaleRowAction {
     original: POSSaleWithRelations
     toggleSelected: (value?: boolean) => void
   }
-  variant: "update" | "delete" | "return"
+  variant: "update" | "delete" | "return" | "view"
 }
 
 interface GetPOSSalesTableColumnsProps {
@@ -255,25 +255,38 @@ export function getPOSSalesTableColumns({
       ),
       cell: ({ row }) => {
         const items = row.original.items
-        const totalQuantity = items.reduce(
-          (sum, item) => sum + item.quantity,
-          0
-        )
+
+        // Helper to simplify variant name: "Color: noir • Size: M" -> "noir - M"
+        const formatVariant = (variantName: string | null | undefined) => {
+          if (!variantName) return null
+          // Remove "Color: " and "Size: " prefixes, replace " • " with " - "
+          return variantName
+            .replace(/Color:\s*/gi, "")
+            .replace(/Size:\s*/gi, "")
+            .replace(/\s*•\s*/g, " - ")
+            .trim()
+        }
+
         return (
-          <div className="max-w-60">
-            <div className="flex items-center gap-2 mb-1">
-              <Package className="h-4 w-4 text-muted-foreground" />
-              <span className="text-sm font-medium">{totalQuantity} items</span>
-            </div>
-            <div className="text-xs text-muted-foreground truncate">
-              {items.slice(0, 2).map((item, idx) => (
-                <span key={item.id}>
-                  {idx > 0 && ", "}
-                  {item.productName} ({item.quantity})
-                </span>
-              ))}
-              {items.length > 2 && ` +${items.length - 2} more`}
-            </div>
+          <div className="min-w-[180px] max-w-[280px]">
+            {items.map((item) => {
+              const variant = formatVariant(item.variantName)
+              return (
+                <div
+                  key={item.id}
+                  className="flex items-center gap-1 text-xs whitespace-nowrap overflow-hidden"
+                >
+                  <span className="text-muted-foreground flex-shrink-0">•</span>
+                  <span className="font-medium truncate">
+                    {item.productName}
+                  </span>
+                  <span className="text-muted-foreground flex-shrink-0">
+                    ({item.quantity}
+                    {variant && ` / ${variant}`})
+                  </span>
+                </div>
+              )
+            })}
           </div>
         )
       },
@@ -521,6 +534,21 @@ export function getPOSSalesTableColumns({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-40">
+              {/* See Details */}
+              <DropdownMenuItem
+                onSelect={(e) => {
+                  e.preventDefault()
+                  setTimeout(() => {
+                    setRowAction({ row, variant: "view" })
+                  }, 0)
+                }}
+              >
+                <Eye className="mr-2 h-4 w-4 text-primary" />
+                See Details
+              </DropdownMenuItem>
+
+              <DropdownMenuSeparator />
+
               {/* Print receipt */}
               <DropdownMenuItem onSelect={handlePrint}>
                 <Printer className="mr-2 h-4 w-4 text-blue-600" />
