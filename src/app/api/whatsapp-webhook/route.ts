@@ -14,7 +14,7 @@ import { NextResponse } from "next/server"
 
 import type { ColorSizeMatrix } from "@/lib/products/stock-summary"
 import type { SellerVisibilityContext } from "@/lib/seller-visibility"
-import type { WhatsAppIncomingMessage } from "@/lib/whatsapp/types"
+import type { WhatsAppIncomingMessage, WhatsAppProvider } from "@/lib/whatsapp/types"
 import type { NextRequest } from "next/server"
 
 import { db } from "@/lib/prisma"
@@ -220,7 +220,7 @@ export async function POST(request: NextRequest) {
 
 async function processMessage(
   message: WhatsAppIncomingMessage,
-  provider: ReturnType<typeof getWhatsAppProvider>,
+  provider: WhatsAppProvider,
   senderCache: Map<string, SellerCommandContext | null>,
   rateLimiter: ReturnType<typeof getWhatsAppRateLimiter>
 ) {
@@ -405,7 +405,7 @@ async function processMessage(
 // =============================================================================
 
 async function sendThrottledReply(
-  provider: ReturnType<typeof getWhatsAppProvider>,
+  provider: WhatsAppProvider,
   rateLimiter: ReturnType<typeof getWhatsAppRateLimiter>,
   to: string,
   text: string,
