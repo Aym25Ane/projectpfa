@@ -3,6 +3,8 @@ import { Suspense } from "react"
 import { notFound, redirect } from "next/navigation"
 import { auth } from "@/auth"
 
+import { getEffectiveSellerId } from "@/lib/data-scope"
+
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { SinglePageOrderEdit } from "../../../../admin/orders/[id]/edit/_components/single-page-order-edit"
 import { Shell } from "@/components/shell"
@@ -25,6 +27,9 @@ export default async function SellerEditOrderPage(props: EditOrderPageProps) {
     redirect("/sign-in")
   }
 
+  // Get effective seller ID (handles team members)
+  const effectiveSellerId = await getEffectiveSellerId(session.user.id)
+
   // Fetch order data
   const order = await getOrderForEdit(orderId)
 
@@ -32,8 +37,8 @@ export default async function SellerEditOrderPage(props: EditOrderPageProps) {
     notFound()
   }
 
-  // Verify the order belongs to this seller
-  if (order.sellerId !== session.user.id) {
+  // Verify the order belongs to this seller (or parent seller for team members)
+  if (order.sellerId !== effectiveSellerId) {
     redirect("/dashboards/seller/orders")
   }
 

@@ -1207,6 +1207,168 @@
           "saveFailed": "فشل حفظ تفضيلات الإشعارات"
         }
       }
+    },
+    "team": {
+      "pageTitle": "إدارة الفريق",
+      "pageDescription": "إدارة أعضاء فريقك وأدوارهم",
+      "overview": {
+        "title": "إدارة الفريق",
+        "description": "إدارة أعضاء فريقك والأدوار والصلاحيات",
+        "manageRoles": "إدارة الأدوار",
+        "viewMembers": "عرض الأعضاء",
+        "howItWorks": {
+          "title": "كيف تعمل إدارة الفريق",
+          "createRoles": {
+            "title": "1. إنشاء الأدوار",
+            "description": "أنشئ أدوارًا مخصصة بصلاحيات محددة. يمكنك فقط تفويض الصلاحيات التي لديك."
+          },
+          "inviteMembers": {
+            "title": "2. دعوة الأعضاء",
+            "description": "ادعُ المستخدمين للانضمام إلى فريقك وعيّن لهم دورًا. سيتلقون دعوة بالبريد الإلكتروني."
+          },
+          "manageAccess": {
+            "title": "3. إدارة الوصول",
+            "description": "راقب النشاط، أوقف أو أزل أعضاء الفريق في أي وقت. التغييرات تسري فورًا."
+          }
+        }
+      },
+      "stats": {
+        "activeMembers": "الأعضاء النشطون",
+        "pendingInvitations": "الدعوات المعلقة",
+        "suspendedMembers": "الأعضاء الموقوفون",
+        "totalRoles": "إجمالي الأدوار"
+      },
+      "roles": {
+        "pageTitle": "أدوار الفريق",
+        "pageDescription": "إدارة الأدوار والصلاحيات لأعضاء فريقك",
+        "title": "أدوار الفريق",
+        "description": "أنشئ وأدر الأدوار للتحكم في وصول أعضاء فريقك",
+        "createRole": "إنشاء دور",
+        "editRole": "تعديل الدور",
+        "deleteRole": "حذف الدور",
+        "noRoles": "لا توجد أدوار",
+        "noRolesDescription": "أنشئ أول دور لتبدأ بدعوة أعضاء الفريق",
+        "active": "نشط",
+        "inactive": "غير نشط",
+        "permissions": "الصلاحيات",
+        "permissionCount": "{count} صلاحيات",
+        "memberCount": "{count} أعضاء",
+        "form": {
+          "name": "اسم الدور",
+          "namePlaceholder": "مثال: مدير الطلبات",
+          "description": "الوصف",
+          "descriptionPlaceholder": "وصف مختصر لمسؤوليات هذا الدور",
+          "selectPermissions": "اختر الصلاحيات",
+          "searchPermissions": "ابحث عن الصلاحيات...",
+          "noPermissionsFound": "لم يتم العثور على صلاحيات",
+          "selectedCount": "{count} محددة",
+          "save": "حفظ الدور",
+          "saving": "جاري الحفظ...",
+          "cancel": "إلغاء"
+        },
+        "deleteConfirm": {
+          "title": "حذف الدور",
+          "description": "هل أنت متأكد من حذف الدور \"{name}\"؟ لا يمكن التراجع عن هذا الإجراء.",
+          "confirm": "حذف",
+          "cancel": "إلغاء"
+        },
+        "toasts": {
+          "created": "تم إنشاء الدور بنجاح",
+          "updated": "تم تحديث الدور بنجاح",
+          "deleted": "تم حذف الدور بنجاح",
+          "activated": "تم تفعيل الدور",
+          "deactivated": "تم تعطيل الدور",
+          "error": "حدث خطأ"
+        }
+      },
+      "members": {
+        "pageTitle": "أعضاء الفريق",
+        "pageDescription": "إدارة أعضاء فريقك",
+        "title": "أعضاء الفريق",
+        "description": "ادعُ وأدر أعضاء الفريق الذين يمكنهم مساعدتك في إدارة متجرك",
+        "inviteMember": "دعوة عضو",
+        "noMembers": "لا يوجد أعضاء",
+        "noMembersDescription": "ادعُ أول عضو في الفريق للبدء",
+        "tabs": {
+          "active": "نشط",
+          "pending": "معلق",
+          "suspended": "موقوف"
+        },
+        "emptyStates": {
+          "noActive": {
+            "title": "لا يوجد أعضاء نشطون",
+            "description": "ليس لديك أعضاء نشطون بعد. ادعُ شخصًا للبدء."
+          },
+          "noPending": {
+            "title": "لا توجد دعوات معلقة",
+            "description": "تم قبول جميع الدعوات أو لا توجد دعوات معلقة."
+          },
+          "noSuspended": {
+            "title": "لا يوجد أعضاء موقوفون",
+            "description": "ليس لديك أعضاء موقوفون."
+          }
+        },
+        "status": {
+          "active": "نشط",
+          "pending": "معلق",
+          "suspended": "موقوف",
+          "removed": "محذوف"
+        },
+        "actions": {
+          "viewDetails": "عرض التفاصيل",
+          "changeRole": "تغيير الدور",
+          "suspend": "إيقاف",
+          "reactivate": "إعادة تفعيل",
+          "remove": "إزالة"
+        },
+        "inviteDialog": {
+          "title": "دعوة عضو",
+          "description": "إرسال دعوة للانضمام إلى فريقك",
+          "email": "البريد الإلكتروني",
+          "emailPlaceholder": "member@example.com",
+          "role": "تعيين دور",
+          "rolePlaceholder": "اختر دورًا",
+          "displayName": "اسم العرض (اختياري)",
+          "displayNamePlaceholder": "كيف يظهر في فريقك",
+          "notes": "ملاحظات (اختياري)",
+          "notesPlaceholder": "ملاحظات داخلية عن هذا العضو",
+          "send": "إرسال الدعوة",
+          "sending": "جاري الإرسال...",
+          "cancel": "إلغاء"
+        },
+        "detailsSheet": {
+          "title": "تفاصيل العضو",
+          "description": "عرض وإدارة معلومات العضو",
+          "tabs": {
+            "details": "التفاصيل",
+            "activity": "النشاط"
+          },
+          "fields": {
+            "email": "البريد الإلكتروني",
+            "role": "الدور",
+            "displayName": "اسم العرض",
+            "status": "الحالة",
+            "joinedAt": "تاريخ الانضمام",
+            "lastActive": "آخر نشاط"
+          },
+          "save": "حفظ التغييرات",
+          "saving": "جاري الحفظ..."
+        },
+        "removeConfirm": {
+          "title": "إزالة العضو",
+          "description": "هل أنت متأكد من إزالة {name} من فريقك؟ سيفقد الوصول فورًا.",
+          "confirm": "إزالة",
+          "cancel": "إلغاء"
+        },
+        "toasts": {
+          "invited": "تم إرسال الدعوة بنجاح",
+          "updated": "تم تحديث العضو",
+          "suspended": "تم إيقاف العضو",
+          "reactivated": "تم إعادة تفعيل العضو",
+          "removed": "تم إزالة العضو",
+          "error": "حدث خطأ"
+        }
+      }
     }
   }
 }

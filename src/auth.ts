@@ -113,14 +113,36 @@ const authConfig: any = {
             throw new StructuredCredentialsError("invalid_credentials")
           }
 
-          if (!user.emailVerified) {
-            console.log(`[AUTH] Email not verified for user: ${email}`)
-            throw new StructuredCredentialsError("email_not_verified")
-          }
+          // Team member accounts bypass email verification and admin approval
+          const isTeamMember = user.isTeamMemberAccount === true
 
-          if (!user.isVerifiedByAdmin) {
-            console.log(`[AUTH] Admin approval pending for user: ${email}`)
-            throw new StructuredCredentialsError("admin_not_verified")
+          if (!isTeamMember) {
+            // Regular users need email verification
+            if (!user.emailVerified) {
+              console.log(`[AUTH] Email not verified for user: ${email}`)
+              throw new StructuredCredentialsError("email_not_verified")
+            }
+
+            // Regular users need admin approval
+            if (!user.isVerifiedByAdmin) {
+              console.log(`[AUTH] Admin approval pending for user: ${email}`)
+              throw new StructuredCredentialsError("admin_not_verified")
+            }
+          } else {
+            // Team member - verify their membership is still active
+            const membership = await db.sellerTeamMember.findUnique({
+              where: { userId: user.id },
+              select: { status: true },
+            })
+
+            if (!membership || membership.status !== "ACTIVE") {
+              console.log(`[AUTH] Team member account is not active: ${email}`)
+              throw new StructuredCredentialsError("invalid_credentials")
+            }
+
+            console.log(
+              `[AUTH] Team member authentication - bypassing verification checks`
+            )
           }
 
           console.log(

@@ -2,6 +2,7 @@ import { SellerType } from "@prisma/client"
 
 import type { Prisma } from "@prisma/client"
 
+import { getEffectiveSellerId } from "@/lib/data-scope"
 import { db } from "@/lib/prisma"
 
 const SELLER_TYPE_ORDER: SellerType[] = [
@@ -107,8 +108,11 @@ export function isSellerTierEligible(
 export async function loadSellerVisibilityContext(
   userId: string
 ): Promise<SellerVisibilityContext> {
+  // Get effective seller ID (handles team members)
+  const effectiveSellerId = await getEffectiveSellerId(userId)
+
   const user = await db.user.findUnique({
-    where: { id: userId },
+    where: { id: effectiveSellerId },
     select: {
       sellerType: true,
       notifications: true,
@@ -127,7 +131,7 @@ export async function loadSellerVisibilityContext(
   }
 
   if (user.sellerType) {
-    return { sellerId: userId, sellerType: user.sellerType }
+    return { sellerId: effectiveSellerId, sellerType: user.sellerType }
   }
 
   let explicitTier: string | undefined
@@ -152,5 +156,5 @@ export async function loadSellerVisibilityContext(
     roleNames,
   })
 
-  return { sellerId: userId, sellerType }
+  return { sellerId: effectiveSellerId, sellerType }
 }

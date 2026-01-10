@@ -1220,6 +1220,168 @@
           "saveFailed": "Failed to save notification preferences"
         }
       }
+    },
+    "team": {
+      "pageTitle": "Team Management",
+      "pageDescription": "Manage your team members and their roles",
+      "overview": {
+        "title": "Team Management",
+        "description": "Manage your team members, roles, and permissions",
+        "manageRoles": "Manage Roles",
+        "viewMembers": "View Members",
+        "howItWorks": {
+          "title": "How Team Management Works",
+          "createRoles": {
+            "title": "1. Create Roles",
+            "description": "Create custom roles with specific permissions. You can only delegate permissions that you have."
+          },
+          "inviteMembers": {
+            "title": "2. Invite Team Members",
+            "description": "Invite users to join your team and assign them a role. They will receive an email invitation."
+          },
+          "manageAccess": {
+            "title": "3. Manage Access",
+            "description": "Monitor activity, suspend or remove team members at any time. Changes take effect immediately."
+          }
+        }
+      },
+      "stats": {
+        "activeMembers": "Active Members",
+        "pendingInvitations": "Pending Invitations",
+        "suspendedMembers": "Suspended Members",
+        "totalRoles": "Total Roles"
+      },
+      "roles": {
+        "pageTitle": "Team Roles",
+        "pageDescription": "Manage roles and permissions for your team members",
+        "title": "Team Roles",
+        "description": "Create and manage roles to control what your team members can access",
+        "createRole": "Create Role",
+        "editRole": "Edit Role",
+        "deleteRole": "Delete Role",
+        "noRoles": "No roles created yet",
+        "noRolesDescription": "Create your first role to start inviting team members",
+        "active": "Active",
+        "inactive": "Inactive",
+        "permissions": "Permissions",
+        "permissionCount": "{count} permissions",
+        "memberCount": "{count} members",
+        "form": {
+          "name": "Role Name",
+          "namePlaceholder": "e.g., Order Manager",
+          "description": "Description",
+          "descriptionPlaceholder": "Brief description of this role's responsibilities",
+          "selectPermissions": "Select Permissions",
+          "searchPermissions": "Search permissions...",
+          "noPermissionsFound": "No permissions found",
+          "selectedCount": "{count} selected",
+          "save": "Save Role",
+          "saving": "Saving...",
+          "cancel": "Cancel"
+        },
+        "deleteConfirm": {
+          "title": "Delete Role",
+          "description": "Are you sure you want to delete the role \"{name}\"? This action cannot be undone.",
+          "confirm": "Delete",
+          "cancel": "Cancel"
+        },
+        "toasts": {
+          "created": "Role created successfully",
+          "updated": "Role updated successfully",
+          "deleted": "Role deleted successfully",
+          "activated": "Role activated",
+          "deactivated": "Role deactivated",
+          "error": "Something went wrong"
+        }
+      },
+      "members": {
+        "pageTitle": "Team Members",
+        "pageDescription": "Manage your team members",
+        "title": "Team Members",
+        "description": "Invite and manage team members who can help you run your store",
+        "inviteMember": "Invite Member",
+        "noMembers": "No team members yet",
+        "noMembersDescription": "Invite your first team member to get started",
+        "tabs": {
+          "active": "Active",
+          "pending": "Pending",
+          "suspended": "Suspended"
+        },
+        "emptyStates": {
+          "noActive": {
+            "title": "No Active Members",
+            "description": "You don't have any active team members yet. Invite someone to get started."
+          },
+          "noPending": {
+            "title": "No Pending Invitations",
+            "description": "All invitations have been accepted or there are no pending invitations."
+          },
+          "noSuspended": {
+            "title": "No Suspended Members",
+            "description": "You don't have any suspended team members."
+          }
+        },
+        "status": {
+          "active": "Active",
+          "pending": "Pending",
+          "suspended": "Suspended",
+          "removed": "Removed"
+        },
+        "actions": {
+          "viewDetails": "View Details",
+          "changeRole": "Change Role",
+          "suspend": "Suspend",
+          "reactivate": "Reactivate",
+          "remove": "Remove"
+        },
+        "inviteDialog": {
+          "title": "Invite Team Member",
+          "description": "Send an invitation to join your team",
+          "email": "Email Address",
+          "emailPlaceholder": "team.member@example.com",
+          "role": "Assign Role",
+          "rolePlaceholder": "Select a role",
+          "displayName": "Display Name (optional)",
+          "displayNamePlaceholder": "How they appear in your team",
+          "notes": "Notes (optional)",
+          "notesPlaceholder": "Internal notes about this team member",
+          "send": "Send Invitation",
+          "sending": "Sending...",
+          "cancel": "Cancel"
+        },
+        "detailsSheet": {
+          "title": "Team Member Details",
+          "description": "View and manage team member information",
+          "tabs": {
+            "details": "Details",
+            "activity": "Activity"
+          },
+          "fields": {
+            "email": "Email",
+            "role": "Role",
+            "displayName": "Display Name",
+            "status": "Status",
+            "joinedAt": "Joined",
+            "lastActive": "Last Active"
+          },
+          "save": "Save Changes",
+          "saving": "Saving..."
+        },
+        "removeConfirm": {
+          "title": "Remove Team Member",
+          "description": "Are you sure you want to remove {name} from your team? They will lose access immediately.",
+          "confirm": "Remove",
+          "cancel": "Cancel"
+        },
+        "toasts": {
+          "invited": "Invitation sent successfully",
+          "updated": "Team member updated",
+          "suspended": "Team member suspended",
+          "reactivated": "Team member reactivated",
+          "removed": "Team member removed",
+          "error": "Something went wrong"
+        }
+      }
     }
   }
 }

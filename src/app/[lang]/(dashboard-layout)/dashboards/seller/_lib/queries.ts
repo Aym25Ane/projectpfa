@@ -1,22 +1,26 @@
 "use server"
 
 import { auth } from "@/auth"
-import { db } from "@/lib/prisma"
-import type { 
-  SellerStats, 
-  OrderWithDetails, 
-  StockAlert, 
+
+import type {
+  OrderWithDetails,
   PerformanceData,
-  QuickActionItem 
+  QuickActionItem,
+  SellerStats,
+  StockAlert,
 } from "../types"
 
-// Get current authenticated seller
+import { getEffectiveSellerId } from "@/lib/data-scope"
+import { db } from "@/lib/prisma"
+
+// Get current authenticated seller (or parent seller for team members)
 async function getCurrentSeller() {
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Unauthorized")
   }
-  return session.user.id
+  // Use effective seller ID - returns parent seller for team members
+  return await getEffectiveSellerId(session.user.id)
 }
 
 // Get comprehensive seller statistics
@@ -26,7 +30,11 @@ export async function getSellerStats(): Promise<SellerStats> {
 
     // Get date ranges
     const now = new Date()
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const todayStart = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate()
+    )
     const weekStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
 
@@ -39,71 +47,73 @@ export async function getSellerStats(): Promise<SellerStats> {
       weekSales,
       monthSales,
       totalRevenue,
-      totalCommissions
+      totalCommissions,
     ] = await Promise.all([
       // Total orders by seller
       db.order.count({
-        where: { sellerId }
+        where: { sellerId },
       }),
 
       // Pending orders
       db.order.count({
-        where: { 
+        where: {
           sellerId,
-          status: "PENDING"
-        }
+          status: "PENDING",
+        },
       }),
 
       // Confirmed orders
       db.order.count({
-        where: { 
+        where: {
           sellerId,
-          status: "CONFIRMED"
-        }
+          status: "CONFIRMED",
+        },
       }),
 
       // Today's sales
       db.order.aggregate({
         where: {
           sellerId,
-          createdAt: { gte: todayStart }
+          createdAt: { gte: todayStart },
         },
         _sum: { totalPrice: true },
-        _count: true
+        _count: true,
       }),
 
       // This week's sales
       db.order.aggregate({
         where: {
           sellerId,
-          createdAt: { gte: weekStart }
+          createdAt: { gte: weekStart },
         },
-        _sum: { totalPrice: true }
+        _sum: { totalPrice: true },
       }),
 
       // This month's sales
       db.order.aggregate({
         where: {
           sellerId,
-          createdAt: { gte: monthStart }
+          createdAt: { gte: monthStart },
         },
-        _sum: { totalPrice: true }
+        _sum: { totalPrice: true },
       }),
 
       // Total revenue (confirmed orders only)
       db.order.aggregate({
         where: {
           sellerId,
-          status: "CONFIRMED"
+          status: "CONFIRMED",
         },
-        _sum: { totalPrice: true }
+        _sum: { totalPrice: true },
       }),
 
       // Total commissions earned - handle if table doesn't exist yet
-      db.commission.aggregate({
-        where: { sellerId },
-        _sum: { amount: true }
-      }).catch(() => ({ _sum: { amount: null } }))
+      db.commission
+        .aggregate({
+          where: { sellerId },
+          _sum: { amount: true },
+        })
+        .catch(() => ({ _sum: { amount: null } })),
     ])
 
     return {
@@ -118,7 +128,7 @@ export async function getSellerStats(): Promise<SellerStats> {
       thisMonthSales: monthSales._sum?.totalPrice || 0,
       availableProducts: 0, // Will implement later
       lowStockProducts: 0,
-      outOfStockProducts: 0
+      outOfStockProducts: 0,
     }
   } catch (error) {
     console.error("Error fetching seller stats:", error)
@@ -135,7 +145,7 @@ export async function getSellerStats(): Promise<SellerStats> {
       thisMonthSales: 0,
       availableProducts: 0,
       lowStockProducts: 0,
-      outOfStockProducts: 0
+      outOfStockProducts: 0,
     }
   }
 }
@@ -147,39 +157,39 @@ export async function getRecentOrders(): Promise<OrderWithDetails[]> {
 
     const orders = await db.order.findMany({
       where: { sellerId },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
       take: 10,
       include: {
         orderItems: {
           include: {
             productVariantAssignment: {
               include: {
-                product: true
-              }
-            }
-          }
+                product: true,
+              },
+            },
+          },
         },
         customer: {
           select: {
             name: true,
-            phone: true
-          }
-        }
-      }
+            phone: true,
+          },
+        },
+      },
     })
 
-    return orders.map(order => ({
+    return orders.map((order) => ({
       ...order,
-      items: order.orderItems.map(item => ({
+      items: order.orderItems.map((item) => ({
         id: item.id,
         quantity: item.quantity,
         priceAtTime: item.price,
-        productVariantAssignment: item.productVariantAssignment
+        productVariantAssignment: item.productVariantAssignment,
       })),
       customer: {
         ...order.customer,
-        city: "N/A" // Customer city not in current schema
-      }
+        city: "N/A", // Customer city not in current schema
+      },
     })) as OrderWithDetails[]
   } catch (error) {
     console.error("Error fetching recent orders:", error)
@@ -211,27 +221,27 @@ export async function getPerformanceData(): Promise<PerformanceData[]> {
       where: {
         sellerId,
         createdAt: { gte: last30Days },
-        status: "CONFIRMED"
+        status: "CONFIRMED",
       },
       select: {
         totalPrice: true,
-        createdAt: true
-      }
+        createdAt: true,
+      },
     })
 
     // Group by date
     const dataByDate = new Map<string, PerformanceData>()
 
-    orders.forEach(order => {
-      const dateKey = order.createdAt.toISOString().split('T')[0]
-      
+    orders.forEach((order) => {
+      const dateKey = order.createdAt.toISOString().split("T")[0]
+
       if (!dataByDate.has(dateKey)) {
         dataByDate.set(dateKey, {
           period: dateKey,
           sales: 0,
           revenue: 0,
           orders: 0,
-          date: new Date(dateKey)
+          date: new Date(dateKey),
         })
       }
 
@@ -241,8 +251,8 @@ export async function getPerformanceData(): Promise<PerformanceData[]> {
       data.orders += 1
     })
 
-    return Array.from(dataByDate.values()).sort((a, b) => 
-      a.date.getTime() - b.date.getTime()
+    return Array.from(dataByDate.values()).sort(
+      (a, b) => a.date.getTime() - b.date.getTime()
     )
   } catch (error) {
     console.error("Error fetching performance data:", error)
@@ -254,9 +264,9 @@ export async function getPerformanceData(): Promise<PerformanceData[]> {
 export async function getQuickActions(): Promise<QuickActionItem[]> {
   try {
     const sellerId = await getCurrentSeller()
-    
+
     const pendingOrdersCount = await db.order.count({
-      where: { sellerId, status: "PENDING" }
+      where: { sellerId, status: "PENDING" },
     })
 
     return [
@@ -266,7 +276,7 @@ export async function getQuickActions(): Promise<QuickActionItem[]> {
         description: "Add a new customer order",
         icon: "Plus",
         href: "/dashboards/seller/orders/new",
-        color: "blue"
+        color: "blue",
       },
       {
         id: "view-orders",
@@ -275,7 +285,7 @@ export async function getQuickActions(): Promise<QuickActionItem[]> {
         icon: "ShoppingBasket",
         href: "/dashboards/seller/orders",
         color: "green",
-        count: pendingOrdersCount > 0 ? pendingOrdersCount : undefined
+        count: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
       },
       {
         id: "stock-overview",
@@ -283,7 +293,7 @@ export async function getQuickActions(): Promise<QuickActionItem[]> {
         description: "Check product availability",
         icon: "Warehouse",
         href: "/dashboards/seller/inventory",
-        color: "orange"
+        color: "orange",
       },
       {
         id: "support",
@@ -291,8 +301,8 @@ export async function getQuickActions(): Promise<QuickActionItem[]> {
         description: "Get help from admin",
         icon: "LifeBuoy",
         href: "/dashboards/seller/support",
-        color: "purple"
-      }
+        color: "purple",
+      },
     ]
   } catch (error) {
     console.error("Error fetching quick actions:", error)

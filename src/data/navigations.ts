@@ -482,6 +482,30 @@ export const sellerNavigationsData: NavigationType[] = [
   },
 
   {
+    title: "Team",
+    items: [
+      {
+        title: "Team Management",
+        iconName: "Users",
+        items: [
+          {
+            title: "Team Overview",
+            href: "/dashboards/seller/team",
+          },
+          {
+            title: "Roles",
+            href: "/dashboards/seller/team/roles",
+          },
+          {
+            title: "Members",
+            href: "/dashboards/seller/team/members",
+          },
+        ],
+      },
+    ],
+  },
+
+  {
     title: "Account",
     items: [
       {

@@ -207,6 +207,10 @@
     "revenueReport": "Revenue Report",
     "transactionHistory": "Transaction History",
     "supportTickets": "Support Tickets",
+    "team": "Team",
+    "teamManagement": "Team Management",
+    "teamOverview": "Team Overview",
+    "members": "Members",
     "language": {
       "language": "Language",
       "english": "English",

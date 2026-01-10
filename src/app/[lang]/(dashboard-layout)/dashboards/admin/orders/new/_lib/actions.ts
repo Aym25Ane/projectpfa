@@ -10,6 +10,7 @@ import type {
   OrderScanResult,
 } from "../types"
 
+import { getEffectiveSellerId } from "@/lib/data-scope"
 import { db } from "@/lib/prisma"
 
 import {
@@ -226,9 +227,12 @@ export async function createOrder(
 
     const validatedInput = createOrderSchema.parse(orderData)
 
-    // Get seller info to generate order number
+    // Get effective seller ID (handles team members - uses parent seller's ID)
+    const effectiveSellerId = await getEffectiveSellerId(session.user.id)
+
+    // Get seller info to generate order number (use effective seller, not logged-in user)
     const seller = await db.user.findUnique({
-      where: { id: session.user.id },
+      where: { id: effectiveSellerId },
       select: { firstName: true, lastName: true, storeName: true },
     })
 
@@ -328,7 +332,7 @@ export async function createOrder(
         const order = await tx.order.create({
           data: {
             orderNumber,
-            sellerId: session.user.id,
+            sellerId: effectiveSellerId, // Use effective seller (parent for team members)
             customerId,
             address: validatedInput.customerInfo.address,
             deliveryFeeId: validatedInput.deliveryFeeId,

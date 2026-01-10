@@ -1207,6 +1207,168 @@
           "saveFailed": "Échec de l'enregistrement des préférences"
         }
       }
+    },
+    "team": {
+      "pageTitle": "Gestion de l'équipe",
+      "pageDescription": "Gérer les membres de votre équipe et leurs rôles",
+      "overview": {
+        "title": "Gestion de l'équipe",
+        "description": "Gérer les membres de votre équipe, rôles et permissions",
+        "manageRoles": "Gérer les rôles",
+        "viewMembers": "Voir les membres",
+        "howItWorks": {
+          "title": "Comment fonctionne la gestion d'équipe",
+          "createRoles": {
+            "title": "1. Créer des rôles",
+            "description": "Créez des rôles personnalisés avec des permissions spécifiques. Vous ne pouvez déléguer que les permissions que vous avez."
+          },
+          "inviteMembers": {
+            "title": "2. Inviter des membres",
+            "description": "Invitez des utilisateurs à rejoindre votre équipe et attribuez-leur un rôle. Ils recevront une invitation par email."
+          },
+          "manageAccess": {
+            "title": "3. Gérer l'accès",
+            "description": "Surveillez l'activité, suspendez ou supprimez des membres à tout moment. Les changements prennent effet immédiatement."
+          }
+        }
+      },
+      "stats": {
+        "activeMembers": "Membres actifs",
+        "pendingInvitations": "Invitations en attente",
+        "suspendedMembers": "Membres suspendus",
+        "totalRoles": "Total des rôles"
+      },
+      "roles": {
+        "pageTitle": "Rôles de l'équipe",
+        "pageDescription": "Gérer les rôles et permissions de vos membres",
+        "title": "Rôles de l'équipe",
+        "description": "Créez et gérez des rôles pour contrôler l'accès de vos membres",
+        "createRole": "Créer un rôle",
+        "editRole": "Modifier le rôle",
+        "deleteRole": "Supprimer le rôle",
+        "noRoles": "Aucun rôle créé",
+        "noRolesDescription": "Créez votre premier rôle pour commencer à inviter des membres",
+        "active": "Actif",
+        "inactive": "Inactif",
+        "permissions": "Permissions",
+        "permissionCount": "{count} permissions",
+        "memberCount": "{count} membres",
+        "form": {
+          "name": "Nom du rôle",
+          "namePlaceholder": "ex: Gestionnaire de commandes",
+          "description": "Description",
+          "descriptionPlaceholder": "Brève description des responsabilités de ce rôle",
+          "selectPermissions": "Sélectionner les permissions",
+          "searchPermissions": "Rechercher des permissions...",
+          "noPermissionsFound": "Aucune permission trouvée",
+          "selectedCount": "{count} sélectionnées",
+          "save": "Enregistrer le rôle",
+          "saving": "Enregistrement...",
+          "cancel": "Annuler"
+        },
+        "deleteConfirm": {
+          "title": "Supprimer le rôle",
+          "description": "Êtes-vous sûr de vouloir supprimer le rôle \"{name}\" ? Cette action est irréversible.",
+          "confirm": "Supprimer",
+          "cancel": "Annuler"
+        },
+        "toasts": {
+          "created": "Rôle créé avec succès",
+          "updated": "Rôle mis à jour avec succès",
+          "deleted": "Rôle supprimé avec succès",
+          "activated": "Rôle activé",
+          "deactivated": "Rôle désactivé",
+          "error": "Une erreur s'est produite"
+        }
+      },
+      "members": {
+        "pageTitle": "Membres de l'équipe",
+        "pageDescription": "Gérer les membres de votre équipe",
+        "title": "Membres de l'équipe",
+        "description": "Invitez et gérez les membres qui peuvent vous aider à gérer votre boutique",
+        "inviteMember": "Inviter un membre",
+        "noMembers": "Aucun membre",
+        "noMembersDescription": "Invitez votre premier membre pour commencer",
+        "tabs": {
+          "active": "Actifs",
+          "pending": "En attente",
+          "suspended": "Suspendus"
+        },
+        "emptyStates": {
+          "noActive": {
+            "title": "Aucun membre actif",
+            "description": "Vous n'avez pas encore de membres actifs. Invitez quelqu'un pour commencer."
+          },
+          "noPending": {
+            "title": "Aucune invitation en attente",
+            "description": "Toutes les invitations ont été acceptées ou il n'y en a pas."
+          },
+          "noSuspended": {
+            "title": "Aucun membre suspendu",
+            "description": "Vous n'avez aucun membre suspendu."
+          }
+        },
+        "status": {
+          "active": "Actif",
+          "pending": "En attente",
+          "suspended": "Suspendu",
+          "removed": "Supprimé"
+        },
+        "actions": {
+          "viewDetails": "Voir les détails",
+          "changeRole": "Changer le rôle",
+          "suspend": "Suspendre",
+          "reactivate": "Réactiver",
+          "remove": "Supprimer"
+        },
+        "inviteDialog": {
+          "title": "Inviter un membre",
+          "description": "Envoyer une invitation à rejoindre votre équipe",
+          "email": "Adresse email",
+          "emailPlaceholder": "membre@example.com",
+          "role": "Attribuer un rôle",
+          "rolePlaceholder": "Sélectionner un rôle",
+          "displayName": "Nom d'affichage (optionnel)",
+          "displayNamePlaceholder": "Comment il apparaît dans votre équipe",
+          "notes": "Notes (optionnel)",
+          "notesPlaceholder": "Notes internes sur ce membre",
+          "send": "Envoyer l'invitation",
+          "sending": "Envoi...",
+          "cancel": "Annuler"
+        },
+        "detailsSheet": {
+          "title": "Détails du membre",
+          "description": "Voir et gérer les informations du membre",
+          "tabs": {
+            "details": "Détails",
+            "activity": "Activité"
+          },
+          "fields": {
+            "email": "Email",
+            "role": "Rôle",
+            "displayName": "Nom d'affichage",
+            "status": "Statut",
+            "joinedAt": "Rejoint le",
+            "lastActive": "Dernière activité"
+          },
+          "save": "Enregistrer",
+          "saving": "Enregistrement..."
+        },
+        "removeConfirm": {
+          "title": "Supprimer le membre",
+          "description": "Êtes-vous sûr de vouloir supprimer {name} de votre équipe ? Il perdra immédiatement l'accès.",
+          "confirm": "Supprimer",
+          "cancel": "Annuler"
+        },
+        "toasts": {
+          "invited": "Invitation envoyée",
+          "updated": "Membre mis à jour",
+          "suspended": "Membre suspendu",
+          "reactivated": "Membre réactivé",
+          "removed": "Membre supprimé",
+          "error": "Une erreur s'est produite"
+        }
+      }
     }
   }
 }

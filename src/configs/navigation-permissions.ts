@@ -154,6 +154,11 @@ export const sellerNavigationPermissions: NavigationPermissionMap = {
   // Support
   "/dashboards/seller/support/tickets": "support:view",
 
+  // Team Management
+  "/dashboards/seller/team": "team:manage",
+  "/dashboards/seller/team/roles": "team:manage",
+  "/dashboards/seller/team/members": "team:manage",
+
   // Account
   "/dashboards/seller/profile": "profile:view",
   "/dashboards/seller/settings": "settings:view",
@@ -397,6 +402,13 @@ export const ALL_NAVIGATION_PERMISSIONS = [
     description: "Manage support tickets",
   },
 
+  // Team Management
+  {
+    name: "team:manage",
+    module: "team",
+    description: "Manage team members and roles",
+  },
+
   // Automation
   {
     name: "automation:view",
@@ -492,6 +504,7 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, string[] | "ALL"> = {
     "orders:view",
     "orders:create",
     "support:view",
+    "team:manage",
     "profile:view",
     "settings:view",
   ],

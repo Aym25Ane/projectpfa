@@ -22,6 +22,7 @@ import {
 
 import type { LocaleType, SellerDashboardDictionary } from "@/types"
 
+import { getEffectiveSellerId } from "@/lib/data-scope"
 import { formatDate, formatPrice } from "@/lib/format"
 import { getDictionary } from "@/lib/get-dictionary"
 import { ensureLocalizedPathname } from "@/lib/i18n"
@@ -70,14 +71,17 @@ async function OrderDetailsContent({
     redirect(localizedSignInPath)
   }
 
+  // Get effective seller ID (handles team members)
+  const effectiveSellerId = await getEffectiveSellerId(session.user.id)
+
   const order = await getOrderById(parseInt(orderId))
 
   if (!order) {
     notFound()
   }
 
-  // Verify that this order belongs to the current seller
-  if (order.sellerId !== session.user.id) {
+  // Verify that this order belongs to the effective seller (or parent seller for team members)
+  if (order.sellerId !== effectiveSellerId) {
     const localizedOrdersPath = ensureLocalizedPathname(
       "/dashboards/seller/orders",
       locale

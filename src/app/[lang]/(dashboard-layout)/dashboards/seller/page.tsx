@@ -10,6 +10,7 @@ import { PerformanceChart } from "./_components/performance-chart"
 import { QuickActions } from "./_components/quick-actions"
 import { RecentOrders } from "./_components/recent-orders"
 import { StockAlerts } from "./_components/stock-alerts"
+import { TeamMemberBanner } from "./_components/team-member-banner"
 import { Shell } from "@/components/shell"
 import {
   getPerformanceData,
@@ -53,6 +54,9 @@ export default async function SellerOverviewPage({
 
   return (
     <Shell className="gap-4 p-2 sm:p-4">
+      {/* Team Member Indicator Banner */}
+      <TeamMemberBanner />
+
       {/* Mobile-first: Stack components vertically */}
       <div className="space-y-4">
         {/* Overview Statistics - Mobile optimized cards */}

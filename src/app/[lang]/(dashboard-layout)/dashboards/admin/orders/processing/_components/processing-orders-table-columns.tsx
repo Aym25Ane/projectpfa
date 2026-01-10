@@ -186,12 +186,9 @@ export function getProcessingOrdersTableColumns({
         <DataTableColumnHeader column={column} title="Order Items" />
       ),
       cell: ({ row }) => (
-        <div className="max-w-60">
+        <div className="whitespace-nowrap">
           {row.original.orderItems.map((item) => (
-            <div
-              key={item.id}
-              className="overflow-hidden text-ellipsis whitespace-nowrap text-sm"
-            >
+            <div key={item.id} className="text-sm">
               <span className="font-medium">
                 ● {item.productVariantAssignment.product.name}
               </span>

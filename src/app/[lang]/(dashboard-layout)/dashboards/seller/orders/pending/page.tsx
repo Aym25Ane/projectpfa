@@ -9,6 +9,7 @@ import {
 import { getOrdersSchema } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/validations"
 import { auth } from "@/auth"
 
+import { getEffectiveSellerId } from "@/lib/data-scope"
 import { db } from "@/lib/prisma"
 
 import { PendingOrdersTable } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/pending/_components/pending-orders-table"
@@ -33,7 +34,10 @@ export default async function SellerPendingOrdersPage(
     redirect("/sign-in")
   }
 
-  // Check if user has seller role
+  // Get effective seller ID (handles team members)
+  const effectiveSellerId = await getEffectiveSellerId(session.user.id)
+
+  // Check if user has seller role or is team member
   const userWithRoles = await db.user.findUnique({
     where: {
       id: session.user.id,
@@ -42,6 +46,7 @@ export default async function SellerPendingOrdersPage(
       id: true,
       firstName: true,
       lastName: true,
+      isTeamMemberAccount: true,
       userRoles: {
         select: {
           role: {
@@ -57,16 +62,19 @@ export default async function SellerPendingOrdersPage(
   const hasSellerRole = userWithRoles?.userRoles.some(
     (ur) => ur.role.name === "seller"
   )
+  const isTeamMember = userWithRoles?.isTeamMemberAccount === true
 
-  if (!hasSellerRole) {
+  if (!hasSellerRole && !isTeamMember) {
     redirect("/dashboards/seller/no-access")
   }
 
-  // Get pending orders for this specific seller
+  // Get pending orders for effective seller
   const promises = Promise.all([
-    getOrders(search, undefined, session.user.id, { statusFilter: "PENDING" }),
-    getOrderStatusCounts(undefined, session.user.id),
-    getOrderPaymentStatusCounts(undefined, session.user.id),
+    getOrders(search, undefined, effectiveSellerId, {
+      statusFilter: "PENDING",
+    }),
+    getOrderStatusCounts(undefined, effectiveSellerId),
+    getOrderPaymentStatusCounts(undefined, effectiveSellerId),
     getWarehousesForFilter(),
   ])
 

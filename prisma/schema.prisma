@@ -73,6 +73,10 @@ model User {
   phone             String
   isVerifiedByAdmin Boolean   @default(false)
 
+  // Team Member specific fields
+  isTeamMemberAccount Boolean @default(false) // True if created by a seller for team access
+  mustChangePassword  Boolean @default(false) // Force password change on first login
+
   // Store Information (for sellers)
   storeName String? @unique // Unique store name for sellers
 
@@ -173,6 +177,13 @@ model User {
 
   // WhatsApp Group Management
   whatsAppGroupMemberships WhatsAppGroupMember[] @relation("SellerWhatsAppGroups")
+
+  // Seller Team Management - If this user IS a seller
+  teamRolesOwned   SellerTeamRole[]   @relation("SellerTeamRoles")
+  teamMembersOwned SellerTeamMember[] @relation("SellerTeamMembers")
+
+  // Seller Team Management - If this user IS a team member
+  teamMembership SellerTeamMember? @relation("TeamMemberUser")
 }
 
 model Account {
@@ -1721,4 +1732,109 @@ model WhatsAppGroupMessage {
   @@index([status])
   @@map("whatsapp_group_messages")
 }
+
+// =============================================================================
+// Seller Team Management
+// =============================================================================
+
+// Team member status
+enum TeamMemberStatus {
+  PENDING   // Invitation sent, not yet accepted
+  ACTIVE    // Active team member
+  SUSPENDED // Temporarily suspended by seller
+  REMOVED   // Removed from team (soft delete for audit)
+}
+
+// Roles created BY sellers FOR their team members
+// These are SEPARATE from global admin-created Roles
+model SellerTeamRole {
+  id          String   @id @default(cuid())
+  sellerId    String   // Which seller owns this role
+
+  name        String   // e.g., "Order Manager", "Assistant"
+  description String?
+
+  // Permissions for this team role (must be subset of seller's)
+  // Stored as array of permission IDs for simplicity
+  permissionIds String[] // Array of Permission IDs
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  seller      User               @relation("SellerTeamRoles", fields: [sellerId], references: [id], onDelete: Cascade)
+  teamMembers SellerTeamMember[] // Members assigned this role
+
+  // Ensure unique role name per seller
+  @@unique([sellerId, name])
+  @@index([sellerId, isActive])
+}
+
+// Users who work under a seller's account
+model SellerTeamMember {
+  id String @id @default(cuid())
+
+  // The seller this team member belongs to
+  sellerId String
+
+  // The actual user account for the team member
+  userId String @unique // One-to-one: each user can only be ONE seller's team member
+
+  // Team role assigned to this member
+  teamRoleId String
+
+  // Status and metadata
+  status      TeamMemberStatus @default(ACTIVE) // Default to ACTIVE since seller creates the account
+  joinedAt    DateTime         @default(now())
+  suspendedAt DateTime?
+  removedAt   DateTime?
+
+  // Optional: nickname or display name within the team
+  displayName String?
+
+  // Notes from seller about this team member
+  notes String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  seller   User           @relation("SellerTeamMembers", fields: [sellerId], references: [id], onDelete: Cascade)
+  user     User           @relation("TeamMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  teamRole SellerTeamRole @relation(fields: [teamRoleId], references: [id])
+
+  // Activity log
+  activityLogs TeamMemberActivityLog[]
+
+  @@index([sellerId, status])
+  @@index([teamRoleId])
+}
+
+// Track important actions by team members for seller oversight
+model TeamMemberActivityLog {
+  id           String @id @default(cuid())
+  teamMemberId String
+
+  // What action was performed
+  action String // e.g., "order:created", "order:updated", "login"
+
+  // Additional context
+  resourceType String? // e.g., "Order", "Product"
+  resourceId   String? // e.g., order ID
+  metadata     Json? // Additional details
+
+  // IP and device info (optional)
+  ipAddress String?
+  userAgent String?
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  teamMember SellerTeamMember @relation(fields: [teamMemberId], references: [id], onDelete: Cascade)
+
+  @@index([teamMemberId, createdAt])
+  @@index([action, createdAt])
+}
+
 

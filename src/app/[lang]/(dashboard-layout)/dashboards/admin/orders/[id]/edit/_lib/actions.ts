@@ -10,6 +10,7 @@ import type {
   EditOrderSchema,
 } from "./validations"
 
+import { getEffectiveSellerId } from "@/lib/data-scope"
 import { getErrorMessage } from "@/lib/handle-error"
 import { db } from "@/lib/prisma"
 
@@ -435,8 +436,9 @@ export async function editOrder(
     }
 
     // Check permissions to edit this order
-    // Allow: the order's seller, warehouse managers of the order's warehouse, or admins
-    const isOrderSeller = currentOrder.sellerId === session.user.id
+    // Allow: the order's seller (or their team members), warehouse managers, or admins
+    const effectiveSellerId = await getEffectiveSellerId(session.user.id)
+    const isOrderSeller = currentOrder.sellerId === effectiveSellerId
 
     // Check if user is a warehouse manager for this order's warehouse
     const userWarehouse = await db.warehouse.findFirst({
