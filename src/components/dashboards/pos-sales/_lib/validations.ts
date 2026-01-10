@@ -3,7 +3,7 @@ import { z } from "zod"
 // Base search params schema for POS sales
 const posSalesSearchParamsSchema = z.object({
   page: z.coerce.number().default(1),
-  per_page: z.coerce.number().default(10),
+  perPage: z.coerce.number().default(10),
   search: z.string().optional(),
   saleNumber: z.string().optional(),
   customerName: z.string().optional(),

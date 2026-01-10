@@ -159,7 +159,7 @@ export type UpdateUserSchema = z.infer<typeof updateUserSchema>
 
 // Search params schema for user listing
 export const searchParamsSchema = z.object({
-  per_page: z.coerce.number().default(10),
+  perPage: z.coerce.number().default(10),
   page: z.coerce.number().default(1),
   sort: z.string().optional(),
   email: z.string().optional(),

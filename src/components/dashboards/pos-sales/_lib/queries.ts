@@ -40,7 +40,7 @@ export async function getPOSSales(
   return await unstable_cache(
     async () => {
       try {
-        const offset = (input.page - 1) * input.per_page
+        const offset = (input.page - 1) * input.perPage
 
         const where: Record<string, any> = {}
         if (warehouseId) {
@@ -289,7 +289,7 @@ export async function getPOSSales(
             where,
             orderBy,
             skip: offset,
-            take: input.per_page,
+            take: input.perPage,
             include: {
               customer: {
                 select: {
@@ -334,7 +334,7 @@ export async function getPOSSales(
           db.pOSSale.count({ where }),
         ])
 
-        const pageCount = Math.ceil(total / input.per_page)
+        const pageCount = Math.ceil(total / input.perPage)
 
         return {
           data,

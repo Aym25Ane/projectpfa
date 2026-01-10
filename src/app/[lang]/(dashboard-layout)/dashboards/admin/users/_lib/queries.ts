@@ -22,7 +22,7 @@ export async function getUsers(input: GetUsersSchema) {
   return await unstable_cache(
     async () => {
       try {
-        const offset = (input.page - 1) * input.per_page
+        const offset = (input.page - 1) * input.perPage
 
         const where: any = {}
         const filters: any[] = []
@@ -225,12 +225,12 @@ export async function getUsers(input: GetUsersSchema) {
             },
             orderBy,
             skip: offset,
-            take: input.per_page,
+            take: input.perPage,
           }),
           db.user.count({ where }),
         ])
 
-        const pageCount = Math.ceil(total / input.per_page)
+        const pageCount = Math.ceil(total / input.perPage)
         return { data, pageCount }
       } catch (error) {
         console.error("Error fetching users:", error)
