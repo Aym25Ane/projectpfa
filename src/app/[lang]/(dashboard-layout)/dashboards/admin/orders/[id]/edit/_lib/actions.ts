@@ -1,6 +1,8 @@
 "use server"
 
 import { revalidatePath, revalidateTag } from "next/cache"
+import { logTeamMemberActivity } from "@/actions/seller-team/activity"
+import { ActivityTypes } from "@/actions/seller-team/activity-types"
 import { auth } from "@/auth"
 
 import type {
@@ -711,6 +713,19 @@ export async function editOrder(
 
     const totalItems = await db.orderItem.count({
       where: { orderId: validatedInput.id },
+    })
+
+    // Log activity for team members
+    await logTeamMemberActivity({
+      action: ActivityTypes.ORDER_UPDATED,
+      resourceType: "order",
+      resourceId: String(result.id),
+      metadata: {
+        orderNumber: result.orderNumber,
+        totalItems,
+        totalValue: result.totalPrice,
+        status: validatedInput.status,
+      },
     })
 
     return {

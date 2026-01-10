@@ -222,6 +222,26 @@ export async function getUsers(input: GetUsersSchema) {
                   },
                 },
               },
+              // Include team membership info
+              teamMembership: {
+                include: {
+                  seller: {
+                    select: {
+                      id: true,
+                      firstName: true,
+                      lastName: true,
+                      storeName: true,
+                      email: true,
+                    },
+                  },
+                  teamRole: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                },
+              },
             },
             orderBy,
             skip: offset,

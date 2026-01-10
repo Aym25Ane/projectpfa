@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { SellerType } from "@prisma/client"
 import { toast } from "sonner"
 import {
@@ -9,13 +10,19 @@ import {
   ExternalLink,
   Mail,
   Shield,
+  Store,
   User,
   UserCheck,
   UserIcon,
+  Users,
 } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
-import type { User as PrismaUser, UserRole } from "@prisma/client"
+import type {
+  User as PrismaUser,
+  TeamMemberStatus,
+  UserRole,
+} from "@prisma/client"
 import type { ColumnDef } from "@tanstack/react-table"
 
 import { formatDate } from "@/lib/format"
@@ -37,6 +44,12 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
 import { updateUser } from "../_lib/actions"
 import { SELLER_TYPE_LABELS, SELLER_TYPE_OPTIONS } from "../_lib/constants"
@@ -48,6 +61,21 @@ export type UserWithRoles = PrismaUser & {
       name: string
     }
   })[]
+  teamMembership?: {
+    id: string
+    status: TeamMemberStatus
+    seller: {
+      id: string
+      firstName: string
+      lastName: string
+      storeName: string | null
+      email: string
+    }
+    teamRole: {
+      id: string
+      name: string
+    }
+  } | null
 }
 
 export type UserRow = UserWithRoles
@@ -233,6 +261,75 @@ export function getUsersTableColumns({
         icon: Shield,
       },
       enableColumnFilter: true,
+    },
+    {
+      id: "teamMembership",
+      accessorFn: (row) => row.teamMembership?.seller?.storeName ?? "",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Team Member Of" />
+      ),
+      cell: ({ row }) => {
+        const membership = row.original.teamMembership
+
+        if (!membership) {
+          return <span className="text-muted-foreground">—</span>
+        }
+
+        const sellerName =
+          membership.seller.storeName ||
+          `${membership.seller.firstName} ${membership.seller.lastName}`.trim()
+
+        const statusColors = {
+          ACTIVE: "bg-green-500/15 text-green-700 dark:text-green-400",
+          PENDING: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-400",
+          SUSPENDED: "bg-red-500/15 text-red-700 dark:text-red-400",
+          REMOVED: "bg-muted text-muted-foreground",
+        }
+
+        return (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center gap-1.5">
+                    <Store className="h-3.5 w-3.5 text-muted-foreground" />
+                    <Link
+                      href={`/en/dashboards/admin/users?email=${encodeURIComponent(membership.seller.email)}`}
+                      className="text-sm font-medium hover:underline"
+                    >
+                      {sellerName}
+                    </Link>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Badge variant="outline" className="text-xs px-1.5 py-0">
+                      {membership.teamRole.name}
+                    </Badge>
+                    <Badge
+                      className={`text-xs px-1.5 py-0 ${statusColors[membership.status]}`}
+                    >
+                      {membership.status.toLowerCase()}
+                    </Badge>
+                  </div>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>
+                  Team member of <strong>{sellerName}</strong>
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Role: {membership.teamRole.name}
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )
+      },
+      meta: {
+        label: "Team Membership",
+        icon: Users,
+      },
+      enableColumnFilter: false,
+      enableSorting: false,
     },
     {
       id: "sellerType",

@@ -1,6 +1,8 @@
 "use server"
 
 import { revalidatePath, revalidateTag } from "next/cache"
+import { logTeamMemberActivity } from "@/actions/seller-team/activity"
+import { ActivityTypes } from "@/actions/seller-team/activity-types"
 import { auth } from "@/auth"
 
 import type {
@@ -433,6 +435,19 @@ export async function createOrder(
       (sum, item) => sum + item.quantity,
       0
     )
+
+    // Log activity for team members
+    await logTeamMemberActivity({
+      action: ActivityTypes.ORDER_CREATED,
+      resourceType: "order",
+      resourceId: String(result.id),
+      metadata: {
+        orderNumber: result.orderNumber,
+        totalItems,
+        totalValue: result.totalPrice,
+        status: validatedInput.status,
+      },
+    })
 
     return {
       success: true,

@@ -1,6 +1,8 @@
 "use server"
 
 import { revalidateTag } from "next/cache"
+import { logTeamMemberActivity } from "@/actions/seller-team/activity"
+import { ActivityTypes } from "@/actions/seller-team/activity-types"
 
 import type {
   AddOrderItemSchema,
@@ -178,6 +180,39 @@ export async function updateOrder(input: UpdateOrderSchema) {
       ]
       productIds.forEach((productId) => {
         revalidateTag(`product-${productId}`)
+      })
+    }
+
+    // Log activity for team members
+    if (
+      validatedInput.status &&
+      validatedInput.status !== currentOrder.status
+    ) {
+      await logTeamMemberActivity({
+        action: ActivityTypes.ORDER_STATUS_CHANGED,
+        resourceType: "order",
+        resourceId: String(validatedInput.id),
+        metadata: {
+          orderNumber: currentOrder.orderNumber,
+          previousStatus: currentOrder.status,
+          newStatus: validatedInput.status,
+        },
+      })
+    }
+
+    if (
+      validatedInput.paymentStatus &&
+      validatedInput.paymentStatus !== currentOrder.paymentStatus
+    ) {
+      await logTeamMemberActivity({
+        action: ActivityTypes.ORDER_PAYMENT_UPDATED,
+        resourceType: "order",
+        resourceId: String(validatedInput.id),
+        metadata: {
+          orderNumber: currentOrder.orderNumber,
+          previousPaymentStatus: currentOrder.paymentStatus,
+          newPaymentStatus: validatedInput.paymentStatus,
+        },
       })
     }
 
