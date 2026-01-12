@@ -6,11 +6,14 @@ import {
   Building2,
   ExternalLink,
   Globe,
+  Key,
   MapPin,
   Server,
+  Settings2,
   TrendingDown,
   TrendingUp,
   Warehouse,
+  Webhook,
 } from "lucide-react"
 
 import type { DeliveryCompanyWithRelations } from "../../types"
@@ -68,6 +71,41 @@ export function CompanyHeader({ company }: CompanyHeaderProps) {
                   )}
                 </CardDescription>
               </div>
+            </div>
+            {/* Action Buttons */}
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" asChild>
+                <Link
+                  href={`/dashboards/admin/delivery-companies/${company.id}/api-settings`}
+                >
+                  <Key className="mr-2 h-4 w-4" />
+                  API Settings
+                </Link>
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <Link
+                  href={`/dashboards/admin/delivery-companies/${company.id}/statuses`}
+                >
+                  <Server className="mr-2 h-4 w-4" />
+                  View Statuses
+                </Link>
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <Link
+                  href={`/dashboards/admin/delivery-companies/${company.id}/status-mapping`}
+                >
+                  <Settings2 className="mr-2 h-4 w-4" />
+                  Status Mapping
+                </Link>
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <Link
+                  href={`/dashboards/admin/delivery-companies/${company.id}/webhook-logs`}
+                >
+                  <Webhook className="mr-2 h-4 w-4" />
+                  Webhook Logs
+                </Link>
+              </Button>
             </div>
           </div>
         </CardHeader>

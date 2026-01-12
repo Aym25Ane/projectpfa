@@ -135,6 +135,8 @@
     "orders": "الطلبات",
     "createOrder": "إنشاء طلب",
     "orderList": "قائمة الطلبات",
+    "delivery": "التوصيل",
+    "deliveryList": "قائمة التوصيل",
     "deliveryFee": "رسوم التوصيل",
     "deliveryCompanies": "شركات التوصيل",
     "details": "التفاصيل",

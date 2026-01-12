@@ -184,6 +184,10 @@ model User {
 
   // Seller Team Management - If this user IS a team member
   teamMembership SellerTeamMember? @relation("TeamMemberUser")
+
+  // Delivery Status Management
+  statusMappingsConfigured DeliveryStatusMapping[] @relation("StatusMappingConfigurer")
+  deliveryStatusChanges    DeliveryStatusHistory[] @relation("DeliveryStatusChanger")
 }
 
 model Account {
@@ -472,6 +476,9 @@ model Warehouse {
 
   // Recommendation System
   trendingScores ProductTrendingScore[]
+
+  // Delivery orders shipped from this warehouse
+  deliveryOrders DeliveryOrder[]
 }
 
 model Category {
@@ -963,6 +970,15 @@ model DeliveryCompany {
   apiVersion         String? // API version
   webhookSecret      String? // For receiving status updates
 
+  // Webhook configuration
+  webhookEndpoint    String? // Our endpoint for this company
+  supportsPolling    Boolean   @default(false) // Does company support API polling?
+  pollingIntervalMin Int? // Polling interval in minutes (if applicable)
+  lastPolledAt       DateTime?
+
+  // Default status for new orders
+  defaultInitialStatusId Int? // Which external status to use on handover
+
   // Status
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
@@ -971,6 +987,202 @@ model DeliveryCompany {
   // Relations
   warehouses   Warehouse[] // Warehouses using this company
   deliveryFees DeliveryFee[] // Cities/fees for this company
+
+  // Delivery List Relations
+  statuses       DeliveryCompanyStatus[] // All statuses from this company
+  deliveryOrders DeliveryOrder[] // Orders being delivered by this company
+  webhookLogs    DeliveryWebhookLog[] // Webhook audit logs
+}
+
+// ============ DELIVERY COMPANY EXTERNAL STATUSES ============
+// Each delivery company has their own status codes
+// These are imported/synced from each company's API
+
+model DeliveryCompanyStatus {
+  id        Int @id @default(autoincrement())
+  companyId Int // Which delivery company
+
+  // External status info (from delivery company)
+  code        String // Their status code: "PICKED_UP", "IN_HUB", etc.
+  name        String // Human readable: "Package Picked Up"
+  description String? // Detailed description
+  color       String? // Display color for UI (hex code)
+
+  // Classification for logic
+  isTerminal Boolean @default(false) // Is this a final status?
+  isSuccess  Boolean @default(false) // Is this a successful delivery?
+  isFailure  Boolean @default(false) // Is this a failed delivery?
+
+  // Sorting for UI
+  sortOrder Int @default(0)
+
+  // Status
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  company       DeliveryCompany        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  statusMapping DeliveryStatusMapping? // What internal status this maps to
+
+  // Delivery orders with this current external status
+  deliveryOrdersWithStatus DeliveryOrder[]         @relation("CurrentExternalStatus")
+  statusHistoryEntries     DeliveryStatusHistory[]
+
+  @@unique([companyId, code]) // Each code unique per company
+  @@index([companyId, isActive])
+}
+
+// ============ STATUS MAPPING (EXTERNAL → INTERNAL) ============
+// Admin configures: "When Ozone says X, we show Y"
+// Many external statuses can map to one internal status
+
+model DeliveryStatusMapping {
+  id Int @id @default(autoincrement())
+
+  // External status (source) - One-to-one with DeliveryCompanyStatus
+  externalStatusId Int @unique
+
+  // Internal status (target)
+  internalStatus InternalDeliveryStatus
+
+  // Audit
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  configuredById String? // Admin who configured this mapping
+
+  // Relations
+  externalStatus DeliveryCompanyStatus @relation(fields: [externalStatusId], references: [id], onDelete: Cascade)
+  configuredBy   User?                 @relation("StatusMappingConfigurer", fields: [configuredById], references: [id])
+
+  @@index([internalStatus]) // Find all external statuses mapping to an internal one
+}
+
+// ============ DELIVERY ORDER (ORDER IN DELIVERY PHASE) ============
+// Created when order moves from PROCESSING → IN_DELIVERY
+// Links Order to DeliveryCompany with tracking
+
+model DeliveryOrder {
+  id          String @id @default(cuid())
+  orderId     Int    @unique // One DeliveryOrder per Order
+  companyId   Int // Which delivery company
+  warehouseId Int // Which warehouse shipped it
+
+  // External tracking (from delivery company)
+  externalOrderId String? // Delivery company's order/shipment ID
+  trackingNumber  String? // Public tracking number
+  trackingUrl     String? // URL to track on company's website
+  deliveryNoteRef String? // Delivery note reference (Bon de Livraison)
+
+  // Current status
+  currentExternalStatusId Int? // Latest status from delivery company
+  currentInternalStatus   InternalDeliveryStatus @default(NEW_PARCEL)
+
+  // Estimated dates
+  estimatedDeliveryDate DateTime?
+  actualDeliveryDate    DateTime?
+
+  // Recipient info snapshot (in case order data changes)
+  recipientName    String
+  recipientPhone   String
+  recipientAddress String
+  recipientCity    String
+
+  // Financial snapshot
+  codAmount         Float? // Cash on Delivery amount to collect
+  deliveryFeeAmount Float // Delivery fee (snapshot)
+
+  // Timestamps
+  handedOverAt DateTime  @default(now()) // When given to courier
+  pickedUpAt   DateTime? // When courier actually picked up
+  deliveredAt  DateTime? // When delivered (if successful)
+  returnedAt   DateTime? // When returned (if applicable)
+
+  // Return handling
+  returnReason     String?
+  returnReceivedAt DateTime? // When warehouse received return
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  order                 Order                  @relation(fields: [orderId], references: [id])
+  company               DeliveryCompany        @relation(fields: [companyId], references: [id])
+  warehouse             Warehouse              @relation(fields: [warehouseId], references: [id])
+  currentExternalStatus DeliveryCompanyStatus? @relation("CurrentExternalStatus", fields: [currentExternalStatusId], references: [id])
+
+  statusHistory DeliveryStatusHistory[] // All status changes
+
+  @@index([companyId, currentInternalStatus])
+  @@index([warehouseId, currentInternalStatus])
+  @@index([trackingNumber])
+  @@index([currentInternalStatus, createdAt])
+}
+
+// ============ DELIVERY STATUS HISTORY (AUDIT LOG) ============
+// Every status change is recorded for audit/debugging
+
+model DeliveryStatusHistory {
+  id              String @id @default(cuid())
+  deliveryOrderId String
+
+  // Status change
+  previousInternalStatus InternalDeliveryStatus?
+  newInternalStatus      InternalDeliveryStatus
+  externalStatusId       Int? // External status that triggered this
+
+  // Source of update
+  source DeliveryStatusSource // How we learned about this
+
+  // Raw data from webhook/API (for debugging)
+  rawPayload Json? // Original webhook/API response
+
+  // Location info (if provided by delivery company)
+  location  String?
+  latitude  Float?
+  longitude Float?
+
+  // Additional info
+  notes       String?
+  changedById String? // User if manual change
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  deliveryOrder  DeliveryOrder          @relation(fields: [deliveryOrderId], references: [id], onDelete: Cascade)
+  externalStatus DeliveryCompanyStatus? @relation(fields: [externalStatusId], references: [id])
+  changedBy      User?                  @relation("DeliveryStatusChanger", fields: [changedById], references: [id])
+
+  @@index([deliveryOrderId, createdAt])
+  @@index([newInternalStatus])
+}
+
+// ============ WEBHOOK LOGS (FOR DEBUGGING) ============
+// Track all incoming webhooks from delivery companies
+
+model DeliveryWebhookLog {
+  id        String @id @default(cuid())
+  companyId Int
+
+  // Request info
+  endpoint String // Which webhook endpoint was hit
+  method   String // HTTP method
+  headers  Json? // Request headers
+  payload  Json // Request body
+
+  // Processing result
+  processed    Boolean   @default(false)
+  processedAt  DateTime?
+  orderId      Int? // Which order was affected (if identified)
+  errorMessage String?
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  company DeliveryCompany @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, createdAt])
+  @@index([processed, createdAt])
 }
 
 // City-based Delivery Fee Management
@@ -982,15 +1194,16 @@ model DeliveryFee {
   // Link to delivery company
   companyId Int? // Which delivery company (nullable for backward compatibility)
 
-  city         String // Destination city name
-  warehouseId  Int? // Source warehouse (null = inter-city default)
-  fee          Float // Inter-city delivery fee amount
-  localFee     Float? // Local delivery fee (when warehouse.city == deliveryFee.city)
-  returnFee    Float // Return fee amount
-  isDefault    Boolean      @default(false) // Default fee for inter-city deliveries
-  deliveryType DeliveryType @default(INTER_CITY) // Explicit delivery type
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  city           String // Destination city name
+  externalCityId String? // External city ID from delivery company (e.g., Ozone city ID)
+  warehouseId    Int? // Source warehouse (null = inter-city default)
+  fee            Float // Inter-city delivery fee amount
+  localFee       Float? // Local delivery fee (when warehouse.city == deliveryFee.city)
+  returnFee      Float // Return fee amount
+  isDefault      Boolean      @default(false) // Default fee for inter-city deliveries
+  deliveryType   DeliveryType @default(INTER_CITY) // Explicit delivery type
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 
   // Relations
   company   DeliveryCompany? @relation(fields: [companyId], references: [id])
@@ -1054,6 +1267,9 @@ model Order {
 
   Commission     Commission[]
   stockMovements StockMovement[] // Track stock movements from this order
+
+  // Delivery tracking relation
+  deliveryOrder DeliveryOrder? // Present when order is IN_DELIVERY or beyond
 }
 
 // Update OrderItem model for warehouse-based order fulfillment
@@ -1083,6 +1299,84 @@ enum OrderStatus {
   PENDING
   CONFIRMED
   PROCESSING // Orders in the operations stage - being actively worked on by admin/warehouse
+  IN_DELIVERY // Order is with delivery company
+  COMPLETED // Successfully delivered
+  RETURNED // Returned after delivery attempt
+  CANCELLED // Order cancelled at any stage
+}
+
+// ============ INTERNAL DELIVERY STATUSES (OUR PLATFORM) ============
+// These are the statuses displayed in our Delivery List UI
+// Based on standard delivery workflow - used for all delivery companies
+
+enum InternalDeliveryStatus {
+  // Payment & Invoice
+  PAID // Payment received
+  NOT_PAID // Payment not received
+  INVOICED // Invoice generated
+  REIMBURSED // Amount reimbursed
+
+  // Initial stages
+  NEW_PARCEL // New package created
+  WAITING_PICKUP // Awaiting courier pickup
+  PRE_PICKED_UP // Pre-pickup stage
+  PICKED_UP // Courier picked up the package
+
+  // In transit
+  SENT // Package sent/shipped
+  SENT_TO_AGENCY // Sent to delivery agency
+  RECEIVED // Received at hub
+  RECEIVED_IN_AGENCY // Received at delivery agency
+  DISTRIBUTION // Out for distribution
+
+  // Active delivery
+  IN_PROGRESS // Delivery in progress
+  SCHEDULED // Delivery scheduled
+  SCHEDULED_TODAY // Scheduled for today
+  OUT_OF_AREA // Outside delivery zone
+
+  // Communication issues
+  NO_ANSWER // No answer from customer + SMS
+  NO_ANSWER_DAY_2 // No answer - Day 2
+  NO_ANSWER_DAY_3 // No answer - Day 3
+  UNREACHABLE // Customer unreachable
+  VOICEMAIL // Voicemail left
+  PHONE_NUMBER_ERROR // Wrong phone number
+  NO_ADDRESS // Missing address
+
+  // Customer follow-up (team tracking)
+  NO_ANSWER_TEAM // No answer (team follow-up)
+  UNREACHABLE_TEAM // Unreachable (team follow-up)
+  VOICEMAIL_TEAM // Voicemail (team follow-up)
+  CANCELLED_TEAM // Cancelled (team follow-up)
+  POSTPONED_TEAM // Postponed (team follow-up)
+  CUSTOMER_INTERESTED // Customer interested
+
+  // Delivery attempts with movement
+  NO_ANSWER_WITH_MOVE // No answer + courier movement
+  NO_ANSWER_WITH_MOVE_DAY_2 // No answer + movement - Day 2
+  NO_ANSWER_WITH_MOVE_DAY_3 // No answer + movement - Day 3
+
+  // Postponed
+  POSTPONED // Delivery postponed
+
+  // Terminal states (Success)
+  DELIVERED // Successfully delivered
+
+  // Terminal states (Failure)
+  RETURNED // Package returned
+  CANCELLED // Delivery cancelled
+  REFUSED // Customer refused delivery
+  DAMAGED // Package damaged
+  BAM_SEIZED // Seized by Barid Al-Maghrib
+}
+
+// How we learned about a status change
+enum DeliveryStatusSource {
+  WEBHOOK // Received from delivery company webhook
+  API_POLL // Retrieved via API polling
+  MANUAL // Manually updated by admin/warehouse
+  SYSTEM // System-generated (timeout, auto-return, etc.)
 }
 
 enum PaymentMethod {
@@ -1539,48 +1833,48 @@ model CashWithdrawal {
 // Store WhatsApp provider configuration in database
 // This allows admins to configure the provider without editing env vars
 model WhatsAppConfig {
-  id        String   @id @default(cuid())
-  
+  id String @id @default(cuid())
+
   // Provider type: "wasender" or "meta"
-  provider  String   @default("wasender")
-  isActive  Boolean  @default(true)
-  
+  provider String  @default("wasender")
+  isActive Boolean @default(true)
+
   // WasenderAPI Configuration
   wasenderApiKey        String?
   wasenderDefaultDevice String?
   wasenderWebhookSecret String?
-  wasenderApiBaseUrl    String?  @default("https://api.wasenderapi.com/api/v1")
-  
+  wasenderApiBaseUrl    String? @default("https://api.wasenderapi.com/api/v1")
+
   // Meta Cloud API Configuration (for future use)
   metaApiToken          String?
   metaPhoneNumberId     String?
   metaBusinessAccountId String?
   metaAppSecret         String?
   metaVerifyToken       String?
-  
+
   // Rate limiting configuration
-  minDelayMs            Int      @default(5000)
-  maxDelayMs            Int      @default(10000)
-  rateLimitPerMinute    Int      @default(12)
-  
+  minDelayMs         Int @default(5000)
+  maxDelayMs         Int @default(10000)
+  rateLimitPerMinute Int @default(12)
+
   // Compliance settings
-  maxMessagesPerDay     Int      @default(1000)
-  maxHoursPerDay        Int      @default(6)
-  maxConsecutiveDays    Int      @default(3)
-  targetResponseRate    Int      @default(30)  // Percentage
-  
+  maxMessagesPerDay  Int @default(1000)
+  maxHoursPerDay     Int @default(6)
+  maxConsecutiveDays Int @default(3)
+  targetResponseRate Int @default(30) // Percentage
+
   // Webhook URL (for display/copy purposes)
-  webhookUrl            String?
-  
+  webhookUrl String?
+
   // Status tracking
-  lastHealthCheck       DateTime?
-  lastHealthStatus      String?   // "healthy", "unhealthy", "unknown"
-  
+  lastHealthCheck  DateTime?
+  lastHealthStatus String? // "healthy", "unhealthy", "unknown"
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   createdBy String?
   updatedBy String?
-  
+
   @@map("whatsapp_config")
 }
 
@@ -1593,7 +1887,7 @@ model WhatsAppOptOut {
   id          String   @id @default(cuid())
   phoneNumber String   @unique
   optedOutAt  DateTime @default(now())
-  reason      String?  // USER_REQUEST, SPAM_REPORT, ADMIN_BLOCK
+  reason      String? // USER_REQUEST, SPAM_REPORT, ADMIN_BLOCK
   notes       String?
 
   // Allow opt-back-in
@@ -1610,13 +1904,13 @@ model WhatsAppOptOut {
 model WhatsAppMessageMetric {
   id          String   @id @default(cuid())
   date        DateTime @db.Date // Daily aggregation
-  phoneNumber String   // Session phone number
+  phoneNumber String // Session phone number
 
   // Daily metrics
-  messagesSent      Int @default(0)
-  messagesReceived  Int @default(0)
-  hoursActive       Int @default(0)
-  uniqueRecipients  Int @default(0)
+  messagesSent     Int @default(0)
+  messagesReceived Int @default(0)
+  hoursActive      Int @default(0)
+  uniqueRecipients Int @default(0)
 
   // Response rate tracking
   responseRate Float? // 0-100
@@ -1635,34 +1929,34 @@ model WhatsAppMessageMetric {
 
 // Track WhatsApp groups created through the admin interface
 model WhatsAppGroup {
-  id          String   @id @default(cuid())
-  
+  id String @id @default(cuid())
+
   // WhatsApp Group Info (from WasenderAPI)
-  groupJid    String   @unique  // e.g., "123456789-987654321@g.us"
-  name        String             // Group display name
-  description String?            // Group description
-  
+  groupJid    String  @unique // e.g., "123456789-987654321@g.us"
+  name        String // Group display name
+  description String? // Group description
+
   // Group status
-  isActive    Boolean  @default(true)
-  isOwner     Boolean  @default(true)  // Are we admin of this group?
-  
+  isActive Boolean @default(true)
+  isOwner  Boolean @default(true) // Are we admin of this group?
+
   // Metadata
-  createdOnWhatsApp DateTime?    // When group was created on WhatsApp
-  participantCount  Int          @default(0)
-  
+  createdOnWhatsApp DateTime? // When group was created on WhatsApp
+  participantCount  Int       @default(0)
+
   // Admin notes
-  notes       String?
-  
+  notes String?
+
   // Timestamps
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  createdBy   String?
-  updatedBy   String?
-  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+  updatedBy String?
+
   // Relations
-  members     WhatsAppGroupMember[]
-  messages    WhatsAppGroupMessage[]
-  
+  members  WhatsAppGroupMember[]
+  messages WhatsAppGroupMessage[]
+
   @@index([name])
   @@index([isActive])
   @@map("whatsapp_groups")
@@ -1670,29 +1964,29 @@ model WhatsAppGroup {
 
 // Track group membership - linking sellers to WhatsApp groups
 model WhatsAppGroupMember {
-  id          String   @id @default(cuid())
-  
+  id String @id @default(cuid())
+
   // Relations
-  groupId     String
-  group       WhatsAppGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  
+  groupId String
+  group   WhatsAppGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
   // Member info
-  phoneNumber String              // Phone number in the group
-  sellerId    String?             // Link to seller if applicable
-  seller      User?      @relation("SellerWhatsAppGroups", fields: [sellerId], references: [id], onDelete: SetNull)
-  
+  phoneNumber String // Phone number in the group
+  sellerId    String? // Link to seller if applicable
+  seller      User?   @relation("SellerWhatsAppGroups", fields: [sellerId], references: [id], onDelete: SetNull)
+
   // WhatsApp participant info
-  participantJid String?          // Full JID like "1234567890@s.whatsapp.net"
+  participantJid String? // Full JID like "1234567890@s.whatsapp.net"
   isAdmin        Boolean @default(false)
-  
+
   // Status
-  addedAt     DateTime @default(now())
-  removedAt   DateTime?
-  addStatus   String?   // "added", "not-authorized", "already-in-group"
-  
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  
+  addedAt   DateTime  @default(now())
+  removedAt DateTime?
+  addStatus String? // "added", "not-authorized", "already-in-group"
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   @@unique([groupId, phoneNumber])
   @@index([groupId])
   @@index([sellerId])
@@ -1702,31 +1996,31 @@ model WhatsAppGroupMember {
 
 // Track messages sent to groups (for analytics)
 model WhatsAppGroupMessage {
-  id          String   @id @default(cuid())
-  
+  id String @id @default(cuid())
+
   // Relations
-  groupId     String
-  group       WhatsAppGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  
+  groupId String
+  group   WhatsAppGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
   // Message info
-  messageId   String?           // WasenderAPI message ID
-  text        String            @db.Text
-  mediaType   String?           // "image", "video", "document", "audio"
-  mediaUrl    String?
-  
+  messageId String? // WasenderAPI message ID
+  text      String  @db.Text
+  mediaType String? // "image", "video", "document", "audio"
+  mediaUrl  String?
+
   // Status
-  status      String  @default("sent")  // "sent", "delivered", "read", "failed"
-  sentAt      DateTime @default(now())
-  deliveredAt DateTime?
-  readAt      DateTime?
+  status       String    @default("sent") // "sent", "delivered", "read", "failed"
+  sentAt       DateTime  @default(now())
+  deliveredAt  DateTime?
+  readAt       DateTime?
   errorMessage String?
-  
+
   // Who sent it
-  sentBy      String?
-  
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  
+  sentBy String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   @@index([groupId])
   @@index([sentAt])
   @@index([status])
@@ -1739,19 +2033,19 @@ model WhatsAppGroupMessage {
 
 // Team member status
 enum TeamMemberStatus {
-  PENDING   // Invitation sent, not yet accepted
-  ACTIVE    // Active team member
+  PENDING // Invitation sent, not yet accepted
+  ACTIVE // Active team member
   SUSPENDED // Temporarily suspended by seller
-  REMOVED   // Removed from team (soft delete for audit)
+  REMOVED // Removed from team (soft delete for audit)
 }
 
 // Roles created BY sellers FOR their team members
 // These are SEPARATE from global admin-created Roles
 model SellerTeamRole {
-  id          String   @id @default(cuid())
-  sellerId    String   // Which seller owns this role
+  id       String @id @default(cuid())
+  sellerId String // Which seller owns this role
 
-  name        String   // e.g., "Order Manager", "Assistant"
+  name        String // e.g., "Order Manager", "Assistant"
   description String?
 
   // Permissions for this team role (must be subset of seller's)
@@ -1836,5 +2130,3 @@ model TeamMemberActivityLog {
   @@index([teamMemberId, createdAt])
   @@index([action, createdAt])
 }
-
-

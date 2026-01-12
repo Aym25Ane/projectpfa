@@ -61,7 +61,12 @@ export const adminNavigationPermissions: NavigationPermissionMap = {
   "/dashboards/admin/orders/processing": "orders:view",
   "/dashboards/admin/orders/new": "orders:create",
 
-  // Content - Delivery Companies
+  // Content - Delivery
+  "/dashboards/admin/delivery": "delivery:view",
+  "/dashboards/admin/delivery/new-parcels": "delivery:view",
+  "/dashboards/admin/delivery/in-progress": "delivery:view",
+  "/dashboards/admin/delivery/delivered": "delivery:view",
+  "/dashboards/admin/delivery/returns": "delivery:view",
   "/dashboards/admin/delivery-companies": "delivery-companies:view",
 
   // Management - Customers
@@ -329,6 +334,18 @@ export const ALL_NAVIGATION_PERMISSIONS = [
     name: "delivery-fees:manage",
     module: "delivery-fees",
     description: "Manage delivery fees",
+  },
+
+  // Delivery
+  {
+    name: "delivery:view",
+    module: "delivery",
+    description: "View delivery list and tracking",
+  },
+  {
+    name: "delivery:manage",
+    module: "delivery",
+    description: "Manage delivery orders and status updates",
   },
 
   // Delivery Companies

@@ -43,6 +43,28 @@ function parsePrice(value, defaultValue) {
 async function importCitiesToDatabase(cities) {
   console.log("Starting import to database...")
 
+  // Find or create Ozone Express delivery company
+  let ozoneCompany = await prisma.deliveryCompany.findUnique({
+    where: { code: "OZN" },
+  })
+
+  if (!ozoneCompany) {
+    console.log("Creating Ozone Express delivery company...")
+    ozoneCompany = await prisma.deliveryCompany.create({
+      data: {
+        name: "Ozone Express",
+        code: "OZN",
+        description: "Ozone Express delivery service",
+        website: "https://client.ozoneexpress.ma",
+        apiBaseUrl: "https://api.ozonexpress.ma",
+        isActive: true,
+      },
+    })
+    console.log(`✅ Created Ozone Express company (ID: ${ozoneCompany.id})`)
+  } else {
+    console.log(`Found existing Ozone Express company (ID: ${ozoneCompany.id})`)
+  }
+
   const deliveryFees = []
   let successCount = 0
   let errorCount = 0
@@ -60,9 +82,28 @@ async function importCitiesToDatabase(cities) {
       })
 
       if (existingFee) {
-        console.log(
-          `Skipping ${cityData.NAME} - already exists with reference ${reference}`
-        )
+        // Update existing record with externalCityId and companyId if not set
+        const updateData = {}
+        if (!existingFee.externalCityId) {
+          updateData.externalCityId = cityId
+        }
+        if (!existingFee.companyId) {
+          updateData.companyId = ozoneCompany.id
+        }
+
+        if (Object.keys(updateData).length > 0) {
+          await prisma.deliveryFee.update({
+            where: { reference },
+            data: updateData,
+          })
+          console.log(
+            `Updated ${cityData.NAME} - ${Object.keys(updateData).join(", ")}`
+          )
+        } else {
+          console.log(
+            `Skipping ${cityData.NAME} - already exists with reference ${reference}`
+          )
+        }
         continue
       }
 
@@ -71,6 +112,8 @@ async function importCitiesToDatabase(cities) {
         data: {
           reference,
           city: cityData.NAME,
+          companyId: ozoneCompany.id, // Link to Ozone Express company
+          externalCityId: cityId, // Store Ozone city ID
           fee: deliveredPrice,
           returnFee: returnPrice,
           isDefault: false,

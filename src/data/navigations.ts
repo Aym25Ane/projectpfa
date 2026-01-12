@@ -153,9 +153,34 @@ export const adminNavigationsData: NavigationType[] = [
         ],
       },
       {
-        title: "Delivery Companies",
-        href: "/dashboards/admin/delivery-companies",
-        iconName: "Building2",
+        title: "Delivery",
+        iconName: "Truck",
+        items: [
+          {
+            title: "All Deliveries",
+            href: "/dashboards/admin/delivery",
+          },
+          {
+            title: "New Parcels",
+            href: "/dashboards/admin/delivery/new-parcels",
+          },
+          {
+            title: "In Progress",
+            href: "/dashboards/admin/delivery/in-progress",
+          },
+          {
+            title: "Delivered",
+            href: "/dashboards/admin/delivery/delivered",
+          },
+          {
+            title: "Returns",
+            href: "/dashboards/admin/delivery/returns",
+          },
+          {
+            title: "Delivery Companies",
+            href: "/dashboards/admin/delivery-companies",
+          },
+        ],
       },
     ],
   },

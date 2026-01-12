@@ -1,0 +1,50 @@
+import "server-only"
+
+import { notFound } from "next/navigation"
+
+import { db } from "@/lib/prisma"
+
+export async function getDeliveryCompanyWithStatuses(companyId: number) {
+  const company = await db.deliveryCompany.findUnique({
+    where: { id: companyId },
+    include: {
+      statuses: {
+        where: { isActive: true },
+        orderBy: { sortOrder: "asc" },
+        include: {
+          statusMapping: {
+            select: {
+              id: true,
+              internalStatus: true,
+            },
+          },
+          _count: {
+            select: {
+              deliveryOrdersWithStatus: true,
+              statusHistoryEntries: true,
+            },
+          },
+        },
+      },
+      _count: {
+        select: {
+          statuses: { where: { isActive: true } },
+          deliveryOrders: true,
+        },
+      },
+    },
+  })
+
+  if (!company) {
+    notFound()
+  }
+
+  return company
+}
+
+export type DeliveryCompanyWithStatuses = Awaited<
+  ReturnType<typeof getDeliveryCompanyWithStatuses>
+>
+
+export type DeliveryCompanyStatusWithRelations =
+  DeliveryCompanyWithStatuses["statuses"][number]

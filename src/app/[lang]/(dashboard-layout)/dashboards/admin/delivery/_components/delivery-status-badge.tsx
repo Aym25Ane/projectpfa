@@ -1,0 +1,75 @@
+"use client"
+
+import type { InternalDeliveryStatus } from "@prisma/client"
+
+import { DELIVERY_STATUS_CONFIG } from "@/constants/delivery-status"
+import { cn } from "@/lib/utils"
+
+import { Badge } from "@/components/ui/badge"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+
+interface DeliveryStatusBadgeProps {
+  status: InternalDeliveryStatus
+  showTooltip?: boolean
+  size?: "sm" | "md" | "lg"
+  className?: string
+}
+
+export function DeliveryStatusBadge({
+  status,
+  showTooltip = true,
+  size = "md",
+  className,
+}: DeliveryStatusBadgeProps) {
+  const config = DELIVERY_STATUS_CONFIG[status]
+
+  if (!config) {
+    return (
+      <Badge variant="outline" className={cn("text-sm", className)}>
+        {status.replace(/_/g, " ")}
+      </Badge>
+    )
+  }
+
+  const sizeClasses = {
+    sm: "text-xs px-1.5 py-0.5",
+    md: "text-sm px-2 py-0.5",
+    lg: "text-base px-3 py-1",
+  }
+
+  const badge = (
+    <Badge
+      variant="outline"
+      className={cn(
+        "border-0 font-medium",
+        sizeClasses[size],
+        config.bgColor,
+        config.textColor,
+        "dark:bg-opacity-30",
+        className
+      )}
+    >
+      {config.name}
+    </Badge>
+  )
+
+  if (!showTooltip) {
+    return badge
+  }
+
+  return (
+    <TooltipProvider>
+      <Tooltip delayDuration={300}>
+        <TooltipTrigger asChild>{badge}</TooltipTrigger>
+        <TooltipContent>
+          <p className="max-w-xs text-sm">{config.nameFr}</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+}

@@ -91,11 +91,13 @@ function getNavigationConfig(pathname: string): {
 interface CommandMenuProps extends DialogProps {
   dictionary: DictionaryType
   buttonClassName?: string
+  iconOnly?: boolean
 }
 
 export function CommandMenu({
   buttonClassName,
   dictionary,
+  iconOnly = false,
   ...props
 }: CommandMenuProps) {
   const [open, setOpen] = useState(false)
@@ -215,17 +217,23 @@ export function CommandMenu({
     <>
       <Button
         variant="outline"
-        size="lg"
+        size={iconOnly ? "icon" : "lg"}
         className={cn(
-          "max-w-64 w-full justify-start px-3 rounded-md bg-muted/50 text-muted-foreground",
+          "rounded-md bg-muted/50 text-muted-foreground transition-colors hover:bg-muted",
+          iconOnly ? "h-8 w-8" : "max-w-64 w-full justify-start px-3",
           buttonClassName
         )}
         onClick={() => setOpen(true)}
+        title={iconOnly ? `${dictionary.search.search} (⌘K)` : undefined}
         {...props}
       >
-        <Search className="me-2 h-4 w-4" />
-        <span>{dictionary.search.search}</span>
-        <Keyboard className="ms-auto">K</Keyboard>
+        <Search className={cn("h-4 w-4", !iconOnly && "me-2")} />
+        {!iconOnly && (
+          <>
+            <span>{dictionary.search.search}</span>
+            <Keyboard className="ms-auto">K</Keyboard>
+          </>
+        )}
       </Button>
       <CommandDialog open={open} onOpenChange={setOpen} {...props}>
         <DialogTitle className="sr-only">Search Menu</DialogTitle>

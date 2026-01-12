@@ -1,0 +1,75 @@
+"use client"
+
+import * as React from "react"
+import { CheckCircle, Package, RotateCcw, Truck } from "lucide-react"
+
+import type { LucideIcon } from "lucide-react"
+import type { DeliveryCategory } from "../_lib/status-categories"
+
+import { cn } from "@/lib/utils"
+
+import { DELIVERY_CATEGORIES } from "../_lib/status-categories"
+
+const CATEGORY_ICONS: Record<DeliveryCategory, LucideIcon> = {
+  "new-parcels": Package,
+  "in-progress": Truck,
+  delivered: CheckCircle,
+  returns: RotateCcw,
+}
+
+const CATEGORY_COLORS: Record<
+  DeliveryCategory,
+  { bg: string; text: string; icon: string }
+> = {
+  "new-parcels": {
+    bg: "bg-blue-500/10",
+    text: "text-blue-700 dark:text-blue-400",
+    icon: "text-blue-600",
+  },
+  "in-progress": {
+    bg: "bg-amber-500/10",
+    text: "text-amber-700 dark:text-amber-400",
+    icon: "text-amber-600",
+  },
+  delivered: {
+    bg: "bg-green-500/10",
+    text: "text-green-700 dark:text-green-400",
+    icon: "text-green-600",
+  },
+  returns: {
+    bg: "bg-red-500/10",
+    text: "text-red-700 dark:text-red-400",
+    icon: "text-red-600",
+  },
+}
+
+interface DeliveryPageHeaderProps {
+  category: DeliveryCategory
+  className?: string
+}
+
+export function DeliveryPageHeader({
+  category,
+  className,
+}: DeliveryPageHeaderProps) {
+  const config = DELIVERY_CATEGORIES[category]
+  const Icon = CATEGORY_ICONS[category]
+  const colors = CATEGORY_COLORS[category]
+
+  return (
+    <div className={cn("flex items-center gap-4", className)}>
+      <div
+        className={cn(
+          "flex h-12 w-12 items-center justify-center rounded-lg",
+          colors.bg
+        )}
+      >
+        <Icon className={cn("h-6 w-6", colors.icon)} />
+      </div>
+      <div>
+        <h1 className="text-2xl font-bold">{config.title}</h1>
+        <p className="text-muted-foreground">{config.description}</p>
+      </div>
+    </div>
+  )
+}
