@@ -182,6 +182,20 @@ export const adminNavigationsData: NavigationType[] = [
           },
         ],
       },
+      {
+        title: "Bon de Livraison",
+        iconName: "FileText",
+        items: [
+          {
+            title: "Add New BL",
+            href: "/dashboards/admin/bl/add",
+          },
+          {
+            title: "BL List",
+            href: "/dashboards/admin/bl",
+          },
+        ],
+      },
     ],
   },
   {
