@@ -44,12 +44,13 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
   const loadData = React.useCallback(async () => {
     setLoading(true)
     try {
-      const [personnelRes, statsRes, deliveriesRes, requestsRes] = await Promise.all([
-        getDeliveryPersonnel(),
-        getTodayStats(),
-        getMyDeliveries(),
-        getMyPendingRequests(),
-      ])
+      const [personnelRes, statsRes, deliveriesRes, requestsRes] =
+        await Promise.all([
+          getDeliveryPersonnel(),
+          getTodayStats(),
+          getMyDeliveries(),
+          getMyPendingRequests(),
+        ])
 
       if (personnelRes.personnel) setPersonnel(personnelRes.personnel)
       if (statsRes.data) setStats(statsRes.data)
@@ -281,17 +282,17 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground">
-                  {pendingRequests.length} request{pendingRequests.length > 1 ? "s" : ""} awaiting approval
+                  {pendingRequests.length} request
+                  {pendingRequests.length > 1 ? "s" : ""} awaiting approval
                 </p>
                 <p className="text-xs text-muted-foreground truncate">
                   {pendingRequests[0]?.internalDelivery?.order?.orderNumber}
-                  {pendingRequests.length > 1 && ` and ${pendingRequests.length - 1} more`}
+                  {pendingRequests.length > 1 &&
+                    ` and ${pendingRequests.length - 1} more`}
                 </p>
               </div>
               <Button size="sm" variant="outline" asChild className="shrink-0">
-                <Link href={`/${locale}/delivery/orders`}>
-                  Track
-                </Link>
+                <Link href={`/${locale}/delivery/orders`}>Track</Link>
               </Button>
             </div>
           </div>

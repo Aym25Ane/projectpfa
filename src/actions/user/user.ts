@@ -280,6 +280,9 @@ export const createUser = async (input: CreateUserSchema) => {
       affiliateId,
       commissionRate,
       sellerType,
+      warehouseId,
+      vehicleType,
+      vehiclePlate,
     } = validatedFields.data
 
     const existingUser = await getUserByEmail(email)
@@ -297,6 +300,33 @@ export const createUser = async (input: CreateUserSchema) => {
 
     if (!role) {
       return { success: false, error: "Invalid role specified" }
+    }
+
+    // Check if this is a delivery_personnel role
+    const isDeliveryPersonnel = role.name.toLowerCase() === "delivery_personnel"
+
+    // Validate delivery personnel fields if required
+    if (isDeliveryPersonnel) {
+      if (!warehouseId) {
+        return {
+          success: false,
+          error: "Warehouse is required for delivery personnel",
+        }
+      }
+      if (!vehicleType) {
+        return {
+          success: false,
+          error: "Vehicle type is required for delivery personnel",
+        }
+      }
+
+      // Verify warehouse exists
+      const warehouse = await db.warehouse.findUnique({
+        where: { id: warehouseId },
+      })
+      if (!warehouse) {
+        return { success: false, error: "Invalid warehouse specified" }
+      }
     }
 
     // If affiliateId is provided, check if the affiliate exists
@@ -328,6 +358,22 @@ export const createUser = async (input: CreateUserSchema) => {
 
     // Assign the role to the user
     await assignRoleToUser(newUser.id, roleId)
+
+    // If delivery personnel, create the DeliveryPersonnel record
+    if (isDeliveryPersonnel && warehouseId && vehicleType) {
+      await db.deliveryPersonnel.create({
+        data: {
+          userId: newUser.id,
+          warehouseId: warehouseId,
+          vehicleType: vehicleType,
+          vehiclePlate: vehiclePlate ?? null,
+          phoneNumber: phone,
+          isActive: true,
+          isOnDuty: false,
+          isAvailable: true,
+        },
+      })
+    }
 
     revalidatePath("/admin/users")
     return {
@@ -442,5 +488,29 @@ export async function getUserWithRoles(id: string) {
   } catch (error) {
     console.error("Error fetching user:", error)
     return { success: false, error: "Failed to fetch user" }
+  }
+}
+
+// Get warehouses for delivery personnel selection
+export async function getWarehousesForDeliveryPersonnel() {
+  try {
+    const warehouses = await db.warehouse.findMany({
+      where: {
+        isActive: true,
+      },
+      select: {
+        id: true,
+        name: true,
+        city: true,
+      },
+      orderBy: {
+        name: "asc",
+      },
+    })
+
+    return { success: true, data: warehouses }
+  } catch (error) {
+    console.error("Error fetching warehouses:", error)
+    return { success: false, error: "Failed to fetch warehouses" }
   }
 }

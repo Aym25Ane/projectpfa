@@ -67,10 +67,14 @@ async function main() {
     return
   }
 
-  console.log(`\n📦 Found warehouse role: ${warehouseRole.name} (ID: ${warehouseRole.id})`)
+  console.log(
+    `\n📦 Found warehouse role: ${warehouseRole.name} (ID: ${warehouseRole.id})`
+  )
 
   // 3. Add permissions to warehouse role using RolePermission join table
-  const existingPermNames = warehouseRole.permissions.map((p) => p.permission.name)
+  const existingPermNames = warehouseRole.permissions.map(
+    (p) => p.permission.name
+  )
 
   for (const perm of WAREHOUSE_DELIVERY_PERMISSIONS) {
     if (existingPermNames.includes(perm.name)) {

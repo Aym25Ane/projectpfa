@@ -5,12 +5,14 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { SellerType } from "@prisma/client"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
+import { X } from "lucide-react"
 
 import type { CreateUserSchema } from "@/schemas/user-schema"
 
 import { createUserSchema } from "@/schemas/user-schema"
 
 import { Button } from "@/components/ui/button"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   Sheet,
   SheetClose,
@@ -43,6 +45,9 @@ export function CreateUserSheet({ ...props }: CreateUserSheetProps) {
       commissionRate: null,
       isVerifiedByAdmin: true,
       sellerType: SellerType.NORMAL,
+      warehouseId: null,
+      vehicleType: null,
+      vehiclePlate: null,
     },
   })
 
@@ -63,29 +68,49 @@ export function CreateUserSheet({ ...props }: CreateUserSheetProps) {
 
   return (
     <Sheet {...props}>
-      <SheetContent className="flex flex-col gap-6 sm:max-w-xl">
-        <SheetHeader className="text-left">
-          <SheetTitle>Create User</SheetTitle>
-          <SheetDescription>Add a new user to the system</SheetDescription>
+      <SheetContent className="flex flex-col gap-0 p-0 w-full sm:max-w-lg md:max-w-xl lg:max-w-2xl">
+        {/* Close Button */}
+        <SheetClose className="absolute right-4 top-4 z-10 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
+          <X className="h-5 w-5" />
+          <span className="sr-only">Close</span>
+        </SheetClose>
+
+        <SheetHeader className="px-4 pt-6 pb-4 sm:px-6 border-b">
+          <SheetTitle className="text-xl">Create User</SheetTitle>
+          <SheetDescription>
+            Add a new user to the system. Fill in the required information
+            below.
+          </SheetDescription>
         </SheetHeader>
-        <CreateUserForm form={form} onSubmit={onSubmit}>
-          <SheetFooter className="gap-2 pt-2 sm:space-x-0">
-            <SheetClose asChild>
-              <Button type="button" variant="outline">
-                Cancel
+
+        <ScrollArea className="flex-1 px-4 py-4 sm:px-6">
+          <CreateUserForm form={form} onSubmit={onSubmit}>
+            <SheetFooter className="flex-col-reverse gap-2 pt-6 sm:flex-row sm:justify-end sm:space-x-2">
+              <SheetClose asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full sm:w-auto"
+                >
+                  Cancel
+                </Button>
+              </SheetClose>
+              <Button
+                type="submit"
+                disabled={isCreatePending}
+                className="w-full sm:w-auto"
+              >
+                {isCreatePending && (
+                  <Icons.spinner
+                    className="mr-2 size-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                )}
+                Create User
               </Button>
-            </SheetClose>
-            <Button disabled={isCreatePending}>
-              {isCreatePending && (
-                <Icons.spinner
-                  className="mr-2 size-4 animate-spin"
-                  aria-hidden="true"
-                />
-              )}
-              Create User
-            </Button>
-          </SheetFooter>
-        </CreateUserForm>
+            </SheetFooter>
+          </CreateUserForm>
+        </ScrollArea>
       </SheetContent>
     </Sheet>
   )

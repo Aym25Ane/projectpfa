@@ -3,11 +3,11 @@ import { redirect } from "next/navigation"
 
 import { resolveLocaleParam } from "@/lib/locale"
 
-import { getCurrentUserWarehouseId } from "../../_lib/warehouse-context"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { WarehouseAddBLContent } from "../_components/warehouse-add-bl-content"
 import { Shell } from "@/components/shell"
+import { getCurrentUserWarehouseId } from "../../_lib/warehouse-context"
 import {
   getNewParcelCountForWarehouse,
   getNewParcelsForBLByWarehouse,

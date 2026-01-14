@@ -108,8 +108,15 @@ export async function getUnifiedDeliveries(
     ...(search
       ? {
           OR: [
-            { deliveryNumber: { contains: search, mode: "insensitive" as const } },
-            { recipientCity: { contains: search, mode: "insensitive" as const } },
+            {
+              deliveryNumber: {
+                contains: search,
+                mode: "insensitive" as const,
+              },
+            },
+            {
+              recipientCity: { contains: search, mode: "insensitive" as const },
+            },
             {
               order: {
                 orderNumber: { contains: search, mode: "insensitive" as const },
@@ -142,8 +149,15 @@ export async function getUnifiedDeliveries(
     ...(search
       ? {
           OR: [
-            { trackingNumber: { contains: search, mode: "insensitive" as const } },
-            { recipientName: { contains: search, mode: "insensitive" as const } },
+            {
+              trackingNumber: {
+                contains: search,
+                mode: "insensitive" as const,
+              },
+            },
+            {
+              recipientName: { contains: search, mode: "insensitive" as const },
+            },
             { recipientPhone: { contains: search } },
             {
               order: {
@@ -169,14 +183,21 @@ export async function getUnifiedDeliveries(
               include: {
                 customer: { select: { id: true, name: true, phone: true } },
                 seller: {
-                  select: { id: true, firstName: true, lastName: true, storeName: true },
+                  select: {
+                    id: true,
+                    firstName: true,
+                    lastName: true,
+                    storeName: true,
+                  },
                 },
               },
             },
             warehouse: { select: { id: true, name: true, city: true } },
             deliveryPersonnel: {
               include: {
-                user: { select: { firstName: true, lastName: true, image: true } },
+                user: {
+                  select: { firstName: true, lastName: true, image: true },
+                },
               },
             },
             _count: { select: { statusHistory: true, requests: true } },
@@ -192,7 +213,12 @@ export async function getUnifiedDeliveries(
               include: {
                 customer: { select: { id: true, name: true, phone: true } },
                 seller: {
-                  select: { id: true, firstName: true, lastName: true, storeName: true },
+                  select: {
+                    id: true,
+                    firstName: true,
+                    lastName: true,
+                    storeName: true,
+                  },
                 },
               },
             },

@@ -75,6 +75,13 @@ export function NewOrdersTable({
     pageCount,
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],
+      columnPinning: { right: ["actions"] },
+      columnVisibility: {
+        // Hidden columns by default
+        seller: false,
+        warehouseId: false,
+        paymentStatus: false,
+      },
     },
     shallow: false,
     clearOnDefault: true,

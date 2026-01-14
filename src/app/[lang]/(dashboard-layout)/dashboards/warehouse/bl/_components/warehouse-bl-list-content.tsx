@@ -1,7 +1,7 @@
 import * as React from "react"
 
-import { getBLListForWarehouse } from "../_lib/queries"
 import { BLListTable } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/bl/_components/bl-list-table"
+import { getBLListForWarehouse } from "../_lib/queries"
 
 interface WarehouseBLListContentProps {
   searchParams: {

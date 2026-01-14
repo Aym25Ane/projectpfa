@@ -31,7 +31,9 @@ import {
   getDeliveryPersonnelForAssignment,
 } from "../_lib/actions"
 
-type Personnel = Awaited<ReturnType<typeof getDeliveryPersonnelForAssignment>>[number]
+type Personnel = Awaited<
+  ReturnType<typeof getDeliveryPersonnelForAssignment>
+>[number]
 
 interface AssignPersonnelDialogProps {
   delivery: UnifiedDelivery | null
@@ -47,7 +49,8 @@ export function AssignPersonnelDialog({
   warehouseId,
 }: AssignPersonnelDialogProps) {
   const [personnel, setPersonnel] = React.useState<Personnel[]>([])
-  const [selectedPersonnelId, setSelectedPersonnelId] = React.useState<string>("")
+  const [selectedPersonnelId, setSelectedPersonnelId] =
+    React.useState<string>("")
   const [notes, setNotes] = React.useState("")
   const [isLoading, setIsLoading] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
@@ -78,7 +81,9 @@ export function AssignPersonnelDialog({
       })
 
       if (result.success) {
-        const selectedPerson = personnel.find((p) => p.id === selectedPersonnelId)
+        const selectedPerson = personnel.find(
+          (p) => p.id === selectedPersonnelId
+        )
         toast.success(
           `Assigned to ${selectedPerson?.user.firstName} ${selectedPerson?.user.lastName}`
         )
@@ -107,7 +112,9 @@ export function AssignPersonnelDialog({
           </DialogTitle>
           <DialogDescription>
             Assign a delivery personnel to{" "}
-            <span className="font-mono font-medium">{delivery.deliveryNumber}</span>
+            <span className="font-mono font-medium">
+              {delivery.deliveryNumber}
+            </span>
           </DialogDescription>
         </DialogHeader>
 

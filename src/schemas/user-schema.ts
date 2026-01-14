@@ -1,4 +1,4 @@
-import { SellerType } from "@prisma/client"
+import { SellerType, VehicleType } from "@prisma/client"
 import { z } from "zod"
 
 export const ChangePasswordSchema = z
@@ -136,6 +136,10 @@ export const createUserSchema = z.object({
   isVerifiedByAdmin: z.boolean().default(true),
   sellerType: z.nativeEnum(SellerType).default(SellerType.NORMAL),
   storeName: z.string().optional().nullable(),
+  // Delivery Personnel fields
+  warehouseId: z.number().optional().nullable(),
+  vehicleType: z.nativeEnum(VehicleType).optional().nullable(),
+  vehiclePlate: z.string().optional().nullable(),
 })
 
 export type CreateUserSchema = z.infer<typeof createUserSchema>

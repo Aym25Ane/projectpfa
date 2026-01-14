@@ -39,10 +39,12 @@ This document analyzes the current delivery system architecture and proposes the
 **Location:** `/dashboards/admin/orders/processing/`
 
 **Components:**
-- [processing-orders-action-bar.tsx](../src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/processing/_components/processing-orders-action-bar.tsx) - Main action bar
-- [delivery-actions.ts](../src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/_lib/delivery-actions.ts) - `sendOrdersToDelivery()` function
+
+- [processing-orders-action-bar.tsx](<../src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/processing/_components/processing-orders-action-bar.tsx>) - Main action bar
+- [delivery-actions.ts](<../src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/_lib/delivery-actions.ts>) - `sendOrdersToDelivery()` function
 
 **Current Actions Available:**
+
 1. **Send to Delivery** - Calls Ozone API, creates DeliveryOrder, changes status to IN_DELIVERY
 2. **Return to Confirmed** - Moves order back to CONFIRMED status
 3. **Export** - Export selected orders to CSV
@@ -51,6 +53,7 @@ This document analyzes the current delivery system architecture and proposes the
 ### Current External Delivery System
 
 **Schema Models:**
+
 ```prisma
 model DeliveryOrder {
   id                    String @id
@@ -71,6 +74,7 @@ model DeliveryCompany {
 ```
 
 **Key Function:** `sendOrdersToDelivery()` in delivery-actions.ts
+
 - Validates order is in PROCESSING status
 - Checks warehouse has delivery company assigned
 - Creates parcel in Ozone Express via API
@@ -82,6 +86,7 @@ model DeliveryCompany {
 **Location:** `/delivery/` (Delivery Personnel PWA)
 
 **Schema Models:**
+
 ```prisma
 model DeliveryPersonnel {
   id          String    @id
@@ -111,6 +116,7 @@ model DeliveryRequest {
 ```
 
 **Current Flow (Personnel Side):**
+
 1. Personnel sees available orders (CONFIRMED/PROCESSING + same warehouse + local delivery)
 2. Personnel requests to deliver an order
 3. InternalDelivery record created with NEW_PARCEL status
@@ -123,20 +129,21 @@ model DeliveryRequest {
 
 ### Missing Pieces
 
-| Component | Status | Notes |
-|-----------|--------|-------|
-| Processing List routing | ❌ Missing | No decision: internal vs external |
-| Internal delivery approval UI (Admin) | ❌ Missing | Requests exist but no approval screen |
-| Warehouse user access | ❌ Missing | Only admin has processing list |
-| Delivery type detection | ⚠️ Partial | DeliveryFee has `warehouseId` for local |
-| Internal delivery tracking (Admin) | ❌ Missing | No visibility into internal deliveries |
-| Unified delivery list | ❌ Missing | Separate systems, no unified view |
+| Component                             | Status     | Notes                                   |
+| ------------------------------------- | ---------- | --------------------------------------- |
+| Processing List routing               | ❌ Missing | No decision: internal vs external       |
+| Internal delivery approval UI (Admin) | ❌ Missing | Requests exist but no approval screen   |
+| Warehouse user access                 | ❌ Missing | Only admin has processing list          |
+| Delivery type detection               | ⚠️ Partial | DeliveryFee has `warehouseId` for local |
+| Internal delivery tracking (Admin)    | ❌ Missing | No visibility into internal deliveries  |
+| Unified delivery list                 | ❌ Missing | Separate systems, no unified view       |
 
 ### Key Questions Resolved
 
 **Q: How do we know if an order is local (internal) vs inter-city (external)?**
 
 A: Through the `DeliveryFee` relationship:
+
 ```prisma
 model DeliveryFee {
   warehouseId  Int?         // If set → LOCAL delivery from this warehouse
@@ -213,13 +220,13 @@ If `deliveryFee.warehouseId` matches the `fulfillmentWarehouse.id`, the order is
 function getDeliveryType(order: Order): "INTERNAL" | "EXTERNAL" {
   const deliveryFee = order.deliveryFee
   const fulfillmentWarehouseId = order.fulfillmentWarehouseId
-  
+
   // Check if delivery fee is linked to the same warehouse
   // This indicates LOCAL_SAME_CITY delivery
   if (deliveryFee.warehouseId === fulfillmentWarehouseId) {
     return "INTERNAL"
   }
-  
+
   // Otherwise, it's inter-city delivery handled by external company
   return "EXTERNAL"
 }
@@ -234,6 +241,7 @@ function getDeliveryType(order: Order): "INTERNAL" | "EXTERNAL" {
 **Goal:** Allow admin/warehouse to approve or reject delivery personnel requests
 
 **Tasks:**
+
 1. Create pending requests page: `/dashboards/admin/delivery/requests/`
 2. Show list of pending DeliveryRequest records
 3. Allow approve/reject with notes
@@ -241,6 +249,7 @@ function getDeliveryType(order: Order): "INTERNAL" | "EXTERNAL" {
 5. Add notification badge to admin nav
 
 **Files to Create:**
+
 ```
 src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/
 ├── requests/
@@ -251,7 +260,8 @@ src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/
 │       └── request-detail-dialog.tsx
 ```
 
-**Server Actions Needed:** (Already exist in delivery/_lib/actions.ts)
+**Server Actions Needed:** (Already exist in delivery/\_lib/actions.ts)
+
 - `getPendingDeliveryRequests()` ✅
 - `approveDeliveryRequest()` ✅
 - `rejectDeliveryRequest()` ✅
@@ -261,6 +271,7 @@ src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/
 **Goal:** Replace single "Send to Delivery" with smart routing
 
 **Tasks:**
+
 1. Detect delivery type for each selected order
 2. Split orders into LOCAL vs INTER_CITY groups
 3. Show routing decision dialog:
@@ -270,6 +281,7 @@ src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/
 4. Process each group appropriately
 
 **New UI Flow:**
+
 ```
 ┌────────────────────────────────────────────────────────────────┐
 │            Send to Delivery - Routing Decision                  │
@@ -304,6 +316,7 @@ src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/
 ```
 
 **Files to Modify:**
+
 ```
 src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/processing/_components/
 ├── processing-orders-action-bar.tsx    # Add routing logic
@@ -311,6 +324,7 @@ src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/processing/_components
 ```
 
 **New Server Actions:**
+
 ```typescript
 // Create internal delivery records for local orders
 export async function sendToInternalDelivery(input: {
@@ -326,6 +340,7 @@ export async function sendToInternalDelivery(input: {
 **Current:** Only shows `DeliveryOrder` (external)
 
 **New Structure:**
+
 ```
 ┌────────────────────────────────────────────────────────────────┐
 │                     DELIVERY LIST                               │
@@ -348,6 +363,7 @@ export async function sendToInternalDelivery(input: {
 **Implementation Options:**
 
 **Option A: Unified Query (Recommended)**
+
 ```typescript
 // Combine both sources in a single query
 async function getUnifiedDeliveryList() {
@@ -355,18 +371,19 @@ async function getUnifiedDeliveryList() {
     db.deliveryOrder.findMany({ ... }),
     db.internalDelivery.findMany({ ... })
   ])
-  
+
   // Normalize to common format
   const unified = [
     ...external.map(d => ({ type: 'EXTERNAL', ...normalizeExternal(d) })),
     ...internal.map(d => ({ type: 'INTERNAL', ...normalizeInternal(d) }))
   ]
-  
+
   return unified.sort((a, b) => b.createdAt - a.createdAt)
 }
 ```
 
 **Option B: Tabbed View**
+
 - Tab 1: External Deliveries (current)
 - Tab 2: Internal Deliveries (new)
 
@@ -375,6 +392,7 @@ async function getUnifiedDeliveryList() {
 **Goal:** Allow warehouse users to access processing and delivery lists
 
 **Tasks:**
+
 1. Add RBAC permissions for warehouse role:
    - `delivery:view-processing`
    - `delivery:send-to-delivery`
@@ -383,13 +401,14 @@ async function getUnifiedDeliveryList() {
 3. Scope data to warehouse user's assigned warehouse
 
 **Permissions Structure:**
+
 ```typescript
 const WAREHOUSE_DELIVERY_PERMISSIONS = [
-  'orders:view-processing',      // See processing orders
-  'orders:send-to-delivery',     // Trigger delivery routing
-  'delivery:view-list',          // See delivery list
-  'delivery:approve-requests',   // Approve internal delivery requests
-  'delivery:update-status',      // Update delivery status manually
+  "orders:view-processing", // See processing orders
+  "orders:send-to-delivery", // Trigger delivery routing
+  "delivery:view-list", // See delivery list
+  "delivery:approve-requests", // Approve internal delivery requests
+  "delivery:update-status", // Update delivery status manually
 ]
 ```
 
@@ -398,6 +417,7 @@ const WAREHOUSE_DELIVERY_PERMISSIONS = [
 **Goal:** Notify relevant parties of status changes
 
 **Notification Events:**
+
 - Admin/Warehouse: New delivery request received
 - Personnel: Request approved/rejected
 - Admin: Delivery completed or failed
@@ -424,27 +444,28 @@ The current schema already supports the integration:
 
 ### Existing Components to Reuse
 
-| Component | Location | Purpose |
-|-----------|----------|---------|
-| `DeliveryStatusBadge` | admin/delivery/_components | Show status with color |
-| `DataTable` + filters | components/data-table | Paginated table with filters |
-| `AlertDialog` | components/ui | Confirmation dialogs |
+| Component             | Location                    | Purpose                      |
+| --------------------- | --------------------------- | ---------------------------- |
+| `DeliveryStatusBadge` | admin/delivery/\_components | Show status with color       |
+| `DataTable` + filters | components/data-table       | Paginated table with filters |
+| `AlertDialog`         | components/ui               | Confirmation dialogs         |
 
 ### New Components Needed
 
-| Component | Purpose |
-|-----------|---------|
-| `DeliveryRoutingDialog` | Routing decision modal |
-| `DeliveryRequestsTable` | Admin table for pending requests |
+| Component                | Purpose                           |
+| ------------------------ | --------------------------------- |
+| `DeliveryRoutingDialog`  | Routing decision modal            |
+| `DeliveryRequestsTable`  | Admin table for pending requests  |
 | `RequestApprovalActions` | Approve/Reject buttons with notes |
-| `DeliveryTypeBadge` | Show INTERNAL vs EXTERNAL |
-| `UnifiedDeliveryTable` | Combined internal + external view |
+| `DeliveryTypeBadge`      | Show INTERNAL vs EXTERNAL         |
+| `UnifiedDeliveryTable`   | Combined internal + external view |
 
 ---
 
 ## API Integration Points
 
 ### Internal Delivery Flow
+
 ```
 1. Admin clicks "Send to Delivery" for LOCAL orders
 2. System creates InternalDelivery records (status: NEW_PARCEL)
@@ -458,6 +479,7 @@ The current schema already supports the integration:
 ```
 
 ### External Delivery Flow (Existing)
+
 ```
 1. Admin clicks "Send to Delivery" for INTER_CITY orders
 2. System calls Ozone API to create parcel
@@ -481,24 +503,24 @@ The current schema already supports the integration:
 
 ## Risk Assessment
 
-| Risk | Likelihood | Impact | Mitigation |
-|------|------------|--------|------------|
-| Personnel not available | Medium | Medium | Show availability status, allow fallback to external |
-| Routing logic errors | Low | High | Add manual override option |
-| Admin approval delays | Medium | Low | Add notifications, auto-expire requests |
-| Status sync issues | Low | Medium | Unified status enum already in place |
+| Risk                    | Likelihood | Impact | Mitigation                                           |
+| ----------------------- | ---------- | ------ | ---------------------------------------------------- |
+| Personnel not available | Medium     | Medium | Show availability status, allow fallback to external |
+| Routing logic errors    | Low        | High   | Add manual override option                           |
+| Admin approval delays   | Medium     | Low    | Add notifications, auto-expire requests              |
+| Status sync issues      | Low        | Medium | Unified status enum already in place                 |
 
 ---
 
 ## Implementation Timeline
 
-| Phase | Estimated Time | Priority |
-|-------|---------------|----------|
-| Phase 1: Admin Approval UI | 2-3 days | HIGH |
-| Phase 2: Routing Integration | 3-4 days | HIGH |
-| Phase 3: Unified List | 2-3 days | MEDIUM |
-| Phase 4: Warehouse Access | 2 days | MEDIUM |
-| Phase 5: Notifications | 1-2 days | LOW |
+| Phase                        | Estimated Time | Priority |
+| ---------------------------- | -------------- | -------- |
+| Phase 1: Admin Approval UI   | 2-3 days       | HIGH     |
+| Phase 2: Routing Integration | 3-4 days       | HIGH     |
+| Phase 3: Unified List        | 2-3 days       | MEDIUM   |
+| Phase 4: Warehouse Access    | 2 days         | MEDIUM   |
+| Phase 5: Notifications       | 1-2 days       | LOW      |
 
 **Total Estimated Time: 10-14 days**
 
@@ -546,6 +568,6 @@ src/app/[lang]/(delivery-layout)/delivery/
 
 ## Document History
 
-| Version | Date | Author | Changes |
-|---------|------|--------|---------|
-| 1.0 | 2026-01-14 | System | Initial analysis and integration plan |
+| Version | Date       | Author | Changes                               |
+| ------- | ---------- | ------ | ------------------------------------- |
+| 1.0     | 2026-01-14 | System | Initial analysis and integration plan |

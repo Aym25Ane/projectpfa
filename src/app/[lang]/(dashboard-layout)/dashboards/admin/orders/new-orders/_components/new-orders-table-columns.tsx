@@ -91,7 +91,40 @@ export function getNewOrdersTableColumns({
       enableHiding: false,
       size: 40,
     },
-    // Combined search column for order number, customer name, and phone
+    // 1. Date & Time column (single line)
+    {
+      id: "createdAt",
+      accessorKey: "createdAt",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Date" />
+      ),
+      cell: ({ cell }) => {
+        const date = cell.getValue<Date>()
+        const dateStr = formatDate(date, {
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        })
+        const timeStr = new Date(date).toLocaleTimeString("en-US", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        })
+        return (
+          <span className="whitespace-nowrap text-sm">
+            {dateStr} at {timeStr}
+          </span>
+        )
+      },
+      meta: {
+        label: "Date",
+        variant: "dateRange",
+        icon: CalendarIcon,
+      },
+      enableColumnFilter: true,
+      enableSorting: true,
+    },
+    // 2. Order ID column (search enabled across order, name, phone)
     {
       id: "search",
       accessorFn: (row) =>
@@ -99,35 +132,19 @@ export function getNewOrdersTableColumns({
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Order" />
       ),
-      cell: ({ row }) => {
-        const { customer, orderNumber } = row.original
-        return (
-          <div className="flex flex-col gap-1">
-            <Button
-              variant="link"
-              asChild
-              className="h-auto p-0 font-medium text-primary hover:underline justify-start"
-            >
-              <Link
-                href={`/dashboards/${isSellerContext ? "seller" : isWarehouseContext ? "warehouse" : "admin"}/orders/${row.original.id}`}
-              >
-                {orderNumber}
-              </Link>
-            </Button>
-            <div className="flex items-center gap-2">
-              <span className="text-sm">{customer.name}</span>
-              {customer.isBlacklisted && (
-                <Badge variant="destructive" className="text-xs">
-                  Blacklisted
-                </Badge>
-              )}
-            </div>
-            <span className="font-mono text-xs text-muted-foreground">
-              {customer.phone}
-            </span>
-          </div>
-        )
-      },
+      cell: ({ row }) => (
+        <Button
+          variant="link"
+          asChild
+          className="h-auto p-0 font-medium text-primary hover:underline whitespace-nowrap"
+        >
+          <Link
+            href={`/dashboards/${isSellerContext ? "seller" : isWarehouseContext ? "warehouse" : "admin"}/orders/${row.original.id}`}
+          >
+            {row.original.orderNumber}
+          </Link>
+        </Button>
+      ),
       meta: {
         label: "Search",
         placeholder: "Search by order, name, or phone...",
@@ -137,26 +154,42 @@ export function getNewOrdersTableColumns({
       enableColumnFilter: true,
       enableSorting: false,
     },
-    // City & Delivery Fee column
+    // 3. Customer Name column
     {
-      id: "cityDelivery",
-      accessorFn: (row) =>
-        `${row.deliveryFee.city} (${formatPrice(row.deliveryFeeAmount)})`,
+      id: "customerName",
+      accessorFn: (row) => row.customer.name,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="City" />
+        <DataTableColumnHeader column={column} title="Client" />
       ),
       cell: ({ row }) => (
-        <div className="flex flex-col gap-1">
-          <span className="font-medium">{row.original.deliveryFee.city}</span>
-          <span className="text-xs text-green-600">
-            Delivery: {formatPrice(row.original.deliveryFeeAmount)}
-          </span>
+        <div className="flex items-center gap-2 whitespace-nowrap">
+          <span className="text-sm">{row.original.customer.name}</span>
+          {row.original.customer.isBlacklisted && (
+            <Badge variant="destructive" className="text-xs">
+              Blacklisted
+            </Badge>
+          )}
         </div>
       ),
-      enableColumnFilter: true,
+      enableColumnFilter: false,
       enableSorting: true,
     },
-    // Address column
+    // 4. Phone column
+    {
+      id: "phone",
+      accessorFn: (row) => row.customer.phone,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Phone" />
+      ),
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap font-mono text-sm">
+          {row.original.customer.phone}
+        </span>
+      ),
+      enableColumnFilter: false,
+      enableSorting: false,
+    },
+    // 5. Address column
     {
       id: "address",
       accessorKey: "address",
@@ -165,7 +198,7 @@ export function getNewOrdersTableColumns({
       ),
       cell: ({ row }) => (
         <span
-          className="max-w-[200px] truncate text-sm"
+          className="whitespace-nowrap text-sm"
           title={row.original.address}
         >
           {row.original.address}
@@ -174,7 +207,38 @@ export function getNewOrdersTableColumns({
       enableColumnFilter: false,
       enableSorting: false,
     },
-    // Order Items column
+    // 6. Price column
+    {
+      id: "totalPrice",
+      accessorKey: "totalPrice",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Price" />
+      ),
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap font-medium text-green-600">
+          {Math.round(row.getValue<number>("totalPrice"))} DH
+        </span>
+      ),
+      enableColumnFilter: false,
+      enableSorting: true,
+    },
+    // 7. City column
+    {
+      id: "cityDelivery",
+      accessorFn: (row) =>
+        `${row.deliveryFee.city} (${formatPrice(row.deliveryFeeAmount)})`,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="City" />
+      ),
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap text-sm">
+          {row.original.deliveryFee.city}
+        </span>
+      ),
+      enableColumnFilter: true,
+      enableSorting: true,
+    },
+    // 8. Order Items column
     {
       id: "orderItems",
       accessorFn: (row) =>
@@ -185,7 +249,7 @@ export function getNewOrdersTableColumns({
           )
           .join(", "),
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Order Items" />
+        <DataTableColumnHeader column={column} title="Items" />
       ),
       cell: ({ row }) => (
         <div className="whitespace-nowrap">
@@ -206,59 +270,28 @@ export function getNewOrdersTableColumns({
       enableColumnFilter: false,
       enableSorting: false,
     },
+    // 9. Note column
     {
-      id: "seller",
-      accessorFn: (row) => `${row.seller.firstName} ${row.seller.lastName}`,
+      id: "note",
+      accessorFn: (row) => row.notes || "",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Seller" />
+        <DataTableColumnHeader column={column} title="Note" />
       ),
-      cell: ({ row }) => {
-        const { seller } = row.original
-        return (
-          <div className="flex flex-col gap-1">
-            <span className="font-medium">
-              {seller.firstName} {seller.lastName}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {seller.email}
-            </span>
-          </div>
-        )
-      },
+      cell: ({ row }) =>
+        row.original.notes ? (
+          <span
+            className="whitespace-nowrap text-sm italic text-amber-600"
+            title={row.original.notes}
+          >
+            {row.original.notes}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        ),
       enableColumnFilter: false,
-      enableSorting: true,
+      enableSorting: false,
     },
-    {
-      id: "warehouseId",
-      accessorFn: (row) => row.fulfillmentWarehouse.name,
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Warehouse" />
-      ),
-      cell: ({ row }) => {
-        const { fulfillmentWarehouse } = row.original
-        return (
-          <div className="flex flex-col gap-1">
-            <span className="font-medium">{fulfillmentWarehouse.name}</span>
-            <span className="text-xs text-muted-foreground">
-              {fulfillmentWarehouse.city}
-            </span>
-          </div>
-        )
-      },
-      meta: {
-        label: "Warehouse",
-        variant: "multiSelect",
-        options: warehouseOptions.map((warehouse) => ({
-          label: `${warehouse.name} (${warehouse.city})`,
-          value: warehouse.id.toString(),
-          count: 0,
-          icon: Warehouse,
-        })),
-        icon: Warehouse,
-      },
-      enableColumnFilter: !isWarehouseContext,
-      enableSorting: true,
-    },
+    // 10. Quantity column
     {
       id: "items",
       accessorFn: (row) =>
@@ -272,35 +305,13 @@ export function getNewOrdersTableColumns({
           0
         )
         return (
-          <div className="flex flex-col items-center gap-1">
-            <span className="font-large text-bold text-purple-600">
-              {totalQuantity}
-            </span>
-          </div>
+          <span className="font-bold text-purple-600">{totalQuantity}</span>
         )
       },
       enableColumnFilter: false,
       enableSorting: true,
     },
-    {
-      id: "totalPrice",
-      accessorKey: "totalPrice",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Total" />
-      ),
-      cell: ({ row }) => {
-        const totalPrice = row.getValue<number>("totalPrice")
-        return (
-          <div className="flex flex-col gap-1">
-            <span className="font-medium text-green-600">
-              {formatPrice(totalPrice)}
-            </span>
-          </div>
-        )
-      },
-      enableColumnFilter: false,
-      enableSorting: true,
-    },
+    // 11. Status column
     {
       id: "status",
       accessorKey: "status",
@@ -318,7 +329,10 @@ export function getNewOrdersTableColumns({
           label: status,
         }
         return (
-          <Badge variant="outline" className={config.color}>
+          <Badge
+            variant="outline"
+            className={`${config.color} whitespace-nowrap`}
+          >
             {config.label}
           </Badge>
         )
@@ -340,6 +354,49 @@ export function getNewOrdersTableColumns({
       enableColumnFilter: true,
       enableSorting: true,
     },
+    // === HIDDEN COLUMNS BY DEFAULT (after status) ===
+    // Seller column (hidden by default)
+    {
+      id: "seller",
+      accessorFn: (row) => `${row.seller.firstName} ${row.seller.lastName}`,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Seller" />
+      ),
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap text-sm">
+          {row.original.seller.firstName} {row.original.seller.lastName}
+        </span>
+      ),
+      enableColumnFilter: false,
+      enableSorting: true,
+    },
+    // Warehouse column (hidden by default)
+    {
+      id: "warehouseId",
+      accessorFn: (row) => row.fulfillmentWarehouse.name,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Warehouse" />
+      ),
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap text-sm">
+          {row.original.fulfillmentWarehouse.name}
+        </span>
+      ),
+      meta: {
+        label: "Warehouse",
+        variant: "multiSelect",
+        options: warehouseOptions.map((warehouse) => ({
+          label: `${warehouse.name} (${warehouse.city})`,
+          value: warehouse.id.toString(),
+          count: 0,
+          icon: Warehouse,
+        })),
+        icon: Warehouse,
+      },
+      enableColumnFilter: !isWarehouseContext,
+      enableSorting: true,
+    },
+    // Payment Status column (hidden by default)
     {
       id: "paymentStatus",
       accessorKey: "paymentStatus",
@@ -390,21 +447,7 @@ export function getNewOrdersTableColumns({
       enableColumnFilter: true,
       enableSorting: true,
     },
-    {
-      id: "createdAt",
-      accessorKey: "createdAt",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Created At" />
-      ),
-      cell: ({ cell }) => formatDate(cell.getValue<Date>()),
-      meta: {
-        label: "Created At",
-        variant: "dateRange",
-        icon: CalendarIcon,
-      },
-      enableColumnFilter: true,
-      enableSorting: true,
-    },
+    // Actions column
     {
       id: "actions",
       cell: function Cell({ row }) {

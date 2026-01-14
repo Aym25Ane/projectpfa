@@ -1,8 +1,8 @@
 import * as React from "react"
 import { Home, Truck } from "lucide-react"
 
-import { UnifiedDeliveryContent } from "./_components/unified-delivery-content"
 import { Badge } from "@/components/ui/badge"
+import { UnifiedDeliveryContent } from "./_components/unified-delivery-content"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
 

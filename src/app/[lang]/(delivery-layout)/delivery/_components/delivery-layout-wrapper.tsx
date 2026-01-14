@@ -54,7 +54,10 @@ export function DeliveryLayoutWrapper({
     }
     // Also match /delivery/available and /delivery/orders together
     if (href === "/delivery/orders") {
-      return pathname.startsWith(fullPath) || pathname.startsWith(`/${locale}/delivery/available`)
+      return (
+        pathname.startsWith(fullPath) ||
+        pathname.startsWith(`/${locale}/delivery/available`)
+      )
     }
     return pathname.startsWith(fullPath)
   }

@@ -4,10 +4,10 @@ import { CheckCircle } from "lucide-react"
 
 import { resolveLocaleParam } from "@/lib/locale"
 
-import { getCurrentUserWarehouseId } from "../../_lib/warehouse-context"
 import { UnifiedDeliveryContent } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_components/unified-delivery-content"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
+import { getCurrentUserWarehouseId } from "../../_lib/warehouse-context"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
@@ -40,9 +40,7 @@ export default async function WarehouseDeliveredPage(
         </div>
         <div>
           <h1 className="text-2xl font-bold">Delivered</h1>
-          <p className="text-muted-foreground">
-            Successfully delivered orders
-          </p>
+          <p className="text-muted-foreground">Successfully delivered orders</p>
         </div>
       </div>
 

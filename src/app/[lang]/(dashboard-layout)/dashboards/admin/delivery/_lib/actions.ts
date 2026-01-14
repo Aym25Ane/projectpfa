@@ -468,11 +468,9 @@ export async function sendToInternalDelivery(input: {
           // Create status history
           await tx.internalDeliveryStatusHistory.create({
             data: {
-              internalDeliveryId: (
-                await tx.internalDelivery.findUnique({
-                  where: { orderId: order.id },
-                })
-              )!.id,
+              internalDeliveryId: (await tx.internalDelivery.findUnique({
+                where: { orderId: order.id },
+              }))!.id,
               newStatus: "NEW_PARCEL",
               changedById: userId,
               changedByType: "ADMIN",
@@ -581,7 +579,12 @@ export async function getInternalDeliveries(
               select: { id: true, name: true, phone: true },
             },
             seller: {
-              select: { id: true, firstName: true, lastName: true, storeName: true },
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                storeName: true,
+              },
             },
             orderItems: {
               include: {

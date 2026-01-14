@@ -4,10 +4,10 @@ import { Users } from "lucide-react"
 
 import { resolveLocaleParam } from "@/lib/locale"
 
-import { getCurrentUserWarehouseId } from "../../_lib/warehouse-context"
 import { WarehouseRequestsContent } from "./_components/warehouse-requests-content"
-import { Shell } from "@/components/shell"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
+import { Shell } from "@/components/shell"
+import { getCurrentUserWarehouseId } from "../../_lib/warehouse-context"
 
 interface WarehouseDeliveryRequestsPageProps {
   params: Promise<{ lang: string }>

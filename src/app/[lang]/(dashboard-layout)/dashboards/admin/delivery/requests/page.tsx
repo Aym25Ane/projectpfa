@@ -1,9 +1,9 @@
 import * as React from "react"
 import { Users } from "lucide-react"
 
-import { Shell } from "@/components/shell"
-import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { RequestsContent } from "./_components/requests-content"
+import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
+import { Shell } from "@/components/shell"
 
 export const metadata = {
   title: "Delivery Requests",

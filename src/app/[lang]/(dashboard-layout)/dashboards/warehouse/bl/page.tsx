@@ -5,11 +5,11 @@ import { Plus } from "lucide-react"
 
 import { resolveLocaleParam } from "@/lib/locale"
 
-import { getCurrentUserWarehouseId } from "../_lib/warehouse-context"
 import { Button } from "@/components/ui/button"
 import { WarehouseBLListContent } from "./_components/warehouse-bl-list-content"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
+import { getCurrentUserWarehouseId } from "../_lib/warehouse-context"
 
 export const dynamic = "force-dynamic"
 

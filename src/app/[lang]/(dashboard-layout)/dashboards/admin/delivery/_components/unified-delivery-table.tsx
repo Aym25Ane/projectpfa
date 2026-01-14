@@ -5,17 +5,17 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Search } from "lucide-react"
 
 import type { InternalDeliveryStatus } from "@prisma/client"
-import type { UnifiedDelivery } from "../_lib/unified-queries"
 import type { DeliveryCategory } from "../_lib/status-categories"
+import type { UnifiedDelivery } from "../_lib/unified-queries"
 
 import { useDataTable } from "@/hooks/use-data-table"
 import { useDebouncedCallback } from "@/hooks/use-debounced-callback"
 import { Input } from "@/components/ui/input"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
-import { getUnifiedDeliveryColumns } from "./unified-delivery-columns"
-import { UnifiedDeliveryActionBar } from "./unified-delivery-action-bar"
 import { AssignPersonnelDialog } from "./assign-personnel-dialog"
+import { UnifiedDeliveryActionBar } from "./unified-delivery-action-bar"
+import { getUnifiedDeliveryColumns } from "./unified-delivery-columns"
 
 interface UnifiedRowAction {
   row: UnifiedDelivery
@@ -48,10 +48,17 @@ export function UnifiedDeliveryTable({
   category: _category,
   categoryStatuses,
 }: UnifiedDeliveryTableProps) {
-  const [{ data, totalPages }, statusCounts, typeCounts, companies, warehouses] =
-    React.use(promises)
+  const [
+    { data, totalPages },
+    statusCounts,
+    typeCounts,
+    companies,
+    warehouses,
+  ] = React.use(promises)
 
-  const [rowAction, setRowAction] = React.useState<UnifiedRowAction | null>(null)
+  const [rowAction, setRowAction] = React.useState<UnifiedRowAction | null>(
+    null
+  )
 
   // Filter status counts to only include category statuses
   const filteredStatusCounts = categoryStatuses

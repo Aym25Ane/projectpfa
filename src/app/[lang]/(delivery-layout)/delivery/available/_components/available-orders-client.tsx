@@ -13,7 +13,9 @@ interface AvailableOrdersClientProps {
   locale: string
 }
 
-export function AvailableOrdersClient({ locale: _locale }: AvailableOrdersClientProps) {
+export function AvailableOrdersClient({
+  locale: _locale,
+}: AvailableOrdersClientProps) {
   const [orders, setOrders] = React.useState<any[]>([])
   const [loading, setLoading] = React.useState(true)
   const [requesting, setRequesting] = React.useState<number | null>(null)
@@ -109,7 +111,7 @@ export function AvailableOrdersClient({ locale: _locale }: AvailableOrdersClient
         <div className="flex flex-col gap-3">
           {orders.map((order) => {
             const isPending = hasPendingRequest(order)
-            
+
             return (
               <div
                 key={order.id}
@@ -125,7 +127,10 @@ export function AvailableOrdersClient({ locale: _locale }: AvailableOrdersClient
                         {order.orderItems.length} item(s)
                       </Badge>
                       {isPending && (
-                        <Badge variant="outline" className="text-xs text-amber-600 border-amber-300">
+                        <Badge
+                          variant="outline"
+                          className="text-xs text-amber-600 border-amber-300"
+                        >
                           <Clock className="mr-1 h-3 w-3" />
                           Pending
                         </Badge>

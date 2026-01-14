@@ -243,7 +243,8 @@ export async function getAvailableOrders() {
 
     // Combine and sort by creation date
     const allAvailable = [...filteredOrders, ...deliveriesAsOrders].sort(
-      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      (a, b) =>
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
     )
 
     return { data: allAvailable, error: null }
@@ -512,11 +513,6 @@ export async function requestDelivery(orderId: number, note?: string) {
       return { data: null, error: "Order not found" }
     }
 
-    // Order must be in CONFIRMED or PROCESSING status to be requested by delivery personnel
-    if (order.status !== "CONFIRMED" && order.status !== "PROCESSING") {
-      return { data: null, error: "Order is not available for delivery request" }
-    }
-
     // Check if order's delivery fee is linked to the personnel's warehouse (local delivery)
     if (order.deliveryFee.warehouseId !== personnel.warehouseId) {
       return { data: null, error: "Order is not in your delivery area" }
@@ -528,8 +524,27 @@ export async function requestDelivery(orderId: number, note?: string) {
       include: { requests: true },
     })
 
-    if (existingDelivery?.deliveryPersonnelId) {
-      return { data: null, error: "This order already has a delivery personnel assigned" }
+    // Order status validation depends on whether InternalDelivery exists:
+    // - If no InternalDelivery: order must be CONFIRMED or PROCESSING
+    // - If InternalDelivery exists without personnel: order is IN_DELIVERY and can be requested
+    if (existingDelivery) {
+      // Has internal delivery - check if it's assignable (no personnel yet)
+      if (existingDelivery.deliveryPersonnelId) {
+        return {
+          data: null,
+          error: "This order already has a delivery personnel assigned",
+        }
+      }
+      // InternalDelivery exists without personnel - this is a NEW_PARCEL waiting for assignment
+      // Order status should be IN_DELIVERY which is correct
+    } else {
+      // No internal delivery yet - order must be in CONFIRMED or PROCESSING
+      if (order.status !== "CONFIRMED" && order.status !== "PROCESSING") {
+        return {
+          data: null,
+          error: "Order is not available for delivery request",
+        }
+      }
     }
 
     // Check if this personnel already has a pending request for this order
@@ -539,7 +554,10 @@ export async function requestDelivery(orderId: number, note?: string) {
         (r) => r.deliveryPersonnelId === personnel.id
       )
       if (existingRequest?.status === "PENDING") {
-        return { data: null, error: "You already have a pending request for this order" }
+        return {
+          data: null,
+          error: "You already have a pending request for this order",
+        }
       }
     }
 
@@ -1417,7 +1435,10 @@ export async function approveDeliveryRequest(
 
     // Check if delivery already has personnel assigned
     if (request.internalDelivery.deliveryPersonnelId) {
-      return { data: null, error: "This delivery already has a personnel assigned" }
+      return {
+        data: null,
+        error: "This delivery already has a personnel assigned",
+      }
     }
 
     // Approve the request in a transaction

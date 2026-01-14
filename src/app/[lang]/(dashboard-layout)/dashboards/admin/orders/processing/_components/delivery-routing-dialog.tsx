@@ -3,6 +3,7 @@
 import * as React from "react"
 import { sendOrdersToDelivery } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/_lib/delivery-actions"
 import { sendToInternalDelivery } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_lib/actions"
+import { toast } from "sonner"
 import {
   AlertTriangle,
   Building2,
@@ -12,7 +13,6 @@ import {
   Truck,
   Users,
 } from "lucide-react"
-import { toast } from "sonner"
 
 import type { OrderWithRelations } from "../../_components/orders-table-columns"
 
@@ -199,7 +199,10 @@ export function DeliveryRoutingDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "review" | "processing")}>
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as "review" | "processing")}
+        >
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="review" disabled={isPending}>
               Review ({categorizedOrders.length})
@@ -336,10 +339,7 @@ export function DeliveryRoutingDialog({
                       {processingStatus.internal.errors.length > 0 && (
                         <div className="mt-2 space-y-1">
                           {processingStatus.internal.errors.map((err, i) => (
-                            <p
-                              key={i}
-                              className="text-sm text-destructive"
-                            >
+                            <p key={i} className="text-sm text-destructive">
                               {err}
                             </p>
                           ))}
@@ -380,10 +380,7 @@ export function DeliveryRoutingDialog({
                       {processingStatus.external.errors.length > 0 && (
                         <div className="mt-2 space-y-1">
                           {processingStatus.external.errors.map((err, i) => (
-                            <p
-                              key={i}
-                              className="text-sm text-destructive"
-                            >
+                            <p key={i} className="text-sm text-destructive">
                               {err}
                             </p>
                           ))}
@@ -410,9 +407,7 @@ export function DeliveryRoutingDialog({
               </Button>
               <Button
                 onClick={handleProcess}
-                disabled={
-                  isPending || categorizedOrders.length === 0
-                }
+                disabled={isPending || categorizedOrders.length === 0}
               >
                 {isPending ? (
                   <>

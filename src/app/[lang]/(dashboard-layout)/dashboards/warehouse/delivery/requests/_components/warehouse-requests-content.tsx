@@ -1,6 +1,6 @@
+import { getAdminPendingRequests } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_lib/actions"
 import { ClipboardList } from "lucide-react"
 
-import { getAdminPendingRequests } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_lib/actions"
 import { RequestCard } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/requests/_components/request-card"
 
 interface WarehouseRequestsContentProps {

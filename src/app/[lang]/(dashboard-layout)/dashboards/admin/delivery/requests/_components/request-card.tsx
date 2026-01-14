@@ -1,10 +1,9 @@
 "use client"
 
 import * as React from "react"
-import { Check, Clock, MapPin, Package, Phone, User, X } from "lucide-react"
-import { toast } from "sonner"
-
 import { formatDistanceToNow } from "date-fns"
+import { toast } from "sonner"
+import { Check, Clock, MapPin, Package, Phone, User, X } from "lucide-react"
 
 import type { DeliveryRequestWithRelations } from "../../_lib/actions"
 
@@ -30,8 +29,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { Separator } from "@/components/ui/separator"
+import { Textarea } from "@/components/ui/textarea"
 import {
   approveDeliveryRequest,
   rejectDeliveryRequest,
@@ -156,11 +155,7 @@ export function RequestCard({ request }: RequestCardProps) {
       </CardContent>
 
       <CardFooter className="gap-2">
-        <Button
-          className="flex-1"
-          onClick={handleApprove}
-          disabled={isPending}
-        >
+        <Button className="flex-1" onClick={handleApprove} disabled={isPending}>
           <Check className="mr-2 h-4 w-4" />
           Approve
         </Button>

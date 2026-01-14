@@ -1,8 +1,12 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { getAffiliates, getRoles } from "@/actions/user/user"
-import { SellerType } from "@prisma/client"
+import {
+  getAffiliates,
+  getRoles,
+  getWarehousesForDeliveryPersonnel,
+} from "@/actions/user/user"
+import { SellerType, VehicleType } from "@prisma/client"
 
 import type { CreateUserSchema } from "@/schemas/user-schema"
 import type * as React from "react"
@@ -27,6 +31,13 @@ import {
 } from "@/components/ui/select"
 import { SELLER_TYPE_LABELS, SELLER_TYPE_OPTIONS } from "../_lib/constants"
 
+const VEHICLE_TYPE_LABELS: Record<VehicleType, string> = {
+  MOTORCYCLE: "Motorcycle",
+  CAR: "Car",
+  BICYCLE: "Bicycle",
+  ON_FOOT: "On Foot",
+}
+
 interface CreateUserFormProps
   extends Omit<React.ComponentPropsWithRef<"form">, "onSubmit"> {
   children: React.ReactNode
@@ -43,7 +54,12 @@ export function CreateUserForm({
   const [affiliates, setAffiliates] = useState<
     { id: string; firstName: string; lastName: string }[]
   >([])
+  const [warehouses, setWarehouses] = useState<
+    { id: number; name: string; city: string }[]
+  >([])
   const [showAffiliateFields, setShowAffiliateFields] = useState(false)
+  const [showDeliveryPersonnelFields, setShowDeliveryPersonnelFields] =
+    useState(false)
 
   // Get the current selected role
   const selectedRoleId = form.watch("roleId")
@@ -71,6 +87,14 @@ export function CreateUserForm({
       } catch (e) {
         console.log({ e })
       }
+      try {
+        const warehousesRes = await getWarehousesForDeliveryPersonnel()
+        if (warehousesRes.success && Array.isArray(warehousesRes.data)) {
+          setWarehouses(warehousesRes.data)
+        }
+      } catch (e) {
+        console.log({ e })
+      }
     }
     void run()
   }, [])
@@ -80,7 +104,11 @@ export function CreateUserForm({
     const selectedRole = roles.find((role) => role.id === selectedRoleId)
     const shouldShowSellerFields =
       selectedRole?.name?.toLowerCase() === "seller"
+    const shouldShowDeliveryFields =
+      selectedRole?.name?.toLowerCase() === "delivery_personnel"
+
     setShowAffiliateFields(Boolean(shouldShowSellerFields))
+    setShowDeliveryPersonnelFields(Boolean(shouldShowDeliveryFields))
   }, [selectedRoleId, roles])
 
   useEffect(() => {
@@ -299,6 +327,92 @@ export function CreateUserForm({
               </FormItem>
             )}
           />
+        )}
+
+        {/* Conditional fields for Delivery Personnel */}
+        {showDeliveryPersonnelFields && (
+          <>
+            <FormField
+              control={form.control}
+              name="warehouseId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Warehouse *</FormLabel>
+                  <Select
+                    onValueChange={(value) => field.onChange(Number(value))}
+                    value={field.value?.toString() ?? undefined}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a warehouse" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectGroup>
+                        {warehouses.map((warehouse) => (
+                          <SelectItem
+                            key={warehouse.id}
+                            value={warehouse.id.toString()}
+                          >
+                            {warehouse.name} ({warehouse.city})
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="vehicleType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Vehicle Type *</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value ?? undefined}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select vehicle type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectGroup>
+                          {Object.values(VehicleType).map((type) => (
+                            <SelectItem key={type} value={type}>
+                              {VEHICLE_TYPE_LABELS[type]}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="vehiclePlate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Vehicle Plate</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="ABC-1234"
+                        {...field}
+                        value={field.value ?? ""}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          </>
         )}
 
         {children}

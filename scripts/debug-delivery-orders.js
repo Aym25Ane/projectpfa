@@ -49,16 +49,17 @@ async function debug() {
       // Check if matches
       const matchesWarehouse =
         order.fulfillmentWarehouseId === personnel?.warehouseId
-      const matchesCity =
-        order.deliveryFee.city === personnel?.warehouse?.city
+      const matchesCity = order.deliveryFee.city === personnel?.warehouse?.city
       console.log("  ✓ Matches Personnel Warehouse:", matchesWarehouse)
       console.log("  ✓ Matches Personnel City:", matchesCity)
     }
 
     // Now simulate the actual query
     console.log("")
-    console.log("=== SIMULATING getAvailableOrders QUERY (FIXED - warehouseId) ===")
-    
+    console.log(
+      "=== SIMULATING getAvailableOrders QUERY (FIXED - warehouseId) ==="
+    )
+
     if (personnel) {
       const availableOrders = await prisma.order.findMany({
         where: {
@@ -71,9 +72,11 @@ async function debug() {
           },
         },
       })
-      
+
       console.log("Available orders found:", availableOrders.length)
-      availableOrders.forEach((o) => console.log("  -", o.orderNumber, "(" + o.status + ")"))
+      availableOrders.forEach((o) =>
+        console.log("  -", o.orderNumber, "(" + o.status + ")")
+      )
     }
   } catch (error) {
     console.error("Error:", error)
