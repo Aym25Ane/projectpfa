@@ -13,7 +13,10 @@ import {
 import type { BLWithParcels } from "../_lib/queries"
 
 import { formatPrice } from "@/lib/format"
+
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,8 +33,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
 
 interface BLListTableProps {
   blList: BLWithParcels[]
@@ -79,10 +80,12 @@ export function BLListTable({
       {/* Stats */}
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         <span>
-          Showing {(page - 1) * pageSize + 1}-
-          {Math.min(page * pageSize, total)} of {total} BLs
+          Showing {(page - 1) * pageSize + 1}-{Math.min(page * pageSize, total)}{" "}
+          of {total} BLs
         </span>
-        <span>Page {page} of {totalPages}</span>
+        <span>
+          Page {page} of {totalPages}
+        </span>
       </div>
 
       {/* Table */}

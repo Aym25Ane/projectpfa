@@ -65,7 +65,10 @@ export default async function WarehouseCreateOrderPage() {
       </div>
 
       <Suspense fallback={<CreateOrderPageSkeleton />}>
-        <SinglePageOrderCreation warehouses={warehouses} />
+        <SinglePageOrderCreation
+          warehouses={warehouses}
+          redirectUrl="/dashboards/warehouse/orders/new-orders"
+        />
       </Suspense>
     </Shell>
   )

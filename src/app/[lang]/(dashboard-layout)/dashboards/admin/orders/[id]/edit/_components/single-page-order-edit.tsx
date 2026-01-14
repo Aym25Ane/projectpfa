@@ -347,7 +347,7 @@ export function SinglePageOrderEdit({
         deliveryFeeId: deliveryResult.deliveryFeeId,
         deliveryFeeAmount: deliveryResult.fee,
         paymentMethod: order.paymentMethod,
-        status: order.status as "PENDING" | "CONFIRMED",
+        status: order.status as "PENDING" | "CONFIRMED" | "PROCESSING",
         paymentStatus: order.paymentStatus,
         notes: orderNotes,
       }
@@ -356,7 +356,12 @@ export function SinglePageOrderEdit({
 
       if (result.success) {
         toast.success(result.message || "Order updated successfully")
-        router.push(`${basePath}/orders/${orderId}`)
+        // Redirect based on order status
+        if (order.status === "PROCESSING") {
+          router.push(`${basePath}/orders/processing`)
+        } else {
+          router.push(`${basePath}/orders/new-orders`)
+        }
       } else {
         toast.error(result.error || "Failed to update order")
       }

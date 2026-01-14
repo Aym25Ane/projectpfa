@@ -31,7 +31,12 @@ declare module "next-auth" {
       status: string
     }
     version?: number
-    dashboards?: { admin?: boolean; seller?: boolean; warehouse?: boolean }
+    dashboards?: {
+      admin?: boolean
+      seller?: boolean
+      warehouse?: boolean
+      delivery?: boolean
+    }
     impersonatedBy?: { id: string; email: string }
   }
 
@@ -53,7 +58,12 @@ declare module "next-auth/jwt" {
     status: string
     version?: number
     twoFa?: boolean
-    dashboards?: { admin?: boolean; seller?: boolean; warehouse?: boolean }
+    dashboards?: {
+      admin?: boolean
+      seller?: boolean
+      warehouse?: boolean
+      delivery?: boolean
+    }
     impersonatedBy?: { id: string; email: string }
   }
 }
@@ -316,6 +326,7 @@ const authConfig: any = {
             admin: perms.has("dashboard:admin:access"),
             seller: perms.has("dashboard:seller:access"),
             warehouse: perms.has("dashboard:warehouse:access"),
+            delivery: perms.has("dashboard:delivery:access"),
           }
           console.log(`[JWT] Dashboard permissions set:`, token.dashboards)
         } catch (e) {
@@ -323,7 +334,12 @@ const authConfig: any = {
             "Auth jwt: failed to resolve permissions, defaulting dashboards to false",
             e
           )
-          token.dashboards = { admin: false, seller: false, warehouse: false }
+          token.dashboards = {
+            admin: false,
+            seller: false,
+            warehouse: false,
+            delivery: false,
+          }
         }
       } else if (token?.id) {
         console.log(`[JWT] Refreshing existing token for user ID: ${token.id}`)
@@ -366,6 +382,7 @@ const authConfig: any = {
             admin: perms.has("dashboard:admin:access"),
             seller: perms.has("dashboard:seller:access"),
             warehouse: perms.has("dashboard:warehouse:access"),
+            delivery: perms.has("dashboard:delivery:access"),
           }
           console.log(
             `[JWT] Refreshed dashboard permissions:`,
@@ -373,7 +390,12 @@ const authConfig: any = {
           )
         } catch (e) {
           console.warn("Auth jwt: failed to resolve permissions (refresh)", e)
-          token.dashboards = { admin: false, seller: false, warehouse: false }
+          token.dashboards = {
+            admin: false,
+            seller: false,
+            warehouse: false,
+            delivery: false,
+          }
         }
       }
       return token

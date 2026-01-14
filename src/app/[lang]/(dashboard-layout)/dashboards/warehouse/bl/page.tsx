@@ -1,0 +1,82 @@
+import * as React from "react"
+import Link from "next/link"
+import { redirect } from "next/navigation"
+import { Plus } from "lucide-react"
+
+import { resolveLocaleParam } from "@/lib/locale"
+
+import { getCurrentUserWarehouseId } from "../_lib/warehouse-context"
+import { Button } from "@/components/ui/button"
+import { WarehouseBLListContent } from "./_components/warehouse-bl-list-content"
+import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
+import { Shell } from "@/components/shell"
+
+export const dynamic = "force-dynamic"
+
+type SearchParams = Record<string, string | string[] | undefined>
+
+interface WarehouseBLListPageProps {
+  params: Promise<{ lang: string }>
+  searchParams: Promise<SearchParams>
+}
+
+export default async function WarehouseBLListPage(
+  props: WarehouseBLListPageProps
+) {
+  const [{ lang }, searchParams] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ])
+  const locale = resolveLocaleParam(lang)
+
+  const warehouseId = await getCurrentUserWarehouseId()
+
+  if (!warehouseId) {
+    redirect(`/${locale}/pages/warehouse-not-assigned`)
+  }
+
+  return (
+    <Shell className="gap-4">
+      <div className="flex items-center justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight">
+            Bon de Livraison
+          </h1>
+          <p className="text-muted-foreground">
+            View and manage Bon de Livraison documents for your warehouse
+          </p>
+        </div>
+        <Button asChild>
+          <Link href="./bl/add">
+            <Plus className="mr-2 h-4 w-4" />
+            Add New BL
+          </Link>
+        </Button>
+      </div>
+
+      <React.Suspense
+        fallback={
+          <DataTableSkeleton
+            columnCount={7}
+            filterCount={2}
+            cellWidths={[
+              "4rem",
+              "10rem",
+              "8rem",
+              "6rem",
+              "8rem",
+              "10rem",
+              "8rem",
+            ]}
+            shrinkZero
+          />
+        }
+      >
+        <WarehouseBLListContent
+          searchParams={searchParams}
+          warehouseId={warehouseId}
+        />
+      </React.Suspense>
+    </Shell>
+  )
+}

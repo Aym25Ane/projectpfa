@@ -188,6 +188,9 @@ model User {
   // Delivery Status Management
   statusMappingsConfigured DeliveryStatusMapping[] @relation("StatusMappingConfigurer")
   deliveryStatusChanges    DeliveryStatusHistory[] @relation("DeliveryStatusChanger")
+
+  // Internal Delivery Personnel
+  deliveryPersonnel DeliveryPersonnel?
 }
 
 model Account {
@@ -479,6 +482,10 @@ model Warehouse {
 
   // Delivery orders shipped from this warehouse
   deliveryOrders DeliveryOrder[]
+
+  // Internal Delivery Personnel System
+  deliveryPersonnel  DeliveryPersonnel[]  @relation("WarehouseDeliveryPersonnel")
+  internalDeliveries InternalDelivery[]   @relation("WarehouseInternalDeliveries")
 }
 
 model Category {
@@ -1269,7 +1276,10 @@ model Order {
   stockMovements StockMovement[] // Track stock movements from this order
 
   // Delivery tracking relation
-  deliveryOrder DeliveryOrder? // Present when order is IN_DELIVERY or beyond
+  deliveryOrder DeliveryOrder? // Present when order is IN_DELIVERY or beyond (external)
+
+  // Internal Delivery tracking
+  internalDelivery InternalDelivery? // Present when using internal delivery personnel
 }
 
 // Update OrderItem model for warehouse-based order fulfillment
@@ -2129,4 +2139,193 @@ model TeamMemberActivityLog {
 
   @@index([teamMemberId, createdAt])
   @@index([action, createdAt])
+}
+
+// =============================================================================
+// INTERNAL DELIVERY PERSONNEL SYSTEM
+// =============================================================================
+
+// Delivery Personnel Profile - Internal delivery staff
+model DeliveryPersonnel {
+  id       String @id @default(cuid())
+  userId   String @unique
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Assignment - which warehouse this person works from
+  warehouseId Int
+  warehouse   Warehouse @relation("WarehouseDeliveryPersonnel", fields: [warehouseId], references: [id])
+
+  // Profile
+  vehicleType  VehicleType @default(MOTORCYCLE)
+  vehiclePlate String? // License plate
+  phoneNumber  String // Contact number (may differ from user phone)
+
+  // Status
+  isOnDuty    Boolean @default(false)
+  isActive    Boolean @default(true)
+  isAvailable Boolean @default(true) // Currently accepting deliveries
+
+  // Performance Metrics (calculated)
+  totalDeliveries Int   @default(0)
+  successRate     Float @default(100)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  deliveries       InternalDelivery[]
+  deliveryRequests DeliveryRequest[]
+  shifts           DeliveryShift[]
+
+  @@index([warehouseId, isActive])
+  @@index([isOnDuty, isAvailable])
+}
+
+enum VehicleType {
+  MOTORCYCLE
+  CAR
+  BICYCLE
+  ON_FOOT
+}
+
+// Internal Delivery Record - For orders delivered by our personnel
+// Uses the same InternalDeliveryStatus enum as external deliveries for consistency
+model InternalDelivery {
+  id             String @id @default(cuid())
+  deliveryNumber String @unique // Format: INT-{warehouseId}-{date}-{seq}
+
+  // Order Reference
+  orderId Int   @unique
+  order   Order @relation(fields: [orderId], references: [id])
+
+  // Assignment
+  deliveryPersonnelId String?
+  deliveryPersonnel   DeliveryPersonnel? @relation(fields: [deliveryPersonnelId], references: [id])
+  warehouseId         Int
+  warehouse           Warehouse          @relation("WarehouseInternalDeliveries", fields: [warehouseId], references: [id])
+
+  // Status Tracking - Uses same enum as external delivery for consistency
+  status InternalDeliveryStatus @default(NEW_PARCEL)
+
+  // Timestamps
+  assignedAt        DateTime? // When assigned to personnel
+  pickedUpAt        DateTime? // When personnel took the package
+  startedDeliveryAt DateTime? // When left warehouse
+  arrivedAt         DateTime? // When arrived at customer location
+  completedAt       DateTime? // Delivered or returned
+
+  // Delivery Attempts
+  attemptCount   Int       @default(0)
+  maxAttempts    Int       @default(3)
+  lastAttemptAt  DateTime?
+  nextAttemptAt  DateTime? // Scheduled retry
+
+  // Proof of Delivery
+  deliveryPhoto String? // Photo URL
+  signatureData String? // Base64 signature or URL
+  recipientName String? // Who received it
+
+  // Failure Handling
+  failureReason String?
+  failureNotes  String?
+
+  // Financial
+  codAmount      Float? // Cash on delivery amount
+  codCollected   Boolean @default(false)
+  codCollectedAt DateTime?
+
+  // Snapshot from order (for history)
+  deliveryFeeAmount Float // Delivery fee (snapshot)
+  recipientPhone    String
+  recipientAddress  String
+  recipientCity     String
+
+  // Notes
+  personnelNotes String? // Notes from delivery person
+  adminNotes     String? // Notes from admin
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  statusHistory InternalDeliveryStatusHistory[]
+  requests      DeliveryRequest[] // Request history
+
+  @@index([warehouseId, status])
+  @@index([deliveryPersonnelId, status])
+  @@index([status, createdAt])
+}
+
+// Track all status changes for internal deliveries (audit log)
+model InternalDeliveryStatusHistory {
+  id                 String           @id @default(cuid())
+  internalDeliveryId String
+  internalDelivery   InternalDelivery @relation(fields: [internalDeliveryId], references: [id], onDelete: Cascade)
+
+  previousStatus InternalDeliveryStatus?
+  newStatus      InternalDeliveryStatus
+
+  // Who made the change
+  changedById   String?
+  changedByType String  @default("PERSONNEL") // PERSONNEL, ADMIN, SYSTEM
+
+  notes     String?
+  createdAt DateTime @default(now())
+
+  @@index([internalDeliveryId, createdAt])
+}
+
+// Delivery Request - Personnel requests to deliver an order
+model DeliveryRequest {
+  id String @id @default(cuid())
+
+  // Who is requesting
+  deliveryPersonnelId String
+  deliveryPersonnel   DeliveryPersonnel @relation(fields: [deliveryPersonnelId], references: [id])
+
+  // What they're requesting
+  internalDeliveryId String
+  internalDelivery   InternalDelivery @relation(fields: [internalDeliveryId], references: [id])
+
+  // Request Status
+  status DeliveryRequestStatus @default(PENDING)
+
+  // Timestamps
+  requestedAt   DateTime  @default(now())
+  respondedAt   DateTime?
+  respondedById String? // Admin who approved/rejected
+
+  // Notes
+  personnelNote String? // Why they want this delivery
+  responseNote  String? // Admin response
+
+  createdAt DateTime @default(now())
+
+  @@unique([deliveryPersonnelId, internalDeliveryId])
+  @@index([internalDeliveryId, status])
+  @@index([deliveryPersonnelId, status])
+}
+
+enum DeliveryRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+  CANCELLED
+}
+
+// Delivery Shift - Track working hours
+model DeliveryShift {
+  id                  String            @id @default(cuid())
+  deliveryPersonnelId String
+  deliveryPersonnel   DeliveryPersonnel @relation(fields: [deliveryPersonnelId], references: [id])
+
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
+
+  // Stats for this shift
+  deliveriesCompleted Int   @default(0)
+  totalEarnings       Float @default(0) // if commission-based
+
+  @@index([deliveryPersonnelId, startedAt])
 }

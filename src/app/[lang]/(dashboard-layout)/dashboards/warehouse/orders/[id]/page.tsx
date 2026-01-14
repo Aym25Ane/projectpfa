@@ -85,7 +85,7 @@ async function WarehouseOrderDetailsContent({ orderId }: { orderId: string }) {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="sm" asChild>
-            <Link href="/dashboards/warehouse/orders">
+            <Link href="/dashboards/warehouse/orders/new-orders">
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Orders
             </Link>
@@ -100,8 +100,10 @@ async function WarehouseOrderDetailsContent({ orderId }: { orderId: string }) {
         <div className="flex items-center gap-2">
           <OrderStatusBadge status={order.status} />
           <PaymentStatusBadge status={order.paymentStatus} />
-          {/* Only show edit button for PENDING and CONFIRMED orders */}
-          {(order.status === "PENDING" || order.status === "CONFIRMED") && (
+          {/* Show edit button for PENDING, CONFIRMED and PROCESSING orders */}
+          {(order.status === "PENDING" ||
+            order.status === "CONFIRMED" ||
+            order.status === "PROCESSING") && (
             <Button size="sm" asChild>
               <Link href={`/dashboards/warehouse/orders/${orderId}/edit`}>
                 <Edit className="h-4 w-4 mr-2" />

@@ -67,7 +67,8 @@ export function SellerOrderCreation({
   const [isProductDialogOpen, setIsProductDialogOpen] = React.useState(false)
 
   const localizedOrdersPath = React.useMemo(
-    () => ensureLocalizedPathname("/dashboards/seller/orders", locale),
+    () =>
+      ensureLocalizedPathname("/dashboards/seller/orders/new-orders", locale),
     [locale]
   )
 

@@ -1,54 +1,65 @@
 "use client"
 
 import * as React from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { 
-  User, 
-  Package, 
-  ShoppingCart, 
-  Eye, 
-  EyeOff,
+import { useRouter } from "next/navigation"
+import {
   CheckCircle2,
+  Eye,
+  EyeOff,
+  Grid3X3,
+  Package,
   Scan,
-  Grid3X3
+  ShoppingCart,
+  User,
 } from "lucide-react"
 
-import { WarehouseSelector } from "./warehouse-selector"
+import type { CustomerInfo, OrderCartItem, WarehouseForOrder } from "../types"
+
+import { cn } from "@/lib/utils"
+
+import { toast } from "@/hooks/use-toast"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { createOrder } from "../_lib/actions"
 import { CustomerInfoForm } from "./customer-info-form"
 import { OrderCartTable } from "./order-cart-table"
 import { OrderNotesForm } from "./order-notes-form"
-import { OrderQRScanner } from "./order-qr-scanner"
-import { OrderProductGrid } from "./order-product-grid"
 import { OrderProductDialog } from "./order-product-dialog"
-
-import type { WarehouseForOrder, OrderCartItem, CustomerInfo } from "../types"
-import { createOrder } from "../_lib/actions"
-import { cn } from "@/lib/utils"
-import { toast } from "@/hooks/use-toast"
-import { useRouter } from "next/navigation"
+import { OrderProductGrid } from "./order-product-grid"
+import { OrderQRScanner } from "./order-qr-scanner"
+import { WarehouseSelector } from "./warehouse-selector"
 
 interface SinglePageOrderCreationProps {
   warehouses: WarehouseForOrder[]
+  redirectUrl?: string
 }
 
-export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationProps) {
-  const route = useRouter();
+export function SinglePageOrderCreation({
+  warehouses,
+  redirectUrl = "/dashboards/admin/orders/new-orders",
+}: SinglePageOrderCreationProps) {
+  const route = useRouter()
   // State
   const [selectedWarehouseId, setSelectedWarehouseId] = React.useState<number>()
-  const [customerInfo, setCustomerInfo] = React.useState<CustomerInfo | null>(null)
+  const [customerInfo, setCustomerInfo] = React.useState<CustomerInfo | null>(
+    null
+  )
   const [cartItems, setCartItems] = React.useState<OrderCartItem[]>([])
   const [isProductsVisible, setIsProductsVisible] = React.useState(false)
   const [orderNotes, setOrderNotes] = React.useState("")
   const [isConfirmed, setIsConfirmed] = React.useState(false)
   const [isCreatingOrder, setIsCreatingOrder] = React.useState(false)
-  
+
   // Product selection state
-  const [activeTab, setActiveTab] = React.useState<"scanner" | "manual">("scanner")
-  const [selectedProductId, setSelectedProductId] = React.useState<number | null>(null)
+  const [activeTab, setActiveTab] = React.useState<"scanner" | "manual">(
+    "scanner"
+  )
+  const [selectedProductId, setSelectedProductId] = React.useState<
+    number | null
+  >(null)
   const [isProductDialogOpen, setIsProductDialogOpen] = React.useState(false)
 
   // Set first warehouse as default
@@ -59,22 +70,32 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
   }, [warehouses, selectedWarehouseId])
 
   // Derived state
-  const selectedWarehouse = selectedWarehouseId 
-    ? warehouses.find(w => w.id === selectedWarehouseId) 
+  const selectedWarehouse = selectedWarehouseId
+    ? warehouses.find((w) => w.id === selectedWarehouseId)
     : undefined
-  const isCustomerInfoComplete = customerInfo && 
-    customerInfo.name && 
-    customerInfo.phone && 
-    customerInfo.address && 
+  const isCustomerInfoComplete =
+    customerInfo &&
+    customerInfo.name &&
+    customerInfo.phone &&
+    customerInfo.address &&
     customerInfo.city
   const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0)
-  const totalValue = cartItems.reduce((sum, item) => sum + (item.customPrice * item.quantity), 0)
+  const totalValue = cartItems.reduce(
+    (sum, item) => sum + item.customPrice * item.quantity,
+    0
+  )
   const deliveryFee = customerInfo?.deliveryFee || 0
-  const finalTotal = totalValue 
-  
+  const finalTotal = totalValue
+
   // Calculate seller profit: SUM(price_perUnit * quantity) - SUM(sellingPrice * quantity) - deliveryFee
-  const totalCostPrice = cartItems.reduce((sum, item) => sum + (item.sellingPrice  * item.quantity), 0)
-  const totalSellingPrice = cartItems.reduce((sum, item) => sum + (item.customPrice * item.quantity), 0)
+  const totalCostPrice = cartItems.reduce(
+    (sum, item) => sum + item.sellingPrice * item.quantity,
+    0
+  )
+  const totalSellingPrice = cartItems.reduce(
+    (sum, item) => sum + item.customPrice * item.quantity,
+    0
+  )
   const sellerProfit = totalSellingPrice - totalCostPrice - deliveryFee
 
   // Can show products only after warehouse and customer info are complete
@@ -103,18 +124,18 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
 
   // Handle adding item to cart
   const handleAddToCart = (item: OrderCartItem) => {
-    setCartItems(prev => {
+    setCartItems((prev) => {
       const existingIndex = prev.findIndex(
-        cartItem => cartItem.variantAssignmentId === item.variantAssignmentId
+        (cartItem) => cartItem.variantAssignmentId === item.variantAssignmentId
       )
-      
+
       if (existingIndex >= 0) {
         // Update existing item
         const updated = [...prev]
         updated[existingIndex] = {
           ...updated[existingIndex],
           quantity: updated[existingIndex].quantity + item.quantity,
-          customPrice: item.customPrice // Update with new price if different
+          customPrice: item.customPrice, // Update with new price if different
         }
         return updated
       } else {
@@ -126,16 +147,23 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
 
   // Handle removing item from cart
   const handleRemoveFromCart = (variantAssignmentId: number) => {
-    setCartItems(prev => prev.filter(item => item.variantAssignmentId !== variantAssignmentId))
+    setCartItems((prev) =>
+      prev.filter((item) => item.variantAssignmentId !== variantAssignmentId)
+    )
   }
 
   // Handle updating cart item
-  const handleUpdateCartItem = (variantAssignmentId: number, updates: Partial<OrderCartItem>) => {
-    setCartItems(prev => prev.map(item => 
-      item.variantAssignmentId === variantAssignmentId 
-        ? { ...item, ...updates }
-        : item
-    ))
+  const handleUpdateCartItem = (
+    variantAssignmentId: number,
+    updates: Partial<OrderCartItem>
+  ) => {
+    setCartItems((prev) =>
+      prev.map((item) =>
+        item.variantAssignmentId === variantAssignmentId
+          ? { ...item, ...updates }
+          : item
+      )
+    )
   }
 
   // Handle order creation
@@ -143,8 +171,9 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
     if (!selectedWarehouseId || !customerInfo || cartItems.length === 0) {
       toast({
         title: "Missing Information",
-        description: "Please complete all required fields before creating the order.",
-        variant: "destructive"
+        description:
+          "Please complete all required fields before creating the order.",
+        variant: "destructive",
       })
       return
     }
@@ -160,25 +189,25 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
           name: customerInfo.name,
           address: customerInfo.address,
           city: customerInfo.city,
-          notes: customerInfo.notes
+          notes: customerInfo.notes,
         },
-        items: cartItems.map(item => ({
+        items: cartItems.map((item) => ({
           productId: item.productId,
           variantAssignmentId: item.variantAssignmentId,
           warehouseStockId: item.warehouseStockId,
           quantity: item.quantity,
-          sellingPrice: item.customPrice // Use the custom price set by seller
+          sellingPrice: item.customPrice, // Use the custom price set by seller
         })),
         deliveryFeeId: customerInfo.deliveryFeeId || 1, // Use delivery fee ID from customer info
         deliveryFeeAmount: customerInfo.deliveryFee || 0, // Add the calculated delivery fee amount
-        paymentMethod: 'CASH_ON_DELIVERY' as const, // Default for now
-        status: isConfirmed ? 'CONFIRMED' as const : 'PENDING' as const, // Use the confirmation status
-        notes: orderNotes || undefined
+        paymentMethod: "CASH_ON_DELIVERY" as const, // Default for now
+        status: isConfirmed ? ("CONFIRMED" as const) : ("PENDING" as const), // Use the confirmation status
+        notes: orderNotes || undefined,
       }
 
       // Call the server action
       const result = await createOrder(orderData)
-      
+
       if (result.success) {
         toast({
           title: "Order Created Successfully",
@@ -188,14 +217,17 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
       } else {
         throw new Error(result.error || "Failed to create order")
       }
-      
-      route.push('/dashboards/admin/orders')
+
+      route.push(redirectUrl)
     } catch (error) {
       console.error("Failed to create order:", error)
       toast({
         title: "Order Creation Failed",
-        description: error instanceof Error ? error.message : "An unexpected error occurred",
-        variant: "destructive"
+        description:
+          error instanceof Error
+            ? error.message
+            : "An unexpected error occurred",
+        variant: "destructive",
       })
     } finally {
       setIsCreatingOrder(false)
@@ -232,13 +264,12 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
         {/* Main Content */}
         <div className="space-y-6">
           {/* Step 1: Warehouse Selection */}
-          
-              <WarehouseSelector
-                warehouses={warehouses}
-                selectedWarehouseId={selectedWarehouseId}
-                onSelect={handleWarehouseSelect}
-              />
-        
+
+          <WarehouseSelector
+            warehouses={warehouses}
+            selectedWarehouseId={selectedWarehouseId}
+            onSelect={handleWarehouseSelect}
+          />
 
           {/* Step 2: Customer Information */}
           <Card>
@@ -303,18 +334,28 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
             </CardHeader>
             {canShowProducts && isProductsVisible && (
               <CardContent>
-                <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+                <Tabs
+                  value={activeTab}
+                  onValueChange={handleTabChange}
+                  className="w-full"
+                >
                   <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="scanner" className="flex items-center gap-2">
+                    <TabsTrigger
+                      value="scanner"
+                      className="flex items-center gap-2"
+                    >
                       <Scan className="h-4 w-4" />
                       QR Scanner
                     </TabsTrigger>
-                    <TabsTrigger value="manual" className="flex items-center gap-2">
+                    <TabsTrigger
+                      value="manual"
+                      className="flex items-center gap-2"
+                    >
                       <Grid3X3 className="h-4 w-4" />
                       Manual Selection
                     </TabsTrigger>
                   </TabsList>
-                  
+
                   <TabsContent value="scanner" className="mt-6">
                     <OrderQRScanner
                       warehouseId={selectedWarehouseId!}
@@ -323,7 +364,7 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
                       isProcessing={false}
                     />
                   </TabsContent>
-                  
+
                   <TabsContent value="manual" className="mt-6">
                     <OrderProductGrid
                       warehouseId={selectedWarehouseId!}
@@ -332,7 +373,7 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
                     />
                   </TabsContent>
                 </Tabs>
-                
+
                 {/* Product Details Dialog */}
                 <OrderProductDialog
                   productId={selectedProductId}
@@ -348,7 +389,10 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
               <CardContent>
                 <div className="text-center py-8 text-muted-foreground">
                   <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p>Complete warehouse selection and customer information to enable product selection</p>
+                  <p>
+                    Complete warehouse selection and customer information to
+                    enable product selection
+                  </p>
                 </div>
               </CardContent>
             )}
@@ -387,16 +431,15 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
                 <CardTitle>5. Order Notes & Status</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <OrderNotesForm
-                  value={orderNotes}
-                  onChange={setOrderNotes}
-                />
+                <OrderNotesForm value={orderNotes} onChange={setOrderNotes} />
 
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="confirm-order"
                     checked={isConfirmed}
-                    onCheckedChange={(checked) => setIsConfirmed(checked === true)}
+                    onCheckedChange={(checked) =>
+                      setIsConfirmed(checked === true)
+                    }
                   />
                   <label
                     htmlFor="confirm-order"
@@ -412,7 +455,9 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
                   className="w-full"
                   size="lg"
                 >
-                  {isCreatingOrder ? "Creating Order..." : `Create Order (${finalTotal.toFixed(2)} DH)`}
+                  {isCreatingOrder
+                    ? "Creating Order..."
+                    : `Create Order (${finalTotal.toFixed(2)} DH)`}
                 </Button>
               </CardContent>
             </Card>
@@ -436,15 +481,21 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Warehouse:</span>
-                      <span className="font-medium">{selectedWarehouse?.name || "Not selected"}</span>
+                      <span className="font-medium">
+                        {selectedWarehouse?.name || "Not selected"}
+                      </span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Customer:</span>
-                      <span className="font-medium">{customerInfo?.name || "Not entered"}</span>
+                      <span className="font-medium">
+                        {customerInfo?.name || "Not entered"}
+                      </span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">City:</span>
-                      <span className="font-medium">{customerInfo?.city || "Not selected"}</span>
+                      <span className="font-medium">
+                        {customerInfo?.city || "Not selected"}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -458,8 +509,12 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
                       <span className="font-medium">{totalItems}</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Delivery Fee:</span>
-                      <span className="font-medium">{deliveryFee.toFixed(2)} DH</span>
+                      <span className="text-muted-foreground">
+                        Delivery Fee:
+                      </span>
+                      <span className="font-medium">
+                        {deliveryFee.toFixed(2)} DH
+                      </span>
                     </div>
                     <div className="flex justify-between font-medium text-lg">
                       <span>Total:</span>
@@ -474,22 +529,37 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Cost Price:</span>
-                      <span className="font-medium">{totalCostPrice.toFixed(2)} DH</span>
+                      <span className="font-medium">
+                        {totalCostPrice.toFixed(2)} DH
+                      </span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Selling Price:</span>
-                      <span className="font-medium">{totalSellingPrice.toFixed(2)} DH</span>
+                      <span className="text-muted-foreground">
+                        Selling Price:
+                      </span>
+                      <span className="font-medium">
+                        {totalSellingPrice.toFixed(2)} DH
+                      </span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Delivery Cost:</span>
-                      <span className="font-medium">{deliveryFee.toFixed(2)} DH</span>
+                      <span className="text-muted-foreground">
+                        Delivery Cost:
+                      </span>
+                      <span className="font-medium">
+                        {deliveryFee.toFixed(2)} DH
+                      </span>
                     </div>
-                    <div className={cn(
-                      "flex justify-between font-medium text-lg",
-                      sellerProfit >= 0 ? "text-green-600" : "text-red-600"
-                    )}>
+                    <div
+                      className={cn(
+                        "flex justify-between font-medium text-lg",
+                        sellerProfit >= 0 ? "text-green-600" : "text-red-600"
+                      )}
+                    >
                       <span>Profit:</span>
-                      <span>{sellerProfit >= 0 ? '+' : ''}{sellerProfit.toFixed(2)} DH</span>
+                      <span>
+                        {sellerProfit >= 0 ? "+" : ""}
+                        {sellerProfit.toFixed(2)} DH
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -499,11 +569,17 @@ export function SinglePageOrderCreation({ warehouses }: SinglePageOrderCreationP
                   <h4 className="font-medium text-sm">Items in Cart</h4>
                   <div className="grid grid-cols-1 gap-2 max-h-32 overflow-y-auto">
                     {cartItems.map((item) => (
-                      <div key={item.variantAssignmentId} className="flex justify-between items-center p-2 bg-muted/50 rounded text-sm">
+                      <div
+                        key={item.variantAssignmentId}
+                        className="flex justify-between items-center p-2 bg-muted/50 rounded text-sm"
+                      >
                         <div>
-                          <span className="font-medium">{item.quantity}×</span> {item.productName}
+                          <span className="font-medium">{item.quantity}×</span>{" "}
+                          {item.productName}
                         </div>
-                        <span className="font-medium">{(item.customPrice * item.quantity).toFixed(2)} DH</span>
+                        <span className="font-medium">
+                          {(item.customPrice * item.quantity).toFixed(2)} DH
+                        </span>
                       </div>
                     ))}
                   </div>

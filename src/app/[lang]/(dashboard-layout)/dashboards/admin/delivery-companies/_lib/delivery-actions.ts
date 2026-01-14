@@ -11,6 +11,7 @@ import {
   createParcel,
   extractOzoneCityIdFromReference,
   getDeliveryNotePdfUrls,
+  getParcelInfo,
   parseOzoneCredentials,
   saveDeliveryNote,
 } from "@/lib/ozone-api"
@@ -326,7 +327,17 @@ export async function sendOrdersToDelivery(input: {
 
       // 2. Check if order already has a delivery record
       if (order.deliveryOrder) {
-        errors.push(`Order ${order.orderNumber}: Already has a delivery record`)
+        // If the order has a delivery record but status is still PROCESSING,
+        // this indicates a previous partial failure - we should skip and suggest manual fix
+        if (order.status === "PROCESSING") {
+          errors.push(
+            `Order ${order.orderNumber}: Already has a delivery record (tracking: ${order.deliveryOrder.trackingNumber}) but status is still PROCESSING. Please manually update the order status to IN_DELIVERY or remove the delivery record to retry.`
+          )
+        } else {
+          errors.push(
+            `Order ${order.orderNumber}: Already sent to delivery (tracking: ${order.deliveryOrder.trackingNumber})`
+          )
+        }
         continue
       }
 
@@ -415,62 +426,90 @@ export async function sendOrdersToDelivery(input: {
 
       for (const { order, externalCityId } of group.orders) {
         try {
-          // Prepare product list for Ozone
-          const products = order.orderItems.map((item) => ({
-            ref:
-              item.productVariantAssignment?.productVariant?.sku ||
-              item.productVariantAssignment?.product?.code ||
-              `PROD-${item.productVariantAssignmentId}`,
-            qnty: item.quantity,
-          }))
+          // First, check if this order already exists in Ozone (by our order number)
+          // This handles the case where a previous attempt created the parcel but our DB update failed
+          let ozoneTracking: string | null = null
+          let parcelExistedInOzone = false
 
-          // Build product items description for the note field
-          const productItemsDescription = order.orderItems
-            .map((item) => {
-              const productName =
-                item.productVariantAssignment?.product?.name || "Product"
-              const variantSku =
-                item.productVariantAssignment?.productVariant?.sku
-              const itemDesc = variantSku
-                ? `${productName} (${variantSku})`
-                : productName
-              return `${item.quantity}x ${itemDesc}`
-            })
-            .join(" | ")
-
-          // Combine order notes with product items
-          const fullNote = order.notes
-            ? `${order.notes} --- Articles: ${productItemsDescription}`
-            : `Articles: ${productItemsDescription}`
-
-          // Create parcel in Ozone
-          const parcelResult = await createParcel(credentials, {
-            trackingNumber: order.orderNumber, // Use our order number
-            receiverName: order.customer?.name || "Client",
-            phone: order.customer?.phone || "",
-            cityId: externalCityId,
-            address: order.address,
-            // COD amount - just totalPrice since delivery fee is already included in product prices
-            price: order.totalPrice,
-            note: fullNote,
-            nature: `Commande ${order.orderNumber}`,
-            stock: 1, // From warehouse stock
-            products,
-          })
-
-          console.log(
-            `Ozone API result for ${order.orderNumber}:`,
-            JSON.stringify(parcelResult, null, 2)
+          const existingParcelCheck = await getParcelInfo(
+            credentials,
+            order.orderNumber
           )
+          if (
+            existingParcelCheck.success &&
+            existingParcelCheck.data?.["TRACKING-NUMBER"]
+          ) {
+            // Parcel already exists in Ozone - use it instead of creating a new one
+            ozoneTracking = existingParcelCheck.data["TRACKING-NUMBER"]
+            parcelExistedInOzone = true
+            console.log(
+              `Order ${order.orderNumber}: Found existing parcel in Ozone with tracking ${ozoneTracking}`
+            )
+          } else {
+            // Prepare product list for Ozone
+            const products = order.orderItems.map((item) => ({
+              ref:
+                item.productVariantAssignment?.productVariant?.sku ||
+                item.productVariantAssignment?.product?.code ||
+                `PROD-${item.productVariantAssignmentId}`,
+              qnty: item.quantity,
+            }))
 
-          if (!parcelResult.success) {
+            // Build product items description for the note field
+            const productItemsDescription = order.orderItems
+              .map((item) => {
+                const productName =
+                  item.productVariantAssignment?.product?.name || "Product"
+                const variantSku =
+                  item.productVariantAssignment?.productVariant?.sku
+                const itemDesc = variantSku
+                  ? `${productName} (${variantSku})`
+                  : productName
+                return `${item.quantity}x ${itemDesc}`
+              })
+              .join(" | ")
+
+            // Combine order notes with product items
+            const fullNote = order.notes
+              ? `${order.notes} --- Articles: ${productItemsDescription}`
+              : `Articles: ${productItemsDescription}`
+
+            // Create parcel in Ozone
+            const parcelResult = await createParcel(credentials, {
+              trackingNumber: order.orderNumber, // Use our order number
+              receiverName: order.customer?.name || "Client",
+              phone: order.customer?.phone || "",
+              cityId: externalCityId,
+              address: order.address,
+              // COD amount - just totalPrice since delivery fee is already included in product prices
+              price: order.totalPrice,
+              note: fullNote,
+              nature: `Commande ${order.orderNumber}`,
+              stock: 1, // From warehouse stock
+              products,
+            })
+
+            console.log(
+              `Ozone API result for ${order.orderNumber}:`,
+              JSON.stringify(parcelResult, null, 2)
+            )
+
+            if (!parcelResult.success) {
+              errors.push(
+                `Order ${order.orderNumber}: Failed to create parcel in Ozone - ${parcelResult.error}`
+              )
+              continue
+            }
+
+            ozoneTracking = parcelResult.data["TRACKING-NUMBER"]
+          }
+
+          if (!ozoneTracking) {
             errors.push(
-              `Order ${order.orderNumber}: Ozone API error - ${parcelResult.error}`
+              `Order ${order.orderNumber}: No tracking number received from Ozone`
             )
             continue
           }
-
-          const ozoneTracking = parcelResult.data["TRACKING-NUMBER"]
 
           // Create delivery order in database
           await db.$transaction(async (tx) => {
@@ -500,7 +539,9 @@ export async function sendOrdersToDelivery(input: {
                 deliveryOrderId: deliveryOrder.id,
                 newInternalStatus: InternalDeliveryStatus.NEW_PARCEL,
                 source: DeliveryStatusSource.SYSTEM,
-                notes: `Created in Ozone Express - Tracking: ${ozoneTracking}`,
+                notes: parcelExistedInOzone
+                  ? `Synced from existing Ozone parcel - Tracking: ${ozoneTracking}`
+                  : `Created in Ozone Express - Tracking: ${ozoneTracking}`,
                 changedById: input.userId,
               },
             })
@@ -519,8 +560,12 @@ export async function sendOrdersToDelivery(input: {
             `Error creating delivery order for ${order.orderNumber}:`,
             orderError
           )
+
+          // Provide more detailed error message
+          const errorMessage =
+            orderError instanceof Error ? orderError.message : "Unknown error"
           errors.push(
-            `Order ${order.orderNumber}: Failed to create delivery record`
+            `Order ${order.orderNumber}: Failed to save delivery record to database - ${errorMessage}. The parcel may have been created in Ozone but not synced locally. Please try again.`
           )
         }
       }
@@ -528,16 +573,27 @@ export async function sendOrdersToDelivery(input: {
 
     revalidateDeliveryPages()
 
+    // Build a descriptive error message if no orders were sent
+    let finalError: string | undefined
+    if (created === 0 && errors.length > 0) {
+      finalError = `No orders were sent to delivery. Issues found:\n${errors.slice(0, 3).join("\n")}${errors.length > 3 ? `\n... and ${errors.length - 3} more issues` : ""}`
+    } else if (created === 0) {
+      finalError =
+        "No orders were sent to delivery. Please check if orders are in PROCESSING status and have valid delivery configuration."
+    }
+
     return {
       success: created > 0,
       data: { created, errors, trackingNumbers },
-      error: created === 0 ? "No orders were sent to delivery" : undefined,
+      error: finalError,
     }
   } catch (error) {
     console.error("Error sending orders to delivery:", error)
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error"
     return {
       success: false,
-      error: "Failed to send orders to delivery",
+      error: `Failed to send orders to delivery: ${errorMessage}`,
     }
   }
 }

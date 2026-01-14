@@ -135,7 +135,9 @@ export const updateOrderWithItemsSchema = z.object({
 // Bulk order update schema
 export const updateOrdersSchema = z.object({
   ids: z.array(z.number()).min(1, "At least one order must be selected"),
-  status: z.enum(["PENDING", "CONFIRMED", "PROCESSING"]).optional(),
+  status: z
+    .enum(["PENDING", "CONFIRMED", "PROCESSING", "IN_DELIVERY"])
+    .optional(),
   paymentStatus: z.enum(["UNPAID", "PAID", "REFUNDED"]).optional(),
 })
 

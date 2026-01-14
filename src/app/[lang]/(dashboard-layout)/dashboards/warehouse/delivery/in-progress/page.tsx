@@ -1,0 +1,78 @@
+import * as React from "react"
+import { redirect } from "next/navigation"
+import { Truck } from "lucide-react"
+
+import { resolveLocaleParam } from "@/lib/locale"
+
+import { getCurrentUserWarehouseId } from "../../_lib/warehouse-context"
+import { UnifiedDeliveryContent } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_components/unified-delivery-content"
+import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
+import { Shell } from "@/components/shell"
+
+type SearchParams = Record<string, string | string[] | undefined>
+
+interface WarehouseInProgressPageProps {
+  params: Promise<{ lang: string }>
+  searchParams: Promise<SearchParams>
+}
+
+export default async function WarehouseInProgressPage(
+  props: WarehouseInProgressPageProps
+) {
+  const [{ lang }, searchParams] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ])
+  const locale = resolveLocaleParam(lang)
+
+  const warehouseId = await getCurrentUserWarehouseId()
+
+  if (!warehouseId) {
+    redirect(`/${locale}/pages/warehouse-not-assigned`)
+  }
+
+  return (
+    <Shell className="gap-4">
+      {/* Header */}
+      <div className="flex items-center gap-4">
+        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-blue-100">
+          <Truck className="h-6 w-6 text-blue-600" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold">In Progress</h1>
+          <p className="text-muted-foreground">
+            Deliveries currently in transit or being processed
+          </p>
+        </div>
+      </div>
+
+      {/* Delivery List - Filtered to in-progress statuses */}
+      <React.Suspense
+        fallback={
+          <DataTableSkeleton
+            columnCount={9}
+            filterCount={3}
+            cellWidths={[
+              "4rem",
+              "6rem",
+              "10rem",
+              "8rem",
+              "12rem",
+              "10rem",
+              "8rem",
+              "6rem",
+              "5rem",
+            ]}
+            shrinkZero
+          />
+        }
+      >
+        <UnifiedDeliveryContent
+          searchParams={searchParams}
+          category="in-progress"
+          scopedWarehouseId={warehouseId}
+        />
+      </React.Suspense>
+    </Shell>
+  )
+}

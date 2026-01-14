@@ -115,7 +115,7 @@ async function OrderDetailsContent({
     }) ?? `Created on ${formattedDate}`
 
   const localizedOrdersPath = ensureLocalizedPathname(
-    "/dashboards/seller/orders",
+    "/dashboards/seller/orders/new-orders",
     locale
   )
 

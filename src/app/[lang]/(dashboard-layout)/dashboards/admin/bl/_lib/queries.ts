@@ -1,9 +1,11 @@
 import "server-only"
 
-import { db } from "@/lib/prisma"
 import { getDeliveryNotePdfUrls } from "@/lib/ozone-api"
+import { db } from "@/lib/prisma"
 
-export type BLWithParcels = Awaited<ReturnType<typeof getBLList>>["data"][number]
+export type BLWithParcels = Awaited<
+  ReturnType<typeof getBLList>
+>["data"][number]
 
 interface GetBLListInput {
   page?: number

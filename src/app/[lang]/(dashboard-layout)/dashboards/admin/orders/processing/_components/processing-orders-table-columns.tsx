@@ -79,79 +79,51 @@ export function getProcessingOrdersTableColumns({
       enableHiding: false,
       size: 40,
     },
-    // Order Number column
+    // Combined search column for order number, customer name, and phone
     {
-      accessorKey: "orderNumber",
+      id: "search",
+      accessorFn: (row) =>
+        `${row.orderNumber} ${row.customer.name} ${row.customer.phone}`,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Order Number" />
+        <DataTableColumnHeader column={column} title="Order" />
       ),
       cell: ({ row }) => {
-        const orderNumber = row.original.orderNumber
+        const { customer, orderNumber } = row.original
         return (
-          <Button
-            variant="link"
-            asChild
-            className="h-auto p-0 font-medium text-primary hover:underline"
-          >
-            <Link
-              href={`/dashboards/${isSellerContext ? "seller" : isWarehouseContext ? "warehouse" : "admin"}/orders/${row.original.id}`}
+          <div className="flex flex-col gap-1">
+            <Button
+              variant="link"
+              asChild
+              className="h-auto p-0 font-medium text-primary hover:underline justify-start"
             >
-              {orderNumber}
-            </Link>
-          </Button>
-        )
-      },
-      enableSorting: true,
-      enableHiding: false,
-    },
-    // Customer Name column
-    {
-      id: "customerName",
-      accessorFn: (row) => row.customer.name,
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Customer Name" />
-      ),
-      cell: ({ row }) => {
-        const { customer } = row.original
-        return (
-          <div className="flex items-center gap-2">
-            <span className="font-medium">{customer.name}</span>
-            {customer.isBlacklisted && (
-              <Badge variant="destructive" className="text-xs">
-                Blacklisted
-              </Badge>
-            )}
+              <Link
+                href={`/dashboards/${isSellerContext ? "seller" : isWarehouseContext ? "warehouse" : "admin"}/orders/${row.original.id}`}
+              >
+                {orderNumber}
+              </Link>
+            </Button>
+            <div className="flex items-center gap-2">
+              <span className="text-sm">{customer.name}</span>
+              {customer.isBlacklisted && (
+                <Badge variant="destructive" className="text-xs">
+                  Blacklisted
+                </Badge>
+              )}
+            </div>
+            <span className="font-mono text-xs text-muted-foreground">
+              {customer.phone}
+            </span>
           </div>
         )
       },
       meta: {
-        label: "Customer Name",
-        placeholder: "Search by name...",
+        label: "Search",
+        placeholder: "Search by order, name, or phone...",
         variant: "text",
         icon: User,
       },
       enableColumnFilter: true,
-      enableSorting: true,
-    },
-    // Customer Phone column
-    {
-      id: "customerPhone",
-      accessorFn: (row) => row.customer.phone,
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Phone" />
-      ),
-      cell: ({ row }) => {
-        const { customer } = row.original
-        return <span className="font-mono text-sm">{customer.phone}</span>
-      },
-      meta: {
-        label: "Customer Phone",
-        placeholder: "Search by phone...",
-        variant: "text",
-        icon: User,
-      },
-      enableColumnFilter: true,
-      enableSorting: true,
+      enableSorting: false,
     },
     // City & Delivery Fee column
     {
@@ -171,6 +143,24 @@ export function getProcessingOrdersTableColumns({
       ),
       enableColumnFilter: true,
       enableSorting: true,
+    },
+    // Address column
+    {
+      id: "address",
+      accessorKey: "address",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Address" />
+      ),
+      cell: ({ row }) => (
+        <span
+          className="max-w-[80px] truncate text-sm"
+          title={row.original.address}
+        >
+          {row.original.address}
+        </span>
+      ),
+      enableColumnFilter: false,
+      enableSorting: false,
     },
     // Order Items column
     {
@@ -353,10 +343,9 @@ export function getProcessingOrdersTableColumns({
       meta: {
         label: "Payment Status",
         variant: "multiSelect",
-        options: Object.entries(paymentStatusCounts).map(([status, count]) => ({
+        options: Object.entries(paymentStatusCounts).map(([status]) => ({
           label: status.charAt(0).toUpperCase() + status.slice(1),
           value: status.toUpperCase(),
-          count,
           icon: CreditCard,
         })),
         icon: CreditCard,
@@ -412,6 +401,17 @@ export function getProcessingOrdersTableColumns({
                   }
                 >
                   View Details
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link
+                  href={
+                    isWarehouseContext
+                      ? `/dashboards/warehouse/orders/${row.original.id}/edit`
+                      : `/dashboards/admin/orders/${row.original.id}/edit`
+                  }
+                >
+                  Edit Order
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSub>

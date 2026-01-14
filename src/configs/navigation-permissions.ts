@@ -121,6 +121,18 @@ export const warehouseNavigationPermissions: NavigationPermissionMap = {
   "/dashboards/warehouse/orders/new": "orders:create",
   "/dashboards/warehouse/customers": "customers:view",
 
+  // Delivery Management (NEW)
+  "/dashboards/warehouse/delivery": "delivery:view",
+  "/dashboards/warehouse/delivery/requests": "delivery:approve-requests",
+  "/dashboards/warehouse/delivery/new-parcels": "delivery:view",
+  "/dashboards/warehouse/delivery/in-progress": "delivery:view",
+  "/dashboards/warehouse/delivery/delivered": "delivery:view",
+  "/dashboards/warehouse/delivery/returns": "delivery:view",
+
+  // Bon de Livraison (BL)
+  "/dashboards/warehouse/bl": "delivery:view",
+  "/dashboards/warehouse/bl/add": "delivery:view",
+
   // Alerts & Monitoring
   "/dashboards/warehouse/alerts": "alerts:view",
   "/dashboards/warehouse/notifications": "notifications:view",

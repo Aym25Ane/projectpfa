@@ -1,10 +1,10 @@
 import * as React from "react"
 
-import { getNewParcelCount, getNewParcelsForBL } from "../_lib/queries"
-import { AddBLContent } from "../_components/add-bl-content"
-import { Shell } from "@/components/shell"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { AddBLContent } from "../_components/add-bl-content"
+import { Shell } from "@/components/shell"
+import { getNewParcelCount, getNewParcelsForBL } from "../_lib/queries"
 
 export const dynamic = "force-dynamic"
 

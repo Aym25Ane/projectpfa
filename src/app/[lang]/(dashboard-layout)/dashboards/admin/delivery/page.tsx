@@ -1,7 +1,8 @@
 import * as React from "react"
-import { Truck } from "lucide-react"
+import { Home, Truck } from "lucide-react"
 
-import { DeliveryListContent } from "./_components/delivery-list-content"
+import { UnifiedDeliveryContent } from "./_components/unified-delivery-content"
+import { Badge } from "@/components/ui/badge"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
 
@@ -17,39 +18,52 @@ export default async function DeliveryListPage(props: DeliveryListPageProps) {
   return (
     <Shell className="gap-4">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10">
-          <Truck className="h-6 w-6 text-primary" />
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10">
+            <Truck className="h-6 w-6 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold">All Deliveries</h1>
+            <p className="text-muted-foreground">
+              Unified view of internal and external deliveries
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-bold">Delivery List</h1>
-          <p className="text-muted-foreground">
-            Track and manage orders in delivery
-          </p>
+        <div className="flex items-center gap-2">
+          <Badge variant="default" className="gap-1">
+            <Home className="h-3 w-3" />
+            Internal
+          </Badge>
+          <Badge variant="secondary" className="gap-1">
+            <Truck className="h-3 w-3" />
+            External
+          </Badge>
         </div>
       </div>
 
-      {/* Delivery List Table */}
+      {/* Unified Delivery List Table */}
       <React.Suspense
         fallback={
           <DataTableSkeleton
-            columnCount={8}
-            filterCount={3}
+            columnCount={9}
+            filterCount={4}
             cellWidths={[
+              "4rem",
+              "6rem",
+              "10rem",
               "8rem",
               "12rem",
               "10rem",
               "8rem",
-              "10rem",
-              "8rem",
-              "8rem",
               "6rem",
+              "5rem",
             ]}
             shrinkZero
           />
         }
       >
-        <DeliveryListContent searchParams={searchParams} />
+        <UnifiedDeliveryContent searchParams={searchParams} />
       </React.Suspense>
     </Shell>
   )

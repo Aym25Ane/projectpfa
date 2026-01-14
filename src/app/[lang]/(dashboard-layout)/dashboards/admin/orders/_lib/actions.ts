@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidateTag } from "next/cache"
+import { revalidatePath, revalidateTag } from "next/cache"
 import { logTeamMemberActivity } from "@/actions/seller-team/activity"
 import { ActivityTypes } from "@/actions/seller-team/activity-types"
 
@@ -168,6 +168,11 @@ export async function updateOrder(input: UpdateOrderSchema) {
     revalidateTag("products")
     revalidateTag("warehouse-stock")
     revalidateTag(`warehouse-${currentOrder.fulfillmentWarehouseId}`)
+
+    // Revalidate all order pages across all dashboards (include [lang] for dynamic segment)
+    revalidatePath("/[lang]/dashboards/admin/orders", "layout")
+    revalidatePath("/[lang]/dashboards/warehouse/orders", "layout")
+    revalidatePath("/[lang]/dashboards/seller/orders", "layout")
 
     // Revalidate product tags for each product in the order
     if (isConfirming) {
@@ -461,11 +466,17 @@ export async function updateOrders(input: UpdateOrdersSchema) {
     revalidateTag("products")
     revalidateTag("warehouse-stock")
 
+    // Revalidate all order pages across all dashboards
+    revalidatePath("/[lang]/dashboards/admin/orders", "layout")
+    revalidatePath("/[lang]/dashboards/warehouse/orders", "layout")
+    revalidatePath("/[lang]/dashboards/seller/orders", "layout")
+
     return {
       data: null,
       error: null,
     }
   } catch (err) {
+    console.error("updateOrders error:", err)
     return {
       data: null,
       error: getErrorMessage(err),
@@ -667,6 +678,11 @@ export async function sendToProcessing(input: SendToProcessingSchema) {
     revalidateTag("confirmed-orders")
     revalidateTag("processing-orders")
 
+    // Revalidate all order pages across all dashboards
+    revalidatePath("/dashboards/admin/orders", "layout")
+    revalidatePath("/dashboards/warehouse/orders", "layout")
+    revalidatePath("/dashboards/seller/orders", "layout")
+
     return {
       data: null,
       error: null,
@@ -728,6 +744,11 @@ export async function returnToConfirmed(input: ReturnToConfirmedSchema) {
     revalidateTag("pending-orders")
     revalidateTag("confirmed-orders")
     revalidateTag("processing-orders")
+
+    // Revalidate all order pages across all dashboards
+    revalidatePath("/dashboards/admin/orders", "layout")
+    revalidatePath("/dashboards/warehouse/orders", "layout")
+    revalidatePath("/dashboards/seller/orders", "layout")
 
     return {
       data: null,

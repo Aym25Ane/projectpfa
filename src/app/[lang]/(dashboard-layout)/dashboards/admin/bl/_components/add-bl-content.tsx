@@ -17,6 +17,8 @@ import {
 import type { NewParcelForBL } from "../_lib/queries"
 
 import { formatPrice } from "@/lib/format"
+
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -36,7 +38,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
 
 interface AddBLContentProps {
   newParcelCount: number
@@ -96,8 +97,10 @@ export function AddBLContent({ newParcelCount, parcels }: AddBLContentProps) {
 
       const { deliveryNoteRef, pdfUrls, count } = result.data!
       setCreatedBL({ ref: deliveryNoteRef, pdfUrls, count })
-      toast.success(`BL ${deliveryNoteRef} created successfully with ${count} parcel(s)`)
-      
+      toast.success(
+        `BL ${deliveryNoteRef} created successfully with ${count} parcel(s)`
+      )
+
       // Reset selection
       setSelectedIds(new Set())
     })
@@ -158,8 +161,8 @@ export function AddBLContent({ newParcelCount, parcels }: AddBLContentProps) {
               BL Created Successfully
             </DialogTitle>
             <DialogDescription>
-              Bon de Livraison <strong>{createdBL?.ref}</strong> has been created
-              with {createdBL?.count} parcel(s).
+              Bon de Livraison <strong>{createdBL?.ref}</strong> has been
+              created with {createdBL?.count} parcel(s).
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -218,10 +221,7 @@ export function AddBLContent({ newParcelCount, parcels }: AddBLContentProps) {
           <Button variant="outline" onClick={() => setShowParcelList(false)}>
             Back
           </Button>
-          <Button
-            onClick={handleCreateBL}
-            disabled={isPending || !canCreateBL}
-          >
+          <Button onClick={handleCreateBL} disabled={isPending || !canCreateBL}>
             {isPending ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (

@@ -61,10 +61,6 @@ export async function scanQRCodeForOrderEdit(
       return { success: false, error: "Order not found" }
     }
 
-    if (order.status === "CONFIRMED") {
-      return { success: false, error: "Cannot edit confirmed orders" }
-    }
-
     if (!order.fulfillmentWarehouseId) {
       return { success: false, error: "Order has no warehouse assigned" }
     }
@@ -211,10 +207,6 @@ export async function addManualOrderItemsForEdit(
 
     if (!order) {
       return { success: false, error: "Order not found" }
-    }
-
-    if (order.status === "CONFIRMED") {
-      return { success: false, error: "Cannot edit confirmed orders" }
     }
 
     if (!order.fulfillmentWarehouseId) {

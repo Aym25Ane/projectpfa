@@ -50,7 +50,7 @@ export default async function WhatsappRemindersPage({
   // Auth check
   const session = await auth()
   if (!session?.user?.id) {
-    redirect(`/${locale}/auth/login`)
+    redirect(`/${locale}/sign-in`)
   }
 
   // Permission check

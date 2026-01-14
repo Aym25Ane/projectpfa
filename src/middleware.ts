@@ -107,6 +107,8 @@ export default auth(async function middleware(request: NextRequest) {
           redirectPath = "/dashboards/seller"
         } else if (dashboards.warehouse) {
           redirectPath = "/dashboards/warehouse"
+        } else if (dashboards.delivery) {
+          redirectPath = "/delivery"
         } else {
           redirectPath = process.env.HOME_PATHNAME || "/"
         }

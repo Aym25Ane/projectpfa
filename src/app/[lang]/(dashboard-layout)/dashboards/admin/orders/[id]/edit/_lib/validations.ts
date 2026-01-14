@@ -38,10 +38,20 @@ export const editOrderSchema = z.object({
   newItems: z.array(newOrderItemSchema).optional().default([]),
   removedItemIds: z.array(z.number().int().positive()).optional().default([]),
   deliveryFeeId: z.number().int().positive(),
-  deliveryFeeAmount: z.number().positive("Delivery fee amount must be positive"),
-  paymentMethod: z.enum(['CASH_ON_DELIVERY', 'CASH', 'CREDIT_CARD', 'DEBIT_CARD', 'BANK_TRANSFER', 'MOBILE_PAYMENT', 'CHEQUE']),
-  status: z.enum(['PENDING', 'CONFIRMED']),
-  paymentStatus: z.enum(['UNPAID', 'PAID', 'REFUNDED']),
+  deliveryFeeAmount: z
+    .number()
+    .positive("Delivery fee amount must be positive"),
+  paymentMethod: z.enum([
+    "CASH_ON_DELIVERY",
+    "CASH",
+    "CREDIT_CARD",
+    "DEBIT_CARD",
+    "BANK_TRANSFER",
+    "MOBILE_PAYMENT",
+    "CHEQUE",
+  ]),
+  status: z.enum(["PENDING", "CONFIRMED", "PROCESSING"]),
+  paymentStatus: z.enum(["UNPAID", "PAID", "REFUNDED"]),
   notes: z.string().optional(),
 })
 
@@ -60,7 +70,7 @@ export const editOrderCartItemSchema = z.object({
   availableStock: z.number().int().min(0),
   imageUrl: z.string().optional(),
   addedAt: z.date(),
-  addMethod: z.enum(['SCANNER', 'MANUAL', 'EXISTING']),
+  addMethod: z.enum(["SCANNER", "MANUAL", "EXISTING"]),
   isExisting: z.boolean().default(false),
   isModified: z.boolean().default(false),
   isRemoved: z.boolean().default(false),
@@ -99,7 +109,9 @@ export const editManualOrderItemSchema = z.object({
 
 // Manual order items batch validation for edit
 export const editManualOrderItemsBatchSchema = z.object({
-  items: z.array(editManualOrderItemSchema).min(1, "At least one item is required"),
+  items: z
+    .array(editManualOrderItemSchema)
+    .min(1, "At least one item is required"),
   orderId: z.number().int().positive(),
 })
 
@@ -112,5 +124,9 @@ export type EditOrderCartItemSchema = z.infer<typeof editOrderCartItemSchema>
 export type EditOrderCartSchema = z.infer<typeof editOrderCartSchema>
 export type EditCustomerLookupSchema = z.infer<typeof editCustomerLookupSchema>
 export type EditOrderQRCodeSchema = z.infer<typeof editOrderQRCodeSchema>
-export type EditManualOrderItemSchema = z.infer<typeof editManualOrderItemSchema>
-export type EditManualOrderItemsBatchSchema = z.infer<typeof editManualOrderItemsBatchSchema>
+export type EditManualOrderItemSchema = z.infer<
+  typeof editManualOrderItemSchema
+>
+export type EditManualOrderItemsBatchSchema = z.infer<
+  typeof editManualOrderItemsBatchSchema
+>

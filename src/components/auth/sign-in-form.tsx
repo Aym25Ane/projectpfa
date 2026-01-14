@@ -178,6 +178,7 @@ export function SignInForm({ dictionary }: { dictionary: AuthDictionary }) {
                 admin?: boolean
                 seller?: boolean
                 warehouse?: boolean
+                delivery?: boolean
               })
             : null
 
@@ -198,7 +199,12 @@ export function SignInForm({ dictionary }: { dictionary: AuthDictionary }) {
             dashboards.seller
           ) {
             isCallbackUrlValid = true
-          } else if (!callbackUrl.includes("/dashboards/")) {
+          } else if (callbackUrl.includes("/delivery") && dashboards.delivery) {
+            isCallbackUrlValid = true
+          } else if (
+            !callbackUrl.includes("/dashboards/") &&
+            !callbackUrl.includes("/delivery")
+          ) {
             // Non-dashboard URLs are generally safe to redirect to
             isCallbackUrlValid = true
           }
@@ -233,6 +239,11 @@ export function SignInForm({ dictionary }: { dictionary: AuthDictionary }) {
           } else if (dashboards.seller) {
             redirectPath = ensureLocalizedPathname(
               "/dashboards/seller",
+              params.lang as LocaleType
+            )
+          } else if (dashboards.delivery) {
+            redirectPath = ensureLocalizedPathname(
+              "/delivery",
               params.lang as LocaleType
             )
           } else {
