@@ -2207,6 +2207,14 @@ model InternalDelivery {
   // Status Tracking - Uses same enum as external delivery for consistency
   status InternalDeliveryStatus @default(NEW_PARCEL)
 
+  // Bon de Livraison (BL) - Internal delivery note reference
+  deliveryNoteRef String? // BL reference: BL-INT-{warehouseId}-{date}-{seq}
+
+  // PDF URLs (stored in Uploadthing)
+  blPdfUrl         String? // Standard BL PDF
+  labelPdfUrl      String? // 10x10cm label PDF
+  labelA4PdfUrl    String? // A4 labels PDF
+
   // Timestamps
   assignedAt        DateTime? // When assigned to personnel
   pickedUpAt        DateTime? // When personnel took the package
@@ -2254,6 +2262,7 @@ model InternalDelivery {
   @@index([warehouseId, status])
   @@index([deliveryPersonnelId, status])
   @@index([status, createdAt])
+  @@index([deliveryNoteRef])
 }
 
 // Track all status changes for internal deliveries (audit log)

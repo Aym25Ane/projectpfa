@@ -2,19 +2,37 @@ import * as React from "react"
 
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { AddBLContent } from "../_components/add-bl-content"
+import { UnifiedAddBLContent } from "../_components/unified-add-bl-content"
 import { Shell } from "@/components/shell"
+import {
+  getNewInternalParcelCount,
+  getNewInternalParcelsForBL,
+} from "../_lib/internal-bl-actions"
 import { getNewParcelCount, getNewParcelsForBL } from "../_lib/queries"
 
 export const dynamic = "force-dynamic"
 
 async function AddBLPageContent() {
-  const [newParcelCount, parcels] = await Promise.all([
+  const [
+    externalParcelCount,
+    externalParcels,
+    internalParcelCount,
+    internalParcels,
+  ] = await Promise.all([
     getNewParcelCount(),
     getNewParcelsForBL(),
+    getNewInternalParcelCount(),
+    getNewInternalParcelsForBL(),
   ])
 
-  return <AddBLContent newParcelCount={newParcelCount} parcels={parcels} />
+  return (
+    <UnifiedAddBLContent
+      externalParcelCount={externalParcelCount}
+      externalParcels={externalParcels}
+      internalParcelCount={internalParcelCount}
+      internalParcels={internalParcels}
+    />
+  )
 }
 
 export default function AddBLPage() {
@@ -30,9 +48,13 @@ export default function AddBLPage() {
       <React.Suspense
         fallback={
           <div className="flex flex-col items-center justify-center min-h-[400px] gap-6">
-            <Card className="w-full max-w-md p-6">
+            <Card className="w-full max-w-lg p-6">
               <div className="text-center space-y-6">
                 <Skeleton className="h-8 w-48 mx-auto" />
+                <div className="grid grid-cols-2 gap-4">
+                  <Skeleton className="h-24 w-full" />
+                  <Skeleton className="h-24 w-full" />
+                </div>
                 <Skeleton className="h-24 w-32 mx-auto" />
                 <Skeleton className="h-4 w-64 mx-auto" />
                 <Skeleton className="h-10 w-full" />

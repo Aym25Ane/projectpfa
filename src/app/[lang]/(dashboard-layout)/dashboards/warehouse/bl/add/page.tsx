@@ -5,10 +5,12 @@ import { resolveLocaleParam } from "@/lib/locale"
 
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { WarehouseAddBLContent } from "../_components/warehouse-add-bl-content"
+import { WarehouseUnifiedAddBLContent } from "../_components/warehouse-unified-add-bl-content"
 import { Shell } from "@/components/shell"
 import { getCurrentUserWarehouseId } from "../../_lib/warehouse-context"
 import {
+  getNewInternalParcelCountForWarehouse,
+  getNewInternalParcelsForBLByWarehouse,
   getNewParcelCountForWarehouse,
   getNewParcelsForBLByWarehouse,
 } from "../_lib/queries"
@@ -20,16 +22,25 @@ interface WarehouseAddBLPageProps {
 }
 
 async function AddBLPageContent({ warehouseId }: { warehouseId: number }) {
-  const [newParcelCount, parcels] = await Promise.all([
+  const [
+    externalNewParcelCount,
+    externalParcels,
+    internalNewParcelCount,
+    internalParcels,
+  ] = await Promise.all([
     getNewParcelCountForWarehouse(warehouseId),
     getNewParcelsForBLByWarehouse(warehouseId),
+    getNewInternalParcelCountForWarehouse(warehouseId),
+    getNewInternalParcelsForBLByWarehouse(warehouseId),
   ])
 
   return (
-    <WarehouseAddBLContent
-      newParcelCount={newParcelCount}
-      parcels={parcels}
+    <WarehouseUnifiedAddBLContent
       warehouseId={warehouseId}
+      externalNewParcelCount={externalNewParcelCount}
+      externalParcels={externalParcels}
+      internalNewParcelCount={internalNewParcelCount}
+      internalParcels={internalParcels}
     />
   )
 }

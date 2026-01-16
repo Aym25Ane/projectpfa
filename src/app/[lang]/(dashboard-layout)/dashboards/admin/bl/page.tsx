@@ -3,7 +3,7 @@ import Link from "next/link"
 import { Plus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { BLListContent } from "./_components/bl-list-content"
+import { UnifiedBLListContent } from "./_components/unified-bl-list-content"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
 
@@ -26,7 +26,7 @@ export default async function BLListPage(props: BLListPageProps) {
             Bon de Livraison
           </h1>
           <p className="text-muted-foreground">
-            View and manage all Bon de Livraison documents
+            View and manage all Bon de Livraison documents (External & Internal)
           </p>
         </div>
         <Button asChild>
@@ -40,13 +40,14 @@ export default async function BLListPage(props: BLListPageProps) {
       <React.Suspense
         fallback={
           <DataTableSkeleton
-            columnCount={7}
+            columnCount={8}
             filterCount={2}
             cellWidths={[
-              "4rem",
-              "10rem",
-              "8rem",
+              "3rem",
+              "12rem",
               "6rem",
+              "8rem",
+              "5rem",
               "8rem",
               "10rem",
               "8rem",
@@ -55,7 +56,7 @@ export default async function BLListPage(props: BLListPageProps) {
           />
         }
       >
-        <BLListContent searchParams={searchParams} />
+        <UnifiedBLListContent searchParams={searchParams} />
       </React.Suspense>
     </Shell>
   )

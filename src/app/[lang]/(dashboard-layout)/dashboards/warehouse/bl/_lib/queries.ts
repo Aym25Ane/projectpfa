@@ -205,3 +205,202 @@ export async function getNewParcelsForBLByWarehouse(warehouseId: number) {
 export type WarehouseNewParcelForBL = Awaited<
   ReturnType<typeof getNewParcelsForBLByWarehouse>
 >[number]
+
+// ============================================================================
+// INTERNAL DELIVERY BL QUERIES (Warehouse Scoped)
+// ============================================================================
+
+export type WarehouseInternalBLWithParcels = Awaited<
+  ReturnType<typeof getInternalBLListForWarehouse>
+>["data"][number]
+
+/**
+ * Get list of internal BLs with their parcels - scoped to a specific warehouse
+ * Groups internal deliveries by deliveryNoteRef
+ */
+export async function getInternalBLListForWarehouse(
+  input: GetBLListForWarehouseInput
+) {
+  const {
+    warehouseId,
+    page = 1,
+    pageSize = 20,
+    search,
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    dateFrom,
+    dateTo,
+  } = input
+
+  // Get all internal deliveries that have a BL reference for this warehouse
+  const internalDeliveries = await db.internalDelivery.findMany({
+    where: {
+      warehouseId,
+      deliveryNoteRef: { not: null },
+      ...(search
+        ? {
+            OR: [
+              { deliveryNoteRef: { contains: search, mode: "insensitive" } },
+              { deliveryNumber: { contains: search, mode: "insensitive" } },
+              { recipientCity: { contains: search, mode: "insensitive" } },
+              {
+                order: {
+                  customer: { name: { contains: search, mode: "insensitive" } },
+                },
+              },
+            ],
+          }
+        : {}),
+      ...(dateFrom || dateTo
+        ? {
+            updatedAt: {
+              ...(dateFrom ? { gte: dateFrom } : {}),
+              ...(dateTo ? { lte: dateTo } : {}),
+            },
+          }
+        : {}),
+    },
+    include: {
+      order: {
+        include: {
+          customer: {
+            select: { name: true, phone: true },
+          },
+        },
+      },
+      warehouse: {
+        select: { id: true, name: true, city: true },
+      },
+    },
+    orderBy: { [sortBy]: sortOrder },
+  })
+
+  // Group by deliveryNoteRef
+  const blMap = new Map<
+    string,
+    {
+      ref: string
+      parcels: typeof internalDeliveries
+      warehouse: (typeof internalDeliveries)[0]["warehouse"]
+      createdAt: Date
+      totalCodAmount: number
+      pdfUrls: {
+        standard: string | null
+        labelsA4: string | null
+        labels10x10: string | null
+      }
+    }
+  >()
+
+  for (const delivery of internalDeliveries) {
+    const ref = delivery.deliveryNoteRef!
+    if (!blMap.has(ref)) {
+      blMap.set(ref, {
+        ref,
+        parcels: [],
+        warehouse: delivery.warehouse,
+        createdAt: delivery.createdAt,
+        totalCodAmount: 0,
+        pdfUrls: {
+          standard: delivery.blPdfUrl,
+          labelsA4: delivery.labelA4PdfUrl,
+          labels10x10: delivery.labelPdfUrl,
+        },
+      })
+    }
+    const bl = blMap.get(ref)!
+    bl.parcels.push(delivery)
+    bl.totalCodAmount += delivery.codAmount || 0
+    if (delivery.createdAt < bl.createdAt) {
+      bl.createdAt = delivery.createdAt
+    }
+  }
+
+  // Convert to array
+  const blList = Array.from(blMap.values()).map((bl) => ({
+    ...bl,
+    parcelCount: bl.parcels.length,
+    isInternal: true,
+  }))
+
+  // Sort by date
+  blList.sort((a, b) => {
+    const aVal = a[sortBy as keyof typeof a] as Date
+    const bVal = b[sortBy as keyof typeof b] as Date
+    return sortOrder === "desc"
+      ? bVal.getTime() - aVal.getTime()
+      : aVal.getTime() - bVal.getTime()
+  })
+
+  // Paginate
+  const total = blList.length
+  const start = (page - 1) * pageSize
+  const data = blList.slice(start, start + pageSize)
+
+  return {
+    data,
+    total,
+    page,
+    pageSize,
+    totalPages: Math.ceil(total / pageSize),
+  }
+}
+
+/**
+ * Get count of NEW_PARCEL internal deliveries without a BL - scoped to warehouse
+ */
+export async function getNewInternalParcelCountForWarehouse(
+  warehouseId: number
+): Promise<number> {
+  const count = await db.internalDelivery.count({
+    where: {
+      warehouseId,
+      status: "NEW_PARCEL",
+      deliveryNoteRef: null,
+    },
+  })
+  return count
+}
+
+/**
+ * Get NEW_PARCEL internal deliveries without a BL (for selection) - scoped to warehouse
+ */
+export async function getNewInternalParcelsForBLByWarehouse(
+  warehouseId: number
+) {
+  const parcels = await db.internalDelivery.findMany({
+    where: {
+      warehouseId,
+      status: "NEW_PARCEL",
+      deliveryNoteRef: null,
+    },
+    include: {
+      order: {
+        include: {
+          customer: {
+            select: { name: true, phone: true },
+          },
+          orderItems: {
+            include: {
+              productVariantAssignment: {
+                include: {
+                  product: { select: { name: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+      warehouse: {
+        select: { id: true, name: true, city: true },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  })
+
+  return parcels
+}
+
+export type WarehouseNewInternalParcelForBL = Awaited<
+  ReturnType<typeof getNewInternalParcelsForBLByWarehouse>
+>[number]
