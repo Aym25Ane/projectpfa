@@ -138,6 +138,8 @@
     "delivery": "Livraison",
     "deliveryList": "Liste des livraisons",
     "allDeliveries": "Toutes les livraisons",
+    "parcelList": "Liste colis",
+    "waitingPickUp": "Attente de ramassage",
     "deliveryRequests": "Demandes de livraison",
     "newParcels": "Nouveaux colis",
     "inProgress": "En cours",

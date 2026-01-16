@@ -45,7 +45,6 @@ interface UnifiedRowAction {
 interface GetUnifiedDeliveryColumnsProps {
   statusCounts?: Record<string, number>
   typeCounts?: { internal: number; external: number; total: number }
-  /** Currently unused but reserved for future company filtering */
   companies?: Array<{ id: number; name: string; code: string }>
   warehouses?: Array<{ id: number; name: string; city: string | null }>
   setRowAction?: React.Dispatch<React.SetStateAction<UnifiedRowAction | null>>
@@ -55,7 +54,7 @@ interface GetUnifiedDeliveryColumnsProps {
 export function getUnifiedDeliveryColumns({
   statusCounts,
   typeCounts,
-  companies: _companies,
+  companies,
   warehouses,
   setRowAction,
   categoryStatuses,
@@ -310,8 +309,8 @@ export function getUnifiedDeliveryColumns({
       enableSorting: false,
     },
     {
-      id: "warehouse",
-      accessorKey: "warehouseName",
+      id: "warehouseId",
+      accessorKey: "warehouseId",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Warehouse" />
       ),
@@ -334,19 +333,63 @@ export function getUnifiedDeliveryColumns({
       },
       meta: {
         label: "Warehouse",
-        variant: "select",
+        variant: "multiSelect",
         icon: Warehouse,
         options:
           warehouses?.map((w) => ({
-            value: w.name,
+            value: String(w.id),
             label: w.name,
           })) ?? [],
       },
-      filterFn: (row, id, value: string) => {
-        return row.getValue(id) === value
+      filterFn: (row, id, value: string[]) => {
+        return value.includes(String(row.getValue(id)))
       },
       enableColumnFilter: true,
       enableSorting: true,
+    },
+    {
+      id: "companyId",
+      accessorKey: "companyId",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Company" />
+      ),
+      cell: ({ row }) => {
+        const companyName = row.original.companyName
+        const companyCode = row.original.companyCode
+        if (!companyName) {
+          return <span className="text-muted-foreground">—</span>
+        }
+        return (
+          <div className="flex items-center gap-2">
+            <Building2 className="h-4 w-4 text-muted-foreground" />
+            <div className="flex flex-col">
+              <span className="text-sm font-medium">{companyName}</span>
+              {companyCode && (
+                <span className="text-xs text-muted-foreground">
+                  {companyCode}
+                </span>
+              )}
+            </div>
+          </div>
+        )
+      },
+      meta: {
+        label: "Company",
+        variant: "multiSelect",
+        icon: Building2,
+        options:
+          companies?.map((c) => ({
+            value: String(c.id),
+            label: c.name,
+          })) ?? [],
+      },
+      filterFn: (row, id, value: string[]) => {
+        const companyId = row.getValue(id)
+        if (!companyId) return false
+        return value.includes(String(companyId))
+      },
+      enableColumnFilter: true,
+      enableSorting: false,
     },
     {
       id: "codAmount",
@@ -383,7 +426,12 @@ export function getUnifiedDeliveryColumns({
           </div>
         )
       },
-      enableColumnFilter: false,
+      meta: {
+        label: "Created",
+        variant: "dateRange",
+        icon: CalendarIcon,
+      },
+      enableColumnFilter: true,
       enableSorting: true,
     },
     {

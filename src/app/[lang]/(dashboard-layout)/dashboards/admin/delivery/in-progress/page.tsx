@@ -1,7 +1,7 @@
 import * as React from "react"
 
-import { DeliveryListContent } from "../_components/delivery-list-content"
 import { DeliveryPageHeader } from "../_components/delivery-page-header"
+import { UnifiedDeliveryContent } from "../_components/unified-delivery-content"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
 
@@ -37,7 +37,7 @@ export default async function InProgressPage(props: InProgressPageProps) {
           />
         }
       >
-        <DeliveryListContent
+        <UnifiedDeliveryContent
           searchParams={searchParams}
           category="in-progress"
         />

@@ -149,33 +149,20 @@ export const adminNavigationsData: NavigationType[] = [
         iconName: "Truck",
         items: [
           {
-            title: "All Deliveries",
+            title: "Parcel List",
             href: "/dashboards/admin/delivery",
           },
           {
-            title: "Delivery Requests",
-            href: "/dashboards/admin/delivery/requests",
-            label: "New",
-          },
-          {
-            title: "New Parcels",
-            href: "/dashboards/admin/delivery/new-parcels",
+            title: "Waiting Pick Up",
+            href: "/dashboards/admin/delivery/waiting-pickup",
           },
           {
             title: "In Progress",
             href: "/dashboards/admin/delivery/in-progress",
           },
           {
-            title: "Delivered",
-            href: "/dashboards/admin/delivery/delivered",
-          },
-          {
             title: "Returns",
             href: "/dashboards/admin/delivery/returns",
-          },
-          {
-            title: "Delivery Companies",
-            href: "/dashboards/admin/delivery-companies",
           },
         ],
       },
@@ -212,6 +199,17 @@ export const adminNavigationsData: NavigationType[] = [
         title: "Warehouses",
         href: "/dashboards/admin/warehouses",
         iconName: "Warehouse",
+      },
+      {
+        title: "Delivery Companies",
+        href: "/dashboards/admin/delivery-companies",
+        iconName: "Building2",
+      },
+      {
+        title: "Delivery Requests",
+        href: "/dashboards/admin/delivery/requests",
+        iconName: "PackageCheck",
+        label: "New",
       },
       {
         title: "RBAC",
@@ -376,25 +374,16 @@ export const warehouseNavigationsData: NavigationType[] = [
         iconName: "Truck",
         items: [
           {
-            title: "All Deliveries",
+            title: "Parcel List",
             href: "/dashboards/warehouse/delivery",
           },
           {
-            title: "Delivery Requests",
-            href: "/dashboards/warehouse/delivery/requests",
-            label: "New",
-          },
-          {
-            title: "New Parcels",
-            href: "/dashboards/warehouse/delivery/new-parcels",
+            title: "Waiting Pick Up",
+            href: "/dashboards/warehouse/delivery/waiting-pickup",
           },
           {
             title: "In Progress",
             href: "/dashboards/warehouse/delivery/in-progress",
-          },
-          {
-            title: "Delivered",
-            href: "/dashboards/warehouse/delivery/delivered",
           },
           {
             title: "Returns",
@@ -420,6 +409,12 @@ export const warehouseNavigationsData: NavigationType[] = [
         title: "Customers",
         href: "/dashboards/warehouse/customers",
         iconName: "UserCheck",
+      },
+      {
+        title: "Delivery Requests",
+        href: "/dashboards/warehouse/delivery/requests",
+        iconName: "PackageCheck",
+        label: "New",
       },
     ],
   },

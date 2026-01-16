@@ -1,6 +1,6 @@
 import * as React from "react"
 import { redirect } from "next/navigation"
-import { CheckCircle } from "lucide-react"
+import { PackageSearch } from "lucide-react"
 
 import { resolveLocaleParam } from "@/lib/locale"
 
@@ -11,13 +11,13 @@ import { getCurrentUserWarehouseId } from "../../_lib/warehouse-context"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
-interface WarehouseDeliveredPageProps {
+interface WarehouseWaitingPickupPageProps {
   params: Promise<{ lang: string }>
   searchParams: Promise<SearchParams>
 }
 
-export default async function WarehouseDeliveredPage(
-  props: WarehouseDeliveredPageProps
+export default async function WarehouseWaitingPickupPage(
+  props: WarehouseWaitingPickupPageProps
 ) {
   const [{ lang }, searchParams] = await Promise.all([
     props.params,
@@ -35,16 +35,18 @@ export default async function WarehouseDeliveredPage(
     <Shell className="gap-4">
       {/* Header */}
       <div className="flex items-center gap-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-green-100">
-          <CheckCircle className="h-6 w-6 text-green-600" />
+        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-purple-100">
+          <PackageSearch className="h-6 w-6 text-purple-600" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold">Delivered</h1>
-          <p className="text-muted-foreground">Successfully delivered orders</p>
+          <h1 className="text-2xl font-bold">Waiting Pick Up</h1>
+          <p className="text-muted-foreground">
+            Parcels waiting to be picked up by delivery personnel
+          </p>
         </div>
       </div>
 
-      {/* Delivery List - Filtered to delivered statuses */}
+      {/* Delivery List - Filtered to waiting-pickup statuses */}
       <React.Suspense
         fallback={
           <DataTableSkeleton
@@ -67,7 +69,7 @@ export default async function WarehouseDeliveredPage(
       >
         <UnifiedDeliveryContent
           searchParams={searchParams}
-          category="delivered"
+          category="waiting-pickup"
           scopedWarehouseId={warehouseId}
         />
       </React.Suspense>

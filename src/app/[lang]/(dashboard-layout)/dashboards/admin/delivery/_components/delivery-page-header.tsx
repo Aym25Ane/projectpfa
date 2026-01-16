@@ -1,7 +1,13 @@
 "use client"
 
 import * as React from "react"
-import { CheckCircle, Package, RotateCcw, Truck } from "lucide-react"
+import {
+  CheckCircle,
+  Package,
+  PackageSearch,
+  RotateCcw,
+  Truck,
+} from "lucide-react"
 
 import type { LucideIcon } from "lucide-react"
 import type { DeliveryCategory } from "../_lib/status-categories"
@@ -12,6 +18,7 @@ import { DELIVERY_CATEGORIES } from "../_lib/status-categories"
 
 const CATEGORY_ICONS: Record<DeliveryCategory, LucideIcon> = {
   "new-parcels": Package,
+  "waiting-pickup": PackageSearch,
   "in-progress": Truck,
   delivered: CheckCircle,
   returns: RotateCcw,
@@ -25,6 +32,11 @@ const CATEGORY_COLORS: Record<
     bg: "bg-blue-500/10",
     text: "text-blue-700 dark:text-blue-400",
     icon: "text-blue-600",
+  },
+  "waiting-pickup": {
+    bg: "bg-purple-500/10",
+    text: "text-purple-700 dark:text-purple-400",
+    icon: "text-purple-600",
   },
   "in-progress": {
     bg: "bg-amber-500/10",

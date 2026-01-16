@@ -138,6 +138,8 @@
     "delivery": "Delivery",
     "deliveryList": "Delivery List",
     "allDeliveries": "All Deliveries",
+    "parcelList": "Parcel List",
+    "waitingPickUp": "Waiting Pick Up",
     "deliveryRequests": "Delivery Requests",
     "newParcels": "New Parcels",
     "inProgress": "In Progress",

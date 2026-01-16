@@ -27,6 +27,7 @@ interface UnifiedDeliveryContentProps {
     dateTo?: string
     sortBy?: string
     sortOrder?: string
+    createdAt?: string | string[]
   }
   /**
    * Optional category filter - if provided, will filter by category statuses
@@ -64,21 +65,54 @@ export async function UnifiedDeliveryContent({
     statusFilter = categoryStatuses
   }
 
-  // Parse other filters
-  const typeFilter = searchParams.type as "INTERNAL" | "EXTERNAL" | undefined
-  const companyId = searchParams.companyId
-    ? Number(searchParams.companyId)
-    : undefined
+  // Parse type filter (can be comma-separated)
+  let typeFilter: "INTERNAL" | "EXTERNAL" | undefined = undefined
+  if (searchParams.type) {
+    const types = searchParams.type.split(",")
+    // Only set filter if exactly one type selected (otherwise show all)
+    if (types.length === 1) {
+      typeFilter = types[0] as "INTERNAL" | "EXTERNAL"
+    }
+  }
+
+  // Parse company filter (supports multi-select, comma-separated IDs)
+  let companyIds: number[] | undefined = undefined
+  if (searchParams.companyId) {
+    companyIds = searchParams.companyId
+      .split(",")
+      .map((id) => Number(id.trim()))
+      .filter((id) => !isNaN(id))
+    if (companyIds.length === 0) companyIds = undefined
+  }
+
+  // Parse warehouse filter (supports multi-select, comma-separated IDs)
   // Use scoped warehouse ID if provided, otherwise use from search params
-  const warehouseId =
-    scopedWarehouseId ??
-    (searchParams.warehouseId ? Number(searchParams.warehouseId) : undefined)
+  let warehouseIds: number[] | undefined = undefined
+  if (scopedWarehouseId) {
+    warehouseIds = [scopedWarehouseId]
+  } else if (searchParams.warehouseId) {
+    warehouseIds = searchParams.warehouseId
+      .split(",")
+      .map((id) => Number(id.trim()))
+      .filter((id) => !isNaN(id))
+    if (warehouseIds.length === 0) warehouseIds = undefined
+  }
+
   const personnelId = searchParams.personnelId
   const search = searchParams.search
-  const dateFrom = searchParams.dateFrom
-    ? new Date(searchParams.dateFrom)
-    : undefined
-  const dateTo = searchParams.dateTo ? new Date(searchParams.dateTo) : undefined
+
+  // Parse createdAt date range filter (as in product page)
+  let createdAt: [string?, string?] | undefined = undefined
+  if (searchParams.createdAt) {
+    if (Array.isArray(searchParams.createdAt)) {
+      createdAt = [searchParams.createdAt[0], searchParams.createdAt[1]]
+    } else if (typeof searchParams.createdAt === "string") {
+      // Support comma-separated string or single value
+      const arr = searchParams.createdAt.split(",")
+      createdAt = [arr[0], arr[1]]
+    }
+  }
+
   const sortBy = searchParams.sortBy ?? "createdAt"
   const sortOrder = (searchParams.sortOrder as "asc" | "desc") ?? "desc"
 
@@ -89,17 +123,16 @@ export async function UnifiedDeliveryContent({
       pageSize,
       status: statusFilter,
       type: typeFilter,
-      companyId,
-      warehouseId,
+      companyIds,
+      warehouseIds,
       personnelId,
       search,
-      dateFrom,
-      dateTo,
+      createdAt,
       sortBy,
       sortOrder,
     }),
-    getUnifiedDeliveryStats(warehouseId),
-    getDeliveryTypeCounts(warehouseId),
+    getUnifiedDeliveryStats(warehouseIds?.[0]),
+    getDeliveryTypeCounts(warehouseIds?.[0]),
     getDeliveryCompaniesForFilter(),
     getWarehousesForFilter(),
   ])

@@ -138,6 +138,8 @@
     "delivery": "التوصيل",
     "deliveryList": "قائمة التوصيل",
     "allDeliveries": "جميع التوصيلات",
+    "parcelList": "قائمة الطرود",
+    "waitingPickUp": "في انتظار الاستلام",
     "deliveryRequests": "طلبات التوصيل",
     "newParcels": "الطرود الجديدة",
     "inProgress": "قيد التقدم",

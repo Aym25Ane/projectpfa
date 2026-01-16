@@ -1,22 +1,22 @@
 import * as React from "react"
 
-import { DeliveryListContent } from "../_components/delivery-list-content"
 import { DeliveryPageHeader } from "../_components/delivery-page-header"
+import { UnifiedDeliveryContent } from "../_components/unified-delivery-content"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
-interface DeliveredPageProps {
+interface WaitingPickupPageProps {
   searchParams: Promise<SearchParams>
 }
 
-export default async function DeliveredPage(props: DeliveredPageProps) {
+export default async function WaitingPickupPage(props: WaitingPickupPageProps) {
   const searchParams = await props.searchParams
 
   return (
     <Shell className="gap-4">
-      <DeliveryPageHeader category="delivered" />
+      <DeliveryPageHeader category="waiting-pickup" />
 
       <React.Suspense
         fallback={
@@ -37,7 +37,10 @@ export default async function DeliveredPage(props: DeliveredPageProps) {
           />
         }
       >
-        <DeliveryListContent searchParams={searchParams} category="delivered" />
+        <UnifiedDeliveryContent
+          searchParams={searchParams}
+          category="waiting-pickup"
+        />
       </React.Suspense>
     </Shell>
   )

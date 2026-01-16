@@ -57,8 +57,8 @@ export type UnifiedDelivery = {
 }
 
 export interface GetUnifiedDeliveriesInput {
-  warehouseId?: number
-  companyId?: number
+  warehouseIds?: number[]
+  companyIds?: number[]
   type?: "INTERNAL" | "EXTERNAL"
   status?: InternalDeliveryStatus[]
   personnelId?: string
@@ -67,8 +67,7 @@ export interface GetUnifiedDeliveriesInput {
   pageSize?: number
   sortBy?: string
   sortOrder?: "asc" | "desc"
-  dateFrom?: Date
-  dateTo?: Date
+  createdAt?: [string?, string?]
 }
 
 /**
@@ -78,8 +77,8 @@ export async function getUnifiedDeliveries(
   input: GetUnifiedDeliveriesInput = {}
 ) {
   const {
-    warehouseId,
-    companyId,
+    warehouseIds,
+    companyIds,
     type,
     status,
     personnelId,
@@ -88,23 +87,38 @@ export async function getUnifiedDeliveries(
     pageSize = 20,
     sortBy = "createdAt",
     sortOrder = "desc",
-    dateFrom,
-    dateTo,
+    createdAt,
   } = input
+
+  // Date range filter logic (like product page)
+  let createdAtFilter: any = undefined
+  if (createdAt && (createdAt[0] || createdAt[1])) {
+    createdAtFilter = {}
+    if (createdAt[0]) {
+      const startDate = new Date(parseInt(createdAt[0]!))
+      if (!isNaN(startDate.getTime())) {
+        startDate.setHours(0, 0, 0, 0)
+        createdAtFilter.gte = startDate
+      }
+    }
+    if (createdAt[1]) {
+      const endDate = new Date(parseInt(createdAt[1]!))
+      if (!isNaN(endDate.getTime())) {
+        endDate.setHours(23, 59, 59, 999)
+        createdAtFilter.lte = endDate
+      }
+    }
+    if (Object.keys(createdAtFilter).length === 0) {
+      createdAtFilter = undefined
+    }
+  }
 
   // Build parallel queries for both types
   const internalWhere = {
-    ...(warehouseId && { warehouseId }),
+    ...(warehouseIds?.length && { warehouseId: { in: warehouseIds } }),
     ...(status?.length && { status: { in: status } }),
     ...(personnelId && { deliveryPersonnelId: personnelId }),
-    ...(dateFrom || dateTo
-      ? {
-          createdAt: {
-            ...(dateFrom && { gte: dateFrom }),
-            ...(dateTo && { lte: dateTo }),
-          },
-        }
-      : {}),
+    ...(createdAtFilter && { createdAt: createdAtFilter }),
     ...(search
       ? {
           OR: [
@@ -135,17 +149,10 @@ export async function getUnifiedDeliveries(
   }
 
   const externalWhere = {
-    ...(warehouseId && { warehouseId }),
-    ...(companyId && { companyId }),
+    ...(warehouseIds?.length && { warehouseId: { in: warehouseIds } }),
+    ...(companyIds?.length && { companyId: { in: companyIds } }),
     ...(status?.length && { currentInternalStatus: { in: status } }),
-    ...(dateFrom || dateTo
-      ? {
-          createdAt: {
-            ...(dateFrom && { gte: dateFrom }),
-            ...(dateTo && { lte: dateTo }),
-          },
-        }
-      : {}),
+    ...(createdAtFilter && { createdAt: createdAtFilter }),
     ...(search
       ? {
           OR: [
@@ -170,7 +177,10 @@ export async function getUnifiedDeliveries(
   }
 
   // Determine which queries to run based on type filter
-  const shouldQueryInternal = !type || type === "INTERNAL"
+  // Don't query internal if filtering by company (internal deliveries have no company)
+  // Don't query external if filtering by personnel (external deliveries have no personnel)
+  const shouldQueryInternal =
+    (!type || type === "INTERNAL") && !companyIds?.length
   const shouldQueryExternal = (!type || type === "EXTERNAL") && !personnelId
 
   // Run queries in parallel

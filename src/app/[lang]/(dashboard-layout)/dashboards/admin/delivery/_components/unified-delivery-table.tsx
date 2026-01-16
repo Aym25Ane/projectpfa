@@ -91,7 +91,8 @@ export function UnifiedDeliveryTable({
       sorting: [{ id: "createdAt", desc: true }],
       columnPinning: { right: ["actions"] },
       columnVisibility: {
-        warehouse: false, // Hidden by default
+        warehouseId: false, // Hidden by default
+        companyId: false, // Hidden by default
       },
       pagination: { pageIndex: 0, pageSize: 20 },
     },

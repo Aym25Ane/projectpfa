@@ -3,16 +3,19 @@ import type { InternalDeliveryStatus } from "@prisma/client"
 /**
  * Status categories for delivery list pages
  *
- * Based on the InternalDeliveryStatus enum, we group statuses into 4 categories:
- * 1. NEW_PARCELS - Freshly created parcels waiting to be processed
- * 2. IN_PROGRESS - Parcels in transit, being delivered, or with communication issues
- * 3. DELIVERED - Successfully delivered parcels
- * 4. RETURNS - Failed deliveries, cancelled, refused, returned
+ * Based on the InternalDeliveryStatus enum, we group statuses into categories:
+ * 1. NEW_PARCELS - Freshly created parcels (just created)
+ * 2. WAITING_PICKUP - Waiting for pickup or pre-picked up
+ * 3. IN_PROGRESS - Parcels in transit, being delivered, or with communication issues
+ * 4. DELIVERED - Successfully delivered parcels
+ * 5. RETURNS - Failed deliveries, cancelled, refused, returned
  */
 
-// Category 1: New Parcels - Just created, waiting for pickup
-export const NEW_PARCEL_STATUSES: InternalDeliveryStatus[] = [
-  "NEW_PARCEL",
+// Category 1: New Parcels - Just created
+export const NEW_PARCEL_STATUSES: InternalDeliveryStatus[] = ["NEW_PARCEL"]
+
+// Category 2: Waiting Pick Up - Waiting for pickup
+export const WAITING_PICKUP_STATUSES: InternalDeliveryStatus[] = [
   "WAITING_PICKUP",
   "PRE_PICKED_UP",
 ]
@@ -82,6 +85,7 @@ export const RETURN_STATUSES: InternalDeliveryStatus[] = [
 // Type for category keys
 export type DeliveryCategory =
   | "new-parcels"
+  | "waiting-pickup"
   | "in-progress"
   | "delivered"
   | "returns"
@@ -99,10 +103,17 @@ export const DELIVERY_CATEGORIES: Record<
 > = {
   "new-parcels": {
     title: "New Parcels",
-    description: "Freshly created parcels waiting to be picked up",
+    description: "Freshly created parcels",
     statuses: NEW_PARCEL_STATUSES,
     icon: "Package",
     color: "blue",
+  },
+  "waiting-pickup": {
+    title: "Waiting Pick Up",
+    description: "Parcels waiting to be picked up",
+    statuses: WAITING_PICKUP_STATUSES,
+    icon: "PackageSearch",
+    color: "purple",
   },
   "in-progress": {
     title: "In Progress",
