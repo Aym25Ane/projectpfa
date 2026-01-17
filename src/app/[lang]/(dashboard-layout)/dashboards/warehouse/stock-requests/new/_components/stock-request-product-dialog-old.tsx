@@ -1,26 +1,29 @@
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
+import { Minus, Package, Plus } from "lucide-react"
+
+import type { StockRequestCartItem } from "../types"
+
+import { cn } from "@/lib/utils"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Card, CardContent } from "@/components/ui/card"
-import { Package, Plus, Minus } from "lucide-react"
-import { cn } from "@/lib/utils"
-
 import { getProductVariantsForStockRequest } from "../_lib/queries"
-import type { StockRequestCartItem } from "../types"
 
 interface StockRequestProductDialogProps {
   productId: number | null
-  sourceType: 'MAIN_STOCK' | 'WAREHOUSE'
+  sourceType: "MAIN_STOCK" | "WAREHOUSE"
   sourceWarehouseId?: number
   isOpen: boolean
   onClose: () => void
@@ -62,9 +65,12 @@ export function StockRequestProductDialog({
   cartItems,
   onAddToCart,
 }: StockRequestProductDialogProps) {
-  const [productDetails, setProductDetails] = React.useState<ProductDetails | null>(null)
+  const [productDetails, setProductDetails] =
+    React.useState<ProductDetails | null>(null)
   const [loading, setLoading] = React.useState(false)
-  const [selectedVariants, setSelectedVariants] = React.useState<Record<number, number>>({})
+  const [selectedVariants, setSelectedVariants] = React.useState<
+    Record<number, number>
+  >({})
 
   // Load product details when dialog opens
   React.useEffect(() => {
@@ -96,19 +102,26 @@ export function StockRequestProductDialog({
 
   // Check if variant is already in cart
   const isVariantInCart = (variantAssignmentId: number) => {
-    return cartItems.some(item => item.variantAssignmentId === variantAssignmentId)
+    return cartItems.some(
+      (item) => item.variantAssignmentId === variantAssignmentId
+    )
   }
 
   // Get cart item for variant
   const getCartItemForVariant = (variantAssignmentId: number) => {
-    return cartItems.find(item => item.variantAssignmentId === variantAssignmentId)
+    return cartItems.find(
+      (item) => item.variantAssignmentId === variantAssignmentId
+    )
   }
 
   // Handle quantity change
-  const handleQuantityChange = (variantAssignmentId: number, quantity: number) => {
-    setSelectedVariants(prev => ({
+  const handleQuantityChange = (
+    variantAssignmentId: number,
+    quantity: number
+  ) => {
+    setSelectedVariants((prev) => ({
       ...prev,
-      [variantAssignmentId]: Math.max(1, quantity)
+      [variantAssignmentId]: Math.max(1, quantity),
     }))
   }
 
@@ -132,15 +145,15 @@ export function StockRequestProductDialog({
       availableQuantity: variant.availableQuantity,
       imageUrl: productDetails.product.image,
       addedAt: new Date(),
-      addMethod: 'MANUAL',
+      addMethod: "MANUAL",
     }
 
     onAddToCart(cartItem)
-    
+
     // Reset selected quantity for this variant
-    setSelectedVariants(prev => ({
+    setSelectedVariants((prev) => ({
       ...prev,
-      [variant.variantAssignmentId]: 1
+      [variant.variantAssignmentId]: 1,
     }))
   }
 
@@ -167,12 +180,15 @@ export function StockRequestProductDialog({
           <div className="space-y-6">
             {/* Product Header */}
             <div className="flex gap-4">
-              <div className="flex-shrink-0">
+              <div className="flex-shrink-0 relative w-20 h-20">
                 {productDetails.product.image ? (
-                  <img
+                  <Image
                     src={productDetails.product.image}
                     alt={productDetails.product.name}
-                    className="w-20 h-20 object-cover rounded-lg"
+                    fill
+                    className="object-cover rounded-lg"
+                    loading="lazy"
+                    decoding="async"
                   />
                 ) : (
                   <div className="w-20 h-20 bg-muted rounded-lg flex items-center justify-center">
@@ -181,12 +197,18 @@ export function StockRequestProductDialog({
                 )}
               </div>
               <div className="flex-1">
-                <h3 className="font-semibold text-lg">{productDetails.product.name}</h3>
+                <h3 className="font-semibold text-lg">
+                  {productDetails.product.name}
+                </h3>
                 <p className="text-sm text-muted-foreground">
-                  {productDetails.product.code} • {productDetails.product.categoryName}
+                  {productDetails.product.code} •{" "}
+                  {productDetails.product.categoryName}
                 </p>
                 <p className="text-sm">
-                  Buy Price: <span className="font-medium">{productDetails.product.buyPrice.toFixed(2)} DH</span>
+                  Buy Price:{" "}
+                  <span className="font-medium">
+                    {productDetails.product.buyPrice.toFixed(2)} DH
+                  </span>
                 </p>
               </div>
             </div>
@@ -194,7 +216,7 @@ export function StockRequestProductDialog({
             {/* Variants */}
             <div className="space-y-4">
               <h4 className="font-medium">Available Variants</h4>
-              
+
               {productDetails.variants.length === 0 ? (
                 <p className="text-muted-foreground text-center py-4">
                   No variants available for request
@@ -203,8 +225,11 @@ export function StockRequestProductDialog({
                 <div className="space-y-3">
                   {productDetails.variants.map((variant) => {
                     const inCart = isVariantInCart(variant.variantAssignmentId)
-                    const cartItem = getCartItemForVariant(variant.variantAssignmentId)
-                    const selectedQty = selectedVariants[variant.variantAssignmentId] || 1
+                    const cartItem = getCartItemForVariant(
+                      variant.variantAssignmentId
+                    )
+                    const selectedQty =
+                      selectedVariants[variant.variantAssignmentId] || 1
 
                     return (
                       <Card key={variant.variantAssignmentId}>
@@ -212,27 +237,43 @@ export function StockRequestProductDialog({
                           <div className="flex items-center justify-between">
                             <div className="flex-1">
                               <div className="flex items-center gap-2 mb-2">
-                                <h5 className="font-medium">{variant.variantName}</h5>
+                                <h5 className="font-medium">
+                                  {variant.variantName}
+                                </h5>
                                 {variant.color && (
                                   <div
                                     className="w-4 h-4 rounded-full border"
-                                    style={{ backgroundColor: variant.color.hexCode || '#ccc' }}
+                                    style={{
+                                      backgroundColor:
+                                        variant.color.hexCode || "#ccc",
+                                    }}
                                   />
                                 )}
                                 {inCart && (
-                                  <Badge variant="secondary" className="text-xs">
+                                  <Badge
+                                    variant="secondary"
+                                    className="text-xs"
+                                  >
                                     In Cart ({cartItem?.requestedQuantity})
                                   </Badge>
                                 )}
                               </div>
-                              
+
                               <div className="flex items-center gap-4 text-sm text-muted-foreground">
                                 <span>SKU: {variant.sku}</span>
-                                <span>Available: {variant.availableQuantity}</span>
-                                <span className={cn(
-                                  variant.isRequestable ? "text-green-600" : "text-red-600"
-                                )}>
-                                  {variant.isRequestable ? "Requestable" : "Not Available"}
+                                <span>
+                                  Available: {variant.availableQuantity}
+                                </span>
+                                <span
+                                  className={cn(
+                                    variant.isRequestable
+                                      ? "text-green-600"
+                                      : "text-red-600"
+                                  )}
+                                >
+                                  {variant.isRequestable
+                                    ? "Requestable"
+                                    : "Not Available"}
                                 </span>
                               </div>
                             </div>
@@ -243,43 +284,55 @@ export function StockRequestProductDialog({
                                   <>
                                     {/* Quantity Selector */}
                                     <div className="flex items-center gap-2">
-                                      <Label htmlFor={`qty-${variant.variantAssignmentId}`} className="text-sm">
+                                      <Label
+                                        htmlFor={`qty-${variant.variantAssignmentId}`}
+                                        className="text-sm"
+                                      >
                                         Qty:
                                       </Label>
                                       <div className="flex items-center gap-1">
                                         <Button
                                           variant="outline"
                                           size="sm"
-                                          onClick={() => handleQuantityChange(
-                                            variant.variantAssignmentId, 
-                                            selectedQty - 1
-                                          )}
+                                          onClick={() =>
+                                            handleQuantityChange(
+                                              variant.variantAssignmentId,
+                                              selectedQty - 1
+                                            )
+                                          }
                                           disabled={selectedQty <= 1}
                                         >
                                           <Minus className="h-3 w-3" />
                                         </Button>
-                                        
+
                                         <Input
                                           id={`qty-${variant.variantAssignmentId}`}
                                           type="number"
                                           value={selectedQty}
-                                          onChange={(e) => handleQuantityChange(
-                                            variant.variantAssignmentId,
-                                            parseInt(e.target.value) || 1
-                                          )}
+                                          onChange={(e) =>
+                                            handleQuantityChange(
+                                              variant.variantAssignmentId,
+                                              parseInt(e.target.value) || 1
+                                            )
+                                          }
                                           min={1}
                                           max={variant.availableQuantity}
                                           className="w-16 text-center h-8"
                                         />
-                                        
+
                                         <Button
                                           variant="outline"
                                           size="sm"
-                                          onClick={() => handleQuantityChange(
-                                            variant.variantAssignmentId,
-                                            selectedQty + 1
-                                          )}
-                                          disabled={selectedQty >= variant.availableQuantity}
+                                          onClick={() =>
+                                            handleQuantityChange(
+                                              variant.variantAssignmentId,
+                                              selectedQty + 1
+                                            )
+                                          }
+                                          disabled={
+                                            selectedQty >=
+                                            variant.availableQuantity
+                                          }
                                         >
                                           <Plus className="h-3 w-3" />
                                         </Button>
@@ -296,7 +349,10 @@ export function StockRequestProductDialog({
                                     </Button>
                                   </>
                                 ) : (
-                                  <Badge variant="outline" className="text-green-600">
+                                  <Badge
+                                    variant="outline"
+                                    className="text-green-600"
+                                  >
                                     Added to Cart
                                   </Badge>
                                 )}
@@ -314,7 +370,9 @@ export function StockRequestProductDialog({
         ) : (
           <div className="text-center py-8">
             <Package className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-            <p className="text-muted-foreground">Failed to load product details</p>
+            <p className="text-muted-foreground">
+              Failed to load product details
+            </p>
           </div>
         )}
       </DialogContent>

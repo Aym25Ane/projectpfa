@@ -1,18 +1,23 @@
 "use client"
 
 import * as React from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { Trash2, Package, Plus, Minus } from "lucide-react"
+import Image from "next/image"
+import { Minus, Package, Plus, Trash2 } from "lucide-react"
 
 import type { StockRequestCartItem } from "../types"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 
 interface StockRequestCartTableProps {
   items: StockRequestCartItem[]
   onRemoveItem: (variantAssignmentId: number) => void
-  onUpdateItem: (variantAssignmentId: number, updates: Partial<StockRequestCartItem>) => void
+  onUpdateItem: (
+    variantAssignmentId: number,
+    updates: Partial<StockRequestCartItem>
+  ) => void
 }
 
 export function StockRequestCartTable({
@@ -20,7 +25,10 @@ export function StockRequestCartTable({
   onRemoveItem,
   onUpdateItem,
 }: StockRequestCartTableProps) {
-  const totalItems = items.reduce((sum, item) => sum + item.requestedQuantity, 0)
+  const totalItems = items.reduce(
+    (sum, item) => sum + item.requestedQuantity,
+    0
+  )
 
   if (items.length === 0) {
     return (
@@ -61,12 +69,15 @@ export function StockRequestCartTable({
               className="flex items-center gap-3 p-3 border rounded-lg"
             >
               {/* Product Image */}
-              <div className="flex-shrink-0">
+              <div className="flex-shrink-0 relative w-12 h-12">
                 {item.imageUrl ? (
-                  <img
+                  <Image
                     src={item.imageUrl}
                     alt={item.productName}
-                    className="w-12 h-12 object-cover rounded"
+                    fill
+                    className="object-cover rounded"
+                    loading="lazy"
+                    decoding="async"
                   />
                 ) : (
                   <div className="w-12 h-12 bg-muted rounded flex items-center justify-center">
@@ -95,34 +106,46 @@ export function StockRequestCartTable({
                   size="sm"
                   onClick={() => {
                     const newQuantity = Math.max(1, item.requestedQuantity - 1)
-                    onUpdateItem(item.variantAssignmentId, { requestedQuantity: newQuantity })
+                    onUpdateItem(item.variantAssignmentId, {
+                      requestedQuantity: newQuantity,
+                    })
                   }}
                   disabled={item.requestedQuantity <= 1}
                 >
                   <Minus className="h-3 w-3" />
                 </Button>
-                
+
                 <div className="w-16">
                   <Input
                     type="number"
                     value={item.requestedQuantity}
                     onChange={(e) => {
                       const value = parseInt(e.target.value) || 1
-                      const newQuantity = Math.max(1, Math.min(value, item.availableQuantity))
-                      onUpdateItem(item.variantAssignmentId, { requestedQuantity: newQuantity })
+                      const newQuantity = Math.max(
+                        1,
+                        Math.min(value, item.availableQuantity)
+                      )
+                      onUpdateItem(item.variantAssignmentId, {
+                        requestedQuantity: newQuantity,
+                      })
                     }}
                     min={1}
                     max={item.availableQuantity}
                     className="text-center text-sm h-8"
                   />
                 </div>
-                
+
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    const newQuantity = Math.min(item.availableQuantity, item.requestedQuantity + 1)
-                    onUpdateItem(item.variantAssignmentId, { requestedQuantity: newQuantity })
+                    const newQuantity = Math.min(
+                      item.availableQuantity,
+                      item.requestedQuantity + 1
+                    )
+                    onUpdateItem(item.variantAssignmentId, {
+                      requestedQuantity: newQuantity,
+                    })
                   }}
                   disabled={item.requestedQuantity >= item.availableQuantity}
                 >

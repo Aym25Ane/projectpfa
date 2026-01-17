@@ -52,7 +52,6 @@ export default function UploadComponent({
       }
 
       setIsCompressing(true)
-      toast.info(dictionary.optimizingImages ?? "Optimizing images...")
 
       try {
         const compressedFiles = await compressImages(
@@ -68,7 +67,7 @@ export default function UploadComponent({
         return files
       }
     },
-    [isImageUpload, dictionary]
+    [isImageUpload]
   )
 
   const handleClientUploadComplete = useCallback(
@@ -174,9 +173,7 @@ export default function UploadComponent({
         {(isUploading || isCompressing) && (
           <div className="flex items-center text-sm text-muted-foreground">
             <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            {isCompressing
-              ? (dictionary.optimizingImages ?? "Optimizing...")
-              : dictionary.uploading}
+            {isCompressing ? "Optimizing..." : dictionary.uploading}
           </div>
         )}
       </div>

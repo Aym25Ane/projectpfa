@@ -1,19 +1,22 @@
 "use client"
 
 import * as React from "react"
-import { Card, CardContent } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { Package, Plus, Eye, Search} from "lucide-react"
-import { cn } from "@/lib/utils"
-import { useDebounce } from "@/hooks/use-debounce"
+import Image from "next/image"
+import { Eye, Package, Plus, Search } from "lucide-react"
 
-import { getProductsForStockRequest } from "../_lib/queries"
 import type { ProductStockForRequest, StockRequestCartItem } from "../types"
 
+import { cn } from "@/lib/utils"
+
+import { useDebounce } from "@/hooks/use-debounce"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { getProductsForStockRequest } from "../_lib/queries"
+
 interface StockRequestProductGridProps {
-  sourceType: 'MAIN_STOCK' | 'WAREHOUSE'
+  sourceType: "MAIN_STOCK" | "WAREHOUSE"
   sourceWarehouseId?: number
   cartItems: StockRequestCartItem[]
   onViewProductDetails: (productId: number) => void
@@ -38,7 +41,7 @@ export function StockRequestProductGrid({
   React.useEffect(() => {
     async function loadProducts() {
       if (!sourceType) return
-      
+
       setLoading(true)
       try {
         const result = await getProductsForStockRequest({
@@ -50,13 +53,13 @@ export function StockRequestProductGrid({
           sort: "name",
           order: "asc",
         })
-        
+
         if (page === 1) {
           setProducts(result.products)
         } else {
-          setProducts(prev => [...prev, ...result.products])
+          setProducts((prev) => [...prev, ...result.products])
         }
-        
+
         setHasMore(page < result.pagination.totalPages)
       } catch (error) {
         console.error("Failed to load products:", error)
@@ -78,12 +81,12 @@ export function StockRequestProductGrid({
 
   // Check if product is already in cart
   const isInCart = (productId: number) => {
-    return cartItems.some(item => item.productId === productId)
+    return cartItems.some((item) => item.productId === productId)
   }
 
   const loadMore = () => {
     if (!loading && hasMore) {
-      setPage(prev => prev + 1)
+      setPage((prev) => prev + 1)
     }
   }
 
@@ -94,7 +97,7 @@ export function StockRequestProductGrid({
         <div className="flex gap-4">
           <div className="h-10 w-full max-w-md bg-muted animate-pulse rounded" />
         </div>
-        
+
         {/* Grid skeleton */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -119,7 +122,9 @@ export function StockRequestProductGrid({
         <Package className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
         <h3 className="text-lg font-medium mb-2">No Products Found</h3>
         <p className="text-muted-foreground">
-          {search ? "Try adjusting your search terms" : "No products available in this source"}
+          {search
+            ? "Try adjusting your search terms"
+            : "No products available in this source"}
         </p>
       </div>
     )
@@ -152,7 +157,7 @@ export function StockRequestProductGrid({
       {/* Product Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {products.map((product) => (
-          <Card 
+          <Card
             key={product.id}
             className={cn(
               "transition-colors hover:border-primary/50",
@@ -162,12 +167,15 @@ export function StockRequestProductGrid({
             <CardContent className="p-4">
               <div className="space-y-3">
                 {/* Product Image */}
-                <div className="aspect-square bg-muted rounded-lg overflow-hidden">
+                <div className="aspect-square bg-muted rounded-lg overflow-hidden relative">
                   {product.image ? (
-                    <img
+                    <Image
                       src={product.image}
                       alt={product.name}
-                      className="w-full h-full object-cover"
+                      fill
+                      className="object-cover"
+                      loading="lazy"
+                      decoding="async"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
@@ -188,19 +196,24 @@ export function StockRequestProductGrid({
                       </Badge>
                     )}
                   </div>
-                  
+
                   <p className="text-xs text-muted-foreground">
                     {product.code} • {product.categoryName}
                   </p>
-                  
+
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">
-                      {product.variantCount} variant{product.variantCount !== 1 ? 's' : ''}
+                      {product.variantCount} variant
+                      {product.variantCount !== 1 ? "s" : ""}
                     </span>
-                    <span className={cn(
-                      "font-medium",
-                      product.availableQuantity > 0 ? "text-green-600" : "text-red-600"
-                    )}>
+                    <span
+                      className={cn(
+                        "font-medium",
+                        product.availableQuantity > 0
+                          ? "text-green-600"
+                          : "text-red-600"
+                      )}
+                    >
                       {product.availableQuantity} available
                     </span>
                   </div>
@@ -217,7 +230,7 @@ export function StockRequestProductGrid({
                     <Eye className="h-3 w-3 mr-1" />
                     View Details
                   </Button>
-                  
+
                   {product.availableQuantity > 0 && (
                     <Button
                       size="sm"
@@ -239,7 +252,7 @@ export function StockRequestProductGrid({
       {/* Load More */}
       {hasMore && (
         <div className="flex justify-center">
-          <Button 
+          <Button
             onClick={loadMore}
             variant="outline"
             disabled={loading}

@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
 import { Loader2, Minus, Package, Plus, Trash2 } from "lucide-react"
 
 import type { CartItem } from "../../types"
@@ -125,15 +126,15 @@ function CartItemCard({
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-start gap-3 flex-1 min-w-0">
             {/* Product Image */}
-            <div className="w-20 h-20 bg-gray-100 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 border border-gray-200">
+            <div className="w-20 h-20 bg-gray-100 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 border border-gray-200 relative">
               {item.imageUrl ? (
-                <img
+                <Image
                   src={item.imageUrl}
                   alt={item.productName}
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none"
-                  }}
+                  fill
+                  className="object-cover"
+                  loading="lazy"
+                  decoding="async"
                 />
               ) : (
                 <Package className="h-8 w-8 text-gray-400" />
