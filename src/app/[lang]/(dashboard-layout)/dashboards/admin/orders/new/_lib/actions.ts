@@ -362,7 +362,7 @@ export async function createOrder(
             },
           })
 
-          if (validatedInput.status === "PENDING") {
+          if (validatedInput.status === "NOT_CONFIRMED") {
             // For PENDING orders: only reserve the quantity in warehouse stock
             await tx.warehouseStock.update({
               where: { id: item.warehouseStockId },
@@ -383,7 +383,7 @@ export async function createOrder(
                 fromWarehouseId: validatedInput.warehouseId,
                 userId: session.user.id,
                 orderId: order.id,
-                notes: `Order created as pending - reserved quantity - ${orderNumber}`,
+                notes: `Order created as not confirmed - reserved quantity - ${orderNumber}`,
               },
             })
           } else if (validatedInput.status === "CONFIRMED") {

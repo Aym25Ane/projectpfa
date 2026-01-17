@@ -2,7 +2,7 @@
   "sellerDashboard": {
     "overviewStats": {
       "title": "Aperçu",
-      "pendingBadge": "{count} en attente",
+      "pendingBadge": "{count} non confirmées",
       "cards": {
         "totalSales": {
           "title": "Ventes totales",
@@ -21,7 +21,7 @@
           "description": "Commissions perçues"
         },
         "pending": {
-          "title": "En attente",
+          "title": "Non confirmées",
           "description": "En attente de confirmation"
         },
         "completed": {
@@ -100,8 +100,8 @@
       "moreItems": "+{count} de plus",
       "itemCountSingular": "{count} article",
       "itemCountPlural": "{count} articles",
-      "orderStatus": {
-        "PENDING": "En attente",
+        "orderStatus": {
+          "NOT_CONFIRMED": "Non confirmé",
         "CONFIRMED": "Confirmée",
         "CANCELLED": "Annulée",
         "PROCESSING": "En traitement"
@@ -621,7 +621,7 @@
           },
           "reserved": {
             "label": "{count} articles réservés",
-            "caption": "Ces articles sont réservés pour des commandes en attente"
+            "caption": "Ces articles sont réservés pour des commandes non confirmées"
           },
           "table": {
             "title": "Sélectionner une variante à ajouter à la commande",
@@ -654,7 +654,7 @@
         "title": "Commande {orderNumber}",
         "createdOn": "Créée le {date}",
         "orderStatus": {
-          "PENDING": "En attente",
+          "NOT_CONFIRMED": "Non confirmé",
           "CONFIRMED": "Confirmée"
         },
         "paymentStatus": {
@@ -688,7 +688,7 @@
           "timeline": {
             "title": "Historique de la commande",
             "steps": {
-              "PENDING": {
+              "NOT_CONFIRMED": {
                 "label": "Commande passée",
                 "description": "La commande a été passée et est en attente de confirmation"
               },
@@ -1037,9 +1037,9 @@
           "timezone": {
             "label": "Fuseau horaire",
             "placeholder": "Sélectionner un fuseau",
-            "options": {
-              "utc": "GMT+00:00 (UTC)",
-              "morocco": "GMT+01:00 (Maroc)",
+              "NOT_CONFIRMED": {
+                "label": "Commande passée",
+                "description": "La commande a été passée et attend confirmation"
               "centralEurope": "GMT+01:00 (Europe centrale)",
               "easternUs": "GMT-05:00 (États-Unis de l'Est)",
               "pacificUs": "GMT-08:00 (États-Unis de l'Ouest)"

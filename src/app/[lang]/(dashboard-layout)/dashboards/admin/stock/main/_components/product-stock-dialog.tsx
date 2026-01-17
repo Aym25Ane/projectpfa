@@ -333,7 +333,7 @@ export function ProductStockDialog({
                           </span>
                         </div>
                         <p className="text-sm text-muted-foreground mt-1">
-                          These items are reserved for pending orders
+                          These items are reserved for not confirmed orders
                         </p>
                       </CardContent>
                     </Card>

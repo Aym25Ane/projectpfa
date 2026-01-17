@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { OrderStatus } from "@prisma/client"
 import {
   ArrowLeft,
   Calendar,
@@ -70,10 +71,10 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
         <div className="flex items-center gap-2">
           <OrderStatusBadge status={order.status} />
           <PaymentStatusBadge status={order.paymentStatus} />
-          {/* Show edit button for PENDING, CONFIRMED and PROCESSING orders */}
-          {(order.status === "PENDING" ||
-            order.status === "CONFIRMED" ||
-            order.status === "PROCESSING") && (
+          {/* Show edit button for NOT_CONFIRMED, CONFIRMED and PROCESSING orders */}
+          {(order.status === OrderStatus.NOT_CONFIRMED ||
+            order.status === OrderStatus.CONFIRMED ||
+            order.status === OrderStatus.PROCESSING) && (
             <Button size="sm" asChild>
               <Link href={`/dashboards/admin/orders/${orderId}/edit`}>
                 <Edit className="h-4 w-4 mr-2" />

@@ -20,10 +20,11 @@ interface AdminProfilePageProps {
 }
 
 export default async function AdminProfilePage({ params }: AdminProfilePageProps) {
+
   const { lang } = await params
   const locale = resolveLocaleParam(lang)
   const session = await auth()
-  
+
   if (!session?.user?.id) {
     redirect(ensureLocalizedPathname("/sign-in", locale))
   }

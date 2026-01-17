@@ -23,7 +23,7 @@ export default async function NewOrdersPage(props: NewOrdersPageProps) {
 
   const promises = Promise.all([
     getOrders(search, undefined, undefined, {
-      statusFilter: ["PENDING", "CONFIRMED"],
+      statusFilter: ["NOT_CONFIRMED", "CONFIRMED"],
     }),
     getOrderStatusCounts(),
     getOrderPaymentStatusCounts(),

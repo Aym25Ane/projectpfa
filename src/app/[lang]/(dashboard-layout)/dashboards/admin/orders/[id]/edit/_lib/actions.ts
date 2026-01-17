@@ -5,6 +5,7 @@ import { logTeamMemberActivity } from "@/actions/seller-team/activity"
 import { ActivityTypes } from "@/actions/seller-team/activity-types"
 import { auth } from "@/auth"
 
+import type { OrderStatus } from "@prisma/client"
 import type {
   EditCustomerLookupSchema,
   EditManualOrderItemsBatchSchema,
@@ -677,7 +678,7 @@ export async function editOrder(
             deliveryFeeAmount: deliveryFeeAmount,
             totalPrice: newTotalPrice,
             paymentMethod: validatedInput.paymentMethod,
-            status: validatedInput.status,
+            status: validatedInput.status as OrderStatus,
             paymentStatus: validatedInput.paymentStatus,
             notes: validatedInput.notes,
             updatedAt: new Date(),

@@ -1,8 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import { Trash2 } from "lucide-react"
 
 import type { OrderWithRelations } from "./orders-table-columns"
 
@@ -36,15 +36,15 @@ export function DeleteOrdersDialog({
 
   // Check if any orders are confirmed
   const hasConfirmedOrders = React.useMemo(() => {
-    return orders.some(order => order.status === 'CONFIRMED')
+    return orders.some((order) => order.status === "CONFIRMED")
   }, [orders])
 
   // Get confirmed order numbers for display
   const confirmedOrderNumbers = React.useMemo(() => {
     return orders
-      .filter(order => order.status === 'CONFIRMED')
-      .map(order => order.orderNumber)
-      .join(', ')
+      .filter((order) => order.status === "CONFIRMED")
+      .map((order) => order.orderNumber)
+      .join(", ")
   }, [orders])
 
   function onDelete() {
@@ -73,11 +73,15 @@ export function DeleteOrdersDialog({
     <Dialog {...props}>
       {showTrigger ? (
         <DialogTrigger asChild>
-          <Button 
-            variant="outline" 
-            size="sm" 
+          <Button
+            variant="outline"
+            size="sm"
             disabled={hasConfirmedOrders}
-            title={hasConfirmedOrders ? `Cannot delete confirmed orders: ${confirmedOrderNumbers}` : undefined}
+            title={
+              hasConfirmedOrders
+                ? `Cannot delete confirmed orders: ${confirmedOrderNumbers}`
+                : undefined
+            }
           >
             <Trash2 className="mr-2 size-4" aria-hidden="true" />
             Delete ({orders.length})
@@ -90,15 +94,21 @@ export function DeleteOrdersDialog({
           <DialogDescription>
             {hasConfirmedOrders ? (
               <>
-                Cannot delete confirmed orders: <span className="font-medium text-destructive">{confirmedOrderNumbers}</span>.
+                Cannot delete confirmed orders:{" "}
+                <span className="font-medium text-destructive">
+                  {confirmedOrderNumbers}
+                </span>
+                .
                 <br />
-                Only pending orders can be deleted. Confirmed orders must be reverted to pending status first.
+                Only not confirmed orders can be deleted. Confirmed orders must
+                be reverted to not confirmed status first.
               </>
             ) : (
               <>
                 This action cannot be undone. This will permanently delete{" "}
                 <span className="font-medium">{orders.length}</span>
-                {orders.length === 1 ? " order" : " orders"} and all associated order items from our servers.
+                {orders.length === 1 ? " order" : " orders"} and all associated
+                order items from our servers.
               </>
             )}
           </DialogDescription>

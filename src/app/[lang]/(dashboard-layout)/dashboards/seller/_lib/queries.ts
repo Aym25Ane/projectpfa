@@ -54,11 +54,11 @@ export async function getSellerStats(): Promise<SellerStats> {
         where: { sellerId },
       }),
 
-      // Pending orders
+      // Not confirmed orders
       db.order.count({
         where: {
           sellerId,
-          status: "PENDING",
+          status: "NOT_CONFIRMED",
         },
       }),
 
@@ -266,7 +266,7 @@ export async function getQuickActions(): Promise<QuickActionItem[]> {
     const sellerId = await getCurrentSeller()
 
     const pendingOrdersCount = await db.order.count({
-      where: { sellerId, status: "PENDING" },
+      where: { sellerId, status: "NOT_CONFIRMED" },
     })
 
     return [

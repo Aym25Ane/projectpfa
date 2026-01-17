@@ -24,9 +24,9 @@ interface OrderTimelineProps {
 }
 
 const DEFAULT_STEPS: Record<string, TimelineStepDictionary> = {
-  PENDING: {
+  NOT_CONFIRMED: {
     label: "Order Placed",
-    description: "Order has been placed and is pending confirmation",
+    description: "Order has been placed and is awaiting confirmation",
   },
   CONFIRMED: {
     label: "Order Confirmed",
@@ -41,7 +41,7 @@ export function OrderTimeline({
 }: OrderTimelineProps) {
   const timelineSteps = [
     {
-      key: "PENDING",
+      key: "NOT_CONFIRMED",
       icon: Circle,
       date: order.createdAt,
     },
@@ -53,7 +53,7 @@ export function OrderTimeline({
   ]
 
   const getStepStatus = (stepKey: string) => {
-    const statusOrder = ["PENDING", "CONFIRMED"]
+    const statusOrder = ["NOT_CONFIRMED", "CONFIRMED"]
     const currentIndex = statusOrder.indexOf(order.status)
     const stepIndex = statusOrder.indexOf(stepKey)
 

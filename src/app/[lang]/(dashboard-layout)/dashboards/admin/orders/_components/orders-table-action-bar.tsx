@@ -122,7 +122,7 @@ export function OrdersTableActionBar({
     // Prevent deletion if any confirmed orders are selected
     if (hasConfirmedOrders) {
       toast.error(
-        "Cannot delete confirmed orders. Only pending orders can be deleted."
+        "Cannot delete confirmed orders. Only not confirmed orders can be deleted."
       )
       return
     }
@@ -183,7 +183,9 @@ export function OrdersTableActionBar({
           </SelectTrigger>
           <SelectContent align="center">
             <SelectGroup>
-              <SelectItem value="PENDING">Set to Pending</SelectItem>
+              <SelectItem value="NOT_CONFIRMED">
+                Set to Not Confirmed
+              </SelectItem>
               <SelectItem value="CONFIRMED">Set to Confirmed</SelectItem>
             </SelectGroup>
           </SelectContent>

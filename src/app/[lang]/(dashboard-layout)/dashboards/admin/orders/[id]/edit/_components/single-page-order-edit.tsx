@@ -347,7 +347,7 @@ export function SinglePageOrderEdit({
         deliveryFeeId: deliveryResult.deliveryFeeId,
         deliveryFeeAmount: deliveryResult.fee,
         paymentMethod: order.paymentMethod,
-        status: order.status as "PENDING" | "CONFIRMED" | "PROCESSING",
+        status: order.status as "NOT_CONFIRMED" | "CONFIRMED" | "PROCESSING",
         paymentStatus: order.paymentStatus,
         notes: orderNotes,
       }

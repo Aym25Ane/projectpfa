@@ -71,7 +71,7 @@ export default async function SellerNewOrdersPage(
   // Get new orders (pending + confirmed) for effective seller
   const promises = Promise.all([
     getOrders(search, undefined, effectiveSellerId, {
-      statusFilter: ["PENDING", "CONFIRMED"],
+      statusFilter: ["NOT_CONFIRMED", "CONFIRMED"],
     }),
     getOrderStatusCounts(undefined, effectiveSellerId),
     getOrderPaymentStatusCounts(undefined, effectiveSellerId),

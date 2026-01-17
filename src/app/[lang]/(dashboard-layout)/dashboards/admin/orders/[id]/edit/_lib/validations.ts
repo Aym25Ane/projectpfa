@@ -50,7 +50,7 @@ export const editOrderSchema = z.object({
     "MOBILE_PAYMENT",
     "CHEQUE",
   ]),
-  status: z.enum(["PENDING", "CONFIRMED", "PROCESSING"]),
+  status: z.enum(["NOT_CONFIRMED", "CONFIRMED", "PROCESSING"]),
   paymentStatus: z.enum(["UNPAID", "PAID", "REFUNDED"]),
   notes: z.string().optional(),
 })

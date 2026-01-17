@@ -53,7 +53,7 @@ export default async function WarehouseNewOrdersPage(
   // Get new orders (pending + confirmed) for this specific warehouse
   const promises = Promise.all([
     getOrders(search, warehouse.id, undefined, {
-      statusFilter: ["PENDING", "CONFIRMED"],
+      statusFilter: ["NOT_CONFIRMED", "CONFIRMED"],
     }),
     getOrderStatusCounts(warehouse.id),
     getOrderPaymentStatusCounts(warehouse.id),

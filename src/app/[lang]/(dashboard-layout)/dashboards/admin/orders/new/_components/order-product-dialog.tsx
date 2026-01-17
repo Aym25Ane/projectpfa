@@ -466,7 +466,7 @@ export function OrderProductDialog({
                       </div>
                       <p className="mt-1 text-sm text-muted-foreground">
                         {reservedDictionary?.caption ??
-                          "These items are reserved for pending orders"}
+                          "These items are reserved for not confirmed orders"}
                       </p>
                     </CardContent>
                   </Card>

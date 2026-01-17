@@ -118,7 +118,7 @@ export function EditOrderSummaryStep({ orderId, order }: EditStepProps) {
         deliveryFeeId: customerData.selectedDeliveryFeeId,
         deliveryFeeAmount: customerData.customerData.deliveryFee || 0,
         paymentMethod: customerData.paymentMethod,
-        status: order.status as "PENDING" | "CONFIRMED",
+        status: order.status as "NOT_CONFIRMED" | "CONFIRMED",
         paymentStatus: order.paymentStatus,
         notes: customerData.customerData.notes,
       }

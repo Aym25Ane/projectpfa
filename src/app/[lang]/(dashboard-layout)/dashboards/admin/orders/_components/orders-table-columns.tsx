@@ -364,7 +364,10 @@ export function getOrdersTableColumns({
       cell: ({ row }) => {
         const status = row.getValue<string>("status")
         const statusConfig = {
-          PENDING: { color: "bg-yellow-100 text-yellow-800", label: "Pending" },
+          NOT_CONFIRMED: {
+            color: "bg-yellow-100 text-yellow-800",
+            label: "Not Confirmed",
+          },
           CONFIRMED: { color: "bg-blue-100 text-blue-800", label: "Confirmed" },
           PROCESSING: {
             color: "bg-purple-100 text-purple-800",
@@ -386,12 +389,16 @@ export function getOrdersTableColumns({
       meta: {
         label: "Order Status",
         variant: "multiSelect",
-        options: Object.entries(statusCounts).map(([status, count]) => ({
-          label: status.charAt(0).toUpperCase() + status.slice(1),
-          value: status.toUpperCase(),
-          count,
-          icon: Package,
-        })),
+        options: Object.entries(statusCounts).map(([status, count]) => {
+          const readableStatus =
+            status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, " ")
+          return {
+            label: readableStatus,
+            value: status.toUpperCase(),
+            count,
+            icon: Package,
+          }
+        }),
         icon: Package,
       },
       enableColumnFilter: true,
@@ -522,10 +529,10 @@ export function getOrdersTableColumns({
                     }}
                   >
                     <DropdownMenuRadioItem
-                      value="PENDING"
+                      value="NOT_CONFIRMED"
                       disabled={isUpdatePending}
                     >
-                      Pending
+                      Not Confirmed
                     </DropdownMenuRadioItem>
                     <DropdownMenuRadioItem
                       value="CONFIRMED"

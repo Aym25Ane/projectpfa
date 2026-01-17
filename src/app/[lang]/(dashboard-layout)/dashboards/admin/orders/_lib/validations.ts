@@ -109,7 +109,7 @@ export const getOrdersSchema = ordersSearchParamsSchema.extend({
 // Order update schema
 export const updateOrderSchema = z.object({
   id: z.number(),
-  status: z.enum(["PENDING", "CONFIRMED", "PROCESSING"]).optional(),
+  status: z.enum(["NOT_CONFIRMED", "CONFIRMED", "PROCESSING"]).optional(),
   paymentStatus: z.enum(["UNPAID", "PAID", "REFUNDED"]).optional(),
   notes: z.string().optional(),
   deliveryPersonId: z.string().optional(),
@@ -125,7 +125,7 @@ export const updateOrderItemSchema = z.object({
 // Order update with items schema
 export const updateOrderWithItemsSchema = z.object({
   id: z.number(),
-  status: z.enum(["PENDING", "CONFIRMED", "PROCESSING"]).optional(),
+  status: z.enum(["NOT_CONFIRMED", "CONFIRMED", "PROCESSING"]).optional(),
   paymentStatus: z.enum(["UNPAID", "PAID", "REFUNDED"]).optional(),
   notes: z.string().optional(),
   deliveryPersonId: z.string().optional(),
@@ -136,7 +136,7 @@ export const updateOrderWithItemsSchema = z.object({
 export const updateOrdersSchema = z.object({
   ids: z.array(z.number()).min(1, "At least one order must be selected"),
   status: z
-    .enum(["PENDING", "CONFIRMED", "PROCESSING", "IN_DELIVERY"])
+    .enum(["NOT_CONFIRMED", "CONFIRMED", "PROCESSING", "IN_DELIVERY"])
     .optional(),
   paymentStatus: z.enum(["UNPAID", "PAID", "REFUNDED"]).optional(),
 })

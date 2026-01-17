@@ -100,8 +100,8 @@ async function WarehouseOrderDetailsContent({ orderId }: { orderId: string }) {
         <div className="flex items-center gap-2">
           <OrderStatusBadge status={order.status} />
           <PaymentStatusBadge status={order.paymentStatus} />
-          {/* Show edit button for PENDING, CONFIRMED and PROCESSING orders */}
-          {(order.status === "PENDING" ||
+          {/* Show edit button for NOT_CONFIRMED, CONFIRMED and PROCESSING orders */}
+          {(order.status === "NOT_CONFIRMED" ||
             order.status === "CONFIRMED" ||
             order.status === "PROCESSING") && (
             <Button size="sm" asChild>

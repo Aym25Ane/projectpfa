@@ -174,7 +174,7 @@
     "overview": "Aperçu",
     "stockManagement": "Gestion des stocks",
     "lowStockAlerts": "Alertes de stock faible",
-    "pendingOrders": "Commandes en attente",
+    "pendingOrders": "Commandes non confirmées",
     "processing": "Traitement",
     "readyToShip": "Prêt à expédier",
     "shippedOrders": "Commandes expédiées",

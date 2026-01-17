@@ -31,7 +31,7 @@ import {
 const _actions = [
   "confirm",
   "send-to-processing",
-  "return-to-pending",
+  "return-to-not-confirmed",
   "export",
   "delete",
 ] as const
@@ -57,13 +57,13 @@ export function NewOrdersActionBar({
     [isPending, currentAction]
   )
 
-  // Check if selected orders are all pending or all confirmed
+  // Check if selected orders are all not confirmed or all confirmed
   const selectedStatuses = React.useMemo(() => {
     const statuses = new Set(rows.map((row) => row.original.status))
     return {
-      hasPending: statuses.has("PENDING"),
+      hasNotConfirmed: statuses.has("NOT_CONFIRMED"),
       hasConfirmed: statuses.has("CONFIRMED"),
-      allPending: statuses.size === 1 && statuses.has("PENDING"),
+      allNotConfirmed: statuses.size === 1 && statuses.has("NOT_CONFIRMED"),
       allConfirmed: statuses.size === 1 && statuses.has("CONFIRMED"),
     }
   }, [rows])
@@ -86,12 +86,12 @@ export function NewOrdersActionBar({
 
   const onConfirmOrders = React.useCallback(() => {
     setCurrentAction("confirm")
-    const pendingOrders = rows.filter(
-      (row) => row.original.status === "PENDING"
+    const notConfirmedOrders = rows.filter(
+      (row) => row.original.status === "NOT_CONFIRMED"
     )
     startTransition(async () => {
       const { error } = await updateOrders({
-        ids: pendingOrders.map((row) => row.original.id),
+        ids: notConfirmedOrders.map((row) => row.original.id),
         status: "CONFIRMED",
       })
 
@@ -100,19 +100,21 @@ export function NewOrdersActionBar({
         return
       }
       table.toggleAllRowsSelected(false)
-      toast.success(`${pendingOrders.length} order(s) confirmed successfully`)
+      toast.success(
+        `${notConfirmedOrders.length} order(s) confirmed successfully`
+      )
     })
   }, [rows, table])
 
-  const onReturnToPending = React.useCallback(() => {
-    setCurrentAction("return-to-pending")
+  const onReturnToNotConfirmed = React.useCallback(() => {
+    setCurrentAction("return-to-not-confirmed")
     const confirmedOrders = rows.filter(
       (row) => row.original.status === "CONFIRMED"
     )
     startTransition(async () => {
       const { error } = await updateOrders({
         ids: confirmedOrders.map((row) => row.original.id),
-        status: "PENDING",
+        status: "NOT_CONFIRMED",
       })
 
       if (error) {
@@ -120,7 +122,9 @@ export function NewOrdersActionBar({
         return
       }
       table.toggleAllRowsSelected(false)
-      toast.success(`${confirmedOrders.length} order(s) returned to pending`)
+      toast.success(
+        `${confirmedOrders.length} order(s) returned to not confirmed`
+      )
     })
   }, [rows, table])
 
@@ -179,11 +183,11 @@ export function NewOrdersActionBar({
           className="hidden data-[orientation=vertical]:h-5 sm:block"
         />
         <div className="flex items-center gap-1.5">
-          {/* Confirm button - only for pending orders */}
-          {selectedStatuses.hasPending && (
+          {/* Confirm button - only for not confirmed orders */}
+          {selectedStatuses.hasNotConfirmed && (
             <DataTableActionBarAction
               size="icon"
-              tooltip="Confirm selected pending orders"
+              tooltip="Confirm selected not confirmed orders"
               isPending={getIsActionPending("confirm")}
               onClick={onConfirmOrders}
             >
@@ -201,13 +205,13 @@ export function NewOrdersActionBar({
               <ArrowRight />
             </DataTableActionBarAction>
           )}
-          {/* Return to pending button - only for confirmed orders and ONLY for sellers */}
+          {/* Return to not confirmed button - only for confirmed orders and ONLY for sellers */}
           {selectedStatuses.hasConfirmed && isSellerContext && (
             <DataTableActionBarAction
               size="icon"
-              tooltip="Return confirmed orders to Pending"
-              isPending={getIsActionPending("return-to-pending")}
-              onClick={onReturnToPending}
+              tooltip="Return confirmed orders to Not Confirmed"
+              isPending={getIsActionPending("return-to-not-confirmed")}
+              onClick={onReturnToNotConfirmed}
             >
               <ArrowLeft />
             </DataTableActionBarAction>

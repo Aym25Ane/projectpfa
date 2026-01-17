@@ -254,7 +254,9 @@ export function SellerOrderCreation({
         deliveryFeeId: customerInfo.deliveryFeeId || 1, // Use delivery fee ID from customer info
         deliveryFeeAmount: customerInfo.deliveryFee || 0, // Add the calculated delivery fee amount
         paymentMethod: "CASH_ON_DELIVERY" as const, // Default for now
-        status: isConfirmed ? ("CONFIRMED" as const) : ("PENDING" as const), // Use the confirmation status
+        status: isConfirmed
+          ? ("CONFIRMED" as const)
+          : ("NOT_CONFIRMED" as const), // Use the confirmation status
         notes: orderNotes || undefined,
       }
 

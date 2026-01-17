@@ -174,7 +174,7 @@
     "overview": "نظرة عامة",
     "stockManagement": "إدارة المخزون",
     "lowStockAlerts": "تنبيهات انخفاض المخزون",
-    "pendingOrders": "الطلبات المعلقة",
+    "pendingOrders": "الطلبات غير المؤكدة",
     "processing": "قيد المعالجة",
     "readyToShip": "جاهز للشحن",
     "shippedOrders": "الطلبات المشحونة",

@@ -11,6 +11,7 @@ const nextConfig = {
 
   // Image configuration for external domains
   images: {
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",

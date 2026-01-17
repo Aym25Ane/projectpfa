@@ -57,11 +57,11 @@ export function getNewOrdersTableColumns({
   isSellerContext = false,
   setRowAction,
 }: GetNewOrdersTableColumnsProps): ColumnDef<OrderWithRelations>[] {
-  // Filter status counts to only show PENDING and CONFIRMED
+  // Filter status counts to only show NOT_CONFIRMED and CONFIRMED
   // Note: statusCounts keys are lowercase from the query
   const filteredStatusCounts = Object.fromEntries(
     Object.entries(statusCounts).filter(([status]) =>
-      ["pending", "confirmed"].includes(status.toLowerCase())
+      ["not_confirmed", "confirmed"].includes(status.toLowerCase())
     )
   )
 
@@ -321,7 +321,10 @@ export function getNewOrdersTableColumns({
       cell: ({ row }) => {
         const status = row.getValue<string>("status")
         const statusConfig: Record<string, { color: string; label: string }> = {
-          PENDING: { color: "bg-yellow-100 text-yellow-800", label: "Pending" },
+          NOT_CONFIRMED: {
+            color: "bg-yellow-100 text-yellow-800",
+            label: "Not Confirmed",
+          },
           CONFIRMED: { color: "bg-blue-100 text-blue-800", label: "Confirmed" },
         }
         const config = statusConfig[status] || {
@@ -340,15 +343,17 @@ export function getNewOrdersTableColumns({
       meta: {
         label: "Status",
         variant: "multiSelect",
-        options: Object.entries(filteredStatusCounts).map(
-          ([status, count]) => ({
-            label:
-              status.charAt(0).toUpperCase() + status.slice(1).toLowerCase(),
+        options: Object.entries(filteredStatusCounts).map(([status, count]) => {
+          const readableStatus =
+            status.charAt(0).toUpperCase() +
+            status.slice(1).toLowerCase().replace(/_/g, " ")
+          return {
+            label: readableStatus,
             value: status.toUpperCase(),
             count,
             icon: Filter,
-          })
-        ),
+          }
+        }),
         icon: Filter,
       },
       enableColumnFilter: true,
@@ -476,7 +481,7 @@ export function getNewOrdersTableColumns({
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>Quick Actions</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
-                  {status === "PENDING" && (
+                  {status === "NOT_CONFIRMED" && (
                     <DropdownMenuItem
                       onClick={() => {
                         startUpdateTransition(() => {
@@ -527,11 +532,11 @@ export function getNewOrdersTableColumns({
                           toast.promise(
                             updateOrder({
                               id: row.original.id,
-                              status: "PENDING",
+                              status: "NOT_CONFIRMED",
                             }),
                             {
-                              loading: "Returning to pending...",
-                              success: "Order returned to pending",
+                              loading: "Returning to not confirmed...",
+                              success: "Order returned to not confirmed",
                               error: (err) => getErrorMessage(err),
                             }
                           )
@@ -539,7 +544,7 @@ export function getNewOrdersTableColumns({
                       }}
                       disabled={isUpdatePending}
                     >
-                      Return to Pending
+                      Return to Not Confirmed
                     </DropdownMenuItem>
                   )}
                 </DropdownMenuSubContent>

@@ -1,17 +1,24 @@
 "use client"
 
 import * as React from "react"
-import { toast } from "sonner"
-import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import type { OrderWithRelations } from "./orders-table-columns"
+import { useForm } from "react-hook-form"
+import { toast } from "sonner"
+
 import type { UpdateOrderSchema } from "../_lib/validations"
-import { updateOrderSchema } from "../_lib/validations"
+import type { OrderWithRelations } from "./orders-table-columns"
 
 import { Button } from "@/components/ui/button"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import {
   Select,
   SelectContent,
@@ -28,15 +35,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
+import { Textarea } from "@/components/ui/textarea"
 import { updateOrder } from "../_lib/actions"
+import { updateOrderSchema } from "../_lib/validations"
 
 interface UpdateOrderSheetProps
   extends React.ComponentPropsWithoutRef<typeof Sheet> {
@@ -54,7 +55,7 @@ export function UpdateOrderSheet({
     resolver: zodResolver(updateOrderSchema),
     defaultValues: {
       id: 0,
-      status: "PENDING",
+      status: "NOT_CONFIRMED",
       paymentStatus: "UNPAID",
       notes: "",
       deliveryPersonId: "",
@@ -116,7 +117,11 @@ export function UpdateOrderSheet({
                 <Label htmlFor="customer">Customer</Label>
                 <Input
                   id="customer"
-                  value={order ? `${order.customer.name} - ${order.customer.phone}` : ""}
+                  value={
+                    order
+                      ? `${order.customer.name} - ${order.customer.phone}`
+                      : ""
+                  }
                   disabled
                   className="bg-muted"
                 />
@@ -134,7 +139,9 @@ export function UpdateOrderSheet({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="PENDING">Pending</SelectItem>
+                        <SelectItem value="NOT_CONFIRMED">
+                          Not Confirmed
+                        </SelectItem>
                         <SelectItem value="CONFIRMED">Confirmed</SelectItem>
                       </SelectContent>
                     </Select>
@@ -171,7 +178,10 @@ export function UpdateOrderSheet({
                   <FormItem>
                     <FormLabel>Delivery Person ID (Optional)</FormLabel>
                     <FormControl>
-                      <Input {...field} placeholder="Enter delivery person ID" />
+                      <Input
+                        {...field}
+                        placeholder="Enter delivery person ID"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

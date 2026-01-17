@@ -3,8 +3,8 @@ import { z } from "zod"
 // Order creation search params validation
 export const orderCreationSearchParamsSchema = z.object({
   warehouseId: z.string().optional(),
-  step: z.enum(['1', '2', '3']).optional().default('1'),
-  mode: z.enum(['scanner', 'manual']).optional().default('scanner'),
+  step: z.enum(["1", "2", "3"]).optional().default("1"),
+  mode: z.enum(["scanner", "manual"]).optional().default("scanner"),
 })
 
 // QR code validation for orders (reuse pattern from purchases)
@@ -57,17 +57,21 @@ export const createOrderSchema = z.object({
   warehouseId: z.number().int().positive(),
   customerId: z.number().int().positive().optional(),
   customerInfo: customerInfoSchema,
-  items: z.array(z.object({
-    productId: z.number().int().positive(),
-    variantAssignmentId: z.number().int().positive(),
-    warehouseStockId: z.number().int().positive(),
-    quantity: z.number().int().min(1),
-    sellingPrice: z.number().positive(),
-  })).min(1, "At least one item is required"),
+  items: z
+    .array(
+      z.object({
+        productId: z.number().int().positive(),
+        variantAssignmentId: z.number().int().positive(),
+        warehouseStockId: z.number().int().positive(),
+        quantity: z.number().int().min(1),
+        sellingPrice: z.number().positive(),
+      })
+    )
+    .min(1, "At least one item is required"),
   deliveryFeeId: z.number().int().positive(),
   deliveryFeeAmount: z.number().positive(), // Actual delivery fee amount for stats
-  paymentMethod: z.enum(['CASH_ON_DELIVERY', 'CREDIT_CARD', 'BANK_TRANSFER']),
-  status: z.enum(['PENDING', 'CONFIRMED']).default('PENDING'),
+  paymentMethod: z.enum(["CASH_ON_DELIVERY", "CREDIT_CARD", "BANK_TRANSFER"]),
+  status: z.enum(["NOT_CONFIRMED", "CONFIRMED"]).default("NOT_CONFIRMED"),
   notes: z.string().optional(),
 })
 
@@ -87,7 +91,7 @@ export const orderCartItemSchema = z.object({
   availableStock: z.number().int().min(0),
   imageUrl: z.string().optional(),
   addedAt: z.date(),
-  addMethod: z.enum(['SCANNER', 'MANUAL']),
+  addMethod: z.enum(["SCANNER", "MANUAL"]),
 })
 
 // Order cart validation
@@ -106,19 +110,25 @@ export const warehouseStockSearchSchema = z.object({
   category: z.string().optional(),
   page: z.coerce.number().default(1),
   limit: z.coerce.number().default(20),
-  sort: z.string().optional().default('name'),
-  order: z.enum(['asc', 'desc']).optional().default('asc'),
+  sort: z.string().optional().default("name"),
+  order: z.enum(["asc", "desc"]).optional().default("asc"),
 })
 
 // Export types
-export type OrderCreationSearchParamsSchema = z.infer<typeof orderCreationSearchParamsSchema>
+export type OrderCreationSearchParamsSchema = z.infer<
+  typeof orderCreationSearchParamsSchema
+>
 export type OrderQRCodeSchema = z.infer<typeof orderQRCodeSchema>
 export type WarehouseSelectionSchema = z.infer<typeof warehouseSelectionSchema>
 export type ManualOrderItemSchema = z.infer<typeof manualOrderItemSchema>
-export type ManualOrderItemsBatchSchema = z.infer<typeof manualOrderItemsBatchSchema>
+export type ManualOrderItemsBatchSchema = z.infer<
+  typeof manualOrderItemsBatchSchema
+>
 export type CustomerInfoSchema = z.infer<typeof customerInfoSchema>
 export type CustomerLookupSchema = z.infer<typeof customerLookupSchema>
 export type CreateOrderSchema = z.infer<typeof createOrderSchema>
 export type OrderCartItemSchema = z.infer<typeof orderCartItemSchema>
 export type OrderCartSchema = z.infer<typeof orderCartSchema>
-export type WarehouseStockSearchSchema = z.infer<typeof warehouseStockSearchSchema>
+export type WarehouseStockSearchSchema = z.infer<
+  typeof warehouseStockSearchSchema
+>

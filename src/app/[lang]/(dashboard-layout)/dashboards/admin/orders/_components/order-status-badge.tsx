@@ -9,7 +9,7 @@ interface OrderStatusBadgeProps {
 }
 
 const DEFAULT_LABELS: StatusLabels = {
-  PENDING: "Pending",
+  NOT_CONFIRMED: "Not Confirmed",
   CONFIRMED: "Confirmed",
 }
 
@@ -19,7 +19,7 @@ export function OrderStatusBadge({
   fallbackLabel,
 }: OrderStatusBadgeProps) {
   const statusConfig = {
-    PENDING: { color: "bg-yellow-100 text-yellow-800" },
+    NOT_CONFIRMED: { color: "bg-yellow-100 text-yellow-800" },
     CONFIRMED: { color: "bg-green-100 text-green-800" },
   }
 

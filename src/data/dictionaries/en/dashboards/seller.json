@@ -2,7 +2,7 @@
   "sellerDashboard": {
     "overviewStats": {
       "title": "Overview",
-      "pendingBadge": "{count} pending",
+      "pendingBadge": "{count} not confirmed",
       "cards": {
         "totalSales": {
           "title": "Total Sales",
@@ -21,7 +21,7 @@
           "description": "Earned commissions"
         },
         "pending": {
-          "title": "Pending",
+          "title": "Not Confirmed",
           "description": "Awaiting confirmation"
         },
         "completed": {
@@ -101,7 +101,7 @@
       "itemCountSingular": "{count} item",
       "itemCountPlural": "{count} items",
       "orderStatus": {
-        "PENDING": "Pending",
+        "NOT_CONFIRMED": "Not Confirmed",
         "CONFIRMED": "Confirmed",
         "CANCELLED": "Cancelled",
         "PROCESSING": "Processing"
@@ -634,7 +634,7 @@
           },
           "reserved": {
             "label": "{count} items reserved",
-            "caption": "These items are reserved for pending orders"
+            "caption": "These items are reserved for not confirmed orders"
           },
           "table": {
             "title": "Select Variant to Add to Order",
@@ -667,7 +667,7 @@
         "title": "Order {orderNumber}",
         "createdOn": "Created on {date}",
         "orderStatus": {
-          "PENDING": "Pending",
+          "NOT_CONFIRMED": "Not Confirmed",
           "CONFIRMED": "Confirmed"
         },
         "paymentStatus": {
@@ -701,9 +701,9 @@
           "timeline": {
             "title": "Order Timeline",
             "steps": {
-              "PENDING": {
+              "NOT_CONFIRMED": {
                 "label": "Order Placed",
-                "description": "Order has been placed and is pending confirmation"
+                "description": "Order has been placed and is awaiting confirmation"
               },
               "CONFIRMED": {
                 "label": "Order Confirmed",

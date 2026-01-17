@@ -276,7 +276,7 @@ export function WarehouseStockDialog({
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        These items are reserved for pending orders
+                        These items are reserved for not confirmed orders
                       </p>
                     </CardContent>
                   </Card>

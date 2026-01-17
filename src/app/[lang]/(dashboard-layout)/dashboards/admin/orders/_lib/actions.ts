@@ -58,11 +58,13 @@ export async function updateOrder(input: UpdateOrderSchema) {
       throw new Error("Order not found")
     }
 
-    // Check if status is changing from PENDING to CONFIRMED or CONFIRMED to PENDING
+    // Check if status is changing from NOT_CONFIRMED to CONFIRMED or CONFIRMED back to NOT_CONFIRMED
     const isConfirming =
-      currentOrder.status === "PENDING" && validatedInput.status === "CONFIRMED"
-    const isRevertingToPending =
-      currentOrder.status === "CONFIRMED" && validatedInput.status === "PENDING"
+      currentOrder.status === "NOT_CONFIRMED" &&
+      validatedInput.status === "CONFIRMED"
+    const isRevertingToNotConfirmed =
+      currentOrder.status === "CONFIRMED" &&
+      validatedInput.status === "NOT_CONFIRMED"
 
     await db.$transaction(async (tx) => {
       // Update the order
@@ -123,8 +125,8 @@ export async function updateOrder(input: UpdateOrderSchema) {
         }
       }
 
-      // If reverting to pending, restore inventory (sold → reserved)
-      if (isRevertingToPending) {
+      // If reverting to not confirmed, restore inventory (sold → reserved)
+      if (isRevertingToNotConfirmed) {
         for (const orderItem of currentOrder.orderItems) {
           const { productVariantAssignment } = orderItem
 
@@ -157,7 +159,7 @@ export async function updateOrder(input: UpdateOrderSchema) {
               toWarehouseId: currentOrder.fulfillmentWarehouseId,
               orderId: currentOrder.id,
               userId: currentOrder.sellerId,
-              notes: `Order reverted to pending - restored as reserved - ${currentOrder.orderNumber}`,
+              notes: `Order reverted to not confirmed - restored as reserved - ${currentOrder.orderNumber}`,
             },
           })
         }
@@ -239,11 +241,11 @@ export async function updateOrders(input: UpdateOrdersSchema) {
 
     // Handle inventory updates for status changes
     if (validatedInput.status === "CONFIRMED") {
-      // Get all orders that are currently PENDING and being updated to CONFIRMED
+      // Get all orders that are currently NOT_CONFIRMED and being updated to CONFIRMED
       const ordersToConfirm = await db.order.findMany({
         where: {
           id: { in: validatedInput.ids },
-          status: "PENDING",
+          status: "NOT_CONFIRMED",
         },
         include: {
           orderItems: {
@@ -341,8 +343,8 @@ export async function updateOrders(input: UpdateOrdersSchema) {
       allWarehouseIds.forEach((warehouseId) => {
         revalidateTag(`warehouse-${warehouseId}`)
       })
-    } else if (validatedInput.status === "PENDING") {
-      // Get all orders that are currently CONFIRMED and being reverted to PENDING
+    } else if (validatedInput.status === "NOT_CONFIRMED") {
+      // Get all orders that are currently CONFIRMED and being reverted to NOT_CONFIRMED
       const ordersToRevert = await db.order.findMany({
         where: {
           id: { in: validatedInput.ids },
@@ -414,7 +416,7 @@ export async function updateOrders(input: UpdateOrdersSchema) {
                 toWarehouseId: order.fulfillmentWarehouseId,
                 orderId: order.id,
                 userId: order.sellerId,
-                notes: `Bulk order revert to pending - restored as reserved - ${order.orderNumber}`,
+                notes: `Bulk order revert to not confirmed - restored as reserved - ${order.orderNumber}`,
               },
             })
           }
@@ -509,11 +511,11 @@ export async function deleteOrders(input: DeleteOrdersSchema) {
         .map((order) => order.orderNumber)
         .join(", ")
       throw new Error(
-        `Cannot delete confirmed orders: ${orderNumbers}. Only pending orders can be deleted.`
+        `Cannot delete confirmed orders: ${orderNumbers}. Only not confirmed orders can be deleted.`
       )
     }
 
-    // Get orders to be deleted with their items to handle inventory restoration (only PENDING orders at this point)
+    // Get orders to be deleted with their items to handle inventory restoration (only NOT_CONFIRMED orders at this point)
     const ordersToDelete = await db.order.findMany({
       where: {
         id: { in: validatedInput.ids },
@@ -533,12 +535,12 @@ export async function deleteOrders(input: DeleteOrdersSchema) {
     })
 
     await db.$transaction(async (tx) => {
-      // Process each order to restore inventory (all orders are PENDING at this point)
+      // Process each order to restore inventory (all orders are NOT_CONFIRMED at this point)
       for (const order of ordersToDelete) {
         for (const orderItem of order.orderItems) {
           const { productVariantAssignment } = orderItem
 
-          // For PENDING orders: restore reserved quantities back to available
+          // For NOT_CONFIRMED orders: restore reserved quantities back to available
 
           // Update WarehouseStock only - reduce reserved quantity
           const warehouseStock = productVariantAssignment.warehouseStocks.find(
@@ -566,7 +568,7 @@ export async function deleteOrders(input: DeleteOrdersSchema) {
               toWarehouseId: order.fulfillmentWarehouseId,
               orderId: order.id,
               userId: order.sellerId,
-              notes: `Pending order deleted - restored reserved quantity - ${order.orderNumber}`,
+              notes: `Not confirmed order deleted - restored reserved quantity - ${order.orderNumber}`,
             },
           })
         }
@@ -787,14 +789,15 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
       throw new Error("Order not found")
     }
 
-    // Check if order can be edited (only PENDING orders can have items modified)
+    // Check if order can be edited (only NOT_CONFIRMED orders can have items modified)
     if (validatedInput.orderItems && currentOrder.status === "CONFIRMED") {
       throw new Error("Cannot edit items for confirmed orders")
     }
 
-    // Check if status is changing from PENDING to CONFIRMED
+    // Check if status is changing from NOT_CONFIRMED to CONFIRMED
     const isConfirming =
-      currentOrder.status === "PENDING" && validatedInput.status === "CONFIRMED"
+      currentOrder.status === "NOT_CONFIRMED" &&
+      validatedInput.status === "CONFIRMED"
 
     await db.$transaction(async (tx) => {
       // Update the order basic information
@@ -815,8 +818,11 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
         },
       })
 
-      // Handle order items updates if provided and order is PENDING
-      if (validatedInput.orderItems && currentOrder.status === "PENDING") {
+      // Handle order items updates if provided and order is NOT_CONFIRMED
+      if (
+        validatedInput.orderItems &&
+        currentOrder.status === "NOT_CONFIRMED"
+      ) {
         // Calculate inventory adjustments for changed quantities
         const inventoryAdjustments: Array<{
           variantAssignmentId: number
@@ -857,7 +863,7 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
           })
         }
 
-        // Apply inventory adjustments for PENDING orders (adjust reserved quantities)
+        // Apply inventory adjustments for NOT_CONFIRMED orders (adjust reserved quantities)
         for (const adjustment of inventoryAdjustments) {
           // Update WarehouseStock reserved quantity
           const warehouseStock = await tx.warehouseStock.findFirst({

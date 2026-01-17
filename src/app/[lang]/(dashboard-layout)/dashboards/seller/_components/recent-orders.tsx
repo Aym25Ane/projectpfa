@@ -21,7 +21,7 @@ interface RecentOrdersProps {
 }
 
 const statusColors = {
-  PENDING:
+  NOT_CONFIRMED:
     "bg-yellow-500/10 text-yellow-600 border-yellow-500/20 dark:text-yellow-400",
   CONFIRMED: "bg-primary/10 text-primary border-primary/20",
   CANCELLED: "bg-destructive/10 text-destructive border-destructive/20",

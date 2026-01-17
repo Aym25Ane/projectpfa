@@ -1,16 +1,21 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { 
-  Package, 
-  Warehouse,
-  TrendingUp,
+import {
   AlertTriangle,
+  BarChart3,
   CheckCircle,
+  Package,
+  TrendingUp,
+  Warehouse,
   XCircle,
-  BarChart3
 } from "lucide-react"
+
 import { formatPrice } from "@/lib/format"
-import { getMyWarehouseStats, getCurrentManagedWarehouse } from "../_lib/queries"
+
+import { Badge } from "@/components/ui/badge"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  getCurrentManagedWarehouse,
+  getMyWarehouseStats,
+} from "../_lib/queries"
 
 export async function WarehouseOverview() {
   const [warehouse, stats] = await Promise.all([
@@ -62,7 +67,11 @@ export async function WarehouseOverview() {
   const alertCards = [
     {
       title: "In Stock",
-      value: (stats.totalVariants - stats.lowStockCount - stats.outOfStockCount).toLocaleString(),
+      value: (
+        stats.totalVariants -
+        stats.lowStockCount -
+        stats.outOfStockCount
+      ).toLocaleString(),
       icon: CheckCircle,
       description: "Products well stocked",
       variant: "default" as const,
@@ -72,14 +81,20 @@ export async function WarehouseOverview() {
       value: stats.lowStockCount.toLocaleString(),
       icon: AlertTriangle,
       description: "Products need restocking",
-      variant: stats.lowStockCount > 0 ? "destructive" as const : "default" as const,
+      variant:
+        stats.lowStockCount > 0
+          ? ("destructive" as const)
+          : ("default" as const),
     },
     {
       title: "Out of Stock",
       value: stats.outOfStockCount.toLocaleString(),
       icon: XCircle,
       description: "Products not available",
-      variant: stats.outOfStockCount > 0 ? "destructive" as const : "default" as const,
+      variant:
+        stats.outOfStockCount > 0
+          ? ("destructive" as const)
+          : ("default" as const),
     },
   ]
 
@@ -110,12 +125,16 @@ export async function WarehouseOverview() {
           return (
             <Card key={card.title}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{card.title}</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  {card.title}
+                </CardTitle>
                 <Icon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{card.value}</div>
-                <p className="text-xs text-muted-foreground">{card.description}</p>
+                <p className="text-xs text-muted-foreground">
+                  {card.description}
+                </p>
               </CardContent>
             </Card>
           )
@@ -127,20 +146,35 @@ export async function WarehouseOverview() {
         {alertCards.map((card) => {
           const Icon = card.icon
           return (
-            <Card key={card.title} className={card.variant === "destructive" ? "border-destructive" : ""}>
+            <Card
+              key={card.title}
+              className={
+                card.variant === "destructive" ? "border-destructive" : ""
+              }
+            >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{card.title}</CardTitle>
-                <Icon className={`h-4 w-4 ${
-                  card.variant === "destructive" ? "text-destructive" : "text-muted-foreground"
-                }`} />
+                <CardTitle className="text-sm font-medium">
+                  {card.title}
+                </CardTitle>
+                <Icon
+                  className={`h-4 w-4 ${
+                    card.variant === "destructive"
+                      ? "text-destructive"
+                      : "text-muted-foreground"
+                  }`}
+                />
               </CardHeader>
               <CardContent>
-                <div className={`text-2xl font-bold ${
-                  card.variant === "destructive" ? "text-destructive" : ""
-                }`}>
+                <div
+                  className={`text-2xl font-bold ${
+                    card.variant === "destructive" ? "text-destructive" : ""
+                  }`}
+                >
                   {card.value}
                 </div>
-                <p className="text-xs text-muted-foreground">{card.description}</p>
+                <p className="text-xs text-muted-foreground">
+                  {card.description}
+                </p>
               </CardContent>
             </Card>
           )
@@ -161,7 +195,7 @@ export async function WarehouseOverview() {
               {stats.reservedQuantity.toLocaleString()}
             </div>
             <p className="text-xs text-muted-foreground">
-              Items reserved for pending orders
+              Items reserved for not confirmed orders
             </p>
           </CardContent>
         </Card>

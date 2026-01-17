@@ -2,7 +2,7 @@
   "sellerDashboard": {
     "overviewStats": {
       "title": "نظرة عامة",
-      "pendingBadge": "{count} قيد الانتظار",
+      "pendingBadge": "{count} غير مؤكدة",
       "cards": {
         "totalSales": {
           "title": "إجمالي المبيعات",
@@ -21,7 +21,7 @@
           "description": "العمولات المكتسبة"
         },
         "pending": {
-          "title": "معلّق",
+          "title": "غير مؤكدة",
           "description": "في انتظار التأكيد"
         },
         "completed": {
@@ -101,7 +101,7 @@
       "itemCountSingular": "{count} عنصر",
       "itemCountPlural": "{count} عناصر",
       "orderStatus": {
-        "PENDING": "قيد الانتظار",
+        "NOT_CONFIRMED": "غير مؤكد",
         "CONFIRMED": "مؤكد",
         "CANCELLED": "ملغى",
         "PROCESSING": "قيد المعالجة"
@@ -621,7 +621,7 @@
           },
           "reserved": {
             "label": "{count} عناصر محجوزة",
-            "caption": "هذه العناصر محجوزة للطلبات المعلقة"
+            "caption": "هذه العناصر محجوزة للطلبات غير المؤكدة"
           },
           "table": {
             "title": "اختر نوعًا لإضافته إلى الطلب",
@@ -654,7 +654,7 @@
         "title": "الطلب {orderNumber}",
         "createdOn": "تاريخ الإنشاء {date}",
         "orderStatus": {
-          "PENDING": "قيد الانتظار",
+          "NOT_CONFIRMED": "غير مؤكد",
           "CONFIRMED": "مؤكد"
         },
         "paymentStatus": {
@@ -688,7 +688,7 @@
           "timeline": {
             "title": "الجدول الزمني للطلب",
             "steps": {
-              "PENDING": {
+              "NOT_CONFIRMED": {
                 "label": "تم تقديم الطلب",
                 "description": "تم تقديم الطلب وينتظر التأكيد"
               },

@@ -1253,7 +1253,7 @@ model Order {
   deliveryFeeId     Int // Foreign key to DeliveryFee table
   deliveryFeeAmount Float // Actual delivery fee amount (for stats/benefits calculation)
   totalPrice        Float // Total price of products only (no delivery fee)
-  status            OrderStatus   @default(PENDING)
+  status            OrderStatus   @default(NOT_CONFIRMED)
   paymentMethod     PaymentMethod
   paymentStatus     PaymentStatus @default(UNPAID)
   deliveryPersonId  String? // Optional delivery person
@@ -1306,7 +1306,7 @@ model OrderItem {
 }
 
 enum OrderStatus {
-  PENDING
+  NOT_CONFIRMED
   CONFIRMED
   PROCESSING // Orders in the operations stage - being actively worked on by admin/warehouse
   IN_DELIVERY // Order is with delivery company
