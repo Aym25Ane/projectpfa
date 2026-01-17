@@ -35,6 +35,10 @@ import {
   getWarehouseProductsForOrder,
 } from "../_lib/queries"
 
+// Simple blur placeholder for loading state
+const BLUR_PLACEHOLDER =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN88P/BfwYABQoBfqzKHQAAAABJRU5ErkJggg=="
+
 interface OrderProductGridProps {
   warehouseId: number
   cartItems: OrderCartItem[]
@@ -313,6 +317,10 @@ export function OrderProductGrid({
                           fill
                           className="object-cover transition-transform duration-300 hover:scale-105"
                           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+                          loading="lazy"
+                          decoding="async"
+                          placeholder="blur"
+                          blurDataURL={BLUR_PLACEHOLDER}
                         />
                       ) : (
                         <div className="flex h-full items-center justify-center">

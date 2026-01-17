@@ -3,21 +3,23 @@
 import * as React from "react"
 import Image from "next/image"
 import Link from "next/link"
-import type { ColumnDef } from "@tanstack/react-table"
-import { 
-  MoreHorizontal, 
-  Eye, 
-  Edit, 
-  Trash2, 
-  Package, 
-  Tag, 
-  Shield, 
-  Globe, 
-  CalendarIcon
+import {
+  CalendarIcon,
+  Edit,
+  Eye,
+  Globe,
+  MoreHorizontal,
+  Package,
+  Shield,
+  Tag,
+  Trash2,
 } from "lucide-react"
 
-import type { ProductWithRelations } from "../types"
 import type { DataTableRowAction } from "@/types/data-table"
+import type { ColumnDef } from "@tanstack/react-table"
+import type { ProductWithRelations } from "../types"
+
+import { formatCurrency, formatDate } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -30,7 +32,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
-import { formatCurrency, formatDate } from "@/lib/utils"
 
 export type ProductTableData = ProductWithRelations
 
@@ -83,20 +84,22 @@ export function getProductsTableColumns({
       cell: ({ row }) => {
         const images = row.original.images
         const firstImage = images?.[0]
-        
+
         return (
-          <Link 
+          <Link
             href={`/dashboards/admin/products/${row.original.id}`}
             className="flex items-center space-x-3 hover:bg-muted/50 rounded-md p-1 -m-1 transition-colors"
           >
             {firstImage ? (
-              <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-md">
+              <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-md bg-muted">
                 <Image
                   src={firstImage}
                   alt={row.original.name}
                   width={40}
                   height={40}
                   className="h-full w-full object-cover"
+                  loading="lazy"
+                  decoding="async"
                 />
               </div>
             ) : (
@@ -131,7 +134,7 @@ export function getProductsTableColumns({
       ),
       cell: ({ row }) => {
         return (
-          <Link 
+          <Link
             href={`/dashboards/admin/products/${row.original.id}`}
             className="flex space-x-2 hover:text-primary transition-colors"
           >
@@ -156,8 +159,8 @@ export function getProductsTableColumns({
               status === "AVAILABLE"
                 ? "default"
                 : status === "DRAFT"
-                ? "secondary"
-                : "destructive"
+                  ? "secondary"
+                  : "destructive"
             }
           >
             {status}
@@ -185,9 +188,7 @@ export function getProductsTableColumns({
       ),
       cell: ({ row }) => {
         const category = row.original.category
-        return (
-          <Badge variant="outline">{category.name}</Badge>
-        )
+        return <Badge variant="outline">{category.name}</Badge>
       },
       meta: {
         label: "Category",
@@ -211,9 +212,7 @@ export function getProductsTableColumns({
       cell: ({ row }) => {
         const variantType = row.getValue("variantType") as string
         return (
-          <Badge variant="secondary">
-            {variantType.replace("_", " ")}
-          </Badge>
+          <Badge variant="secondary">{variantType.replace("_", " ")}</Badge>
         )
       },
       meta: {
@@ -321,7 +320,9 @@ export function getProductsTableColumns({
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link href={`/dashboards/admin/products/${row.original.id}/edit`}>
+                <Link
+                  href={`/dashboards/admin/products/${row.original.id}/edit`}
+                >
                   <Edit className="mr-2 size-4" aria-hidden="true" />
                   Edit
                 </Link>

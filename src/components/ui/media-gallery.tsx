@@ -10,6 +10,10 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DynamicIcon } from "@/components/dynamic-icon"
 
+// Simple blur placeholder for loading state
+const BLUR_PLACEHOLDER =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN88P/BfwYABQoBfqzKHQAAAABJRU5ErkJggg=="
+
 // =============================================================================
 // Types
 // =============================================================================
@@ -328,6 +332,9 @@ function ThumbnailStrip({
                 className="object-cover"
                 sizes="64px"
                 loading="lazy"
+                decoding="async"
+                placeholder="blur"
+                blurDataURL={BLUR_PLACEHOLDER}
               />
             ) : (
               <div className="w-full h-full bg-gray-900 flex items-center justify-center">
@@ -480,6 +487,9 @@ export function MediaGallery({
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 40vw"
               priority={selectedIndex === 0}
               draggable={false}
+              decoding="async"
+              placeholder="blur"
+              blurDataURL={BLUR_PLACEHOLDER}
             />
           )}
 

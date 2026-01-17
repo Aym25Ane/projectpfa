@@ -6,6 +6,10 @@ import type { ComponentProps, MouseEvent } from "react"
 
 import { cn } from "@/lib/utils"
 
+// Simple blur placeholder for loading state
+const BLUR_PLACEHOLDER =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN88P/BfwYABQoBfqzKHQAAAABJRU5ErkJggg=="
+
 export interface MediaType {
   src: string
   alt: string
@@ -65,6 +69,10 @@ export function MediaGrid({
                 className="object-cover rounded-lg"
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                 fill
+                loading="lazy"
+                decoding="async"
+                placeholder="blur"
+                blurDataURL={BLUR_PLACEHOLDER}
               />
             )}
           </button>
@@ -95,6 +103,10 @@ export function MediaGrid({
                 className="object-cover rounded-lg"
                 sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                 fill
+                loading="lazy"
+                decoding="async"
+                placeholder="blur"
+                blurDataURL={BLUR_PLACEHOLDER}
               />
             )}
             {remainingCount > 0 && (

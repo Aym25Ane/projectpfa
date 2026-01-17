@@ -4,6 +4,10 @@ import type { LocaleType } from "@/types"
 
 import { formatPrice } from "@/lib/format"
 
+// Simple blur placeholder for loading state
+const BLUR_PLACEHOLDER =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN88P/BfwYABQoBfqzKHQAAAABJRU5ErkJggg=="
+
 type OrderItemsListDictionary = {
   noImage?: string
   quantity?: string
@@ -68,6 +72,10 @@ export function OrderItemsList({
                 alt={item.productVariantAssignment.product.name}
                 fill
                 className="object-cover"
+                loading="lazy"
+                decoding="async"
+                placeholder="blur"
+                blurDataURL={BLUR_PLACEHOLDER}
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-gray-400">

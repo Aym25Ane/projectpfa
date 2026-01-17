@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { useState, useTransition } from "react"
+import { useCallback, useState, useTransition } from "react"
+import { compressImage, compressionPresets } from "@/utils/image-compression"
 import { UploadButton } from "@/utils/uploadthing"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Gender } from "@prisma/client"
@@ -77,6 +78,7 @@ export function GeneralSettings({
   const [isPending, startTransition] = useTransition()
   const [profileImage, setProfileImage] = useState<string>(user?.image || "")
   const [isUploading, setIsUploading] = useState(false)
+  const [isCompressing, setIsCompressing] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const { update: refreshSession } = useSession()
 
@@ -178,6 +180,31 @@ export function GeneralSettings({
     setCurrentFileKey(user?.image ? getFileKeyFromUrl(user.image) : "")
     toast.success(dictionary.toasts.resetSuccess)
   }
+
+  /**
+   * Compress profile image before upload to reduce file size.
+   * This runs client-side to avoid Vercel image optimization costs.
+   */
+  const onBeforeUploadBegin = useCallback(
+    async (files: File[]): Promise<File[]> => {
+      if (!files.length) return files
+
+      setIsCompressing(true)
+
+      try {
+        const compressedFiles = await Promise.all(
+          files.map((file) => compressImage(file, compressionPresets.profile))
+        )
+        setIsCompressing(false)
+        return compressedFiles
+      } catch (error) {
+        console.error("Image compression failed:", error)
+        setIsCompressing(false)
+        return files
+      }
+    },
+    []
+  )
 
   const onUploadBegin = async () => {
     setIsUploading(true)
@@ -346,14 +373,17 @@ export function GeneralSettings({
                     )}
                   </AvatarFallback>
                 </Avatar>
-                {(isUploading || isDeleting) && (
+                {(isUploading || isDeleting || isCompressing) && (
                   <div className="absolute inset-0 bg-background/80 backdrop-blur-sm rounded-full flex items-center justify-center">
                     <div className="flex flex-col items-center gap-1">
                       <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                       <span className="text-xs text-muted-foreground font-medium">
-                        {isUploading
-                          ? dictionary.profileImage.uploadingLabel
-                          : dictionary.profileImage.removingLabel}
+                        {isCompressing
+                          ? (dictionary.profileImage.optimizingLabel ??
+                            "Optimizing...")
+                          : isUploading
+                            ? dictionary.profileImage.uploadingLabel
+                            : dictionary.profileImage.removingLabel}
                       </span>
                     </div>
                   </div>
@@ -363,10 +393,11 @@ export function GeneralSettings({
               <div className="flex flex-col gap-3">
                 <UploadButton
                   endpoint="imageUploader"
+                  onBeforeUploadBegin={onBeforeUploadBegin}
                   onUploadBegin={onUploadBegin}
                   onClientUploadComplete={onUploadComplete}
                   onUploadError={onUploadError}
-                  disabled={isUploading || isDeleting}
+                  disabled={isUploading || isDeleting || isCompressing}
                   appearance={{
                     button: cn(
                       buttonVariants({ variant: "outline" }),
@@ -376,6 +407,16 @@ export function GeneralSettings({
                   }}
                   content={{
                     button({ ready }) {
+                      if (isCompressing) {
+                        return (
+                          <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            {dictionary.profileImage.optimizingLabel ??
+                              "Optimizing..."}
+                          </span>
+                        )
+                      }
+
                       if (isUploading) {
                         return (
                           <span className="flex items-center gap-2 text-sm font-medium text-foreground">
