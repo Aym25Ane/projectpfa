@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { formatDistanceToNow } from "date-fns"
 import { toast } from "sonner"
 import { Clock, MapPin, Package, RefreshCw, Send, X } from "lucide-react"
 
@@ -117,7 +118,7 @@ export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 p-1 bg-muted/50 rounded-lg">
+      <div className="flex gap-2 rounded-lg bg-muted/40 p-1">
         <button
           onClick={() => setActiveTab("available")}
           className={cn(
@@ -147,7 +148,7 @@ export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
           <Clock className="h-4 w-4" />
           My Requests
           {requests.length > 0 && (
-            <Badge className="h-5 px-1.5 text-xs bg-amber-500 hover:bg-amber-500">
+            <Badge variant="secondary" className="h-5 px-1.5 text-xs">
               {requests.length}
             </Badge>
           )}
@@ -162,7 +163,6 @@ export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
           ))}
         </div>
       ) : activeTab === "available" ? (
-        // Available Orders Tab
         orders.length === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center p-6 text-center">
@@ -185,93 +185,18 @@ export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
           </Card>
         ) : (
           <div className="flex flex-col gap-3">
-            {orders.map((order) => {
-              const isPending = hasPendingRequest(order)
-
-              return (
-                <div
-                  key={order.id}
-                  className="rounded-lg border p-3 transition-colors hover:bg-muted/30"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono text-xs font-medium">
-                          {order.orderNumber}
-                        </span>
-                        <Badge variant="secondary" className="text-xs">
-                          {order.orderItems.length} item(s)
-                        </Badge>
-                        {isPending && (
-                          <Badge
-                            variant="outline"
-                            className="text-xs text-amber-600 border-amber-300"
-                          >
-                            <Clock className="mr-1 h-3 w-3" />
-                            Pending
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground">
-                        <MapPin className="h-3 w-3 shrink-0" />
-                        <span className="truncate">{order.address}</span>
-                      </div>
-                    </div>
-                    {order.paymentMethod === "CASH_ON_DELIVERY" && (
-                      <Badge className="bg-amber-500 hover:bg-amber-600 text-xs shrink-0">
-                        {(order.totalPrice + order.deliveryFeeAmount).toFixed(
-                          0
-                        )}{" "}
-                        MAD
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="mt-3 flex items-center justify-between gap-2 pt-2 border-t">
-                    <div className="flex flex-wrap gap-1">
-                      {order.orderItems.slice(0, 2).map((item: any) => (
-                        <Badge
-                          key={item.id}
-                          variant="outline"
-                          className="text-[10px]"
-                        >
-                          {item.productVariantAssignment.product.name}
-                        </Badge>
-                      ))}
-                      {order.orderItems.length > 2 && (
-                        <Badge variant="outline" className="text-[10px]">
-                          +{order.orderItems.length - 2}
-                        </Badge>
-                      )}
-                    </div>
-                    {isPending ? (
-                      <span className="text-xs text-muted-foreground">
-                        Awaiting approval...
-                      </span>
-                    ) : (
-                      <Button
-                        size="sm"
-                        onClick={() => handleRequestDelivery(order.id)}
-                        disabled={requesting === order.id}
-                        className="h-7 text-xs"
-                      >
-                        {requesting === order.id ? (
-                          "..."
-                        ) : (
-                          <>
-                            <Send className="mr-1 h-3 w-3" />
-                            Request
-                          </>
-                        )}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
+            {orders.map((order) => (
+              <OrderCard
+                key={order.id}
+                order={order}
+                isPending={hasPendingRequest(order)}
+                onRequest={handleRequestDelivery}
+                requestingId={requesting}
+              />
+            ))}
           </div>
         )
-      ) : // My Requests Tab
-      requests.length === 0 ? (
+      ) : requests.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center p-6 text-center">
             <Clock className="mb-3 h-10 w-10 text-muted-foreground" />
@@ -292,74 +217,16 @@ export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
         </Card>
       ) : (
         <div className="flex flex-col gap-3">
-          {requests.map((request) => {
-            const order = request.internalDelivery?.order
-            if (!order) return null
+          {requests.map((request) => (
+            <RequestCard
+              key={request.id}
+              request={request}
+              onCancel={handleCancelRequest}
+              cancellingId={cancelling}
+            />
+          ))}
 
-            return (
-              <div
-                key={request.id}
-                className="rounded-lg border border-amber-200 bg-amber-50/50 dark:border-amber-900/50 dark:bg-amber-900/10 p-3"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono text-xs font-medium">
-                        {order.orderNumber}
-                      </span>
-                      <Badge
-                        variant="outline"
-                        className="text-xs text-amber-600 border-amber-400 bg-amber-100 dark:bg-amber-900/30"
-                      >
-                        <Clock className="mr-1 h-3 w-3" />
-                        Pending Approval
-                      </Badge>
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground">
-                      <MapPin className="h-3 w-3 shrink-0" />
-                      <span className="truncate">{order.address}</span>
-                    </div>
-                  </div>
-                  {order.paymentMethod === "CASH_ON_DELIVERY" && (
-                    <Badge className="bg-amber-500 hover:bg-amber-600 text-xs shrink-0">
-                      {(order.totalPrice + order.deliveryFeeAmount).toFixed(0)}{" "}
-                      MAD
-                    </Badge>
-                  )}
-                </div>
-
-                <div className="mt-3 flex items-center justify-between gap-2 pt-2 border-t border-amber-200 dark:border-amber-900/50">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span>
-                      Requested{" "}
-                      {new Date(request.requestedAt).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => handleCancelRequest(request.id)}
-                    disabled={cancelling === request.id}
-                    className="h-7 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
-                  >
-                    {cancelling === request.id ? (
-                      "..."
-                    ) : (
-                      <>
-                        <X className="mr-1 h-3 w-3" />
-                        Cancel
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </div>
-            )
-          })}
-
-          <p className="text-center text-xs text-muted-foreground mt-2">
+          <p className="mt-2 text-center text-xs text-muted-foreground">
             Requests are reviewed by warehouse managers. You&apos;ll be notified
             when approved.
           </p>
@@ -367,4 +234,164 @@ export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
       )}
     </div>
   )
+}
+
+function OrderCard({
+  order,
+  isPending,
+  onRequest,
+  requestingId,
+}: {
+  order: any
+  isPending: boolean
+  onRequest: (orderId: number) => Promise<void>
+  requestingId: number | null
+}) {
+  const itemNames = order.orderItems ?? []
+  const customer = order.customer?.name ?? order.customerName ?? "Customer"
+  const amount = (order.totalPrice + (order.deliveryFeeAmount ?? 0)).toFixed(0)
+
+  return (
+    <Card className="border bg-card shadow-sm">
+      <CardContent className="space-y-4 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="font-mono text-xs text-muted-foreground">
+              #{order.orderNumber}
+            </p>
+            <p className="text-sm font-semibold text-foreground">{customer}</p>
+          </div>
+          <div className="text-right">
+            {order.paymentMethod === "CASH_ON_DELIVERY" && (
+              <Badge variant="secondary" className="mb-1 text-[11px]">
+                COD required
+              </Badge>
+            )}
+            <p className="text-lg font-semibold">{amount} MAD</p>
+          </div>
+        </div>
+        <div className="flex items-start gap-2 text-xs text-muted-foreground">
+          <MapPin className="mt-0.5 h-3.5 w-3.5" />
+          <div>
+            <p className="font-medium text-foreground">
+              {order.city ?? "Destination"}
+            </p>
+            <p className="line-clamp-2">{order.address}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {itemNames.slice(0, 3).map((item: any) => (
+            <Badge key={item.id} variant="outline" className="text-[11px]">
+              {item.productVariantAssignment?.product?.name ?? "Item"}
+            </Badge>
+          ))}
+          {itemNames.length > 3 && (
+            <Badge variant="outline" className="text-[11px]">
+              +{itemNames.length - 3}
+            </Badge>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3 text-xs">
+          <p className="text-muted-foreground">
+            Updated {formatRelative(order.updatedAt ?? order.createdAt)}
+          </p>
+          {isPending ? (
+            <Badge variant="outline" className="text-[11px]">
+              <Clock className="mr-1 h-3 w-3" /> Pending approval
+            </Badge>
+          ) : (
+            <Button
+              size="sm"
+              onClick={() => onRequest(order.id)}
+              disabled={requestingId === order.id}
+              className="h-8"
+            >
+              {requestingId === order.id ? (
+                <Loader />
+              ) : (
+                <>
+                  <Send className="mr-1.5 h-3 w-3" /> Request route
+                </>
+              )}
+            </Button>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function RequestCard({
+  request,
+  onCancel,
+  cancellingId,
+}: {
+  request: any
+  onCancel: (requestId: string) => Promise<void>
+  cancellingId: string | null
+}) {
+  const order = request.internalDelivery?.order
+  if (!order) return null
+
+  return (
+    <Card className="border bg-card shadow-sm">
+      <CardContent className="space-y-4 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="font-mono text-xs text-muted-foreground">
+              #{order.orderNumber}
+            </p>
+            <p className="text-sm font-semibold text-foreground">
+              {order.customer?.name ?? order.customerName ?? "Customer"}
+            </p>
+          </div>
+          <Badge variant="secondary" className="text-[11px]">
+            <Clock className="mr-1 h-3 w-3" /> Pending approval
+          </Badge>
+        </div>
+        <div className="flex items-start gap-2 text-xs text-muted-foreground">
+          <MapPin className="mt-0.5 h-3.5 w-3.5" />
+          <div>
+            <p className="font-medium text-foreground">
+              {order.city ?? "Destination"}
+            </p>
+            <p className="line-clamp-2">{order.address}</p>
+          </div>
+        </div>
+        <div className="flex items-center justify-between border-t pt-3 text-xs">
+          <p className="text-muted-foreground">
+            Requested {formatRelative(request.requestedAt)}
+          </p>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => onCancel(request.id)}
+            disabled={cancellingId === request.id}
+            className="h-8"
+          >
+            {cancellingId === request.id ? (
+              <Loader />
+            ) : (
+              <>
+                <X className="mr-1 h-3 w-3" /> Cancel
+              </>
+            )}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function Loader() {
+  return <span className="text-xs text-muted-foreground">...</span>
+}
+
+function formatRelative(value?: string | Date | null) {
+  if (!value) return "just now"
+  try {
+    return formatDistanceToNow(new Date(value), { addSuffix: true })
+  } catch (_error) {
+    return "just now"
+  }
 }

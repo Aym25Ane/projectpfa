@@ -123,9 +123,9 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
   )
 
   return (
-    <div className="flex flex-col gap-5 p-4 sm:gap-6 sm:p-6 pb-24">
+    <div className="flex flex-col gap-5 p-4 pb-24 sm:gap-6 sm:p-6">
       {/* Header Section */}
-      <div className="flex items-center justify-between rounded-2xl bg-gradient-to-br from-primary/5 to-primary/10 p-5 border border-primary/10">
+      <div className="flex items-center justify-between rounded-2xl border bg-card p-5 shadow-sm">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Hi, {personnel.user.firstName}
@@ -149,7 +149,7 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
       </div>
 
       {/* Shift Toggle */}
-      <Card className="border-none shadow-sm bg-muted/30">
+      <Card className="border bg-card shadow-sm">
         <CardContent className="flex items-center justify-between p-4">
           <div className="flex flex-col gap-1">
             <span className="text-sm font-semibold text-foreground">
@@ -174,7 +174,7 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
       <div className="grid grid-cols-3 gap-3 sm:gap-4">
         <div className="rounded-xl border bg-card p-4 shadow-sm transition-all hover:shadow-md">
           <div className="mb-2 flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-sky-500/15 text-sky-500">
               <Package className="h-3.5 w-3.5" />
             </span>
             <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
@@ -188,7 +188,7 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
 
         <div className="rounded-xl border bg-card p-4 shadow-sm transition-all hover:shadow-md">
           <div className="mb-2 flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-orange-100 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-500/15 text-amber-500">
               <Truck className="h-3.5 w-3.5" />
             </span>
             <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
@@ -202,7 +202,7 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
 
         <div className="rounded-xl border bg-card p-4 shadow-sm transition-all hover:shadow-md">
           <div className="mb-2 flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500">
               <ClipboardList className="h-3.5 w-3.5" />
             </span>
             <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
@@ -264,7 +264,7 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
               <h3 className="text-base font-bold text-foreground">
                 Pending Requests
               </h3>
-              <Badge className="bg-amber-500 hover:bg-amber-500 text-xs">
+              <Badge variant="secondary" className="text-xs">
                 {pendingRequests.length}
               </Badge>
             </div>
@@ -275,10 +275,10 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
               View All
             </Link>
           </div>
-          <div className="rounded-xl border border-amber-200 bg-amber-50/50 dark:border-amber-900/50 dark:bg-amber-900/10 p-4">
+          <div className="rounded-xl border bg-card p-4 shadow-sm">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
-                <Clock className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Clock className="h-5 w-5" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground">

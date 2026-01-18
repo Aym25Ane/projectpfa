@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { formatDistanceToNow } from "date-fns"
 import { toast } from "sonner"
 import {
   AlertCircle,
@@ -9,11 +10,23 @@ import {
   CheckCircle,
   Loader2,
   MapPin,
+  MessageCircle,
   Navigation,
   Package,
   Phone,
+  Truck,
   XCircle,
 } from "lucide-react"
+
+import type { LocaleType } from "@/types"
+import type { InternalDeliveryStatus } from "@prisma/client"
+
+import {
+  DELIVERY_STATUS_GROUPS,
+  getDeliveryStatusConfig,
+  getTerminalStatuses,
+} from "@/constants/delivery-status"
+import { cn } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -44,9 +57,71 @@ import {
 } from "../../../_lib/actions"
 
 interface DeliveryDetailClientProps {
-  locale: string
+  locale: LocaleType
   deliveryId: string
 }
+
+const PICKUP_STATUSES: InternalDeliveryStatus[] = [
+  "NEW_PARCEL",
+  "WAITING_PICKUP",
+  "PRE_PICKED_UP",
+]
+const IN_TRANSIT_STATUSES: InternalDeliveryStatus[] = [
+  "PICKED_UP",
+  ...DELIVERY_STATUS_GROUPS.IN_TRANSIT,
+]
+const LAST_MILE_STATUSES: InternalDeliveryStatus[] = [
+  ...DELIVERY_STATUS_GROUPS.ACTIVE_DELIVERY,
+  "DISTRIBUTION",
+]
+const STARTABLE_STATUSES: InternalDeliveryStatus[] = [
+  "PICKED_UP",
+  "SENT",
+  "SENT_TO_AGENCY",
+  "RECEIVED",
+  "RECEIVED_IN_AGENCY",
+  "DISTRIBUTION",
+  "SCHEDULED",
+  "SCHEDULED_TODAY",
+  "OUT_OF_AREA",
+]
+const ISSUE_STATUS_OPTIONS = [
+  "NO_ANSWER",
+  "UNREACHABLE",
+  "PHONE_NUMBER_ERROR",
+  "NO_ADDRESS",
+  "POSTPONED",
+  "REFUSED",
+] as const
+type IssueStatus = (typeof ISSUE_STATUS_OPTIONS)[number]
+const TERMINAL_STATUS_SET = new Set<InternalDeliveryStatus>(
+  getTerminalStatuses()
+)
+const PICKUP_STATUS_SET = new Set<InternalDeliveryStatus>(PICKUP_STATUSES)
+const IN_TRANSIT_STATUS_SET = new Set<InternalDeliveryStatus>(
+  IN_TRANSIT_STATUSES
+)
+const LAST_MILE_STATUS_SET = new Set<InternalDeliveryStatus>(LAST_MILE_STATUSES)
+const START_STATUS_SET = new Set<InternalDeliveryStatus>(STARTABLE_STATUSES)
+const ISSUE_STATUS_SET = new Set<InternalDeliveryStatus>(ISSUE_STATUS_OPTIONS)
+const SUCCESS_STATUS_SET = new Set<InternalDeliveryStatus>(
+  DELIVERY_STATUS_GROUPS.SUCCESS
+)
+const COMPLETION_STATUS_SET = new Set<InternalDeliveryStatus>([
+  ...Array.from(LAST_MILE_STATUS_SET),
+  ...Array.from(IN_TRANSIT_STATUS_SET),
+  ...ISSUE_STATUS_OPTIONS,
+])
+const MANUAL_STATUS_OPTIONS = Array.from(
+  new Set<InternalDeliveryStatus>([
+    ...PICKUP_STATUSES,
+    ...IN_TRANSIT_STATUSES,
+    ...DELIVERY_STATUS_GROUPS.ACTIVE_DELIVERY,
+    ...DELIVERY_STATUS_GROUPS.COMMUNICATION_ISSUES,
+    ...DELIVERY_STATUS_GROUPS.TEAM_FOLLOW_UP,
+    ...DELIVERY_STATUS_GROUPS.DELIVERY_ATTEMPTS,
+  ])
+).filter((status) => !TERMINAL_STATUS_SET.has(status))
 
 export function DeliveryDetailClient({
   locale,
@@ -58,15 +133,16 @@ export function DeliveryDetailClient({
   const [showCompleteDialog, setShowCompleteDialog] = React.useState(false)
   const [showIssueDialog, setShowIssueDialog] = React.useState(false)
 
-  // Complete form state
   const [recipientName, setRecipientName] = React.useState("")
   const [codCollected, setCodCollected] = React.useState(false)
   const [completeNotes, setCompleteNotes] = React.useState("")
 
-  // Issue form state
-  const [issueStatus, setIssueStatus] = React.useState<string>("")
+  const [issueStatus, setIssueStatus] = React.useState<IssueStatus | "">("")
   const [issueReason, setIssueReason] = React.useState("")
   const [issueNotes, setIssueNotes] = React.useState("")
+  const [manualStatus, setManualStatus] = React.useState<
+    InternalDeliveryStatus | ""
+  >("")
 
   const loadDelivery = React.useCallback(async () => {
     setLoading(true)
@@ -79,7 +155,7 @@ export function DeliveryDetailClient({
         toast.error("Failed to load delivery details")
       }
     } catch (_error) {
-      // Fallback - the component will show loading state
+      // handled by UI state
     } finally {
       setLoading(false)
     }
@@ -89,15 +165,21 @@ export function DeliveryDetailClient({
     loadDelivery()
   }, [loadDelivery])
 
-  const handleStatusUpdate = async (newStatus: string) => {
+  const handleStatusUpdate = async (newStatus: InternalDeliveryStatus) => {
+    if (!delivery || delivery.status === newStatus) {
+      toast.info("Delivery already in this status")
+      return
+    }
+
     setUpdating(true)
     try {
       const result = await updateDeliveryStatus(deliveryId, newStatus)
       if (result.error) {
         toast.error(result.error)
       } else {
-        toast.success("Status updated!")
-        setDelivery((d: any) => ({ ...d, status: newStatus }))
+        toast.success("Status updated")
+        setDelivery((d: any) => (d ? { ...d, status: newStatus } : d))
+        setManualStatus("")
       }
     } finally {
       setUpdating(false)
@@ -120,9 +202,18 @@ export function DeliveryDetailClient({
       if (result.error) {
         toast.error(result.error)
       } else {
-        toast.success("Delivery completed!")
+        toast.success("Delivery completed")
         setShowCompleteDialog(false)
-        setDelivery((d: any) => ({ ...d, status: "DELIVERED" }))
+        setDelivery((d: any) =>
+          d
+            ? {
+                ...d,
+                status: "DELIVERED",
+                codCollected,
+                codCollectedAt: new Date().toISOString(),
+              }
+            : d
+        )
       }
     } finally {
       setUpdating(false)
@@ -131,23 +222,25 @@ export function DeliveryDetailClient({
 
   const handleReportIssue = async () => {
     if (!issueStatus || !issueReason) {
-      toast.error("Please select status and provide a reason")
+      toast.error("Please select a status and add a reason")
       return
     }
 
     setUpdating(true)
     try {
       const result = await reportDeliveryIssue(deliveryId, {
-        status: issueStatus as any,
+        status: issueStatus,
         failureReason: issueReason,
         notes: issueNotes || undefined,
       })
       if (result.error) {
         toast.error(result.error)
       } else {
-        toast.success("Issue reported!")
+        toast.success("Issue reported")
         setShowIssueDialog(false)
         setDelivery((d: any) => ({ ...d, status: issueStatus }))
+        setIssueReason("")
+        setIssueNotes("")
       }
     } finally {
       setUpdating(false)
@@ -172,6 +265,21 @@ export function DeliveryDetailClient({
     }
   }
 
+  const openWhatsApp = () => {
+    if (!delivery?.recipientPhone) return
+    const url = buildWhatsAppUrl(delivery.recipientPhone)
+    if (url) {
+      window.open(url, "_blank")
+    }
+  }
+
+  const deliveryStatus = delivery?.status as InternalDeliveryStatus | undefined
+
+  const manualStatusOptions = React.useMemo(
+    () => MANUAL_STATUS_OPTIONS.filter((status) => status !== deliveryStatus),
+    [deliveryStatus]
+  )
+
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
@@ -192,7 +300,7 @@ export function DeliveryDetailClient({
         <Card>
           <CardContent className="flex flex-col items-center p-6 text-center">
             <Package className="mb-3 h-10 w-10 text-muted-foreground" />
-            <h3 className="font-semibold text-sm">Delivery Not Found</h3>
+            <h3 className="font-semibold text-sm">Delivery not found</h3>
             <p className="mt-1 text-xs text-muted-foreground">
               This delivery may have been removed or you don&apos;t have access.
             </p>
@@ -202,237 +310,297 @@ export function DeliveryDetailClient({
     )
   }
 
-  const isTerminal = ["DELIVERED", "RETURNED", "CANCELLED", "REFUSED"].includes(
-    delivery.status
+  const normalizedStatus = delivery.status as InternalDeliveryStatus
+  const isTerminal = TERMINAL_STATUS_SET.has(normalizedStatus)
+  const canPickUp = PICKUP_STATUS_SET.has(normalizedStatus)
+  const canStart = START_STATUS_SET.has(normalizedStatus) && !isTerminal
+  const canComplete = COMPLETION_STATUS_SET.has(normalizedStatus) && !isTerminal
+  const canReportIssue = !isTerminal
+  const lastUpdate = formatRelativeTimestamp(
+    delivery.updatedAt || delivery.assignedAt
   )
+  const selectedManualStatus = manualStatus || manualStatusOptions[0] || null
+
+  const handleManualStatusSubmit = () => {
+    if (!selectedManualStatus) {
+      toast.error("Select a status to update")
+      return
+    }
+    handleStatusUpdate(selectedManualStatus)
+  }
 
   return (
-    <div className="flex flex-col gap-4 p-4 pb-32 sm:gap-5 sm:p-6">
-      {/* Header */}
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 pb-36 sm:gap-5 sm:pb-40">
       <div className="flex items-center gap-3">
         <Button asChild variant="ghost" size="icon" className="h-8 w-8">
           <Link href={`/${locale}/delivery/assigned`}>
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
-        <div className="flex-1 min-w-0">
-          <h1 className="font-mono text-base font-bold truncate">
-            {delivery.order?.orderNumber ?? delivery.deliveryNumber}
-          </h1>
-          <DeliveryStatusBadge status={delivery.status} />
+        <div className="min-w-0 flex-1">
+          <p className="text-xs uppercase tracking-widest text-muted-foreground">
+            #{delivery.deliveryNumber}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="truncate text-xl font-semibold">
+              {delivery.order?.orderNumber ?? "Delivery"}
+            </h1>
+            <DeliveryStatusBadge status={normalizedStatus} locale={locale} />
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {delivery.recipientCity} • {lastUpdate ?? "just updated"}
+          </p>
         </div>
       </div>
 
-      {/* Customer Info */}
+      {manualStatusOptions.length > 0 && (
+        <Card>
+          <CardHeader className="p-4 pb-2">
+            <CardTitle className="text-xs font-semibold uppercase tracking-wide">
+              Manual status control
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 p-4 pt-0">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Select
+                value={selectedManualStatus ?? manualStatusOptions[0]}
+                onValueChange={(value) =>
+                  setManualStatus(value as InternalDeliveryStatus)
+                }
+                disabled={updating}
+              >
+                <SelectTrigger className="flex-1">
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  {manualStatusOptions.map((status) => {
+                    const config = getDeliveryStatusConfig(status)
+                    return (
+                      <SelectItem key={status} value={status}>
+                        {config.name}
+                      </SelectItem>
+                    )
+                  })}
+                </SelectContent>
+              </Select>
+              <Button
+                className="whitespace-nowrap"
+                onClick={handleManualStatusSubmit}
+                disabled={updating}
+              >
+                Apply update
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Use when operations requests a manual correction.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
-        <CardHeader className="pb-2 p-3">
+        <CardHeader className="p-4 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wide">
-            Customer
+            Customer & access
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3 p-3 pt-0">
-          <div className="flex items-start gap-2">
-            <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium">{delivery.recipientAddress}</p>
-              <p className="text-xs text-muted-foreground">
-                {delivery.recipientCity}
-              </p>
+        <CardContent className="space-y-4 p-4 pt-0">
+          <div className="space-y-2 text-sm">
+            <p className="font-semibold">
+              {delivery.order?.customer?.name ??
+                delivery.recipientName ??
+                "Recipient"}
+            </p>
+            <div className="flex items-start gap-2 text-muted-foreground">
+              <MapPin className="mt-0.5 h-4 w-4" />
+              <span>
+                {delivery.recipientAddress}, {delivery.recipientCity}
+              </span>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={openGoogleMaps}
-              className="shrink-0 h-7 text-xs px-2"
-            >
-              <Navigation className="mr-1 h-3 w-3" />
-              Navigate
-            </Button>
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <Phone className="h-4 w-4" />
+              <span>{delivery.recipientPhone}</span>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Phone className="h-3 w-3 shrink-0 text-muted-foreground" />
-            <span className="flex-1 truncate text-xs">
-              {delivery.recipientPhone}
-            </span>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <Button variant="outline" onClick={callCustomer} className="w-full">
+              <Phone className="mr-2 h-4 w-4" /> Call
+            </Button>
             <Button
               variant="outline"
-              size="sm"
-              onClick={callCustomer}
-              className="shrink-0 h-7 text-xs px-2"
+              onClick={openWhatsApp}
+              disabled={!delivery.recipientPhone}
+              className="w-full"
             >
-              <Phone className="mr-1 h-3 w-3" />
-              Call
+              <MessageCircle className="mr-2 h-4 w-4" /> WhatsApp
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={openGoogleMaps}
+              className="w-full"
+            >
+              <Navigation className="mr-2 h-4 w-4" /> Navigate
             </Button>
           </div>
         </CardContent>
       </Card>
 
-      {/* COD Info */}
-      {delivery.codAmount && (
-        <Card
-          className={
-            delivery.codCollected ? "border-green-500" : "border-amber-500"
-          }
-        >
-          <CardContent className="flex items-center justify-between p-3">
-            <div>
-              <p className="text-xs font-medium">Cash on Delivery</p>
-              <p className="text-xl font-bold">
-                {delivery.codAmount.toFixed(2)} MAD
+      <Card>
+        <CardHeader className="p-4 pb-2">
+          <CardTitle className="text-xs font-semibold uppercase tracking-wide">
+            Parcel overview
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 p-4 pt-0 text-sm">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <Metric
+              label="COD"
+              value={
+                delivery.codAmount
+                  ? `${delivery.codAmount.toFixed(2)} MAD`
+                  : "—"
+              }
+              highlight={Boolean(delivery.codAmount && !delivery.codCollected)}
+              badge={
+                delivery.codCollected
+                  ? "Collected"
+                  : delivery.codAmount
+                    ? "To collect"
+                    : undefined
+              }
+            />
+            <Metric
+              label="Attempts"
+              value={`${delivery.attemptCount ?? 0}/${delivery.maxAttempts ?? 3}`}
+            />
+            <Metric
+              label="Warehouse"
+              value={
+                delivery.warehouse?.name ??
+                delivery.order?.warehouse?.name ??
+                "—"
+              }
+            />
+          </div>
+          {delivery.personnelNotes && (
+            <div className="rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-foreground">
+                Notes
               </p>
+              {delivery.personnelNotes}
             </div>
-            {delivery.codCollected ? (
-              <Badge className="bg-green-500 text-xs">Collected</Badge>
-            ) : (
-              <Badge className="bg-amber-500 text-xs">To Collect</Badge>
-            )}
-          </CardContent>
-        </Card>
-      )}
+          )}
+        </CardContent>
+      </Card>
 
-      {/* Order Items */}
       {delivery.order?.orderItems && (
         <Card>
-          <CardHeader className="pb-2 p-3">
+          <CardHeader className="p-4 pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wide">
               Items ({delivery.order.orderItems.length})
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-3 pt-0">
-            <div className="space-y-2">
-              {delivery.order.orderItems.map((item: any) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between rounded-md bg-muted/50 p-2"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-medium">
-                      {item.productVariantAssignment?.product?.name ??
-                        "Product"}
-                    </p>
-                    <p className="truncate text-[10px] text-muted-foreground">
-                      {item.productVariantAssignment?.productVariant?.name ??
-                        "Variant"}
-                    </p>
-                  </div>
-                  <Badge
-                    variant="outline"
-                    className="ml-2 shrink-0 text-[10px]"
-                  >
-                    x{item.quantity}
-                  </Badge>
+          <CardContent className="space-y-2 p-4 pt-0">
+            {delivery.order.orderItems.map((item: any) => (
+              <div
+                key={item.id}
+                className="flex items-center justify-between rounded-2xl border bg-muted/40 px-3 py-2"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">
+                    {item.productVariantAssignment?.product?.name ?? "Product"}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {item.productVariantAssignment?.productVariant?.name ??
+                      "Variant"}
+                  </p>
                 </div>
-              ))}
-            </div>
+                <Badge variant="outline">x{item.quantity}</Badge>
+              </div>
+            ))}
           </CardContent>
         </Card>
       )}
 
-      {/* Action Buttons - Fixed at bottom */}
+      {delivery.failureReason && (
+        <Card>
+          <CardHeader className="p-4 pb-2">
+            <CardTitle className="text-xs font-semibold uppercase tracking-wide">
+              Failure reason
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-4 pt-0 text-sm text-muted-foreground">
+            {delivery.failureReason}
+          </CardContent>
+        </Card>
+      )}
+
       {!isTerminal && (
-        <div className="fixed bottom-20 left-0 right-0 border-t bg-background p-3">
-          <div className="mx-auto flex max-w-3xl gap-2">
-            {delivery.status === "NEW_PARCEL" && (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 p-3 shadow-xl">
+          <div className="mx-auto flex max-w-3xl flex-col gap-2 sm:flex-row">
+            {canComplete && (
               <Button
                 className="flex-1"
-                size="sm"
-                onClick={() => handleStatusUpdate("PICKED_UP")}
+                size="lg"
+                onClick={() => setShowCompleteDialog(true)}
                 disabled={updating}
               >
-                {updating ? (
-                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                ) : (
-                  <Package className="mr-1 h-3 w-3" />
-                )}
-                Pick Up
+                <CheckCircle className="mr-2 h-4 w-4" />
+                Mark delivered
               </Button>
             )}
 
-            {delivery.status === "PICKED_UP" && (
+            {canReportIssue && (
               <Button
+                variant="outline"
                 className="flex-1"
-                size="sm"
-                onClick={() => handleStatusUpdate("IN_PROGRESS")}
+                size="lg"
+                onClick={() => setShowIssueDialog(true)}
                 disabled={updating}
               >
-                {updating ? (
-                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                ) : (
-                  <Navigation className="mr-1 h-3 w-3" />
-                )}
-                Start Delivery
+                <AlertCircle className="mr-2 h-4 w-4" />
+                Report issue
               </Button>
-            )}
-
-            {["IN_PROGRESS", "DISTRIBUTION", "NO_ANSWER", "POSTPONED"].includes(
-              delivery.status
-            ) && (
-              <>
-                <Button
-                  className="flex-1 bg-green-600 hover:bg-green-700"
-                  size="sm"
-                  onClick={() => setShowCompleteDialog(true)}
-                  disabled={updating}
-                >
-                  <CheckCircle className="mr-1 h-3 w-3" />
-                  Delivered
-                </Button>
-                <Button
-                  variant="outline"
-                  className="flex-1"
-                  size="sm"
-                  onClick={() => setShowIssueDialog(true)}
-                  disabled={updating}
-                >
-                  <AlertCircle className="mr-1 h-3 w-3" />
-                  Issue
-                </Button>
-              </>
             )}
           </div>
         </div>
       )}
 
-      {/* Complete Delivery Dialog */}
       <Dialog open={showCompleteDialog} onOpenChange={setShowCompleteDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Complete Delivery</DialogTitle>
-            <DialogDescription>
-              Confirm delivery completion details
-            </DialogDescription>
+            <DialogTitle>Complete delivery</DialogTitle>
+            <DialogDescription>Confirm drop-off details</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label>Recipient Name (optional)</Label>
+              <Label>Recipient name (optional)</Label>
               <Input
                 value={recipientName}
                 onChange={(e) => setRecipientName(e.target.value)}
-                placeholder="Who received the package?"
+                placeholder="Who received the parcel?"
               />
             </div>
             {delivery?.codAmount && (
-              <div className="flex items-center justify-between rounded-lg border p-3">
+              <div className="flex flex-col gap-2 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="font-medium">COD Amount</p>
-                  <p className="text-xl font-bold">
+                  <p className="text-xs uppercase tracking-widest text-muted-foreground">
+                    COD amount
+                  </p>
+                  <p className="text-2xl font-semibold">
                     {delivery.codAmount.toFixed(2)} MAD
                   </p>
                 </div>
                 <Button
                   variant={codCollected ? "default" : "outline"}
-                  onClick={() => setCodCollected(!codCollected)}
-                  className={
-                    codCollected ? "bg-green-600 hover:bg-green-700" : ""
-                  }
+                  onClick={() => setCodCollected((prev) => !prev)}
                 >
                   {codCollected ? (
                     <>
-                      <CheckCircle className="mr-2 h-4 w-4" />
-                      Collected
+                      <CheckCircle className="mr-2 h-4 w-4" /> Collected
                     </>
                   ) : (
-                    "Mark as Collected"
+                    "Mark as collected"
                   )}
                 </Button>
               </div>
@@ -442,7 +610,7 @@ export function DeliveryDetailClient({
               <Textarea
                 value={completeNotes}
                 onChange={(e) => setCompleteNotes(e.target.value)}
-                placeholder="Any notes about this delivery..."
+                placeholder="Anything our team should know?"
               />
             </div>
           </div>
@@ -456,48 +624,43 @@ export function DeliveryDetailClient({
             <Button
               onClick={handleComplete}
               disabled={updating || (delivery?.codAmount && !codCollected)}
-              className="bg-green-600 hover:bg-green-700"
             >
               {updating ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
                 <CheckCircle className="mr-2 h-4 w-4" />
               )}
-              Complete Delivery
+              Complete delivery
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Report Issue Dialog */}
       <Dialog open={showIssueDialog} onOpenChange={setShowIssueDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Report Issue</DialogTitle>
-            <DialogDescription>
-              What happened with this delivery?
-            </DialogDescription>
+            <DialogTitle>Report an issue</DialogTitle>
+            <DialogDescription>Tell operations what happened</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label>Issue Type</Label>
-              <Select value={issueStatus} onValueChange={setIssueStatus}>
+              <Label>Issue type</Label>
+              <Select
+                value={issueStatus}
+                onValueChange={(value) => setIssueStatus(value as IssueStatus)}
+              >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select issue type" />
+                  <SelectValue placeholder="Select issue" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="NO_ANSWER">No Answer</SelectItem>
-                  <SelectItem value="UNREACHABLE">Unreachable</SelectItem>
-                  <SelectItem value="PHONE_NUMBER_ERROR">
-                    Wrong Phone Number
-                  </SelectItem>
-                  <SelectItem value="NO_ADDRESS">
-                    No Address / Wrong Address
-                  </SelectItem>
-                  <SelectItem value="POSTPONED">
-                    Customer Wants to Postpone
-                  </SelectItem>
-                  <SelectItem value="REFUSED">Customer Refused</SelectItem>
+                  {ISSUE_STATUS_OPTIONS.map((status) => {
+                    const config = getDeliveryStatusConfig(status)
+                    return (
+                      <SelectItem key={status} value={status}>
+                        {config.name}
+                      </SelectItem>
+                    )
+                  })}
                 </SelectContent>
               </Select>
             </div>
@@ -506,15 +669,15 @@ export function DeliveryDetailClient({
               <Input
                 value={issueReason}
                 onChange={(e) => setIssueReason(e.target.value)}
-                placeholder="Brief description of the issue"
+                placeholder="Brief description"
               />
             </div>
             <div>
-              <Label>Additional Notes (optional)</Label>
+              <Label>Additional notes (optional)</Label>
               <Textarea
                 value={issueNotes}
                 onChange={(e) => setIssueNotes(e.target.value)}
-                placeholder="Any additional details..."
+                placeholder="Add context for the ops team"
               />
             </div>
           </div>
@@ -532,11 +695,59 @@ export function DeliveryDetailClient({
               ) : (
                 <XCircle className="mr-2 h-4 w-4" />
               )}
-              Report Issue
+              Submit issue
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
   )
+}
+
+function Metric({
+  label,
+  value,
+  highlight,
+  badge,
+}: {
+  label: string
+  value: string
+  highlight?: boolean | null
+  badge?: string
+}) {
+  return (
+    <div className="rounded-2xl border bg-muted/30 p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+        {label}
+      </p>
+      <p className={cn("text-lg font-semibold", highlight && "text-primary")}>
+        {value}
+      </p>
+      {badge && (
+        <Badge variant="outline" className="mt-1 text-[10px]">
+          {badge}
+        </Badge>
+      )}
+    </div>
+  )
+}
+
+function formatRelativeTimestamp(value?: string | null) {
+  if (!value) return null
+  try {
+    return formatDistanceToNow(new Date(value), { addSuffix: true })
+  } catch (_error) {
+    return null
+  }
+}
+
+function buildWhatsAppUrl(phone: string) {
+  const digits = phone.replace(/[^0-9]/g, "")
+  if (!digits) return null
+  const normalized = digits.startsWith("212")
+    ? digits
+    : digits.startsWith("0")
+      ? `212${digits.slice(1)}`
+      : digits
+  return `https://wa.me/${normalized}`
 }

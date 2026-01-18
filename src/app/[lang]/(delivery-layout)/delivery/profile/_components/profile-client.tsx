@@ -16,18 +16,24 @@ import {
   User,
 } from "lucide-react"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
+import type { LocaleType } from "@/types"
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
+import { LanguageDropdown } from "@/components/language-dropdown"
+import { ModeDropdown } from "@/components/mode-dropdown"
 import { getDeliveryPersonnel, getPersonnelStats } from "../../_lib/actions"
 
 interface ProfileClientProps {
-  locale: string
+  locale: LocaleType
+  dictionary: DictionaryType
 }
 
-export function ProfileClient({ locale }: ProfileClientProps) {
+export function ProfileClient({ locale, dictionary }: ProfileClientProps) {
   const [personnel, setPersonnel] = React.useState<any>(null)
   const [stats, setStats] = React.useState<any>(null)
   const [loading, setLoading] = React.useState(true)
@@ -89,6 +95,23 @@ export function ProfileClient({ locale }: ProfileClientProps) {
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:gap-5 sm:p-6">
+      <div className="rounded-2xl border bg-card p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              Preferences
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Toggle mode & language anytime
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <ModeDropdown dictionary={dictionary} />
+            <LanguageDropdown dictionary={dictionary} />
+          </div>
+        </div>
+      </div>
+
       {/* Profile Header */}
       <Card>
         <CardContent className="p-4">

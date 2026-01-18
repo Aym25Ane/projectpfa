@@ -7,6 +7,8 @@ import { ClipboardList, Home, Package, QrCode, User } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
+import { MarocAffiliateLogo } from "@/components/maroc-affiliate-logo"
+
 interface DeliveryLayoutWrapperProps {
   children: React.ReactNode
   locale: string
@@ -63,20 +65,20 @@ export function DeliveryLayoutWrapper({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50/50 w-full">
+    <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
       {/* Top Header - Modern App Style */}
-      <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
+      <header className="sticky top-0 z-40 border-b border-border bg-card/80 backdrop-blur-md supports-[backdrop-filter]:bg-card/60">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4 sm:h-16 sticky-header-content">
           <Link
             href={`/${locale}/delivery`}
             className="flex items-center gap-2.5 transition-opacity hover:opacity-80"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary shadow-sm ring-1 ring-primary/10">
-              <ClipboardList className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <span className="text-lg font-bold tracking-tight text-foreground sm:text-xl">
-              Maroc Affiliate
-            </span>
+            <MarocAffiliateLogo
+              size="sm"
+              glow={false}
+              showTagline={false}
+              wordmarkClassName="text-base sm:text-lg"
+            />
           </Link>
           <div className="flex items-center gap-2">
             {/* Contextual actions could go here */}
@@ -85,12 +87,12 @@ export function DeliveryLayoutWrapper({
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 pb-20">
+      <main className="flex-1 bg-muted/20 pb-20">
         <div className="mx-auto w-full max-w-3xl">{children}</div>
       </main>
 
       {/* Native-style Docked Bottom Navigation with Premium Polish */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-slate-200/50 bg-background/85 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60 dark:border-slate-800/50">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-card/90 backdrop-blur-xl supports-[backdrop-filter]:bg-card/70">
         <div className="mx-auto flex h-[72px] max-w-3xl items-center justify-around pb-[env(safe-area-inset-bottom)] px-2">
           {navItems.map((item) => {
             const active = isActive(item.href)
