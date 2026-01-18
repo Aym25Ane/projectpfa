@@ -337,7 +337,6 @@ export function WhatsAppMessagingPage({
     selectedProductsData,
     selectedWarehouseName,
     introText,
-    dictionary,
   ])
 
   // Toggle group selection

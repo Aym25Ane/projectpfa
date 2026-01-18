@@ -14,7 +14,6 @@ import {
   Navigation,
   Package,
   Phone,
-  Truck,
   XCircle,
 } from "lucide-react"
 
@@ -74,17 +73,6 @@ const LAST_MILE_STATUSES: InternalDeliveryStatus[] = [
   ...DELIVERY_STATUS_GROUPS.ACTIVE_DELIVERY,
   "DISTRIBUTION",
 ]
-const STARTABLE_STATUSES: InternalDeliveryStatus[] = [
-  "PICKED_UP",
-  "SENT",
-  "SENT_TO_AGENCY",
-  "RECEIVED",
-  "RECEIVED_IN_AGENCY",
-  "DISTRIBUTION",
-  "SCHEDULED",
-  "SCHEDULED_TODAY",
-  "OUT_OF_AREA",
-]
 const ISSUE_STATUS_OPTIONS = [
   "NO_ANSWER",
   "UNREACHABLE",
@@ -97,16 +85,10 @@ type IssueStatus = (typeof ISSUE_STATUS_OPTIONS)[number]
 const TERMINAL_STATUS_SET = new Set<InternalDeliveryStatus>(
   getTerminalStatuses()
 )
-const PICKUP_STATUS_SET = new Set<InternalDeliveryStatus>(PICKUP_STATUSES)
 const IN_TRANSIT_STATUS_SET = new Set<InternalDeliveryStatus>(
   IN_TRANSIT_STATUSES
 )
 const LAST_MILE_STATUS_SET = new Set<InternalDeliveryStatus>(LAST_MILE_STATUSES)
-const START_STATUS_SET = new Set<InternalDeliveryStatus>(STARTABLE_STATUSES)
-const ISSUE_STATUS_SET = new Set<InternalDeliveryStatus>(ISSUE_STATUS_OPTIONS)
-const SUCCESS_STATUS_SET = new Set<InternalDeliveryStatus>(
-  DELIVERY_STATUS_GROUPS.SUCCESS
-)
 const COMPLETION_STATUS_SET = new Set<InternalDeliveryStatus>([
   ...Array.from(LAST_MILE_STATUS_SET),
   ...Array.from(IN_TRANSIT_STATUS_SET),
@@ -312,8 +294,6 @@ export function DeliveryDetailClient({
 
   const normalizedStatus = delivery.status as InternalDeliveryStatus
   const isTerminal = TERMINAL_STATUS_SET.has(normalizedStatus)
-  const canPickUp = PICKUP_STATUS_SET.has(normalizedStatus)
-  const canStart = START_STATUS_SET.has(normalizedStatus) && !isTerminal
   const canComplete = COMPLETION_STATUS_SET.has(normalizedStatus) && !isTerminal
   const canReportIssue = !isTerminal
   const lastUpdate = formatRelativeTimestamp(
