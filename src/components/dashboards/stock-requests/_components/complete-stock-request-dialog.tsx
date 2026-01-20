@@ -1,12 +1,16 @@
 "use client"
 
 import React from "react"
-import { useForm } from "react-hook-form"
+import { completeStockRequest } from "@/app/[lang]/(dashboard-layout)/dashboards/warehouse/stock-requests/_lib/actions"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
+import { useForm } from "react-hook-form"
 import { toast } from "sonner"
+import { z } from "zod"
 import { Check, Loader2 } from "lucide-react"
 
+import type { StockRequestTableData } from "../_lib/types"
+
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -16,13 +20,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-
-import { completeStockRequest } from "@/app/[lang]/(dashboard-layout)/dashboards/warehouse/stock-requests/_lib/actions"
-import type { StockRequestTableData } from "../_lib/types"
 
 const completeSchema = z.object({
-  confirmation: z.boolean().refine(val => val === true, {
+  confirmation: z.boolean().refine((val) => val === true, {
     message: "You must confirm to mark this request as complete",
   }),
 })
@@ -59,7 +59,7 @@ export function CompleteStockRequestDialog({
     startTransition(async () => {
       try {
         const result = await completeStockRequest(stockRequest.id)
-        
+
         if (result.success) {
           toast.success(result.message)
           onOpenChange(false)
@@ -89,12 +89,12 @@ export function CompleteStockRequestDialog({
           Mark Complete
         </Button>
       )}
-      <DialogContent>
+      <DialogContent className="w-full sm:max-w-2xl md:max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Complete Stock Request</DialogTitle>
           <DialogDescription>
-            Mark this stock request as completed. This indicates that all items have been 
-            successfully transferred to the requesting warehouse.
+            Mark this stock request as completed. This indicates that all items
+            have been successfully transferred to the requesting warehouse.
           </DialogDescription>
         </DialogHeader>
 
@@ -104,7 +104,11 @@ export function CompleteStockRequestDialog({
               <AlertDescription>
                 <strong>Request #{stockRequest.requestNumber}</strong>
                 <br />
-                From: {stockRequest.sourceWarehouse?.name || stockRequest.requester?.firstName + " " + stockRequest.requester?.lastName}
+                From:{" "}
+                {stockRequest.sourceWarehouse?.name ||
+                  stockRequest.requester?.firstName +
+                    " " +
+                    stockRequest.requester?.lastName}
                 <br />
                 Requesting Warehouse: {stockRequest.requestingWarehouse?.name}
                 <br />
@@ -114,15 +118,39 @@ export function CompleteStockRequestDialog({
               </AlertDescription>
             </Alert>
 
-            <div className="rounded-lg border p-4 bg-muted/50">
-              <h4 className="font-medium mb-2">Items to Complete:</h4>
-              <div className="space-y-2">
-                {stockRequest.items.map((item, index) => (
-                  <div key={item.id} className="flex justify-between text-sm">
-                    <span>Item #{index + 1}</span>
-                    <span>Quantity: {item.approvedQuantity || item.requestedQuantity}</span>
-                  </div>
-                ))}
+            <div className="rounded-lg border bg-muted/50 max-h-60 overflow-y-auto">
+              <h4 className="font-medium p-3 border-b bg-muted/30">
+                Items to Complete:
+              </h4>
+              <div className="divide-y">
+                {stockRequest.items.map((item) => {
+                  const pva = item.productVariantAssignment
+                  const variant = pva?.productVariant
+                  const product = pva?.product
+
+                  return (
+                    <div key={item.id} className="p-3 text-sm">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium truncate">
+                            {product?.name || `Item #${item.id}`}
+                          </p>
+                          {variant && (
+                            <p className="text-muted-foreground text-xs mt-0.5">
+                              {variant.name} • SKU: {variant.sku}
+                            </p>
+                          )}
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="font-medium">
+                            Qty:{" "}
+                            {item.approvedQuantity || item.requestedQuantity}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             </div>
 
@@ -135,7 +163,8 @@ export function CompleteStockRequestDialog({
                   className="h-4 w-4 rounded border-gray-300"
                 />
                 <label htmlFor="confirmation" className="text-sm font-medium">
-                  I confirm that all items have been successfully transferred and the request is complete
+                  I confirm that all items have been successfully transferred
+                  and the request is complete
                 </label>
               </div>
               {form.formState.errors.confirmation && (
@@ -157,7 +186,9 @@ export function CompleteStockRequestDialog({
                   type="submit"
                   disabled={isPending || !form.watch("confirmation")}
                 >
-                  {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isPending && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
                   Mark Complete
                 </Button>
               </DialogFooter>

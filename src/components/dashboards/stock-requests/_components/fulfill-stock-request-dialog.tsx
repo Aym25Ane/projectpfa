@@ -1,12 +1,16 @@
 "use client"
 
 import React from "react"
-import { useForm } from "react-hook-form"
+import { fulfillStockRequest } from "@/app/[lang]/(dashboard-layout)/dashboards/warehouse/stock-requests/_lib/actions"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
+import { useForm } from "react-hook-form"
 import { toast } from "sonner"
-import { Truck, Loader2 } from "lucide-react"
+import { z } from "zod"
+import { Loader2, Truck } from "lucide-react"
 
+import type { StockRequestTableData } from "../_lib/types"
+
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -16,16 +20,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
-
-import { fulfillStockRequest } from "@/app/[lang]/(dashboard-layout)/dashboards/warehouse/stock-requests/_lib/actions"
-import type { StockRequestTableData } from "../_lib/types"
+import { Textarea } from "@/components/ui/textarea"
 
 const fulfillSchema = z.object({
   notes: z.string().optional(),
-  confirmation: z.boolean().refine(val => val === true, {
+  confirmation: z.boolean().refine((val) => val === true, {
     message: "You must confirm to start fulfilling this request",
   }),
 })
@@ -63,7 +63,7 @@ export function FulfillStockRequestDialog({
     startTransition(async () => {
       try {
         const result = await fulfillStockRequest(stockRequest.id)
-        
+
         if (result.success) {
           toast.success(result.message)
           onOpenChange(false)
@@ -85,8 +85,16 @@ export function FulfillStockRequestDialog({
     onOpenChange(open)
   }
 
-  const totalRequested = stockRequest?.items.reduce((sum, item) => sum + item.requestedQuantity, 0) ?? 0
-  const totalApproved = stockRequest?.items.reduce((sum, item) => sum + (item.approvedQuantity || 0), 0) ?? 0
+  const totalRequested =
+    stockRequest?.items.reduce(
+      (sum, item) => sum + item.requestedQuantity,
+      0
+    ) ?? 0
+  const totalApproved =
+    stockRequest?.items.reduce(
+      (sum, item) => sum + (item.approvedQuantity || 0),
+      0
+    ) ?? 0
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -96,11 +104,12 @@ export function FulfillStockRequestDialog({
           Start Fulfillment
         </Button>
       )}
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="w-full sm:max-w-2xl md:max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Start Fulfillment</DialogTitle>
           <DialogDescription>
-            Begin fulfilling this approved stock request. This will change the status to Fulfilling and indicate that the transfer is in progress.
+            Begin fulfilling this approved stock request. This will change the
+            status to Fulfilling and indicate that the transfer is in progress.
           </DialogDescription>
         </DialogHeader>
 
@@ -112,7 +121,8 @@ export function FulfillStockRequestDialog({
                 <br />
                 To: {stockRequest.requestingWarehouse?.name}
                 <br />
-                Items: {stockRequest.items.length} item(s) | Total Requested: {totalRequested}
+                Items: {stockRequest.items.length} item(s) | Total Requested:{" "}
+                {totalRequested}
                 {totalApproved > 0 && ` | Total Approved: ${totalApproved}`}
                 <br />
                 Priority: {stockRequest.priority}
@@ -121,24 +131,51 @@ export function FulfillStockRequestDialog({
               </AlertDescription>
             </Alert>
 
-            {/* Show request items */}
+            {/* Show request items with product details */}
             <div className="space-y-2">
               <Label className="text-sm font-medium">Items to Fulfill:</Label>
-              <div className="border rounded-md p-3 bg-muted/50">
-                {stockRequest.items.map((item) => (
-                  <div key={item.id} className="text-sm py-1">
-                    Item #{item.id} - 
-                    Requested: {item.requestedQuantity}
-                    {item.approvedQuantity !== null && ` | Approved: ${item.approvedQuantity}`}
-                  </div>
-                ))}
+              <div className="border rounded-md divide-y bg-muted/50 max-h-60 overflow-y-auto">
+                {stockRequest.items.map((item) => {
+                  const pva = item.productVariantAssignment
+                  const variant = pva?.productVariant
+                  const product = pva?.product
+
+                  return (
+                    <div key={item.id} className="p-3 text-sm">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium truncate">
+                            {product?.name || `Item #${item.id}`}
+                          </p>
+                          {variant && (
+                            <p className="text-muted-foreground text-xs mt-0.5">
+                              {variant.name} • SKU: {variant.sku}
+                            </p>
+                          )}
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="font-medium">
+                            Qty: {item.requestedQuantity}
+                          </p>
+                          {item.approvedQuantity !== null && (
+                            <p className="text-xs text-green-600">
+                              Approved: {item.approvedQuantity}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             </div>
 
             <Alert className="bg-blue-50 border-blue-200">
               <AlertDescription className="text-blue-800">
-                <strong>Important:</strong> Starting fulfillment indicates that you are beginning the physical transfer of stock. 
-                Make sure you have the approved quantities ready for transfer before proceeding.
+                <strong>Important:</strong> Starting fulfillment indicates that
+                you are beginning the physical transfer of stock. Make sure you
+                have the approved quantities ready for transfer before
+                proceeding.
               </AlertDescription>
             </Alert>
 
@@ -184,7 +221,9 @@ export function FulfillStockRequestDialog({
                   disabled={isPending || !form.watch("confirmation")}
                   className="bg-blue-600 hover:bg-blue-700"
                 >
-                  {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isPending && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
                   Start Fulfillment
                 </Button>
               </DialogFooter>

@@ -1,5 +1,6 @@
 import { cache } from "react"
 import { unstable_cache } from "next/cache"
+
 import { db } from "@/lib/prisma"
 
 // Get stock request by ID with all related data
@@ -93,7 +94,7 @@ export const getStockRequestById = cache(
                 },
               },
               orderBy: {
-                createdAt: 'asc',
+                createdAt: "asc",
               },
             },
           },
@@ -179,42 +180,88 @@ export const getStockRequestTimeline = cache(
 
         // Request approved
         if (stockRequest.approvedAt && stockRequest.approver) {
+          const approvalStatus =
+            stockRequest.status === "PARTIALLY_APPROVED"
+              ? "PARTIALLY_APPROVED"
+              : "APPROVED"
+          const approvalTitle =
+            stockRequest.status === "PARTIALLY_APPROVED"
+              ? "Request Partially Approved"
+              : "Request Approved"
           timeline.push({
             event: "REQUEST_APPROVED",
-            title: "Request Approved",
-            description: `Request approved by ${stockRequest.approver.firstName} ${stockRequest.approver.lastName}`,
+            title: approvalTitle,
+            description: `Request ${approvalStatus === "PARTIALLY_APPROVED" ? "partially approved" : "approved"} by ${stockRequest.approver.firstName} ${stockRequest.approver.lastName}`,
             timestamp: stockRequest.approvedAt,
             user: `${stockRequest.approver.firstName} ${stockRequest.approver.lastName}`,
-            status: "APPROVED",
+            status: approvalStatus,
           })
         }
 
-        // Request fulfilled
-        if (stockRequest.fulfilledAt && stockRequest.fulfiller) {
+        // Request fulfillment started (when status is FULFILLING or was FULFILLING)
+        if (
+          stockRequest.status === "FULFILLING" ||
+          (stockRequest.fulfilledAt && stockRequest.fulfiller)
+        ) {
+          // If currently fulfilling or completed, show fulfillment started
+          if (stockRequest.status === "FULFILLING") {
+            timeline.push({
+              event: "FULFILLMENT_STARTED",
+              title: "Fulfillment Started",
+              description: `Stock transfer in progress`,
+              timestamp: stockRequest.updatedAt,
+              user: "System",
+              status: "FULFILLING",
+            })
+          }
+        }
+
+        // Request completed (fulfilled)
+        if (
+          stockRequest.fulfilledAt &&
+          stockRequest.fulfiller &&
+          stockRequest.status === "COMPLETED"
+        ) {
           timeline.push({
-            event: "REQUEST_FULFILLED",
-            title: "Request Fulfilled",
-            description: `Request fulfilled by ${stockRequest.fulfiller.firstName} ${stockRequest.fulfiller.lastName}`,
+            event: "REQUEST_COMPLETED",
+            title: "Request Completed",
+            description: `Stock transferred successfully by ${stockRequest.fulfiller.firstName} ${stockRequest.fulfiller.lastName}`,
             timestamp: stockRequest.fulfilledAt,
             user: `${stockRequest.fulfiller.firstName} ${stockRequest.fulfiller.lastName}`,
             status: "COMPLETED",
           })
         }
 
-        // Add current status if different from last event
-        const lastEvent = timeline[timeline.length - 1]
-        if (lastEvent && lastEvent.status !== stockRequest.status) {
+        // Handle rejected status
+        if (stockRequest.status === "REJECTED") {
           timeline.push({
-            event: "STATUS_CHANGED",
-            title: `Status Changed to ${stockRequest.status}`,
-            description: `Request status updated to ${stockRequest.status.toLowerCase()}`,
-            timestamp: stockRequest.updatedAt,
-            user: "System",
-            status: stockRequest.status,
+            event: "REQUEST_REJECTED",
+            title: "Request Rejected",
+            description: stockRequest.rejectionReason || "Request was rejected",
+            timestamp: stockRequest.reviewedAt || stockRequest.updatedAt,
+            user: stockRequest.reviewer
+              ? `${stockRequest.reviewer.firstName} ${stockRequest.reviewer.lastName}`
+              : "System",
+            status: "REJECTED",
           })
         }
 
-        return timeline.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
+        // Handle cancelled status
+        if (stockRequest.status === "CANCELLED") {
+          timeline.push({
+            event: "REQUEST_CANCELLED",
+            title: "Request Cancelled",
+            description: "Request was cancelled",
+            timestamp: stockRequest.updatedAt,
+            user: "System",
+            status: "CANCELLED",
+          })
+        }
+
+        return timeline.sort(
+          (a, b) =>
+            new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+        )
       } catch (error) {
         console.error("Error fetching stock request timeline:", error)
         return []
@@ -249,7 +296,7 @@ export const getRelatedStockRequests = cache(
             id: { not: requestId },
             OR: [
               { requestingWarehouseId: currentRequest.requestingWarehouseId },
-              { 
+              {
                 sourceType: currentRequest.sourceType,
                 sourceWarehouseId: currentRequest.sourceWarehouseId,
               },
@@ -268,7 +315,7 @@ export const getRelatedStockRequests = cache(
             },
           },
           orderBy: {
-            createdAt: 'desc',
+            createdAt: "desc",
           },
           take: limit,
         })

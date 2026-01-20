@@ -1,4 +1,3 @@
-
 import type { StockRequest } from "@prisma/client"
 
 // Type representing exactly what the query returns
@@ -29,12 +28,33 @@ export type StockRequestTableData = StockRequest & {
     id: number
     requestedQuantity: number
     approvedQuantity: number | null
+    productVariantAssignment: {
+      id: number
+      product: {
+        id: number
+        name: string
+      }
+      productVariant: {
+        id: number
+        name: string
+        sku: string
+      }
+    }
   }[]
 }
 
 export type StockRequestRowAction = {
   row: any
-  variant: "view" | "update" | "delete" | "approve" | "reject" | "fulfill" | "review" | "complete" | "partial"
+  variant:
+    | "view"
+    | "update"
+    | "delete"
+    | "approve"
+    | "reject"
+    | "fulfill"
+    | "review"
+    | "complete"
+    | "partial"
 }
 
 export type StockRequestTableContext = "admin" | "warehouse"

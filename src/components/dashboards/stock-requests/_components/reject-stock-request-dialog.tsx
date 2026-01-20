@@ -1,12 +1,16 @@
 "use client"
 
 import React from "react"
-import { useForm } from "react-hook-form"
+import { rejectStockRequest } from "@/app/[lang]/(dashboard-layout)/dashboards/warehouse/stock-requests/_lib/actions"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
+import { useForm } from "react-hook-form"
 import { toast } from "sonner"
-import { XCircle, Loader2 } from "lucide-react"
+import { z } from "zod"
+import { Loader2, XCircle } from "lucide-react"
 
+import type { StockRequestTableData } from "../_lib/types"
+
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -16,16 +20,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
-
-import { rejectStockRequest } from "@/app/[lang]/(dashboard-layout)/dashboards/warehouse/stock-requests/_lib/actions"
-import type { StockRequestTableData } from "../_lib/types"
+import { Textarea } from "@/components/ui/textarea"
 
 const rejectSchema = z.object({
   rejectionReason: z.string().min(1, "Please provide a reason for rejection"),
-  confirmation: z.boolean().refine(val => val === true, {
+  confirmation: z.boolean().refine((val) => val === true, {
     message: "You must confirm to reject this request",
   }),
 })
@@ -62,8 +62,11 @@ export function RejectStockRequestDialog({
 
     startTransition(async () => {
       try {
-        const result = await rejectStockRequest(stockRequest.id, data.rejectionReason)
-        
+        const result = await rejectStockRequest(
+          stockRequest.id,
+          data.rejectionReason
+        )
+
         if (result.success) {
           toast.success(result.message)
           onOpenChange(false)
@@ -85,7 +88,11 @@ export function RejectStockRequestDialog({
     onOpenChange(open)
   }
 
-  const totalRequested = stockRequest?.items.reduce((sum, item) => sum + item.requestedQuantity, 0) ?? 0
+  const totalRequested =
+    stockRequest?.items.reduce(
+      (sum, item) => sum + item.requestedQuantity,
+      0
+    ) ?? 0
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -95,11 +102,12 @@ export function RejectStockRequestDialog({
           Reject Request
         </Button>
       )}
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="w-full sm:max-w-2xl md:max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Reject Stock Request</DialogTitle>
           <DialogDescription>
-            Reject this incoming stock request. Please provide a clear reason for the rejection.
+            Reject this incoming stock request. Please provide a clear reason
+            for the rejection.
           </DialogDescription>
         </DialogHeader>
 
@@ -111,7 +119,8 @@ export function RejectStockRequestDialog({
                 <br />
                 From: {stockRequest.requestingWarehouse?.name}
                 <br />
-                Items: {stockRequest.items.length} item(s) | Total Requested: {totalRequested}
+                Items: {stockRequest.items.length} item(s) | Total Requested:{" "}
+                {totalRequested}
                 <br />
                 Priority: {stockRequest.priority}
                 <br />
@@ -119,16 +128,37 @@ export function RejectStockRequestDialog({
               </AlertDescription>
             </Alert>
 
-            {/* Show request items */}
+            {/* Show request items with product details */}
             <div className="space-y-2">
               <Label className="text-sm font-medium">Request Items:</Label>
-              <div className="border rounded-md p-3 bg-muted/50">
-                {stockRequest.items.map((item) => (
-                  <div key={item.id} className="text-sm py-1">
-                    Item #{item.id} - 
-                    Requested: {item.requestedQuantity}
-                  </div>
-                ))}
+              <div className="border rounded-md divide-y bg-muted/50 max-h-60 overflow-y-auto">
+                {stockRequest.items.map((item) => {
+                  const pva = item.productVariantAssignment
+                  const variant = pva?.productVariant
+                  const product = pva?.product
+
+                  return (
+                    <div key={item.id} className="p-3 text-sm">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium truncate">
+                            {product?.name || `Item #${item.id}`}
+                          </p>
+                          {variant && (
+                            <p className="text-muted-foreground text-xs mt-0.5">
+                              {variant.name} • SKU: {variant.sku}
+                            </p>
+                          )}
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="font-medium">
+                            Qty: {item.requestedQuantity}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             </div>
 
@@ -179,7 +209,9 @@ export function RejectStockRequestDialog({
                   variant="destructive"
                   disabled={isPending || !form.watch("confirmation")}
                 >
-                  {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isPending && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
                   Reject Request
                 </Button>
               </DialogFooter>

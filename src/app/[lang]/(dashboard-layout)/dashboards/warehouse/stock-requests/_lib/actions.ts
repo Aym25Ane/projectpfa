@@ -1,14 +1,16 @@
 "use server"
 
-import { auth } from "@/auth"
 import { revalidateTag } from "next/cache"
+import { auth } from "@/auth"
+
+import type {
+  CancelStockRequestSchema,
+  DeleteStockRequestsSchema,
+  UpdateStockRequestStatusSchema,
+} from "./validations"
+
 import { db } from "@/lib/prisma"
 import { hasRole } from "@/lib/rbac"
-import type { 
-  DeleteStockRequestsSchema, 
-  UpdateStockRequestStatusSchema,
-  CancelStockRequestSchema 
-} from "./validations"
 
 export async function updateStockRequestStatus(
   input: UpdateStockRequestStatusSchema
@@ -62,7 +64,7 @@ export async function deleteStockRequests(input: DeleteStockRequestsSchema) {
     // Get user's managed warehouse for cache invalidation
     const userWithWarehouse = await db.user.findUnique({
       where: { id: session.user.id },
-      include: { managedWarehouse: true }
+      include: { managedWarehouse: true },
     })
 
     // First check if all requests are in CANCELLED status
@@ -101,11 +103,15 @@ export async function deleteStockRequests(input: DeleteStockRequestsSchema) {
     revalidateTag("stock-request-status-counts")
     revalidateTag("stock-request-priority-counts")
     revalidateTag("stock-request-source-type-counts")
-    
+
     // Add warehouse-specific cache invalidation if user manages a warehouse
     if (userWithWarehouse?.managedWarehouse) {
-      revalidateTag(`warehouse-${userWithWarehouse.managedWarehouse.id}-incoming-requests`)
-      revalidateTag(`warehouse-${userWithWarehouse.managedWarehouse.id}-outgoing-requests`)
+      revalidateTag(
+        `warehouse-${userWithWarehouse.managedWarehouse.id}-incoming-requests`
+      )
+      revalidateTag(
+        `warehouse-${userWithWarehouse.managedWarehouse.id}-outgoing-requests`
+      )
     }
 
     return {
@@ -140,7 +146,7 @@ export async function cancelStockRequest(input: CancelStockRequestSchema) {
     // Get user's managed warehouse for cache invalidation
     const userWithWarehouse = await db.user.findUnique({
       where: { id: session.user.id },
-      include: { managedWarehouse: true }
+      include: { managedWarehouse: true },
     })
 
     // Check if request can be cancelled (only PENDING or REVIEWING)
@@ -184,11 +190,15 @@ export async function cancelStockRequest(input: CancelStockRequestSchema) {
     revalidateTag("stock-request-status-counts")
     revalidateTag("stock-request-priority-counts")
     revalidateTag("stock-request-source-type-counts")
-    
+
     // Add warehouse-specific cache invalidation if user manages a warehouse
     if (userWithWarehouse?.managedWarehouse) {
-      revalidateTag(`warehouse-${userWithWarehouse.managedWarehouse.id}-incoming-requests`)
-      revalidateTag(`warehouse-${userWithWarehouse.managedWarehouse.id}-outgoing-requests`)
+      revalidateTag(
+        `warehouse-${userWithWarehouse.managedWarehouse.id}-incoming-requests`
+      )
+      revalidateTag(
+        `warehouse-${userWithWarehouse.managedWarehouse.id}-outgoing-requests`
+      )
     }
 
     return {
@@ -209,11 +219,11 @@ export async function cancelStockRequest(input: CancelStockRequestSchema) {
 export async function reviewStockRequest(requestId: string) {
   try {
     const session = await auth()
-    
+
     if (!session?.user?.id) {
-      return { 
-        success: false, 
-        message: "Not authenticated" 
+      return {
+        success: false,
+        message: "Not authenticated",
       }
     }
 
@@ -222,26 +232,26 @@ export async function reviewStockRequest(requestId: string) {
     const isManager = await hasRole(session.user.id, "manager")
 
     if (!isAdmin && !isManager) {
-      return { 
-        success: false, 
-        message: "Insufficient permissions" 
+      return {
+        success: false,
+        message: "Insufficient permissions",
       }
     }
 
     // Get the request to verify details
     const request = await db.stockRequest.findUnique({
       where: { id: requestId },
-      include: { 
+      include: {
         requestingWarehouse: true,
         sourceWarehouse: true,
-        requester: true 
-      }
+        requester: true,
+      },
     })
 
     if (!request) {
-      return { 
-        success: false, 
-        message: "Request not found" 
+      return {
+        success: false,
+        message: "Request not found",
       }
     }
 
@@ -252,13 +262,13 @@ export async function reviewStockRequest(requestId: string) {
       // Get user's managed warehouse
       const userWithWarehouse = await db.user.findUnique({
         where: { id: session.user.id },
-        include: { managedWarehouse: true }
+        include: { managedWarehouse: true },
       })
 
       if (!userWithWarehouse?.managedWarehouse) {
-        return { 
-          success: false, 
-          message: "You are not assigned to manage any warehouse" 
+        return {
+          success: false,
+          message: "You are not assigned to manage any warehouse",
         }
       }
 
@@ -266,18 +276,18 @@ export async function reviewStockRequest(requestId: string) {
 
       // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
       if (request.sourceWarehouseId !== userWarehouse.id) {
-        return { 
-          success: false, 
-          message: "You can only review requests sent to your warehouse" 
+        return {
+          success: false,
+          message: "You can only review requests sent to your warehouse",
         }
       }
     }
 
     // Verify request is in PENDING status
     if (request.status !== "PENDING") {
-      return { 
-        success: false, 
-        message: "Can only review pending requests" 
+      return {
+        success: false,
+        message: "Can only review pending requests",
       }
     }
 
@@ -288,7 +298,7 @@ export async function reviewStockRequest(requestId: string) {
         reviewedBy: session.user.id,
         reviewedAt: new Date(),
         updatedAt: new Date(),
-      }
+      },
     })
 
     // Invalidate cache
@@ -300,16 +310,15 @@ export async function reviewStockRequest(requestId: string) {
     revalidateTag("stock-request-priority-counts")
     revalidateTag("stock-request-source-type-counts")
 
-    return { 
-      success: true, 
-      message: "Request is now under review" 
+    return {
+      success: true,
+      message: "Request is now under review",
     }
-
   } catch (error) {
     console.error("Error reviewing stock request:", error)
-    return { 
-      success: false, 
-      message: "Failed to review request" 
+    return {
+      success: false,
+      message: "Failed to review request",
     }
   }
 }
@@ -317,11 +326,11 @@ export async function reviewStockRequest(requestId: string) {
 export async function approveStockRequest(requestId: string) {
   try {
     const session = await auth()
-    
+
     if (!session?.user?.id) {
-      return { 
-        success: false, 
-        message: "Not authenticated" 
+      return {
+        success: false,
+        message: "Not authenticated",
       }
     }
 
@@ -330,26 +339,26 @@ export async function approveStockRequest(requestId: string) {
     const isManager = await hasRole(session.user.id, "manager")
 
     if (!isAdmin && !isManager) {
-      return { 
-        success: false, 
-        message: "Insufficient permissions" 
+      return {
+        success: false,
+        message: "Insufficient permissions",
       }
     }
 
     // Get the request to verify details
     const request = await db.stockRequest.findUnique({
       where: { id: requestId },
-      include: { 
+      include: {
         requestingWarehouse: true,
         sourceWarehouse: true,
-        requester: true 
-      }
+        requester: true,
+      },
     })
 
     if (!request) {
-      return { 
-        success: false, 
-        message: "Request not found" 
+      return {
+        success: false,
+        message: "Request not found",
       }
     }
 
@@ -360,13 +369,13 @@ export async function approveStockRequest(requestId: string) {
       // Get user's managed warehouse
       const userWithWarehouse = await db.user.findUnique({
         where: { id: session.user.id },
-        include: { managedWarehouse: true }
+        include: { managedWarehouse: true },
       })
 
       if (!userWithWarehouse?.managedWarehouse) {
-        return { 
-          success: false, 
-          message: "You are not assigned to manage any warehouse" 
+        return {
+          success: false,
+          message: "You are not assigned to manage any warehouse",
         }
       }
 
@@ -374,18 +383,18 @@ export async function approveStockRequest(requestId: string) {
 
       // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
       if (request.sourceWarehouseId !== userWarehouse.id) {
-        return { 
-          success: false, 
-          message: "You can only approve requests sent to your warehouse" 
+        return {
+          success: false,
+          message: "You can only approve requests sent to your warehouse",
         }
       }
     }
 
     // Verify request is in REVIEWING status
     if (request.status !== "REVIEWING") {
-      return { 
-        success: false, 
-        message: "Request must be under review before approval" 
+      return {
+        success: false,
+        message: "Request must be under review before approval",
       }
     }
 
@@ -396,7 +405,7 @@ export async function approveStockRequest(requestId: string) {
         approvedBy: session.user.id,
         approvedAt: new Date(),
         updatedAt: new Date(),
-      }
+      },
     })
 
     // Invalidate cache
@@ -408,28 +417,30 @@ export async function approveStockRequest(requestId: string) {
     revalidateTag("stock-request-priority-counts")
     revalidateTag("stock-request-source-type-counts")
 
-    return { 
-      success: true, 
-      message: "Request approved successfully" 
+    return {
+      success: true,
+      message: "Request approved successfully",
     }
-
   } catch (error) {
     console.error("Error approving stock request:", error)
-    return { 
-      success: false, 
-      message: "Failed to approve request" 
+    return {
+      success: false,
+      message: "Failed to approve request",
     }
   }
 }
 
-export async function rejectStockRequest(requestId: string, rejectionReason: string) {
+export async function rejectStockRequest(
+  requestId: string,
+  rejectionReason: string
+) {
   try {
     const session = await auth()
-    
+
     if (!session?.user?.id) {
-      return { 
-        success: false, 
-        message: "Not authenticated" 
+      return {
+        success: false,
+        message: "Not authenticated",
       }
     }
 
@@ -438,26 +449,26 @@ export async function rejectStockRequest(requestId: string, rejectionReason: str
     const isManager = await hasRole(session.user.id, "manager")
 
     if (!isAdmin && !isManager) {
-      return { 
-        success: false, 
-        message: "Insufficient permissions" 
+      return {
+        success: false,
+        message: "Insufficient permissions",
       }
     }
 
     // Get the request to verify it's sent to this user's warehouse
     const request = await db.stockRequest.findUnique({
       where: { id: requestId },
-      include: { 
+      include: {
         requestingWarehouse: true,
         sourceWarehouse: true,
-        requester: true 
-      }
+        requester: true,
+      },
     })
 
     if (!request) {
-      return { 
-        success: false, 
-        message: "Request not found" 
+      return {
+        success: false,
+        message: "Request not found",
       }
     }
 
@@ -468,13 +479,13 @@ export async function rejectStockRequest(requestId: string, rejectionReason: str
       // Get user's managed warehouse
       const userWithWarehouse = await db.user.findUnique({
         where: { id: session.user.id },
-        include: { managedWarehouse: true }
+        include: { managedWarehouse: true },
       })
 
       if (!userWithWarehouse?.managedWarehouse) {
-        return { 
-          success: false, 
-          message: "You are not assigned to manage any warehouse" 
+        return {
+          success: false,
+          message: "You are not assigned to manage any warehouse",
         }
       }
 
@@ -482,9 +493,9 @@ export async function rejectStockRequest(requestId: string, rejectionReason: str
 
       // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
       if (request.sourceWarehouseId !== userWarehouse.id) {
-        return { 
-          success: false, 
-          message: "You can only reject requests sent to your warehouse" 
+        return {
+          success: false,
+          message: "You can only reject requests sent to your warehouse",
         }
       }
     }
@@ -492,9 +503,9 @@ export async function rejectStockRequest(requestId: string, rejectionReason: str
     // Verify request is in valid status for rejection
     const validStatuses = ["PENDING", "REVIEWING"]
     if (!validStatuses.includes(request.status)) {
-      return { 
-        success: false, 
-        message: "Can only reject pending or reviewing requests" 
+      return {
+        success: false,
+        message: "Can only reject pending or reviewing requests",
       }
     }
 
@@ -506,7 +517,7 @@ export async function rejectStockRequest(requestId: string, rejectionReason: str
         reviewedBy: session.user.id,
         reviewedAt: new Date(),
         updatedAt: new Date(),
-      }
+      },
     })
 
     // Invalidate cache
@@ -518,16 +529,15 @@ export async function rejectStockRequest(requestId: string, rejectionReason: str
     revalidateTag("stock-request-priority-counts")
     revalidateTag("stock-request-source-type-counts")
 
-    return { 
-      success: true, 
-      message: "Request rejected successfully" 
+    return {
+      success: true,
+      message: "Request rejected successfully",
     }
-
   } catch (error) {
     console.error("Error rejecting stock request:", error)
-    return { 
-      success: false, 
-      message: "Failed to reject request" 
+    return {
+      success: false,
+      message: "Failed to reject request",
     }
   }
 }
@@ -535,11 +545,11 @@ export async function rejectStockRequest(requestId: string, rejectionReason: str
 export async function fulfillStockRequest(requestId: string) {
   try {
     const session = await auth()
-    
+
     if (!session?.user?.id) {
-      return { 
-        success: false, 
-        message: "Not authenticated" 
+      return {
+        success: false,
+        message: "Not authenticated",
       }
     }
 
@@ -548,26 +558,26 @@ export async function fulfillStockRequest(requestId: string) {
     const isManager = await hasRole(session.user.id, "manager")
 
     if (!isAdmin && !isManager) {
-      return { 
-        success: false, 
-        message: "Insufficient permissions" 
+      return {
+        success: false,
+        message: "Insufficient permissions",
       }
     }
 
     // Get the request to verify it's sent to this user's warehouse
     const request = await db.stockRequest.findUnique({
       where: { id: requestId },
-      include: { 
+      include: {
         requestingWarehouse: true,
         sourceWarehouse: true,
-        requester: true 
-      }
+        requester: true,
+      },
     })
 
     if (!request) {
-      return { 
-        success: false, 
-        message: "Request not found" 
+      return {
+        success: false,
+        message: "Request not found",
       }
     }
 
@@ -578,13 +588,13 @@ export async function fulfillStockRequest(requestId: string) {
       // Get user's managed warehouse
       const userWithWarehouse = await db.user.findUnique({
         where: { id: session.user.id },
-        include: { managedWarehouse: true }
+        include: { managedWarehouse: true },
       })
 
       if (!userWithWarehouse?.managedWarehouse) {
-        return { 
-          success: false, 
-          message: "You are not assigned to manage any warehouse" 
+        return {
+          success: false,
+          message: "You are not assigned to manage any warehouse",
         }
       }
 
@@ -592,18 +602,21 @@ export async function fulfillStockRequest(requestId: string) {
 
       // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
       if (request.sourceWarehouseId !== userWarehouse.id) {
-        return { 
-          success: false, 
-          message: "You can only fulfill requests sent to your warehouse" 
+        return {
+          success: false,
+          message: "You can only fulfill requests sent to your warehouse",
         }
       }
     }
 
     // Verify request is in APPROVED or PARTIALLY_APPROVED status
-    if (request.status !== "APPROVED" && request.status !== "PARTIALLY_APPROVED") {
-      return { 
-        success: false, 
-        message: "Can only fulfill approved or partially approved requests" 
+    if (
+      request.status !== "APPROVED" &&
+      request.status !== "PARTIALLY_APPROVED"
+    ) {
+      return {
+        success: false,
+        message: "Can only fulfill approved or partially approved requests",
       }
     }
 
@@ -614,7 +627,7 @@ export async function fulfillStockRequest(requestId: string) {
         fulfilledBy: session.user.id,
         fulfilledAt: new Date(),
         updatedAt: new Date(),
-      }
+      },
     })
 
     // Invalidate cache
@@ -626,28 +639,30 @@ export async function fulfillStockRequest(requestId: string) {
     revalidateTag("stock-request-priority-counts")
     revalidateTag("stock-request-source-type-counts")
 
-    return { 
-      success: true, 
-      message: "Request fulfillment started" 
+    return {
+      success: true,
+      message: "Request fulfillment started",
     }
-
   } catch (error) {
     console.error("Error fulfilling stock request:", error)
-    return { 
-      success: false, 
-      message: "Failed to fulfill request" 
+    return {
+      success: false,
+      message: "Failed to fulfill request",
     }
   }
 }
 
-export async function partialApproveStockRequest(requestId: string, itemApprovals: Array<{itemId: number, approvedQuantity: number}>) {
+export async function partialApproveStockRequest(
+  requestId: string,
+  itemApprovals: Array<{ itemId: number; approvedQuantity: number }>
+) {
   try {
     const session = await auth()
-    
+
     if (!session?.user?.id) {
-      return { 
-        success: false, 
-        message: "Not authenticated" 
+      return {
+        success: false,
+        message: "Not authenticated",
       }
     }
 
@@ -656,27 +671,27 @@ export async function partialApproveStockRequest(requestId: string, itemApproval
     const isManager = await hasRole(session.user.id, "manager")
 
     if (!isAdmin && !isManager) {
-      return { 
-        success: false, 
-        message: "Insufficient permissions" 
+      return {
+        success: false,
+        message: "Insufficient permissions",
       }
     }
 
     // Get the request to verify details
     const request = await db.stockRequest.findUnique({
       where: { id: requestId },
-      include: { 
+      include: {
         requestingWarehouse: true,
         sourceWarehouse: true,
         requester: true,
-        items: true
-      }
+        items: true,
+      },
     })
 
     if (!request) {
-      return { 
-        success: false, 
-        message: "Request not found" 
+      return {
+        success: false,
+        message: "Request not found",
       }
     }
 
@@ -687,13 +702,13 @@ export async function partialApproveStockRequest(requestId: string, itemApproval
       // Get user's managed warehouse
       const userWithWarehouse = await db.user.findUnique({
         where: { id: session.user.id },
-        include: { managedWarehouse: true }
+        include: { managedWarehouse: true },
       })
 
       if (!userWithWarehouse?.managedWarehouse) {
-        return { 
-          success: false, 
-          message: "You are not assigned to manage any warehouse" 
+        return {
+          success: false,
+          message: "You are not assigned to manage any warehouse",
         }
       }
 
@@ -701,18 +716,18 @@ export async function partialApproveStockRequest(requestId: string, itemApproval
 
       // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
       if (request.sourceWarehouseId !== userWarehouse.id) {
-        return { 
-          success: false, 
-          message: "You can only approve requests sent to your warehouse" 
+        return {
+          success: false,
+          message: "You can only approve requests sent to your warehouse",
         }
       }
     }
 
     // Verify request is in REVIEWING status
     if (request.status !== "REVIEWING") {
-      return { 
-        success: false, 
-        message: "Request must be under review before approval" 
+      return {
+        success: false,
+        message: "Request must be under review before approval",
       }
     }
 
@@ -722,15 +737,22 @@ export async function partialApproveStockRequest(requestId: string, itemApproval
       for (const approval of itemApprovals) {
         await tx.stockRequestItem.update({
           where: { id: approval.itemId },
-          data: { approvedQuantity: approval.approvedQuantity }
+          data: { approvedQuantity: approval.approvedQuantity },
         })
       }
 
       // Determine if it's fully approved or partially approved
-      const totalRequested = request.items.reduce((sum, item) => sum + item.requestedQuantity, 0)
-      const totalApproved = itemApprovals.reduce((sum, approval) => sum + approval.approvedQuantity, 0)
-      
-      const newStatus = totalApproved === totalRequested ? "APPROVED" : "PARTIALLY_APPROVED"
+      const totalRequested = request.items.reduce(
+        (sum, item) => sum + item.requestedQuantity,
+        0
+      )
+      const totalApproved = itemApprovals.reduce(
+        (sum, approval) => sum + approval.approvedQuantity,
+        0
+      )
+
+      const newStatus =
+        totalApproved === totalRequested ? "APPROVED" : "PARTIALLY_APPROVED"
 
       // Update the main request
       await tx.stockRequest.update({
@@ -740,7 +762,7 @@ export async function partialApproveStockRequest(requestId: string, itemApproval
           approvedBy: session.user.id,
           approvedAt: new Date(),
           updatedAt: new Date(),
-        }
+        },
       })
     })
 
@@ -753,16 +775,15 @@ export async function partialApproveStockRequest(requestId: string, itemApproval
     revalidateTag("stock-request-priority-counts")
     revalidateTag("stock-request-source-type-counts")
 
-    return { 
-      success: true, 
-      message: "Request partially approved successfully" 
+    return {
+      success: true,
+      message: "Request partially approved successfully",
     }
-
   } catch (error) {
     console.error("Error partially approving stock request:", error)
-    return { 
-      success: false, 
-      message: "Failed to approve request" 
+    return {
+      success: false,
+      message: "Failed to approve request",
     }
   }
 }
@@ -770,11 +791,11 @@ export async function partialApproveStockRequest(requestId: string, itemApproval
 export async function completeStockRequest(requestId: string) {
   try {
     const session = await auth()
-    
+
     if (!session?.user?.id) {
-      return { 
-        success: false, 
-        message: "Not authenticated" 
+      return {
+        success: false,
+        message: "Not authenticated",
       }
     }
 
@@ -783,31 +804,31 @@ export async function completeStockRequest(requestId: string) {
     const isManager = await hasRole(session.user.id, "manager")
 
     if (!isAdmin && !isManager) {
-      return { 
-        success: false, 
-        message: "Insufficient permissions" 
+      return {
+        success: false,
+        message: "Insufficient permissions",
       }
     }
 
     // Get the request with all items for stock movement
     const request = await db.stockRequest.findUnique({
       where: { id: requestId },
-      include: { 
+      include: {
         requestingWarehouse: true,
         sourceWarehouse: true,
         requester: true,
         items: {
           include: {
-            productVariantAssignment: true
-          }
-        }
-      }
+            productVariantAssignment: true,
+          },
+        },
+      },
     })
 
     if (!request) {
-      return { 
-        success: false, 
-        message: "Request not found" 
+      return {
+        success: false,
+        message: "Request not found",
       }
     }
 
@@ -818,13 +839,13 @@ export async function completeStockRequest(requestId: string) {
       // Get user's managed warehouse
       const userWithWarehouse = await db.user.findUnique({
         where: { id: session.user.id },
-        include: { managedWarehouse: true }
+        include: { managedWarehouse: true },
       })
 
       if (!userWithWarehouse?.managedWarehouse) {
-        return { 
-          success: false, 
-          message: "You are not assigned to manage any warehouse" 
+        return {
+          success: false,
+          message: "You are not assigned to manage any warehouse",
         }
       }
 
@@ -832,18 +853,18 @@ export async function completeStockRequest(requestId: string) {
 
       // Verify this request is FROM another warehouse TO this user's warehouse (incoming)
       if (request.sourceWarehouseId !== userWarehouse.id) {
-        return { 
-          success: false, 
-          message: "You can only complete requests sent to your warehouse" 
+        return {
+          success: false,
+          message: "You can only complete requests sent to your warehouse",
         }
       }
     }
 
     // Verify request is in FULFILLING status
     if (request.status !== "FULFILLING") {
-      return { 
-        success: false, 
-        message: "Can only complete requests that are being fulfilled" 
+      return {
+        success: false,
+        message: "Can only complete requests that are being fulfilled",
       }
     }
 
@@ -855,7 +876,7 @@ export async function completeStockRequest(requestId: string) {
         data: {
           status: "COMPLETED",
           updatedAt: new Date(),
-        }
+        },
       })
 
       // 2. Process stock movements for each item
@@ -866,21 +887,21 @@ export async function completeStockRequest(requestId: string) {
           // Check if source is main stock or warehouse
           if (request.sourceType === "MAIN_STOCK") {
             // Transfer from main stock to requesting warehouse
-            
+
             // 1. Reduce main stock
             await tx.mainStock.upsert({
               where: {
-                productVariantAssignmentId: item.productVariantAssignmentId
+                productVariantAssignmentId: item.productVariantAssignmentId,
               },
               update: {
                 quantity: {
-                  decrement: approvedQty
-                }
+                  decrement: approvedQty,
+                },
               },
               create: {
                 productVariantAssignmentId: item.productVariantAssignmentId,
-                quantity: -approvedQty // This will be negative, indicating shortage
-              }
+                quantity: -approvedQty, // This will be negative, indicating shortage
+              },
             })
 
             // 2. Increase requesting warehouse stock
@@ -888,19 +909,19 @@ export async function completeStockRequest(requestId: string) {
               where: {
                 warehouseId_productVariantAssignmentId: {
                   warehouseId: request.requestingWarehouseId,
-                  productVariantAssignmentId: item.productVariantAssignmentId
-                }
+                  productVariantAssignmentId: item.productVariantAssignmentId,
+                },
               },
               update: {
                 quantity: {
-                  increment: approvedQty
-                }
+                  increment: approvedQty,
+                },
               },
               create: {
                 warehouseId: request.requestingWarehouseId,
                 productVariantAssignmentId: item.productVariantAssignmentId,
-                quantity: approvedQty
-              }
+                quantity: approvedQty,
+              },
             })
 
             // 3. Create stock movement record
@@ -913,26 +934,28 @@ export async function completeStockRequest(requestId: string) {
                 toLocation: "WAREHOUSE",
                 toWarehouseId: request.requestingWarehouseId,
                 userId: session.user.id,
-                notes: `Stock request fulfillment: ${request.requestNumber}`
-              }
+                notes: `Stock request fulfillment: ${request.requestNumber}`,
+              },
             })
-
-          } else if (request.sourceType === "WAREHOUSE" && request.sourceWarehouseId) {
+          } else if (
+            request.sourceType === "WAREHOUSE" &&
+            request.sourceWarehouseId
+          ) {
             // Transfer from source warehouse to requesting warehouse
-            
+
             // 1. Reduce source warehouse stock
             await tx.warehouseStock.update({
               where: {
                 warehouseId_productVariantAssignmentId: {
                   warehouseId: request.sourceWarehouseId,
-                  productVariantAssignmentId: item.productVariantAssignmentId
-                }
+                  productVariantAssignmentId: item.productVariantAssignmentId,
+                },
               },
               data: {
                 quantity: {
-                  decrement: approvedQty
-                }
-              }
+                  decrement: approvedQty,
+                },
+              },
             })
 
             // 2. Increase requesting warehouse stock
@@ -940,19 +963,19 @@ export async function completeStockRequest(requestId: string) {
               where: {
                 warehouseId_productVariantAssignmentId: {
                   warehouseId: request.requestingWarehouseId,
-                  productVariantAssignmentId: item.productVariantAssignmentId
-                }
+                  productVariantAssignmentId: item.productVariantAssignmentId,
+                },
               },
               update: {
                 quantity: {
-                  increment: approvedQty
-                }
+                  increment: approvedQty,
+                },
               },
               create: {
                 warehouseId: request.requestingWarehouseId,
                 productVariantAssignmentId: item.productVariantAssignmentId,
-                quantity: approvedQty
-              }
+                quantity: approvedQty,
+              },
             })
 
             // 3. Create stock movement record
@@ -966,34 +989,41 @@ export async function completeStockRequest(requestId: string) {
                 toLocation: "WAREHOUSE",
                 toWarehouseId: request.requestingWarehouseId,
                 userId: session.user.id,
-                notes: `Stock request fulfillment: ${request.requestNumber}`
-              }
+                notes: `Stock request fulfillment: ${request.requestNumber}`,
+              },
             })
           }
         }
       }
     })
 
-    // Invalidate cache
+    // Invalidate cache - comprehensive revalidation
     revalidateTag("stock-requests")
+    revalidateTag("stock-request-by-id")
+    revalidateTag("stock-request-timeline")
     if (userWarehouse) {
       revalidateTag(`warehouse-${userWarehouse.id}-incoming-requests`)
+      revalidateTag(`warehouse-${userWarehouse.id}-stock`)
     }
-    revalidateTag(`warehouse-${request.requestingWarehouseId}-outgoing-requests`)
+    revalidateTag(
+      `warehouse-${request.requestingWarehouseId}-outgoing-requests`
+    )
+    revalidateTag(`warehouse-${request.requestingWarehouseId}-stock`)
     revalidateTag("stock-request-status-counts")
     revalidateTag("stock-request-priority-counts")
     revalidateTag("stock-request-source-type-counts")
+    revalidateTag("warehouse-stock")
+    revalidateTag("main-stock")
 
-    return { 
-      success: true, 
-      message: "Request completed successfully and stock transferred" 
+    return {
+      success: true,
+      message: "Request completed successfully and stock transferred",
     }
-
   } catch (error) {
     console.error("Error completing stock request:", error)
-    return { 
-      success: false, 
-      message: "Failed to complete request" 
+    return {
+      success: false,
+      message: "Failed to complete request",
     }
   }
 }

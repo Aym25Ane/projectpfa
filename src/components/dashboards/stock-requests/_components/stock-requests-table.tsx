@@ -1,34 +1,33 @@
 "use client"
 
 import * as React from "react"
+
 import type {
-  getStockRequests,
-  getStockRequestStatusCounts,
-  getStockRequestPriorityCounts,
-  getStockRequestSourceTypeCounts,
   getRequestingWarehouses,
   getSourceWarehouses,
+  getStockRequestPriorityCounts,
+  getStockRequestSourceTypeCounts,
+  getStockRequestStatusCounts,
+  getStockRequests,
 } from "../_lib/queries"
+import type {
+  StockRequestRowAction,
+  StockRequestTableConfig,
+} from "../_lib/types"
 
 import { useDataTable } from "@/hooks/use-data-table"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
-import { 
-  getStockRequestsTableColumns
-} from "./stock-requests-table-columns"
-import { StockRequestsTableActionBar } from "./stock-requests-table-action-bar"
-import { DeleteStockRequestsDialog } from "./delete-stock-requests-dialog"
-import { ReviewStockRequestDialog } from "./review-stock-request-dialog"
 import { ApproveStockRequestDialog } from "./approve-stock-request-dialog"
-import { RejectStockRequestDialog } from "./reject-stock-request-dialog"
-import { FulfillStockRequestDialog } from "./fulfill-stock-request-dialog"
 import { CompleteStockRequestDialog } from "./complete-stock-request-dialog"
+import { DeleteStockRequestsDialog } from "./delete-stock-requests-dialog"
+import { FulfillStockRequestDialog } from "./fulfill-stock-request-dialog"
 import { PartialApprovalDialog } from "./partial-approval-dialog"
-import type { 
-  StockRequestRowAction, 
-  StockRequestTableConfig,
-} from "../_lib/types"
+import { RejectStockRequestDialog } from "./reject-stock-request-dialog"
+import { ReviewStockRequestDialog } from "./review-stock-request-dialog"
+import { StockRequestsTableActionBar } from "./stock-requests-table-action-bar"
+import { getStockRequestsTableColumns } from "./stock-requests-table-columns"
 
 interface StockRequestsTableProps {
   promises: Promise<
@@ -44,14 +43,17 @@ interface StockRequestsTableProps {
   config: StockRequestTableConfig
 }
 
-export function StockRequestsTable({ promises, config }: StockRequestsTableProps) {
+export function StockRequestsTable({
+  promises,
+  config,
+}: StockRequestsTableProps) {
   const [
-    { data, pageCount }, 
-    statusCounts, 
-    priorityCounts, 
+    { data, pageCount },
+    statusCounts,
+    priorityCounts,
     sourceTypeCounts,
     requestingWarehouses,
-    sourceWarehouses
+    sourceWarehouses,
   ] = React.use(promises)
 
   const [rowAction, setRowAction] =
@@ -68,7 +70,14 @@ export function StockRequestsTable({ promises, config }: StockRequestsTableProps
         setRowAction,
         config,
       }),
-    [statusCounts, priorityCounts, sourceTypeCounts, requestingWarehouses, sourceWarehouses, config]
+    [
+      statusCounts,
+      priorityCounts,
+      sourceTypeCounts,
+      requestingWarehouses,
+      sourceWarehouses,
+      config,
+    ]
   )
 
   const { table } = useDataTable({
@@ -89,13 +98,19 @@ export function StockRequestsTable({ promises, config }: StockRequestsTableProps
     <>
       <DataTable
         table={table}
-        actionBar={<StockRequestsTableActionBar table={table} config={config} />}
+        actionBar={
+          <StockRequestsTableActionBar
+            table={table}
+            config={config}
+            setRowAction={setRowAction}
+          />
+        }
       >
         <DataTableToolbar table={table}>
           <DataTableSortList table={table} align="end" />
         </DataTableToolbar>
       </DataTable>
-      
+
       {/* Admin-only dialogs */}
       {config.showAdminActions && (
         <>
@@ -103,13 +118,15 @@ export function StockRequestsTable({ promises, config }: StockRequestsTableProps
           <DeleteStockRequestsDialog
             open={rowAction?.variant === "delete"}
             onOpenChange={() => setRowAction(null)}
-            stockRequests={rowAction?.row.original ? [rowAction?.row.original] : []}
+            stockRequests={
+              rowAction?.row.original ? [rowAction?.row.original] : []
+            }
             showTrigger={false}
             onSuccess={() => rowAction?.row.toggleSelected(false)}
           />
         </>
       )}
-      
+
       {/* All action dialogs for both admin and warehouse contexts */}
       {(config.showWarehouseActions || config.showAdminActions) && (
         <>
@@ -121,7 +138,7 @@ export function StockRequestsTable({ promises, config }: StockRequestsTableProps
             showTrigger={false}
             onSuccess={() => rowAction?.row.toggleSelected(false)}
           />
-          
+
           {/* Approve Dialog */}
           <ApproveStockRequestDialog
             open={rowAction?.variant === "approve"}
@@ -130,7 +147,7 @@ export function StockRequestsTable({ promises, config }: StockRequestsTableProps
             showTrigger={false}
             onSuccess={() => rowAction?.row.toggleSelected(false)}
           />
-          
+
           {/* Reject Dialog */}
           <RejectStockRequestDialog
             open={rowAction?.variant === "reject"}
@@ -139,7 +156,7 @@ export function StockRequestsTable({ promises, config }: StockRequestsTableProps
             showTrigger={false}
             onSuccess={() => rowAction?.row.toggleSelected(false)}
           />
-          
+
           {/* Fulfill Dialog */}
           <FulfillStockRequestDialog
             open={rowAction?.variant === "fulfill"}
@@ -148,7 +165,7 @@ export function StockRequestsTable({ promises, config }: StockRequestsTableProps
             showTrigger={false}
             onSuccess={() => rowAction?.row.toggleSelected(false)}
           />
-          
+
           {/* Partial Approval Dialog */}
           <PartialApprovalDialog
             open={rowAction?.variant === "partial"}
@@ -157,7 +174,7 @@ export function StockRequestsTable({ promises, config }: StockRequestsTableProps
             showTrigger={false}
             onSuccess={() => rowAction?.row.toggleSelected(false)}
           />
-          
+
           {/* Complete Dialog */}
           <CompleteStockRequestDialog
             open={rowAction?.variant === "complete"}

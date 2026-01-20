@@ -1,11 +1,16 @@
 "use client"
+
 import React from "react"
-import { useForm } from "react-hook-form"
+import { reviewStockRequest } from "@/app/[lang]/(dashboard-layout)/dashboards/warehouse/stock-requests/_lib/actions"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
+import { useForm } from "react-hook-form"
 import { toast } from "sonner"
+import { z } from "zod"
 import { Check, Loader2 } from "lucide-react"
 
+import type { StockRequestTableData } from "../_lib/types"
+
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -15,13 +20,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-
-import { reviewStockRequest } from "@/app/[lang]/(dashboard-layout)/dashboards/warehouse/stock-requests/_lib/actions"
-import type { StockRequestTableData } from "../_lib/types"
 
 const reviewSchema = z.object({
-  confirmation: z.boolean().refine(val => val === true, {
+  confirmation: z.boolean().refine((val) => val === true, {
     message: "You must confirm to start reviewing this request",
   }),
 })
@@ -58,7 +59,7 @@ export function ReviewStockRequestDialog({
     startTransition(async () => {
       try {
         const result = await reviewStockRequest(stockRequest.id)
-        
+
         if (result.success) {
           toast.success(result.message)
           onOpenChange(false)
@@ -88,12 +89,12 @@ export function ReviewStockRequestDialog({
           Review Request
         </Button>
       )}
-      <DialogContent>
+      <DialogContent className="w-full sm:max-w-2xl md:max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Review Stock Request</DialogTitle>
           <DialogDescription>
-            Start reviewing this incoming stock request. This will change the status to Reviewing 
-            and allow you to approve or reject the request.
+            Start reviewing this incoming stock request. This will change the
+            status to Reviewing and allow you to approve or reject the request.
           </DialogDescription>
         </DialogHeader>
 
@@ -103,7 +104,11 @@ export function ReviewStockRequestDialog({
               <AlertDescription>
                 <strong>Request #{stockRequest.requestNumber}</strong>
                 <br />
-                From: {stockRequest.sourceWarehouse?.name || stockRequest.requester?.firstName + " " + stockRequest.requester?.lastName}
+                From:{" "}
+                {stockRequest.sourceWarehouse?.name ||
+                  stockRequest.requester?.firstName +
+                    " " +
+                    stockRequest.requester?.lastName}
                 <br />
                 Requesting Warehouse: {stockRequest.requestingWarehouse?.name}
                 <br />
@@ -144,7 +149,9 @@ export function ReviewStockRequestDialog({
                   type="submit"
                   disabled={isPending || !form.watch("confirmation")}
                 >
-                  {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isPending && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
                   Start Review
                 </Button>
               </DialogFooter>

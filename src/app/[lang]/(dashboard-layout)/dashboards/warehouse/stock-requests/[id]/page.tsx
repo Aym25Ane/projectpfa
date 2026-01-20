@@ -1,16 +1,30 @@
 import { Suspense } from "react"
-import { notFound } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, Package, User, Clock, FileText, Edit, Building, Truck } from "lucide-react"
-
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Skeleton } from "@/components/ui/skeleton"
+import { notFound } from "next/navigation"
+import {
+  ArrowLeft,
+  Building,
+  Clock,
+  Edit,
+  FileText,
+  Package,
+  Truck,
+  User,
+} from "lucide-react"
 
 import { formatDate } from "@/lib/format"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
+import {
+  StockRequestItemsList,
+  StockRequestPriorityBadge,
+  StockRequestStatusBadge,
+  StockRequestTimeline,
+} from "./_components"
 import { getStockRequestById, getStockRequestTimeline } from "./_lib/queries"
-import { StockRequestItemsList, StockRequestPriorityBadge, StockRequestStatusBadge, StockRequestTimeline } from "./_components"
 
 interface StockRequestDetailsPageProps {
   params: Promise<{
@@ -19,18 +33,28 @@ interface StockRequestDetailsPageProps {
   }>
 }
 
-async function StockRequestDetailsContent({ requestId }: { requestId: string }) {
+async function StockRequestDetailsContent({
+  requestId,
+}: {
+  requestId: string
+}) {
   const [stockRequest, timeline] = await Promise.all([
     getStockRequestById(requestId),
-    getStockRequestTimeline(requestId)
+    getStockRequestTimeline(requestId),
   ])
 
   if (!stockRequest) {
     notFound()
   }
 
-  const totalItems = stockRequest.items.reduce((sum: number, item: any) => sum + item.requestedQuantity, 0)
-  const approvedItems = stockRequest.items.reduce((sum: number, item: any) => sum + (item.approvedQuantity || 0), 0)
+  const totalItems = stockRequest.items.reduce(
+    (sum: number, item: any) => sum + item.requestedQuantity,
+    0
+  )
+  const approvedItems = stockRequest.items.reduce(
+    (sum: number, item: any) => sum + (item.approvedQuantity || 0),
+    0
+  )
 
   return (
     <section className="container p-4">
@@ -44,7 +68,9 @@ async function StockRequestDetailsContent({ requestId }: { requestId: string }) 
             </Link>
           </Button>
           <div>
-            <h1 className="text-2xl font-bold">Request {stockRequest.requestNumber}</h1>
+            <h1 className="text-2xl font-bold">
+              Request {stockRequest.requestNumber}
+            </h1>
             <p className="text-muted-foreground">
               Created on {formatDate(stockRequest.createdAt)}
             </p>
@@ -53,9 +79,11 @@ async function StockRequestDetailsContent({ requestId }: { requestId: string }) 
         <div className="flex items-center gap-2">
           <StockRequestStatusBadge status={stockRequest.status} />
           <StockRequestPriorityBadge priority={stockRequest.priority} />
-          {stockRequest.status === 'PENDING' && (
+          {stockRequest.status === "PENDING" && (
             <Button size="sm" asChild>
-              <Link href={`/dashboards/warehouse/stock-requests/${requestId}/edit`}>
+              <Link
+                href={`/dashboards/warehouse/stock-requests/${requestId}/edit`}
+              >
                 <Edit className="h-4 w-4 mr-2" />
                 Edit Request
               </Link>
@@ -72,11 +100,15 @@ async function StockRequestDetailsContent({ requestId }: { requestId: string }) 
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Package className="h-5 w-5" />
-                Requested Items ({totalItems} items{approvedItems > 0 ? `, ${approvedItems} approved` : ''})
+                Requested Items ({totalItems} items
+                {approvedItems > 0 ? `, ${approvedItems} approved` : ""})
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <StockRequestItemsList items={stockRequest.items} />
+              <StockRequestItemsList
+                items={stockRequest.items}
+                requestStatus={stockRequest.status}
+              />
             </CardContent>
           </Card>
 
@@ -107,7 +139,9 @@ async function StockRequestDetailsContent({ requestId }: { requestId: string }) 
             <CardContent className="space-y-4">
               <div>
                 <p className="text-sm font-medium">Request Number</p>
-                <p className="text-sm text-muted-foreground">{stockRequest.requestNumber}</p>
+                <p className="text-sm text-muted-foreground">
+                  {stockRequest.requestNumber}
+                </p>
               </div>
               <div>
                 <p className="text-sm font-medium">Status</p>
@@ -120,17 +154,23 @@ async function StockRequestDetailsContent({ requestId }: { requestId: string }) 
               <div>
                 <p className="text-sm font-medium">Source Type</p>
                 <Badge variant="outline">
-                  {stockRequest.sourceType === 'MAIN_STOCK' ? 'Main Stock' : 'Warehouse Stock'}
+                  {stockRequest.sourceType === "MAIN_STOCK"
+                    ? "Main Stock"
+                    : "Warehouse Stock"}
                 </Badge>
               </div>
               <div>
                 <p className="text-sm font-medium">Created Date</p>
-                <p className="text-sm text-muted-foreground">{formatDate(stockRequest.createdAt)}</p>
+                <p className="text-sm text-muted-foreground">
+                  {formatDate(stockRequest.createdAt)}
+                </p>
               </div>
               {stockRequest.updatedAt !== stockRequest.createdAt && (
                 <div>
                   <p className="text-sm font-medium">Last Updated</p>
-                  <p className="text-sm text-muted-foreground">{formatDate(stockRequest.updatedAt)}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {formatDate(stockRequest.updatedAt)}
+                  </p>
                 </div>
               )}
             </CardContent>
@@ -148,14 +188,21 @@ async function StockRequestDetailsContent({ requestId }: { requestId: string }) 
               <div>
                 <p className="text-sm font-medium">Requested By</p>
                 <p className="text-sm text-muted-foreground">
-                  {stockRequest.requester.firstName} {stockRequest.requester.lastName}
+                  {stockRequest.requester.firstName}{" "}
+                  {stockRequest.requester.lastName}
                 </p>
-                <p className="text-xs text-muted-foreground">{stockRequest.requester.email}</p>
+                <p className="text-xs text-muted-foreground">
+                  {stockRequest.requester.email}
+                </p>
               </div>
               <div>
                 <p className="text-sm font-medium">Requesting Warehouse</p>
-                <p className="text-sm text-muted-foreground">{stockRequest.requestingWarehouse.name}</p>
-                <p className="text-xs text-muted-foreground">{stockRequest.requestingWarehouse.city}</p>
+                <p className="text-sm text-muted-foreground">
+                  {stockRequest.requestingWarehouse.name}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {stockRequest.requestingWarehouse.city}
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -164,7 +211,7 @@ async function StockRequestDetailsContent({ requestId }: { requestId: string }) 
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                {stockRequest.sourceType === 'MAIN_STOCK' ? (
+                {stockRequest.sourceType === "MAIN_STOCK" ? (
                   <Building className="h-5 w-5" />
                 ) : (
                   <Truck className="h-5 w-5" />
@@ -175,15 +222,27 @@ async function StockRequestDetailsContent({ requestId }: { requestId: string }) 
             <CardContent className="space-y-4">
               <div>
                 <p className="text-sm font-medium">Source Type</p>
-                <Badge variant={stockRequest.sourceType === 'MAIN_STOCK' ? 'default' : 'secondary'}>
-                  {stockRequest.sourceType === 'MAIN_STOCK' ? 'Main Stock' : 'Warehouse'}
+                <Badge
+                  variant={
+                    stockRequest.sourceType === "MAIN_STOCK"
+                      ? "default"
+                      : "secondary"
+                  }
+                >
+                  {stockRequest.sourceType === "MAIN_STOCK"
+                    ? "Main Stock"
+                    : "Warehouse"}
                 </Badge>
               </div>
               {stockRequest.sourceWarehouse && (
                 <div>
                   <p className="text-sm font-medium">Source Warehouse</p>
-                  <p className="text-sm text-muted-foreground">{stockRequest.sourceWarehouse.name}</p>
-                  <p className="text-xs text-muted-foreground">{stockRequest.sourceWarehouse.city}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {stockRequest.sourceWarehouse.name}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {stockRequest.sourceWarehouse.city}
+                  </p>
                 </div>
               )}
             </CardContent>
@@ -202,14 +261,19 @@ async function StockRequestDetailsContent({ requestId }: { requestId: string }) 
                 <div>
                   <p className="text-sm font-medium">Reviewed By</p>
                   <p className="text-sm text-muted-foreground">
-                    {stockRequest.reviewer.firstName} {stockRequest.reviewer.lastName}
+                    {stockRequest.reviewer.firstName}{" "}
+                    {stockRequest.reviewer.lastName}
                   </p>
-                  <p className="text-xs text-muted-foreground">{stockRequest.reviewer.email}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {stockRequest.reviewer.email}
+                  </p>
                 </div>
                 {stockRequest.reviewedAt && (
                   <div>
                     <p className="text-sm font-medium">Review Date</p>
-                    <p className="text-sm text-muted-foreground">{formatDate(stockRequest.reviewedAt)}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {formatDate(stockRequest.reviewedAt)}
+                    </p>
                   </div>
                 )}
               </CardContent>
@@ -226,7 +290,9 @@ async function StockRequestDetailsContent({ requestId }: { requestId: string }) 
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground italic">{stockRequest.requestNotes}</p>
+                <p className="text-sm text-muted-foreground italic">
+                  {stockRequest.requestNotes}
+                </p>
               </CardContent>
             </Card>
           )}
@@ -241,7 +307,9 @@ async function StockRequestDetailsContent({ requestId }: { requestId: string }) 
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground italic">{stockRequest.adminNotes}</p>
+                <p className="text-sm text-muted-foreground italic">
+                  {stockRequest.adminNotes}
+                </p>
               </CardContent>
             </Card>
           )}
@@ -256,7 +324,9 @@ async function StockRequestDetailsContent({ requestId }: { requestId: string }) 
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-red-600">{stockRequest.rejectionReason}</p>
+                <p className="text-sm text-red-600">
+                  {stockRequest.rejectionReason}
+                </p>
               </CardContent>
             </Card>
           )}
@@ -266,9 +336,11 @@ async function StockRequestDetailsContent({ requestId }: { requestId: string }) 
   )
 }
 
-export default async function StockRequestDetailsPage({ params }: StockRequestDetailsPageProps) {
+export default async function StockRequestDetailsPage({
+  params,
+}: StockRequestDetailsPageProps) {
   const { id } = await params
-  
+
   return (
     <Suspense fallback={<StockRequestDetailsSkeleton />}>
       <StockRequestDetailsContent requestId={id} />
@@ -308,7 +380,7 @@ function StockRequestDetailsSkeleton() {
               </div>
             </CardContent>
           </Card>
-          
+
           <Card>
             <CardHeader>
               <Skeleton className="h-6 w-32" />
