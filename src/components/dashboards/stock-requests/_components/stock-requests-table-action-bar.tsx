@@ -77,8 +77,8 @@ export function StockRequestsTableActionBar({
   // Context-aware status checks
   const isAdminContext = config.showAdminActions
 
-  // Get selected row for single-row actions
-  const selectedRow = rows.length === 1 ? rows[0] : null
+  // Get selected row for single-row actions (prefixed with _ to indicate intentionally unused for now)
+  const _selectedRow = rows.length === 1 ? rows[0] : null
 
   // Check statuses of selected rows
   const selectedStatuses = rows.map((row) => row.original.status)

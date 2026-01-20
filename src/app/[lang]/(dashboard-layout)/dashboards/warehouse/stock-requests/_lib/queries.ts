@@ -235,6 +235,24 @@ const getStockRequestsForWarehouse = unstable_cache(
                 id: true,
                 requestedQuantity: true,
                 approvedQuantity: true,
+                productVariantAssignment: {
+                  select: {
+                    id: true,
+                    product: {
+                      select: {
+                        id: true,
+                        name: true,
+                      },
+                    },
+                    productVariant: {
+                      select: {
+                        id: true,
+                        name: true,
+                        sku: true,
+                      },
+                    },
+                  },
+                },
               },
             },
           },
