@@ -69,6 +69,10 @@ export const adminNavigationPermissions: NavigationPermissionMap = {
   "/dashboards/admin/delivery/returns": "delivery:view",
   "/dashboards/admin/delivery-companies": "delivery-companies:view",
 
+  // Content - Bon de Livraison (BL)
+  "/dashboards/admin/bl": "delivery:view",
+  "/dashboards/admin/bl/add": "delivery:manage",
+
   // Management - Customers
   "/dashboards/admin/customers": "customers:view",
 
