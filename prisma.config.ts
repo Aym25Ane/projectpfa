@@ -11,6 +11,7 @@ export default defineConfig({
     seed: "node prisma/seed.js",
   },
   datasource: {
-    url: env("DATABASE_URL"),
+    // Use unpooled connection for migrations (better for DDL operations)
+    url: env("DATABASE_URL_UNPOOLED") || env("DATABASE_URL"),
   },
 })
