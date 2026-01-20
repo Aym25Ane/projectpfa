@@ -30,14 +30,19 @@ export async function calculateDeliveryFee(
       throw new Error("Warehouse not found")
     }
 
-    const isLocalDelivery = warehouse.city.toLowerCase() === destinationCity.toLowerCase()
+    const isLocalDelivery =
+      warehouse.city.toLowerCase() === destinationCity.toLowerCase()
 
     if (isLocalDelivery) {
-      // Try to find a specific local delivery fee for this warehouse and city
+      // Try to find a specific local delivery fee linked to this warehouse and city
       const localDeliveryFee = await db.deliveryFee.findFirst({
         where: {
           city: destinationCity,
-          warehouseId: warehouseId,
+          warehouses: {
+            some: {
+              warehouseId: warehouseId,
+            },
+          },
           deliveryType: "LOCAL",
         },
       })
@@ -62,27 +67,43 @@ export async function calculateDeliveryFee(
       }
     }
 
-    // Look for inter-city delivery fee (either specific to this warehouse or general)
+    // Look for inter-city delivery fee (either linked to this warehouse or general)
     const interCityDeliveryFee = await db.deliveryFee.findFirst({
       where: {
         city: destinationCity,
         OR: [
-          { warehouseId: warehouseId },
-          { warehouseId: null, isDefault: true },
+          {
+            warehouses: {
+              some: {
+                warehouseId: warehouseId,
+              },
+            },
+          },
+          {
+            warehouses: {
+              none: {},
+            },
+            isDefault: true,
+          },
         ],
       },
-      orderBy: [
-        { warehouseId: "desc" }, // Prefer warehouse-specific fees
-        { isDefault: "desc" },   // Then default fees
-      ],
+      include: {
+        warehouses: true,
+      },
+      orderBy: [{ isDefault: "desc" }],
     })
 
     if (interCityDeliveryFee) {
+      // Prefer warehouse-specific over general
+      const isWarehouseSpecific = interCityDeliveryFee.warehouses.some(
+        (w) => w.warehouseId === warehouseId
+      )
+
       return {
         deliveryFeeId: interCityDeliveryFee.id,
         amount: interCityDeliveryFee.fee,
         type: "INTER_CITY",
-        description: `Inter-city delivery from ${warehouse.name} to ${destinationCity}`,
+        description: `Inter-city delivery from ${warehouse.name} to ${destinationCity}${!isWarehouseSpecific ? " (default rate)" : ""}`,
       }
     }
 
@@ -110,31 +131,48 @@ export async function getDeliveryOptionsForWarehouse(warehouseId: number) {
       throw new Error("Warehouse not found")
     }
 
-    // Get all delivery fees that apply to this warehouse or are general
+    // Get all delivery fees that are linked to this warehouse or are general (no warehouse links)
     const deliveryFees = await db.deliveryFee.findMany({
       where: {
         OR: [
-          { warehouseId: warehouseId },
-          { warehouseId: null },
+          {
+            warehouses: {
+              some: {
+                warehouseId: warehouseId,
+              },
+            },
+          },
+          {
+            warehouses: {
+              none: {},
+            },
+          },
         ],
       },
-      orderBy: [
-        { city: "asc" },
-        { warehouseId: "desc" }, // Warehouse-specific first
-      ],
+      include: {
+        warehouses: true,
+      },
+      orderBy: [{ city: "asc" }],
     })
 
     // Group by city and determine best pricing
-    const cityOptions = new Map<string, {
-      city: string
-      localFee: number | null
-      interCityFee: number
-      isWarehouseCity: boolean
-    }>()
+    const cityOptions = new Map<
+      string,
+      {
+        city: string
+        localFee: number | null
+        interCityFee: number
+        isWarehouseCity: boolean
+      }
+    >()
 
     for (const fee of deliveryFees) {
-      const isWarehouseCity = warehouse.city.toLowerCase() === fee.city.toLowerCase()
+      const isWarehouseCity =
+        warehouse.city.toLowerCase() === fee.city.toLowerCase()
       const key = fee.city.toLowerCase()
+      const isWarehouseSpecific = fee.warehouses.some(
+        (w) => w.warehouseId === warehouseId
+      )
 
       if (!cityOptions.has(key)) {
         cityOptions.set(key, {
@@ -147,13 +185,13 @@ export async function getDeliveryOptionsForWarehouse(warehouseId: number) {
 
       const existing = cityOptions.get(key)!
 
-      // Update local fee if this is a warehouse-specific fee and has localFee set
-      if (fee.warehouseId === warehouseId && fee.localFee !== null && isWarehouseCity) {
+      // Update local fee if this fee is linked to this warehouse and has localFee set
+      if (isWarehouseSpecific && fee.localFee !== null && isWarehouseCity) {
         existing.localFee = fee.localFee
       }
 
       // Update inter-city fee if this is warehouse-specific (preferred) or better general fee
-      if (fee.warehouseId === warehouseId || existing.interCityFee > fee.fee) {
+      if (isWarehouseSpecific || existing.interCityFee > fee.fee) {
         existing.interCityFee = fee.fee
       }
     }

@@ -47,9 +47,11 @@ interface CategorizedOrder {
 
 function categorizeOrders(orders: OrderWithRelations[]): CategorizedOrder[] {
   return orders.map((order) => {
-    // Check if delivery fee is local (warehouseId matches fulfillment warehouse)
+    // Check if delivery fee is local (any warehouse linked to the delivery fee matches fulfillment warehouse)
     const isLocal =
-      order.deliveryFee?.warehouseId === order.fulfillmentWarehouseId
+      order.deliveryFee?.warehouses?.some(
+        (w) => w.warehouseId === order.fulfillmentWarehouseId
+      ) ?? false
 
     const suggestedType: DeliveryType = isLocal ? "INTERNAL" : "EXTERNAL"
     const reason = isLocal
@@ -283,8 +285,9 @@ export function DeliveryRoutingDialog({
                           <span className="mx-2 text-muted-foreground">→</span>
                           <span>{order.deliveryFee?.city}</span>
                         </div>
-                        {order.deliveryFee?.warehouseId ===
-                          order.fulfillmentWarehouseId && (
+                        {order.deliveryFee?.warehouses?.some(
+                          (w) => w.warehouseId === order.fulfillmentWarehouseId
+                        ) && (
                           <Button
                             variant="ghost"
                             size="sm"

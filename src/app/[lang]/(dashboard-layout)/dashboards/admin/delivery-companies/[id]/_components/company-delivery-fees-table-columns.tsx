@@ -174,19 +174,36 @@ export function getCompanyDeliveryFeesTableColumns({
     },
     {
       id: "warehouse",
-      accessorFn: (row) => row.warehouse?.name || "General",
+      accessorFn: (row) =>
+        row.warehouses?.map((w) => w.warehouse.name).join(", ") || "General",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Warehouse" />
+        <DataTableColumnHeader column={column} title="Warehouses" />
       ),
       cell: ({ row }) => {
-        const warehouse = row.original.warehouse
-        return warehouse ? (
-          <div className="flex items-center gap-2">
-            <Building className="h-4 w-4 text-muted-foreground" />
-            <span>{warehouse.name}</span>
+        const warehouses = row.original.warehouses
+        if (!warehouses || warehouses.length === 0) {
+          return <Badge variant="outline">General</Badge>
+        }
+
+        if (warehouses.length === 1) {
+          return (
+            <div className="flex items-center gap-2">
+              <Building className="h-4 w-4 text-muted-foreground" />
+              <span>{warehouses[0].warehouse.name}</span>
+            </div>
+          )
+        }
+
+        return (
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <Building className="h-4 w-4 text-muted-foreground" />
+              <span>{warehouses[0].warehouse.name}</span>
+            </div>
+            <Badge variant="secondary" className="w-fit text-xs">
+              +{warehouses.length - 1} more
+            </Badge>
           </div>
-        ) : (
-          <Badge variant="outline">General</Badge>
         )
       },
       enableSorting: false,

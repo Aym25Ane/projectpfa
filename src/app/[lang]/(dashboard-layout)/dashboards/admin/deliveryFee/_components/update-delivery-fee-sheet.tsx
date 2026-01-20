@@ -2,16 +2,14 @@
 
 import * as React from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2 } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
+import { Loader2, X } from "lucide-react"
 
-import type { z } from "zod"
 import type { Warehouse } from "@prisma/client"
+import type { z } from "zod"
 import type { DeliveryFeeWithRelations } from "../types"
 
-import { updateDeliveryFee } from "../_lib/actions"
-import { updateDeliveryFeeSchema } from "../_lib/validations"
 import { Button } from "@/components/ui/button"
 import {
   Form,
@@ -22,6 +20,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { MultiSelect } from "@/components/ui/multi-select"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   Select,
@@ -40,6 +39,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Switch } from "@/components/ui/switch"
+import { updateDeliveryFee } from "../_lib/actions"
+import { updateDeliveryFeeSchema } from "../_lib/validations"
 
 interface UpdateDeliveryFeeSheetProps
   extends React.ComponentPropsWithRef<typeof Sheet> {
@@ -57,6 +58,15 @@ export function UpdateDeliveryFeeSheet({
 }: UpdateDeliveryFeeSheetProps) {
   const [isUpdatePending, setIsUpdatePending] = React.useState(false)
 
+  const warehouseOptions = React.useMemo(
+    () =>
+      warehouses.map((warehouse) => ({
+        label: `${warehouse.name} (${warehouse.city})`,
+        value: warehouse.id.toString(),
+      })),
+    [warehouses]
+  )
+
   const form = useForm<UpdateDeliveryFeeFormData>({
     resolver: zodResolver(updateDeliveryFeeSchema),
   })
@@ -67,7 +77,7 @@ export function UpdateDeliveryFeeSheet({
         id: deliveryFee.id,
         reference: deliveryFee.reference,
         city: deliveryFee.city,
-        warehouseId: deliveryFee.warehouseId ?? undefined,
+        warehouseIds: deliveryFee.warehouses?.map((w) => w.warehouseId) ?? [],
         fee: deliveryFee.fee,
         localFee: deliveryFee.localFee ?? undefined,
         returnFee: deliveryFee.returnFee,
@@ -98,9 +108,17 @@ export function UpdateDeliveryFeeSheet({
 
   return (
     <Sheet onOpenChange={onOpenChange} {...props}>
-      <SheetContent className="flex flex-col gap-6 sm:max-w-md">
+      <SheetContent className="flex flex-col gap-6 w-full sm:max-w-lg lg:max-w-xl">
         <SheetHeader className="text-left">
-          <SheetTitle>Update delivery fee</SheetTitle>
+          <div className="flex items-center justify-between">
+            <SheetTitle>Update delivery fee</SheetTitle>
+            <SheetClose asChild>
+              <Button variant="ghost" size="icon" className="size-8 rounded-full">
+                <X className="size-4" />
+                <span className="sr-only">Close</span>
+              </Button>
+            </SheetClose>
+          </div>
           <SheetDescription>
             Update the delivery fee information
           </SheetDescription>
@@ -112,175 +130,169 @@ export function UpdateDeliveryFeeSheet({
               onSubmit={form.handleSubmit(onSubmit)}
               className="flex flex-col gap-4"
             >
-            <FormField
-              control={form.control}
-              name="reference"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Reference</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="REF-001"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="city"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>City</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="Casablanca"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="warehouseId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Warehouse (Optional)</FormLabel>
-                  <Select
-                    value={field.value?.toString() ?? "none"}
-                    onValueChange={(value) =>
-                      field.onChange(value === "none" ? undefined : parseInt(value))
-                    }
-                  >
+              <FormField
+                control={form.control}
+                name="reference"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Reference</FormLabel>
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select warehouse (optional)" />
-                      </SelectTrigger>
+                      <Input placeholder="REF-001" {...field} />
                     </FormControl>
-                    <SelectContent>
-                      <SelectItem value="none">No specific warehouse</SelectItem>
-                      {warehouses.map((warehouse) => (
-                        <SelectItem
-                          key={warehouse.id}
-                          value={warehouse.id.toString()}
-                        >
-                          {warehouse.name} ({warehouse.city})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="deliveryType"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Delivery Type</FormLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="city"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>City</FormLabel>
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select delivery type" />
-                      </SelectTrigger>
+                      <Input placeholder="Casablanca" {...field} />
                     </FormControl>
-                    <SelectContent>
-                      <SelectItem value="LOCAL">Local (Same City)</SelectItem>
-                      <SelectItem value="INTER_CITY">Inter-City</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="fee"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Inter-City Delivery Fee ($)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      placeholder="40.00"
-                      {...field}
-                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="localFee"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Local Delivery Fee ($) - Optional</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      placeholder="15.00"
-                      {...field}
-                      value={field.value || ""}
-                      onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : null)}
-                    />
-                  </FormControl>
-                  <div className="text-sm text-muted-foreground">
-                    Special price for same-city deliveries (warehouse city = delivery city)
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="returnFee"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Return Fee ($)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      placeholder="3.00"
-                      {...field}
-                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="isDefault"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                  <div className="space-y-0.5">
-                    <FormLabel>Default Fee</FormLabel>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="warehouseIds"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Warehouses (Optional)</FormLabel>
+                    <FormControl>
+                      <MultiSelect
+                        options={warehouseOptions}
+                        selected={field.value?.map(String) ?? []}
+                        onChange={(values) =>
+                          field.onChange(values.map((v) => parseInt(v)))
+                        }
+                        placeholder="Select warehouses for local fee..."
+                      />
+                    </FormControl>
                     <div className="text-sm text-muted-foreground">
-                      Use as default for inter-city deliveries
+                      Link warehouses to apply local delivery fee when shipping
+                      from these warehouses
                     </div>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-          </form>
-        </Form>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="deliveryType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Delivery Type</FormLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select delivery type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="LOCAL">Local (Same City)</SelectItem>
+                        <SelectItem value="INTER_CITY">Inter-City</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="fee"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Inter-City Delivery Fee ($)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        placeholder="40.00"
+                        {...field}
+                        onChange={(e) =>
+                          field.onChange(parseFloat(e.target.value) || 0)
+                        }
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="localFee"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Local Delivery Fee ($) - Optional</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        placeholder="15.00"
+                        {...field}
+                        value={field.value || ""}
+                        onChange={(e) =>
+                          field.onChange(
+                            e.target.value ? parseFloat(e.target.value) : null
+                          )
+                        }
+                      />
+                    </FormControl>
+                    <div className="text-sm text-muted-foreground">
+                      Special price for same-city deliveries (warehouse city =
+                      delivery city)
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="returnFee"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Return Fee ($)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        placeholder="3.00"
+                        {...field}
+                        onChange={(e) =>
+                          field.onChange(parseFloat(e.target.value) || 0)
+                        }
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="isDefault"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                    <div className="space-y-0.5">
+                      <FormLabel>Default Fee</FormLabel>
+                      <div className="text-sm text-muted-foreground">
+                        Use as default for inter-city deliveries
+                      </div>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </form>
+          </Form>
         </ScrollArea>
         <SheetFooter className="gap-2 pt-2 sm:space-x-0">
           <SheetClose asChild>
@@ -288,7 +300,7 @@ export function UpdateDeliveryFeeSheet({
               Cancel
             </Button>
           </SheetClose>
-          <Button 
+          <Button
             disabled={isUpdatePending}
             type="submit"
             form="update-delivery-fee-form"

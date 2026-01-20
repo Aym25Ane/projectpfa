@@ -1,12 +1,15 @@
-import type { 
-  DeliveryFee, 
+import type {
+  DeliveryFee,
+  DeliveryFeeWarehouse,
+  DeliveryType,
   Warehouse,
-  DeliveryType 
 } from "@prisma/client"
 
 // Extended types with relations
 export type DeliveryFeeWithRelations = DeliveryFee & {
-  warehouse: Warehouse | null
+  warehouses: (DeliveryFeeWarehouse & {
+    warehouse: Warehouse
+  })[]
 }
 
 // Search and filter types
@@ -34,7 +37,7 @@ export interface DeliveryFeeTableProps {
       pageCount: number
       total: number
     }>,
-    Promise<{ warehouses: Warehouse[] }>
+    Promise<{ warehouses: Warehouse[] }>,
   ]
 }
 
@@ -42,7 +45,7 @@ export interface DeliveryFeeTableProps {
 export interface CreateDeliveryFeeData {
   reference: string
   city: string
-  warehouseId?: number
+  warehouseIds?: number[]
   fee: number
   returnFee: number
   deliveryType: DeliveryType

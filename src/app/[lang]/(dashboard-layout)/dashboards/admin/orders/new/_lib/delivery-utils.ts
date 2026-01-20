@@ -51,14 +51,18 @@ export async function calculateDeliveryFee(
       where: {
         ...baseConditions,
         OR: [
-          { warehouseId: warehouseId }, // Specific to this warehouse
-          { warehouseId: null }, // General delivery fee
+          { warehouses: { some: { warehouseId: warehouseId } } }, // Specific to this warehouse
+          { warehouses: { none: {} } }, // General delivery fee (no warehouses linked)
         ],
       },
       orderBy: [
-        { warehouseId: "desc" }, // Prefer warehouse-specific fees
         { deliveryType: isLocal ? "asc" : "desc" }, // Prefer LOCAL for local deliveries
       ],
+      include: {
+        warehouses: {
+          include: { warehouse: true },
+        },
+      },
     })
 
     // If still no fee found, try default fee
@@ -66,6 +70,11 @@ export async function calculateDeliveryFee(
       deliveryFee = await db.deliveryFee.findFirst({
         where: {
           isDefault: true,
+        },
+        include: {
+          warehouses: {
+            include: { warehouse: true },
+          },
         },
       })
     }
@@ -136,14 +145,14 @@ export async function getDeliveryFeesForCity(
               equals: destinationCity,
               mode: "insensitive",
             },
-            warehouseId: warehouseId,
+            warehouses: { some: { warehouseId: warehouseId } },
           },
           {
             city: {
               equals: destinationCity,
               mode: "insensitive",
             },
-            warehouseId: null,
+            warehouses: { none: {} },
           },
           {
             isDefault: true,
@@ -152,7 +161,9 @@ export async function getDeliveryFeesForCity(
         ],
       },
       include: {
-        warehouse: true,
+        warehouses: {
+          include: { warehouse: true },
+        },
       },
     })
 

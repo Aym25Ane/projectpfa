@@ -34,10 +34,14 @@ export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
                 },
               },
               {
-                warehouse: {
-                  name: {
-                    contains: input.search,
-                    mode: "insensitive" as const,
+                warehouses: {
+                  some: {
+                    warehouse: {
+                      name: {
+                        contains: input.search,
+                        mode: "insensitive" as const,
+                      },
+                    },
                   },
                 },
               },
@@ -59,11 +63,17 @@ export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
         if (input.warehouseId) {
           if (input.warehouseId === "none") {
             filters.push({
-              warehouseId: null,
+              warehouses: {
+                none: {},
+              },
             })
           } else {
             filters.push({
-              warehouseId: parseInt(input.warehouseId),
+              warehouses: {
+                some: {
+                  warehouseId: parseInt(input.warehouseId),
+                },
+              },
             })
           }
         }
@@ -121,7 +131,11 @@ export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
         const deliveryFees = await db.deliveryFee.findMany({
           where,
           include: {
-            warehouse: true,
+            warehouses: {
+              include: {
+                warehouse: true,
+              },
+            },
           },
           orderBy,
           skip: offset,
@@ -168,13 +182,8 @@ export async function getDeliveryFeeStatistics() {
           db.deliveryFee.groupBy({
             by: ["city"],
           }),
-          db.deliveryFee.groupBy({
+          db.deliveryFeeWarehouse.groupBy({
             by: ["warehouseId"],
-            where: {
-              warehouseId: {
-                not: null,
-              },
-            },
           }),
         ])
 
@@ -242,7 +251,11 @@ export async function getDeliveryFeeById(id: number) {
         const deliveryFee = await db.deliveryFee.findUnique({
           where: { id },
           include: {
-            warehouse: true,
+            warehouses: {
+              include: {
+                warehouse: true,
+              },
+            },
           },
         })
 
@@ -324,16 +337,15 @@ export async function getWarehouseCounts() {
   return await unstable_cache(
     async () => {
       try {
-        const warehouseGroups = await db.deliveryFee.groupBy({
+        // Get counts from the junction table
+        const warehouseGroups = await db.deliveryFeeWarehouse.groupBy({
           by: ["warehouseId"],
           _count: {
             warehouseId: true,
           },
         })
 
-        const warehouseIds = warehouseGroups
-          .filter((w) => w.warehouseId !== null)
-          .map((w) => w.warehouseId!)
+        const warehouseIds = warehouseGroups.map((w) => w.warehouseId)
 
         const warehouses = await db.warehouse.findMany({
           where: {
@@ -347,17 +359,30 @@ export async function getWarehouseCounts() {
           },
         })
 
-        const result = warehouseGroups.map((group) => {
-          const warehouse = group.warehouseId
-            ? warehouses.find((w) => w.id === group.warehouseId)
-            : null
-
-          return {
-            warehouseId: group.warehouseId,
-            warehouse: warehouse || null,
-            count: group._count.warehouseId,
-          }
+        // Also count delivery fees with no warehouse
+        const noWarehouseCount = await db.deliveryFee.count({
+          where: {
+            warehouses: {
+              none: {},
+            },
+          },
         })
+
+        const result = [
+          ...warehouseGroups.map((group) => {
+            const warehouse = warehouses.find((w) => w.id === group.warehouseId)
+            return {
+              warehouseId: group.warehouseId,
+              warehouse: warehouse || null,
+              count: group._count.warehouseId,
+            }
+          }),
+          {
+            warehouseId: null,
+            warehouse: null,
+            count: noWarehouseCount,
+          },
+        ]
 
         return result
       } catch (error) {

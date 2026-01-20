@@ -51,7 +51,9 @@ export type OrderWithRelations = Order & {
   customer: Pick<Customer, "id" | "name" | "phone" | "isBlacklisted">
   seller: Pick<PrismaUser, "id" | "firstName" | "lastName" | "email">
   fulfillmentWarehouse: Pick<PrismaWarehouse, "id" | "name" | "city">
-  deliveryFee: Pick<DeliveryFee, "id" | "city" | "fee" | "warehouseId">
+  deliveryFee: Pick<DeliveryFee, "id" | "city" | "fee"> & {
+    warehouses?: { warehouseId: number }[]
+  }
   orderItems: (Pick<OrderItem, "id" | "quantity" | "price" | "totalPrice"> & {
     productVariantAssignment: {
       product: Pick<Product, "name">

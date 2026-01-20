@@ -46,7 +46,7 @@ export const createDeliveryFeeSchema = z.object({
     .min(1, "Reference is required")
     .max(50, "Reference too long"),
   city: z.string().min(1, "City is required").max(100, "City name too long"),
-  warehouseId: z.coerce.number().nullable().optional(),
+  warehouseIds: z.array(z.coerce.number()).optional().default([]), // Multiple warehouses for local fee
   fee: z.coerce.number().min(0, "Fee must be positive"),
   localFee: z.coerce
     .number()

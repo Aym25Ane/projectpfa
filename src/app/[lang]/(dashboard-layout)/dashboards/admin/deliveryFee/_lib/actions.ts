@@ -1,15 +1,16 @@
 "use server"
 
 import { revalidateTag } from "next/cache"
+
 import type { z } from "zod"
+import type {
+  bulkDeleteDeliveryFeesSchema,
+  createDeliveryFeeSchema,
+  deleteDeliveryFeeSchema,
+  updateDeliveryFeeSchema,
+} from "./validations"
 
 import { db } from "@/lib/prisma"
-import type {
-  createDeliveryFeeSchema,
-  updateDeliveryFeeSchema,
-  deleteDeliveryFeeSchema,
-  bulkDeleteDeliveryFeesSchema,
-} from "./validations"
 
 export async function createDeliveryFee(
   input: z.infer<typeof createDeliveryFeeSchema>
@@ -24,28 +25,45 @@ export async function createDeliveryFee(
       throw new Error("Reference already exists")
     }
 
-    // Check if city-warehouse combination already exists
+    // Check if city already exists for this delivery type
     const existingCombination = await db.deliveryFee.findFirst({
-      where: { 
+      where: {
         city: input.city,
-        warehouseId: input.warehouseId ?? null,
+        deliveryType: input.deliveryType,
       },
     })
 
     if (existingCombination) {
-      throw new Error("Delivery fee for this city and warehouse already exists")
+      throw new Error(
+        "Delivery fee for this city and delivery type already exists"
+      )
     }
 
     const deliveryFee = await db.deliveryFee.create({
       data: {
         reference: input.reference,
         city: input.city,
-        warehouseId: input.warehouseId ?? null,
         fee: input.fee,
         localFee: input.localFee ?? null,
         returnFee: input.returnFee,
         deliveryType: input.deliveryType,
         isDefault: input.isDefault,
+        // Create warehouse links if provided
+        warehouses:
+          input.warehouseIds && input.warehouseIds.length > 0
+            ? {
+                create: input.warehouseIds.map((warehouseId) => ({
+                  warehouseId,
+                })),
+              }
+            : undefined,
+      },
+      include: {
+        warehouses: {
+          include: {
+            warehouse: true,
+          },
+        },
       },
     })
 
@@ -70,7 +88,7 @@ export async function updateDeliveryFee(
   try {
     // Check if reference already exists (excluding current record)
     const existingRef = await db.deliveryFee.findFirst({
-      where: { 
+      where: {
         reference: input.reference,
         id: { not: input.id },
       },
@@ -80,30 +98,49 @@ export async function updateDeliveryFee(
       throw new Error("Reference already exists")
     }
 
-    // Check if city-warehouse combination already exists (excluding current record)
+    // Check if city already exists for this delivery type (excluding current record)
     const existingCombination = await db.deliveryFee.findFirst({
-      where: { 
+      where: {
         city: input.city,
-        warehouseId: input.warehouseId ?? null,
+        deliveryType: input.deliveryType,
         id: { not: input.id },
       },
     })
 
     if (existingCombination) {
-      throw new Error("Delivery fee for this city and warehouse already exists")
+      throw new Error(
+        "Delivery fee for this city and delivery type already exists"
+      )
     }
 
+    // Update delivery fee and manage warehouse relationships
     const deliveryFee = await db.deliveryFee.update({
       where: { id: input.id },
       data: {
         reference: input.reference,
         city: input.city,
-        warehouseId: input.warehouseId ?? null,
         fee: input.fee,
         localFee: input.localFee ?? null,
         returnFee: input.returnFee,
         deliveryType: input.deliveryType,
         isDefault: input.isDefault,
+        // Delete all existing warehouse links and create new ones
+        warehouses: {
+          deleteMany: {},
+          create:
+            input.warehouseIds && input.warehouseIds.length > 0
+              ? input.warehouseIds.map((warehouseId) => ({
+                  warehouseId,
+                }))
+              : [],
+        },
+      },
+      include: {
+        warehouses: {
+          include: {
+            warehouse: true,
+          },
+        },
       },
     })
 
@@ -173,7 +210,10 @@ export async function bulkDeleteDeliveryFees(
   }
 }
 
-export async function updateDeliveryFees(input: { ids: number[]; isDefault: boolean }) {
+export async function updateDeliveryFees(input: {
+  ids: number[]
+  isDefault: boolean
+}) {
   try {
     // If setting as default, first unset all others
     if (input.isDefault) {

@@ -393,7 +393,7 @@ export async function syncOfflineOrder(
       // Find or create a delivery fee for in-store POS orders
       let deliveryFee = await tx.deliveryFee.findFirst({
         where: {
-          warehouseId: pendingOrder.warehouseId,
+          warehouses: { some: { warehouseId: pendingOrder.warehouseId } },
           isDefault: true,
         },
       })
@@ -402,7 +402,7 @@ export async function syncOfflineOrder(
       if (!deliveryFee) {
         deliveryFee = await tx.deliveryFee.findFirst({
           where: {
-            warehouseId: pendingOrder.warehouseId,
+            warehouses: { some: { warehouseId: pendingOrder.warehouseId } },
           },
         })
       }
@@ -422,7 +422,9 @@ export async function syncOfflineOrder(
           data: {
             reference: `POS-DEFAULT-${pendingOrder.warehouseId}`,
             city: "In-Store",
-            warehouseId: pendingOrder.warehouseId,
+            warehouses: {
+              create: { warehouseId: pendingOrder.warehouseId },
+            },
             fee: 0,
             returnFee: 0,
             isDefault: true,

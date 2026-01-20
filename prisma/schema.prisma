@@ -463,7 +463,7 @@ model Warehouse {
   stockMovementsFrom StockMovement[]  @relation("FromWarehouse")
   orders             Order[] // Orders fulfilled from this warehouse
   barcodes           Barcode[] // Barcodes currently in this warehouse
-  deliveryFees       DeliveryFee[] // Delivery fees from this warehouse
+  deliveryFees       DeliveryFeeWarehouse[] // Cities linked to this warehouse for local fees (many-to-many)
 
   // Stock Request System Relations
   stockRequestsRequesting StockRequest[] @relation("RequestingWarehouse") // Requests made by this warehouse
@@ -1203,9 +1203,8 @@ model DeliveryFee {
 
   city           String // Destination city name
   externalCityId String? // External city ID from delivery company (e.g., Ozone city ID)
-  warehouseId    Int? // Source warehouse (null = inter-city default)
   fee            Float // Inter-city delivery fee amount
-  localFee       Float? // Local delivery fee (when warehouse.city == deliveryFee.city)
+  localFee       Float? // Local delivery fee (when any linked warehouse.city == deliveryFee.city)
   returnFee      Float // Return fee amount
   isDefault      Boolean      @default(false) // Default fee for inter-city deliveries
   deliveryType   DeliveryType @default(INTER_CITY) // Explicit delivery type
@@ -1213,12 +1212,30 @@ model DeliveryFee {
   updatedAt      DateTime     @updatedAt
 
   // Relations
-  company   DeliveryCompany? @relation(fields: [companyId], references: [id])
-  warehouse Warehouse?       @relation(fields: [warehouseId], references: [id])
-  orders    Order[] // Orders using this delivery fee
+  company    DeliveryCompany?       @relation(fields: [companyId], references: [id])
+  warehouses DeliveryFeeWarehouse[] // Many-to-many: warehouses linked to this city for local fees
+  orders     Order[] // Orders using this delivery fee
 
-  @@unique([city, warehouseId, deliveryType])
+  @@unique([city, companyId, deliveryType])
   @@index([companyId])
+}
+
+// Junction table for DeliveryFee and Warehouse (many-to-many)
+// Links cities to warehouses for applying local delivery fees
+model DeliveryFeeWarehouse {
+  id            Int @id @default(autoincrement())
+  deliveryFeeId Int
+  warehouseId   Int
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  deliveryFee DeliveryFee @relation(fields: [deliveryFeeId], references: [id], onDelete: Cascade)
+  warehouse   Warehouse   @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([deliveryFeeId, warehouseId])
+  @@index([deliveryFeeId])
+  @@index([warehouseId])
 }
 
 // Delivery Type Enum for clarity

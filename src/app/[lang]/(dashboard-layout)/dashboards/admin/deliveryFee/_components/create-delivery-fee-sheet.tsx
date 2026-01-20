@@ -2,15 +2,13 @@
 
 import * as React from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2 } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
+import { Loader2, X } from "lucide-react"
 
-import type { z } from "zod"
 import type { Warehouse } from "@prisma/client"
+import type { z } from "zod"
 
-import { createDeliveryFee } from "../_lib/actions"
-import { createDeliveryFeeSchema } from "../_lib/validations"
 import { Button } from "@/components/ui/button"
 import {
   Form,
@@ -21,6 +19,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { MultiSelect } from "@/components/ui/multi-select"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   Select,
@@ -39,6 +38,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Switch } from "@/components/ui/switch"
+import { createDeliveryFee } from "../_lib/actions"
+import { createDeliveryFeeSchema } from "../_lib/validations"
 
 interface CreateDeliveryFeeSheetProps
   extends React.ComponentPropsWithRef<typeof Sheet> {
@@ -54,12 +55,21 @@ export function CreateDeliveryFeeSheet({
 }: CreateDeliveryFeeSheetProps) {
   const [isCreatePending, setIsCreatePending] = React.useState(false)
 
+  const warehouseOptions = React.useMemo(
+    () =>
+      warehouses.map((warehouse) => ({
+        label: `${warehouse.name} (${warehouse.city})`,
+        value: warehouse.id.toString(),
+      })),
+    [warehouses]
+  )
+
   const form = useForm<CreateDeliveryFeeFormData>({
     resolver: zodResolver(createDeliveryFeeSchema),
     defaultValues: {
       reference: "",
       city: "",
-      warehouseId: undefined,
+      warehouseIds: [],
       fee: 0,
       localFee: undefined,
       returnFee: 0,
@@ -90,9 +100,17 @@ export function CreateDeliveryFeeSheet({
 
   return (
     <Sheet onOpenChange={onOpenChange} {...props}>
-      <SheetContent className="flex flex-col gap-6 sm:max-w-md">
+      <SheetContent className="flex flex-col gap-6 w-full sm:max-w-lg lg:max-w-xl">
         <SheetHeader className="text-left">
-          <SheetTitle>Create delivery fee</SheetTitle>
+          <div className="flex items-center justify-between">
+            <SheetTitle>Create delivery fee</SheetTitle>
+            <SheetClose asChild>
+              <Button variant="ghost" size="icon" className="size-8 rounded-full">
+                <X className="size-4" />
+                <span className="sr-only">Close</span>
+              </Button>
+            </SheetClose>
+          </div>
           <SheetDescription>
             Add a new delivery fee for a city and warehouse combination
           </SheetDescription>
@@ -111,10 +129,7 @@ export function CreateDeliveryFeeSheet({
                   <FormItem>
                     <FormLabel>Reference</FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="REF-001"
-                        {...field}
-                      />
+                      <Input placeholder="REF-001" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -127,10 +142,7 @@ export function CreateDeliveryFeeSheet({
                   <FormItem>
                     <FormLabel>City</FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="Casablanca"
-                        {...field}
-                      />
+                      <Input placeholder="Casablanca" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -138,33 +150,24 @@ export function CreateDeliveryFeeSheet({
               />
               <FormField
                 control={form.control}
-                name="warehouseId"
+                name="warehouseIds"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Warehouse (Optional)</FormLabel>
-                    <Select
-                      value={field.value?.toString() ?? "none"}
-                      onValueChange={(value) =>
-                        field.onChange(value === "none" ? undefined : parseInt(value))
-                      }
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select warehouse (optional)" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="none">No specific warehouse</SelectItem>
-                        {warehouses.map((warehouse) => (
-                          <SelectItem
-                            key={warehouse.id}
-                            value={warehouse.id.toString()}
-                          >
-                            {warehouse.name} ({warehouse.city})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormLabel>Warehouses (Optional)</FormLabel>
+                    <FormControl>
+                      <MultiSelect
+                        options={warehouseOptions}
+                        selected={field.value?.map(String) ?? []}
+                        onChange={(values) =>
+                          field.onChange(values.map((v) => parseInt(v)))
+                        }
+                        placeholder="Select warehouses for local fee..."
+                      />
+                    </FormControl>
+                    <div className="text-sm text-muted-foreground">
+                      Link warehouses to apply local delivery fee when shipping
+                      from these warehouses
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -202,7 +205,9 @@ export function CreateDeliveryFeeSheet({
                         step="0.01"
                         placeholder="40.00"
                         {...field}
-                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                        onChange={(e) =>
+                          field.onChange(parseFloat(e.target.value) || 0)
+                        }
                       />
                     </FormControl>
                     <FormMessage />
@@ -222,11 +227,16 @@ export function CreateDeliveryFeeSheet({
                         placeholder="15.00"
                         {...field}
                         value={field.value || ""}
-                        onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : null)}
+                        onChange={(e) =>
+                          field.onChange(
+                            e.target.value ? parseFloat(e.target.value) : null
+                          )
+                        }
                       />
                     </FormControl>
                     <div className="text-sm text-muted-foreground">
-                      Special price for same-city deliveries (warehouse city = delivery city)
+                      Special price for same-city deliveries (warehouse city =
+                      delivery city)
                     </div>
                     <FormMessage />
                   </FormItem>
@@ -244,7 +254,9 @@ export function CreateDeliveryFeeSheet({
                         step="0.01"
                         placeholder="3.00"
                         {...field}
-                        onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                        onChange={(e) =>
+                          field.onChange(parseFloat(e.target.value) || 0)
+                        }
                       />
                     </FormControl>
                     <FormMessage />
@@ -280,7 +292,7 @@ export function CreateDeliveryFeeSheet({
               Cancel
             </Button>
           </SheetClose>
-          <Button 
+          <Button
             disabled={isCreatePending}
             type="submit"
             form="create-delivery-fee-form"

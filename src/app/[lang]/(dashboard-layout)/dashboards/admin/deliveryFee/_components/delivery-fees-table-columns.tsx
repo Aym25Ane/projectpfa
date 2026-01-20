@@ -3,10 +3,10 @@
 import * as React from "react"
 import { toast } from "sonner"
 import {
+  Building,
   CalendarIcon,
   Ellipsis,
   MapPin,
-  Building,
   Package,
   Truck,
 } from "lucide-react"
@@ -79,16 +79,15 @@ export function getDeliveryFeesTableColumns({
     },
     {
       id: "search",
-      accessorFn: (row) => `${row.reference} ${row.city} ${row.warehouse?.name || ''}`,
+      accessorFn: (row) =>
+        `${row.reference} ${row.city} ${row.warehouses?.map((w) => w.warehouse?.name).join(" ") || ""}`,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Reference / City" />
       ),
       cell: ({ row }) => {
         return (
           <div className="flex flex-col gap-1">
-            <span className="font-medium">
-              {row.original.reference}
-            </span>
+            <span className="font-medium">{row.original.reference}</span>
             <span className="text-sm text-muted-foreground">
               {row.original.city}
             </span>
@@ -111,11 +110,7 @@ export function getDeliveryFeesTableColumns({
         <DataTableColumnHeader column={column} title="Reference" />
       ),
       cell: ({ row }) => {
-        return (
-          <div className="font-medium">
-            {row.getValue("reference")}
-          </div>
-        )
+        return <div className="font-medium">{row.getValue("reference")}</div>
       },
       enableSorting: true,
       enableHiding: true,
@@ -127,11 +122,7 @@ export function getDeliveryFeesTableColumns({
         <DataTableColumnHeader column={column} title="City" />
       ),
       cell: ({ row }) => {
-        return (
-          <div className="font-medium">
-            {row.getValue("city")}
-          </div>
-        )
+        return <div className="font-medium">{row.getValue("city")}</div>
       },
       meta: {
         label: "City",
@@ -149,20 +140,25 @@ export function getDeliveryFeesTableColumns({
     },
     {
       id: "warehouse",
-      accessorFn: (row) => row.warehouse?.name || "General",
+      accessorFn: (row) =>
+        row.warehouses?.map((w) => w.warehouse?.name).join(", ") || "General",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Warehouse" />
       ),
       cell: ({ row }) => {
-        const warehouse = row.original.warehouse
+        const warehouses = row.original.warehouses
         return (
           <div>
-            {warehouse ? (
-              <div className="flex flex-col">
-                <span className="font-medium">{warehouse.name}</span>
-                <span className="text-sm text-muted-foreground">
-                  {warehouse.city}
-                </span>
+            {warehouses && warehouses.length > 0 ? (
+              <div className="flex flex-col gap-1">
+                {warehouses.map((w, index) => (
+                  <div key={index} className="flex flex-col">
+                    <span className="font-medium">{w.warehouse?.name}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {w.warehouse?.city}
+                    </span>
+                  </div>
+                ))}
               </div>
             ) : (
               <Badge variant="outline">General</Badge>
@@ -203,9 +199,13 @@ export function getDeliveryFeesTableColumns({
       cell: ({ row }) => {
         const deliveryType = row.getValue("deliveryType") as string
         return (
-          <Badge 
+          <Badge
             variant={deliveryType === "LOCAL" ? "default" : "secondary"}
-            className={deliveryType === "LOCAL" ? "bg-green-100 text-green-800" : "bg-blue-100 text-blue-800"}
+            className={
+              deliveryType === "LOCAL"
+                ? "bg-green-100 text-green-800"
+                : "bg-blue-100 text-blue-800"
+            }
           >
             {deliveryType === "LOCAL" ? "Local" : "Inter-City"}
           </Badge>
@@ -241,11 +241,7 @@ export function getDeliveryFeesTableColumns({
       ),
       cell: ({ row }) => {
         const fee = row.getValue("fee") as number
-        return (
-          <div className="font-medium">
-            ${fee.toFixed(2)}
-          </div>
-        )
+        return <div className="font-medium">${fee.toFixed(2)}</div>
       },
       enableSorting: true,
     },
@@ -259,7 +255,9 @@ export function getDeliveryFeesTableColumns({
         const localFee = row.getValue("localFee") as number | null
         return (
           <div className="font-medium">
-            {localFee ? `$${localFee.toFixed(2)}` : (
+            {localFee ? (
+              `$${localFee.toFixed(2)}`
+            ) : (
               <span className="text-muted-foreground">Not set</span>
             )}
           </div>
@@ -275,11 +273,7 @@ export function getDeliveryFeesTableColumns({
       ),
       cell: ({ row }) => {
         const returnFee = row.getValue("returnFee") as number
-        return (
-          <div className="font-medium">
-            ${returnFee.toFixed(2)}
-          </div>
-        )
+        return <div className="font-medium">${returnFee.toFixed(2)}</div>
       },
       enableSorting: true,
     },

@@ -1,21 +1,22 @@
 "use server"
 
-import { db } from "@/lib/prisma"
 import type { DeliveryType } from "@prisma/client"
+
+import { db } from "@/lib/prisma"
 
 /**
  * Determines the delivery type based on warehouse city and delivery city
  */
 export function determineDeliveryType(
-  warehouseCity: string | null, 
+  warehouseCity: string | null,
   deliveryCity: string
 ): DeliveryType {
   if (!warehouseCity) {
     return "INTER_CITY" // No warehouse specified = inter-city default
   }
-  
-  return warehouseCity.toLowerCase() === deliveryCity.toLowerCase() 
-    ? "LOCAL" 
+
+  return warehouseCity.toLowerCase() === deliveryCity.toLowerCase()
+    ? "LOCAL"
     : "INTER_CITY"
 }
 
@@ -30,47 +31,53 @@ export async function getDeliveryFeeForOrder(
   warehouseId?: number
 ) {
   try {
-    // First, try to find a specific delivery fee for the warehouse-city combination
+    // First, try to find a specific delivery fee linked to this warehouse and city
     if (warehouseId) {
       const warehouse = await db.warehouse.findUnique({
         where: { id: warehouseId },
-        select: { city: true }
+        select: { city: true },
       })
 
       if (warehouse) {
         const deliveryType = determineDeliveryType(warehouse.city, deliveryCity)
-        
-        // Try to find specific delivery fee for this warehouse and city
+
+        // Try to find specific delivery fee linked to this warehouse and city
         const specificFee = await db.deliveryFee.findFirst({
           where: {
             city: deliveryCity,
-            warehouseId: warehouseId,
-            deliveryType: deliveryType
-          }
+            warehouses: {
+              some: {
+                warehouseId: warehouseId,
+              },
+            },
+            deliveryType: deliveryType,
+          },
         })
 
         if (specificFee) {
           return {
             deliveryFee: specificFee,
             type: deliveryType,
-            source: 'warehouse-specific' as const
+            source: "warehouse-specific" as const,
           }
         }
 
-        // If no specific fee, try to find a general fee for this delivery type and city
+        // If no specific fee, try to find a general fee (no warehouse links) for this delivery type and city
         const generalFee = await db.deliveryFee.findFirst({
           where: {
             city: deliveryCity,
-            warehouseId: null,
-            deliveryType: deliveryType
-          }
+            warehouses: {
+              none: {},
+            },
+            deliveryType: deliveryType,
+          },
         })
 
         if (generalFee) {
           return {
             deliveryFee: generalFee,
             type: deliveryType,
-            source: 'general' as const
+            source: "general" as const,
           }
         }
       }
@@ -81,15 +88,15 @@ export async function getDeliveryFeeForOrder(
       where: {
         city: deliveryCity,
         deliveryType: "INTER_CITY",
-        isDefault: true
-      }
+        isDefault: true,
+      },
     })
 
     if (fallbackFee) {
       return {
         deliveryFee: fallbackFee,
         type: "INTER_CITY" as const,
-        source: 'fallback' as const
+        source: "fallback" as const,
       }
     }
 
@@ -113,7 +120,7 @@ export async function createLocalDeliveryFeesForWarehouse(
   try {
     const warehouse = await db.warehouse.findUnique({
       where: { id: warehouseId },
-      select: { city: true, name: true }
+      select: { city: true, name: true },
     })
 
     if (!warehouse) {
@@ -124,30 +131,41 @@ export async function createLocalDeliveryFeesForWarehouse(
     const existingLocalFee = await db.deliveryFee.findFirst({
       where: {
         city: warehouse.city,
-        warehouseId: warehouseId,
-        deliveryType: "LOCAL"
-      }
+        warehouses: {
+          some: {
+            warehouseId: warehouseId,
+          },
+        },
+        deliveryType: "LOCAL",
+      },
     })
 
     if (!existingLocalFee) {
-      // Create local delivery fee for the warehouse's own city
+      // Create local delivery fee for the warehouse's own city and link it to this warehouse
       await db.deliveryFee.create({
         data: {
-          reference: `LOCAL-${warehouse.name.replace(/\s+/g, '-').toUpperCase()}-${warehouse.city.replace(/\s+/g, '-').toUpperCase()}`,
+          reference: `LOCAL-${warehouse.name.replace(/\s+/g, "-").toUpperCase()}-${warehouse.city.replace(/\s+/g, "-").toUpperCase()}`,
           city: warehouse.city,
-          warehouseId: warehouseId,
           fee: localFee,
           returnFee: localReturnFee,
           deliveryType: "LOCAL",
-          isDefault: false
-        }
+          isDefault: false,
+          warehouses: {
+            create: {
+              warehouseId: warehouseId,
+            },
+          },
+        },
       })
     }
 
     return { success: true }
   } catch (error) {
     console.error("Error creating local delivery fees:", error)
-    return { success: false, error: error instanceof Error ? error.message : "Unknown error" }
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    }
   }
 }
 
@@ -156,22 +174,24 @@ export async function createLocalDeliveryFeesForWarehouse(
  */
 export async function validateDeliveryFeeRules(
   city: string,
-  warehouseId: number | null,
+  warehouseIds: number[],
   deliveryType: DeliveryType
 ) {
-  // If warehouse is specified, validate that delivery type matches the business logic
-  if (warehouseId && deliveryType) {
-    const warehouse = await db.warehouse.findUnique({
-      where: { id: warehouseId },
-      select: { city: true }
+  // If warehouses are specified, validate that delivery type matches the business logic
+  if (warehouseIds && warehouseIds.length > 0 && deliveryType) {
+    // Get all warehouses
+    const warehouses = await db.warehouse.findMany({
+      where: { id: { in: warehouseIds } },
+      select: { id: true, city: true },
     })
 
-    if (warehouse) {
+    // Check if any warehouse has a mismatched delivery type
+    for (const warehouse of warehouses) {
       const expectedType = determineDeliveryType(warehouse.city, city)
       if (expectedType !== deliveryType) {
         return {
           isValid: false,
-          message: `Delivery type should be ${expectedType} for ${warehouse.city} → ${city}`
+          message: `Delivery type should be ${expectedType} for warehouse city ${warehouse.city} → ${city}`,
         }
       }
     }

@@ -101,8 +101,8 @@ export function getNewOrdersTableColumns({
       cell: ({ cell }) => {
         const date = cell.getValue<Date>()
         const dateStr = formatDate(date, {
-          month: "long",
-          day: "numeric",
+          month: "2-digit",
+          day: "2-digit",
           year: "numeric",
         })
         const timeStr = new Date(date).toLocaleTimeString("en-US", {

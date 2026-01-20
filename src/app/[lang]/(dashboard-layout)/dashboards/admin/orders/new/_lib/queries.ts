@@ -606,18 +606,21 @@ export async function getDeliveryFeesForWarehouse(
       const deliveryFees = await db.deliveryFee.findMany({
         where: {
           OR: [
-            { warehouseId }, // Specific warehouse fees
-            { warehouseId: null, isDefault: true }, // Default fees for inter-city
+            { warehouses: { some: { warehouseId } } }, // Specific warehouse fees
+            { warehouses: { none: {} }, isDefault: true }, // Default fees for inter-city
           ],
         },
         orderBy: { city: "asc" },
+        include: {
+          warehouses: true,
+        },
       })
 
       return deliveryFees.map((fee) => ({
         id: fee.id,
         city: fee.city,
         fee: fee.fee,
-        warehouseId: fee.warehouseId || null,
+        warehouseId: fee.warehouses[0]?.warehouseId || null,
         isDefault: fee.isDefault,
         reference: fee.reference,
       }))
@@ -649,7 +652,10 @@ export async function getDeliveryCitiesForWarehouse(
         // Fallback to all cities if warehouse has no delivery company assigned
         const cities = await db.deliveryFee.findMany({
           where: {
-            OR: [{ warehouseId }, { warehouseId: null, isDefault: true }],
+            OR: [
+              { warehouses: { some: { warehouseId } } },
+              { warehouses: { none: {} }, isDefault: true },
+            ],
           },
           select: {
             id: true,

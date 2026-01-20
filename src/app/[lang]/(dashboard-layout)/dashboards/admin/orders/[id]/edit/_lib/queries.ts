@@ -1,8 +1,9 @@
 "use server"
 
-import { unstable_cache } from "@/lib/unstable-cache"
-import { db } from "@/lib/prisma"
 import type { EditCustomerLookupSchema } from "./validations"
+
+import { db } from "@/lib/prisma"
+import { unstable_cache } from "@/lib/unstable-cache"
 
 // Get order for editing with all necessary relations
 export async function getOrderForEdit(orderId: number) {
@@ -87,7 +88,7 @@ export async function getOrderForEdit(orderId: number) {
       // Calculate finalPrice for the order
       const orderWithFinalPrice = {
         ...order,
-        finalPrice: order.totalPrice + order.deliveryFeeAmount
+        finalPrice: order.totalPrice + order.deliveryFeeAmount,
       }
 
       return orderWithFinalPrice
@@ -101,19 +102,26 @@ export async function getOrderForEdit(orderId: number) {
 }
 
 // Get available products for the order's warehouse
-export async function getWarehouseProductsForEdit(warehouseId: number, search?: string, page = 1, limit = 20) {
+export async function getWarehouseProductsForEdit(
+  warehouseId: number,
+  search?: string,
+  page = 1,
+  limit = 20
+) {
   return await unstable_cache(
     async () => {
-      const searchCondition = search ? {
-        productVariantAssignment: {
-          product: {
-            OR: [
-              { name: { contains: search, mode: "insensitive" as const } },
-              { code: { contains: search, mode: "insensitive" as const } },
-            ],
-          },
-        },
-      } : {}
+      const searchCondition = search
+        ? {
+            productVariantAssignment: {
+              product: {
+                OR: [
+                  { name: { contains: search, mode: "insensitive" as const } },
+                  { code: { contains: search, mode: "insensitive" as const } },
+                ],
+              },
+            },
+          }
+        : {}
 
       const where = {
         warehouseId,
@@ -163,7 +171,8 @@ export async function getWarehouseProductsForEdit(warehouseId: number, search?: 
 
       // Filter available products only
       const availableProducts = products.filter(
-        product => product.productVariantAssignment.product.status === "AVAILABLE"
+        (product) =>
+          product.productVariantAssignment.product.status === "AVAILABLE"
       )
 
       return {
@@ -172,7 +181,9 @@ export async function getWarehouseProductsForEdit(warehouseId: number, search?: 
         total,
       }
     },
-    [`warehouse-products-edit-${warehouseId}-${search || "all"}-${page}-${limit}`],
+    [
+      `warehouse-products-edit-${warehouseId}-${search || "all"}-${page}-${limit}`,
+    ],
     {
       revalidate: 300,
       tags: [`warehouse-${warehouseId}`, "warehouse-stock"],
@@ -195,7 +206,7 @@ export async function getDeliveryFeesForEdit(warehouseId: number) {
 
       return await db.deliveryFee.findMany({
         where: {
-          warehouseId,
+          warehouses: { some: { warehouseId } },
         },
         orderBy: {
           city: "asc",
@@ -251,7 +262,11 @@ export async function lookupCustomerForEdit(input: EditCustomerLookupSchema) {
       const totalOrders = customer.orders.length
       const totalSpent = customer.orders
         .filter((order: any) => order.status === "CONFIRMED")
-        .reduce((sum: number, order: any) => sum + (order.totalPrice + order.deliveryFeeAmount), 0)
+        .reduce(
+          (sum: number, order: any) =>
+            sum + (order.totalPrice + order.deliveryFeeAmount),
+          0
+        )
       const totalItems = customer.orders
         .flatMap((order: any) => order.orderItems)
         .reduce((sum: number, item: any) => sum + item.quantity, 0)
@@ -309,7 +324,11 @@ export async function getCustomersForEdit(search?: string) {
 }
 
 // Get product details for QR scan in edit mode
-export async function getProductForEditQRScan(qrCode: string, warehouseId: number, excludeOrderId: number) {
+export async function getProductForEditQRScan(
+  qrCode: string,
+  warehouseId: number,
+  excludeOrderId: number
+) {
   return await unstable_cache(
     async () => {
       // Parse QR code format: PRODUCTCODE-VARIANTID-ASSIGNMENTID
@@ -390,7 +409,10 @@ export async function getProductForEditQRScan(qrCode: string, warehouseId: numbe
         0
       )
 
-      const availableStock = warehouseStock.quantity - warehouseStock.reservedQuantity + currentOrderReservedQty
+      const availableStock =
+        warehouseStock.quantity -
+        warehouseStock.reservedQuantity +
+        currentOrderReservedQty
 
       if (availableStock <= 0) {
         throw new Error("Product is out of stock")

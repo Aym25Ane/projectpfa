@@ -59,9 +59,19 @@ export async function getDeliveryFeesForCompany(
         // Warehouse filter
         if (warehouseId) {
           if (warehouseId === "none") {
-            filters.push({ warehouseId: null })
+            filters.push({
+              warehouses: {
+                none: {},
+              },
+            })
           } else {
-            filters.push({ warehouseId: parseInt(warehouseId) })
+            filters.push({
+              warehouses: {
+                some: {
+                  warehouseId: parseInt(warehouseId),
+                },
+              },
+            })
           }
         }
 
@@ -81,7 +91,11 @@ export async function getDeliveryFeesForCompany(
         const deliveryFees = await db.deliveryFee.findMany({
           where,
           include: {
-            warehouse: true,
+            warehouses: {
+              include: {
+                warehouse: true,
+              },
+            },
           },
           orderBy: { city: "asc" },
           skip: offset,
@@ -136,30 +150,43 @@ export async function getWarehouseCounts() {
   return await unstable_cache(
     async () => {
       try {
-        const warehouseGroups = await db.deliveryFee.groupBy({
+        // Get counts from the junction table
+        const warehouseGroups = await db.deliveryFeeWarehouse.groupBy({
           by: ["warehouseId"],
           _count: { warehouseId: true },
         })
 
-        const warehouseIds = warehouseGroups
-          .filter((w) => w.warehouseId !== null)
-          .map((w) => w.warehouseId!)
+        const warehouseIds = warehouseGroups.map((w) => w.warehouseId)
 
         const warehouses = await db.warehouse.findMany({
           where: { id: { in: warehouseIds } },
           select: { id: true, name: true },
         })
 
-        return warehouseGroups.map((group) => {
-          const warehouse = group.warehouseId
-            ? warehouses.find((w) => w.id === group.warehouseId)
-            : null
-          return {
-            warehouseId: group.warehouseId,
-            warehouse: warehouse || null,
-            count: group._count.warehouseId,
-          }
+        // Also count delivery fees with no warehouse
+        const noWarehouseCount = await db.deliveryFee.count({
+          where: {
+            warehouses: {
+              none: {},
+            },
+          },
         })
+
+        return [
+          ...warehouseGroups.map((group) => {
+            const warehouse = warehouses.find((w) => w.id === group.warehouseId)
+            return {
+              warehouseId: group.warehouseId,
+              warehouse: warehouse || null,
+              count: group._count.warehouseId,
+            }
+          }),
+          {
+            warehouseId: null,
+            warehouse: null,
+            count: noWarehouseCount,
+          },
+        ]
       } catch (error) {
         console.error("Error fetching warehouse counts:", error)
         return []

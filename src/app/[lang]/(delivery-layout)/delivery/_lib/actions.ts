@@ -112,7 +112,7 @@ export async function getAvailableOrders() {
         deliveryOrder: null,
         fulfillmentWarehouseId: personnel.warehouseId,
         deliveryFee: {
-          warehouseId: personnel.warehouseId,
+          warehouses: { some: { warehouseId: personnel.warehouseId } },
         },
         OR: [
           // No internal delivery exists
@@ -504,7 +504,11 @@ export async function requestDelivery(orderId: number, note?: string) {
     const order = await db.order.findUnique({
       where: { id: orderId },
       include: {
-        deliveryFee: true,
+        deliveryFee: {
+          include: {
+            warehouses: true,
+          },
+        },
         customer: true,
       },
     })
@@ -514,7 +518,10 @@ export async function requestDelivery(orderId: number, note?: string) {
     }
 
     // Check if order's delivery fee is linked to the personnel's warehouse (local delivery)
-    if (order.deliveryFee.warehouseId !== personnel.warehouseId) {
+    const isLinkedToWarehouse = order.deliveryFee.warehouses.some(
+      (w) => w.warehouseId === personnel.warehouseId
+    )
+    if (!isLinkedToWarehouse) {
       return { data: null, error: "Order is not in your delivery area" }
     }
 

@@ -375,7 +375,11 @@ export async function sendToInternalDelivery(input: {
       where: { id: { in: orderIds } },
       include: {
         customer: true,
-        deliveryFee: true,
+        deliveryFee: {
+          include: {
+            warehouses: true,
+          },
+        },
         internalDelivery: true,
         deliveryOrder: true,
         fulfillmentWarehouse: true,
@@ -436,8 +440,11 @@ export async function sendToInternalDelivery(input: {
           continue
         }
 
-        // Verify this is a local delivery (warehouseId matches)
-        if (order.deliveryFee.warehouseId !== order.fulfillmentWarehouseId) {
+        // Verify this is a local delivery (fulfillment warehouse is linked to the delivery fee)
+        const isLinkedToWarehouse = order.deliveryFee.warehouses.some(
+          (w) => w.warehouseId === order.fulfillmentWarehouseId
+        )
+        if (!isLinkedToWarehouse) {
           errors.push(
             `Order ${order.orderNumber}: Not eligible for internal delivery (different city)`
           )

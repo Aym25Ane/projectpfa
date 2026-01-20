@@ -312,7 +312,11 @@ export async function getOrders(
               id: true,
               city: true,
               fee: true,
-              warehouseId: true,
+              warehouses: {
+                select: {
+                  warehouseId: true,
+                },
+              },
             },
           },
           orderItems: {
@@ -496,6 +500,11 @@ export async function getOrderById(id: number) {
             id: true,
             city: true,
             fee: true,
+            warehouses: {
+              select: {
+                warehouseId: true,
+              },
+            },
           },
         },
         orderItems: {
