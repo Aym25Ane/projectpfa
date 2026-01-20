@@ -1,24 +1,170 @@
 # Maroc Affiliate
 
-## Offline / PWA testing locally
+> ⚠️ **PROPRIETARY SOFTWARE** - Copyright © 2024-2026 Khalid Echchahid. All Rights Reserved.
+> This software is proprietary and confidential. Unauthorized copying, distribution, or use is strictly prohibited.
+> See [LICENSE](./LICENSE) for details.
 
-`next-pwa` intentionally disables itself during `pnpm dev` so your dev server stays fast. To debug the warehouse POS offline experience you need to opt in:
+---
 
-1. Add the following switches to `.env.local` (or `.env`) and restart the dev server:
+## Tech Stack
+
+- **Framework:** Next.js 15 (App Router + Turbopack)
+- **Language:** TypeScript
+- **Database:** PostgreSQL with Prisma ORM
+- **Authentication:** NextAuth v5
+- **UI:** Tailwind CSS + Radix UI + shadcn/ui
+- **Package Manager:** pnpm
+
+---
+
+## Prerequisites
+
+Before you begin, ensure you have the following installed:
+
+- **Node.js** >= 22.x (LTS)
+- **pnpm** >= 10.x (`npm install -g pnpm`)
+- **PostgreSQL** database (local or cloud like Neon, Supabase, etc.)
+
+---
+
+## Getting Started
+
+### 1. Clone the Repository
+
+```bash
+git clone <repository-url>
+cd maroc-affiliate
+```
+
+### 2. Install Dependencies
+
+```bash
+pnpm install
+```
+
+### 3. Environment Setup
+
+Copy the example environment file and configure your variables:
+
+```bash
+cp .env.example .env.local
+```
+
+Edit `.env.local` with your actual values:
+
+```ini
+# Required - Database
+DATABASE_URL="postgresql://username:password@host:port/database"
+
+# Required - Authentication
+AUTH_SECRET="generate-a-32-char-secret"  # Run: openssl rand -base64 32
+AUTH_URL="http://localhost:3000"
+
+# Required - Application
+API_URL="http://localhost:3000/api"
+BASE_URL="http://localhost:3000"
+```
+
+### 4. Database Setup
+
+Generate Prisma client and run migrations:
+
+```bash
+# Generate Prisma client
+pnpm exec prisma generate
+
+# Run database migrations
+pnpm exec prisma migrate dev
+
+# (Optional) Seed the database
+pnpm exec prisma db seed
+```
+
+### 5. Run Development Server
+
+```bash
+pnpm dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+---
+
+## Available Scripts
+
+| Command         | Description                             |
+| --------------- | --------------------------------------- |
+| `pnpm dev`      | Start development server with Turbopack |
+| `pnpm build`    | Build for production                    |
+| `pnpm start`    | Start production server                 |
+| `pnpm lint`     | Run ESLint                              |
+| `pnpm lint:fix` | Run ESLint with auto-fix                |
+| `pnpm format`   | Format code with Prettier               |
+| `pnpm migrate`  | Run Prisma migrations                   |
+
+---
+
+## Project Structure
+
+```
+├── prisma/              # Database schema and migrations
+├── public/              # Static assets
+├── src/
+│   ├── app/             # Next.js App Router pages
+│   ├── components/      # Reusable UI components
+│   ├── lib/             # Utility functions and configs
+│   ├── hooks/           # Custom React hooks
+│   └── types/           # TypeScript type definitions
+├── docs/                # Project documentation
+└── scripts/             # Utility scripts
+```
+
+---
+
+## PWA / Offline Mode (Development)
+
+To test PWA offline functionality during development:
+
+1. Add to `.env.local`:
 
    ```ini
    ENABLE_PWA_DEV=true
    NEXT_PUBLIC_ENABLE_PWA_DEV=true
    ```
 
-   The first flag tells the Next.js build step to emit `sw.js`; the second one allows the `ServiceWorkerRegister` client component to register it in the browser.
+2. Restart the dev server and visit the app once while online.
 
-2. Run `pnpm dev` again and load `http://localhost:3000/en/dashboards/warehouse/pos` once while you are online so the service worker can install and precache the `/offline` fallback.
-3. Open Chrome DevTools → Application → Service Workers and confirm `/sw.js` is “Activated and running”. If you previously tested without these flags, click “Unregister” to remove any stale workers before refreshing.
-4. Toggle the “Offline” checkbox (or set the Network throttling profile to _Offline_) and refresh. You should now see the custom offline page instead of Chrome’s default dinosaur page.
+3. Open DevTools → Application → Service Workers to verify `sw.js` is active.
 
-Reference: the `ENABLE_PWA_DEV` override is recommended by the [next-pwa documentation](https://github.com/shadowwalker/next-pwa#on-demand-pwa-in-development) for on-demand service-worker debugging.
+4. Toggle "Offline" in DevTools Network tab to test offline mode.
 
-> **Troubleshooting:** if DevTools shows `importScripts` failing because `fallback-*.js` is “behind a redirect”, restart the dev server after pulling the latest middleware changes. The middleware now whitelists `sw.js`, `workbox-*.js`, and `fallback-*.js`, so the worker can download them without being intercepted.
+---
 
-> **New worker not controlling immediately?** We disabled `skipWaiting`/`clientsClaim` to avoid Chrome’s `InvalidStateError`. After restarting `pnpm dev`, open DevTools → Application → Service Workers, click **Unregister** for existing entries, reload once while online, and the fresh worker will take over on the next navigation (including offline refreshes).
+## Troubleshooting
+
+### Database Connection Issues
+
+- Verify `DATABASE_URL` is correct
+- Ensure PostgreSQL is running
+- Check firewall/network settings
+
+### Prisma Issues
+
+```bash
+# Reset and regenerate
+pnpm exec prisma generate
+pnpm exec prisma migrate reset
+```
+
+### Port Already in Use
+
+```bash
+# Kill process on port 3000
+lsof -ti:3000 | xargs kill -9
+```
+
+---
+
+## Contact
+
+For licensing inquiries or questions, contact: **khalidechchahid@gmail.com**
