@@ -142,6 +142,11 @@ export const adminNavigationsData: NavigationType[] = [
             title: "Processing",
             href: "/dashboards/admin/orders/processing",
           },
+          {
+            title: "IN_DELIVERY (Unassigned)",
+            href: "/dashboards/admin/orders/in_delivery",
+            label: "New",
+          },
         ],
       },
       {
@@ -220,6 +225,16 @@ export const adminNavigationsData: NavigationType[] = [
             href: "/dashboards/admin/rbac/roles",
           },
         ],
+      },
+    ],
+  },
+  {
+    title: "Finance",
+    items: [
+      {
+        title: "Seller Withdrawals",
+        href: "/dashboards/admin/withdrawals",
+        iconName: "Wallet",
       },
     ],
   },
@@ -366,6 +381,11 @@ export const warehouseNavigationsData: NavigationType[] = [
           {
             title: "Processing",
             href: "/dashboards/warehouse/orders/processing",
+          },
+          {
+            title: "IN_DELIVERY (Unassigned)",
+            href: "/dashboards/warehouse/orders/in_delivery",
+            label: "New",
           },
         ],
       },
@@ -530,6 +550,16 @@ export const sellerNavigationsData: NavigationType[] = [
         title: "Processing",
         href: "/dashboards/seller/orders/processing",
         iconName: "RefreshCw",
+      },
+    ],
+  },
+  {
+    title: "Finance",
+    items: [
+      {
+        title: "Withdrawals",
+        href: "/dashboards/seller/withdrawals",
+        iconName: "Wallet",
       },
     ],
   },

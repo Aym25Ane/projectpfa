@@ -1382,6 +1382,88 @@
           "error": "Something went wrong"
         }
       }
+    },
+    "withdrawals": {
+      "title": "Withdrawals",
+      "description": "Manage your benefit withdrawals",
+      "requestNew": "Request Withdrawal",
+      "stats": {
+        "availableBalance": "Available Balance",
+        "availableOrders": "{count} orders available",
+        "pendingWithdrawals": "Pending Withdrawals",
+        "pendingAmount": "Awaiting approval",
+        "totalWithdrawn": "Total Withdrawn",
+        "withdrawnOrders": "{count} orders withdrawn",
+        "voidedBenefits": "Voided Benefits",
+        "voidedDescription": "From returned orders"
+      },
+      "recentOrders": {
+        "title": "Recent Completed Orders",
+        "viewAll": "View All",
+        "empty": "No completed orders yet"
+      },
+      "history": {
+        "title": "Withdrawal History",
+        "empty": {
+          "title": "No withdrawals yet",
+          "description": "Request a withdrawal when you have available benefits"
+        },
+        "columns": {
+          "withdrawalNumber": "Withdrawal #",
+          "requestedAt": "Requested",
+          "orderCount": "Orders",
+          "requestedAmount": "Amount",
+          "status": "Status"
+        }
+      },
+      "statuses": {
+        "PENDING": "Pending",
+        "REVIEWING": "Reviewing",
+        "APPROVED": "Approved",
+        "PROCESSING": "Processing",
+        "PAID": "Paid",
+        "REJECTED": "Rejected",
+        "CANCELLED": "Cancelled"
+      },
+      "requestForm": {
+        "title": "Request Withdrawal",
+        "backToWithdrawals": "Back to Withdrawals",
+        "selectOrders": "Select Orders",
+        "selectOrdersDescription": "Choose the orders you want to withdraw benefits from",
+        "selectAll": "Select All",
+        "deselectAll": "Deselect All",
+        "noOrdersAvailable": "No orders available for withdrawal",
+        "selectedSummary": "{count} orders selected",
+        "totalAmount": "Total: {amount}",
+        "notes": "Notes (optional)",
+        "notesPlaceholder": "Add any notes for the admin...",
+        "submit": "Submit Request",
+        "submitting": "Submitting...",
+        "success": "Withdrawal request submitted successfully",
+        "error": "Failed to submit withdrawal request"
+      },
+      "detail": {
+        "title": "Withdrawal Details",
+        "backToWithdrawals": "Back to Withdrawals",
+        "withdrawalInfo": "Withdrawal Information",
+        "requestedAt": "Requested At",
+        "orderCount": "Order Count",
+        "requestedAmount": "Requested Amount",
+        "approvedAmount": "Approved Amount",
+        "status": "Status",
+        "sellerNotes": "Your Notes",
+        "adminNotes": "Admin Notes",
+        "rejectionReason": "Rejection Reason",
+        "paymentInfo": "Payment Information",
+        "paymentMethod": "Payment Method",
+        "paymentRef": "Payment Reference",
+        "paidAt": "Paid At",
+        "orders": "Included Orders",
+        "cancelRequest": "Cancel Request",
+        "cancelling": "Cancelling...",
+        "cancelSuccess": "Withdrawal request cancelled",
+        "cancelError": "Failed to cancel request"
+      }
     }
   }
 }

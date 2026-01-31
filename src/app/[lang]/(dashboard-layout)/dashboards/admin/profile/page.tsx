@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   description: "View and manage your profile information",
 }
 
+
 interface AdminProfilePageProps {
   params: Promise<{ lang: string }>
 }

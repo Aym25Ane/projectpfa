@@ -630,3 +630,289 @@ export async function getWarehouseProducts(warehouseId: number) {
     }
   )()
 }
+
+/**
+ * Get IN_DELIVERY orders that don't have an associated delivery
+ * (neither DeliveryOrder nor InternalDelivery)
+ * These are orders that were manually forced to IN_DELIVERY status
+ */
+export async function getInDeliveryOrdersWithoutDelivery(
+  input: GetOrdersSchema
+) {
+  await connection()
+
+  try {
+    const offset = (input.page - 1) * input.perPage
+
+    const where: any = {
+      status: "IN_DELIVERY",
+      // Only orders WITHOUT either deliveryOrder or internalDelivery
+      AND: [
+        {
+          deliveryOrder: null,
+        },
+        {
+          internalDelivery: null,
+        },
+      ],
+    }
+
+    const filters: any[] = []
+
+    // Apply basic filters (similar to getOrders)
+    if (input.orderNumber) {
+      filters.push({
+        orderNumber: {
+          contains: input.orderNumber,
+          mode: "insensitive" as const,
+        },
+      })
+    }
+
+    if (input.customerPhone) {
+      filters.push({
+        customer: {
+          phone: {
+            contains: input.customerPhone,
+            mode: "insensitive" as const,
+          },
+        },
+      })
+    }
+
+    if (input.search) {
+      filters.push({
+        OR: [
+          {
+            orderNumber: {
+              contains: input.search,
+              mode: "insensitive" as const,
+            },
+          },
+          {
+            customer: {
+              name: {
+                contains: input.search,
+                mode: "insensitive" as const,
+              },
+            },
+          },
+          {
+            customer: {
+              phone: {
+                contains: input.search,
+                mode: "insensitive" as const,
+              },
+            },
+          },
+          {
+            seller: {
+              OR: [
+                {
+                  firstName: {
+                    contains: input.search,
+                    mode: "insensitive" as const,
+                  },
+                },
+                {
+                  lastName: {
+                    contains: input.search,
+                    mode: "insensitive" as const,
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      })
+    }
+
+    // Payment Status filter
+    if (input.paymentStatus && input.paymentStatus.length > 0) {
+      filters.push({
+        paymentStatus: {
+          in: input.paymentStatus,
+        },
+      })
+    }
+
+    // Payment Method filter
+    if (input.paymentMethod && input.paymentMethod.length > 0) {
+      filters.push({
+        paymentMethod: {
+          in: input.paymentMethod,
+        },
+      })
+    }
+
+    // Warehouse filter
+    if (input.warehouseId && input.warehouseId.length > 0) {
+      const warehouseIds = input.warehouseId
+        .map((id) => parseInt(id))
+        .filter((id) => !isNaN(id))
+      if (warehouseIds.length > 0) {
+        filters.push({
+          fulfillmentWarehouseId: {
+            in: warehouseIds,
+          },
+        })
+      }
+    }
+
+    // Date range filter
+    if (input.createdAt && input.createdAt.length > 0) {
+      const dateFilter: any = {}
+
+      if (input.createdAt[0]) {
+        const startDate = new Date(parseInt(input.createdAt[0]))
+        if (!isNaN(startDate.getTime())) {
+          startDate.setHours(0, 0, 0, 0)
+          dateFilter.gte = startDate
+        }
+      }
+
+      if (input.createdAt[1]) {
+        const endDate = new Date(parseInt(input.createdAt[1]))
+        if (!isNaN(endDate.getTime())) {
+          endDate.setHours(23, 59, 59, 999)
+          dateFilter.lte = endDate
+        }
+      }
+
+      if (Object.keys(dateFilter).length > 0) {
+        filters.push({ createdAt: dateFilter })
+      }
+    }
+
+    if (filters.length > 0) {
+      where.AND = [...(where.AND as any[]), ...filters]
+    }
+
+    // Build orderBy
+    const orderBy: any[] = []
+    if (input.sort && input.sort.length > 0) {
+      const sortItems = Array.isArray(input.sort) ? input.sort : [input.sort]
+      for (const sortItem of sortItems) {
+        const [id, direction] = sortItem.split(".")
+
+        if (!id || id.trim() === "") {
+          continue
+        }
+
+        const desc = direction === "desc"
+
+        if (id === "customer") {
+          orderBy.push({
+            customer: {
+              name: desc ? "desc" : "asc",
+            },
+          })
+        } else if (id === "seller") {
+          orderBy.push({
+            seller: {
+              firstName: desc ? "desc" : "asc",
+            },
+          })
+        } else if (id === "warehouse") {
+          orderBy.push({
+            fulfillmentWarehouse: {
+              name: desc ? "desc" : "asc",
+            },
+          })
+        } else if (id === "search") {
+          orderBy.push({
+            orderNumber: desc ? "desc" : "asc",
+          })
+        } else {
+          orderBy.push({
+            [id]: desc ? "desc" : "asc",
+          })
+        }
+      }
+    }
+
+    if (orderBy.length === 0) {
+      orderBy.push({ createdAt: "desc" })
+    }
+
+    const [data, total] = await Promise.all([
+      db.order.findMany({
+        where,
+        include: {
+          customer: {
+            select: {
+              id: true,
+              name: true,
+              phone: true,
+              isBlacklisted: true,
+            },
+          },
+          seller: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+            },
+          },
+          fulfillmentWarehouse: {
+            select: {
+              id: true,
+              name: true,
+              city: true,
+            },
+          },
+          deliveryFee: {
+            select: {
+              id: true,
+              city: true,
+              fee: true,
+              warehouses: {
+                select: {
+                  warehouseId: true,
+                },
+              },
+            },
+          },
+          orderItems: {
+            select: {
+              id: true,
+              quantity: true,
+              price: true,
+              totalPrice: true,
+              productVariantAssignment: {
+                select: {
+                  product: {
+                    select: {
+                      name: true,
+                    },
+                  },
+                  productVariant: {
+                    select: {
+                      name: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+          _count: {
+            select: {
+              orderItems: true,
+            },
+          },
+        },
+        orderBy,
+        skip: offset,
+        take: input.perPage,
+      }),
+      db.order.count({ where }),
+    ])
+
+    const pageCount = Math.ceil(total / input.perPage)
+    return { data, pageCount }
+  } catch (error) {
+    console.error("Error fetching IN_DELIVERY orders without delivery:", error)
+    return { data: [], pageCount: 0 }
+  }
+}

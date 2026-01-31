@@ -130,6 +130,59 @@
       }
     },
     "products": {
+      "list": {
+        "title": "Produits",
+        "description": "Gérer votre catalogue de produits",
+        "actions": {
+          "createProduct": "Créer un produit",
+          "view": "Voir",
+          "edit": "Modifier",
+          "delete": "Supprimer",
+          "cancel": "Annuler",
+          "updateStatus": "Mettre à jour le statut",
+          "exportProducts": "Exporter les produits",
+          "deleteProducts": "Supprimer les produits",
+          "setStatusAsDraft": "Définir comme brouillon",
+          "setStatusAsAvailable": "Définir comme disponible",
+          "setStatusAsSoldOut": "Définir comme épuisé"
+        },
+        "table": {
+          "columns": {
+            "product": "Produit",
+            "name": "Nom",
+            "status": "Statut",
+            "category": "Catégorie",
+            "variantType": "Type de variante",
+            "visibility": "Visibilité",
+            "buyPrice": "Prix d'achat",
+            "sellingPrice": "Prix de vente",
+            "createdAt": "Date de création",
+            "actions": "Actions"
+          },
+          "filters": {
+            "searchPlaceholder": "Nom du produit ou code",
+            "searchLabel": "Rechercher des produits...",
+            "selectAllAriaLabel": "Tout sélectionner",
+            "selectRowAriaLabel": "Sélectionner la ligne"
+          }
+        },
+        "statuses": {
+          "AVAILABLE": "Disponible",
+          "DRAFT": "Brouillon",
+          "SOLD_OUT": "Épuisé"
+        },
+        "visibility": {
+          "public": "Public",
+          "private": "Privé"
+        },
+        "deleteDialog": {
+          "title": "Êtes-vous absolument sûr ?",
+          "description": "Cette action ne peut pas être annulée. Cela supprimera définitivement {count} {count, plural, one {produit} other {produits}} de nos serveurs.",
+          "deleteButton": "Supprimer",
+          "deleteButtonWithCount": "Supprimer ({count})",
+          "cancelButton": "Annuler"
+        }
+      },
       "create": {
         "pageTitle": "Créer un produit",
         "pageDescription": "Ajouter un nouveau produit à votre catalogue",
@@ -609,6 +662,115 @@
         "size": "Taille",
         "total": "Total",
         "noStock": "-"
+      }
+    },
+    "withdrawals": {
+      "title": "Retraits des vendeurs",
+      "description": "Examiner et traiter les demandes de retrait des vendeurs",
+      "stats": {
+        "pending": "En attente de révision",
+        "pendingDescription": "En attente d'examen par l'admin",
+        "approved": "Approuvé",
+        "approvedDescription": "Prêt pour le paiement",
+        "processing": "En traitement",
+        "processingDescription": "Paiement en cours",
+        "paid": "Payé ce mois",
+        "paidDescription": "Retraits terminés"
+      },
+      "tabs": {
+        "all": "Tous",
+        "pending": "En attente",
+        "reviewing": "En révision",
+        "approved": "Approuvé",
+        "processing": "En traitement",
+        "paid": "Payé",
+        "rejected": "Rejeté"
+      },
+      "table": {
+        "columns": {
+          "withdrawalNumber": "N° de retrait",
+          "seller": "Vendeur",
+          "requestedAt": "Demandé le",
+          "orderCount": "Commandes",
+          "requestedAmount": "Demandé",
+          "approvedAmount": "Approuvé",
+          "status": "Statut"
+        },
+        "empty": {
+          "title": "Aucune demande de retrait",
+          "description": "Les demandes de retrait des vendeurs apparaîtront ici"
+        }
+      },
+      "statuses": {
+        "PENDING": "En attente",
+        "REVIEWING": "En révision",
+        "APPROVED": "Approuvé",
+        "PROCESSING": "En traitement",
+        "PAID": "Payé",
+        "REJECTED": "Rejeté",
+        "CANCELLED": "Annulé"
+      },
+      "review": {
+        "title": "Examiner le retrait",
+        "backToWithdrawals": "Retour aux retraits",
+        "sellerInfo": "Informations du vendeur",
+        "bankDetails": "Coordonnées bancaires",
+        "bankName": "Nom de la banque",
+        "accountNumber": "Numéro de compte",
+        "accountHolder": "Titulaire du compte",
+        "iban": "IBAN",
+        "noBankDetails": "Aucune coordonnée bancaire fournie",
+        "withdrawalInfo": "Informations du retrait",
+        "requestedAt": "Demandé le",
+        "orderCount": "Nombre de commandes",
+        "requestedAmount": "Montant demandé",
+        "approvedAmount": "Montant approuvé",
+        "sellerNotes": "Notes du vendeur",
+        "orders": "Commandes",
+        "ordersDescription": "Examiner et sélectionner les commandes à approuver",
+        "selectAll": "Tout sélectionner",
+        "deselectAll": "Tout désélectionner",
+        "selectedOrders": "{count} commandes sélectionnées",
+        "totalSelected": "Total: {amount}",
+        "actions": {
+          "approve": "Approuver",
+          "approveSelected": "Approuver la sélection",
+          "reject": "Rejeter",
+          "markAsPaid": "Marquer comme payé",
+          "processing": "Traitement..."
+        },
+        "approveDialog": {
+          "title": "Approuver le retrait",
+          "description": "Êtes-vous sûr de vouloir approuver ce retrait de {amount} ?",
+          "notes": "Notes admin (optionnel)",
+          "notesPlaceholder": "Ajouter des notes...",
+          "confirm": "Approuver",
+          "cancel": "Annuler"
+        },
+        "rejectDialog": {
+          "title": "Rejeter le retrait",
+          "description": "Veuillez indiquer une raison de rejet",
+          "reason": "Raison du rejet",
+          "reasonPlaceholder": "Entrez la raison du rejet...",
+          "confirm": "Rejeter",
+          "cancel": "Annuler"
+        },
+        "paymentDialog": {
+          "title": "Enregistrer le paiement",
+          "description": "Entrez les détails du paiement pour marquer ce retrait comme payé",
+          "method": "Méthode de paiement",
+          "methodPlaceholder": "ex: Virement bancaire, Espèces",
+          "reference": "Référence de paiement",
+          "referencePlaceholder": "ex: ID de transaction",
+          "confirm": "Marquer comme payé",
+          "cancel": "Annuler"
+        },
+        "toasts": {
+          "approved": "Retrait approuvé avec succès",
+          "rejected": "Retrait rejeté",
+          "paid": "Retrait marqué comme payé",
+          "error": "Une erreur s'est produite"
+        }
       }
     }
   }

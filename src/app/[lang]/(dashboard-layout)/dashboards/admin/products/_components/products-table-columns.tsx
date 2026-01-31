@@ -32,6 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
+import type { DictionaryType } from "@/lib/get-dictionary"
 
 export type ProductTableData = ProductWithRelations
 
@@ -42,6 +43,7 @@ interface GetProductsTableColumnsProps {
   statusCounts: Record<string, number>
   categoryCounts: Record<string, number>
   variantTypeCounts: Record<string, number>
+  dictionary: DictionaryType["adminDashboard"]["products"]["list"]
 }
 
 export function getProductsTableColumns({
@@ -49,7 +51,9 @@ export function getProductsTableColumns({
   statusCounts,
   categoryCounts,
   variantTypeCounts,
+  dictionary,
 }: GetProductsTableColumnsProps): ColumnDef<ProductTableData>[] {
+  const { table, statuses, visibility } = dictionary
   return [
     {
       id: "select",
@@ -60,7 +64,7 @@ export function getProductsTableColumns({
             (table.getIsSomePageRowsSelected() && "indeterminate")
           }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
+          aria-label={dictionary.table.filters.selectAllAriaLabel}
           className="translate-y-0.5"
         />
       ),
@@ -68,7 +72,7 @@ export function getProductsTableColumns({
         <Checkbox
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
+          aria-label={dictionary.table.filters.selectRowAriaLabel}
           className="translate-y-0.5"
         />
       ),
@@ -79,7 +83,7 @@ export function getProductsTableColumns({
       id: "search",
       accessorFn: (row) => `${row.name} ${row.code} ${row.description || ""}`,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Product" />
+        <DataTableColumnHeader column={column} title={table.columns.product} />
       ),
       cell: ({ row }) => {
         const images = row.original.images
@@ -119,8 +123,8 @@ export function getProductsTableColumns({
         )
       },
       meta: {
-        label: "Product Name or Code",
-        placeholder: "Search products...",
+        label: table.columns.product,
+        placeholder: dictionary.table.filters.searchPlaceholder,
         variant: "text",
         icon: Package,
       },
@@ -130,7 +134,7 @@ export function getProductsTableColumns({
     {
       accessorKey: "name",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Name" />
+        <DataTableColumnHeader column={column} title={table.columns.name} />
       ),
       cell: ({ row }) => {
         return (
@@ -149,10 +153,11 @@ export function getProductsTableColumns({
       id: "status",
       accessorKey: "status",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Status" />
+        <DataTableColumnHeader column={column} title={table.columns.status} />
       ),
       cell: ({ row }) => {
         const status = row.getValue("status") as string
+        const statusLabel = statuses[status as keyof typeof statuses] || status
         return (
           <Badge
             variant={
@@ -163,15 +168,15 @@ export function getProductsTableColumns({
                   : "destructive"
             }
           >
-            {status}
+            {statusLabel}
           </Badge>
         )
       },
       meta: {
-        label: "Status",
+        label: table.columns.status,
         variant: "multiSelect",
         options: Object.entries(statusCounts).map(([status, count]) => ({
-          label: status,
+          label: statuses[status as keyof typeof statuses] || status,
           value: status,
           count,
           icon: Tag,
@@ -184,14 +189,14 @@ export function getProductsTableColumns({
       id: "category",
       accessorFn: (row) => row.category.name,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Category" />
+        <DataTableColumnHeader column={column} title={table.columns.category} />
       ),
       cell: ({ row }) => {
         const category = row.original.category
         return <Badge variant="outline">{category.name}</Badge>
       },
       meta: {
-        label: "Category",
+        label: table.columns.category,
         variant: "multiSelect",
         options: Object.entries(categoryCounts).map(([category, count]) => ({
           label: category,
@@ -207,7 +212,7 @@ export function getProductsTableColumns({
       id: "variantType",
       accessorKey: "variantType",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Variant Type" />
+        <DataTableColumnHeader column={column} title={table.columns.variantType} />
       ),
       cell: ({ row }) => {
         const variantType = row.getValue("variantType") as string
@@ -216,7 +221,7 @@ export function getProductsTableColumns({
         )
       },
       meta: {
-        label: "Variant Type",
+        label: table.columns.variantType,
         variant: "multiSelect",
         options: Object.entries(variantTypeCounts).map(([type, count]) => ({
           label: type.replace("_", " "),
@@ -232,27 +237,27 @@ export function getProductsTableColumns({
       id: "isPublic",
       accessorKey: "isPublic",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Visibility" />
+        <DataTableColumnHeader column={column} title={table.columns.visibility} />
       ),
       cell: ({ row }) => {
         const isPublic = row.getValue("isPublic") as boolean
         return (
           <Badge variant={isPublic ? "default" : "secondary"}>
-            {isPublic ? "Public" : "Private"}
+            {isPublic ? visibility.public : visibility.private}
           </Badge>
         )
       },
       meta: {
-        label: "Visibility",
+        label: table.columns.visibility,
         variant: "select",
         options: [
           {
-            label: "Public",
+            label: visibility.public,
             value: "true",
             icon: Globe,
           },
           {
-            label: "Private",
+            label: visibility.private,
             value: "false",
             icon: Shield,
           },
@@ -265,7 +270,7 @@ export function getProductsTableColumns({
       id: "buyPrice",
       accessorKey: "buyPrice",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Buy Price" />
+        <DataTableColumnHeader column={column} title={table.columns.buyPrice} />
       ),
       cell: ({ row }) => formatCurrency(row.getValue("buyPrice")),
       enableHiding: true,
@@ -274,7 +279,7 @@ export function getProductsTableColumns({
       id: "sellingPrice",
       accessorKey: "sellingPrice",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Selling Price" />
+        <DataTableColumnHeader column={column} title={table.columns.sellingPrice} />
       ),
       cell: ({ row }) => formatCurrency(row.getValue("sellingPrice")),
       enableHiding: true,
@@ -283,14 +288,14 @@ export function getProductsTableColumns({
       id: "createdAt",
       accessorKey: "createdAt",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Created At" />
+        <DataTableColumnHeader column={column} title={table.columns.createdAt} />
       ),
       cell: ({ row }) => {
         const date = row.getValue("createdAt") as Date
         return formatDate(date)
       },
       meta: {
-        label: "Created At",
+        label: table.columns.createdAt,
         variant: "dateRange",
         icon: CalendarIcon,
       },
@@ -305,7 +310,7 @@ export function getProductsTableColumns({
           <DropdownMenu open={showDropdown} onOpenChange={setShowDropdown}>
             <DropdownMenuTrigger asChild>
               <Button
-                aria-label="Open menu"
+                aria-label={dictionary.actions.view}
                 variant="ghost"
                 className="flex size-8 p-0 data-[state=open]:bg-muted"
               >
@@ -316,7 +321,7 @@ export function getProductsTableColumns({
               <DropdownMenuItem asChild>
                 <Link href={`/dashboards/admin/products/${row.original.id}`}>
                   <Eye className="mr-2 size-4" aria-hidden="true" />
-                  View
+                  {dictionary.actions.view}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
@@ -324,7 +329,7 @@ export function getProductsTableColumns({
                   href={`/dashboards/admin/products/${row.original.id}/edit`}
                 >
                   <Edit className="mr-2 size-4" aria-hidden="true" />
-                  Edit
+                  {dictionary.actions.edit}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -335,7 +340,7 @@ export function getProductsTableColumns({
                 }}
               >
                 <Trash2 className="mr-2 size-4" aria-hidden="true" />
-                Delete
+                {dictionary.actions.delete}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

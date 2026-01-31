@@ -21,6 +21,7 @@ import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
 import { getProductsTableColumns } from "./products-table-columns"
 import { ProductsTableActionBar } from "./products-table-action-bar"
 import { DeleteProductsDialog } from "./delete-products-dialog"
+import type { DictionaryType } from "@/lib/get-dictionary"
 
 interface ProductsTableProps {
   promises: Promise<
@@ -31,9 +32,10 @@ interface ProductsTableProps {
       Awaited<ReturnType<typeof getProductVariantTypeCounts>>,
     ]
   >
+  dictionary: DictionaryType["adminDashboard"]["products"]["list"]
 }
 
-export function ProductsTable({ promises }: ProductsTableProps) {
+export function ProductsTable({ promises, dictionary }: ProductsTableProps) {
   const [{ data, pageCount }, statusCounts, categoryCounts, variantTypeCounts] =
     React.use(promises)
 
@@ -47,8 +49,9 @@ export function ProductsTable({ promises }: ProductsTableProps) {
         categoryCounts,
         variantTypeCounts,
         setRowAction,
+        dictionary,
       }),
-    [statusCounts, categoryCounts, variantTypeCounts]
+    [statusCounts, categoryCounts, variantTypeCounts, dictionary]
   )
 
   const { table } = useDataTable({
@@ -69,13 +72,13 @@ export function ProductsTable({ promises }: ProductsTableProps) {
     <>
       <DataTable
         table={table}
-        actionBar={<ProductsTableActionBar table={table} />}
+        actionBar={<ProductsTableActionBar table={table} dictionary={dictionary} />}
       >
         <DataTableToolbar table={table}>
           <Button asChild size="sm" className="h-8">
             <Link href="/dashboards/admin/products/new">
               <Plus className="mr-2 size-4" />
-              Create Product
+              {dictionary.actions.createProduct}
             </Link>
           </Button>
           <DataTableSortList table={table} align="end" />
@@ -87,6 +90,7 @@ export function ProductsTable({ promises }: ProductsTableProps) {
         products={rowAction?.row.original ? [rowAction?.row.original] : []}
         showTrigger={false}
         onSuccess={() => rowAction?.row.toggleSelected(false)}
+        dictionary={dictionary}
       />
     </>
   )

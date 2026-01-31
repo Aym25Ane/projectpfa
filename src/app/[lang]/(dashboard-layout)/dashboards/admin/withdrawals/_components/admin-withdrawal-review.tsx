@@ -1,0 +1,828 @@
+"use client"
+
+import * as React from "react"
+import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
+import {
+  getAdminWithdrawalDetails,
+  reviewWithdrawal,
+  processWithdrawalPayment,
+} from "../_lib/actions"
+import {
+  ArrowLeft,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  Banknote,
+  Search,
+  Ban,
+  Loader2,
+  User,
+  CreditCard,
+  AlertTriangle,
+} from "lucide-react"
+import { toast } from "sonner"
+import Link from "next/link"
+
+import { formatPrice } from "@/lib/format"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { Badge } from "@/components/ui/badge"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Textarea } from "@/components/ui/textarea"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Shell } from "@/components/shell"
+
+interface Benefit {
+  id: string
+  orderId: number
+  benefitAmount: number
+  totalRevenue: number
+  totalCostPrice: number
+  deliveryFee: number
+  completedAt: Date | null
+  isVoided: boolean
+  voidReason: string | null
+  order: {
+    id: number
+    orderNumber: string
+    createdAt: Date
+    totalPrice: number
+    deliveryFeeAmount: number
+    status: string
+    customer: {
+      name: string | null
+      phone: string
+    } | null
+    fulfillmentWarehouse: {
+      name: string
+      city: string | null
+    } | null
+  }
+}
+
+interface Withdrawal {
+  id: string
+  withdrawalNumber: string
+  status: string
+  requestedAmount: number
+  approvedAmount: number | null
+  orderCount: number
+  requestedAt: Date
+  reviewedAt: Date | null
+  approvedAt: Date | null
+  paidAt: Date | null
+  sellerNotes: string | null
+  adminNotes: string | null
+  rejectionReason: string | null
+  paymentMethod: string | null
+  paymentRef: string | null
+  seller: {
+    id: string
+    firstName: string | null
+    lastName: string | null
+    storeName: string | null
+    phone: string | null
+    email: string | null
+    bankName: string | null
+    bankAccountNumber: string | null
+    bankAccountHolderName: string | null
+    iban: string | null
+  }
+  reviewer: { firstName: string | null; lastName: string | null } | null
+  approver: { firstName: string | null; lastName: string | null } | null
+  payer: { firstName: string | null; lastName: string | null } | null
+  benefits: Benefit[]
+}
+
+const statusConfig: Record<
+  string,
+  {
+    label: string
+    variant: "default" | "secondary" | "destructive" | "outline"
+    icon: React.ElementType
+  }
+> = {
+  PENDING: { label: "Pending", variant: "secondary", icon: Clock },
+  REVIEWING: { label: "Reviewing", variant: "secondary", icon: Search },
+  APPROVED: { label: "Approved", variant: "default", icon: CheckCircle2 },
+  PROCESSING: { label: "Processing", variant: "default", icon: Loader2 },
+  PAID: { label: "Paid", variant: "default", icon: Banknote },
+  REJECTED: { label: "Rejected", variant: "destructive", icon: XCircle },
+  CANCELLED: { label: "Cancelled", variant: "outline", icon: Ban },
+}
+
+interface AdminWithdrawalReviewProps {
+  withdrawalId: string
+}
+
+export function AdminWithdrawalReview({
+  withdrawalId,
+}: AdminWithdrawalReviewProps) {
+  const router = useRouter()
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [withdrawal, setWithdrawal] = useState<Withdrawal | null>(null)
+  const [selectedBenefits, setSelectedBenefits] = useState<Set<string>>(
+    new Set()
+  )
+  const [adminNotes, setAdminNotes] = useState("")
+  const [rejectionReason, setRejectionReason] = useState("")
+
+  // Payment dialog
+  const [showPaymentDialog, setShowPaymentDialog] = useState(false)
+  const [paymentMethod, setPaymentMethod] = useState("")
+  const [paymentRef, setPaymentRef] = useState("")
+
+  // Rejection dialog
+  const [showRejectDialog, setShowRejectDialog] = useState(false)
+
+  useEffect(() => {
+    async function fetchWithdrawal() {
+      setIsLoading(true)
+      try {
+        const result = await getAdminWithdrawalDetails(withdrawalId)
+        if (result.success && result.data) {
+          setWithdrawal(result.data as Withdrawal)
+          // Select all non-voided benefits by default
+          setSelectedBenefits(
+            new Set((result.data.benefits as Benefit[]).filter((b: Benefit) => !b.isVoided).map((b: Benefit) => b.id))
+          )
+        }
+      } catch (_error) {
+        console.error("Failed to fetch withdrawal:", _error)
+        toast.error("Failed to load withdrawal details")
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    fetchWithdrawal()
+  }, [withdrawalId])
+
+  const handleSelectAll = () => {
+    if (!withdrawal) return
+    const nonVoidedBenefits = withdrawal.benefits.filter((b) => !b.isVoided)
+    if (selectedBenefits.size === nonVoidedBenefits.length) {
+      setSelectedBenefits(new Set())
+    } else {
+      setSelectedBenefits(new Set(nonVoidedBenefits.map((b) => b.id)))
+    }
+  }
+
+  const handleSelectBenefit = (id: string) => {
+    const newSelected = new Set(selectedBenefits)
+    if (newSelected.has(id)) {
+      newSelected.delete(id)
+    } else {
+      newSelected.add(id)
+    }
+    setSelectedBenefits(newSelected)
+  }
+
+  const selectedAmount = withdrawal?.benefits
+    .filter((b) => selectedBenefits.has(b.id))
+    .reduce((sum, b) => sum + b.benefitAmount, 0) ?? 0
+
+  const handleStartReview = async () => {
+    setIsSubmitting(true)
+    try {
+      const result = await reviewWithdrawal({
+        withdrawalId,
+        action: "start_review",
+      })
+
+      if (result.success) {
+        toast.success("Started reviewing withdrawal")
+        router.refresh()
+        // Refetch
+        const newResult = await getAdminWithdrawalDetails(withdrawalId)
+        if (newResult.success && newResult.data) {
+          setWithdrawal(newResult.data)
+        }
+      } else {
+        toast.error(result.error || "Failed to start review")
+      }
+    } catch (_error) {
+      toast.error("Failed to start review")
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleApprove = async () => {
+    if (selectedBenefits.size === 0) {
+      toast.error("Please select at least one order to approve")
+      return
+    }
+
+    setIsSubmitting(true)
+    try {
+      const result = await reviewWithdrawal({
+        withdrawalId,
+        action: "approve",
+        approvedBenefitIds: Array.from(selectedBenefits),
+        adminNotes: adminNotes || undefined,
+      })
+
+      if (result.success) {
+        toast.success("Withdrawal approved successfully")
+        router.refresh()
+        // Refetch
+        const newResult = await getAdminWithdrawalDetails(withdrawalId)
+        if (newResult.success && newResult.data) {
+          setWithdrawal(newResult.data)
+        }
+      } else {
+        toast.error(result.error || "Failed to approve withdrawal")
+      }
+    } catch (_error) {
+      toast.error("Failed to approve withdrawal")
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleReject = async () => {
+    if (!rejectionReason.trim()) {
+      toast.error("Please provide a rejection reason")
+      return
+    }
+
+    setIsSubmitting(true)
+    try {
+      const result = await reviewWithdrawal({
+        withdrawalId,
+        action: "reject",
+        rejectionReason: rejectionReason.trim(),
+        adminNotes: adminNotes || undefined,
+      })
+
+      if (result.success) {
+        toast.success("Withdrawal rejected")
+        setShowRejectDialog(false)
+        router.push("/dashboards/admin/withdrawals")
+      } else {
+        toast.error(result.error || "Failed to reject withdrawal")
+      }
+    } catch (_error) {
+      toast.error("Failed to reject withdrawal")
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleMarkPaid = async () => {
+    if (!paymentMethod) {
+      toast.error("Please select a payment method")
+      return
+    }
+
+    setIsSubmitting(true)
+    try {
+      const result = await processWithdrawalPayment({
+        withdrawalId,
+        paymentMethod,
+        paymentRef: paymentRef || undefined,
+        adminNotes: adminNotes || undefined,
+      })
+
+      if (result.success) {
+        toast.success("Withdrawal marked as paid")
+        setShowPaymentDialog(false)
+        router.push("/dashboards/admin/withdrawals")
+      } else {
+        toast.error(result.error || "Failed to process payment")
+      }
+    } catch (_error) {
+      toast.error("Failed to process payment")
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <Shell>
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </Shell>
+    )
+  }
+
+  if (!withdrawal) {
+    return (
+      <Shell>
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>
+            Withdrawal not found or you don&apos;t have permission to view it.
+          </AlertDescription>
+        </Alert>
+      </Shell>
+    )
+  }
+
+  const config = statusConfig[withdrawal.status] || statusConfig.PENDING
+  const StatusIcon = config.icon
+  const canReview = ["PENDING", "REVIEWING"].includes(withdrawal.status)
+  const canPay = withdrawal.status === "APPROVED"
+  const nonVoidedBenefits = withdrawal.benefits.filter((b) => !b.isVoided)
+  const voidedBenefits = withdrawal.benefits.filter((b) => b.isVoided)
+
+  return (
+    <Shell className="gap-6">
+      {/* Header */}
+      <div className="flex items-center gap-4">
+        <Button variant="ghost" size="icon" asChild>
+          <Link href="/dashboards/admin/withdrawals">
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+        </Button>
+        <div className="flex-1">
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-bold tracking-tight">
+              {withdrawal.withdrawalNumber}
+            </h1>
+            <Badge variant={config.variant} className="gap-1">
+              <StatusIcon className="h-3 w-3" />
+              {config.label}
+            </Badge>
+          </div>
+          <p className="text-muted-foreground">
+            Requested on{" "}
+            {new Date(withdrawal.requestedAt).toLocaleDateString()}
+          </p>
+        </div>
+
+        {/* Action buttons */}
+        {canReview && (
+          <div className="flex gap-2">
+            {withdrawal.status === "PENDING" && (
+              <Button
+                variant="outline"
+                onClick={handleStartReview}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Search className="mr-2 h-4 w-4" />
+                )}
+                Start Review
+              </Button>
+            )}
+            <Button
+              variant="destructive"
+              onClick={() => setShowRejectDialog(true)}
+              disabled={isSubmitting}
+            >
+              <XCircle className="mr-2 h-4 w-4" />
+              Reject
+            </Button>
+            <Button onClick={handleApprove} disabled={isSubmitting}>
+              {isSubmitting ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <CheckCircle2 className="mr-2 h-4 w-4" />
+              )}
+              Approve Selected ({selectedBenefits.size})
+            </Button>
+          </div>
+        )}
+
+        {canPay && (
+          <Button onClick={() => setShowPaymentDialog(true)}>
+            <Banknote className="mr-2 h-4 w-4" />
+            Mark as Paid
+          </Button>
+        )}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Seller info */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <User className="h-4 w-4" />
+              Seller Information
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div>
+              <p className="text-sm text-muted-foreground">Name</p>
+              <p className="font-medium">
+                {withdrawal.seller.storeName ||
+                  `${withdrawal.seller.firstName || ""} ${withdrawal.seller.lastName || ""}`.trim() ||
+                  "N/A"}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Phone</p>
+              <p className="font-medium">{withdrawal.seller.phone || "N/A"}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Email</p>
+              <p className="font-medium">{withdrawal.seller.email || "N/A"}</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Bank info */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CreditCard className="h-4 w-4" />
+              Bank Details
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div>
+              <p className="text-sm text-muted-foreground">Bank</p>
+              <p className="font-medium">
+                {withdrawal.seller.bankName || "Not provided"}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Account Holder</p>
+              <p className="font-medium">
+                {withdrawal.seller.bankAccountHolderName || "Not provided"}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Account Number</p>
+              <p className="font-medium">
+                {withdrawal.seller.bankAccountNumber || "Not provided"}
+              </p>
+            </div>
+            {withdrawal.seller.iban && (
+              <div>
+                <p className="text-sm text-muted-foreground">IBAN</p>
+                <p className="font-medium">{withdrawal.seller.iban}</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Amount summary */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Banknote className="h-4 w-4" />
+              Amount Summary
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div>
+              <p className="text-sm text-muted-foreground">Requested</p>
+              <p className="text-2xl font-bold">
+                {formatPrice(withdrawal.requestedAmount)}
+              </p>
+            </div>
+            {canReview && selectedBenefits.size > 0 && (
+              <div className="border-t pt-3">
+                <p className="text-sm text-muted-foreground">
+                  Selected for Approval
+                </p>
+                <p className="text-xl font-semibold text-green-600">
+                  {formatPrice(selectedAmount)}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {selectedBenefits.size} of {nonVoidedBenefits.length} orders
+                </p>
+              </div>
+            )}
+            {withdrawal.approvedAmount !== null && (
+              <div className="border-t pt-3">
+                <p className="text-sm text-muted-foreground">Approved</p>
+                <p className="text-xl font-semibold text-green-600">
+                  {formatPrice(withdrawal.approvedAmount)}
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Seller notes */}
+      {withdrawal.sellerNotes && (
+        <Alert>
+          <User className="h-4 w-4" />
+          <AlertTitle>Seller Notes</AlertTitle>
+          <AlertDescription>{withdrawal.sellerNotes}</AlertDescription>
+        </Alert>
+      )}
+
+      {/* Voided orders warning */}
+      {voidedBenefits.length > 0 && (
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Voided Orders</AlertTitle>
+          <AlertDescription>
+            {voidedBenefits.length} order(s) have been voided (returned/cancelled)
+            and cannot be included in this withdrawal.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Orders table */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle>Orders ({nonVoidedBenefits.length})</CardTitle>
+          {canReview && (
+            <Button variant="outline" size="sm" onClick={handleSelectAll}>
+              {selectedBenefits.size === nonVoidedBenefits.length
+                ? "Deselect All"
+                : "Select All"}
+            </Button>
+          )}
+        </CardHeader>
+        <CardContent>
+          <div className="rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  {canReview && (
+                    <TableHead className="w-12">
+                      <Checkbox
+                        checked={
+                          nonVoidedBenefits.length > 0 &&
+                          selectedBenefits.size === nonVoidedBenefits.length
+                        }
+                        onCheckedChange={handleSelectAll}
+                      />
+                    </TableHead>
+                  )}
+                  <TableHead>Order</TableHead>
+                  <TableHead>Customer</TableHead>
+                  <TableHead>Warehouse</TableHead>
+                  <TableHead>Revenue</TableHead>
+                  <TableHead>Cost</TableHead>
+                  <TableHead>Delivery</TableHead>
+                  <TableHead className="text-right">Benefit</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {nonVoidedBenefits.map((benefit) => (
+                  <TableRow
+                    key={benefit.id}
+                    className={
+                      canReview && selectedBenefits.has(benefit.id)
+                        ? "bg-muted/50"
+                        : ""
+                    }
+                  >
+                    {canReview && (
+                      <TableCell>
+                        <Checkbox
+                          checked={selectedBenefits.has(benefit.id)}
+                          onCheckedChange={() =>
+                            handleSelectBenefit(benefit.id)
+                          }
+                        />
+                      </TableCell>
+                    )}
+                    <TableCell>
+                      <div>
+                        <p className="font-medium">
+                          {benefit.order.orderNumber}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(
+                            benefit.order.createdAt
+                          ).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div>
+                        <p>{benefit.order.customer?.name || "N/A"}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {benefit.order.customer?.phone || ""}
+                        </p>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div>
+                        <p>
+                          {benefit.order.fulfillmentWarehouse?.name || "N/A"}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {benefit.order.fulfillmentWarehouse?.city || ""}
+                        </p>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {formatPrice(benefit.totalRevenue)}
+                    </TableCell>
+                    <TableCell>
+                      {formatPrice(benefit.totalCostPrice)}
+                    </TableCell>
+                    <TableCell>{formatPrice(benefit.deliveryFee)}</TableCell>
+                    <TableCell className="text-right font-semibold text-green-600">
+                      {formatPrice(benefit.benefitAmount)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+
+                {/* Voided benefits */}
+                {voidedBenefits.map((benefit) => (
+                  <TableRow key={benefit.id} className="opacity-50">
+                    {canReview && <TableCell></TableCell>}
+                    <TableCell>
+                      <div>
+                        <p className="font-medium line-through">
+                          {benefit.order.orderNumber}
+                        </p>
+                        <Badge variant="destructive" className="text-xs">
+                          Voided
+                        </Badge>
+                      </div>
+                    </TableCell>
+                    <TableCell>{benefit.order.customer?.name || "N/A"}</TableCell>
+                    <TableCell>
+                      {benefit.order.fulfillmentWarehouse?.name || "N/A"}
+                    </TableCell>
+                    <TableCell>-</TableCell>
+                    <TableCell>-</TableCell>
+                    <TableCell>-</TableCell>
+                    <TableCell className="text-right text-red-500 line-through">
+                      {formatPrice(benefit.benefitAmount)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Admin notes */}
+      {canReview && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Admin Notes</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Textarea
+              placeholder="Add notes for the seller or internal reference..."
+              value={adminNotes}
+              onChange={(e) => setAdminNotes(e.target.value)}
+              rows={3}
+            />
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Reject dialog */}
+      <Dialog open={showRejectDialog} onOpenChange={setShowRejectDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reject Withdrawal Request</DialogTitle>
+            <DialogDescription>
+              Please provide a reason for rejecting this withdrawal. The seller
+              will be notified.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="rejection-reason">Rejection Reason *</Label>
+              <Textarea
+                id="rejection-reason"
+                placeholder="Explain why this withdrawal is being rejected..."
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+                rows={3}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowRejectDialog(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleReject}
+              disabled={isSubmitting || !rejectionReason.trim()}
+            >
+              {isSubmitting ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <XCircle className="mr-2 h-4 w-4" />
+              )}
+              Reject Withdrawal
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Payment dialog */}
+      <Dialog open={showPaymentDialog} onOpenChange={setShowPaymentDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Mark as Paid</DialogTitle>
+            <DialogDescription>
+              Confirm payment details for this withdrawal of{" "}
+              <strong>
+                {formatPrice(withdrawal.approvedAmount ?? 0)}
+              </strong>
+              .
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="payment-method">Payment Method *</Label>
+              <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select payment method" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                  <SelectItem value="cash">Cash</SelectItem>
+                  <SelectItem value="mobile_money">Mobile Money</SelectItem>
+                  <SelectItem value="check">Check</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="payment-ref">Payment Reference</Label>
+              <Input
+                id="payment-ref"
+                placeholder="Transaction ID, check number, etc."
+                value={paymentRef}
+                onChange={(e) => setPaymentRef(e.target.value)}
+              />
+            </div>
+            <div className="rounded-lg bg-muted p-4">
+              <h4 className="mb-2 font-medium">Seller Bank Details</h4>
+              <div className="space-y-1 text-sm">
+                <p>
+                  <span className="text-muted-foreground">Bank:</span>{" "}
+                  {withdrawal.seller.bankName || "Not provided"}
+                </p>
+                <p>
+                  <span className="text-muted-foreground">Account:</span>{" "}
+                  {withdrawal.seller.bankAccountNumber || "Not provided"}
+                </p>
+                <p>
+                  <span className="text-muted-foreground">Holder:</span>{" "}
+                  {withdrawal.seller.bankAccountHolderName || "Not provided"}
+                </p>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowPaymentDialog(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleMarkPaid}
+              disabled={isSubmitting || !paymentMethod}
+            >
+              {isSubmitting ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Banknote className="mr-2 h-4 w-4" />
+              )}
+              Confirm Payment
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Shell>
+  )
+}

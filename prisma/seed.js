@@ -262,12 +262,46 @@ const PERMISSIONS = [
   },
 
   // ========================
-  // Commissions
+  // Commissions (deprecated - kept for backward compatibility)
   // ========================
   {
     name: "commissions:view",
     module: "commissions",
     description: "View commissions",
+  },
+
+  // ========================
+  // Withdrawals
+  // ========================
+  {
+    name: "withdrawals:view",
+    module: "withdrawals",
+    description: "View own withdrawal requests",
+  },
+  {
+    name: "withdrawals:create",
+    module: "withdrawals",
+    description: "Create withdrawal requests",
+  },
+  {
+    name: "withdrawals:cancel",
+    module: "withdrawals",
+    description: "Cancel own pending withdrawal requests",
+  },
+  {
+    name: "withdrawals:manage",
+    module: "withdrawals",
+    description: "Review and process all withdrawal requests (admin)",
+  },
+  {
+    name: "withdrawals:approve",
+    module: "withdrawals",
+    description: "Approve or reject withdrawal requests",
+  },
+  {
+    name: "withdrawals:pay",
+    module: "withdrawals",
+    description: "Mark withdrawals as paid",
   },
 
   // ========================
@@ -390,6 +424,9 @@ const ROLE_POLICIES = {
     "customers:manage",
     // Commissions
     "commissions:view",
+    // Withdrawals
+    "withdrawals:manage",
+    "withdrawals:approve",
     // Warehouses
     "warehouses:view",
     // POS
@@ -415,6 +452,10 @@ const ROLE_POLICIES = {
     // Orders
     "orders:view",
     "orders:create",
+    // Withdrawals
+    "withdrawals:view",
+    "withdrawals:create",
+    "withdrawals:cancel",
     // Support
     "support:view",
     // Account
@@ -601,7 +642,6 @@ async function main() {
         phone: "+1234567892",
         isVerifiedByAdmin: true,
         image: "/images/avatars/male-02.svg",
-        commissionRate: 10.0,
       },
     })
 

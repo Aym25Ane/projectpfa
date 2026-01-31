@@ -24,6 +24,7 @@ import {
   DataTableActionBarSelection,
 } from "@/components/data-table/data-table-action-bar"
 import { updateProductStatus, deleteProducts } from "../_lib/actions"
+import type { DictionaryType } from "@/lib/get-dictionary"
 
 const _actions = ["update-status", "export", "delete"] as const
 
@@ -31,9 +32,10 @@ type Action = (typeof _actions)[number]
 
 interface ProductsTableActionBarProps {
   table: Table<ProductTableData>
+  dictionary: DictionaryType["adminDashboard"]["products"]["list"]
 }
 
-export function ProductsTableActionBar({ table }: ProductsTableActionBarProps) {
+export function ProductsTableActionBar({ table, dictionary }: ProductsTableActionBarProps) {
   const rows = table.getFilteredSelectedRowModel().rows
   const [isPending, startTransition] = React.useTransition()
   const [currentAction, setCurrentAction] = React.useState<Action | null>(null)
@@ -108,7 +110,7 @@ export function ProductsTableActionBar({ table }: ProductsTableActionBarProps) {
           <SelectTrigger asChild>
             <DataTableActionBarAction
               size="icon"
-              tooltip="Update status"
+              tooltip={dictionary.actions.updateStatus}
               isPending={getIsActionPending("update-status")}
             >
               <Package />
@@ -116,15 +118,15 @@ export function ProductsTableActionBar({ table }: ProductsTableActionBarProps) {
           </SelectTrigger>
           <SelectContent align="center">
             <SelectGroup>
-              <SelectItem value={ProductStatus.DRAFT}>Set as Draft</SelectItem>
-              <SelectItem value={ProductStatus.AVAILABLE}>Set as Available</SelectItem>
-              <SelectItem value={ProductStatus.SOLD_OUT}>Set as Sold Out</SelectItem>
+              <SelectItem value={ProductStatus.DRAFT}>{dictionary.actions.setStatusAsDraft}</SelectItem>
+              <SelectItem value={ProductStatus.AVAILABLE}>{dictionary.actions.setStatusAsAvailable}</SelectItem>
+              <SelectItem value={ProductStatus.SOLD_OUT}>{dictionary.actions.setStatusAsSoldOut}</SelectItem>
             </SelectGroup>
           </SelectContent>
         </Select>
         <DataTableActionBarAction
           size="icon"
-          tooltip="Export products"
+          tooltip={dictionary.actions.exportProducts}
           isPending={getIsActionPending("export")}
           onClick={onProductExport}
         >
@@ -132,7 +134,7 @@ export function ProductsTableActionBar({ table }: ProductsTableActionBarProps) {
         </DataTableActionBarAction>
         <DataTableActionBarAction
           size="icon"
-          tooltip="Delete products"
+          tooltip={dictionary.actions.deleteProducts}
           isPending={getIsActionPending("delete")}
           onClick={onProductDelete}
         >

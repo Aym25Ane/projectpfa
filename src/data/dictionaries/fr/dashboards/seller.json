@@ -1369,6 +1369,88 @@
           "error": "Une erreur s'est produite"
         }
       }
+    },
+    "withdrawals": {
+      "title": "Retraits",
+      "description": "Gérer vos retraits de bénéfices",
+      "requestNew": "Demander un retrait",
+      "stats": {
+        "availableBalance": "Solde disponible",
+        "availableOrders": "{count} commandes disponibles",
+        "pendingWithdrawals": "Retraits en attente",
+        "pendingAmount": "En attente d'approbation",
+        "totalWithdrawn": "Total retiré",
+        "withdrawnOrders": "{count} commandes retirées",
+        "voidedBenefits": "Bénéfices annulés",
+        "voidedDescription": "Des commandes retournées"
+      },
+      "recentOrders": {
+        "title": "Commandes récentes terminées",
+        "viewAll": "Voir tout",
+        "empty": "Aucune commande terminée"
+      },
+      "history": {
+        "title": "Historique des retraits",
+        "empty": {
+          "title": "Aucun retrait",
+          "description": "Demandez un retrait lorsque vous avez des bénéfices disponibles"
+        },
+        "columns": {
+          "withdrawalNumber": "N° de retrait",
+          "requestedAt": "Demandé le",
+          "orderCount": "Commandes",
+          "requestedAmount": "Montant",
+          "status": "Statut"
+        }
+      },
+      "statuses": {
+        "PENDING": "En attente",
+        "REVIEWING": "En révision",
+        "APPROVED": "Approuvé",
+        "PROCESSING": "En traitement",
+        "PAID": "Payé",
+        "REJECTED": "Rejeté",
+        "CANCELLED": "Annulé"
+      },
+      "requestForm": {
+        "title": "Demander un retrait",
+        "backToWithdrawals": "Retour aux retraits",
+        "selectOrders": "Sélectionner les commandes",
+        "selectOrdersDescription": "Choisissez les commandes dont vous souhaitez retirer les bénéfices",
+        "selectAll": "Tout sélectionner",
+        "deselectAll": "Tout désélectionner",
+        "noOrdersAvailable": "Aucune commande disponible",
+        "selectedSummary": "{count} commandes sélectionnées",
+        "totalAmount": "Total: {amount}",
+        "notes": "Notes (optionnel)",
+        "notesPlaceholder": "Ajouter des notes pour l'admin...",
+        "submit": "Soumettre la demande",
+        "submitting": "Envoi en cours...",
+        "success": "Demande de retrait soumise avec succès",
+        "error": "Échec de la soumission"
+      },
+      "detail": {
+        "title": "Détails du retrait",
+        "backToWithdrawals": "Retour aux retraits",
+        "withdrawalInfo": "Informations du retrait",
+        "requestedAt": "Demandé le",
+        "orderCount": "Nombre de commandes",
+        "requestedAmount": "Montant demandé",
+        "approvedAmount": "Montant approuvé",
+        "status": "Statut",
+        "sellerNotes": "Vos notes",
+        "adminNotes": "Notes de l'admin",
+        "rejectionReason": "Raison du rejet",
+        "paymentInfo": "Informations de paiement",
+        "paymentMethod": "Méthode de paiement",
+        "paymentRef": "Référence de paiement",
+        "paidAt": "Payé le",
+        "orders": "Commandes incluses",
+        "cancelRequest": "Annuler la demande",
+        "cancelling": "Annulation...",
+        "cancelSuccess": "Demande de retrait annulée",
+        "cancelError": "Échec de l'annulation"
+      }
     }
   }
 }

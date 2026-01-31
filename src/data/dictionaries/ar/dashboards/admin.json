@@ -130,6 +130,59 @@
       }
     },
     "products": {
+      "list": {
+        "title": "المنتجات",
+        "description": "إدارة كتالوج المنتجات",
+        "actions": {
+          "createProduct": "إنشاء منتج",
+          "view": "عرض",
+          "edit": "تعديل",
+          "delete": "حذف",
+          "cancel": "إلغاء",
+          "updateStatus": "تحديث الحالة",
+          "exportProducts": "تصدير المنتجات",
+          "deleteProducts": "حذف المنتجات",
+          "setStatusAsDraft": "تعيين كمشروع",
+          "setStatusAsAvailable": "تعيين كمتاح",
+          "setStatusAsSoldOut": "تعيين كنفذت الكمية"
+        },
+        "table": {
+          "columns": {
+            "product": "المنتج",
+            "name": "الاسم",
+            "status": "الحالة",
+            "category": "الفئة",
+            "variantType": "نوع المتغير",
+            "visibility": "الظهور",
+            "buyPrice": "سعر الشراء",
+            "sellingPrice": "سعر البيع",
+            "createdAt": "تاريخ الإنشاء",
+            "actions": "الإجراءات"
+          },
+          "filters": {
+            "searchPlaceholder": "اسم المنتج أو الرمز",
+            "searchLabel": "البحث في المنتجات...",
+            "selectAllAriaLabel": "تحديد الكل",
+            "selectRowAriaLabel": "تحديد الصف"
+          }
+        },
+        "statuses": {
+          "AVAILABLE": "متاح",
+          "DRAFT": "مشروع",
+          "SOLD_OUT": "نفذت الكمية"
+        },
+        "visibility": {
+          "public": "عام",
+          "private": "خاص"
+        },
+        "deleteDialog": {
+          "title": "هل أنت متأكد تمامًا؟",
+          "description": "لا يمكن التراجع عن هذا الإجراء. سيؤدي هذا إلى حذف {count} {count, plural, one {منتج} other {منتجات}} نهائيًا من خوادمنا.",
+          "deleteButton": "حذف",
+          "deleteButtonWithCount": "حذف ({count})",
+          "cancelButton": "إلغاء"
+        }
+      },
       "create": {
         "pageTitle": "إنشاء منتج",
         "pageDescription": "أضف منتجًا جديدًا إلى الكتالوج الخاص بك",
@@ -609,6 +662,115 @@
         "size": "المقاس",
         "total": "المجموع",
         "noStock": "-"
+      }
+    },
+    "withdrawals": {
+      "title": "سحوبات البائعين",
+      "description": "مراجعة ومعالجة طلبات سحب البائعين",
+      "stats": {
+        "pending": "في انتظار المراجعة",
+        "pendingDescription": "في انتظار مراجعة المسؤول",
+        "approved": "موافق عليه",
+        "approvedDescription": "جاهز للدفع",
+        "processing": "قيد المعالجة",
+        "processingDescription": "الدفع جاري",
+        "paid": "مدفوع هذا الشهر",
+        "paidDescription": "السحوبات المكتملة"
+      },
+      "tabs": {
+        "all": "الكل",
+        "pending": "معلق",
+        "reviewing": "قيد المراجعة",
+        "approved": "موافق عليه",
+        "processing": "قيد المعالجة",
+        "paid": "مدفوع",
+        "rejected": "مرفوض"
+      },
+      "table": {
+        "columns": {
+          "withdrawalNumber": "رقم السحب",
+          "seller": "البائع",
+          "requestedAt": "تاريخ الطلب",
+          "orderCount": "الطلبات",
+          "requestedAmount": "المطلوب",
+          "approvedAmount": "الموافق عليه",
+          "status": "الحالة"
+        },
+        "empty": {
+          "title": "لا توجد طلبات سحب",
+          "description": "ستظهر طلبات سحب البائعين هنا"
+        }
+      },
+      "statuses": {
+        "PENDING": "معلق",
+        "REVIEWING": "قيد المراجعة",
+        "APPROVED": "موافق عليه",
+        "PROCESSING": "قيد المعالجة",
+        "PAID": "مدفوع",
+        "REJECTED": "مرفوض",
+        "CANCELLED": "ملغى"
+      },
+      "review": {
+        "title": "مراجعة السحب",
+        "backToWithdrawals": "العودة إلى السحوبات",
+        "sellerInfo": "معلومات البائع",
+        "bankDetails": "التفاصيل البنكية",
+        "bankName": "اسم البنك",
+        "accountNumber": "رقم الحساب",
+        "accountHolder": "صاحب الحساب",
+        "iban": "الآيبان",
+        "noBankDetails": "لم يتم توفير التفاصيل البنكية",
+        "withdrawalInfo": "معلومات السحب",
+        "requestedAt": "تاريخ الطلب",
+        "orderCount": "عدد الطلبات",
+        "requestedAmount": "المبلغ المطلوب",
+        "approvedAmount": "المبلغ الموافق عليه",
+        "sellerNotes": "ملاحظات البائع",
+        "orders": "الطلبات",
+        "ordersDescription": "مراجعة واختيار الطلبات للموافقة",
+        "selectAll": "تحديد الكل",
+        "deselectAll": "إلغاء تحديد الكل",
+        "selectedOrders": "{count} طلبات محددة",
+        "totalSelected": "الإجمالي: {amount}",
+        "actions": {
+          "approve": "موافقة",
+          "approveSelected": "موافقة على المحدد",
+          "reject": "رفض",
+          "markAsPaid": "تحديد كمدفوع",
+          "processing": "جاري المعالجة..."
+        },
+        "approveDialog": {
+          "title": "الموافقة على السحب",
+          "description": "هل أنت متأكد من الموافقة على هذا السحب بمبلغ {amount}؟",
+          "notes": "ملاحظات المسؤول (اختياري)",
+          "notesPlaceholder": "أضف ملاحظات...",
+          "confirm": "موافقة",
+          "cancel": "إلغاء"
+        },
+        "rejectDialog": {
+          "title": "رفض السحب",
+          "description": "الرجاء تقديم سبب الرفض",
+          "reason": "سبب الرفض",
+          "reasonPlaceholder": "أدخل سبب الرفض...",
+          "confirm": "رفض",
+          "cancel": "إلغاء"
+        },
+        "paymentDialog": {
+          "title": "تسجيل الدفع",
+          "description": "أدخل تفاصيل الدفع لتحديد هذا السحب كمدفوع",
+          "method": "طريقة الدفع",
+          "methodPlaceholder": "مثال: تحويل بنكي، نقدًا",
+          "reference": "مرجع الدفع",
+          "referencePlaceholder": "مثال: رقم المعاملة",
+          "confirm": "تحديد كمدفوع",
+          "cancel": "إلغاء"
+        },
+        "toasts": {
+          "approved": "تمت الموافقة على السحب بنجاح",
+          "rejected": "تم رفض السحب",
+          "paid": "تم تحديد السحب كمدفوع",
+          "error": "حدث خطأ"
+        }
       }
     }
   }

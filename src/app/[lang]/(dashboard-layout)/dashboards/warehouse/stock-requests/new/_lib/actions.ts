@@ -271,19 +271,8 @@ export async function createStockRequest(
         }
       }
 
-      // Create notifications (excluding the requester)
-      const uniqueRecipientIds = [...new Set(recipientIds)].filter(
-        (id) => id !== session.user.id
-      )
-      for (const recipientId of uniqueRecipientIds) {
-        await tx.stockRequestNotification.create({
-          data: {
-            requestId: stockRequest.id,
-            recipientId,
-            notificationType: "NEW_REQUEST",
-          },
-        })
-      }
+      // Note: Notifications handled via other notification systems
+      // The stockRequestNotification table has been removed
 
       return stockRequest
     })

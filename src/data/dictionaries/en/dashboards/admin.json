@@ -130,6 +130,59 @@
       }
     },
     "products": {
+      "list": {
+        "title": "Products",
+        "description": "Manage your product catalog",
+        "actions": {
+          "createProduct": "Create Product",
+          "view": "View",
+          "edit": "Edit",
+          "delete": "Delete",
+          "cancel": "Cancel",
+          "updateStatus": "Update status",
+          "exportProducts": "Export products",
+          "deleteProducts": "Delete products",
+          "setStatusAsDraft": "Set as Draft",
+          "setStatusAsAvailable": "Set as Available",
+          "setStatusAsSoldOut": "Set as Sold Out"
+        },
+        "table": {
+          "columns": {
+            "product": "Product",
+            "name": "Name",
+            "status": "Status",
+            "category": "Category",
+            "variantType": "Variant Type",
+            "visibility": "Visibility",
+            "buyPrice": "Buy Price",
+            "sellingPrice": "Selling Price",
+            "createdAt": "Created At",
+            "actions": "Actions"
+          },
+          "filters": {
+            "searchPlaceholder": "Product Name or Code",
+            "searchLabel": "Search products...",
+            "selectAllAriaLabel": "Select all",
+            "selectRowAriaLabel": "Select row"
+          }
+        },
+        "statuses": {
+          "AVAILABLE": "Available",
+          "DRAFT": "Draft",
+          "SOLD_OUT": "Sold Out"
+        },
+        "visibility": {
+          "public": "Public",
+          "private": "Private"
+        },
+        "deleteDialog": {
+          "title": "Are you absolutely sure?",
+          "description": "This action cannot be undone. This will permanently delete {count} {count, plural, one {product} other {products}} from our servers.",
+          "deleteButton": "Delete",
+          "deleteButtonWithCount": "Delete ({count})",
+          "cancelButton": "Cancel"
+        }
+      },
       "create": {
         "pageTitle": "Create Product",
         "pageDescription": "Add a new product to your catalog",
@@ -609,6 +662,115 @@
         "size": "Size",
         "total": "Total",
         "noStock": "-"
+      }
+    },
+    "withdrawals": {
+      "title": "Seller Withdrawals",
+      "description": "Review and process seller withdrawal requests",
+      "stats": {
+        "pending": "Pending Review",
+        "pendingDescription": "Awaiting admin review",
+        "approved": "Approved",
+        "approvedDescription": "Ready for payment",
+        "processing": "Processing",
+        "processingDescription": "Payment in progress",
+        "paid": "Paid This Month",
+        "paidDescription": "Completed withdrawals"
+      },
+      "tabs": {
+        "all": "All",
+        "pending": "Pending",
+        "reviewing": "Reviewing",
+        "approved": "Approved",
+        "processing": "Processing",
+        "paid": "Paid",
+        "rejected": "Rejected"
+      },
+      "table": {
+        "columns": {
+          "withdrawalNumber": "Withdrawal #",
+          "seller": "Seller",
+          "requestedAt": "Requested",
+          "orderCount": "Orders",
+          "requestedAmount": "Requested",
+          "approvedAmount": "Approved",
+          "status": "Status"
+        },
+        "empty": {
+          "title": "No withdrawal requests",
+          "description": "Seller withdrawal requests will appear here"
+        }
+      },
+      "statuses": {
+        "PENDING": "Pending",
+        "REVIEWING": "Reviewing",
+        "APPROVED": "Approved",
+        "PROCESSING": "Processing",
+        "PAID": "Paid",
+        "REJECTED": "Rejected",
+        "CANCELLED": "Cancelled"
+      },
+      "review": {
+        "title": "Review Withdrawal",
+        "backToWithdrawals": "Back to Withdrawals",
+        "sellerInfo": "Seller Information",
+        "bankDetails": "Bank Details",
+        "bankName": "Bank Name",
+        "accountNumber": "Account Number",
+        "accountHolder": "Account Holder",
+        "iban": "IBAN",
+        "noBankDetails": "No bank details provided",
+        "withdrawalInfo": "Withdrawal Information",
+        "requestedAt": "Requested At",
+        "orderCount": "Order Count",
+        "requestedAmount": "Requested Amount",
+        "approvedAmount": "Approved Amount",
+        "sellerNotes": "Seller Notes",
+        "orders": "Orders",
+        "ordersDescription": "Review and select orders to approve",
+        "selectAll": "Select All",
+        "deselectAll": "Deselect All",
+        "selectedOrders": "{count} orders selected",
+        "totalSelected": "Total: {amount}",
+        "actions": {
+          "approve": "Approve",
+          "approveSelected": "Approve Selected",
+          "reject": "Reject",
+          "markAsPaid": "Mark as Paid",
+          "processing": "Processing..."
+        },
+        "approveDialog": {
+          "title": "Approve Withdrawal",
+          "description": "Are you sure you want to approve this withdrawal for {amount}?",
+          "notes": "Admin Notes (optional)",
+          "notesPlaceholder": "Add any notes...",
+          "confirm": "Approve",
+          "cancel": "Cancel"
+        },
+        "rejectDialog": {
+          "title": "Reject Withdrawal",
+          "description": "Please provide a reason for rejection",
+          "reason": "Rejection Reason",
+          "reasonPlaceholder": "Enter reason for rejection...",
+          "confirm": "Reject",
+          "cancel": "Cancel"
+        },
+        "paymentDialog": {
+          "title": "Record Payment",
+          "description": "Enter payment details to mark this withdrawal as paid",
+          "method": "Payment Method",
+          "methodPlaceholder": "e.g., Bank Transfer, Cash",
+          "reference": "Payment Reference",
+          "referencePlaceholder": "e.g., Transaction ID",
+          "confirm": "Mark as Paid",
+          "cancel": "Cancel"
+        },
+        "toasts": {
+          "approved": "Withdrawal approved successfully",
+          "rejected": "Withdrawal rejected",
+          "paid": "Withdrawal marked as paid",
+          "error": "An error occurred"
+        }
       }
     }
   }

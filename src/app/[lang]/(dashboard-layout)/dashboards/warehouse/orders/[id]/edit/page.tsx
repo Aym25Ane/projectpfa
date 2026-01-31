@@ -58,12 +58,6 @@ export default async function WarehouseEditOrderPage(
     notFound()
   }
 
-  // Only allow editing orders in PENDING or CONFIRMED status
-  // PROCESSING orders cannot be edited
-  if (order.status === "PROCESSING") {
-    redirect(`/dashboards/warehouse/orders/${orderId}`)
-  }
-
   return (
     <Shell className="gap-6">
       <Suspense fallback={<EditOrderPageSkeleton />}>

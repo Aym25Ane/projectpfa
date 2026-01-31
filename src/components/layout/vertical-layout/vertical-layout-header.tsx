@@ -8,7 +8,7 @@ import type { LocaleType } from "@/types"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { LanguageDropdown } from "@/components/language-dropdown"
 import { FullscreenToggle } from "@/components/layout/full-screen-toggle"
-import { NotificationDropdown } from "@/components/layout/notification-dropdown"
+import { LiveNotificationDropdown } from "@/components/layout/live-notification-dropdown"
 import { UserDropdown } from "@/components/layout/user-dropdown"
 import { ModeDropdown } from "@/components/mode-dropdown"
 import { ToggleMobileSidebar } from "../toggle-mobile-sidebar"
@@ -30,7 +30,7 @@ export function VerticalLayoutHeader({
           <SidebarTrigger className="hidden lg:flex" />
         </div>
         <div className="flex items-center justify-end gap-2">
-          <NotificationDropdown dictionary={dictionary} />
+          <LiveNotificationDropdown dictionary={dictionary} />
           <FullscreenToggle />
           <ModeDropdown dictionary={dictionary} />
           <LanguageDropdown dictionary={dictionary} />

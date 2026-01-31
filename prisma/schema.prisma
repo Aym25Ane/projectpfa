@@ -120,11 +120,9 @@ model User {
   // Warehouse relationships
   managedWarehouseId   Int?       @unique // The warehouse this user manages (if any) - each manager can only manage one warehouse
   managedWarehouse     Warehouse? @relation("WarehouseManagers", fields: [managedWarehouseId], references: [id])
-  invitedByWarehouseId Int? // Which warehouse invited/recruited this seller (for commission tracking)
+  invitedByWarehouseId Int? // Which warehouse invited/recruited this seller
   invitedByWarehouse   Warehouse? @relation("WarehouseInvitedSellers", fields: [invitedByWarehouseId], references: [id])
 
-  // Commission settings for affiliates
-  commissionRate Float? // Percentage commission for sales by their sellers
   sellerType     SellerType @default(NORMAL) // Classification used for product visibility rules
 
   // Existing relations
@@ -137,20 +135,15 @@ model User {
   purchaseBatches PurchaseBatch[]
   returnBatches   ReturnBatch[]
 
-  // Commission relations
-  earnedCommissions    Commission[] @relation("AffiliateCommissions")
-  generatedCommissions Commission[] @relation("SellerCommissions")
-
   UserRoleUpdate UserRoleUpdate[]
   BarcodeScans   BarcodeScans[]
   stockMovements StockMovement[]  @relation("UserStockMovements")
 
   // Stock Request System Relations
-  stockRequestsCreated      StockRequest[]             @relation("StockRequestRequester")
-  stockRequestsReviewed     StockRequest[]             @relation("StockRequestReviewer")
-  stockRequestsApproved     StockRequest[]             @relation("StockRequestApprover")
-  stockRequestsFulfilled    StockRequest[]             @relation("StockRequestFulfiller")
-  stockRequestNotifications StockRequestNotification[] @relation("StockRequestNotifications")
+  stockRequestsCreated   StockRequest[] @relation("StockRequestRequester")
+  stockRequestsReviewed  StockRequest[] @relation("StockRequestReviewer")
+  stockRequestsApproved  StockRequest[] @relation("StockRequestApprover")
+  stockRequestsFulfilled StockRequest[] @relation("StockRequestFulfiller")
 
   // Support Ticket Relations
   supportTickets       SupportTicket[]      @relation("UserTickets")
@@ -191,6 +184,13 @@ model User {
 
   // Internal Delivery Personnel
   deliveryPersonnel DeliveryPersonnel?
+
+  // Seller Benefits & Withdrawal System
+  orderBenefits           OrderBenefit[]     @relation("SellerBenefits")
+  withdrawalRequests      SellerWithdrawal[] @relation("SellerWithdrawals")
+  withdrawalsReviewed     SellerWithdrawal[] @relation("WithdrawalReviewer")
+  withdrawalsApproved     SellerWithdrawal[] @relation("WithdrawalApprover")
+  withdrawalsPaid         SellerWithdrawal[] @relation("WithdrawalPayer")
 }
 
 model Account {
@@ -258,32 +258,6 @@ model UserRoleUpdate {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
-}
-
-// --------------------------------------- commission -------------------------------------------
-
-//TODO: the commission system is not yet integrated
-model Commission {
-  id          String           @id @default(cuid())
-  orderId     Int // The order that generated this commission
-  affiliateId String // The affiliate who earned the commission
-  sellerId    String // The seller who made the sale
-  amount      Float // Commission amount
-  rate        Float // Commission rate applied
-  status      CommissionStatus @default(PENDING)
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-
-  // Relations
-  order     Order @relation(fields: [orderId], references: [id])
-  affiliate User  @relation("AffiliateCommissions", fields: [affiliateId], references: [id])
-  seller    User  @relation("SellerCommissions", fields: [sellerId], references: [id])
-}
-
-enum CommissionStatus {
-  PENDING
-  PAID
-  CANCELLED
 }
 
 // ---------------------------------------Product-------------------------------------------------
@@ -740,9 +714,6 @@ model StockRequest {
   // Request items
   items StockRequestItem[]
 
-  // Notifications
-  notifications StockRequestNotification[]
-
   @@index([status, createdAt])
   @@index([requestingWarehouseId, status])
   @@index([sourceWarehouseId, status])
@@ -764,24 +735,6 @@ model StockRequestItem {
   productVariantAssignment ProductVariantAssignment @relation(fields: [productVariantAssignmentId], references: [id])
 
   @@unique([requestId, productVariantAssignmentId])
-}
-
-// Stock Request Notifications - Track who should be notified about requests
-model StockRequestNotification {
-  id               String                       @id @default(cuid())
-  requestId        String // Foreign key to StockRequest
-  recipientId      String // User who should receive notification
-  notificationType StockRequestNotificationType // Type of notification
-  isRead           Boolean                      @default(false)
-  readAt           DateTime?
-  createdAt        DateTime                     @default(now())
-
-  // Relations
-  request   StockRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  recipient User         @relation("StockRequestNotifications", fields: [recipientId], references: [id])
-
-  @@index([recipientId, isRead])
-  @@index([requestId])
 }
 
 // Enums for Stock Request System
@@ -806,16 +759,6 @@ enum StockRequestPriority {
   NORMAL
   HIGH
   URGENT
-}
-
-enum StockRequestNotificationType {
-  NEW_REQUEST // New request created
-  REQUEST_REVIEWED // Request reviewed by admin
-  REQUEST_APPROVED // Request approved
-  REQUEST_REJECTED // Request rejected
-  REQUEST_FULFILLED // Request fulfilled
-  REQUEST_CANCELLED // Request cancelled
-  STOCK_UNAVAILABLE // Source warehouse doesn't have enough stock
 }
 
 // Enhanced Barcode model for standard retail approach
@@ -1289,7 +1232,6 @@ model Order {
   deliveryFee          DeliveryFee @relation(fields: [deliveryFeeId], references: [id])
   fulfillmentWarehouse Warehouse   @relation(fields: [fulfillmentWarehouseId], references: [id])
 
-  Commission     Commission[]
   stockMovements StockMovement[] // Track stock movements from this order
 
   // Delivery tracking relation
@@ -1297,6 +1239,9 @@ model Order {
 
   // Internal Delivery tracking
   internalDelivery InternalDelivery? // Present when using internal delivery personnel
+
+  // Seller Benefits tracking
+  orderBenefit OrderBenefit? // Created when order reaches COMPLETED status
 }
 
 // Update OrderItem model for warehouse-based order fulfillment
@@ -1308,7 +1253,8 @@ model OrderItem {
   productVariantAssignmentId Int // Required - specific product variant
   warehouseStockId           Int // Link to specific warehouse stock (must match order's fulfillmentWarehouseId)
   quantity                   Int // Quantity ordered
-  price                      Float // Price per unit (based on seller type and warehouse)
+  price                      Float // Price per unit (seller's custom selling price to customer)
+  costPrice                  Float? // Product's sellingPrice at order creation (seller's cost) - for accurate benefit calculation
   totalPrice                 Float // quantity × price
   createdAt                  DateTime @default(now())
 
@@ -2354,4 +2300,117 @@ model DeliveryShift {
   totalEarnings       Float @default(0) // if commission-based
 
   @@index([deliveryPersonnelId, startedAt])
+}
+
+// =============================================================================
+// SELLER BENEFITS & WITHDRAWAL SYSTEM
+// =============================================================================
+
+// Pre-computed order benefit record - created when order reaches COMPLETED status
+// Denormalized to avoid expensive joins during withdrawal queries
+model OrderBenefit {
+  id        String @id @default(cuid())
+  orderId   Int    @unique // One benefit record per order
+  sellerId  String // Denormalized for fast seller queries
+
+  // Pre-computed amounts (calculated when order completes)
+  totalRevenue   Float // order.totalPrice (seller's selling price to customer)
+  totalCostPrice Float // Sum of cost prices (product.sellingPrice × quantity)
+  deliveryFee    Float // order.deliveryFeeAmount
+  benefitAmount  Float // totalRevenue - totalCostPrice - deliveryFee (seller's profit)
+
+  // Withdrawal tracking
+  withdrawalStatus BenefitWithdrawalStatus @default(AVAILABLE)
+  withdrawalId     String? // Link to withdrawal request when included
+  withdrawnAt      DateTime? // When this benefit was withdrawn
+
+  // Status tracking for returned orders
+  isVoided    Boolean   @default(false) // True if order was returned after completion
+  voidedAt    DateTime? // When the benefit was voided
+  voidReason  String? // Reason for voiding (e.g., "Order returned")
+
+  // Audit fields
+  completedAt DateTime // When order reached COMPLETED status
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  order      Order             @relation(fields: [orderId], references: [id])
+  seller     User              @relation("SellerBenefits", fields: [sellerId], references: [id])
+  withdrawal SellerWithdrawal? @relation(fields: [withdrawalId], references: [id])
+
+  @@index([sellerId, withdrawalStatus]) // Fast query for available benefits
+  @@index([sellerId, completedAt]) // Range queries by date
+  @@index([withdrawalId]) // Group by withdrawal
+  @@index([withdrawalStatus, completedAt]) // Admin dashboard queries
+  @@index([sellerId, isVoided, withdrawalStatus]) // Filter non-voided available benefits
+}
+
+enum BenefitWithdrawalStatus {
+  AVAILABLE // Benefit available for withdrawal
+  REQUESTED // Included in a withdrawal request, awaiting admin review
+  APPROVED // Admin approved, awaiting payout
+  WITHDRAWN // Money paid to seller
+  VOIDED // Benefit voided (order returned/cancelled after completion)
+}
+
+// Seller's withdrawal request
+model SellerWithdrawal {
+  id               String @id @default(cuid())
+  withdrawalNumber String @unique // Auto-generated: WD-{sellerId prefix}-{timestamp}
+  sellerId         String // Seller requesting withdrawal
+
+  // Request details
+  requestedAmount Float // Total amount requested (sum of benefits at request time)
+  approvedAmount  Float? // Amount actually approved (may differ after order selection)
+  orderCount      Int // Number of orders in this withdrawal
+
+  // Status tracking
+  status WithdrawalStatus @default(PENDING)
+
+  // Timestamps
+  requestedAt DateTime  @default(now())
+  reviewedAt  DateTime?
+  approvedAt  DateTime?
+  paidAt      DateTime?
+  rejectedAt  DateTime?
+  cancelledAt DateTime?
+
+  // Admin tracking
+  reviewedById String? // Admin who reviewed
+  approvedById String? // Admin who approved
+  paidById     String? // Admin who marked as paid
+
+  // Notes
+  sellerNotes     String? // Notes from seller
+  adminNotes      String? // Notes from admin
+  rejectionReason String? // Reason if rejected
+
+  // Payment details (when paid)
+  paymentMethod String? // Bank transfer, cash, etc.
+  paymentRef    String? // Transaction reference
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  seller   User           @relation("SellerWithdrawals", fields: [sellerId], references: [id])
+  reviewer User?          @relation("WithdrawalReviewer", fields: [reviewedById], references: [id])
+  approver User?          @relation("WithdrawalApprover", fields: [approvedById], references: [id])
+  payer    User?          @relation("WithdrawalPayer", fields: [paidById], references: [id])
+  benefits OrderBenefit[] // Orders included in this withdrawal
+
+  @@index([sellerId, status])
+  @@index([status, requestedAt])
+  @@index([requestedAt])
+}
+
+enum WithdrawalStatus {
+  PENDING // Seller submitted, awaiting admin review
+  REVIEWING // Admin is reviewing the orders
+  APPROVED // Admin approved the withdrawal
+  PROCESSING // Payment is being processed
+  PAID // Money has been paid to seller
+  REJECTED // Admin rejected the withdrawal
+  CANCELLED // Seller cancelled the request
 }

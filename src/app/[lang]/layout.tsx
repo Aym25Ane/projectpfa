@@ -11,7 +11,7 @@ import { ourFileRouter } from "@/app/api/uploadthing/core"
 import { Providers } from "@/providers"
 // UploadThing v7 SSR optimization
 import { NextSSRPlugin } from "@uploadthing/react/next-ssr-plugin"
-import { SpeedInsights } from "@vercel/speed-insights/next"
+// import { SpeedInsights } from "@vercel/speed-insights/next"
 import { extractRouterConfig } from "uploadthing/server"
 
 import type { Metadata, Viewport } from "next"
@@ -136,7 +136,7 @@ export default async function RootLayout({
         />
         <Providers locale={locale} direction={direction} session={session}>
           {children}
-          <SpeedInsights />
+          {/* <SpeedInsights /> - Disabled for debugging */}
           <OfflineAccessSync locale={locale} />
           <ServiceWorkerRegister />
           <InstallPWA />

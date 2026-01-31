@@ -206,7 +206,7 @@ export const updateUser = async (input: UpdateUserSchema) => {
       phone,
       isVerifiedByAdmin,
       affiliateId,
-      commissionRate,
+      commissionRate: _commissionRate,
       sellerType,
     } = parsed.data
 
@@ -231,7 +231,6 @@ export const updateUser = async (input: UpdateUserSchema) => {
         phone,
         isVerifiedByAdmin,
         affiliateId,
-        commissionRate,
         sellerType,
         ...(isVerifiedByAdmin && !existingUser.emailVerified
           ? { emailVerified: new Date() }
@@ -278,7 +277,7 @@ export const createUser = async (input: CreateUserSchema) => {
       phone,
       roleId,
       affiliateId,
-      commissionRate,
+      commissionRate: _commissionRate,
       sellerType,
       warehouseId,
       vehicleType,
@@ -351,7 +350,6 @@ export const createUser = async (input: CreateUserSchema) => {
         isVerifiedByAdmin: true,
         emailVerified: new Date(), // Set to current date as admin is creating the user
         affiliateId,
-        commissionRate,
         sellerType,
       },
     })
@@ -434,7 +432,6 @@ export async function getAffiliates() {
         id: true,
         firstName: true,
         lastName: true,
-        commissionRate: true,
       },
     })
 

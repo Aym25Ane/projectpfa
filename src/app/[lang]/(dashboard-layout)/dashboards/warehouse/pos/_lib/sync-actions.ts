@@ -17,6 +17,7 @@ import type {
   PendingOrder,
 } from "@/lib/offline/pos-database"
 
+import { notifyNewOrder } from "@/lib/notifications"
 import { db } from "@/lib/prisma"
 import { hasRole } from "@/lib/rbac"
 
@@ -529,6 +530,22 @@ export async function syncOfflineOrder(
     revalidateTag("warehouse-stock")
     revalidateTag(`warehouse-${pendingOrder.warehouseId}`)
     revalidateTag("orders")
+
+    // Send notification to warehouse manager and admins (non-blocking)
+    const totalItems = pendingOrder.items.reduce(
+      (sum, item) => sum + item.quantity,
+      0
+    )
+    notifyNewOrder({
+      orderId: result.id,
+      orderNumber: result.orderNumber,
+      sellerId: session.user.id,
+      warehouseId: pendingOrder.warehouseId,
+      totalPrice: pendingOrder.total,
+      totalItems,
+    }).catch((err) => {
+      console.error("[Notifications] Failed to send POS order notification:", err)
+    })
 
     return {
       success: true,

@@ -5,6 +5,7 @@ import { DeliveryStatusSource, InternalDeliveryStatus } from "@prisma/client"
 
 import type { OzoneCredentials } from "@/lib/ozone-api"
 
+import { createOrderBenefit, voidOrderBenefit } from "@/lib/benefits/service"
 import {
   addParcelsToDeliveryNote,
   createDeliveryNote,
@@ -888,6 +889,18 @@ export async function updateDeliveryStatus(input: {
       }
     })
 
+    // Handle benefits AFTER transaction succeeds (outside transaction)
+    if (input.newInternalStatus === "DELIVERED") {
+      await createOrderBenefit(deliveryOrder.orderId)
+    } else if (
+      ["RETURNED", "REFUSED", "CANCELLED"].includes(input.newInternalStatus)
+    ) {
+      await voidOrderBenefit(
+        deliveryOrder.orderId,
+        `Order ${input.newInternalStatus.toLowerCase()}`
+      )
+    }
+
     revalidateDeliveryPages()
 
     return { success: true }
@@ -897,6 +910,347 @@ export async function updateDeliveryStatus(input: {
       success: false,
       error: "Failed to update delivery status",
     }
+  }
+}
+
+// Terminal success statuses - order is COMPLETED
+const TERMINAL_SUCCESS_STATUSES: InternalDeliveryStatus[] = [
+  "DELIVERED",
+  "PAID",
+  "INVOICED",
+]
+
+// Terminal failure statuses - order is RETURNED
+const TERMINAL_FAILURE_STATUSES: InternalDeliveryStatus[] = [
+  "RETURNED",
+  "CANCELLED",
+  "CANCELLED_TEAM",
+  "REFUSED",
+  "DAMAGED",
+  "BAM_SEIZED",
+]
+
+/**
+ * Bulk update delivery status for multiple parcels (both internal and external)
+ */
+export async function bulkUpdateDeliveryStatus(input: {
+  internalDeliveryIds?: string[]
+  externalDeliveryIds?: string[]
+  newInternalStatus: InternalDeliveryStatus
+  notes?: string
+  userId?: string
+}): Promise<
+  ActionResponse<{
+    successCount: number
+    failedCount: number
+    errors: Array<{ id: string; error: string }>
+  }>
+> {
+  console.log("[bulkUpdateDeliveryStatus] ===== FUNCTION CALLED =====")
+  console.log("[bulkUpdateDeliveryStatus] Raw input:", JSON.stringify(input, null, 2))
+  
+  const {
+    internalDeliveryIds = [],
+    externalDeliveryIds = [],
+    newInternalStatus,
+    notes,
+    userId,
+  } = input
+
+  console.log("[bulkUpdateDeliveryStatus] Parsed arrays:", {
+    internalDeliveryIds: JSON.stringify(internalDeliveryIds),
+    externalDeliveryIds: JSON.stringify(externalDeliveryIds),
+    internalCount: internalDeliveryIds.length,
+    externalCount: externalDeliveryIds.length,
+  })
+
+  if (!internalDeliveryIds.length && !externalDeliveryIds.length) {
+    console.log("[bulkUpdateDeliveryStatus] No deliveries provided - returning error")
+    return { success: false, error: "No deliveries provided" }
+  }
+
+  console.log("[bulkUpdateDeliveryStatus] Starting bulk update:", {
+    internalDeliveryIds,
+    externalDeliveryIds,
+    newInternalStatus,
+    notes,
+    userId,
+  })
+
+  const results: { id: string; success: boolean; error?: string }[] = []
+
+  // Check if this is a terminal status
+  const isTerminalSuccess = TERMINAL_SUCCESS_STATUSES.includes(newInternalStatus)
+  const isTerminalFailure = TERMINAL_FAILURE_STATUSES.includes(newInternalStatus)
+
+  console.log("[bulkUpdateDeliveryStatus] Terminal status check:", {
+    isTerminalSuccess,
+    isTerminalFailure,
+    TERMINAL_SUCCESS_STATUSES,
+    TERMINAL_FAILURE_STATUSES,
+  })
+
+  // Process INTERNAL deliveries
+  for (const internalDeliveryId of internalDeliveryIds) {
+    console.log(`[bulkUpdateDeliveryStatus] Processing internal delivery: ${internalDeliveryId}`)
+    try {
+      // Get current internal delivery
+      const internalDelivery = await db.internalDelivery.findUnique({
+        where: { id: internalDeliveryId },
+        select: {
+          id: true,
+          deliveryNumber: true,
+          orderId: true,
+          status: true,
+        },
+      })
+
+      console.log(`[bulkUpdateDeliveryStatus] Found internal delivery:`, {
+        internalDeliveryId,
+        found: !!internalDelivery,
+        deliveryNumber: internalDelivery?.deliveryNumber,
+        currentStatus: internalDelivery?.status,
+        orderId: internalDelivery?.orderId,
+      })
+
+      if (!internalDelivery) {
+        results.push({
+          id: internalDeliveryId,
+          success: false,
+          error: "Internal delivery not found",
+        })
+        continue
+      }
+
+      // Skip if status hasn't changed
+      if (internalDelivery.status === newInternalStatus) {
+        results.push({ id: internalDeliveryId, success: true })
+        continue
+      }
+
+      // Update in transaction
+      await db.$transaction(async (tx) => {
+        // Update internal delivery status
+        const updateData: Record<string, unknown> = {
+          status: newInternalStatus,
+        }
+
+        // Set timestamps based on status
+        // NOTE: InternalDelivery uses 'completedAt' for both delivered and returned (not deliveredAt/returnedAt)
+        if (newInternalStatus === "PICKED_UP") {
+          updateData.pickedUpAt = new Date()
+        } else if (isTerminalSuccess || isTerminalFailure) {
+          // InternalDelivery uses completedAt for terminal states (delivered or returned)
+          updateData.completedAt = new Date()
+        }
+
+        console.log(`[bulkUpdateDeliveryStatus] Updating internal delivery in transaction:`, {
+          internalDeliveryId,
+          deliveryNumber: internalDelivery.deliveryNumber,
+          updateData,
+        })
+
+        await tx.internalDelivery.update({
+          where: { id: internalDeliveryId },
+          data: updateData,
+        })
+
+        console.log(`[bulkUpdateDeliveryStatus] Creating status history for internal:`, {
+          internalDeliveryId,
+          previousStatus: internalDelivery.status,
+          newStatus: newInternalStatus,
+        })
+
+        // Create status history
+        await tx.internalDeliveryStatusHistory.create({
+          data: {
+            internalDeliveryId,
+            previousStatus: internalDelivery.status,
+            newStatus: newInternalStatus,
+            notes,
+            changedById: userId,
+          },
+        })
+
+        // Update parent order status
+        if (isTerminalSuccess) {
+          console.log(`[bulkUpdateDeliveryStatus] Updating order to COMPLETED:`, {
+            orderId: internalDelivery.orderId,
+          })
+          await tx.order.update({
+            where: { id: internalDelivery.orderId },
+            data: { status: "COMPLETED" },
+          })
+        } else if (isTerminalFailure) {
+          console.log(`[bulkUpdateDeliveryStatus] Updating order to RETURNED:`, {
+            orderId: internalDelivery.orderId,
+          })
+          await tx.order.update({
+            where: { id: internalDelivery.orderId },
+            data: { status: "RETURNED" },
+          })
+        }
+      })
+
+      console.log(`[bulkUpdateDeliveryStatus] Transaction completed successfully for internal:`, {
+        internalDeliveryId,
+        deliveryNumber: internalDelivery.deliveryNumber,
+      })
+
+      // Handle benefits AFTER transaction succeeds (outside transaction)
+      if (isTerminalSuccess) {
+        console.log(`[bulkUpdateDeliveryStatus] Creating order benefit for:`, {
+          orderId: internalDelivery.orderId,
+        })
+        await createOrderBenefit(internalDelivery.orderId)
+      } else if (isTerminalFailure) {
+        console.log(`[bulkUpdateDeliveryStatus] Voiding order benefit for:`, {
+          orderId: internalDelivery.orderId,
+        })
+        await voidOrderBenefit(
+          internalDelivery.orderId,
+          `Order ${newInternalStatus.toLowerCase()}`
+        )
+      }
+
+      console.log(`[bulkUpdateDeliveryStatus] Internal delivery processed successfully:`, {
+        internalDeliveryId,
+        deliveryNumber: internalDelivery.deliveryNumber,
+      })
+
+      results.push({ id: internalDeliveryId, success: true })
+    } catch (error) {
+      console.error(`[bulkUpdateDeliveryStatus] ===== ERROR updating internal delivery =====`)
+      console.error(`[bulkUpdateDeliveryStatus] Internal Delivery ID: ${internalDeliveryId}`)
+      console.error(`[bulkUpdateDeliveryStatus] Error type: ${error?.constructor?.name}`)
+      console.error(`[bulkUpdateDeliveryStatus] Error message: ${error instanceof Error ? error.message : String(error)}`)
+      console.error(`[bulkUpdateDeliveryStatus] Error stack: ${error instanceof Error ? error.stack : "No stack trace"}`)
+      console.error(`[bulkUpdateDeliveryStatus] Full error object:`, error)
+      
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      results.push({
+        id: internalDeliveryId,
+        success: false,
+        error: errorMessage,
+      })
+    }
+  }
+
+  // Process EXTERNAL deliveries (DeliveryOrder)
+  for (const deliveryOrderId of externalDeliveryIds) {
+    try {
+      // Get current delivery order
+      const deliveryOrder = await db.deliveryOrder.findUnique({
+        where: { id: deliveryOrderId },
+        select: {
+          id: true,
+          orderId: true,
+          currentInternalStatus: true,
+        },
+      })
+
+      if (!deliveryOrder) {
+        results.push({
+          id: deliveryOrderId,
+          success: false,
+          error: "Delivery order not found",
+        })
+        continue
+      }
+
+      // Skip if status hasn't changed
+      if (deliveryOrder.currentInternalStatus === newInternalStatus) {
+        results.push({ id: deliveryOrderId, success: true })
+        continue
+      }
+
+      // Update in transaction
+      await db.$transaction(async (tx) => {
+        // Update delivery order
+        const updateData: Record<string, unknown> = {
+          currentInternalStatus: newInternalStatus,
+        }
+
+        // Set timestamps based on status
+        if (newInternalStatus === "PICKED_UP") {
+          updateData.pickedUpAt = new Date()
+        } else if (isTerminalSuccess) {
+          updateData.deliveredAt = new Date()
+          updateData.actualDeliveryDate = new Date()
+        } else if (isTerminalFailure) {
+          updateData.returnedAt = new Date()
+        }
+
+        await tx.deliveryOrder.update({
+          where: { id: deliveryOrderId },
+          data: updateData,
+        })
+
+        // Create status history
+        await tx.deliveryStatusHistory.create({
+          data: {
+            deliveryOrderId,
+            previousInternalStatus: deliveryOrder.currentInternalStatus,
+            newInternalStatus,
+            source: "MANUAL" as DeliveryStatusSource,
+            notes,
+            changedById: userId,
+          },
+        })
+
+        // Update parent order status
+        if (isTerminalSuccess) {
+          await tx.order.update({
+            where: { id: deliveryOrder.orderId },
+            data: { status: "COMPLETED" },
+          })
+        } else if (isTerminalFailure) {
+          await tx.order.update({
+            where: { id: deliveryOrder.orderId },
+            data: { status: "RETURNED" },
+          })
+        }
+      })
+
+      // Handle benefits AFTER transaction succeeds (outside transaction)
+      if (isTerminalSuccess) {
+        await createOrderBenefit(deliveryOrder.orderId)
+      } else if (isTerminalFailure) {
+        await voidOrderBenefit(
+          deliveryOrder.orderId,
+          `Order ${newInternalStatus.toLowerCase()}`
+        )
+      }
+
+      results.push({ id: deliveryOrderId, success: true })
+    } catch (error) {
+      console.error(`Error updating delivery ${deliveryOrderId}:`, error)
+      results.push({
+        id: deliveryOrderId,
+        success: false,
+        error: error instanceof Error ? error.message : "Unknown error",
+      })
+    }
+  }
+
+  const successCount = results.filter((r) => r.success).length
+  const failedCount = results.filter((r) => !r.success).length
+  const errors = results
+    .filter((r) => !r.success)
+    .map((r) => ({ id: r.id, error: r.error || "Unknown error" }))
+
+  console.log("[bulkUpdateDeliveryStatus] Final results:", {
+    successCount,
+    failedCount,
+    errors,
+    allResults: results,
+  })
+
+  revalidateDeliveryPages()
+
+  return {
+    success: true,
+    data: { successCount, failedCount, errors },
   }
 }
 

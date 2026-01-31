@@ -47,7 +47,6 @@ export async function getSellerStats(): Promise<SellerStats> {
       weekSales,
       monthSales,
       totalRevenue,
-      totalCommissions,
     ] = await Promise.all([
       // Total orders by seller
       db.order.count({
@@ -106,21 +105,13 @@ export async function getSellerStats(): Promise<SellerStats> {
         },
         _sum: { totalPrice: true },
       }),
-
-      // Total commissions earned - handle if table doesn't exist yet
-      db.commission
-        .aggregate({
-          where: { sellerId },
-          _sum: { amount: true },
-        })
-        .catch(() => ({ _sum: { amount: null } })),
     ])
 
     return {
       totalSales: confirmedOrders,
       totalRevenue: totalRevenue._sum?.totalPrice || 0,
       totalOrders,
-      totalCommissions: totalCommissions._sum?.amount || 0,
+      totalCommissions: 0, // Commission system removed
       pendingOrders,
       completedOrders: confirmedOrders,
       todaySales: todaySales._sum?.totalPrice || 0,

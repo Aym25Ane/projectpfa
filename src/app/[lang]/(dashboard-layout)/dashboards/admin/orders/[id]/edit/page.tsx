@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Suspense } from "react"
-import { notFound, redirect } from "next/navigation"
+import { notFound } from "next/navigation"
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { SinglePageOrderEdit } from "./_components/single-page-order-edit"
@@ -23,12 +23,6 @@ export default async function EditOrderPage(props: EditOrderPageProps) {
 
   if (!order) {
     notFound()
-  }
-
-  // Only allow editing orders in PENDING or CONFIRMED status
-  // PROCESSING orders cannot be edited
-  if (order.status === "PROCESSING") {
-    redirect(`/dashboards/admin/orders/${orderId}`)
   }
 
   return (

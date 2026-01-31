@@ -43,6 +43,9 @@ export type SellerDashboardDictionary =
 export type AdminDashboardDictionary =
   (typeof enAdminDictionary)["adminDashboard"]
 
+export type ProductsListDictionary =
+  AdminDashboardDictionary["products"]["list"]
+
 export type WarehouseDashboardDictionary =
   (typeof enWarehouseDictionary)["warehouseDashboard"]
 

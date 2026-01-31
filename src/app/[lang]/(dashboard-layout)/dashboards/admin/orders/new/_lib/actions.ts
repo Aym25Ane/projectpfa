@@ -13,6 +13,7 @@ import type {
 } from "../types"
 
 import { getEffectiveSellerId } from "@/lib/data-scope"
+import { notifyNewOrder } from "@/lib/notifications"
 import { db } from "@/lib/prisma"
 
 import {
@@ -277,6 +278,8 @@ export async function createOrder(
         }
 
         // CRITICAL: Validate stock availability in real-time within transaction
+        // Also collect costPrice for each item
+        const itemCostPrices = new Map<number, number>() // warehouseStockId -> costPrice
         for (const item of validatedInput.items) {
           const currentStock = await tx.warehouseStock.findUnique({
             where: { id: item.warehouseStockId },
@@ -287,7 +290,7 @@ export async function createOrder(
               productVariantAssignment: {
                 select: {
                   product: {
-                    select: { name: true, code: true },
+                    select: { name: true, code: true, sellingPrice: true },
                   },
                 },
               },
@@ -310,6 +313,12 @@ export async function createOrder(
               `Insufficient stock for ${productName} (${productCode}). Available: ${availableStock}, Requested: ${item.quantity}`
             )
           }
+
+          // Store the costPrice (product's sellingPrice at order time)
+          itemCostPrices.set(
+            item.warehouseStockId,
+            currentStock.productVariantAssignment.product.sellingPrice
+          )
         }
 
         // Calculate totals
@@ -349,7 +358,10 @@ export async function createOrder(
 
         // Create order items and update stock based on order status
         for (const item of validatedInput.items) {
-          // Create order item
+          // Get costPrice from our pre-collected map
+          const costPrice = itemCostPrices.get(item.warehouseStockId)
+
+          // Create order item with costPrice for benefit calculation
           await tx.orderItem.create({
             data: {
               orderId: order.id,
@@ -358,6 +370,7 @@ export async function createOrder(
               warehouseStockId: item.warehouseStockId,
               quantity: item.quantity,
               price: item.sellingPrice,
+              costPrice, // Store product's sellingPrice at order creation time
               totalPrice: item.sellingPrice * item.quantity,
             },
           })
@@ -447,6 +460,21 @@ export async function createOrder(
         totalValue: result.totalPrice,
         status: validatedInput.status,
       },
+    })
+
+    // Send notification to warehouse manager and admins
+    // This is non-blocking - we don't wait for the notification to be sent
+    notifyNewOrder({
+      orderId: result.id,
+      orderNumber: result.orderNumber,
+      sellerId: effectiveSellerId,
+      warehouseId: validatedInput.warehouseId,
+      totalPrice: result.totalPrice,
+      totalItems,
+      sellerStoreName: seller.storeName || seller.firstName || undefined,
+    }).catch((err) => {
+      // Log but don't fail the order creation if notification fails
+      console.error("[Notifications] Failed to send new order notification:", err)
     })
 
     return {

@@ -416,15 +416,6 @@ export async function deleteStockRequests(input: DeleteStockRequestsSchema) {
       },
     })
 
-    // Then delete related notifications
-    await db.stockRequestNotification.deleteMany({
-      where: {
-        requestId: {
-          in: input.ids,
-        },
-      },
-    })
-
     // Finally delete the stock requests
     await db.stockRequest.deleteMany({
       where: {

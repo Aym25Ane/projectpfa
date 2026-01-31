@@ -71,6 +71,8 @@ const withPWAConfig = withPWA({
   skipWaiting: false,
   clientsClaim: false,
   disableDevLogs: true,
+  // Custom service worker for push notifications
+  customWorkerDir: "worker",
   runtimeCaching: [
     // POS page - cache for offline use (this is critical for offline POS)
     {

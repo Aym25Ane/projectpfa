@@ -1369,6 +1369,88 @@
           "error": "حدث خطأ"
         }
       }
+    },
+    "withdrawals": {
+      "title": "السحوبات",
+      "description": "إدارة سحوبات الأرباح الخاصة بك",
+      "requestNew": "طلب سحب",
+      "stats": {
+        "availableBalance": "الرصيد المتاح",
+        "availableOrders": "{count} طلبات متاحة",
+        "pendingWithdrawals": "السحوبات المعلقة",
+        "pendingAmount": "في انتظار الموافقة",
+        "totalWithdrawn": "إجمالي المسحوب",
+        "withdrawnOrders": "{count} طلبات مسحوبة",
+        "voidedBenefits": "الأرباح الملغاة",
+        "voidedDescription": "من الطلبات المرتجعة"
+      },
+      "recentOrders": {
+        "title": "الطلبات المكتملة الأخيرة",
+        "viewAll": "عرض الكل",
+        "empty": "لا توجد طلبات مكتملة بعد"
+      },
+      "history": {
+        "title": "سجل السحوبات",
+        "empty": {
+          "title": "لا توجد سحوبات بعد",
+          "description": "اطلب سحبًا عندما يكون لديك أرباح متاحة"
+        },
+        "columns": {
+          "withdrawalNumber": "رقم السحب",
+          "requestedAt": "تاريخ الطلب",
+          "orderCount": "الطلبات",
+          "requestedAmount": "المبلغ",
+          "status": "الحالة"
+        }
+      },
+      "statuses": {
+        "PENDING": "معلق",
+        "REVIEWING": "قيد المراجعة",
+        "APPROVED": "موافق عليه",
+        "PROCESSING": "قيد المعالجة",
+        "PAID": "مدفوع",
+        "REJECTED": "مرفوض",
+        "CANCELLED": "ملغى"
+      },
+      "requestForm": {
+        "title": "طلب سحب",
+        "backToWithdrawals": "العودة إلى السحوبات",
+        "selectOrders": "اختر الطلبات",
+        "selectOrdersDescription": "اختر الطلبات التي تريد سحب الأرباح منها",
+        "selectAll": "تحديد الكل",
+        "deselectAll": "إلغاء تحديد الكل",
+        "noOrdersAvailable": "لا توجد طلبات متاحة للسحب",
+        "selectedSummary": "{count} طلبات محددة",
+        "totalAmount": "الإجمالي: {amount}",
+        "notes": "ملاحظات (اختياري)",
+        "notesPlaceholder": "أضف ملاحظات للمسؤول...",
+        "submit": "إرسال الطلب",
+        "submitting": "جاري الإرسال...",
+        "success": "تم إرسال طلب السحب بنجاح",
+        "error": "فشل في إرسال الطلب"
+      },
+      "detail": {
+        "title": "تفاصيل السحب",
+        "backToWithdrawals": "العودة إلى السحوبات",
+        "withdrawalInfo": "معلومات السحب",
+        "requestedAt": "تاريخ الطلب",
+        "orderCount": "عدد الطلبات",
+        "requestedAmount": "المبلغ المطلوب",
+        "approvedAmount": "المبلغ الموافق عليه",
+        "status": "الحالة",
+        "sellerNotes": "ملاحظاتك",
+        "adminNotes": "ملاحظات المسؤول",
+        "rejectionReason": "سبب الرفض",
+        "paymentInfo": "معلومات الدفع",
+        "paymentMethod": "طريقة الدفع",
+        "paymentRef": "مرجع الدفع",
+        "paidAt": "تاريخ الدفع",
+        "orders": "الطلبات المشمولة",
+        "cancelRequest": "إلغاء الطلب",
+        "cancelling": "جاري الإلغاء...",
+        "cancelSuccess": "تم إلغاء طلب السحب",
+        "cancelError": "فشل في الإلغاء"
+      }
     }
   }
 }

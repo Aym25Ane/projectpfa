@@ -21,6 +21,7 @@ import type {
 } from "./types"
 import { getWebhookConfig } from "./types"
 
+import { createOrderBenefit, voidOrderBenefit } from "@/lib/benefits/service"
 import { db } from "@/lib/prisma"
 
 // ============================================================================
@@ -418,11 +419,21 @@ async function updateParentOrderStatus(
       where: { id: orderId },
       data: { status: "COMPLETED" },
     })
+
+    // Create benefit record for successful delivery
+    await createOrderBenefit(orderId, tx)
   } else if (returnStatuses.includes(deliveryStatus)) {
     await tx.order.update({
       where: { id: orderId },
       data: { status: "RETURNED" },
     })
+
+    // Void any existing benefit (if order was previously completed)
+    await voidOrderBenefit(
+      orderId,
+      `Order ${deliveryStatus.toLowerCase().replace("_", " ")}`,
+      tx
+    )
   }
   // For non-terminal statuses, keep order in IN_DELIVERY status
 }

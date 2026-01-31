@@ -4,7 +4,6 @@ import type {
   ProductVariantAssignment,
   WarehouseStock,
   MainStock,
-  Commission,
 } from "@prisma/client"
 
 // Seller Statistics Types
@@ -88,19 +87,6 @@ export interface QuickActionItem {
   isNew?: boolean
 }
 
-// Commission Types for Seller
-export type SellerCommission = Commission & {
-  order: {
-    id: number
-    totalAmount: number
-    createdAt: Date
-  }
-  affiliate: {
-    firstName: string
-    lastName: string
-  }
-}
-
 // Seller Profile Context
 export interface SellerContext {
   sellerId: string
@@ -111,5 +97,4 @@ export interface SellerContext {
     warehouseName: string
     city: string
   }>
-  commissionRate?: number
 }

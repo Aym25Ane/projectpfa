@@ -10,18 +10,27 @@ import {
   getProductVariantTypeCounts,
 } from "./_lib/queries"
 import { getProductsSchema } from "./_lib/validations"
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
 interface ProductsPageProps {
+  params: Promise<{ lang: string }>
   searchParams: Promise<SearchParams>
 }
 
 export default async function ProductsPage(props: ProductsPageProps) {
-  const searchParams = await props.searchParams
+  const { params, searchParams } = props
+  const { lang } = await params
+  const locale = resolveLocaleParam(lang)
+
   console.log("🔍 Raw searchParams:", searchParams)
-  const search = getProductsSchema.parse(searchParams)
+  const resolvedSearchParams = await searchParams
+  const search = getProductsSchema.parse(resolvedSearchParams)
   console.log("🔍 Parsed search:", search)
+
+  const dictionary = await getDictionary(locale)
 
   const promises = Promise.all([
     getProducts(search),
@@ -55,7 +64,10 @@ export default async function ProductsPage(props: ProductsPageProps) {
           />
         }
       >
-        <ProductsTable promises={promises} />
+        <ProductsTable
+          promises={promises}
+          dictionary={dictionary.adminDashboard.products.list}
+        />
       </React.Suspense>
     </Shell>
   )
