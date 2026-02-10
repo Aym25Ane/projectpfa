@@ -9,7 +9,7 @@ interface CartContextType {
   addToCart: (item: Omit<TransferCartItem, "addedAt">) => void
   addToCartFromScan: (
     item: Omit<TransferCartItem, "addedAt" | "quantity">
-  ) => { isNew: boolean; newQuantity: number }
+  ) => { isNew: boolean; newQuantity: number; hitLimit: boolean }
   removeFromCart: (variantAssignmentId: number) => void
   updateQuantity: (variantAssignmentId: number, quantity: number) => void
   clearCart: () => void
@@ -155,13 +155,26 @@ export function TransferCartProvider({
    *  • always adds exactly +1
    *  • moves the item to the TOP of the list so the user sees it immediately
    *  • returns metadata so the scanner can give instant feedback
+   *
+   * Uses a ref to reliably communicate values out of the setCart updater,
+   * since React batches setState and the callback may run asynchronously.
    */
+  const scanResultRef = React.useRef<{
+    isNew: boolean
+    newQuantity: number
+    hitLimit: boolean
+  }>({ isNew: true, newQuantity: 1, hitLimit: false })
+
   const addToCartFromScan = React.useCallback(
     (
       item: Omit<TransferCartItem, "addedAt" | "quantity">
-    ): { isNew: boolean; newQuantity: number } => {
-      let isNew = true
-      let newQuantity = 1
+    ): { isNew: boolean; newQuantity: number; hitLimit: boolean } => {
+      // Reset ref before the update
+      scanResultRef.current = {
+        isNew: true,
+        newQuantity: 1,
+        hitLimit: false,
+      }
 
       setCart((prevCart) => {
         const existingIndex = prevCart.items.findIndex(
@@ -172,17 +185,20 @@ export function TransferCartProvider({
 
         if (existingIndex >= 0) {
           // Existing item → increment by 1, move to top
-          isNew = false
           const existing = prevCart.items[existingIndex]
-          const nextQty = clampToAvailable(
-            existing.quantity + 1,
-            item.availableStock
-          )
-          newQuantity = nextQty
+          const desiredQty = existing.quantity + 1
+          const clampedQty = clampToAvailable(desiredQty, item.availableStock)
+          const hitLimit = clampedQty === existing.quantity // couldn't increment
+
+          scanResultRef.current = {
+            isNew: false,
+            newQuantity: clampedQty,
+            hitLimit,
+          }
 
           const updated: TransferCartItem = {
             ...existing,
-            quantity: nextQty,
+            quantity: clampedQty,
             availableStock: item.availableStock,
             reservedQuantity: item.reservedQuantity,
             addedAt: new Date(),
@@ -194,9 +210,21 @@ export function TransferCartProvider({
             ...prevCart.items.filter((_, idx) => idx !== existingIndex),
           ]
         } else {
-          // New item → add to top with qty = 1
-          isNew = true
-          newQuantity = 1
+          // New item → check if even 1 unit is available
+          const clampedQty = clampToAvailable(1, item.availableStock)
+          const hitLimit = clampedQty === 0
+
+          scanResultRef.current = {
+            isNew: true,
+            newQuantity: clampedQty,
+            hitLimit,
+          }
+
+          if (hitLimit) {
+            // Don't add to cart — no stock
+            return prevCart
+          }
+
           newItems = [
             { ...item, quantity: 1, addedAt: new Date() },
             ...prevCart.items,
@@ -215,7 +243,7 @@ export function TransferCartProvider({
         }
       })
 
-      return { isNew, newQuantity }
+      return scanResultRef.current
     },
     []
   )

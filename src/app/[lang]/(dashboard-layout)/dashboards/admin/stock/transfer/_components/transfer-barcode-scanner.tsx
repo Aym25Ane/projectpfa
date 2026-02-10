@@ -36,6 +36,7 @@ interface ScanResult {
   variantName?: string
   image?: string
   isDuplicate: boolean
+  hitLimit: boolean
   newQuantity?: number
   error?: string
   timestamp: number
@@ -85,7 +86,23 @@ export function TransferBarcodeScanner() {
 
         if (result.success && result.item) {
           // Add to cart (moves to top if already exists)
-          const { isNew, newQuantity } = addToCartFromScan(result.item)
+          const { isNew, newQuantity, hitLimit } =
+            addToCartFromScan(result.item)
+
+          if (hitLimit) {
+            return {
+              barcode,
+              success: false,
+              productName: result.item.productName,
+              variantName: result.item.variantName,
+              image: result.item.image,
+              isDuplicate: !isNew,
+              hitLimit: true,
+              newQuantity,
+              error: `Stock limit reached — only ${result.item.availableStock} available in main stock`,
+              timestamp: Date.now(),
+            }
+          }
 
           return {
             barcode,
@@ -94,6 +111,7 @@ export function TransferBarcodeScanner() {
             variantName: result.item.variantName,
             image: result.item.image,
             isDuplicate: !isNew,
+            hitLimit: false,
             newQuantity,
             timestamp: Date.now(),
           }
@@ -102,6 +120,7 @@ export function TransferBarcodeScanner() {
             barcode,
             success: false,
             isDuplicate: false,
+            hitLimit: false,
             error: result.error || "Unknown error",
             timestamp: Date.now(),
           }
@@ -111,6 +130,7 @@ export function TransferBarcodeScanner() {
           barcode,
           success: false,
           isDuplicate: false,
+          hitLimit: false,
           error:
             error instanceof Error ? error.message : "Failed to scan barcode",
           timestamp: Date.now(),
@@ -148,6 +168,11 @@ export function TransferBarcodeScanner() {
             duration: 1500,
           })
         }
+      } else if (result.hitLimit) {
+        toast.warning(`Stock limit reached — ${result.productName}`, {
+          description: `${result.variantName} • max ${result.newQuantity} in main stock`,
+          duration: 3500,
+        })
       } else {
         toast.error(result.error || "Scan failed", {
           description: result.barcode,
@@ -368,7 +393,9 @@ export function TransferBarcodeScanner() {
             className={`rounded-lg border p-3 transition-all ${
               lastResult.success
                 ? "bg-green-50 border-green-200 dark:bg-green-950/20 dark:border-green-800"
-                : "bg-red-50 border-red-200 dark:bg-red-950/20 dark:border-red-800"
+                : lastResult.hitLimit
+                  ? "bg-amber-50 border-amber-200 dark:bg-amber-950/20 dark:border-amber-800"
+                  : "bg-red-50 border-red-200 dark:bg-red-950/20 dark:border-red-800"
             }`}
           >
             <div className="flex items-center gap-3">
@@ -385,6 +412,10 @@ export function TransferBarcodeScanner() {
               ) : lastResult.success ? (
                 <div className="flex h-10 w-10 items-center justify-center rounded-md bg-green-100 dark:bg-green-900/30">
                   <Package2 className="h-5 w-5 text-green-600 dark:text-green-400" />
+                </div>
+              ) : lastResult.hitLimit ? (
+                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-amber-100 dark:bg-amber-900/30">
+                  <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
                 </div>
               ) : (
                 <div className="flex h-10 w-10 items-center justify-center rounded-md bg-red-100 dark:bg-red-900/30">
@@ -412,6 +443,26 @@ export function TransferBarcodeScanner() {
                     </div>
                     <p className="text-xs text-muted-foreground truncate mt-0.5">
                       {lastResult.variantName}
+                    </p>
+                  </>
+                ) : lastResult.hitLimit ? (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400 flex-shrink-0" />
+                      <span className="font-medium text-sm text-amber-700 dark:text-amber-400 truncate">
+                        Stock limit — {lastResult.productName}
+                      </span>
+                      {lastResult.newQuantity !== undefined && (
+                        <Badge
+                          variant="outline"
+                          className="text-xs flex-shrink-0 border-amber-300 text-amber-700 dark:text-amber-400"
+                        >
+                          max {lastResult.newQuantity}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">
+                      {lastResult.variantName} — no more stock available
                     </p>
                   </>
                 ) : (
@@ -451,18 +502,24 @@ export function TransferBarcodeScanner() {
                     className={`flex items-center gap-2 rounded px-2 py-1 text-xs ${
                       result.success
                         ? "text-muted-foreground"
-                        : "text-red-500 bg-red-50/50 dark:bg-red-950/10"
+                        : result.hitLimit
+                          ? "text-amber-600 bg-amber-50/50 dark:bg-amber-950/10"
+                          : "text-red-500 bg-red-50/50 dark:bg-red-950/10"
                     }`}
                   >
                     {result.success ? (
                       <CheckCircle className="h-3 w-3 text-green-500 flex-shrink-0" />
+                    ) : result.hitLimit ? (
+                      <AlertCircle className="h-3 w-3 text-amber-500 flex-shrink-0" />
                     ) : (
                       <AlertCircle className="h-3 w-3 text-red-500 flex-shrink-0" />
                     )}
                     <span className="truncate flex-1">
                       {result.success
                         ? `${result.isDuplicate ? "+" : ""}${result.productName}`
-                        : result.error}
+                        : result.hitLimit
+                          ? `⚠ ${result.productName} (max ${result.newQuantity})`
+                          : result.error}
                     </span>
                     {result.success && result.variantName && (
                       <span className="text-muted-foreground/60 truncate max-w-[80px]">
