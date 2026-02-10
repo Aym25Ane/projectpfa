@@ -7,6 +7,9 @@ import type { TransferCart, TransferCartItem } from "../types"
 interface CartContextType {
   cart: TransferCart
   addToCart: (item: Omit<TransferCartItem, "addedAt">) => void
+  addToCartFromScan: (
+    item: Omit<TransferCartItem, "addedAt" | "quantity">
+  ) => { isNew: boolean; newQuantity: number }
   removeFromCart: (variantAssignmentId: number) => void
   updateQuantity: (variantAssignmentId: number, quantity: number) => void
   clearCart: () => void
@@ -147,6 +150,76 @@ export function TransferCartProvider({
     []
   )
 
+  /**
+   * addToCartFromScan — optimised for barcode scanning:
+   *  • always adds exactly +1
+   *  • moves the item to the TOP of the list so the user sees it immediately
+   *  • returns metadata so the scanner can give instant feedback
+   */
+  const addToCartFromScan = React.useCallback(
+    (
+      item: Omit<TransferCartItem, "addedAt" | "quantity">
+    ): { isNew: boolean; newQuantity: number } => {
+      let isNew = true
+      let newQuantity = 1
+
+      setCart((prevCart) => {
+        const existingIndex = prevCart.items.findIndex(
+          (ci) => ci.variantAssignmentId === item.variantAssignmentId
+        )
+
+        let newItems: TransferCartItem[]
+
+        if (existingIndex >= 0) {
+          // Existing item → increment by 1, move to top
+          isNew = false
+          const existing = prevCart.items[existingIndex]
+          const nextQty = clampToAvailable(
+            existing.quantity + 1,
+            item.availableStock
+          )
+          newQuantity = nextQty
+
+          const updated: TransferCartItem = {
+            ...existing,
+            quantity: nextQty,
+            availableStock: item.availableStock,
+            reservedQuantity: item.reservedQuantity,
+            addedAt: new Date(),
+          }
+
+          // Remove from old position, prepend to top
+          newItems = [
+            updated,
+            ...prevCart.items.filter((_, idx) => idx !== existingIndex),
+          ]
+        } else {
+          // New item → add to top with qty = 1
+          isNew = true
+          newQuantity = 1
+          newItems = [
+            { ...item, quantity: 1, addedAt: new Date() },
+            ...prevCart.items,
+          ]
+        }
+
+        const totalItems = newItems.length
+        const totalQuantity = newItems.reduce((s, i) => s + i.quantity, 0)
+
+        return {
+          items: newItems,
+          totalItems,
+          totalQuantity,
+          lastUpdated: new Date(),
+          sessionId: prevCart.sessionId,
+        }
+      })
+
+      return { isNew, newQuantity }
+    },
+    []
+  )
+
   const removeFromCart = React.useCallback((variantAssignmentId: number) => {
     setCart((prevCart) => {
       const newItems = prevCart.items.filter(
@@ -256,6 +329,7 @@ export function TransferCartProvider({
     () => ({
       cart,
       addToCart,
+      addToCartFromScan,
       removeFromCart,
       updateQuantity,
       clearCart,
@@ -267,6 +341,7 @@ export function TransferCartProvider({
     [
       cart,
       addToCart,
+      addToCartFromScan,
       removeFromCart,
       updateQuantity,
       clearCart,
