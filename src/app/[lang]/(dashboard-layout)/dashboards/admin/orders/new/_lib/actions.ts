@@ -400,7 +400,11 @@ export async function createOrder(
               },
             })
           } else if (validatedInput.status === "CONFIRMED") {
-            // For CONFIRMED orders: decrement actual warehouse quantity only
+            // For CONFIRMED orders: follow the same lifecycle as NOT_CONFIRMED → CONFIRMED
+            // Step 1: Reserve the stock (same as NOT_CONFIRMED path)
+            // Step 2: Confirm the reservation (decrement both quantity and reserved)
+            // Combined net effect: quantity decremented, reservedQuantity unchanged
+            // This ensures the revert path (CONFIRMED → NOT_CONFIRMED) works symmetrically
             await tx.warehouseStock.update({
               where: { id: item.warehouseStockId },
               data: {
