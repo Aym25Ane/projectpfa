@@ -12,8 +12,6 @@ import { toast } from "sonner"
 import {
   Calendar,
   Loader2,
-  MessageCircle,
-  Phone,
   Upload,
   User,
   X,
@@ -611,53 +609,6 @@ export function GeneralSettings({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-              <div className="space-y-2">
-                <Label
-                  htmlFor="secondaryPhone"
-                  className="flex items-center gap-2"
-                >
-                  <Phone className="h-4 w-4" />
-                  {dictionary.personalInfo.secondaryPhone.label}
-                </Label>
-                <Input
-                  id="secondaryPhone"
-                  {...form.register("secondaryPhone")}
-                  className="h-11"
-                  placeholder={
-                    dictionary.personalInfo.secondaryPhone.placeholder
-                  }
-                />
-                {form.formState.errors.secondaryPhone && (
-                  <p className="text-sm text-destructive">
-                    {form.formState.errors.secondaryPhone.message}
-                  </p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label
-                  htmlFor="whatsappNumber"
-                  className="flex items-center gap-2"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  {dictionary.personalInfo.whatsappNumber.label}
-                </Label>
-                <Input
-                  id="whatsappNumber"
-                  {...form.register("whatsappNumber")}
-                  className="h-11"
-                  placeholder={
-                    dictionary.personalInfo.whatsappNumber.placeholder
-                  }
-                />
-                {form.formState.errors.whatsappNumber && (
-                  <p className="text-sm text-destructive">
-                    {form.formState.errors.whatsappNumber.message}
-                  </p>
-                )}
-              </div>
-            </div>
           </div>
 
           {/* Address Information */}

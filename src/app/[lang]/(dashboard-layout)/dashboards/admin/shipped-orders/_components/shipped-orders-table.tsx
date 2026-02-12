@@ -35,7 +35,7 @@ export function ShippedOrdersTable({
   isSellerContext = false,
 }: ShippedOrdersTableProps) {
   const [
-    { data, pageCount },
+    { data, pageCount, totalCount },
     statusCounts,
     paymentStatusCounts,
     warehouseOptions,
@@ -63,6 +63,8 @@ export function ShippedOrdersTable({
     data: data as OrderWithRelations[],
     columns,
     pageCount,
+    filteredRowCount: totalCount,
+    totalRowCount: totalCount,
     enableAdvancedFilter: false,
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],

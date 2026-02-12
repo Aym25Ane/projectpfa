@@ -201,10 +201,10 @@ export async function getWarehouses(input: GetWarehousesSchema) {
         ])
 
         const pageCount = Math.ceil(total / input.per_page)
-        return { data, pageCount }
+        return { data, pageCount, totalCount: total }
       } catch (error) {
         console.error("Error fetching warehouses:", error)
-        return { data: [], pageCount: 0 }
+        return { data: [], pageCount: 0, totalCount: 0 }
       }
     },
     [JSON.stringify(input)],

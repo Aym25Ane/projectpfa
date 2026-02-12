@@ -264,10 +264,10 @@ const getStockRequestsForWarehouse = unstable_cache(
       ])
 
       const pageCount = Math.ceil(total / input.perPage)
-      return { data, pageCount }
+      return { data, pageCount, totalCount: total }
     } catch (error) {
       console.error("Error fetching stock requests:", error)
-      return { data: [], pageCount: 0 }
+      return { data: [], pageCount: 0, totalCount: 0 }
     }
   },
   ["warehouse-stock-requests"],
@@ -282,7 +282,7 @@ export async function getStockRequests(input: GetStockRequestsSchema) {
   const warehouse = await getCurrentUserWarehouse()
 
   if (!warehouse) {
-    return { data: [], pageCount: 0 }
+    return { data: [], pageCount: 0, totalCount: 0 }
   }
 
   return getStockRequestsForWarehouse(warehouse.id, input)

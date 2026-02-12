@@ -41,7 +41,7 @@ interface StockRequestsTableProps {
 }
 
 export function StockRequestsTable({ promises }: StockRequestsTableProps) {
-  const [{ data, pageCount }, statusCounts, priorityCounts, sourceTypeCounts] =
+  const [{ data, pageCount, totalCount }, statusCounts, priorityCounts, sourceTypeCounts] =
     React.use(promises)
 
   const [rowAction, setRowAction] =
@@ -62,6 +62,8 @@ export function StockRequestsTable({ promises }: StockRequestsTableProps) {
     data,
     columns,
     pageCount,
+    filteredRowCount: totalCount,
+    totalRowCount: totalCount,
     enableAdvancedFilter: false,
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],

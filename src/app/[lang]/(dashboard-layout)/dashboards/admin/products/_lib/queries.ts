@@ -260,10 +260,14 @@ export async function getProducts(input: GetProductsSchema) {
         ])
 
         const pageCount = Math.ceil(total / input.perPage)
-        return { data: data as ProductWithRelations[], pageCount }
+        return {
+          data: data as ProductWithRelations[],
+          pageCount,
+          totalCount: total,
+        }
       } catch (error) {
         console.error("Error fetching products:", error)
-        return { data: [], pageCount: 0 }
+        return { data: [], pageCount: 0, totalCount: 0 }
       }
     },
     [JSON.stringify(input)],

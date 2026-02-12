@@ -199,10 +199,14 @@ export async function getPurchaseBatches(input: GetPurchaseBatchesSchema) {
         ])
 
         const pageCount = Math.ceil(total / input.perPage)
-        return { data: data as PurchaseBatchWithRelations[], pageCount }
+        return {
+          data: data as PurchaseBatchWithRelations[],
+          pageCount,
+          totalCount: total,
+        }
       } catch (error) {
         console.error("Error fetching purchase batches:", error)
-        return { data: [], pageCount: 0 }
+        return { data: [], pageCount: 0, totalCount: 0 }
       }
     },
     [JSON.stringify(input)],

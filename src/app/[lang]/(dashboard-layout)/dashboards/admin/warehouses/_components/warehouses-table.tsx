@@ -23,7 +23,7 @@ interface WarehousesTableProps {
 }
 
 export function WarehousesTable({ promises }: WarehousesTableProps) {
-  const [{ data, pageCount }] = React.use(promises)
+  const [{ data, pageCount, totalCount }] = React.use(promises)
 
   const [rowAction, setRowAction] =
     React.useState<DataTableRowAction<WarehouseWithManagers> | null>(null)
@@ -42,6 +42,8 @@ export function WarehousesTable({ promises }: WarehousesTableProps) {
     data: data as WarehouseWithManagers[],
     columns,
     pageCount,
+    filteredRowCount: totalCount,
+    totalRowCount: totalCount,
     enableAdvancedFilter: false,
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],

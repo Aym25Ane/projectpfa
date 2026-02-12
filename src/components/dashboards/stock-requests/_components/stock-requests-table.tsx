@@ -48,7 +48,7 @@ export function StockRequestsTable({
   config,
 }: StockRequestsTableProps) {
   const [
-    { data, pageCount },
+    { data, pageCount, totalCount },
     statusCounts,
     priorityCounts,
     sourceTypeCounts,
@@ -84,6 +84,8 @@ export function StockRequestsTable({
     data,
     columns,
     pageCount,
+    filteredRowCount: totalCount,
+    totalRowCount: totalCount,
     enableAdvancedFilter: false,
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],

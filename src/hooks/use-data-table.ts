@@ -55,6 +55,8 @@ interface UseDataTableProps<TData>
       | "manualSorting"
     >,
     Required<Pick<TableOptions<TData>, "pageCount">> {
+  filteredRowCount?: number
+  totalRowCount?: number
   initialState?: Omit<Partial<TableState>, "sorting"> & {
     sorting?: ExtendedColumnSort<TData>[]
   }
@@ -72,6 +74,8 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
   const {
     columns,
     pageCount = -1,
+    filteredRowCount,
+    totalRowCount,
     initialState,
     history = "replace",
     debounceMs = DEBOUNCE_MS,
@@ -274,6 +278,12 @@ export function useDataTable<TData>(props: UseDataTableProps<TData>) {
     columns,
     initialState,
     pageCount,
+    rowCount: filteredRowCount,
+    meta: {
+      ...tableProps.meta,
+      filteredRowCount,
+      totalRowCount,
+    },
     state: {
       pagination,
       sorting,

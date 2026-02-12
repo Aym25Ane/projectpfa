@@ -26,7 +26,7 @@ interface ProductVariantsTableProps {
 
 export function ProductVariantsTable({ promises }: ProductVariantsTableProps) {
   const router = useRouter()
-  const [{ data, pageCount }] = React.use(promises)
+  const [{ data, pageCount, totalCount }] = React.use(promises)
 
   const [rowAction, setRowAction] =
     React.useState<DataTableRowAction<ProductVariantWithDetails> | null>(null)
@@ -52,6 +52,8 @@ export function ProductVariantsTable({ promises }: ProductVariantsTableProps) {
     data: data as ProductVariantWithDetails[],
     columns,
     pageCount,
+    filteredRowCount: totalCount,
+    totalRowCount: totalCount,
     enableAdvancedFilter: false,
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],

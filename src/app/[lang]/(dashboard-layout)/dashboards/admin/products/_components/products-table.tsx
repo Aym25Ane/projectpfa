@@ -36,7 +36,7 @@ interface ProductsTableProps {
 }
 
 export function ProductsTable({ promises, dictionary }: ProductsTableProps) {
-  const [{ data, pageCount }, statusCounts, categoryCounts, variantTypeCounts] =
+  const [{ data, pageCount, totalCount }, statusCounts, categoryCounts, variantTypeCounts] =
     React.use(promises)
 
   const [rowAction, setRowAction] =
@@ -58,6 +58,8 @@ export function ProductsTable({ promises, dictionary }: ProductsTableProps) {
     data,
     columns,
     pageCount,
+    filteredRowCount: totalCount,
+    totalRowCount: totalCount,
     enableAdvancedFilter: false,
     initialState: {
       sorting: [{ id: "updatedAt", desc: true }],

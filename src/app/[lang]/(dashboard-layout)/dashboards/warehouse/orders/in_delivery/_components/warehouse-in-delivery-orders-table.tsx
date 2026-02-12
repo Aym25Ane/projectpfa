@@ -33,7 +33,7 @@ export function WarehouseInDeliveryOrdersTable({
   promises,
 }: WarehouseInDeliveryOrdersTableProps) {
   const [
-    { data, pageCount },
+    { data, pageCount, totalCount },
     statusCounts,
     paymentStatusCounts,
     warehouseOptions,
@@ -57,6 +57,8 @@ export function WarehouseInDeliveryOrdersTable({
     data: data as OrderWithRelations[],
     columns,
     pageCount,
+    filteredRowCount: totalCount,
+    totalRowCount: totalCount,
     enableAdvancedFilter: false,
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],

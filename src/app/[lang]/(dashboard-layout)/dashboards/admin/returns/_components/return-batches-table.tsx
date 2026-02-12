@@ -26,7 +26,7 @@ interface ReturnBatchesTableProps {
 }
 
 export function ReturnBatchesTable({ promises }: ReturnBatchesTableProps) {
-  const [{ data, pageCount }, adminCounts] = React.use(promises)
+  const [{ data, pageCount, totalCount }, adminCounts] = React.use(promises)
 
   const columns = React.useMemo(
     () =>
@@ -40,6 +40,8 @@ export function ReturnBatchesTable({ promises }: ReturnBatchesTableProps) {
     data,
     columns,
     pageCount,
+    filteredRowCount: totalCount,
+    totalRowCount: totalCount,
     enableAdvancedFilter: false,
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],

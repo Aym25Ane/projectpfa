@@ -42,7 +42,7 @@ export function POSSalesTable({
   warehouseName,
 }: POSSalesTableProps) {
   const searchParams = useSearchParams()
-  const [{ data, pageCount }, statusCounts, paymentMethodCounts] =
+  const [{ data, pageCount, total }, statusCounts, paymentMethodCounts] =
     React.use(promises)
 
   const [rowAction, setRowAction] = React.useState<POSSaleRowAction | null>(
@@ -81,6 +81,8 @@ export function POSSalesTable({
     data: data as POSSaleWithRelations[],
     columns,
     pageCount,
+    filteredRowCount: total,
+    totalRowCount: total,
     enableAdvancedFilter: false,
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],

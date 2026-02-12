@@ -24,6 +24,7 @@ interface DataTablePaginationProps<TData> extends React.ComponentProps<"div"> {
   table: Table<TData>
   pageSizeOptions?: number[]
   rowCount?: number
+  totalRowCount?: number
   selectedRowCount?: number
 }
 
@@ -31,6 +32,7 @@ export function DataTablePagination<TData>({
   table,
   pageSizeOptions = [10, 20, 30, 40, 50],
   rowCount,
+  totalRowCount,
   selectedRowCount,
   className,
   ...props
@@ -41,19 +43,49 @@ export function DataTablePagination<TData>({
     getFilteredSelectedRowModel?: () => { rows: unknown[] }
     getSelectedRowModel?: () => { rows: unknown[] }
     getRowCount?: () => number
+    options?: {
+      meta?: {
+        filteredRowCount?: number
+        totalRowCount?: number
+      }
+    }
   }
 
-  const resolvedRowCount =
+  const resolvedFilteredRowCount =
     rowCount ??
+    dynamicTable.options?.meta?.filteredRowCount ??
     getRowLength(dynamicTable.getFilteredRowModel) ??
     dynamicTable.getRowCount?.() ??
     getRowLength(dynamicTable.getRowModel) ??
     0
 
+  const resolvedTotalRowCount =
+    totalRowCount ??
+    dynamicTable.options?.meta?.totalRowCount ??
+    resolvedFilteredRowCount
+
   const resolvedSelectedCount =
     selectedRowCount ??
     getRowLength(dynamicTable.getFilteredSelectedRowModel) ??
     getRowLength(dynamicTable.getSelectedRowModel)
+
+  const pageIndex = table.getState().pagination.pageIndex
+  const pageSize = table.getState().pagination.pageSize
+  const currentPageRowCount = getRowLength(dynamicTable.getRowModel) ?? 0
+  const startEntry =
+    resolvedFilteredRowCount > 0 ? pageIndex * pageSize + 1 : 0
+  const endEntry =
+    resolvedFilteredRowCount > 0
+      ? Math.min(startEntry + currentPageRowCount - 1, resolvedFilteredRowCount)
+      : 0
+
+  const numberFormatter = new Intl.NumberFormat()
+  const formatNumber = (value: number) => numberFormatter.format(value)
+
+  const summaryText =
+    resolvedTotalRowCount > resolvedFilteredRowCount
+      ? `Showing ${formatNumber(startEntry)} to ${formatNumber(endEntry)} of ${formatNumber(resolvedFilteredRowCount)} entries (filtered from ${formatNumber(resolvedTotalRowCount)} total entries)`
+      : `Showing ${formatNumber(startEntry)} to ${formatNumber(endEntry)} of ${formatNumber(resolvedFilteredRowCount)} entries`
 
   return (
     <div
@@ -64,9 +96,10 @@ export function DataTablePagination<TData>({
       {...props}
     >
       <div className="flex-1 whitespace-nowrap text-muted-foreground text-sm">
+        {summaryText}
         {typeof resolvedSelectedCount === "number" && resolvedSelectedCount > 0
-          ? `${resolvedSelectedCount} of ${resolvedRowCount} row(s) selected.`
-          : `${resolvedRowCount} row(s) total.`}
+          ? ` (${formatNumber(resolvedSelectedCount)} selected)`
+          : ""}
       </div>
       <div className="flex flex-col-reverse items-center gap-4 sm:flex-row sm:gap-6 lg:gap-8">
         <div className="flex items-center space-x-2">

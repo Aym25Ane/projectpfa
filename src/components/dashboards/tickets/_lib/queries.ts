@@ -234,10 +234,10 @@ export async function getTickets(input: GetTicketsSchema, filterUserId?: string,
         ])
 
         const pageCount = Math.ceil(total / input.per_page)
-        return { data, pageCount }
+        return { data, pageCount, totalCount: total }
       } catch (error) {
         console.error("Error fetching tickets:", error)
-        return { data: [], pageCount: 0 }
+        return { data: [], pageCount: 0, totalCount: 0 }
       }
     },
     [JSON.stringify(input), filterUserId || "all", isAdminContext.toString()],

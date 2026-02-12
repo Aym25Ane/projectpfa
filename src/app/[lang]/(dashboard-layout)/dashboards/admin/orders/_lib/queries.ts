@@ -355,10 +355,10 @@ export async function getOrders(
     ])
 
     const pageCount = Math.ceil(total / input.perPage)
-    return { data, pageCount }
+    return { data, pageCount, totalCount: total }
   } catch (error) {
     console.error("Error fetching orders:", error)
-    return { data: [], pageCount: 0 }
+    return { data: [], pageCount: 0, totalCount: 0 }
   }
 }
 
@@ -910,9 +910,9 @@ export async function getInDeliveryOrdersWithoutDelivery(
     ])
 
     const pageCount = Math.ceil(total / input.perPage)
-    return { data, pageCount }
+    return { data, pageCount, totalCount: total }
   } catch (error) {
     console.error("Error fetching IN_DELIVERY orders without delivery:", error)
-    return { data: [], pageCount: 0 }
+    return { data: [], pageCount: 0, totalCount: 0 }
   }
 }

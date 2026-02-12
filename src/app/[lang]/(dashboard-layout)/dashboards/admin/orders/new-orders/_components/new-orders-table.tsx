@@ -41,7 +41,7 @@ export function NewOrdersTable({
   isSellerContext = false,
 }: NewOrdersTableProps) {
   const [
-    { data, pageCount },
+    { data, pageCount, totalCount },
     statusCounts,
     paymentStatusCounts,
     warehouseOptions,
@@ -73,6 +73,8 @@ export function NewOrdersTable({
     data,
     columns,
     pageCount,
+    filteredRowCount: totalCount,
+    totalRowCount: totalCount,
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],
       columnPinning: { right: ["actions"] },

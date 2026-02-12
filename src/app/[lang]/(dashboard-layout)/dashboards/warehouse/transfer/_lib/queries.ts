@@ -37,6 +37,7 @@ export async function getTransferHistory(input: GetTransferHistorySchema) {
           return {
             data: [],
             pageCount: 0,
+            totalCount: 0,
           }
         }
 
@@ -301,6 +302,7 @@ export async function getTransferHistory(input: GetTransferHistorySchema) {
         return {
           data: transfers,
           pageCount,
+          totalCount: total,
         }
       } catch (error) {
         console.error("Error fetching transfer history:", error)

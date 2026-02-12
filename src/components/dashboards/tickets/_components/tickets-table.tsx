@@ -17,7 +17,7 @@ import type { TicketWithRelations } from "../types"
 
 interface TicketsTableProps {
   promises: Promise<[
-    { data: TicketWithRelations[]; pageCount: number },
+    { data: TicketWithRelations[]; pageCount: number; totalCount: number },
     Record<string, number>, // status counts
     Record<string, number>, // priority counts
     Array<{ id: string; name: string; email: string }> // assignable users
@@ -33,7 +33,7 @@ export function TicketsTable({
   dashboardPath = "admin",
   useCreateDialog = false
 }: TicketsTableProps) {
-  const [{ data, pageCount }, statusCounts, priorityCounts, assignableUsers] =
+  const [{ data, pageCount, totalCount }, statusCounts, priorityCounts, assignableUsers] =
     React.use(promises)
 
   const [, setRowAction] =
@@ -56,6 +56,8 @@ export function TicketsTable({
     data,
     columns,
     pageCount,
+    filteredRowCount: totalCount,
+    totalRowCount: totalCount,
     enableAdvancedFilter: false,
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],
