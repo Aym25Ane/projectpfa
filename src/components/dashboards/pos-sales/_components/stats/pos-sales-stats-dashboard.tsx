@@ -45,7 +45,7 @@ export function POSSalesStatsDashboard({
   return (
     <div className="space-y-6">
       {/* Primary Metrics - Revenue Focus */}
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Gross Revenue"
           value={formatCurrency(summary.revenue.value)}
@@ -80,7 +80,7 @@ export function POSSalesStatsDashboard({
       </div>
 
       {/* Secondary Metrics - Items & Customers */}
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Items Sold"
           value={itemsSold.toLocaleString()}
@@ -113,8 +113,8 @@ export function POSSalesStatsDashboard({
       {/* Outstanding Loans Alert */}
       {summary.outstandingLoans.count > 0 && (
         <div className="rounded-lg border border-orange-200 bg-orange-50 p-4 dark:border-orange-800 dark:bg-orange-950">
-          <div className="flex items-center gap-3">
-            <div className="rounded-full bg-orange-100 p-2 dark:bg-orange-900">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="w-fit rounded-full bg-orange-100 p-2 dark:bg-orange-900">
               <AlertTriangle className="h-5 w-5 text-orange-600" />
             </div>
             <div className="flex-1">
@@ -129,7 +129,7 @@ export function POSSalesStatsDashboard({
                 </span>
               </p>
             </div>
-            <div className="text-right">
+            <div className="text-left sm:text-right">
               <p className="text-2xl font-bold text-orange-800 dark:text-orange-200">
                 {formatCurrency(summary.outstandingLoans.amount)}
               </p>
@@ -142,8 +142,8 @@ export function POSSalesStatsDashboard({
       {/* Returns Alert if significant */}
       {summary.returns.count > 0 && summary.returns.amount > 0 && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-950">
-          <div className="flex items-center gap-3">
-            <div className="rounded-full bg-red-100 p-2 dark:bg-red-900">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="w-fit rounded-full bg-red-100 p-2 dark:bg-red-900">
               <RefreshCcw className="h-5 w-5 text-red-600" />
             </div>
             <div className="flex-1">
@@ -165,16 +165,20 @@ export function POSSalesStatsDashboard({
 
       {/* Charts Row */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <HourlyTrendChart
-          data={hourlyTrend}
-          title={`Sales Activity (${periodLabel})`}
-        />
-        <PaymentMethodChart data={paymentMix} />
+        <div className="min-w-0">
+          <HourlyTrendChart
+            data={hourlyTrend}
+            title={`Sales Activity (${periodLabel})`}
+          />
+        </div>
+        <div className="min-w-0">
+          <PaymentMethodChart data={paymentMix} />
+        </div>
       </div>
 
       {/* Loyalty Section */}
       {(loyalty.pointsEarned > 0 || loyalty.pointsRedeemed > 0) && (
-        <div className="grid gap-4 grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <StatCard
             title="Points Earned"
             value={loyalty.pointsEarned.toLocaleString()}
@@ -188,7 +192,7 @@ export function POSSalesStatsDashboard({
           <StatCard
             title="Redemption Rate"
             value={`${(loyalty.redemptionRate * 100).toFixed(1)}%`}
-            className="col-span-2 lg:col-span-1"
+            className="sm:col-span-2 lg:col-span-1"
             icon={<ReceiptText className="h-4 w-4" />}
           />
         </div>
@@ -196,8 +200,12 @@ export function POSSalesStatsDashboard({
 
       {/* Tables Row */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <TopProductsTable products={topProducts} />
-        <CashierPerformanceTable cashiers={cashierPerformance} />
+        <div className="min-w-0">
+          <TopProductsTable products={topProducts} />
+        </div>
+        <div className="min-w-0">
+          <CashierPerformanceTable cashiers={cashierPerformance} />
+        </div>
       </div>
     </div>
   )

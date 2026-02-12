@@ -44,7 +44,7 @@ export function WarehouseSelector({
       value={selectedId?.toString() ?? "all"}
       onValueChange={handleSelect}
     >
-      <SelectTrigger className="w-[200px]">
+      <SelectTrigger className="w-full sm:w-[220px]">
         <SelectValue placeholder="Select warehouse" />
       </SelectTrigger>
       <SelectContent>

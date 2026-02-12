@@ -14,6 +14,11 @@ import type { GetPOSSalesSchema } from "./validations"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
+interface CustomDateRangeInput {
+  from?: Date
+  to?: Date
+}
+
 // Utility function to calculate percentage change
 function percentageChange(current: number, previous: number): number {
   if (previous === 0) {
@@ -657,13 +662,28 @@ export async function getPOSSalesSummary(
 }
 
 // Date range helper - returns current period and previous period for comparison
-function getDateRangeWithComparison(preset: DateRangePreset): {
+function getDateRangeWithComparison(
+  preset: DateRangePreset,
+  customDateRange?: CustomDateRangeInput
+): {
   current: { start: Date; end: Date }
   previous: { start: Date; end: Date }
   periodLabel: string
   comparisonLabel: string
 } {
   const now = new Date()
+
+  const getMonthStart = (monthOffset: number) => {
+    const date = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1)
+    date.setHours(0, 0, 0, 0)
+    return date
+  }
+
+  const getMonthEnd = (monthOffset: number) => {
+    const date = new Date(now.getFullYear(), now.getMonth() + monthOffset + 1, 0)
+    date.setHours(23, 59, 59, 999)
+    return date
+  }
 
   // Current period end is always end of today (or today for yesterday)
   const currentEnd = new Date(now)
@@ -744,6 +764,114 @@ function getDateRangeWithComparison(preset: DateRangePreset): {
         comparisonLabel: "vs previous 30 days",
       }
     }
+    case "currentMonth": {
+      const startOfCurrentMonth = getMonthStart(0)
+      const startOfPreviousMonth = getMonthStart(-1)
+      const endOfPreviousMonth = getMonthEnd(-1)
+
+      return {
+        current: { start: startOfCurrentMonth, end: currentEnd },
+        previous: {
+          start: startOfPreviousMonth,
+          end: endOfPreviousMonth,
+        },
+        periodLabel: "Current Month",
+        comparisonLabel: "vs last month",
+      }
+    }
+    case "lastMonth": {
+      const startOfLastMonth = getMonthStart(-1)
+      const endOfLastMonth = getMonthEnd(-1)
+      const startOfTwoMonthsAgo = getMonthStart(-2)
+      const endOfTwoMonthsAgo = getMonthEnd(-2)
+
+      return {
+        current: { start: startOfLastMonth, end: endOfLastMonth },
+        previous: {
+          start: startOfTwoMonthsAgo,
+          end: endOfTwoMonthsAgo,
+        },
+        periodLabel: "Last Month",
+        comparisonLabel: "vs previous month",
+      }
+    }
+    case "last2Months": {
+      const startOfLast2Months = getMonthStart(-1)
+      const startOfPrevious2Months = getMonthStart(-3)
+      const endOfPrevious2Months = getMonthEnd(-2)
+
+      return {
+        current: { start: startOfLast2Months, end: currentEnd },
+        previous: {
+          start: startOfPrevious2Months,
+          end: endOfPrevious2Months,
+        },
+        periodLabel: "Last 2 Months",
+        comparisonLabel: "vs previous 2 months",
+      }
+    }
+    case "last3Months": {
+      const startOfLast3Months = getMonthStart(-2)
+      const startOfPrevious3Months = getMonthStart(-5)
+      const endOfPrevious3Months = getMonthEnd(-3)
+
+      return {
+        current: { start: startOfLast3Months, end: currentEnd },
+        previous: {
+          start: startOfPrevious3Months,
+          end: endOfPrevious3Months,
+        },
+        periodLabel: "Last 3 Months",
+        comparisonLabel: "vs previous 3 months",
+      }
+    }
+    case "custom": {
+      if (customDateRange?.from || customDateRange?.to) {
+        const rangeStart = new Date(customDateRange.from ?? customDateRange.to ?? now)
+        const rangeEnd = new Date(customDateRange.to ?? customDateRange.from ?? now)
+
+        rangeStart.setHours(0, 0, 0, 0)
+        rangeEnd.setHours(23, 59, 59, 999)
+
+        if (rangeStart.getTime() > rangeEnd.getTime()) {
+          const swap = new Date(rangeStart)
+          rangeStart.setTime(rangeEnd.getTime())
+          rangeEnd.setTime(swap.getTime())
+          rangeStart.setHours(0, 0, 0, 0)
+          rangeEnd.setHours(23, 59, 59, 999)
+        }
+
+        const daysInRange = Math.max(
+          1,
+          Math.ceil((rangeEnd.getTime() - rangeStart.getTime() + 1) / 86400000)
+        )
+
+        const previousEnd = new Date(rangeStart)
+        previousEnd.setDate(previousEnd.getDate() - 1)
+        previousEnd.setHours(23, 59, 59, 999)
+
+        const previousStart = new Date(previousEnd)
+        previousStart.setDate(previousStart.getDate() - (daysInRange - 1))
+        previousStart.setHours(0, 0, 0, 0)
+
+        return {
+          current: { start: rangeStart, end: rangeEnd },
+          previous: { start: previousStart, end: previousEnd },
+          periodLabel: "Custom Range",
+          comparisonLabel: `vs previous ${daysInRange} day${daysInRange > 1 ? "s" : ""}`,
+        }
+      }
+
+      return {
+        current: { start: currentStart, end: currentEnd },
+        previous: {
+          start: new Date(currentStart.getTime() - 86400000),
+          end: new Date(currentEnd.getTime() - 86400000),
+        },
+        periodLabel: "Today",
+        comparisonLabel: "vs yesterday",
+      }
+    }
     default:
       return {
         current: { start: currentStart, end: currentEnd },
@@ -758,21 +886,40 @@ function getDateRangeWithComparison(preset: DateRangePreset): {
 }
 
 // Simple date range helper (for individual queries that don't need comparison)
-function getDateRange(preset: DateRangePreset): { start: Date; end: Date } {
-  const { current } = getDateRangeWithComparison(preset)
+function getDateRange(
+  preset: DateRangePreset,
+  customDateRange?: CustomDateRangeInput
+): { start: Date; end: Date } {
+  const { current } = getDateRangeWithComparison(preset, customDateRange)
   return current
+}
+
+function getCustomRangeCacheKey(customDateRange?: CustomDateRangeInput): string {
+  if (!customDateRange?.from && !customDateRange?.to) {
+    return "none"
+  }
+
+  const fromKey = customDateRange.from
+    ? customDateRange.from.getTime().toString()
+    : "none"
+  const toKey = customDateRange.to
+    ? customDateRange.to.getTime().toString()
+    : "none"
+
+  return `${fromKey}-${toKey}`
 }
 
 // Get top selling products
 export async function getTopProducts(
   warehouseId?: number,
   preset: DateRangePreset = "today",
+  customDateRange?: CustomDateRangeInput,
   limit = 10
 ): Promise<TopProduct[]> {
   return await unstable_cache(
     async () => {
       try {
-        const { start, end } = getDateRange(preset)
+        const { start, end } = getDateRange(preset, customDateRange)
         const warehouseFilter = warehouseId ? { warehouseId } : {}
 
         const topProducts = await db.pOSSaleItem.groupBy({
@@ -806,7 +953,9 @@ export async function getTopProducts(
         return []
       }
     },
-    [`top-products-${warehouseId ?? "all"}-${preset}-${limit}`],
+    [
+      `top-products-${warehouseId ?? "all"}-${preset}-${limit}-${getCustomRangeCacheKey(customDateRange)}`,
+    ],
     {
       revalidate: 60,
       tags: ["pos-sales", `warehouse-${warehouseId ?? "all"}`],
@@ -818,12 +967,13 @@ export async function getTopProducts(
 export async function getCashierPerformance(
   warehouseId?: number,
   preset: DateRangePreset = "today",
+  customDateRange?: CustomDateRangeInput,
   limit = 10
 ): Promise<CashierPerformance[]> {
   return await unstable_cache(
     async () => {
       try {
-        const { start, end } = getDateRange(preset)
+        const { start, end } = getDateRange(preset, customDateRange)
         const warehouseFilter = warehouseId ? { warehouseId } : {}
 
         // Get sales grouped by cashier
@@ -883,7 +1033,9 @@ export async function getCashierPerformance(
         return []
       }
     },
-    [`cashier-performance-${warehouseId ?? "all"}-${preset}-${limit}`],
+    [
+      `cashier-performance-${warehouseId ?? "all"}-${preset}-${limit}-${getCustomRangeCacheKey(customDateRange)}`,
+    ],
     {
       revalidate: 60,
       tags: ["pos-sales", `warehouse-${warehouseId ?? "all"}`],
@@ -894,12 +1046,13 @@ export async function getCashierPerformance(
 // Get hourly sales trend
 export async function getHourlyTrend(
   warehouseId?: number,
-  preset: DateRangePreset = "today"
+  preset: DateRangePreset = "today",
+  customDateRange?: CustomDateRangeInput
 ): Promise<HourlyTrend[]> {
   return await unstable_cache(
     async () => {
       try {
-        const { start, end } = getDateRange(preset)
+        const { start, end } = getDateRange(preset, customDateRange)
         const warehouseFilter = warehouseId ? { warehouseId } : {}
 
         const sales = await db.pOSSale.findMany({
@@ -937,7 +1090,9 @@ export async function getHourlyTrend(
         return []
       }
     },
-    [`hourly-trend-${warehouseId ?? "all"}-${preset}`],
+    [
+      `hourly-trend-${warehouseId ?? "all"}-${preset}-${getCustomRangeCacheKey(customDateRange)}`,
+    ],
     {
       revalidate: 60,
       tags: ["pos-sales", `warehouse-${warehouseId ?? "all"}`],
@@ -948,12 +1103,13 @@ export async function getHourlyTrend(
 // Get loyalty metrics
 export async function getLoyaltyMetrics(
   warehouseId?: number,
-  preset: DateRangePreset = "today"
+  preset: DateRangePreset = "today",
+  customDateRange?: CustomDateRangeInput
 ): Promise<LoyaltyMetrics> {
   return await unstable_cache(
     async () => {
       try {
-        const { start, end } = getDateRange(preset)
+        const { start, end } = getDateRange(preset, customDateRange)
         const warehouseFilter = warehouseId ? { warehouseId } : {}
 
         const aggregate = await db.pOSSale.aggregate({
@@ -981,7 +1137,9 @@ export async function getLoyaltyMetrics(
         return { pointsEarned: 0, pointsRedeemed: 0, redemptionRate: 0 }
       }
     },
-    [`loyalty-metrics-${warehouseId ?? "all"}-${preset}`],
+    [
+      `loyalty-metrics-${warehouseId ?? "all"}-${preset}-${getCustomRangeCacheKey(customDateRange)}`,
+    ],
     {
       revalidate: 60,
       tags: ["pos-sales", `warehouse-${warehouseId ?? "all"}`],
@@ -993,13 +1151,14 @@ export async function getLoyaltyMetrics(
 // This is the main function that calculates all metrics correctly
 export async function getPOSSalesExtendedStats(
   warehouseId?: number,
-  preset: DateRangePreset = "today"
+  preset: DateRangePreset = "today",
+  customDateRange?: CustomDateRangeInput
 ): Promise<POSSalesExtendedStats> {
   return await unstable_cache(
     async () => {
       try {
         const { current, previous, periodLabel, comparisonLabel } =
-          getDateRangeWithComparison(preset)
+          getDateRangeWithComparison(preset, customDateRange)
         const warehouseFilter = warehouseId ? { warehouseId } : {}
 
         // Build filters for current period
@@ -1105,9 +1264,9 @@ export async function getPOSSalesExtendedStats(
             _count: true,
           }),
           // Other metrics
-          getTopProducts(warehouseId, preset, 10),
-          getCashierPerformance(warehouseId, preset, 10),
-          getHourlyTrend(warehouseId, preset),
+          getTopProducts(warehouseId, preset, customDateRange, 10),
+          getCashierPerformance(warehouseId, preset, customDateRange, 10),
+          getHourlyTrend(warehouseId, preset, customDateRange),
           db.pOSSale.groupBy({
             by: ["paymentMethod"],
             where: currentCompletedFilter,
@@ -1121,7 +1280,7 @@ export async function getPOSSalesExtendedStats(
             },
             _count: true,
           }),
-          getLoyaltyMetrics(warehouseId, preset),
+          getLoyaltyMetrics(warehouseId, preset, customDateRange),
           db.pOSSale.findMany({
             where: currentCompletedFilter,
             select: { customerId: true },
@@ -1256,7 +1415,9 @@ export async function getPOSSalesExtendedStats(
         }
       }
     },
-    [`extended-stats-${warehouseId ?? "all"}-${preset}`],
+    [
+      `extended-stats-${warehouseId ?? "all"}-${preset}-${getCustomRangeCacheKey(customDateRange)}`,
+    ],
     {
       revalidate: 60,
       tags: ["pos-sales", `warehouse-${warehouseId ?? "all"}`],

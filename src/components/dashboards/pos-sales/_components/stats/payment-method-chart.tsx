@@ -59,7 +59,7 @@ export function PaymentMethodChart({
         <CardTitle className="text-base font-medium">{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="flex flex-col sm:flex-row items-center gap-4">
+        <div className="flex min-w-0 flex-col items-center gap-4 md:flex-row">
           <div className="h-[180px] w-[180px]">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -79,7 +79,7 @@ export function PaymentMethodChart({
               </PieChart>
             </ResponsiveContainer>
           </div>
-          <div className="flex-1 space-y-2">
+          <div className="w-full min-w-0 flex-1 space-y-2">
             {chartData.map((item, index) => (
               <div
                 key={item.name}
@@ -90,7 +90,7 @@ export function PaymentMethodChart({
                     className="h-3 w-3 rounded-full"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="font-medium">{item.name}</span>
+                  <span className="min-w-0 truncate font-medium">{item.name}</span>
                 </div>
                 <div className="flex items-center gap-3 text-muted-foreground">
                   <span>{item.value}</span>

@@ -25,7 +25,11 @@ const PERIOD_LABELS: Record<DateRangePreset, string> = {
   yesterday: "Yesterday",
   last7days: "Last 7 Days",
   last30days: "Last 30 Days",
-  custom: "Custom",
+  currentMonth: "Current Month",
+  lastMonth: "Last Month",
+  last2Months: "Last 2 Months",
+  last3Months: "Last 3 Months",
+  custom: "Custom Range",
 }
 
 function StatCardSkeleton() {
@@ -129,14 +133,14 @@ function StatsSkeleton() {
   return (
     <div className="space-y-6">
       {/* Primary Metrics - 4 cards */}
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <StatCardSkeleton key={`primary-${i}`} />
         ))}
       </div>
 
       {/* Secondary Metrics - 4 cards */}
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <StatCardSkeleton key={`secondary-${i}`} />
         ))}
@@ -163,11 +167,17 @@ function StatsSkeleton() {
 async function StatsContent({
   warehouseId,
   period,
+  customDateRange,
 }: {
   warehouseId: number
   period: DateRangePreset
+  customDateRange?: { from?: Date; to?: Date }
 }) {
-  const stats = await getPOSSalesExtendedStats(warehouseId, period)
+  const stats = await getPOSSalesExtendedStats(
+    warehouseId,
+    period,
+    customDateRange
+  )
 
   return (
     <POSSalesStatsDashboard stats={stats} periodLabel={PERIOD_LABELS[period]} />
@@ -179,6 +189,21 @@ export default async function WarehousePOSSalesStatsPage(
 ) {
   const searchParams = await props.searchParams
 
+  const parseDateParam = (value: string | undefined) => {
+    if (!value) return undefined
+
+    const numericValue = Number(value)
+    if (!Number.isNaN(numericValue)) {
+      const numericDate = new Date(numericValue)
+      if (!Number.isNaN(numericDate.getTime())) {
+        return numericDate
+      }
+    }
+
+    const dateValue = new Date(value)
+    return Number.isNaN(dateValue.getTime()) ? undefined : dateValue
+  }
+
   // Get the period from search params, default to "today"
   const periodParam = searchParams.period as string | undefined
   const period: DateRangePreset = [
@@ -186,9 +211,28 @@ export default async function WarehousePOSSalesStatsPage(
     "yesterday",
     "last7days",
     "last30days",
+    "currentMonth",
+    "lastMonth",
+    "last2Months",
+    "last3Months",
+    "custom",
   ].includes(periodParam ?? "")
     ? (periodParam as DateRangePreset)
     : "today"
+
+  const fromParam = searchParams.from as string | undefined
+  const toParam = searchParams.to as string | undefined
+
+  const fromDate = parseDateParam(fromParam)
+  const toDate = parseDateParam(toParam)
+
+  const customDateRange =
+    period === "custom" && (fromDate || toDate)
+      ? {
+          from: fromDate,
+          to: toDate,
+        }
+      : undefined
 
   // Get current warehouse
   const warehouse = await getCurrentManagedWarehouse()
@@ -199,7 +243,7 @@ export default async function WarehousePOSSalesStatsPage(
   return (
     <Shell className="gap-4">
       {/* Header */}
-      <div className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-center gap-3">
           <div className="rounded-full p-2 bg-primary/10">
             <BarChart3 className="h-5 w-5 text-primary" />
@@ -213,12 +257,18 @@ export default async function WarehousePOSSalesStatsPage(
             </p>
           </div>
         </div>
-        <DateRangeSelector value={period} />
+        <div className="w-full min-w-0 sm:w-auto">
+          <DateRangeSelector value={period} from={fromDate} to={toDate} />
+        </div>
       </div>
 
       {/* Stats Dashboard */}
       <React.Suspense fallback={<StatsSkeleton />}>
-        <StatsContent warehouseId={warehouse.id} period={period} />
+        <StatsContent
+          warehouseId={warehouse.id}
+          period={period}
+          customDateRange={customDateRange}
+        />
       </React.Suspense>
     </Shell>
   )
