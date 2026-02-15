@@ -124,15 +124,46 @@ async function verifyWasenderSignature(request: NextRequest): Promise<boolean> {
     return true
   }
 
-  const signature = request.headers.get("x-webhook-signature")
+  const authHeader = request.headers.get("authorization")
+  const bearerToken = authHeader?.toLowerCase().startsWith("bearer ")
+    ? authHeader.slice(7).trim()
+    : null
 
-  if (!signature) {
-    console.warn("[WhatsApp Webhook] No X-Webhook-Signature header found")
+  const candidates = [
+    request.headers.get("x-webhook-signature"),
+    request.headers.get("x-webhook-token"),
+    request.headers.get("x-wasender-signature"),
+    request.headers.get("x-signature"),
+    bearerToken,
+    request.nextUrl.searchParams.get("signature"),
+    request.nextUrl.searchParams.get("token"),
+    request.nextUrl.searchParams.get("secret"),
+  ]
+    .map((value) => value?.trim())
+    .filter((value): value is string => Boolean(value))
+
+  if (candidates.length === 0) {
+    console.warn(
+      "[WhatsApp Webhook] No webhook signature/token found in headers or query"
+    )
     return false
   }
 
-  // WasenderAPI uses direct comparison of the secret
-  return signature === webhookSecret
+  const normalizedSecret = webhookSecret.trim()
+
+  for (const candidate of candidates) {
+    if (candidate === normalizedSecret) {
+      return true
+    }
+
+    // Some providers prefix signatures, e.g. "sha256=<secret>"
+    const [, maybeValue] = candidate.split("=")
+    if (maybeValue && maybeValue.trim() === normalizedSecret) {
+      return true
+    }
+  }
+
+  return false
 }
 
 export async function POST(request: NextRequest) {
