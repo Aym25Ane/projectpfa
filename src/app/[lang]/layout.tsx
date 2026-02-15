@@ -3,6 +3,7 @@ import { auth } from "@/auth"
 
 import { i18n } from "@/configs/i18n"
 import { resolveLocaleParam } from "@/lib/locale"
+import { getSiteUrl } from "@/lib/seo"
 import { cn } from "@/lib/utils"
 
 import "../globals.css"
@@ -19,7 +20,6 @@ import type { ReactNode } from "react"
 
 import { Toaster as Sonner } from "@/components/ui/sonner"
 import { Toaster } from "@/components/ui/toaster"
-import InstallPWA from "@/components/install-pwa"
 import OfflineAccessSync from "@/components/offline-access-sync"
 import ServiceWorkerRegister from "@/components/service-worker-register"
 
@@ -31,8 +31,19 @@ export const metadata: Metadata = {
     default: "Maroc Affiliate",
   },
   description: "Professional affiliate and inventory management platform",
-  metadataBase: new URL(process.env.BASE_URL as string),
+  metadataBase: getSiteUrl(),
   applicationName: "Maroc Affiliate",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -82,7 +93,7 @@ export const viewport: Viewport = {
   userScalable: false,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: light)", color: "#166534" },
     { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 }
@@ -139,7 +150,6 @@ export default async function RootLayout({
           {/* <SpeedInsights /> - Disabled for debugging */}
           <OfflineAccessSync locale={locale} />
           <ServiceWorkerRegister />
-          <InstallPWA />
           <Toaster />
           <Sonner />
         </Providers>
