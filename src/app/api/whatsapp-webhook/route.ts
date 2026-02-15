@@ -41,15 +41,19 @@ const VERIFY_TOKEN = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN
 // Types for Warehouse Stock
 // =============================================================================
 
-interface WarehouseInfo {
-  id: number
-  name: string
-}
-
 interface ProductStockSummary {
   id: number
   name: string
   code: string
+  totalStock: number
+  reservedStock: number
+  availableStock: number
+  warehouses: WarehouseStockBreakdown[]
+}
+
+interface WarehouseStockBreakdown {
+  warehouseId: number
+  warehouseName: string
   totalStock: number
   reservedStock: number
   availableStock: number
@@ -68,9 +72,9 @@ interface ProductStockDetail extends ProductStockSummary {
 
 type SellerCommandContext = {
   visibility: SellerVisibilityContext
+  sellerId: string
   sellerName?: string
   sellerFirstName?: string
-  warehouse?: WarehouseInfo
 }
 
 // =============================================================================
@@ -181,12 +185,19 @@ export async function POST(request: NextRequest) {
 
   // Get rate limiter
   const rateLimiter = getWhatsAppRateLimiter()
+  const numberAccessMap = await getNumberAccessMap()
 
   // Process each message
   const senderCache = new Map<string, SellerCommandContext | null>()
 
   for (const message of messages) {
-    await processMessage(message, provider, senderCache, rateLimiter)
+    await processMessage(
+      message,
+      provider,
+      senderCache,
+      rateLimiter,
+      numberAccessMap
+    )
   }
 
   return NextResponse.json({ ok: true })
@@ -200,65 +211,14 @@ async function processMessage(
   message: WhatsAppIncomingMessage,
   provider: WhatsAppProvider,
   senderCache: Map<string, SellerCommandContext | null>,
-  rateLimiter: ReturnType<typeof getWhatsAppRateLimiter>
+  rateLimiter: ReturnType<typeof getWhatsAppRateLimiter>,
+  numberAccessMap: Map<string, Set<string>>
 ) {
   const normalised = message.text.trim().toLowerCase()
   const compliance = getWhatsAppCompliance()
 
   // Record that we received a response (for response rate tracking)
   await compliance.recordResponseReceived("default")
-
-  // ==========================================================================
-  // Point 3: Respect Opt-Out Requests
-  // ==========================================================================
-  if (compliance.isOptOutRequest(normalised)) {
-    await compliance.handleOptOut(message.from)
-    await sendThrottledReply(
-      provider,
-      rateLimiter,
-      message.from,
-      compliance.getOptOutConfirmation(),
-      message.messageId
-    )
-    console.log(`[WhatsApp Webhook] User ${message.from} opted out`)
-    return
-  }
-
-  // Handle opt-in request (START)
-  if (normalised === "start") {
-    // Re-enable messaging for this user
-    try {
-      await db.whatsAppOptOut.delete({
-        where: { phoneNumber: message.from },
-      })
-      await sendThrottledReply(
-        provider,
-        rateLimiter,
-        message.from,
-        "مرحباً بك مجدداً! ستتلقى الرسائل منا الآن. أرسل 'stock' لعرض المنتجات المتاحة أو 'aide' للمزيد من الأوامر.",
-        message.messageId
-      )
-      console.log(`[WhatsApp Webhook] User ${message.from} opted back in`)
-    } catch {
-      // User wasn't opted out
-      await sendThrottledReply(
-        provider,
-        rateLimiter,
-        message.from,
-        "أنت مشترك بالفعل. أرسل 'stock' لعرض المنتجات المتاحة أو 'aide' للمزيد من الأوامر.",
-        message.messageId
-      )
-    }
-    return
-  }
-
-  // Check if user has opted out before processing
-  if (await compliance.hasOptedOut(message.from)) {
-    console.log(
-      `[WhatsApp Webhook] Ignoring message from opted-out user: ${message.from}`
-    )
-    return // Don't respond to opted-out users
-  }
 
   // ==========================================================================
   // Point 4: Check messaging limits
@@ -273,27 +233,29 @@ async function processMessage(
   }
 
   // Resolve seller context (with caching)
-  let senderContext = senderCache.get(message.from)
+  const inboundCacheKey = (message.to ?? "").trim().toLowerCase()
+  const senderCacheKey = `${message.from}::${inboundCacheKey}`
+  let senderContext = senderCache.get(senderCacheKey)
 
   if (senderContext === undefined) {
-    const resolved = await resolveSellerContext(message.from)
-    senderCache.set(message.from, resolved)
+    const resolved = await resolveSellerContext(
+      message.from,
+      message.to,
+      numberAccessMap
+    )
+    senderCache.set(senderCacheKey, resolved)
     senderContext = resolved
   }
 
-  // Unknown sender
+  // Unknown sender or not authorized for the receiving number
   if (!senderContext) {
-    await sendThrottledReply(
-      provider,
-      rateLimiter,
-      message.from,
-      "لم نتمكن من العثور على حساب بائع مرتبط بهذا الرقم. يرجى التواصل مع الدعم للحصول على صلاحية الوصول.\n\nأرسل 'STOP' لإلغاء الاشتراك.",
-      message.messageId
+    console.info(
+      `[WhatsApp Webhook] Ignoring message from unauthorized/unknown sender: ${message.from}`
     )
     return
   }
 
-  const { visibility, sellerFirstName, warehouse } = senderContext
+  const { visibility, sellerFirstName } = senderContext
 
   // Get personalized greeting
   const greeting = sellerFirstName
@@ -302,13 +264,10 @@ async function processMessage(
 
   // Handle "stock" command
   if (normalised === "stock") {
-    // Use warehouse-specific stock if available
-    const summaries = warehouse
-      ? await getWarehouseProductStockSummaries(warehouse.id, visibility)
-      : []
+    const summaries = await getAllWarehousesProductStockSummaries(visibility)
 
     const body = summaries.length
-      ? buildStockListResponse(summaries, sellerFirstName, warehouse?.name)
+      ? buildStockListResponse(summaries, sellerFirstName)
       : greeting
         ? `${greeting}! لا تتوفر بيانات المخزون حالياً.`
         : "لا تتوفر بيانات المخزون حالياً."
@@ -326,22 +285,19 @@ async function processMessage(
   // Handle numeric input (product selection)
   if (/^\d+$/.test(normalised)) {
     const index = Number.parseInt(normalised, 10)
-    const summaries = warehouse
-      ? await getWarehouseProductStockSummaries(warehouse.id, visibility)
-      : []
+    const summaries = await getAllWarehousesProductStockSummaries(visibility)
     const selected = summaries[index - 1]
 
     let body =
       "لم نتمكن من العثور على هذا الرقم. أرسل 'stock' لعرض القائمة مرة أخرى."
 
-    if (selected && warehouse) {
-      const detail = await getWarehouseProductStockDetail(
+    if (selected) {
+      const detail = await getProductStockDetailAcrossWarehouses(
         selected.id,
-        warehouse.id,
         visibility
       )
       body = detail
-        ? buildStockDetailResponse(detail, warehouse.name)
+        ? buildStockDetailResponse(detail)
         : "لم نتمكن من تحميل المخزون لهذا المنتج. أرسل 'stock' لتحديث القائمة."
     }
 
@@ -373,7 +329,7 @@ async function processMessage(
     provider,
     rateLimiter,
     message.from,
-    "أرسل 'stock' لعرض المنتجات المتاحة أو 'aide' للمزيد من الأوامر.\n\nأرسل 'STOP' لإلغاء الاشتراك.",
+    "أرسل 'stock' لعرض المنتجات المتاحة أو 'aide' للمزيد من الأوامر.",
     message.messageId
   )
 }
@@ -422,7 +378,9 @@ async function sendThrottledReply(
 // =============================================================================
 
 async function resolveSellerContext(
-  rawPhone: string
+  rawPhone: string,
+  inboundNumber?: string,
+  numberAccessMap?: Map<string, Set<string>>
 ): Promise<SellerCommandContext | null> {
   const candidates = buildPhoneCandidates(rawPhone)
 
@@ -447,6 +405,8 @@ async function resolveSellerContext(
       id: true,
       firstName: true,
       lastName: true,
+      phone: true,
+      whatsappNumber: true,
     },
   })
 
@@ -454,23 +414,28 @@ async function resolveSellerContext(
     return null
   }
 
-  // Get the first active warehouse (for now we use just one)
-  const warehouse = await db.warehouse.findFirst({
-    where: { isActive: true },
-    select: { id: true, name: true },
-    orderBy: { id: "asc" },
-  })
+  if (
+    inboundNumber &&
+    !isSellerAllowedForInboundNumber(
+      user,
+      candidates,
+      inboundNumber,
+      numberAccessMap
+    )
+  ) {
+    return null
+  }
 
   try {
     const visibility = await loadSellerVisibilityContext(user.id)
     return {
       visibility,
+      sellerId: user.id,
       sellerName:
         user.firstName && user.lastName
           ? `${user.firstName} ${user.lastName}`
           : user.firstName || undefined,
       sellerFirstName: user.firstName || undefined,
-      warehouse: warehouse ?? undefined,
     }
   } catch (error) {
     console.error({
@@ -480,6 +445,181 @@ async function resolveSellerContext(
     })
     return null
   }
+}
+
+// Optional inbound access control.
+// Supports Meta phone numbers and Wasender sessions.
+// Preferred format:
+// WHATSAPP_INBOUND_ALLOWED_SELLERS='{"212600000001":["seller-id-1","212611223344"],"session:main-device":["seller-id-2"]}'
+// Backward-compatible with WHATSAPP_NUMBER_ALLOWED_SELLERS.
+// Values can be seller IDs or phone numbers.
+async function getNumberAccessMap(): Promise<Map<string, Set<string>>> {
+  const map = new Map<string, Set<string>>()
+
+  const dbConfig = await db.whatsAppConfig.findFirst({
+    orderBy: { createdAt: "desc" },
+    select: { inboundAllowedSellers: true },
+  })
+
+  if (
+    dbConfig?.inboundAllowedSellers &&
+    typeof dbConfig.inboundAllowedSellers === "object" &&
+    !Array.isArray(dbConfig.inboundAllowedSellers)
+  ) {
+    for (const [inboundNumber, allowed] of Object.entries(
+      dbConfig.inboundAllowedSellers as Record<string, unknown>
+    )) {
+      const normalizedInbound = normalizeInboundKey(inboundNumber)
+      if (!normalizedInbound || !Array.isArray(allowed)) {
+        continue
+      }
+
+      const allowedSet = new Set<string>()
+      for (const value of allowed) {
+        if (typeof value !== "string") continue
+
+        const trimmed = value.trim()
+        if (!trimmed) continue
+
+        allowedSet.add(trimmed)
+        allowedSet.add(trimmed.toLowerCase())
+
+        const normalized = normalizePhoneDigits(trimmed)
+        if (normalized) {
+          allowedSet.add(normalized)
+          for (const candidate of buildPhoneCandidates(normalized)) {
+            allowedSet.add(candidate)
+            allowedSet.add(candidate.toLowerCase())
+          }
+        }
+      }
+
+      map.set(normalizedInbound, allowedSet)
+    }
+
+    return map
+  }
+
+  const raw =
+    process.env.WHATSAPP_INBOUND_ALLOWED_SELLERS?.trim() ||
+    process.env.WHATSAPP_NUMBER_ALLOWED_SELLERS?.trim()
+
+  if (!raw) {
+    return map
+  }
+
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>
+
+    for (const [inboundNumber, allowed] of Object.entries(parsed)) {
+      const normalizedInbound = normalizeInboundKey(inboundNumber)
+      if (!normalizedInbound || !Array.isArray(allowed)) {
+        continue
+      }
+
+      const allowedSet = new Set<string>()
+      for (const value of allowed) {
+        if (typeof value !== "string") continue
+
+        const trimmed = value.trim()
+        if (!trimmed) continue
+
+        allowedSet.add(trimmed)
+        allowedSet.add(trimmed.toLowerCase())
+
+        const normalized = normalizePhoneDigits(trimmed)
+        if (normalized) {
+          allowedSet.add(normalized)
+          for (const candidate of buildPhoneCandidates(normalized)) {
+            allowedSet.add(candidate)
+            allowedSet.add(candidate.toLowerCase())
+          }
+        }
+      }
+
+      map.set(normalizedInbound, allowedSet)
+    }
+  } catch (error) {
+    console.error(
+      "[WhatsApp Webhook] Failed to parse inbound allow-list env",
+      error
+    )
+  }
+
+  return map
+}
+
+function normalizePhoneDigits(value: string): string {
+  return value.replace(/\D+/g, "")
+}
+
+function normalizeInboundKey(value: string): string {
+  const trimmed = value.trim()
+  if (!trimmed) {
+    return ""
+  }
+
+  const lower = trimmed.toLowerCase()
+  if (lower.startsWith("session:")) {
+    return lower
+  }
+
+  if (lower.startsWith("sid:")) {
+    const id = lower.slice(4).trim()
+    return id ? `session:${id}` : ""
+  }
+
+  const digits = normalizePhoneDigits(trimmed)
+  if (digits) {
+    return digits
+  }
+
+  return lower
+}
+
+function isSellerAllowedForInboundNumber(
+  user: { id: string; phone: string | null; whatsappNumber: string | null },
+  senderCandidates: string[],
+  inboundNumber: string,
+  map?: Map<string, Set<string>>
+): boolean {
+  const resolvedMap = map ?? new Map<string, Set<string>>()
+  if (resolvedMap.size === 0) {
+    return true
+  }
+
+  const normalizedInbound = normalizeInboundKey(inboundNumber)
+  if (!normalizedInbound) {
+    return true
+  }
+
+  const allowedSet = resolvedMap.get(normalizedInbound)
+
+  // Number not configured => allow by default
+  if (!allowedSet) {
+    return true
+  }
+
+  if (allowedSet.has(user.id)) {
+    return true
+  }
+
+  const knownPhones = [
+    ...senderCandidates,
+    ...(user.phone ? buildPhoneCandidates(user.phone) : []),
+    ...(user.whatsappNumber ? buildPhoneCandidates(user.whatsappNumber) : []),
+  ]
+
+  return knownPhones.some((phone) => {
+    const normalized = normalizePhoneDigits(phone)
+    const lower = phone.toLowerCase()
+
+    return (
+      allowedSet.has(phone) ||
+      allowedSet.has(lower) ||
+      (normalized ? allowedSet.has(normalized) : false)
+    )
+  })
 }
 
 // =============================================================================
@@ -505,11 +645,23 @@ const SIZE_LABEL_ORDER = [
   "T4",
 ]
 
-async function getWarehouseProductStockSummaries(
-  warehouseId: number,
+async function getAllWarehousesProductStockSummaries(
   visibility: SellerVisibilityContext
 ): Promise<ProductStockSummary[]> {
   const visibilityWhere = buildProductVisibilityWhere(visibility)
+
+  const warehouses = await db.warehouse.findMany({
+    where: { isActive: true },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  })
+
+  if (warehouses.length === 0) {
+    return []
+  }
+
+  const warehouseIds = warehouses.map((warehouse) => warehouse.id)
+  const warehouseNameMap = new Map(warehouses.map((w) => [w.id, w.name]))
 
   const products = await db.product.findMany({
     where: visibilityWhere,
@@ -522,8 +674,9 @@ async function getWarehouseProductStockSummaries(
         where: { isActive: true },
         select: {
           warehouseStocks: {
-            where: { warehouseId },
+            where: { warehouseId: { in: warehouseIds } },
             select: {
+              warehouseId: true,
               quantity: true,
               reservedQuantity: true,
             },
@@ -537,13 +690,41 @@ async function getWarehouseProductStockSummaries(
     .map((product) => {
       let totalStock = 0
       let reservedStock = 0
+      const warehouseMap = new Map<number, WarehouseStockBreakdown>()
 
       for (const assignment of product.productVariantAssignments) {
         for (const ws of assignment.warehouseStocks) {
           totalStock += ws.quantity
           reservedStock += ws.reservedQuantity ?? 0
+
+          const existing = warehouseMap.get(ws.warehouseId)
+          if (existing) {
+            existing.totalStock += ws.quantity
+            existing.reservedStock += ws.reservedQuantity ?? 0
+            existing.availableStock = Math.max(
+              existing.totalStock - existing.reservedStock,
+              0
+            )
+            continue
+          }
+
+          const warehouseName = warehouseNameMap.get(ws.warehouseId) ?? "مستودع"
+
+          const warehouseStock: WarehouseStockBreakdown = {
+            warehouseId: ws.warehouseId,
+            warehouseName,
+            totalStock: ws.quantity,
+            reservedStock: ws.reservedQuantity ?? 0,
+            availableStock: Math.max(ws.quantity - (ws.reservedQuantity ?? 0), 0),
+          }
+
+          warehouseMap.set(ws.warehouseId, warehouseStock)
         }
       }
+
+      const warehouses = Array.from(warehouseMap.values())
+        .filter((warehouse) => warehouse.availableStock > 0)
+        .sort((a, b) => b.availableStock - a.availableStock)
 
       return {
         id: product.id,
@@ -552,17 +733,30 @@ async function getWarehouseProductStockSummaries(
         totalStock,
         reservedStock,
         availableStock: Math.max(totalStock - reservedStock, 0),
+        warehouses,
       }
     })
     .filter((p) => p.availableStock > 0) // Only show products with stock
 }
 
-async function getWarehouseProductStockDetail(
+async function getProductStockDetailAcrossWarehouses(
   productId: number,
-  warehouseId: number,
   visibility: SellerVisibilityContext
 ): Promise<ProductStockDetail | null> {
   const visibilityWhere = buildProductVisibilityWhere(visibility)
+
+  const warehouses = await db.warehouse.findMany({
+    where: { isActive: true },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  })
+
+  if (warehouses.length === 0) {
+    return null
+  }
+
+  const warehouseIds = warehouses.map((warehouse) => warehouse.id)
+  const warehouseNameMap = new Map(warehouses.map((w) => [w.id, w.name]))
 
   const product = await db.product.findFirst({
     where: { AND: [{ id: productId }, visibilityWhere] },
@@ -584,8 +778,9 @@ async function getWarehouseProductStockDetail(
             },
           },
           warehouseStocks: {
-            where: { warehouseId },
+            where: { warehouseId: { in: warehouseIds } },
             select: {
+              warehouseId: true,
               quantity: true,
               reservedQuantity: true,
             },
@@ -602,6 +797,7 @@ async function getWarehouseProductStockDetail(
   let totalStock = 0
   let reservedStock = 0
   const variants: VariantStockSummary[] = []
+  const warehouseMap = new Map<number, WarehouseStockBreakdown>()
   const colorMap = new Map<string, Map<string, number>>()
   const sizeSet = new Set<string>()
 
@@ -623,6 +819,28 @@ async function getWarehouseProductStockDetail(
 
     totalStock += assignmentTotal
     reservedStock += assignmentReserved
+
+    for (const stock of assignment.warehouseStocks) {
+      const existing = warehouseMap.get(stock.warehouseId)
+      if (existing) {
+        existing.totalStock += stock.quantity
+        existing.reservedStock += stock.reservedQuantity ?? 0
+        existing.availableStock = Math.max(
+          existing.totalStock - existing.reservedStock,
+          0
+        )
+      } else {
+        const warehouseName = warehouseNameMap.get(stock.warehouseId) ?? "مستودع"
+
+        warehouseMap.set(stock.warehouseId, {
+          warehouseId: stock.warehouseId,
+          warehouseName,
+          totalStock: stock.quantity,
+          reservedStock: stock.reservedQuantity ?? 0,
+          availableStock: Math.max(stock.quantity - (stock.reservedQuantity ?? 0), 0),
+        })
+      }
+    }
 
     // Build variant label
     let label = productVariant.name
@@ -681,6 +899,9 @@ async function getWarehouseProductStockDetail(
     totalStock,
     reservedStock,
     availableStock,
+    warehouses: Array.from(warehouseMap.values())
+      .filter((warehouse) => warehouse.availableStock > 0)
+      .sort((a, b) => b.availableStock - a.availableStock),
     variants,
     colorSizeMatrix,
   }
@@ -737,46 +958,48 @@ function buildHelpResponse(): string {
     "• *aide* - عرض هذه الرسالة",
     "",
     "مثال: أرسل 'stock' ثم رد برقم المنتج لمعرفة المقاسات والألوان.",
-    "",
-    "───────────────",
-    "أرسل *STOP* لإلغاء الاشتراك.",
-    "أرسل *START* للاشتراك مرة أخرى.",
   ].join("\n")
 }
 
 function buildStockListResponse(
   summaries: ProductStockSummary[],
-  sellerName?: string,
-  warehouseName?: string
+  sellerName?: string
 ): string {
   // Personalized greeting if name is available
   const greeting = sellerName
     ? `مرحباً ${sellerName}! إليك آخر تحديث للمخزون:\n\n`
     : ""
 
-  // Include warehouse name if available
-  const warehouseHeader = warehouseName
-    ? `🏭 *المستودع: ${warehouseName}*\n\n`
-    : ""
-
   const header = "📦 *المنتجات المتاحة:*\n"
-  const lines = summaries.map((summary, index) => {
+  const lines = summaries.flatMap((summary, index) => {
     const lineNumber = index + 1
-    return `${lineNumber}. ${summary.name} — ${summary.availableStock} متوفر`
+    const productLine = `${lineNumber}. ${summary.name} — ${summary.availableStock} متوفر`
+
+    const warehouseLines = summary.warehouses.map(
+      (warehouse) => `   • ${warehouse.warehouseName}: ${warehouse.availableStock}`
+    )
+
+    return [productLine, ...warehouseLines]
   })
 
-  return `${greeting}${warehouseHeader}${header}${lines.join("\n")}\n\n_أرسل رقم المنتج للحصول على تفاصيل المخزون._`
+  return `${greeting}${header}${lines.join("\n")}\n\n_أرسل رقم المنتج للحصول على تفاصيل المخزون._`
 }
 
-function buildStockDetailResponse(
-  detail: ProductStockDetail,
-  warehouseName?: string
-): string {
+function buildStockDetailResponse(detail: ProductStockDetail): string {
   const lines = [
     `📦 *${detail.name}*`,
-    warehouseName ? `🏭 المستودع: ${warehouseName}` : "",
     `المجموع: ${detail.availableStock} قطعة`,
   ].filter(Boolean)
+
+  if (detail.warehouses.length > 0) {
+    lines.push("", "🏭 *المخزون حسب المستودع:*")
+    lines.push(
+      ...detail.warehouses.map(
+        (warehouse) =>
+          `• ${warehouse.warehouseName}: ${warehouse.availableStock}`
+      )
+    )
+  }
 
   if (detail.variantType === "COLOR_SIZE" && detail.colorSizeMatrix) {
     const matrixLines = formatColorSizeMatrix(detail.colorSizeMatrix)

@@ -64,7 +64,7 @@ export default async function WhatsAppPage({ params }: WhatsAppPageProps) {
   ])
 
   return (
-    <Shell className="gap-4 pb-10">
+    <Shell className="gap-2 ">
       <Suspense fallback={<WhatsAppAdminSkeleton />}>
         <WhatsAppAdminPage
           config={config}

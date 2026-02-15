@@ -33,19 +33,29 @@ interface POSSaleDetailDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   sale: POSSaleWithRelations | null
+  locale: string
+  dictionary: Record<string, string>
 }
 
 // Status badge component
-function SaleStatusBadge({ status }: { status: string }) {
+function SaleStatusBadge({
+  status,
+  completedLabel,
+  returnedLabel,
+}: {
+  status: string
+  completedLabel: string
+  returnedLabel: string
+}) {
   const config: Record<string, { color: string; label: string; icon: any }> = {
     COMPLETED: {
       color: "bg-green-100 text-green-800 border-green-200",
-      label: "Completed",
+      label: completedLabel,
       icon: CheckCircle,
     },
     RETURNED: {
       color: "bg-red-100 text-red-800 border-red-200",
-      label: "Returned",
+      label: returnedLabel,
       icon: Undo2,
     },
   }
@@ -69,36 +79,45 @@ function SaleStatusBadge({ status }: { status: string }) {
 function PaymentMethodBadge({
   method,
   paidAt,
+  labels,
 }: {
   method: string
   paidAt: Date | null
+  labels: {
+    cash: string
+    card: string
+    bankTransfer: string
+    mobilePayment: string
+    loanPaid: string
+    loanUnpaid: string
+  }
 }) {
   const config: Record<string, { color: string; label: string; icon: any }> = {
     CASH: {
       color: "bg-green-100 text-green-800 border-green-200",
-      label: "Cash",
+      label: labels.cash,
       icon: Banknote,
     },
     CARD: {
       color: "bg-blue-100 text-blue-800 border-blue-200",
-      label: "Card",
+      label: labels.card,
       icon: CreditCard,
     },
     BANK_TRANSFER: {
       color: "bg-purple-100 text-purple-800 border-purple-200",
-      label: "Bank Transfer",
+      label: labels.bankTransfer,
       icon: CreditCard,
     },
     MOBILE_PAYMENT: {
       color: "bg-indigo-100 text-indigo-800 border-indigo-200",
-      label: "Mobile",
+      label: labels.mobilePayment,
       icon: CreditCard,
     },
     LOAN: {
       color: paidAt
         ? "bg-green-100 text-green-800 border-green-200"
         : "bg-yellow-100 text-yellow-800 border-yellow-200",
-      label: paidAt ? "Loan (Paid)" : "Loan (Unpaid)",
+      label: paidAt ? labels.loanPaid : labels.loanUnpaid,
       icon: paidAt ? CheckCircle : Clock,
     },
   }
@@ -122,6 +141,8 @@ export function POSSaleDetailDialog({
   open,
   onOpenChange,
   sale,
+  locale,
+  dictionary,
 }: POSSaleDetailDialogProps) {
   if (!sale) return null
 
@@ -143,11 +164,9 @@ export function POSSaleDetailDialog({
         <DialogHeader className="flex-shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <Receipt className="size-5 text-primary" />
-            Sale Details - {sale.saleNumber}
+            {(dictionary.title ?? "").replace("{saleNumber}", sale.saleNumber)}
           </DialogTitle>
-          <DialogDescription>
-            Complete information about this POS sale transaction
-          </DialogDescription>
+          <DialogDescription>{dictionary.description}</DialogDescription>
         </DialogHeader>
 
         <ScrollArea className="flex-1 overflow-auto px-6 py-4">
@@ -157,14 +176,30 @@ export function POSSaleDetailDialog({
               {/* Status & Payment */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Status</span>
-                  <SaleStatusBadge status={sale.status} />
+                  <span className="text-sm text-muted-foreground">
+                    {dictionary.statusLabel}
+                  </span>
+                  <SaleStatusBadge
+                    status={sale.status}
+                    completedLabel={dictionary.statusCompletedLabel}
+                    returnedLabel={dictionary.statusReturnedLabel}
+                  />
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Payment</span>
+                  <span className="text-sm text-muted-foreground">
+                    {dictionary.paymentLabel}
+                  </span>
                   <PaymentMethodBadge
                     method={sale.paymentMethod}
                     paidAt={sale.paidAt}
+                    labels={{
+                      cash: dictionary.paymentCashLabel,
+                      card: dictionary.paymentCardLabel,
+                      bankTransfer: dictionary.paymentBankTransferLabel,
+                      mobilePayment: dictionary.paymentMobilePaymentLabel,
+                      loanPaid: dictionary.paymentLoanPaidLabel,
+                      loanUnpaid: dictionary.paymentLoanUnpaidLabel,
+                    }}
                   />
                 </div>
               </div>
@@ -174,7 +209,7 @@ export function POSSaleDetailDialog({
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground flex items-center gap-1">
                     <CalendarIcon className="h-3 w-3" />
-                    Date
+                    {dictionary.dateLabel}
                   </span>
                   <span className="text-sm font-medium">
                     {formatDate(sale.createdAt)}
@@ -183,10 +218,10 @@ export function POSSaleDetailDialog({
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground flex items-center gap-1">
                     <Clock className="h-3 w-3" />
-                    Time
+                    {dictionary.timeLabel}
                   </span>
                   <span className="text-sm font-medium">
-                    {new Date(sale.createdAt).toLocaleTimeString("en-US", {
+                    {new Date(sale.createdAt).toLocaleTimeString(locale, {
                       hour: "2-digit",
                       minute: "2-digit",
                     })}
@@ -203,13 +238,13 @@ export function POSSaleDetailDialog({
               <div className="rounded-lg border p-3 space-y-2">
                 <div className="flex items-center gap-2 text-sm font-medium">
                   <User className="h-4 w-4 text-muted-foreground" />
-                  Customer
+                  {dictionary.customerLabel}
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm font-medium">
                     {sale.customer?.name ||
                       sale.customerName ||
-                      "Walk-in Customer"}
+                      dictionary.walkInCustomer}
                   </p>
                   {(sale.customer?.phone || sale.customerPhone) && (
                     <p className="text-xs text-muted-foreground font-mono">
@@ -223,12 +258,13 @@ export function POSSaleDetailDialog({
               <div className="rounded-lg border p-3 space-y-2">
                 <div className="flex items-center gap-2 text-sm font-medium">
                   <Warehouse className="h-4 w-4 text-muted-foreground" />
-                  Location
+                  {dictionary.locationLabel}
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm font-medium">{sale.warehouse.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    Cashier: {sale.cashier.firstName} {sale.cashier.lastName}
+                    {dictionary.cashierLabel}: {sale.cashier.firstName}{" "}
+                    {sale.cashier.lastName}
                   </p>
                 </div>
               </div>
@@ -241,16 +277,19 @@ export function POSSaleDetailDialog({
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium flex items-center gap-2">
                   <Package className="h-4 w-4 text-muted-foreground" />
-                  Items ({totalQuantity} total)
+                  {(dictionary.itemsHeader ?? "").replace(
+                    "{count}",
+                    totalQuantity.toString()
+                  )}
                 </span>
               </div>
 
               <div className="rounded-lg border overflow-hidden">
                 <div className="bg-muted/50 px-4 py-2 grid grid-cols-12 gap-2 text-xs font-medium text-muted-foreground">
-                  <div className="col-span-5">Product</div>
-                  <div className="col-span-3">Variant</div>
-                  <div className="col-span-2 text-center">Qty</div>
-                  <div className="col-span-2 text-right">Price</div>
+                  <div className="col-span-5">{dictionary.productLabel}</div>
+                  <div className="col-span-3">{dictionary.variantLabel}</div>
+                  <div className="col-span-2 text-center">{dictionary.qtyLabel}</div>
+                  <div className="col-span-2 text-right">{dictionary.priceLabel}</div>
                 </div>
                 <div className="divide-y">
                   {sale.items.map((item) => (
@@ -262,7 +301,7 @@ export function POSSaleDetailDialog({
                         {item.productName}
                       </div>
                       <div className="col-span-3 text-muted-foreground">
-                        {formatVariant(item.variantName) || "-"}
+                        {formatVariant(item.variantName) || dictionary.emptyValue}
                       </div>
                       <div className="col-span-2 text-center">
                         <Badge variant="secondary" className="font-mono">
@@ -283,14 +322,16 @@ export function POSSaleDetailDialog({
             {/* Pricing Summary */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Subtotal</span>
+                <span className="text-muted-foreground">
+                  {dictionary.subtotalLabel}
+                </span>
                 <span>{formatPrice(Number(sale.subtotal))}</span>
               </div>
 
               {Number(sale.discountAmount) > 0 && (
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">
-                    Discount
+                    {dictionary.discountLabel}
                     {sale.discountReason && (
                       <span className="text-xs ml-1">
                         ({sale.discountReason})
@@ -306,7 +347,10 @@ export function POSSaleDetailDialog({
               {Number(sale.loyaltyDiscount) > 0 && (
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">
-                    Loyalty Discount ({sale.loyaltyPointsUsed} pts)
+                    {(dictionary.loyaltyDiscountLabel ?? "").replace(
+                      "{points}",
+                      sale.loyaltyPointsUsed.toString()
+                    )}
                   </span>
                   <span className="text-orange-600">
                     -{formatPrice(Number(sale.loyaltyDiscount))}
@@ -317,7 +361,7 @@ export function POSSaleDetailDialog({
               <Separator />
 
               <div className="flex items-center justify-between">
-                <span className="font-semibold">Total</span>
+                <span className="font-semibold">{dictionary.totalLabel}</span>
                 <span className="text-lg font-bold text-green-600">
                   {formatPrice(Number(sale.totalAmount))}
                 </span>
@@ -326,10 +370,10 @@ export function POSSaleDetailDialog({
               {sale.loyaltyPointsEarned > 0 && (
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">
-                    Loyalty Points Earned
+                    {dictionary.loyaltyPointsEarnedLabel}
                   </span>
                   <span className="text-green-600">
-                    +{sale.loyaltyPointsEarned} pts
+                    +{sale.loyaltyPointsEarned} {dictionary.pointsSuffix}
                   </span>
                 </div>
               )}
@@ -340,7 +384,9 @@ export function POSSaleDetailDialog({
               <>
                 <Separator />
                 <div className="space-y-2">
-                  <span className="text-sm font-medium">Notes</span>
+                  <span className="text-sm font-medium">
+                    {dictionary.notesLabel}
+                  </span>
                   <p className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-3">
                     {sale.notes}
                   </p>
@@ -354,11 +400,17 @@ export function POSSaleDetailDialog({
                 <Separator />
                 <div className="rounded-lg bg-red-50 dark:bg-red-950/20 p-3 space-y-2">
                   <span className="text-sm font-medium text-red-800 dark:text-red-200">
-                    Return Information
+                    {dictionary.returnInfoTitle}
                   </span>
                   <div className="text-sm text-red-700 dark:text-red-300 space-y-1">
-                    <p>Returned on: {formatDate(sale.returnedAt)}</p>
-                    {sale.returnReason && <p>Reason: {sale.returnReason}</p>}
+                    <p>
+                      {dictionary.returnedOnLabel}: {formatDate(sale.returnedAt)}
+                    </p>
+                    {sale.returnReason && (
+                      <p>
+                        {dictionary.reasonLabel}: {sale.returnReason}
+                      </p>
+                    )}
                   </div>
                 </div>
               </>

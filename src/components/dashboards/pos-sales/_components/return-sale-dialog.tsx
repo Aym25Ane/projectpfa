@@ -25,12 +25,26 @@ interface ReturnSaleDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   sale: POSSaleWithRelations | null
+  dictionary: {
+    title: string
+    description: string
+    saleNumber: string
+    totalAmount: string
+    customer: string
+    itemsToReturn: string
+    warningTitle: string
+    warningDescription: string
+    cancel: string
+    confirm: string
+    successToast: string
+  }
 }
 
 export function ReturnSaleDialog({
   open,
   onOpenChange,
   sale,
+  dictionary,
 }: ReturnSaleDialogProps) {
   const [isPending, startTransition] = React.useTransition()
 
@@ -43,7 +57,7 @@ export function ReturnSaleDialog({
         toast.error(getErrorMessage(result.error))
         return
       }
-      toast.success("Sale returned successfully. Stock has been restored.")
+      toast.success(dictionary.successToast)
       onOpenChange(false)
     })
   }
@@ -56,23 +70,22 @@ export function ReturnSaleDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Undo2 className="size-5 text-destructive" />
-            Return Sale
+            {dictionary.title}
           </DialogTitle>
-          <DialogDescription>
-            This will mark the sale as returned and restore all items back to
-            warehouse stock.
-          </DialogDescription>
+          <DialogDescription>{dictionary.description}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="rounded-lg border p-4">
             <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Sale Number</span>
+              <span className="text-sm text-muted-foreground">
+                {dictionary.saleNumber}
+              </span>
               <span className="font-medium">{sale.saleNumber}</span>
             </div>
             <div className="mt-2 flex items-center justify-between">
               <span className="text-sm text-muted-foreground">
-                Total Amount
+                {dictionary.totalAmount}
               </span>
               <span className="font-medium">
                 {formatPrice(Number(sale.totalAmount))}
@@ -80,7 +93,9 @@ export function ReturnSaleDialog({
             </div>
             {sale.customer && (
               <div className="mt-2 flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Customer</span>
+                <span className="text-sm text-muted-foreground">
+                  {dictionary.customer}
+                </span>
                 <span className="font-medium">
                   {sale.customer.name ?? sale.customer.phone}
                 </span>
@@ -90,7 +105,7 @@ export function ReturnSaleDialog({
 
           {sale.items && sale.items.length > 0 && (
             <div className="space-y-2">
-              <span className="text-sm font-medium">Items to Return</span>
+              <span className="text-sm font-medium">{dictionary.itemsToReturn}</span>
               <ScrollArea className="h-[150px] rounded-md border">
                 <div className="p-4 space-y-2">
                   {sale.items.map((item) => (
@@ -118,11 +133,12 @@ export function ReturnSaleDialog({
           )}
 
           <div className="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-800 dark:text-amber-200">
-            <p className="font-medium">Warning</p>
+            <p className="font-medium">{dictionary.warningTitle}</p>
             <p className="mt-1 text-xs">
-              This action will restore {sale.items?.length ?? 0} item(s) back to
-              the warehouse. If the customer paid with a loan, the loan will be
-              cancelled. This action cannot be easily undone.
+              {dictionary.warningDescription.replace(
+                "{count}",
+                (sale.items?.length ?? 0).toString()
+              )}
             </p>
           </div>
         </div>
@@ -133,11 +149,11 @@ export function ReturnSaleDialog({
             onClick={() => onOpenChange(false)}
             disabled={isPending}
           >
-            Cancel
+            {dictionary.cancel}
           </Button>
           <Button variant="destructive" onClick={onReturn} disabled={isPending}>
             {isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
-            Return Sale
+            {dictionary.confirm}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -16,12 +16,26 @@ import {
 
 interface CashierPerformanceTableProps {
   cashiers: CashierPerformance[]
-  title?: string
+  title: string
+  emptyLabel: string
+  cashierLabel: string
+  salesLabel: string
+  avgBasketLabel: string
+  revenueLabel: string
+  returnSingularLabel: string
+  returnPluralSuffix: string
 }
 
 export function CashierPerformanceTable({
   cashiers,
-  title = "Cashier Performance",
+  title,
+  emptyLabel,
+  cashierLabel,
+  salesLabel,
+  avgBasketLabel,
+  revenueLabel,
+  returnSingularLabel,
+  returnPluralSuffix,
 }: CashierPerformanceTableProps) {
   if (cashiers.length === 0) {
     return (
@@ -30,7 +44,7 @@ export function CashierPerformanceTable({
           <CardTitle className="text-base font-medium">{title}</CardTitle>
         </CardHeader>
         <CardContent className="flex h-[200px] items-center justify-center">
-          <p className="text-sm text-muted-foreground">No data available</p>
+          <p className="text-sm text-muted-foreground">{emptyLabel}</p>
         </CardContent>
       </Card>
     )
@@ -47,12 +61,12 @@ export function CashierPerformanceTable({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Cashier</TableHead>
-              <TableHead className="text-center">Sales</TableHead>
+              <TableHead>{cashierLabel}</TableHead>
+              <TableHead className="text-center">{salesLabel}</TableHead>
               <TableHead className="text-right hidden sm:table-cell">
-                Avg. Basket
+                {avgBasketLabel}
               </TableHead>
-              <TableHead className="text-right">Revenue</TableHead>
+              <TableHead className="text-right">{revenueLabel}</TableHead>
               <TableHead className="w-[80px] hidden md:table-cell"></TableHead>
             </TableRow>
           </TableHeader>
@@ -66,8 +80,8 @@ export function CashierPerformanceTable({
                     </span>
                     {cashier.returnsCount > 0 && (
                       <span className="text-xs text-orange-600">
-                        {cashier.returnsCount} return
-                        {cashier.returnsCount > 1 ? "s" : ""}
+                        {cashier.returnsCount} {returnSingularLabel}
+                        {cashier.returnsCount > 1 ? returnPluralSuffix : ""}
                       </span>
                     )}
                   </div>

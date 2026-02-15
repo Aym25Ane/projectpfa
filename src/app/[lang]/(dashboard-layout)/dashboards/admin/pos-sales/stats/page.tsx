@@ -2,6 +2,7 @@ import * as React from "react"
 import { BarChart3 } from "lucide-react"
 
 import type { DateRangePreset } from "@/components/dashboards/pos-sales/_lib/types"
+import type { Metadata } from "next"
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -15,23 +16,33 @@ import {
   getWarehousesForStats,
 } from "@/components/dashboards/pos-sales/_lib/queries"
 import { Shell } from "@/components/shell"
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
 interface StatsPageProps {
+  params: Promise<{ lang: string }>
   searchParams: Promise<SearchParams>
 }
 
-const PERIOD_LABELS: Record<DateRangePreset, string> = {
-  today: "Today",
-  yesterday: "Yesterday",
-  last7days: "Last 7 Days",
-  last30days: "Last 30 Days",
-  currentMonth: "Current Month",
-  lastMonth: "Last Month",
-  last2Months: "Last 2 Months",
-  last3Months: "Last 3 Months",
-  custom: "Custom Range",
+type StatsDashboardDictionary = React.ComponentProps<
+  typeof POSSalesStatsDashboard
+>["dictionary"]
+
+export async function generateMetadata({
+  params,
+}: StatsPageProps): Promise<Metadata> {
+  const { lang } = await params
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+
+  const statsDictionary = dictionary.adminDashboard.posSales.statsPage
+
+  return {
+    title: statsDictionary.metadataTitle,
+    description: statsDictionary.metadataDescription,
+  }
 }
 
 function StatCardSkeleton() {
@@ -160,14 +171,14 @@ function StatsSkeleton() {
 
       {/* Charts Row */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <ChartSkeleton title="Sales Activity" />
+        <ChartSkeleton />
         <PieChartSkeleton />
       </div>
 
       {/* Tables Row */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <TableSkeleton title="Top Products" />
-        <TableSkeleton title="Cashier Performance" />
+        <TableSkeleton title="" />
+        <TableSkeleton title="" />
       </div>
     </div>
   )
@@ -176,10 +187,16 @@ function StatsSkeleton() {
 async function StatsContent({
   warehouseId,
   period,
+  periodLabels,
+  locale,
+  dashboardDictionary,
   customDateRange,
 }: {
   warehouseId: number | undefined
   period: DateRangePreset
+  periodLabels: Record<DateRangePreset, string>
+  locale: string
+  dashboardDictionary: StatsDashboardDictionary
   customDateRange?: { from?: Date; to?: Date }
 }) {
   const stats = await getPOSSalesExtendedStats(
@@ -189,12 +206,31 @@ async function StatsContent({
   )
 
   return (
-    <POSSalesStatsDashboard stats={stats} periodLabel={PERIOD_LABELS[period]} />
+    <POSSalesStatsDashboard
+      stats={stats}
+      periodLabel={periodLabels[period]}
+      locale={locale}
+      dictionary={dashboardDictionary}
+    />
   )
 }
 
-export default async function AdminPOSSalesStatsPage(props: StatsPageProps) {
-  const searchParams = await props.searchParams
+export default async function AdminPOSSalesStatsPage({
+  params,
+  searchParams,
+}: StatsPageProps) {
+  const { lang } = await params
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+  const statsDictionary = dictionary.adminDashboard.posSales.statsPage
+
+  const periodLabels = statsDictionary.periodLabels as Record<
+    DateRangePreset,
+    string
+  >
+  const filterLabels = statsDictionary.filters
+
+  const resolvedSearchParams = await searchParams
 
   const parseDateParam = (value: string | undefined) => {
     if (!value) return undefined
@@ -212,7 +248,7 @@ export default async function AdminPOSSalesStatsPage(props: StatsPageProps) {
   }
 
   // Get the period from search params, default to "today"
-  const periodParam = searchParams.period as string | undefined
+  const periodParam = resolvedSearchParams.period as string | undefined
   const period: DateRangePreset = [
     "today",
     "yesterday",
@@ -227,8 +263,8 @@ export default async function AdminPOSSalesStatsPage(props: StatsPageProps) {
     ? (periodParam as DateRangePreset)
     : "today"
 
-  const fromParam = searchParams.from as string | undefined
-  const toParam = searchParams.to as string | undefined
+  const fromParam = resolvedSearchParams.from as string | undefined
+  const toParam = resolvedSearchParams.to as string | undefined
 
   const fromDate = parseDateParam(fromParam)
   const toDate = parseDateParam(toParam)
@@ -242,7 +278,7 @@ export default async function AdminPOSSalesStatsPage(props: StatsPageProps) {
       : undefined
 
   // Get warehouseId from search params (undefined means all warehouses)
-  const warehouseIdParam = searchParams.warehouseId as string | undefined
+  const warehouseIdParam = resolvedSearchParams.warehouseId as string | undefined
   const warehouseId = warehouseIdParam
     ? parseInt(warehouseIdParam, 10)
     : undefined
@@ -265,12 +301,13 @@ export default async function AdminPOSSalesStatsPage(props: StatsPageProps) {
           </div>
           <div>
             <h1 className="text-2xl font-bold tracking-tight">
-              POS Sales Reports
+              {statsDictionary.title}
             </h1>
             <p className="text-sm text-muted-foreground">
               {selectedWarehouse
-                ? `Analytics for ${selectedWarehouse.name}`
-                : "Analytics across all warehouses"}
+                ? statsDictionary.analyticsForWarehouse
+                    .replace("{warehouse}", selectedWarehouse.name)
+                : statsDictionary.analyticsAllWarehouses}
             </p>
           </div>
         </div>
@@ -278,8 +315,20 @@ export default async function AdminPOSSalesStatsPage(props: StatsPageProps) {
           <WarehouseSelector
             warehouses={warehouses}
             selectedId={warehouseId ?? null}
+            selectWarehousePlaceholder={filterLabels.selectWarehousePlaceholder}
+            allWarehousesLabel={filterLabels.allWarehousesLabel}
           />
-          <DateRangeSelector value={period} from={fromDate} to={toDate} />
+          <DateRangeSelector
+            value={period}
+            from={fromDate}
+            to={toDate}
+            labels={periodLabels}
+            ariaLabel={filterLabels.dateRangeSelectorAriaLabel}
+            selectPeriodPlaceholder={filterLabels.selectPeriodPlaceholder}
+            selectCustomDateRangePlaceholder={
+              filterLabels.selectCustomDateRangePlaceholder
+            }
+          />
         </div>
       </div>
 
@@ -288,14 +337,12 @@ export default async function AdminPOSSalesStatsPage(props: StatsPageProps) {
         <StatsContent
           warehouseId={warehouseId}
           period={period}
+          periodLabels={periodLabels}
+          locale={locale}
+          dashboardDictionary={statsDictionary.dashboard}
           customDateRange={customDateRange}
         />
       </React.Suspense>
     </Shell>
   )
-}
-
-export const metadata = {
-  title: "POS Sales Reports",
-  description: "Analytics and insights for point of sale performance",
 }

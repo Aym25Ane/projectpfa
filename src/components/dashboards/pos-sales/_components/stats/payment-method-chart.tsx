@@ -8,7 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 interface PaymentMethodChartProps {
   data: Record<string, number>
-  title?: string
+  title: string
+  emptyLabel: string
+  paymentLabels: Record<string, string>
 }
 
 const COLORS = [
@@ -19,22 +21,16 @@ const COLORS = [
   "hsl(var(--chart-5))",
 ]
 
-const PAYMENT_LABELS: Record<string, string> = {
-  CASH: "Cash",
-  CARD: "Card",
-  BANK_TRANSFER: "Bank Transfer",
-  MOBILE_PAYMENT: "Mobile Payment",
-  LOAN: "Loan",
-}
-
 export function PaymentMethodChart({
   data,
-  title = "Payment Methods",
+  title,
+  emptyLabel,
+  paymentLabels,
 }: PaymentMethodChartProps) {
   const total = Object.values(data).reduce((sum, count) => sum + count, 0)
 
   const chartData = Object.entries(data).map(([method, count], index) => ({
-    name: PAYMENT_LABELS[method] || method,
+    name: paymentLabels[method] || method,
     value: count,
     percentage: total > 0 ? ((count / total) * 100).toFixed(1) : 0,
     color: COLORS[index % COLORS.length],
@@ -47,7 +43,7 @@ export function PaymentMethodChart({
           <CardTitle className="text-base font-medium">{title}</CardTitle>
         </CardHeader>
         <CardContent className="flex h-[200px] items-center justify-center">
-          <p className="text-sm text-muted-foreground">No data available</p>
+          <p className="text-sm text-muted-foreground">{emptyLabel}</p>
         </CardContent>
       </Card>
     )

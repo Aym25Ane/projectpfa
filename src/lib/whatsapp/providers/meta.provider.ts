@@ -215,6 +215,11 @@ export class MetaProvider implements WhatsAppProvider {
 
         if (!value) continue
 
+        const metadata = value.metadata as Record<string, unknown> | undefined
+        const recipientPhoneNumber =
+          (metadata?.display_phone_number as string | undefined) ??
+          (metadata?.phone_number_id as string | undefined)
+
         const rawMessages = Array.isArray(value.messages) ? value.messages : []
 
         for (const rawMessage of rawMessages) {
@@ -246,6 +251,7 @@ export class MetaProvider implements WhatsAppProvider {
 
           messages.push({
             from,
+            to: recipientPhoneNumber,
             messageId: (messageRecord.id as string) || crypto.randomUUID(),
             text: body.trim(),
             timestamp,

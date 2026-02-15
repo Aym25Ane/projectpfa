@@ -2,6 +2,8 @@ import * as React from "react"
 import Link from "next/link"
 import { BarChart3 } from "lucide-react"
 
+import type { Metadata } from "next"
+
 import { Button } from "@/components/ui/button"
 import { POSSalesTable } from "@/components/dashboards/pos-sales/_components"
 import {
@@ -12,16 +14,43 @@ import {
 import { getPOSSalesSchema } from "@/components/dashboards/pos-sales/_lib/validations"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
 interface POSSalesPageProps {
+  params: Promise<{ lang: string }>
   searchParams: Promise<SearchParams>
 }
 
-export default async function AdminPOSSalesPage(props: POSSalesPageProps) {
-  const searchParams = await props.searchParams
-  const search = getPOSSalesSchema.parse(searchParams)
+export async function generateMetadata({
+  params,
+}: POSSalesPageProps): Promise<Metadata> {
+  const { lang } = await params
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+
+  const pageDictionary = dictionary.adminDashboard.posSales.listPage
+
+  return {
+    title: pageDictionary.metadataTitle,
+    description: pageDictionary.metadataDescription,
+  }
+}
+
+export default async function AdminPOSSalesPage({
+  params,
+  searchParams,
+}: POSSalesPageProps) {
+  const { lang } = await params
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+
+  const resolvedSearchParams = await searchParams
+  const search = getPOSSalesSchema.parse(resolvedSearchParams)
+  const posSalesDictionary = dictionary.adminDashboard.posSales
+  const pageDictionary = posSalesDictionary.listPage
 
   const tablePromise = Promise.all([
     getPOSSales(search),
@@ -33,15 +62,15 @@ export default async function AdminPOSSalesPage(props: POSSalesPageProps) {
     <Shell className="gap-2">
       <div className="flex flex-col space-y-2 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">POS Sales</h1>
-          <p className="text-muted-foreground">
-            Monitor point of sale performance across every warehouse
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight">
+            {pageDictionary.title}
+          </h1>
+          <p className="text-muted-foreground">{pageDictionary.description}</p>
         </div>
         <Button asChild variant="outline" size="sm">
           <Link href="/dashboards/admin/pos-sales/stats">
             <BarChart3 className="mr-2 h-4 w-4" />
-            View Reports
+            {pageDictionary.viewReports}
           </Link>
         </Button>
       </div>
@@ -64,13 +93,12 @@ export default async function AdminPOSSalesPage(props: POSSalesPageProps) {
           />
         }
       >
-        <POSSalesTable promises={tablePromise} />
+        <POSSalesTable
+          promises={tablePromise}
+          locale={locale}
+          dictionary={posSalesDictionary.table}
+        />
       </React.Suspense>
     </Shell>
   )
-}
-
-export const metadata = {
-  title: "POS Sales",
-  description: "Monitor point of sale performance across every warehouse",
 }

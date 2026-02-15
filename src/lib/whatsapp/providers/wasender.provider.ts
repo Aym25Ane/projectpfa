@@ -350,8 +350,11 @@ export class WasenderProvider implements WhatsAppProvider {
 
     console.log("[WasenderProvider] Parsed message:", { from, text, messageId })
 
+    const to = this.extractInboundNumber(rawPayload, data)
+
     return {
       from,
+      to,
       messageId,
       text: text.trim(),
       timestamp,
@@ -382,6 +385,8 @@ export class WasenderProvider implements WhatsAppProvider {
       return null
     }
 
+    const to = this.extractInboundNumber(rawPayload, data)
+
     let timestamp = new Date()
     if (typeof data.timestamp === "number") {
       const ts = data.timestamp
@@ -390,11 +395,70 @@ export class WasenderProvider implements WhatsAppProvider {
 
     return {
       from,
+      to,
       messageId,
       text: text.trim(),
       timestamp,
       rawPayload,
     }
+  }
+
+  private extractInboundNumber(
+    rawPayload: unknown,
+    messageData?: Record<string, unknown>
+  ): string | undefined {
+    const root =
+      rawPayload && typeof rawPayload === "object"
+        ? (rawPayload as Record<string, unknown>)
+        : undefined
+
+    const data = root?.data as Record<string, unknown> | undefined
+    const key = messageData?.key as Record<string, unknown> | undefined
+
+    const sessionCandidates = [
+      data?.sessionId,
+      root?.sessionId,
+      data?.session,
+      root?.session,
+      data?.deviceId,
+      root?.deviceId,
+      data?.instanceId,
+      root?.instanceId,
+      data?.source,
+      root?.source,
+    ]
+
+    for (const candidate of sessionCandidates) {
+      if (typeof candidate !== "string" || !candidate.trim()) {
+        continue
+      }
+
+      return `session:${candidate.trim().toLowerCase()}`
+    }
+
+    const candidates = [
+      key?.recipientJid,
+      key?.to,
+      data?.to,
+      data?.recipient,
+      data?.receiver,
+      root?.to,
+      root?.recipient,
+      root?.receiver,
+      root?.phoneNumber,
+      root?.display_phone_number,
+      root?.phone_number_id,
+    ]
+
+    for (const candidate of candidates) {
+      if (typeof candidate !== "string" || !candidate.trim()) {
+        continue
+      }
+
+      return this.extractPhoneFromJid(candidate)
+    }
+
+    return undefined
   }
 
   /**

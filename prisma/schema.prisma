@@ -1839,6 +1839,10 @@ model WhatsAppConfig {
   // Webhook URL (for display/copy purposes)
   webhookUrl String?
 
+  // Inbound seller authorization mapping
+  // Example: {"session:main-device": ["seller-id-1"], "212600000001": ["seller-id-2"]}
+  inboundAllowedSellers Json?
+
   // Status tracking
   lastHealthCheck  DateTime?
   lastHealthStatus String? // "healthy", "unhealthy", "unknown"

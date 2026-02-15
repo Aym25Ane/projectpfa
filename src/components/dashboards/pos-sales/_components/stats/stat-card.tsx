@@ -14,6 +14,7 @@ interface StatCardProps {
   icon?: ReactNode
   className?: string
   valueClassName?: string
+  comparisonLabel?: string
 }
 
 export function StatCard({
@@ -24,6 +25,7 @@ export function StatCard({
   icon,
   className,
   valueClassName,
+  comparisonLabel,
 }: StatCardProps) {
   const isPositive = change && change > 0
   const isNegative = change && change < 0
@@ -61,7 +63,7 @@ export function StatCard({
                   {(change * 100).toFixed(1)}%
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  vs previous
+                  {comparisonLabel}
                 </span>
               </div>
             )}

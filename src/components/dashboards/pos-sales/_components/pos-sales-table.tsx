@@ -34,12 +34,82 @@ interface POSSalesTableProps {
   >
   warehouseId?: number
   warehouseName?: string
+  locale: string
+  dictionary: {
+    reportButton: {
+      label: string
+      disabledTooltip: string
+      title: string
+    }
+    columns: {
+      ariaSelectAll: string
+      ariaSelectRow: string
+      saleNumber: string
+      customer: string
+      searchCustomerPlaceholder: string
+      walkIn: string
+      walkInCustomer: string
+      items: string
+      cashier: string
+      total: string
+      payment: string
+      paymentMethod: string
+      status: string
+      loyalty: string
+      date: string
+      notes: string
+      pointsSuffix: string
+      openMenu: string
+      actions: {
+        details: string
+        print: string
+        markPaid: string
+        returnSale: string
+        delete: string
+      }
+      statusLabels: {
+        completed: string
+        returned: string
+      }
+      paymentLabels: {
+        cash: string
+        card: string
+        bankTransfer: string
+        mobilePayment: string
+        loan: string
+        loanPaid: string
+        loanUnpaid: string
+      }
+      toasts: {
+        printWindowError: string
+        loanMarkedPaid: string
+        markLoanPaidError: string
+      }
+    }
+    returnDialog: {
+      title: string
+      description: string
+      saleNumber: string
+      totalAmount: string
+      customer: string
+      itemsToReturn: string
+      warningTitle: string
+      warningDescription: string
+      cancel: string
+      confirm: string
+      successToast: string
+    }
+    detailDialog: Record<string, string>
+    productReportDialog: Record<string, string>
+  }
 }
 
 export function POSSalesTable({
   promises,
   warehouseId,
   warehouseName,
+  locale,
+  dictionary,
 }: POSSalesTableProps) {
   const searchParams = useSearchParams()
   const [{ data, pageCount, total }, statusCounts, paymentMethodCounts] =
@@ -73,8 +143,10 @@ export function POSSalesTable({
         statusCounts,
         paymentMethodCounts,
         setRowAction,
+        labels: dictionary.columns,
+        locale,
       }),
-    [statusCounts, paymentMethodCounts]
+    [statusCounts, paymentMethodCounts, dictionary.columns, locale]
   )
 
   const { table } = useDataTable({
@@ -105,12 +177,12 @@ export function POSSalesTable({
               disabled={!dateRange.from || !dateRange.to}
               title={
                 !dateRange.from || !dateRange.to
-                  ? "Sélectionnez une période pour générer le rapport"
-                  : "Rapport des ventes par produit"
+                  ? dictionary.reportButton.disabledTooltip
+                  : dictionary.reportButton.title
               }
             >
               <FileSpreadsheet className="mr-2 h-4 w-4" />
-              Rapport Produits
+              {dictionary.reportButton.label}
             </Button>
           )}
           <DataTableSortList table={table} align="end" />
@@ -121,12 +193,15 @@ export function POSSalesTable({
         open={rowAction?.variant === "return"}
         onOpenChange={() => setRowAction(null)}
         sale={rowAction?.row.original ?? null}
+        dictionary={dictionary.returnDialog}
       />
 
       <POSSaleDetailDialog
         open={rowAction?.variant === "view"}
         onOpenChange={() => setRowAction(null)}
         sale={rowAction?.row.original ?? null}
+        locale={locale}
+        dictionary={dictionary.detailDialog}
       />
 
       {warehouseId && warehouseName && (
@@ -136,6 +211,8 @@ export function POSSalesTable({
           warehouseId={warehouseId}
           warehouseName={warehouseName}
           dateRange={dateRange}
+          locale={locale}
+          dictionary={dictionary.productReportDialog}
         />
       )}
     </>

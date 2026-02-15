@@ -17,32 +17,37 @@ import {
 interface HourlyTrendChartProps {
   data: HourlyTrend[]
   title?: string
-}
-
-const chartConfig = {
-  salesCount: {
-    label: "Sales",
-    color: "hsl(var(--chart-1))",
-  },
-  revenue: {
-    label: "Revenue",
-    color: "hsl(var(--chart-2))",
-  },
+  salesLabel: string
+  revenueLabel: string
+  locale: string
 }
 
 export function HourlyTrendChart({
   data,
-  title = "Sales Activity by Hour",
+  title,
+  salesLabel,
+  revenueLabel,
+  locale,
 }: HourlyTrendChartProps) {
   const isRtl = useIsRtl()
 
-  // Format hour for display (e.g., "9 AM", "2 PM")
-  const formatHour = (hour: number) => {
-    if (hour === 0) return "12 AM"
-    if (hour === 12) return "12 PM"
-    if (hour < 12) return `${hour} AM`
-    return `${hour - 12} PM`
+  const chartConfig = {
+    salesCount: {
+      label: salesLabel,
+      color: "hsl(var(--chart-1))",
+    },
+    revenue: {
+      label: revenueLabel,
+      color: "hsl(var(--chart-2))",
+    },
   }
+
+  // Format hour for display (e.g., "9 AM", "2 PM")
+  const formatHour = (hour: number) =>
+    new Intl.DateTimeFormat(locale, {
+      hour: "numeric",
+      hour12: true,
+    }).format(new Date(Date.UTC(2000, 0, 1, hour, 0, 0)))
 
   const chartData = data.map((d) => ({
     ...d,

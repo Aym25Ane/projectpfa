@@ -14,25 +14,37 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
-const presets: { value: DateRangePreset; label: string }[] = [
-  { value: "today", label: "Today" },
-  { value: "yesterday", label: "Yesterday" },
-  { value: "last7days", label: "Last 7 Days" },
-  { value: "last30days", label: "Last 30 Days" },
-  { value: "currentMonth", label: "Current Month" },
-  { value: "lastMonth", label: "Last Month" },
-  { value: "last2Months", label: "Last 2 Months" },
-  { value: "last3Months", label: "Last 3 Months" },
-  { value: "custom", label: "Custom Range" },
+const presets: DateRangePreset[] = [
+  "today",
+  "yesterday",
+  "last7days",
+  "last30days",
+  "currentMonth",
+  "lastMonth",
+  "last2Months",
+  "last3Months",
+  "custom",
 ]
 
 interface DateRangeSelectorProps {
   value: DateRangePreset
   from?: Date
   to?: Date
+  labels: Record<DateRangePreset, string>
+  selectPeriodPlaceholder: string
+  selectCustomDateRangePlaceholder: string
+  ariaLabel: string
 }
 
-export function DateRangeSelector({ value, from, to }: DateRangeSelectorProps) {
+export function DateRangeSelector({
+  value,
+  from,
+  to,
+  labels,
+  selectPeriodPlaceholder,
+  selectCustomDateRangePlaceholder,
+  ariaLabel,
+}: DateRangeSelectorProps) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -87,15 +99,18 @@ export function DateRangeSelector({ value, from, to }: DateRangeSelectorProps) {
       : undefined
 
   return (
-    <div className="grid w-full max-w-full gap-2 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-center" aria-label="Date range selector">
+    <div
+      className="grid w-full max-w-full gap-2 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-center"
+      aria-label={ariaLabel}
+    >
       <Select value={value} onValueChange={(preset) => handlePresetSelect(preset as DateRangePreset)}>
         <SelectTrigger className="w-full lg:w-[220px]">
-          <SelectValue placeholder="Select period" />
+          <SelectValue placeholder={selectPeriodPlaceholder} />
         </SelectTrigger>
         <SelectContent>
           {presets.map((preset) => (
-            <SelectItem key={preset.value} value={preset.value}>
-              {preset.label}
+            <SelectItem key={preset} value={preset}>
+              {labels[preset]}
             </SelectItem>
           ))}
         </SelectContent>
@@ -104,7 +119,7 @@ export function DateRangeSelector({ value, from, to }: DateRangeSelectorProps) {
       <DateRangePicker
         value={selectedRange}
         onValueChange={handleCustomRangeChange}
-        placeholder="Select custom date range"
+        placeholder={selectCustomDateRangePlaceholder}
         numberOfMonths={2}
         className="rounded-md border"
         buttonClassName="w-full"
