@@ -276,8 +276,13 @@
       "title": "بيع أكثر،",
       "titleAccent": "وفّر في التوصيل",
       "subtitle": "انضم إلى Maroc Affiliate واشحن من المستودع الأقرب لعميلك. وفّر 30-50% من تكاليف التوصيل مع شبكة المستودعات المتعددة.",
+      "description": "وفّر 30-50% من تكاليف التوصيل مع شبكة المستودعات المتعددة.",
       "cta": "ابدأ البيع الآن",
       "ctaSecondary": "كيف يعمل؟",
+      "savingsBadge": {
+        "label": "متوسط التوفير:",
+        "value": "٪45"
+      },
       "image": {
         "warehouseLabel": "مستودع نشط",
         "comingSoon": "قريباً",
@@ -391,7 +396,10 @@
       "startJourney": "ابدأ رحلتك"
     },
     "footer": {
-      "copyright": "© 2024 Maroc Affiliate. منصة البائعين المغاربة.",
+      "privacy": "سياسة الخصوصية",
+      "terms": "شروط الاستخدام",
+      "contact": "اتصل بنا",
+      "copyright": "© {year} Maroc Affiliate. منصة البائعين المغاربة.",
       "location": "فاس، المغرب"
     }
   },

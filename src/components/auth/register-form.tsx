@@ -1,8 +1,10 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { Eye, EyeOff } from "lucide-react"
 import { useForm } from "react-hook-form"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
@@ -46,6 +48,7 @@ export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
 
   const locale = params.lang as LocaleType
   const redirectPathname = searchParams.get("redirectTo")
+  const [showPassword, setShowPassword] = useState(false)
   const { isSubmitting, isDirty } = form.formState
   const isDisabled = isSubmitting || !isDirty // Disable button if form is unchanged or submitting
 
@@ -118,23 +121,28 @@ export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
     }
   }
 
+  const inputClass =
+    "h-11 rounded-xl border-slate-200 bg-white/60 px-4 text-sm shadow-sm placeholder:text-slate-400 focus-visible:border-green-500 focus-visible:ring-green-500/20"
+  const labelClass = "text-sm font-semibold text-slate-700"
+
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-6">
-        <div className="grid gap-2">
-          <div className="grid grid-cols-2 gap-2">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-5">
+        <div className="grid gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <FormField
               control={form.control}
               name="firstName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
+                  <FormLabel className={labelClass}>
                     {fields.firstName?.label ?? "First Name"}
                   </FormLabel>
                   <FormControl>
                     <Input
                       type="text"
                       placeholder={fields.firstName?.placeholder ?? "John"}
+                      className={inputClass}
                       {...field}
                     />
                   </FormControl>
@@ -147,11 +155,14 @@ export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
               name="lastName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{fields.lastName?.label ?? "Last Name"}</FormLabel>
+                  <FormLabel className={labelClass}>
+                    {fields.lastName?.label ?? "Last Name"}
+                  </FormLabel>
                   <FormControl>
                     <Input
                       type="text"
                       placeholder={fields.lastName?.placeholder ?? "Doe"}
+                      className={inputClass}
                       {...field}
                     />
                   </FormControl>
@@ -165,11 +176,14 @@ export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
             name="storeName"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{fields.storeName?.label ?? "Store Name"}</FormLabel>
+                <FormLabel className={labelClass}>
+                  {fields.storeName?.label ?? "Store Name"}
+                </FormLabel>
                 <FormControl>
                   <Input
                     type="text"
                     placeholder={fields.storeName?.placeholder ?? "My Store"}
+                    className={inputClass}
                     {...field}
                   />
                 </FormControl>
@@ -182,13 +196,16 @@ export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{fields.email?.label ?? "Email"}</FormLabel>
+                <FormLabel className={labelClass}>
+                  {fields.email?.label ?? "Email"}
+                </FormLabel>
                 <FormControl>
                   <Input
                     type="email"
                     placeholder={
                       fields.email?.placeholder ?? "name@example.com"
                     }
+                    className={inputClass}
                     {...field}
                   />
                 </FormControl>
@@ -201,11 +218,14 @@ export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
             name="phone"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{fields.phone?.label ?? "Phone Number"}</FormLabel>
+                <FormLabel className={labelClass}>
+                  {fields.phone?.label ?? "Phone Number"}
+                </FormLabel>
                 <FormControl>
                   <Input
                     type="tel"
                     placeholder={fields.phone?.placeholder ?? "+212 600-000000"}
+                    className={inputClass}
                     {...field}
                   />
                 </FormControl>
@@ -218,13 +238,31 @@ export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{fields.password?.label ?? "Password"}</FormLabel>
+                <FormLabel className={labelClass}>
+                  {fields.password?.label ?? "Password"}
+                </FormLabel>
                 <FormControl>
-                  <Input
-                    type="password"
-                    placeholder={fields.password?.placeholder ?? "••••••••"}
-                    {...field}
-                  />
+                  <div className="relative">
+                    <Input
+                      type={showPassword ? "text" : "password"}
+                      placeholder={fields.password?.placeholder ?? "••••••••"}
+                      className={`${inputClass} pe-11`}
+                      {...field}
+                    />
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute inset-y-0 end-0 flex w-10 items-center justify-center text-slate-400 transition-colors hover:text-slate-600"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -232,22 +270,25 @@ export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
           />
         </div>
 
-        <ButtonLoading isLoading={isSubmitting} disabled={isDisabled}>
+        <ButtonLoading
+          isLoading={isSubmitting}
+          disabled={isDisabled}
+          className="h-11 rounded-xl bg-gradient-to-r from-red-600 via-red-500 to-green-600 font-bold text-white shadow-lg shadow-red-600/20 transition-all hover:shadow-xl hover:shadow-green-600/20 hover:brightness-105 disabled:opacity-60"
+        >
           {isSubmitting
             ? (signUpButton.submitting ?? "Creating account...")
             : (signUpButton.default ?? "Sign Up with Email")}
         </ButtonLoading>
-        <div className="-mt-4 text-center text-sm">
+        <div className="text-center text-sm text-slate-500">
           {signUpFooter.text ?? "Already have an account?"}{" "}
           <Link
             href={ensureLocalizedPathname(
-              // Include redirect pathname if available, otherwise default to "/sign-in"
               redirectPathname
                 ? ensureRedirectPathname("/sign-in", redirectPathname)
                 : "/sign-in",
               locale
             )}
-            className="underline"
+            className="font-semibold text-green-700 transition-colors hover:text-green-900"
           >
             {signUpFooter.link ?? links.signIn ?? "Sign in"}
           </Link>

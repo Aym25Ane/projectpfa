@@ -1,16 +1,10 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { Download, X } from "lucide-react"
+import { useCallback, useEffect, useState } from "react"
+import { Download } from "lucide-react"
 
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: Array<string>
@@ -21,94 +15,69 @@ interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>
 }
 
-export default function InstallPWA() {
-  const [supportsPWA, setSupportsPWA] = useState(false)
-  const [promptInstall, setPromptInstall] =
-    useState<BeforeInstallPromptEvent | null>(null)
-  const [isVisible, setIsVisible] = useState(false)
+/* ── Shared singleton so multiple consumers share the same prompt ── */
+let _prompt: BeforeInstallPromptEvent | null = null
+let _listeners: Array<() => void> = []
+
+function subscribe(cb: () => void) {
+  _listeners.push(cb)
+  return () => {
+    _listeners = _listeners.filter((l) => l !== cb)
+  }
+}
+
+function notify() {
+  _listeners.forEach((l) => l())
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault()
+    _prompt = e as BeforeInstallPromptEvent
+    notify()
+  })
+}
+
+/** Hook – returns { canInstall, install() } */
+export function usePwaInstall() {
+  const [canInstall, setCanInstall] = useState(!!_prompt)
 
   useEffect(() => {
-    const handler = (e: Event) => {
-      e.preventDefault()
-      setSupportsPWA(true)
-      setPromptInstall(e as BeforeInstallPromptEvent)
-      setIsVisible(true)
-      console.log("PWA install prompt available")
+    setCanInstall(!!_prompt)
+    return subscribe(() => setCanInstall(!!_prompt))
+  }, [])
+
+  const install = useCallback(async () => {
+    if (!_prompt) return
+    await _prompt.prompt()
+    const choice = await _prompt.userChoice
+    if (choice.outcome === "accepted") {
+      _prompt = null
+      notify()
     }
+  }, [])
 
-    window.addEventListener("beforeinstallprompt", handler)
+  return { canInstall, install }
+}
 
-    // For testing purposes, show a demo install button after 3 seconds
-    // Remove this in production
-    const testTimeout = setTimeout(() => {
-      if (!supportsPWA && process.env.NODE_ENV === "development") {
-        console.log(
-          "No PWA prompt detected - showing demo install button for testing"
-        )
-        setIsVisible(true)
-      }
-    }, 3000)
+/** Inline button – renders nothing when install is unavailable */
+export default function InstallPWA({ className }: { className?: string }) {
+  const { canInstall, install } = usePwaInstall()
 
-    return () => {
-      window.removeEventListener("beforeinstallprompt", handler)
-      clearTimeout(testTimeout)
-    }
-  }, [supportsPWA])
-
-  const onClick = (evt: React.MouseEvent) => {
-    evt.preventDefault()
-    if (!promptInstall) {
-      // For demo purposes in development
-      if (process.env.NODE_ENV === "development") {
-        console.log(
-          "Demo install button clicked - in production this would trigger actual install"
-        )
-        setIsVisible(false)
-        return
-      }
-      return
-    }
-    promptInstall.prompt()
-    promptInstall.userChoice.then((choice) => {
-      if (choice.outcome === "accepted") {
-        setIsVisible(false)
-        setSupportsPWA(false)
-        console.log("User accepted the install prompt")
-      } else {
-        console.log("User dismissed the install prompt")
-      }
-    })
-  }
-
-  if (!supportsPWA || !isVisible) {
-    return null
-  }
+  if (!canInstall) return null
 
   return (
-    <Card className="fixed bottom-4 right-4 w-80 z-50 shadow-lg border">
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-sm">Install Maroc Affiliate</CardTitle>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 w-6 p-0"
-            onClick={() => setIsVisible(false)}
-          >
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
-        <CardDescription className="text-xs">
-          Install the app for a better experience with offline access and faster
-          loading.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="pt-0">
-        <Button onClick={onClick} size="sm" className="w-full">
-          <Download className="h-4 w-4 mr-2" />
-          Install App
-        </Button>
-      </CardContent>
-    </Card>
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={install}
+      className={cn(
+        "h-7 gap-1.5 rounded-full border border-green-600/30 bg-green-600/10 px-3 text-xs font-medium text-green-700 hover:bg-green-600/20 hover:text-green-800 dark:border-green-400/20 dark:bg-green-400/10 dark:text-green-300 dark:hover:bg-green-400/20",
+        className
+      )}
+    >
+      <Download className="h-3 w-3" />
+      Install App
+    </Button>
   )
 }

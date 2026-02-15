@@ -419,9 +419,11 @@ export function Sidebar({ dictionary }: { dictionary: DictionaryType }) {
           onClick={() => isMobile && setOpenMobile(!openMobile)}
         >
           {isCollapsed ? (
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-primary/80 text-primary-foreground text-xs font-bold shadow-sm">
-              MA
-            </div>
+            <MarocAffiliateLogo
+              showWordmark={false}
+              size="sm"
+              glow={false}
+            />
           ) : (
             <MarocAffiliateLogo
               showTagline={false}

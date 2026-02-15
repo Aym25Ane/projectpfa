@@ -276,8 +276,13 @@
       "title": "Vendez plus,",
       "titleAccent": "Livrez moins cher",
       "subtitle": "Rejoignez Maroc Affiliate et expédiez depuis l'entrepôt le plus proche de votre client. Réduisez vos frais de livraison de 30 à 50% grâce à notre réseau multi-entrepôts.",
+      "description": "Expédiez depuis l'entrepôt le plus proche de vos clients et réduisez vos coûts jusqu'à 50%.",
       "cta": "Commencer à vendre",
       "ctaSecondary": "Comment ça marche",
+      "savingsBadge": {
+        "label": "Économies moyennes :",
+        "value": "45%"
+      },
       "image": {
         "warehouseLabel": "Entrepôt actif",
         "comingSoon": "Bientôt",
@@ -391,7 +396,10 @@
       "startJourney": "Commencer l'aventure"
     },
     "footer": {
-      "copyright": "© 2024 Maroc Affiliate. La plateforme des vendeurs marocains.",
+      "privacy": "Politique de confidentialité",
+      "terms": "Conditions d'utilisation",
+      "contact": "Contactez-nous",
+      "copyright": "© {year} Maroc Affiliate. La plateforme des vendeurs marocains.",
       "location": "Fès, Maroc"
     }
   },

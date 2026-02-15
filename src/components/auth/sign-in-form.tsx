@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { Eye, EyeOff } from "lucide-react"
 import { getSession, signIn } from "next-auth/react"
 import { useForm } from "react-hook-form"
 
@@ -38,6 +39,7 @@ export function SignInForm({ dictionary }: { dictionary: AuthDictionary }) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isRedirecting, setIsRedirecting] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
   const redirectPathname =
     searchParams.get("redirectTo") ||
     process.env.NEXT_PUBLIC_HOME_PATHNAME ||
@@ -317,37 +319,40 @@ export function SignInForm({ dictionary }: { dictionary: AuthDictionary }) {
       <div className="relative">
         {/* Overlay to prevent interaction during redirect */}
         {isRedirecting && (
-          <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center">
-            <div className="text-center space-y-3">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-              <p className="text-sm text-muted-foreground font-medium">
+          <div className="absolute inset-0 z-50 flex items-center justify-center rounded-2xl bg-white/80 backdrop-blur-sm">
+            <div className="space-y-3 text-center">
+              <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-green-600" />
+              <p className="text-sm font-medium text-slate-500">
                 {redirectingMessage}
               </p>
             </div>
           </div>
         )}
-        <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-6">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-5">
           {authError ? (
-            <Alert variant="destructive" className="text-left">
+            <Alert variant="destructive" className="rounded-xl text-left">
               {signInAlert.title ? (
                 <AlertTitle>{signInAlert.title}</AlertTitle>
               ) : null}
               <AlertDescription>{authError}</AlertDescription>
             </Alert>
           ) : null}
-          <div className="grid grow gap-2">
+          <div className="grid grow gap-4">
             <FormField
               control={form.control}
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{fields.email?.label ?? "Email"}</FormLabel>
+                  <FormLabel className="text-sm font-semibold text-slate-700">
+                    {fields.email?.label ?? "Email"}
+                  </FormLabel>
                   <FormControl>
                     <Input
                       type="email"
                       placeholder={
                         fields.email?.placeholder ?? "name@example.com"
                       }
+                      className="h-11 rounded-xl border-slate-200 bg-white/60 px-4 text-sm shadow-sm placeholder:text-slate-400 focus-visible:border-green-500 focus-visible:ring-green-500/20"
                       {...field}
                     />
                   </FormControl>
@@ -361,12 +366,11 @@ export function SignInForm({ dictionary }: { dictionary: AuthDictionary }) {
               render={({ field }) => (
                 <FormItem>
                   <div className="flex items-center">
-                    <FormLabel>
+                    <FormLabel className="text-sm font-semibold text-slate-700">
                       {fields.password?.label ?? "Password"}
                     </FormLabel>
                     <Link
                       href={ensureLocalizedPathname(
-                        // Include redirect pathname if available, otherwise default to "/forgot-password"
                         redirectPathname
                           ? ensureRedirectPathname(
                               "/forgot-password",
@@ -375,17 +379,33 @@ export function SignInForm({ dictionary }: { dictionary: AuthDictionary }) {
                           : "/forgot-password",
                         locale
                       )}
-                      className="ms-auto inline-block text-sm underline"
+                      className="ms-auto text-xs font-medium text-green-700 transition-colors hover:text-green-900"
                     >
                       {signInCopy.forgotPassword ?? "Forgot your password?"}
                     </Link>
                   </div>
                   <FormControl>
-                    <Input
-                      type="password"
-                      placeholder={fields.password?.placeholder ?? "••••••••"}
-                      {...field}
-                    />
+                    <div className="relative">
+                      <Input
+                        type={showPassword ? "text" : "password"}
+                        placeholder={fields.password?.placeholder ?? "••••••••"}
+                        className="h-11 rounded-xl border-slate-200 bg-white/60 pe-11 ps-4 text-sm shadow-sm placeholder:text-slate-400 focus-visible:border-green-500 focus-visible:ring-green-500/20"
+                        {...field}
+                      />
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        onClick={() => setShowPassword((v) => !v)}
+                        className="absolute inset-y-0 end-0 flex w-10 items-center justify-center text-slate-400 transition-colors hover:text-slate-600"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -393,24 +413,27 @@ export function SignInForm({ dictionary }: { dictionary: AuthDictionary }) {
             />
           </div>
 
-          <ButtonLoading isLoading={isLoading} disabled={isDisabled}>
+          <ButtonLoading
+            isLoading={isLoading}
+            disabled={isDisabled}
+            className="h-11 rounded-xl bg-gradient-to-r from-red-600 via-red-500 to-green-600 font-bold text-white shadow-lg shadow-red-600/20 transition-all hover:shadow-xl hover:shadow-green-600/20 hover:brightness-105 disabled:opacity-60"
+          >
             {isRedirecting
               ? (signInButton.redirecting ?? "Redirecting...")
               : isSubmitting
                 ? (signInButton.submitting ?? "Signing In...")
                 : (signInButton.default ?? "Sign In with Email")}
           </ButtonLoading>
-          <div className="-mt-4 text-center text-sm">
+          <div className="text-center text-sm text-slate-500">
             {signInFooter.text ?? "Don't have an account?"}{" "}
             <Link
               href={ensureLocalizedPathname(
-                // Include redirect pathname if available, otherwise default to "/register"
                 redirectPathname
                   ? ensureRedirectPathname("/register", redirectPathname)
                   : "/register",
                 locale
               )}
-              className="underline"
+              className="font-semibold text-green-700 transition-colors hover:text-green-900"
             >
               {signInFooter.link ?? links.signUp ?? "Sign up"}
             </Link>

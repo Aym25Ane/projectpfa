@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils"
 
 import { buttonVariants } from "@/components/ui/button"
+import InstallPWA from "@/components/install-pwa"
 import { MarocAffiliateLogo } from "../maroc-affiliate-logo"
 
 export function Footer() {
@@ -19,7 +20,9 @@ export function Footer() {
             glow={false}
           />
         </p>
-        <p className="text-xs text-muted-foreground md:text-sm">
+        <div className="flex items-center gap-3">
+          <InstallPWA />
+          <p className="text-xs text-muted-foreground md:text-sm">
           Designed & Developed by{" "}
           <a
             href="https://github.com/Qualiora"
@@ -31,6 +34,7 @@ export function Footer() {
           </a>
           .
         </p>
+        </div>
       </div>
     </footer>
   )
