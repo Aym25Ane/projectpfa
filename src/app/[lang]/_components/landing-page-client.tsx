@@ -295,6 +295,20 @@ function HeroSection({
   const statsT = dictionary.landingPage?.stats || {}
   const isRtl = lang === "ar"
 
+  const subtitleRaw =
+    t.subtitle ||
+    "Join Maroc Affiliate and ship from the warehouse closest to your customer."
+  const descriptionText =
+    t.description ||
+    "Reduce delivery costs by 30-50% with our multi-warehouse network."
+
+  const escapedDescription = String(descriptionText)
+    .trim()
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  const subtitleText = String(subtitleRaw)
+    .replace(new RegExp(`\\s*${escapedDescription}\\.?\\s*$`, "i"), "")
+    .trim()
+
   return (
     <section className={styles.heroSection}>
       <Image
@@ -332,12 +346,11 @@ function HeroSection({
               variants={fadeInUp}
               className={styles.heroSubtitleStrong}
             >
-              {t.subtitle || "Join Maroc Affiliate and ship from the warehouse closest to your customer."}
+              {subtitleText || subtitleRaw}
             </motion.p>
 
             <motion.p variants={fadeInUp} className={styles.heroSubtitleSoft}>
-              {t.description ||
-                "Reduce delivery costs by 30-50% with our multi-warehouse network."}
+              {descriptionText}
             </motion.p>
 
             <motion.div variants={fadeInUp} className={styles.heroActions}>
