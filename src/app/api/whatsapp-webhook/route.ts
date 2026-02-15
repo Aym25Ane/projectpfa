@@ -58,6 +58,7 @@ interface WarehouseStockBreakdown {
   totalStock: number
   reservedStock: number
   availableStock: number
+  colorSizeMatrix?: ColorSizeMatrix
 }
 
 interface VariantStockSummary {
@@ -917,6 +918,8 @@ async function getProductStockDetailAcrossWarehouses(
   const warehouseMap = new Map<number, WarehouseStockBreakdown>()
   const colorMap = new Map<string, Map<string, number>>()
   const sizeSet = new Set<string>()
+  const warehouseColorMaps = new Map<number, Map<string, Map<string, number>>>()
+  const warehouseSizeSets = new Map<number, Set<string>>()
 
   for (const assignment of product.productVariantAssignments) {
     const { productVariant } = assignment
@@ -956,6 +959,33 @@ async function getProductStockDetailAcrossWarehouses(
           reservedStock: stock.reservedQuantity ?? 0,
           availableStock: Math.max(stock.quantity - (stock.reservedQuantity ?? 0), 0),
         })
+      }
+
+      if (product.variantType === "COLOR_SIZE") {
+        const colorName = productVariant.color?.name ?? "غير محدد"
+        const sizeName = productVariant.size?.name ?? "غير محدد"
+        const stockAvailable = Math.max(
+          stock.quantity - (stock.reservedQuantity ?? 0),
+          0
+        )
+
+        if (!warehouseColorMaps.has(stock.warehouseId)) {
+          warehouseColorMaps.set(stock.warehouseId, new Map())
+        }
+
+        if (!warehouseSizeSets.has(stock.warehouseId)) {
+          warehouseSizeSets.set(stock.warehouseId, new Set())
+        }
+
+        warehouseSizeSets.get(stock.warehouseId)!.add(sizeName)
+
+        const warehouseColorMap = warehouseColorMaps.get(stock.warehouseId)!
+        if (!warehouseColorMap.has(colorName)) {
+          warehouseColorMap.set(colorName, new Map<string, number>())
+        }
+
+        const sizeMap = warehouseColorMap.get(colorName)!
+        sizeMap.set(sizeName, (sizeMap.get(sizeName) ?? 0) + stockAvailable)
       }
     }
 
@@ -1006,6 +1036,34 @@ async function getProductStockDetailAcrossWarehouses(
     })
 
     colorSizeMatrix = { colors, sizes, quantities }
+  }
+
+  if (product.variantType === "COLOR_SIZE") {
+    for (const [warehouseId, warehouse] of warehouseMap.entries()) {
+      const warehouseColorMap = warehouseColorMaps.get(warehouseId)
+      const warehouseSizeSet = warehouseSizeSets.get(warehouseId)
+
+      if (!warehouseColorMap || !warehouseSizeSet || warehouseColorMap.size === 0) {
+        continue
+      }
+
+      const colors = Array.from(warehouseColorMap.keys())
+      const sizes = Array.from(warehouseSizeSet).sort((a, b) => {
+        const priorityA = SIZE_LABEL_ORDER.indexOf(a.toUpperCase())
+        const priorityB = SIZE_LABEL_ORDER.indexOf(b.toUpperCase())
+        if (priorityA !== -1 && priorityB !== -1) return priorityA - priorityB
+        if (priorityA !== -1) return -1
+        if (priorityB !== -1) return 1
+        return a.localeCompare(b)
+      })
+
+      const quantities = colors.map((color) => {
+        const sizeMap = warehouseColorMap.get(color)!
+        return sizes.map((size) => sizeMap.get(size) ?? 0)
+      })
+
+      warehouse.colorSizeMatrix = { colors, sizes, quantities }
+    }
   }
 
   return {
@@ -1088,15 +1146,9 @@ function buildStockListResponse(
     : ""
 
   const header = "📦 *المنتجات المتاحة:*\n"
-  const lines = summaries.flatMap((summary, index) => {
+  const lines = summaries.map((summary, index) => {
     const lineNumber = index + 1
-    const productLine = `${lineNumber}. ${summary.name} — ${summary.availableStock} متوفر`
-
-    const warehouseLines = summary.warehouses.map(
-      (warehouse) => `   • ${warehouse.warehouseName}: ${warehouse.availableStock}`
-    )
-
-    return [productLine, ...warehouseLines]
+    return `${lineNumber}. ${summary.name} — ${summary.availableStock} متوفر`
   })
 
   return `${greeting}${header}${lines.join("\n")}\n\n_أرسل رقم المنتج للحصول على تفاصيل المخزون._`
@@ -1104,21 +1156,34 @@ function buildStockListResponse(
 
 function buildStockDetailResponse(detail: ProductStockDetail): string {
   const lines = [
-    `📦 *${detail.name}*`,
+    `*${detail.name}*`,
     `المجموع: ${detail.availableStock} قطعة`,
   ].filter(Boolean)
 
   if (detail.warehouses.length > 0) {
     lines.push("", "🏭 *المخزون حسب المستودع:*")
-    lines.push(
-      ...detail.warehouses.map(
-        (warehouse) =>
-          `• ${warehouse.warehouseName}: ${warehouse.availableStock}`
-      )
-    )
+
+    for (const warehouse of detail.warehouses) {
+      lines.push(`* ${warehouse.warehouseName}: ${warehouse.availableStock}`)
+
+      if (
+        detail.variantType === "COLOR_SIZE" &&
+        warehouse.colorSizeMatrix &&
+        warehouse.colorSizeMatrix.colors.length > 0
+      ) {
+        const warehouseMatrixLines = formatColorSizeMatrix(warehouse.colorSizeMatrix)
+        lines.push("", "```", ...warehouseMatrixLines, "```", "")
+      } else {
+        lines.push("")
+      }
+    }
   }
 
-  if (detail.variantType === "COLOR_SIZE" && detail.colorSizeMatrix) {
+  if (
+    detail.variantType === "COLOR_SIZE" &&
+    detail.colorSizeMatrix &&
+    detail.warehouses.length === 0
+  ) {
     const matrixLines = formatColorSizeMatrix(detail.colorSizeMatrix)
 
     if (matrixLines.length > 0) {
