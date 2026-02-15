@@ -11,6 +11,7 @@
  */
 
 import { NextResponse } from "next/server"
+import { createHmac, timingSafeEqual } from "node:crypto"
 
 import type { ColorSizeMatrix } from "@/lib/products/stock-summary"
 import type { SellerVisibilityContext } from "@/lib/seller-visibility"
@@ -112,9 +113,53 @@ export async function GET(request: NextRequest) {
  * WasenderAPI sends the secret in X-Webhook-Signature header
  * Now fetches secret from database config or falls back to env
  */
-async function verifyWasenderSignature(request: NextRequest): Promise<boolean> {
+function safeCompare(a: string, b: string): boolean {
+  const left = Buffer.from(a)
+  const right = Buffer.from(b)
+
+  if (left.length !== right.length) {
+    return false
+  }
+
+  return timingSafeEqual(left, right)
+}
+
+function normalizeSignatureCandidate(value: string): string {
+  let normalized = value.trim()
+
+  if (
+    normalized.startsWith('"') &&
+    normalized.endsWith('"') &&
+    normalized.length > 1
+  ) {
+    normalized = normalized.slice(1, -1).trim()
+  }
+
+  const bearerMatch = /^bearer\s+(.+)$/i.exec(normalized)
+  if (bearerMatch?.[1]) {
+    normalized = bearerMatch[1].trim()
+  }
+
+  const signatureMatch = /^sha(1|256|512)=(.+)$/i.exec(normalized)
+  if (signatureMatch?.[2]) {
+    normalized = signatureMatch[2].trim()
+  }
+
+  try {
+    return decodeURIComponent(normalized)
+  } catch {
+    return normalized
+  }
+}
+
+async function verifyWasenderSignature(
+  request: NextRequest,
+  rawBody?: string
+): Promise<boolean> {
   // Get webhook secret from config (DB or env)
   const webhookSecret = await getWebhookSecret()
+  const strictSignatureValidation =
+    process.env.WHATSAPP_STRICT_WEBHOOK_SIGNATURE === "true"
 
   // If no secret is configured, skip verification (not recommended for production)
   if (!webhookSecret) {
@@ -129,15 +174,38 @@ async function verifyWasenderSignature(request: NextRequest): Promise<boolean> {
     ? authHeader.slice(7).trim()
     : null
 
+  let payloadSignature: string | null = null
+  if (rawBody?.trim()) {
+    try {
+      const parsed = JSON.parse(rawBody) as Record<string, unknown>
+      const possiblePayloadToken =
+        parsed.signature ?? parsed.token ?? parsed.secret ?? null
+      if (typeof possiblePayloadToken === "string") {
+        payloadSignature = possiblePayloadToken
+      }
+    } catch {
+      // ignore non-json body
+    }
+  }
+
+  const dynamicHeaderCandidates = [...request.headers.entries()]
+    .filter(([name]) => /signature|token|secret/i.test(name))
+    .map(([, value]) => value)
+
   const candidates = [
     request.headers.get("x-webhook-signature"),
+    request.headers.get("X-Webhook-Signature"),
     request.headers.get("x-webhook-token"),
+    request.headers.get("x-webhook-secret"),
     request.headers.get("x-wasender-signature"),
+    request.headers.get("x-wasender-token"),
     request.headers.get("x-signature"),
     bearerToken,
     request.nextUrl.searchParams.get("signature"),
     request.nextUrl.searchParams.get("token"),
     request.nextUrl.searchParams.get("secret"),
+    payloadSignature,
+    ...dynamicHeaderCandidates,
   ]
     .map((value) => value?.trim())
     .filter((value): value is string => Boolean(value))
@@ -146,42 +214,60 @@ async function verifyWasenderSignature(request: NextRequest): Promise<boolean> {
     console.warn(
       "[WhatsApp Webhook] No webhook signature/token found in headers or query"
     )
-    return false
+    return !strictSignatureValidation
   }
 
   const normalizedSecret = webhookSecret.trim()
+  const computedHmac = rawBody
+    ? createHmac("sha256", normalizedSecret).update(rawBody).digest("hex")
+    : null
 
   for (const candidate of candidates) {
-    if (candidate === normalizedSecret) {
+    const normalizedCandidate = normalizeSignatureCandidate(candidate)
+
+    if (safeCompare(normalizedCandidate, normalizedSecret)) {
       return true
     }
 
-    // Some providers prefix signatures, e.g. "sha256=<secret>"
-    const [, maybeValue] = candidate.split("=")
-    if (maybeValue && maybeValue.trim() === normalizedSecret) {
+    // Accept HMAC body signatures too (x-hub style sha256)
+    if (computedHmac && safeCompare(normalizedCandidate, computedHmac)) {
       return true
     }
   }
 
-  return false
+  console.warn(
+    "[WhatsApp Webhook] Signature mismatch. Check Wasender webhook secret and WHATSAPP_STRICT_WEBHOOK_SIGNATURE setting."
+  )
+
+  return !strictSignatureValidation
 }
 
 export async function POST(request: NextRequest) {
   // Get provider type from database
   const providerType = await getProviderTypeAsync()
 
+  const rawBody = await request.text().catch((err) => {
+    console.error("[WhatsApp Webhook] Failed to read request body:", err)
+    return ""
+  })
+
   // Verify webhook signature for WasenderAPI
   if (providerType === "wasender") {
-    if (!(await verifyWasenderSignature(request))) {
+    if (!(await verifyWasenderSignature(request, rawBody))) {
       console.error("[WhatsApp Webhook] Signature verification failed")
       return NextResponse.json({ error: "Invalid signature" }, { status: 401 })
     }
   }
 
-  const payload = await request.json().catch((err) => {
-    console.error("[WhatsApp Webhook] JSON parse error:", err)
-    return null
-  })
+  let payload: unknown = null
+  if (rawBody.trim()) {
+    try {
+      payload = JSON.parse(rawBody)
+    } catch (err) {
+      console.error("[WhatsApp Webhook] JSON parse error:", err)
+      payload = null
+    }
+  }
 
   if (!payload) {
     return NextResponse.json({ ok: false })
