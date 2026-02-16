@@ -19,11 +19,15 @@ interface Warehouse {
 interface WarehouseSelectorProps {
   warehouses: Warehouse[]
   selectedId: number | null
+  selectWarehousePlaceholder: string
+  allWarehousesLabel: string
 }
 
 export function WarehouseSelector({
   warehouses,
   selectedId,
+  selectWarehousePlaceholder,
+  allWarehousesLabel,
 }: WarehouseSelectorProps) {
   const router = useRouter()
   const pathname = usePathname()
@@ -44,11 +48,11 @@ export function WarehouseSelector({
       value={selectedId?.toString() ?? "all"}
       onValueChange={handleSelect}
     >
-      <SelectTrigger className="w-[200px]">
-        <SelectValue placeholder="Select warehouse" />
+      <SelectTrigger className="w-full sm:w-[220px]">
+        <SelectValue placeholder={selectWarehousePlaceholder} />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="all">All Warehouses</SelectItem>
+        <SelectItem value="all">{allWarehousesLabel}</SelectItem>
         {warehouses.map((warehouse) => (
           <SelectItem key={warehouse.id} value={warehouse.id.toString()}>
             {warehouse.name}

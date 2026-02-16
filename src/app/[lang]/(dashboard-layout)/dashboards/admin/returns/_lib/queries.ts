@@ -203,10 +203,14 @@ export async function getReturnBatches(input: GetReturnBatchesSchema) {
         ])
 
         const pageCount = Math.ceil(total / input.per_page)
-        return { data: data as ReturnBatchWithRelations[], pageCount }
+        return {
+          data: data as ReturnBatchWithRelations[],
+          pageCount,
+          totalCount: total,
+        }
       } catch (error) {
         console.error("Error fetching return batches:", error)
-        return { data: [], pageCount: 0 }
+        return { data: [], pageCount: 0, totalCount: 0 }
       }
     },
     [JSON.stringify(input)],

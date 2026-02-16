@@ -247,10 +247,10 @@ export async function getVariants(input: GetVariantsSchema) {
         const paginatedVariants = allVariants.slice(offset, offset + input.perPage)
 
         const pageCount = Math.ceil(totalCount / input.perPage)
-        return { data: paginatedVariants, pageCount }
+        return { data: paginatedVariants, pageCount, totalCount }
       } catch (error) {
         console.error("Error fetching variants:", error)
-        return { data: [], pageCount: 0 }
+        return { data: [], pageCount: 0, totalCount: 0 }
       }
     },
     [JSON.stringify(input)],

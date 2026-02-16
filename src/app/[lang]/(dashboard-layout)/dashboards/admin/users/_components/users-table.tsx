@@ -33,7 +33,7 @@ interface UsersTableProps {
 }
 
 export function UsersTable({ promises }: UsersTableProps) {
-  const [{ data, pageCount }, verificationCounts, roleCounts] =
+  const [{ data, pageCount, totalCount }, verificationCounts, roleCounts] =
     React.use(promises)
 
   const [rowAction, setRowAction] =
@@ -54,6 +54,8 @@ export function UsersTable({ promises }: UsersTableProps) {
     data: data as UserWithRoles[],
     columns,
     pageCount,
+    filteredRowCount: totalCount,
+    totalRowCount: totalCount,
     enableAdvancedFilter: false,
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],

@@ -46,8 +46,8 @@ export function ProfileSections({ user, dictionary, locale }: ProfileSectionsPro
       title: dictionary.sections.contact.title,
       description: dictionary.sections.contact.description,
       icon: Phone,
-      isComplete: calculateSectionCompletion([user.phone, user.secondaryPhone, user.whatsappNumber]) >= 50,
-      completionPercentage: calculateSectionCompletion([user.phone, user.secondaryPhone, user.whatsappNumber]),
+      isComplete: calculateSectionCompletion([user.phone]) >= 100,
+      completionPercentage: calculateSectionCompletion([user.phone]),
     },
     {
       id: "address",
@@ -177,14 +177,6 @@ export function ProfileSections({ user, dictionary, locale }: ProfileSectionsPro
             <div className={detailClasses}>
               <span className={labelClasses}>{dictionary.sections.contact.primaryPhone}</span>
               <span className={valueClasses}>{user.phone}</span>
-            </div>
-            <div className={detailClasses}>
-              <span className={labelClasses}>{dictionary.sections.contact.secondaryPhone}</span>
-              <span className={valueClasses}>{user.secondaryPhone || dictionary.sections.basic.notSet}</span>
-            </div>
-            <div className={detailClasses}>
-              <span className={labelClasses}>{dictionary.sections.contact.whatsapp}</span>
-              <span className={valueClasses}>{user.whatsappNumber || dictionary.sections.basic.notSet}</span>
             </div>
           </div>
         )

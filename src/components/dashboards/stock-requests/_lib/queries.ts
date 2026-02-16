@@ -292,10 +292,10 @@ const getStockRequestsByContext = unstable_cache(
       ])
 
       const pageCount = Math.ceil(total / input.perPage)
-      return { data, pageCount }
+      return { data, pageCount, totalCount: total }
     } catch (error) {
       console.error("Error fetching stock requests:", error)
-      return { data: [], pageCount: 0 }
+      return { data: [], pageCount: 0, totalCount: 0 }
     }
   },
   ["stock-requests"],

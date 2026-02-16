@@ -414,15 +414,7 @@ export async function editOrder(
     const currentOrder = await db.order.findUnique({
       where: { id: validatedInput.id },
       include: {
-        orderItems: {
-          include: {
-            productVariantAssignment: {
-              include: {
-                warehouseStocks: true,
-              },
-            },
-          },
-        },
+        orderItems: true,
       },
     })
 
@@ -498,11 +490,14 @@ export async function editOrder(
           )
 
           for (const item of removedItems) {
-            // Restore warehouse stock
-            const warehouseStock =
-              item.productVariantAssignment.warehouseStocks.find(
-                (ws) => ws.warehouseId === currentOrder.fulfillmentWarehouseId
-              )
+            // Read fresh stock INSIDE the transaction
+            const warehouseStock = await tx.warehouseStock.findFirst({
+              where: {
+                productVariantAssignmentId:
+                  item.productVariantAssignmentId,
+                warehouseId: currentOrder.fulfillmentWarehouseId!,
+              },
+            })
 
             if (warehouseStock) {
               await tx.warehouseStock.update({
@@ -559,12 +554,27 @@ export async function editOrder(
 
           // Adjust warehouse stock reservations if quantity changed
           if (quantityDiff !== 0) {
-            const warehouseStock =
-              currentItem.productVariantAssignment.warehouseStocks.find(
-                (ws) => ws.warehouseId === currentOrder.fulfillmentWarehouseId
-              )
+            // Read fresh stock INSIDE the transaction
+            const warehouseStock = await tx.warehouseStock.findFirst({
+              where: {
+                productVariantAssignmentId:
+                  currentItem.productVariantAssignmentId,
+                warehouseId: currentOrder.fulfillmentWarehouseId!,
+              },
+            })
 
             if (warehouseStock) {
+              // CRITICAL: Check availability when increasing reservation
+              if (quantityDiff > 0) {
+                const availableStock =
+                  warehouseStock.quantity - warehouseStock.reservedQuantity
+                if (availableStock < quantityDiff) {
+                  throw new Error(
+                    `Insufficient stock to increase quantity. Available: ${availableStock}, Increase requested: ${quantityDiff}`
+                  )
+                }
+              }
+
               await tx.warehouseStock.update({
                 where: { id: warehouseStock.id },
                 data: {
@@ -596,6 +606,24 @@ export async function editOrder(
 
         // Handle new items
         for (const newItem of validatedInput.newItems) {
+          // CRITICAL: Check stock availability before reserving
+          const newItemStock = await tx.warehouseStock.findUnique({
+            where: { id: newItem.warehouseStockId },
+            select: { quantity: true, reservedQuantity: true },
+          })
+
+          if (!newItemStock) {
+            throw new Error(`Stock record not found for new item`)
+          }
+
+          const availableNewItemStock =
+            newItemStock.quantity - newItemStock.reservedQuantity
+          if (availableNewItemStock < newItem.quantity) {
+            throw new Error(
+              `Insufficient stock for new item. Available: ${availableNewItemStock}, Requested: ${newItem.quantity}`
+            )
+          }
+
           // Create new order item
           await tx.orderItem.create({
             data: {

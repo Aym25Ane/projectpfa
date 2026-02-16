@@ -75,6 +75,10 @@ export type DateRangePreset =
   | "yesterday"
   | "last7days"
   | "last30days"
+  | "currentMonth"
+  | "lastMonth"
+  | "last2Months"
+  | "last3Months"
   | "custom"
 
 // Product Sales Report types

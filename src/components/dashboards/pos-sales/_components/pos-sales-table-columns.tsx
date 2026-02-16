@@ -77,19 +77,71 @@ interface GetPOSSalesTableColumnsProps {
   statusCounts: Record<string, number>
   paymentMethodCounts: Record<string, number>
   setRowAction: React.Dispatch<React.SetStateAction<POSSaleRowAction | null>>
+  labels: {
+    ariaSelectAll: string
+    ariaSelectRow: string
+    saleNumber: string
+    customer: string
+    searchCustomerPlaceholder: string
+    walkIn: string
+    walkInCustomer: string
+    items: string
+    cashier: string
+    total: string
+    payment: string
+    paymentMethod: string
+    status: string
+    loyalty: string
+    date: string
+    notes: string
+    pointsSuffix: string
+    openMenu: string
+    actions: {
+      details: string
+      print: string
+      markPaid: string
+      returnSale: string
+      delete: string
+    }
+    statusLabels: {
+      completed: string
+      returned: string
+    }
+    paymentLabels: {
+      cash: string
+      card: string
+      bankTransfer: string
+      mobilePayment: string
+      loan: string
+      loanPaid: string
+      loanUnpaid: string
+    }
+    toasts: {
+      printWindowError: string
+      loanMarkedPaid: string
+      markLoanPaidError: string
+    }
+  }
+  locale: string
 }
 
 // Status badge component
-function SaleStatusBadge({ status }: { status: POSSaleStatus }) {
+function SaleStatusBadge({
+  status,
+  labels,
+}: {
+  status: POSSaleStatus
+  labels: { completed: string; returned: string }
+}) {
   const config = {
     COMPLETED: {
       color: "bg-green-100 text-green-800 border-green-200",
-      label: "Completed",
+      label: labels.completed,
       icon: CheckCircle,
     },
     RETURNED: {
       color: "bg-red-100 text-red-800 border-red-200",
-      label: "Returned",
+      label: labels.returned,
       icon: Undo2,
     },
   }
@@ -112,9 +164,18 @@ function SaleStatusBadge({ status }: { status: POSSaleStatus }) {
 function PaymentMethodBadge({
   method,
   paidAt,
+  labels,
 }: {
   method: POSPaymentMethod
   paidAt: Date | null
+  labels: {
+    cash: string
+    card: string
+    bankTransfer: string
+    mobilePayment: string
+    loanPaid: string
+    loanUnpaid: string
+  }
 }) {
   const config: Record<
     POSPaymentMethod,
@@ -122,29 +183,29 @@ function PaymentMethodBadge({
   > = {
     CASH: {
       color: "bg-green-100 text-green-800 border-green-200",
-      label: "Cash",
+      label: labels.cash,
       icon: Banknote,
     },
     CARD: {
       color: "bg-blue-100 text-blue-800 border-blue-200",
-      label: "Card",
+      label: labels.card,
       icon: CreditCard,
     },
     BANK_TRANSFER: {
       color: "bg-purple-100 text-purple-800 border-purple-200",
-      label: "Bank Transfer",
+      label: labels.bankTransfer,
       icon: CreditCard,
     },
     MOBILE_PAYMENT: {
       color: "bg-indigo-100 text-indigo-800 border-indigo-200",
-      label: "Mobile",
+      label: labels.mobilePayment,
       icon: CreditCard,
     },
     LOAN: {
       color: paidAt
         ? "bg-green-100 text-green-800 border-green-200"
         : "bg-yellow-100 text-yellow-800 border-yellow-200",
-      label: paidAt ? "Loan (Paid)" : "Loan (Unpaid)",
+      label: paidAt ? labels.loanPaid : labels.loanUnpaid,
       icon: paidAt ? CheckCircle : Clock,
     },
   }
@@ -168,6 +229,8 @@ export function getPOSSalesTableColumns({
   statusCounts,
   paymentMethodCounts,
   setRowAction,
+  labels,
+  locale,
 }: GetPOSSalesTableColumnsProps): ColumnDef<POSSaleWithRelations>[] {
   return [
     {
@@ -179,7 +242,7 @@ export function getPOSSalesTableColumns({
             (table.getIsSomePageRowsSelected() && "indeterminate")
           }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
+          aria-label={labels.ariaSelectAll}
           className="translate-y-0.5"
         />
       ),
@@ -187,7 +250,7 @@ export function getPOSSalesTableColumns({
         <Checkbox
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
+          aria-label={labels.ariaSelectRow}
           className="translate-y-0.5"
         />
       ),
@@ -199,7 +262,7 @@ export function getPOSSalesTableColumns({
     {
       accessorKey: "saleNumber",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Sale #" />
+        <DataTableColumnHeader column={column} title={labels.saleNumber} />
       ),
       cell: ({ row }) => {
         const saleNumber = row.original.saleNumber
@@ -215,13 +278,13 @@ export function getPOSSalesTableColumns({
     // Customer column
     {
       id: "customerName",
-      accessorFn: (row) => row.customer?.name || row.customerName || "Walk-in",
+      accessorFn: (row) => row.customer?.name || row.customerName || labels.walkIn,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Customer" />
+        <DataTableColumnHeader column={column} title={labels.customer} />
       ),
       cell: ({ row }) => {
         const { customer, customerName, customerPhone } = row.original
-        const name = customer?.name || customerName || "Walk-in Customer"
+        const name = customer?.name || customerName || labels.walkInCustomer
         const phone = customer?.phone || customerPhone
         return (
           <div className="flex flex-col gap-0.5">
@@ -235,8 +298,8 @@ export function getPOSSalesTableColumns({
         )
       },
       meta: {
-        label: "Customer",
-        placeholder: "Search customer...",
+        label: labels.customer,
+        placeholder: labels.searchCustomerPlaceholder,
         variant: "text",
         icon: User,
       },
@@ -251,7 +314,7 @@ export function getPOSSalesTableColumns({
           .map((item) => `${item.productName} (${item.quantity})`)
           .join(", "),
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Items" />
+        <DataTableColumnHeader column={column} title={labels.items} />
       ),
       cell: ({ row }) => {
         const items = row.original.items
@@ -298,7 +361,7 @@ export function getPOSSalesTableColumns({
       id: "cashierName",
       accessorFn: (row) => `${row.cashier.firstName} ${row.cashier.lastName}`,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Cashier" />
+        <DataTableColumnHeader column={column} title={labels.cashier} />
       ),
       cell: ({ row }) => {
         const { cashier } = row.original
@@ -318,7 +381,7 @@ export function getPOSSalesTableColumns({
       id: "totalAmount",
       accessorKey: "totalAmount",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Total" />
+        <DataTableColumnHeader column={column} title={labels.total} />
       ),
       cell: ({ row }) => {
         const { subtotal, discountAmount, loyaltyDiscount, totalAmount } =
@@ -345,42 +408,48 @@ export function getPOSSalesTableColumns({
       id: "paymentMethod",
       accessorKey: "paymentMethod",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Payment" />
+        <DataTableColumnHeader column={column} title={labels.payment} />
       ),
       cell: ({ row }) => {
         const { paymentMethod, paidAt } = row.original
-        return <PaymentMethodBadge method={paymentMethod} paidAt={paidAt} />
+        return (
+          <PaymentMethodBadge
+            method={paymentMethod}
+            paidAt={paidAt}
+            labels={labels.paymentLabels}
+          />
+        )
       },
       meta: {
-        label: "Payment Method",
+        label: labels.paymentMethod,
         variant: "multiSelect",
         options: [
           {
-            label: "Cash",
+            label: labels.paymentLabels.cash,
             value: "CASH",
             count: paymentMethodCounts["CASH"] || 0,
             icon: Banknote,
           },
           {
-            label: "Card",
+            label: labels.paymentLabels.card,
             value: "CARD",
             count: paymentMethodCounts["CARD"] || 0,
             icon: CreditCard,
           },
           {
-            label: "Bank Transfer",
+            label: labels.paymentLabels.bankTransfer,
             value: "BANK_TRANSFER",
             count: paymentMethodCounts["BANK_TRANSFER"] || 0,
             icon: CreditCard,
           },
           {
-            label: "Mobile Payment",
+            label: labels.paymentLabels.mobilePayment,
             value: "MOBILE_PAYMENT",
             count: paymentMethodCounts["MOBILE_PAYMENT"] || 0,
             icon: CreditCard,
           },
           {
-            label: "Loan",
+            label: labels.paymentLabels.loan,
             value: "LOAN",
             count: paymentMethodCounts["LOAN"] || 0,
             icon: Clock,
@@ -395,24 +464,24 @@ export function getPOSSalesTableColumns({
       id: "status",
       accessorKey: "status",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Status" />
+        <DataTableColumnHeader column={column} title={labels.status} />
       ),
       cell: ({ row }) => {
         const status = row.getValue<POSSaleStatus>("status")
-        return <SaleStatusBadge status={status} />
+        return <SaleStatusBadge status={status} labels={labels.statusLabels} />
       },
       meta: {
-        label: "Status",
+        label: labels.status,
         variant: "multiSelect",
         options: [
           {
-            label: "Completed",
+            label: labels.statusLabels.completed,
             value: "COMPLETED",
             count: statusCounts["COMPLETED"] || 0,
             icon: CheckCircle,
           },
           {
-            label: "Returned",
+            label: labels.statusLabels.returned,
             value: "RETURNED",
             count: statusCounts["RETURNED"] || 0,
             icon: Undo2,
@@ -427,7 +496,7 @@ export function getPOSSalesTableColumns({
       id: "loyaltyPoints",
       accessorFn: (row) => row.loyaltyPointsEarned,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Loyalty" />
+        <DataTableColumnHeader column={column} title={labels.loyalty} />
       ),
       cell: ({ row }) => {
         const { loyaltyPointsEarned, loyaltyPointsUsed, customer } =
@@ -443,10 +512,14 @@ export function getPOSSalesTableColumns({
         return (
           <div className="flex flex-col gap-0.5 text-xs">
             {loyaltyPointsEarned > 0 && (
-              <span className="text-green-600">+{loyaltyPointsEarned} pts</span>
+              <span className="text-green-600">
+                +{loyaltyPointsEarned} {labels.pointsSuffix}
+              </span>
             )}
             {loyaltyPointsUsed > 0 && (
-              <span className="text-orange-600">-{loyaltyPointsUsed} pts</span>
+              <span className="text-orange-600">
+                -{loyaltyPointsUsed} {labels.pointsSuffix}
+              </span>
             )}
           </div>
         )
@@ -459,7 +532,7 @@ export function getPOSSalesTableColumns({
       id: "createdAt",
       accessorKey: "createdAt",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Date" />
+        <DataTableColumnHeader column={column} title={labels.date} />
       ),
       cell: ({ row }) => {
         const date = row.getValue<Date>("createdAt")
@@ -467,7 +540,7 @@ export function getPOSSalesTableColumns({
           <div className="flex flex-col gap-0.5">
             <span className="text-sm">{formatDate(date)}</span>
             <span className="text-xs text-muted-foreground">
-              {new Date(date).toLocaleTimeString("en-US", {
+              {new Date(date).toLocaleTimeString(locale, {
                 hour: "2-digit",
                 minute: "2-digit",
               })}
@@ -476,7 +549,7 @@ export function getPOSSalesTableColumns({
         )
       },
       meta: {
-        label: "Date",
+        label: labels.date,
         variant: "dateRange",
         icon: CalendarIcon,
       },
@@ -488,7 +561,7 @@ export function getPOSSalesTableColumns({
       id: "notes",
       accessorKey: "notes",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Notes" />
+        <DataTableColumnHeader column={column} title={labels.notes} />
       ),
       cell: ({ row }) => {
         const notes = row.original.notes
@@ -518,7 +591,7 @@ export function getPOSSalesTableColumns({
               | "80mm") || "80mm"
           const success = printOrderReceipt(sale, printerWidth)
           if (!success) {
-            toast.error("Impossible d'ouvrir la fenêtre d'impression")
+            toast.error(labels.toasts.printWindowError)
           }
         }
 
@@ -526,7 +599,7 @@ export function getPOSSalesTableColumns({
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button
-                aria-label="Open menu"
+                aria-label={labels.openMenu}
                 variant="ghost"
                 className="flex size-8 p-0 data-[state=open]:bg-muted"
               >
@@ -544,7 +617,7 @@ export function getPOSSalesTableColumns({
                 }}
               >
                 <Eye className="mr-2 h-4 w-4 text-primary" />
-                See Details
+                {labels.actions.details}
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />
@@ -552,7 +625,7 @@ export function getPOSSalesTableColumns({
               {/* Print receipt */}
               <DropdownMenuItem onSelect={handlePrint}>
                 <Printer className="mr-2 h-4 w-4 text-blue-600" />
-                Imprimer
+                {labels.actions.print}
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />
@@ -564,14 +637,14 @@ export function getPOSSalesTableColumns({
                     e.preventDefault()
                     const result = await markLoanAsPaid(sale.id)
                     if (result.success) {
-                      toast.success("Loan marked as paid")
+                      toast.success(labels.toasts.loanMarkedPaid)
                     } else {
-                      toast.error(result.error || "Failed to mark loan as paid")
+                      toast.error(result.error || labels.toasts.markLoanPaidError)
                     }
                   }}
                 >
                   <CheckCircle className="mr-2 h-4 w-4 text-green-600" />
-                  Mark Paid
+                  {labels.actions.markPaid}
                 </DropdownMenuItem>
               )}
 
@@ -587,7 +660,7 @@ export function getPOSSalesTableColumns({
                   }}
                 >
                   <Undo2 className="mr-2 h-4 w-4 text-orange-600" />
-                  Return Sale
+                  {labels.actions.returnSale}
                 </DropdownMenuItem>
               )}
 
@@ -604,7 +677,7 @@ export function getPOSSalesTableColumns({
                 }}
                 className="text-destructive focus:text-destructive"
               >
-                Delete
+                {labels.actions.delete}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

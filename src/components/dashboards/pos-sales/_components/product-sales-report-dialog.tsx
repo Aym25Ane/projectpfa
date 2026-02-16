@@ -36,6 +36,8 @@ interface ProductSalesReportDialogProps {
     from: Date | undefined
     to: Date | undefined
   }
+  locale: string
+  dictionary: Record<string, string>
 }
 
 export function ProductSalesReportDialog({
@@ -44,6 +46,8 @@ export function ProductSalesReportDialog({
   warehouseId,
   warehouseName,
   dateRange,
+  locale,
+  dictionary,
 }: ProductSalesReportDialogProps) {
   const [isLoading, setIsLoading] = React.useState(false)
   const [report, setReport] = React.useState<ProductSalesReport | null>(null)
@@ -51,7 +55,7 @@ export function ProductSalesReportDialog({
   // Fetch report when dialog opens
   const fetchReport = React.useCallback(async () => {
     if (!dateRange.from || !dateRange.to) {
-      toast.error("Veuillez sélectionner une période")
+      toast.error(dictionary.selectPeriodError)
       return
     }
 
@@ -66,10 +70,10 @@ export function ProductSalesReportDialog({
       if (result.success && result.data) {
         setReport(result.data as ProductSalesReport)
       } else {
-        toast.error(result.error || "Échec de génération du rapport")
+        toast.error(result.error || dictionary.generateReportError)
       }
     } catch {
-      toast.error("Une erreur s'est produite")
+      toast.error(dictionary.genericError)
     } finally {
       setIsLoading(false)
     }
@@ -85,7 +89,13 @@ export function ProductSalesReportDialog({
     if (!report) return
 
     // CSV headers (simplified - no variant)
-    const headers = ["Produit", "Qté", "PU", "Montant", "Marge"]
+    const headers = [
+      dictionary.product,
+      dictionary.qty,
+      dictionary.unitPrice,
+      dictionary.amount,
+      dictionary.margin,
+    ]
 
     // CSV rows
     const rows = report.items.map((item) => [
@@ -98,7 +108,7 @@ export function ProductSalesReportDialog({
 
     // Add summary row
     rows.push([
-      "TOTAL",
+      dictionary.total,
       report.summary.totalQuantity.toString(),
       "",
       report.summary.totalAmount.toFixed(2),
@@ -108,9 +118,9 @@ export function ProductSalesReportDialog({
     // Create CSV content
     const csvContent = [
       // Report header info
-      `Rapport des ventes par produit - ${warehouseName}`,
-      `Période: ${formatDate(report.dateRange.from)} - ${formatDate(report.dateRange.to)}`,
-      `Généré le: ${formatDateTime(report.generatedAt)}`,
+      `${dictionary.reportTitle} - ${warehouseName}`,
+      `${dictionary.period}: ${formatDate(report.dateRange.from, locale)} - ${formatDate(report.dateRange.to, locale)}`,
+      `${dictionary.generatedOn}: ${formatDateTime(report.generatedAt, locale)}`,
       "",
       headers.join(","),
       ...rows.map((row) => row.map((cell) => `"${cell}"`).join(",")),
@@ -123,21 +133,26 @@ export function ProductSalesReportDialog({
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
     link.href = url
-    link.download = `rapport-ventes-${warehouseName}-${formatDateForFile(report.dateRange.from)}-${formatDateForFile(report.dateRange.to)}.csv`
+    link.download = `${dictionary.filePrefix}-${warehouseName}-${formatDateForFile(report.dateRange.from)}-${formatDateForFile(report.dateRange.to)}.csv`
     link.click()
     URL.revokeObjectURL(url)
 
-    toast.success("Rapport exporté en CSV")
+    toast.success(dictionary.exportCsvSuccess)
   }
 
   const handlePrint = () => {
     if (!report) return
 
-    const html = generateThermalReceiptHTML(report, warehouseName)
+    const html = generateThermalReceiptHTML(
+      report,
+      warehouseName,
+      dictionary,
+      locale
+    )
 
     const printWindow = window.open("", "_blank", "width=400,height=600")
     if (!printWindow) {
-      toast.error("Impossible d'ouvrir la fenêtre d'impression")
+      toast.error(dictionary.printWindowError)
       return
     }
 
@@ -155,12 +170,12 @@ export function ProductSalesReportDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
-          <DialogTitle>Rapport des ventes par produit</DialogTitle>
+          <DialogTitle>{dictionary.reportTitle}</DialogTitle>
           <DialogDescription>
             {warehouseName} •{" "}
             {dateRange.from && dateRange.to
-              ? `${formatDate(dateRange.from)} - ${formatDate(dateRange.to)}`
-              : "Sélectionnez une période"}
+              ? `${formatDate(dateRange.from, locale)} - ${formatDate(dateRange.to, locale)}`
+              : dictionary.selectPeriodHint}
           </DialogDescription>
         </DialogHeader>
 
@@ -174,11 +189,11 @@ export function ProductSalesReportDialog({
             <div className="flex items-center gap-2 justify-end">
               <Button variant="outline" size="sm" onClick={handleExportCSV}>
                 <FileSpreadsheet className="mr-2 h-4 w-4" />
-                Exporter CSV
+                {dictionary.exportCsv}
               </Button>
               <Button variant="outline" size="sm" onClick={handlePrint}>
                 <Printer className="mr-2 h-4 w-4" />
-                Imprimer
+                {dictionary.print}
               </Button>
             </div>
 
@@ -187,14 +202,14 @@ export function ProductSalesReportDialog({
               <Table className="[&_th]:border [&_td]:border">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="font-bold">Produit</TableHead>
-                    <TableHead className="text-right font-bold">Qté</TableHead>
-                    <TableHead className="text-right font-bold">PU</TableHead>
+                    <TableHead className="font-bold">{dictionary.product}</TableHead>
+                    <TableHead className="text-right font-bold">{dictionary.qty}</TableHead>
+                    <TableHead className="text-right font-bold">{dictionary.unitPrice}</TableHead>
                     <TableHead className="text-right font-bold">
-                      Montant
+                      {dictionary.amount}
                     </TableHead>
                     <TableHead className="text-right font-bold">
-                      Marge
+                      {dictionary.margin}
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -205,7 +220,7 @@ export function ProductSalesReportDialog({
                         colSpan={5}
                         className="text-center text-muted-foreground py-8"
                       >
-                        Aucune vente pour cette période
+                        {dictionary.noSalesForPeriod}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -237,7 +252,7 @@ export function ProductSalesReportDialog({
                 {report.items.length > 0 && (
                   <TableFooter>
                     <TableRow>
-                      <TableCell className="font-bold">TOTAL</TableCell>
+                      <TableCell className="font-bold">{dictionary.total}</TableCell>
                       <TableCell className="text-right font-bold">
                         {report.summary.totalQuantity}
                       </TableCell>
@@ -259,7 +274,7 @@ export function ProductSalesReportDialog({
         ) : (
           <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
             <Download className="h-12 w-12 mb-4" />
-            <p>Sélectionnez une période pour générer le rapport</p>
+            <p>{dictionary.selectPeriodHint}</p>
           </div>
         )}
       </DialogContent>
@@ -270,7 +285,9 @@ export function ProductSalesReportDialog({
 // Generate thermal receipt HTML (80mm paper) like stock report
 function generateThermalReceiptHTML(
   report: ProductSalesReport,
-  warehouseName: string
+  warehouseName: string,
+  dictionary: Record<string, string>,
+  locale: string
 ): string {
   const rows = report.items
     .map(
@@ -290,10 +307,10 @@ function generateThermalReceiptHTML(
 
   return `
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Rapport Ventes - ${escapeHTML(warehouseName)}</title>
+  <title>${escapeHTML(dictionary.reportTitle)} - ${escapeHTML(warehouseName)}</title>
   <style>
     @page {
       size: 80mm auto;
@@ -432,20 +449,20 @@ function generateThermalReceiptHTML(
 </head>
 <body>
   <div class="header">
-    <h1>RAPPORT VENTES</h1>
+    <h1>${escapeHTML(dictionary.reportTitle.toUpperCase())}</h1>
     <div class="warehouse">${escapeHTML(warehouseName)}</div>
-    <div class="date-range">${formatDate(report.dateRange.from)} - ${formatDate(report.dateRange.to)}</div>
-    <div class="date">Généré: ${formatDateTime(report.generatedAt)}</div>
+    <div class="date-range">${formatDate(report.dateRange.from, locale)} - ${formatDate(report.dateRange.to, locale)}</div>
+    <div class="date">${escapeHTML(dictionary.generatedOn)}: ${formatDateTime(report.generatedAt, locale)}</div>
   </div>
 
   <table>
     <thead>
       <tr>
-        <th>Produit</th>
-        <th>Qté</th>
-        <th>PU</th>
-        <th>Mont.</th>
-        <th>Marge</th>
+        <th>${escapeHTML(dictionary.product)}</th>
+        <th>${escapeHTML(dictionary.qty)}</th>
+        <th>${escapeHTML(dictionary.unitPrice)}</th>
+        <th>${escapeHTML(dictionary.amount)}</th>
+        <th>${escapeHTML(dictionary.margin)}</th>
       </tr>
     </thead>
     <tbody>
@@ -455,21 +472,24 @@ function generateThermalReceiptHTML(
 
   <div class="totals">
     <div class="totals-row">
-      <span>Qté Total:</span>
+      <span>${escapeHTML(dictionary.totalQty)}:</span>
       <span>${report.summary.totalQuantity}</span>
     </div>
     <div class="totals-row">
-      <span>Montant Total:</span>
+      <span>${escapeHTML(dictionary.totalAmount)}:</span>
       <span>${formatPrice(report.summary.totalAmount)} DH</span>
     </div>
     <div class="totals-row">
-      <span>Marge Total:</span>
+      <span>${escapeHTML(dictionary.totalMargin)}:</span>
       <span>${formatPrice(report.summary.totalMargin)} DH</span>
     </div>
   </div>
 
   <div class="footer">
-    ${report.items.length} produit(s)
+    ${(dictionary.productsCount ?? "{count} products").replace(
+      "{count}",
+      report.items.length.toString()
+    )}
   </div>
 </body>
 </html>
@@ -489,16 +509,16 @@ function formatPrice(value: number): string {
   return value.toFixed(2)
 }
 
-function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat("fr-FR", {
+function formatDate(date: Date, locale = "en"): string {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
   }).format(new Date(date))
 }
 
-function formatDateTime(date: Date): string {
-  return new Intl.DateTimeFormat("fr-FR", {
+function formatDateTime(date: Date, locale = "en"): string {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

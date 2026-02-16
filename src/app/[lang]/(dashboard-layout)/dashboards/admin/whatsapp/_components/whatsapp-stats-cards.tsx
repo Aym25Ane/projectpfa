@@ -1,6 +1,6 @@
 "use client"
 
-import { Ban, MessageSquare, TrendingUp, Users } from "lucide-react"
+import { MessageSquare, TrendingUp, Users } from "lucide-react"
 
 import type { WhatsAppConfigData, WhatsAppStats } from "../_lib/queries"
 
@@ -13,7 +13,7 @@ interface WhatsAppStatsCardsProps {
 
 export function WhatsAppStatsCards({ stats, config }: WhatsAppStatsCardsProps) {
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       {/* Messages Today */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -58,20 +58,6 @@ export function WhatsAppStatsCards({ stats, config }: WhatsAppStatsCardsProps) {
           </div>
           <p className="text-xs text-muted-foreground">
             Target: {config?.targetResponseRate ?? 30}%
-          </p>
-        </CardContent>
-      </Card>
-
-      {/* Blocked Numbers */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Blocked Numbers</CardTitle>
-          <Ban className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold">{stats.totalOptOuts}</div>
-          <p className="text-xs text-muted-foreground">
-            +{stats.recentOptOuts} this week
           </p>
         </CardContent>
       </Card>

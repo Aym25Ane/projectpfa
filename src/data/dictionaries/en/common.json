@@ -275,9 +275,14 @@
     "hero": {
       "title": "Sell More,",
       "titleAccent": "Ship for Less",
-      "subtitle": "Join Maroc Affiliate and ship from the warehouse closest to your customer. Reduce delivery costs by 30-50% with our multi-warehouse network.",
+      "subtitle": "Join Maroc Affiliate and ship from the warehouse closest to your customer.",
+      "description": "Reduce delivery costs by 30-50% with our multi-warehouse network.",
       "cta": "Start Selling Today",
       "ctaSecondary": "See How It Works",
+      "savingsBadge": {
+        "label": "Average Savings:",
+        "value": "45%"
+      },
       "image": {
         "warehouseLabel": "Active Warehouse",
         "comingSoon": "Coming Soon",
@@ -391,7 +396,10 @@
       "startJourney": "Start Your Journey"
     },
     "footer": {
-      "copyright": "© 2024 Maroc Affiliate. The platform for Moroccan sellers.",
+      "privacy": "Privacy Policy",
+      "terms": "Terms of Service",
+      "contact": "Contact Us",
+      "copyright": "© {year} Maroc Affiliate. The platform for Moroccan sellers.",
       "location": "Fès, Morocco"
     }
   },

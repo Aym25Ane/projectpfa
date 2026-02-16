@@ -27,7 +27,7 @@ interface TransferHistoryTableProps {
 }
 
 export function TransferHistoryTable({ promises }: TransferHistoryTableProps) {
-  const [{ data, pageCount }, categoryCounts, periodCounts] = React.use(promises)
+  const [{ data, pageCount, totalCount }, categoryCounts, periodCounts] = React.use(promises)
 
   const columns = React.useMemo(
     () =>
@@ -42,6 +42,8 @@ export function TransferHistoryTable({ promises }: TransferHistoryTableProps) {
     data,
     columns,
     pageCount,
+    filteredRowCount: totalCount,
+    totalRowCount: totalCount,
     enableAdvancedFilter: false,
     initialState: {
       sorting: [{ id: "transferredAt", desc: true }],

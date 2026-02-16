@@ -16,12 +16,20 @@ import {
 
 interface TopProductsTableProps {
   products: TopProduct[]
-  title?: string
+  title: string
+  emptyLabel: string
+  productLabel: string
+  qtyLabel: string
+  revenueLabel: string
 }
 
 export function TopProductsTable({
   products,
-  title = "Top Selling Products",
+  title,
+  emptyLabel,
+  productLabel,
+  qtyLabel,
+  revenueLabel,
 }: TopProductsTableProps) {
   if (products.length === 0) {
     return (
@@ -30,7 +38,7 @@ export function TopProductsTable({
           <CardTitle className="text-base font-medium">{title}</CardTitle>
         </CardHeader>
         <CardContent className="flex h-[200px] items-center justify-center">
-          <p className="text-sm text-muted-foreground">No sales data</p>
+          <p className="text-sm text-muted-foreground">{emptyLabel}</p>
         </CardContent>
       </Card>
     )
@@ -47,9 +55,9 @@ export function TopProductsTable({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[40%]">Product</TableHead>
-              <TableHead className="text-center">Qty</TableHead>
-              <TableHead className="text-right">Revenue</TableHead>
+              <TableHead className="w-[40%]">{productLabel}</TableHead>
+              <TableHead className="text-center">{qtyLabel}</TableHead>
+              <TableHead className="text-right">{revenueLabel}</TableHead>
               <TableHead className="w-[100px] hidden sm:table-cell"></TableHead>
             </TableRow>
           </TableHeader>

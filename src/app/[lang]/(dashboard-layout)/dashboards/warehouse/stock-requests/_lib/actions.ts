@@ -888,6 +888,23 @@ export async function completeStockRequest(requestId: string) {
           if (request.sourceType === "MAIN_STOCK") {
             // Transfer from main stock to requesting warehouse
 
+            // CRITICAL: Check main stock availability before decrementing
+            const currentMainStock = await tx.mainStock.findUnique({
+              where: {
+                productVariantAssignmentId: item.productVariantAssignmentId,
+              },
+            })
+
+            if (currentMainStock) {
+              const availableMainStock =
+                currentMainStock.quantity - currentMainStock.reservedQuantity
+              if (availableMainStock < approvedQty) {
+                throw new Error(
+                  `Insufficient main stock for ${item.productVariantAssignment.id}. Available: ${availableMainStock}, Requested: ${approvedQty}`
+                )
+              }
+            }
+
             // 1. Reduce main stock
             await tx.mainStock.upsert({
               where: {
@@ -942,6 +959,25 @@ export async function completeStockRequest(requestId: string) {
             request.sourceWarehouseId
           ) {
             // Transfer from source warehouse to requesting warehouse
+
+            // CRITICAL: Check source warehouse stock availability before decrementing
+            const sourceStock = await tx.warehouseStock.findUnique({
+              where: {
+                warehouseId_productVariantAssignmentId: {
+                  warehouseId: request.sourceWarehouseId,
+                  productVariantAssignmentId: item.productVariantAssignmentId,
+                },
+              },
+            })
+
+            const availableSourceStock =
+              (sourceStock?.quantity ?? 0) -
+              (sourceStock?.reservedQuantity ?? 0)
+            if (availableSourceStock < approvedQty) {
+              throw new Error(
+                `Insufficient stock in source warehouse. Available: ${availableSourceStock}, Requested: ${approvedQty}`
+              )
+            }
 
             // 1. Reduce source warehouse stock
             await tx.warehouseStock.update({

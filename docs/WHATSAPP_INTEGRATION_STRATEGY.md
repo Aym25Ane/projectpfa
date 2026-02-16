@@ -223,6 +223,12 @@ WASENDER_API_KEY=your-api-key
 WASENDER_SESSION_ID=your-session-id
 WASENDER_WEBHOOK_SECRET=your-webhook-secret
 
+# Optional inbound access control (seller authorization per inbound channel)
+# Supports Meta phone numbers and Wasender sessions
+# Example:
+# WHATSAPP_INBOUND_ALLOWED_SELLERS='{"212600000001":["seller-id-1","212611223344"],"session:main-device":["seller-id-2","212699887766"]}'
+WHATSAPP_INBOUND_ALLOWED_SELLERS=
+
 # Meta Cloud API credentials (for future)
 WHATSAPP_API_TOKEN=your-meta-token
 WHATSAPP_PHONE_NUMBER_ID=your-phone-id

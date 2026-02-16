@@ -7,6 +7,9 @@ import type { TransferCart, TransferCartItem } from "../types"
 interface CartContextType {
   cart: TransferCart
   addToCart: (item: Omit<TransferCartItem, "addedAt">) => void
+  addToCartFromScan: (
+    item: Omit<TransferCartItem, "addedAt" | "quantity">
+  ) => { isNew: boolean; newQuantity: number; hitLimit: boolean }
   removeFromCart: (variantAssignmentId: number) => void
   updateQuantity: (variantAssignmentId: number, quantity: number) => void
   clearCart: () => void
@@ -147,6 +150,104 @@ export function TransferCartProvider({
     []
   )
 
+  /**
+   * addToCartFromScan — optimised for barcode scanning:
+   *  • always adds exactly +1
+   *  • moves the item to the TOP of the list so the user sees it immediately
+   *  • returns metadata so the scanner can give instant feedback
+   *
+   * Uses a ref to reliably communicate values out of the setCart updater,
+   * since React batches setState and the callback may run asynchronously.
+   */
+  const scanResultRef = React.useRef<{
+    isNew: boolean
+    newQuantity: number
+    hitLimit: boolean
+  }>({ isNew: true, newQuantity: 1, hitLimit: false })
+
+  const addToCartFromScan = React.useCallback(
+    (
+      item: Omit<TransferCartItem, "addedAt" | "quantity">
+    ): { isNew: boolean; newQuantity: number; hitLimit: boolean } => {
+      // Reset ref before the update
+      scanResultRef.current = {
+        isNew: true,
+        newQuantity: 1,
+        hitLimit: false,
+      }
+
+      setCart((prevCart) => {
+        const existingIndex = prevCart.items.findIndex(
+          (ci) => ci.variantAssignmentId === item.variantAssignmentId
+        )
+
+        let newItems: TransferCartItem[]
+
+        if (existingIndex >= 0) {
+          // Existing item → increment by 1, move to top
+          const existing = prevCart.items[existingIndex]
+          const desiredQty = existing.quantity + 1
+          const clampedQty = clampToAvailable(desiredQty, item.availableStock)
+          const hitLimit = clampedQty === existing.quantity // couldn't increment
+
+          scanResultRef.current = {
+            isNew: false,
+            newQuantity: clampedQty,
+            hitLimit,
+          }
+
+          const updated: TransferCartItem = {
+            ...existing,
+            quantity: clampedQty,
+            availableStock: item.availableStock,
+            reservedQuantity: item.reservedQuantity,
+            addedAt: new Date(),
+          }
+
+          // Remove from old position, prepend to top
+          newItems = [
+            updated,
+            ...prevCart.items.filter((_, idx) => idx !== existingIndex),
+          ]
+        } else {
+          // New item → check if even 1 unit is available
+          const clampedQty = clampToAvailable(1, item.availableStock)
+          const hitLimit = clampedQty === 0
+
+          scanResultRef.current = {
+            isNew: true,
+            newQuantity: clampedQty,
+            hitLimit,
+          }
+
+          if (hitLimit) {
+            // Don't add to cart — no stock
+            return prevCart
+          }
+
+          newItems = [
+            { ...item, quantity: 1, addedAt: new Date() },
+            ...prevCart.items,
+          ]
+        }
+
+        const totalItems = newItems.length
+        const totalQuantity = newItems.reduce((s, i) => s + i.quantity, 0)
+
+        return {
+          items: newItems,
+          totalItems,
+          totalQuantity,
+          lastUpdated: new Date(),
+          sessionId: prevCart.sessionId,
+        }
+      })
+
+      return scanResultRef.current
+    },
+    []
+  )
+
   const removeFromCart = React.useCallback((variantAssignmentId: number) => {
     setCart((prevCart) => {
       const newItems = prevCart.items.filter(
@@ -256,6 +357,7 @@ export function TransferCartProvider({
     () => ({
       cart,
       addToCart,
+      addToCartFromScan,
       removeFromCart,
       updateQuantity,
       clearCart,
@@ -267,6 +369,7 @@ export function TransferCartProvider({
     [
       cart,
       addToCart,
+      addToCartFromScan,
       removeFromCart,
       updateQuantity,
       clearCart,

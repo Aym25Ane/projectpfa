@@ -27,7 +27,7 @@ interface VariantsTableProps {
 }
 
 export function VariantsTable({ promises }: VariantsTableProps) {
-  const [{ data, pageCount }, categoryCounts] = React.use(promises)
+  const [{ data, pageCount, totalCount }, categoryCounts] = React.use(promises)
 
   const [rowAction, setRowAction] =
     React.useState<DataTableRowAction<VariantWithCategory> | null>(null)
@@ -63,6 +63,8 @@ export function VariantsTable({ promises }: VariantsTableProps) {
     data,
     columns,
     pageCount,
+    filteredRowCount: totalCount,
+    totalRowCount: totalCount,
     enableAdvancedFilter: false,
     initialState: {
       sorting: [{ id: "updatedAt", desc: true }],

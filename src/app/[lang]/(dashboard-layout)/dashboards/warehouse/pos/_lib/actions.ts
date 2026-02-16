@@ -317,7 +317,25 @@ export async function createPOSSale(saleData: CreatePOSSaleData) {
           },
         })
 
-        // Update warehouse stock
+        // CRITICAL: Check stock availability inside transaction before decrementing
+        const currentStock = await tx.warehouseStock.findUnique({
+          where: { id: item.warehouseStockId },
+          select: { quantity: true, reservedQuantity: true },
+        })
+
+        if (!currentStock) {
+          throw new Error(`Stock record not found for ${item.productName}`)
+        }
+
+        const availableStock =
+          currentStock.quantity - currentStock.reservedQuantity
+        if (availableStock < item.quantity) {
+          throw new Error(
+            `Insufficient stock for ${item.productName}. Available: ${availableStock}, Requested: ${item.quantity}`
+          )
+        }
+
+        // Update warehouse stock (safe — we verified availability above)
         await tx.warehouseStock.update({
           where: { id: item.warehouseStockId },
           data: {

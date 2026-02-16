@@ -126,12 +126,14 @@ export async function getProductVariants(input: any) {
         return {
           data: data as ProductVariantWithDetails[],
           pageCount,
+          totalCount,
         }
       } catch (_error) {
         console.error("Error fetching product variants:", _error)
         return {
           data: [],
           pageCount: 0,
+          totalCount: 0,
         }
       }
     },

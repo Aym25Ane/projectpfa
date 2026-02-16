@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { BarChart3 } from "lucide-react"
 
 import type { DateRangePreset } from "@/components/dashboards/pos-sales/_lib/types"
+import type { Metadata } from "next"
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -12,20 +13,34 @@ import {
 } from "@/components/dashboards/pos-sales/_components/stats"
 import { getPOSSalesExtendedStats } from "@/components/dashboards/pos-sales/_lib/queries"
 import { Shell } from "@/components/shell"
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 import { getCurrentManagedWarehouse } from "../../_lib/queries"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
 interface StatsPageProps {
+  params: Promise<{ lang: string }>
   searchParams: Promise<SearchParams>
 }
 
-const PERIOD_LABELS: Record<DateRangePreset, string> = {
-  today: "Today",
-  yesterday: "Yesterday",
-  last7days: "Last 7 Days",
-  last30days: "Last 30 Days",
-  custom: "Custom",
+type StatsDashboardDictionary = React.ComponentProps<
+  typeof POSSalesStatsDashboard
+>["dictionary"]
+
+export async function generateMetadata({
+  params,
+}: StatsPageProps): Promise<Metadata> {
+  const { lang } = await params
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+
+  const statsDictionary = dictionary.warehouseDashboard.posSales.statsPage
+
+  return {
+    title: statsDictionary.metadataTitle,
+    description: statsDictionary.metadataDescription,
+  }
 }
 
 function StatCardSkeleton() {
@@ -129,14 +144,14 @@ function StatsSkeleton() {
   return (
     <div className="space-y-6">
       {/* Primary Metrics - 4 cards */}
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <StatCardSkeleton key={`primary-${i}`} />
         ))}
       </div>
 
       {/* Secondary Metrics - 4 cards */}
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <StatCardSkeleton key={`secondary-${i}`} />
         ))}
@@ -163,21 +178,63 @@ function StatsSkeleton() {
 async function StatsContent({
   warehouseId,
   period,
+  periodLabels,
+  locale,
+  dashboardDictionary,
+  customDateRange,
 }: {
   warehouseId: number
   period: DateRangePreset
+  periodLabels: Record<DateRangePreset, string>
+  locale: string
+  dashboardDictionary: StatsDashboardDictionary
+  customDateRange?: { from?: Date; to?: Date }
 }) {
-  const stats = await getPOSSalesExtendedStats(warehouseId, period)
+  const stats = await getPOSSalesExtendedStats(
+    warehouseId,
+    period,
+    customDateRange
+  )
 
   return (
-    <POSSalesStatsDashboard stats={stats} periodLabel={PERIOD_LABELS[period]} />
+    <POSSalesStatsDashboard
+      stats={stats}
+      periodLabel={periodLabels[period]}
+      locale={locale}
+      dictionary={dashboardDictionary}
+    />
   )
 }
 
 export default async function WarehousePOSSalesStatsPage(
   props: StatsPageProps
 ) {
+  const { lang } = await props.params
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+  const statsDictionary = dictionary.warehouseDashboard.posSales.statsPage
+  const periodLabels = statsDictionary.periodLabels as Record<
+    DateRangePreset,
+    string
+  >
+  const filterLabels = statsDictionary.filters
+
   const searchParams = await props.searchParams
+
+  const parseDateParam = (value: string | undefined) => {
+    if (!value) return undefined
+
+    const numericValue = Number(value)
+    if (!Number.isNaN(numericValue)) {
+      const numericDate = new Date(numericValue)
+      if (!Number.isNaN(numericDate.getTime())) {
+        return numericDate
+      }
+    }
+
+    const dateValue = new Date(value)
+    return Number.isNaN(dateValue.getTime()) ? undefined : dateValue
+  }
 
   // Get the period from search params, default to "today"
   const periodParam = searchParams.period as string | undefined
@@ -186,9 +243,28 @@ export default async function WarehousePOSSalesStatsPage(
     "yesterday",
     "last7days",
     "last30days",
+    "currentMonth",
+    "lastMonth",
+    "last2Months",
+    "last3Months",
+    "custom",
   ].includes(periodParam ?? "")
     ? (periodParam as DateRangePreset)
     : "today"
+
+  const fromParam = searchParams.from as string | undefined
+  const toParam = searchParams.to as string | undefined
+
+  const fromDate = parseDateParam(fromParam)
+  const toDate = parseDateParam(toParam)
+
+  const customDateRange =
+    period === "custom" && (fromDate || toDate)
+      ? {
+          from: fromDate,
+          to: toDate,
+        }
+      : undefined
 
   // Get current warehouse
   const warehouse = await getCurrentManagedWarehouse()
@@ -199,26 +275,48 @@ export default async function WarehousePOSSalesStatsPage(
   return (
     <Shell className="gap-4">
       {/* Header */}
-      <div className="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-center gap-3">
           <div className="rounded-full p-2 bg-primary/10">
             <BarChart3 className="h-5 w-5 text-primary" />
           </div>
           <div>
             <h1 className="text-2xl font-bold tracking-tight">
-              POS Sales Reports
+              {statsDictionary.title}
             </h1>
             <p className="text-sm text-muted-foreground">
-              Analytics and insights for {warehouse.name}
+              {statsDictionary.analyticsForWarehouse.replace(
+                "{warehouse}",
+                warehouse.name
+              )}
             </p>
           </div>
         </div>
-        <DateRangeSelector value={period} />
+        <div className="w-full min-w-0 sm:w-auto">
+          <DateRangeSelector
+            value={period}
+            from={fromDate}
+            to={toDate}
+            labels={periodLabels}
+            ariaLabel={filterLabels.dateRangeSelectorAriaLabel}
+            selectPeriodPlaceholder={filterLabels.selectPeriodPlaceholder}
+            selectCustomDateRangePlaceholder={
+              filterLabels.selectCustomDateRangePlaceholder
+            }
+          />
+        </div>
       </div>
 
       {/* Stats Dashboard */}
       <React.Suspense fallback={<StatsSkeleton />}>
-        <StatsContent warehouseId={warehouse.id} period={period} />
+        <StatsContent
+          warehouseId={warehouse.id}
+          period={period}
+          periodLabels={periodLabels}
+          locale={locale}
+          dashboardDictionary={statsDictionary.dashboard}
+          customDateRange={customDateRange}
+        />
       </React.Suspense>
     </Shell>
   )

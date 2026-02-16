@@ -40,7 +40,7 @@ export function CompanyDeliveryFeesTable({
   companyId: _companyId,
 }: CompanyDeliveryFeesTableProps) {
   const [
-    { data, pageCount },
+    { data, pageCount, total },
     warehouseCounts,
     deliveryTypeCounts,
     { warehouses },
@@ -84,6 +84,8 @@ export function CompanyDeliveryFeesTable({
     data: data as DeliveryFeeWithRelations[],
     columns,
     pageCount,
+    filteredRowCount: total,
+    totalRowCount: total,
     enableAdvancedFilter: false,
     initialState: {
       sorting: [{ id: "city", desc: false }],

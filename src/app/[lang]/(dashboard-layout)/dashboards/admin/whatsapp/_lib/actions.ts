@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
+import { Prisma } from "@prisma/client"
 import { z } from "zod"
 
 import type { WasenderGroupsListResult } from "@/lib/whatsapp/providers/wasender.provider"
@@ -49,9 +50,20 @@ const whatsAppConfigSchema = z.object({
 
   // Webhook
   webhookUrl: z.string().url().optional().nullable(),
+
+  // Inbound seller authorization mapping
+  inboundAllowedSellers: z.record(z.array(z.string())).optional().nullable(),
 })
 
 export type WhatsAppConfigInput = z.infer<typeof whatsAppConfigSchema>
+
+function toNullableJsonInput(value: Record<string, string[]> | null | undefined) {
+  if (value === null) {
+    return Prisma.JsonNull
+  }
+
+  return value
+}
 
 // =============================================================================
 // Actions
@@ -92,6 +104,9 @@ export async function saveWhatsAppConfig(data: WhatsAppConfigInput) {
         where: { id: existing.id },
         data: {
           ...validated.data,
+          inboundAllowedSellers: toNullableJsonInput(
+            validated.data.inboundAllowedSellers
+          ),
           updatedBy: session.user.id,
         },
       })
@@ -100,6 +115,9 @@ export async function saveWhatsAppConfig(data: WhatsAppConfigInput) {
       await db.whatsAppConfig.create({
         data: {
           ...validated.data,
+          inboundAllowedSellers: toNullableJsonInput(
+            validated.data.inboundAllowedSellers
+          ),
           createdBy: session.user.id,
           updatedBy: session.user.id,
         },
@@ -114,6 +132,87 @@ export async function saveWhatsAppConfig(data: WhatsAppConfigInput) {
     return {
       success: false,
       error: "Failed to save configuration",
+    }
+  }
+}
+
+export async function saveInboundAccessControl(
+  mapping: Record<string, string[]>
+) {
+  const session = await auth()
+
+  if (!session?.user?.id) {
+    return { success: false, error: "Unauthorized" }
+  }
+
+  const hasAccess = await hasPermission(
+    session.user.id,
+    "dashboard:admin:access"
+  )
+  if (!hasAccess) {
+    return { success: false, error: "Insufficient permissions" }
+  }
+
+  const parsed = z.record(z.array(z.string())).safeParse(mapping)
+  if (!parsed.success) {
+    return { success: false, error: "Invalid access mapping" }
+  }
+
+  const sanitized = Object.entries(parsed.data).reduce(
+    (acc, [rawKey, values]) => {
+      const key = rawKey.trim()
+      if (!key) return acc
+
+      const sellerIds = Array.from(
+        new Set(values.map((value) => value.trim()).filter(Boolean))
+      )
+
+      if (sellerIds.length > 0) {
+        acc[key] = sellerIds
+      }
+
+      return acc
+    },
+    {} as Record<string, string[]>
+  )
+
+  try {
+    const existing = await db.whatsAppConfig.findFirst({
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+    })
+
+    if (existing) {
+      await db.whatsAppConfig.update({
+        where: { id: existing.id },
+        data: {
+          inboundAllowedSellers: toNullableJsonInput(
+            Object.keys(sanitized).length > 0 ? sanitized : null
+          ),
+          updatedBy: session.user.id,
+        },
+      })
+    } else {
+      await db.whatsAppConfig.create({
+        data: {
+          provider: "wasender",
+          isActive: false,
+          inboundAllowedSellers: toNullableJsonInput(
+            Object.keys(sanitized).length > 0 ? sanitized : null
+          ),
+          createdBy: session.user.id,
+          updatedBy: session.user.id,
+        },
+      })
+    }
+
+    revalidatePath("/dashboards/admin/whatsapp")
+    return { success: true }
+  } catch (error) {
+    console.error("[WhatsApp Config] Save inbound access error:", error)
+    return {
+      success: false,
+      error: "Failed to save inbound access mapping",
     }
   }
 }

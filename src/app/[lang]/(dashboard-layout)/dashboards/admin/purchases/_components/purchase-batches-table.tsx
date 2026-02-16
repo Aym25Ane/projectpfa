@@ -26,7 +26,7 @@ interface PurchaseBatchesTableProps {
 }
 
 export function PurchaseBatchesTable({ promises }: PurchaseBatchesTableProps) {
-  const [{ data, pageCount }, adminCounts] = React.use(promises)
+  const [{ data, pageCount, totalCount }, adminCounts] = React.use(promises)
 
   const columns = React.useMemo(
     () =>
@@ -40,6 +40,8 @@ export function PurchaseBatchesTable({ promises }: PurchaseBatchesTableProps) {
     data,
     columns,
     pageCount,
+    filteredRowCount: totalCount,
+    totalRowCount: totalCount,
     enableAdvancedFilter: false,
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],

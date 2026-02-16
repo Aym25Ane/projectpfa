@@ -1,5 +1,12 @@
 import { z } from "zod"
 
+// Barcode format: {productCode}-{variantId}-{assignmentId}
+// Product code can contain hyphens, but last two segments must be numeric
+export const scanBarcodeSchema = z
+  .string()
+  .min(5, "Barcode too short")
+  .regex(/^.+-\d+-\d+$/, "Invalid barcode format")
+
 // Search and filter validation
 export const transferSearchParamsSchema = z.object({
   search: z.string().optional(),

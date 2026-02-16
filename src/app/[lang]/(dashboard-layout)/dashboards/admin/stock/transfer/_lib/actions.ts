@@ -8,7 +8,146 @@ import type { TransferFormData } from "./validations"
 
 import { db } from "@/lib/prisma"
 
-import { transferFormSchema } from "./validations"
+import { transferFormSchema, scanBarcodeSchema } from "./validations"
+
+// ─────────────────────────────────────────────────────────────
+// Scan barcode and return product + variant with LIVE stock check
+// ─────────────────────────────────────────────────────────────
+export async function scanBarcodeForTransfer(barcode: string) {
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false as const, error: "Authentication required" }
+    }
+
+    // Validate barcode format
+    const formatResult = scanBarcodeSchema.safeParse(barcode)
+    if (!formatResult.success) {
+      return {
+        success: false as const,
+        error:
+          "Invalid barcode format. Expected: PRODUCTCODE-VARIANTID-ASSIGNMENTID",
+      }
+    }
+
+    // Parse the barcode: {productCode}-{variantId}-{assignmentId}
+    const parts = barcode.split("-")
+    if (parts.length < 3) {
+      return { success: false as const, error: "Invalid barcode structure" }
+    }
+
+    const assignmentId = parseInt(parts[parts.length - 1])
+    const variantId = parseInt(parts[parts.length - 2])
+    const productCode = parts.slice(0, -2).join("-")
+
+    if (isNaN(assignmentId) || isNaN(variantId)) {
+      return { success: false as const, error: "Invalid barcode IDs" }
+    }
+
+    // ── CRITICAL: Always verify against the database ──
+    const assignment = await db.productVariantAssignment.findFirst({
+      where: {
+        id: assignmentId,
+        productVariantId: variantId,
+        isActive: true,
+        product: {
+          code: productCode,
+        },
+      },
+      include: {
+        product: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
+            buyPrice: true,
+            images: true,
+          },
+        },
+        productVariant: {
+          include: {
+            color: true,
+            size: true,
+            customType: true,
+          },
+        },
+        mainStock: true,
+      },
+    })
+
+    if (!assignment) {
+      return {
+        success: false as const,
+        error: `Product not found for barcode: ${barcode}`,
+      }
+    }
+
+    // Verify barcode exists for this assignment
+    const existingBarcode = await db.barcode.findFirst({
+      where: {
+        productVariantAssignmentId: assignment.id,
+        trackingType: "STANDARD",
+      },
+    })
+
+    if (!existingBarcode) {
+      return {
+        success: false as const,
+        error: `No barcode registered for this product variant`,
+      }
+    }
+
+    if (!assignment.mainStock) {
+      return {
+        success: false as const,
+        error: `No main stock record for ${assignment.product.name}`,
+      }
+    }
+
+    const availableQuantity =
+      assignment.mainStock.quantity - assignment.mainStock.reservedQuantity
+
+    if (availableQuantity <= 0) {
+      return {
+        success: false as const,
+        error: `${assignment.product.name} is out of stock (0 available)`,
+      }
+    }
+
+    // Build variant name
+    const variant = assignment.productVariant
+    let variantName = "Standard"
+    if (variant.color || variant.size) {
+      const parts = []
+      if (variant.color) parts.push(variant.color.name)
+      if (variant.size) parts.push(variant.size.name)
+      variantName = parts.join(" - ")
+    } else if (variant.customType) {
+      variantName = `${variant.customType.name}: ${variant.customValue}`
+    }
+
+    return {
+      success: true as const,
+      item: {
+        productId: assignment.product.id,
+        variantAssignmentId: assignment.id,
+        productName: assignment.product.name,
+        productCode: assignment.product.code,
+        variantName,
+        availableStock: availableQuantity,
+        reservedQuantity: assignment.mainStock.reservedQuantity,
+        image: assignment.product.images?.[0] ?? undefined,
+        buyPrice: assignment.product.buyPrice,
+      },
+    }
+  } catch (error) {
+    console.error("Error scanning barcode for transfer:", error)
+    return {
+      success: false as const,
+      error: "Failed to process barcode. Please try again.",
+    }
+  }
+}
 
 // Execute transfer from main stock to warehouse
 export async function executeTransfer(data: TransferFormData) {

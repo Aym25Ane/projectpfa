@@ -3,10 +3,9 @@
 import { useState } from "react"
 import {
   Activity,
-  Ban,
   CheckCircle2,
-  Clock,
   MessageSquare,
+  Phone,
   Settings2,
   Shield,
   Users,
@@ -21,8 +20,6 @@ import type {
   WhatsAppStats,
 } from "../_lib/queries"
 
-import { cn } from "@/lib/utils"
-
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -35,7 +32,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { WhatsAppConfigForm } from "./whatsapp-config-form"
 import { WhatsAppGroupsTab } from "./whatsapp-groups-tab"
-import { WhatsAppOptOutTable } from "./whatsapp-optout-table"
+import { WhatsAppNumberAccessTab } from "./whatsapp-number-access-tab"
 import { WhatsAppStatsCards } from "./whatsapp-stats-cards"
 
 interface WhatsAppAdminPageProps {
@@ -61,50 +58,12 @@ export function WhatsAppAdminPage({
   const [activeTab, setActiveTab] = useState("overview")
 
   const isConfigured = config !== null
-  const isActive = config?.isActive ?? false
-  const healthStatus = config?.lastHealthStatus ?? "unknown"
+ 
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight">
-              WhatsApp Integration
-            </h1>
-            <Badge
-              variant={isActive ? "default" : "secondary"}
-              className={cn(isActive && "bg-green-500 hover:bg-green-600")}
-            >
-              {isActive ? "Active" : "Inactive"}
-            </Badge>
-          </div>
-          <p className="text-muted-foreground">
-            Configure WhatsApp messaging provider and monitor activity
-          </p>
-        </div>
-
-        {/* Status indicator */}
-        <div className="flex items-center gap-2">
-          <div
-            className={cn(
-              "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm",
-              healthStatus === "healthy" &&
-                "border-green-200 bg-green-50 text-green-700",
-              healthStatus === "unhealthy" &&
-                "border-red-200 bg-red-50 text-red-700",
-              healthStatus === "unknown" &&
-                "border-gray-200 bg-gray-50 text-gray-700"
-            )}
-          >
-            {healthStatus === "healthy" && <CheckCircle2 className="h-4 w-4" />}
-            {healthStatus === "unhealthy" && <XCircle className="h-4 w-4" />}
-            {healthStatus === "unknown" && <Clock className="h-4 w-4" />}
-            <span className="capitalize">{healthStatus}</span>
-          </div>
-        </div>
-      </div>
+        
 
       {/* Not configured warning */}
       {!isConfigured && (
@@ -160,16 +119,11 @@ export function WhatsAppAdminPage({
             <span>Settings</span>
           </TabsTrigger>
           <TabsTrigger
-            value="blocked"
+            value="number-access"
             className="gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm"
           >
-            <Ban className="h-4 w-4" />
-            <span>Blocked Numbers</span>
-            {stats.totalOptOuts > 0 && (
-              <Badge variant="secondary" className="ml-1">
-                {stats.totalOptOuts}
-              </Badge>
-            )}
+            <Phone className="h-4 w-4" />
+            <span>Number Access</span>
           </TabsTrigger>
         </TabsList>
 
@@ -318,9 +272,12 @@ export function WhatsAppAdminPage({
           <WhatsAppConfigForm config={config} />
         </TabsContent>
 
-        {/* Blocked Numbers Tab */}
-        <TabsContent value="blocked">
-          <WhatsAppOptOutTable optOuts={stats.recentOptOutList} />
+        {/* Number Access Tab */}
+        <TabsContent value="number-access">
+          <WhatsAppNumberAccessTab
+            inboundAllowedSellers={config?.inboundAllowedSellers}
+            sellers={sellers}
+          />
         </TabsContent>
       </Tabs>
     </div>

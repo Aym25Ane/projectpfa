@@ -37,6 +37,7 @@ export interface WhatsAppConfigData {
 
   // Status
   webhookUrl: string | null
+  inboundAllowedSellers: Record<string, string[]> | null
   lastHealthCheck: Date | null
   lastHealthStatus: string | null
 
@@ -110,6 +111,12 @@ export const getWhatsAppConfig = cache(
       targetResponseRate: config.targetResponseRate,
 
       webhookUrl: config.webhookUrl,
+      inboundAllowedSellers:
+        config.inboundAllowedSellers &&
+        typeof config.inboundAllowedSellers === "object" &&
+        !Array.isArray(config.inboundAllowedSellers)
+          ? (config.inboundAllowedSellers as Record<string, string[]>)
+          : null,
       lastHealthCheck: config.lastHealthCheck,
       lastHealthStatus: config.lastHealthStatus,
 

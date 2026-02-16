@@ -41,16 +41,7 @@ export async function updateOrder(input: UpdateOrderSchema) {
     const currentOrder = await db.order.findUnique({
       where: { id: validatedInput.id },
       include: {
-        orderItems: {
-          include: {
-            productVariantAssignment: {
-              include: {
-                mainStock: true,
-                warehouseStocks: true,
-              },
-            },
-          },
-        },
+        orderItems: true,
       },
     })
 
@@ -88,14 +79,23 @@ export async function updateOrder(input: UpdateOrderSchema) {
       // If confirming the order, update inventory (reserved → sold)
       if (isConfirming) {
         for (const orderItem of currentOrder.orderItems) {
-          const { productVariantAssignment } = orderItem
-
-          // Update WarehouseStock only (decrement both quantity and reserved)
-          const warehouseStock = productVariantAssignment.warehouseStocks.find(
-            (ws: any) => ws.warehouseId === currentOrder.fulfillmentWarehouseId
-          )
+          // CRITICAL: Read fresh stock INSIDE the transaction
+          const warehouseStock = await tx.warehouseStock.findFirst({
+            where: {
+              productVariantAssignmentId:
+                orderItem.productVariantAssignmentId,
+              warehouseId: currentOrder.fulfillmentWarehouseId!,
+            },
+          })
 
           if (warehouseStock) {
+            // CRITICAL: Check availability before decrementing
+            if (warehouseStock.quantity < orderItem.quantity) {
+              throw new Error(
+                `Insufficient stock for order item. Available: ${warehouseStock.quantity}, Required: ${orderItem.quantity}`
+              )
+            }
+
             await tx.warehouseStock.update({
               where: { id: warehouseStock.id },
               data: {
@@ -113,7 +113,8 @@ export async function updateOrder(input: UpdateOrderSchema) {
           await tx.stockMovement.create({
             data: {
               type: "SALE",
-              productVariantAssignmentId: productVariantAssignment.id,
+              productVariantAssignmentId:
+                orderItem.productVariantAssignmentId,
               quantity: -orderItem.quantity, // Negative for outgoing
               fromLocation: "WAREHOUSE",
               fromWarehouseId: currentOrder.fulfillmentWarehouseId,
@@ -128,12 +129,14 @@ export async function updateOrder(input: UpdateOrderSchema) {
       // If reverting to not confirmed, restore inventory (sold → reserved)
       if (isRevertingToNotConfirmed) {
         for (const orderItem of currentOrder.orderItems) {
-          const { productVariantAssignment } = orderItem
-
-          // Update WarehouseStock only (increment quantity, restore to reserved)
-          const warehouseStock = productVariantAssignment.warehouseStocks.find(
-            (ws: any) => ws.warehouseId === currentOrder.fulfillmentWarehouseId
-          )
+          // Read fresh stock INSIDE the transaction
+          const warehouseStock = await tx.warehouseStock.findFirst({
+            where: {
+              productVariantAssignmentId:
+                orderItem.productVariantAssignmentId,
+              warehouseId: currentOrder.fulfillmentWarehouseId!,
+            },
+          })
 
           if (warehouseStock) {
             await tx.warehouseStock.update({
@@ -153,7 +156,8 @@ export async function updateOrder(input: UpdateOrderSchema) {
           await tx.stockMovement.create({
             data: {
               type: "RETURN",
-              productVariantAssignmentId: productVariantAssignment.id,
+              productVariantAssignmentId:
+                orderItem.productVariantAssignmentId,
               quantity: orderItem.quantity, // Positive for incoming
               toLocation: "WAREHOUSE",
               toWarehouseId: currentOrder.fulfillmentWarehouseId,
@@ -180,9 +184,7 @@ export async function updateOrder(input: UpdateOrderSchema) {
     if (isConfirming) {
       const productIds = [
         ...new Set(
-          currentOrder.orderItems.map(
-            (item) => item.productVariantAssignment.productId
-          )
+          currentOrder.orderItems.map((item) => item.productId)
         ),
       ]
       productIds.forEach((productId) => {
@@ -241,23 +243,14 @@ export async function updateOrders(input: UpdateOrdersSchema) {
 
     // Handle inventory updates for status changes
     if (validatedInput.status === "CONFIRMED") {
-      // Get all orders that are currently NOT_CONFIRMED and being updated to CONFIRMED
+      // Get order IDs that are currently NOT_CONFIRMED
       const ordersToConfirm = await db.order.findMany({
         where: {
           id: { in: validatedInput.ids },
           status: "NOT_CONFIRMED",
         },
         include: {
-          orderItems: {
-            include: {
-              productVariantAssignment: {
-                include: {
-                  mainStock: true,
-                  warehouseStocks: true,
-                },
-              },
-            },
-          },
+          orderItems: true,
         },
       })
 
@@ -281,15 +274,23 @@ export async function updateOrders(input: UpdateOrdersSchema) {
         // Update inventory for orders being confirmed (reserved → sold)
         for (const order of ordersToConfirm) {
           for (const orderItem of order.orderItems) {
-            const { productVariantAssignment } = orderItem
-
-            // Update WarehouseStock only
-            const warehouseStock =
-              productVariantAssignment.warehouseStocks.find(
-                (ws: any) => ws.warehouseId === order.fulfillmentWarehouseId
-              )
+            // CRITICAL: Read fresh stock INSIDE the transaction
+            const warehouseStock = await tx.warehouseStock.findFirst({
+              where: {
+                productVariantAssignmentId:
+                  orderItem.productVariantAssignmentId,
+                warehouseId: order.fulfillmentWarehouseId!,
+              },
+            })
 
             if (warehouseStock) {
+              // CRITICAL: Check availability before decrementing
+              if (warehouseStock.quantity < orderItem.quantity) {
+                throw new Error(
+                  `Insufficient stock for order ${order.orderNumber}. Available: ${warehouseStock.quantity}, Required: ${orderItem.quantity}`
+                )
+              }
+
               await tx.warehouseStock.update({
                 where: { id: warehouseStock.id },
                 data: {
@@ -307,7 +308,8 @@ export async function updateOrders(input: UpdateOrdersSchema) {
             await tx.stockMovement.create({
               data: {
                 type: "SALE",
-                productVariantAssignmentId: productVariantAssignment.id,
+                productVariantAssignmentId:
+                  orderItem.productVariantAssignmentId,
                 quantity: -orderItem.quantity,
                 fromLocation: "WAREHOUSE",
                 fromWarehouseId: order.fulfillmentWarehouseId,
@@ -323,10 +325,8 @@ export async function updateOrders(input: UpdateOrdersSchema) {
       // Revalidate product and warehouse tags for confirmed orders
       const allProductIds = [
         ...new Set(
-          ordersToConfirm.flatMap((order: any) =>
-            order.orderItems.map(
-              (item: any) => item.productVariantAssignment.productId
-            )
+          ordersToConfirm.flatMap((order) =>
+            order.orderItems.map((item) => item.productId)
           )
         ),
       ]
@@ -337,11 +337,11 @@ export async function updateOrders(input: UpdateOrdersSchema) {
       // Revalidate warehouse tags
       const allWarehouseIds = [
         ...new Set(
-          ordersToConfirm.map((order: any) => order.fulfillmentWarehouseId)
+          ordersToConfirm.map((order) => order.fulfillmentWarehouseId)
         ),
       ]
       allWarehouseIds.forEach((warehouseId) => {
-        revalidateTag(`warehouse-${warehouseId}`)
+        if (warehouseId) revalidateTag(`warehouse-${warehouseId}`)
       })
     } else if (validatedInput.status === "NOT_CONFIRMED") {
       // Get all orders that are currently CONFIRMED and being reverted to NOT_CONFIRMED
@@ -351,16 +351,7 @@ export async function updateOrders(input: UpdateOrdersSchema) {
           status: "CONFIRMED",
         },
         include: {
-          orderItems: {
-            include: {
-              productVariantAssignment: {
-                include: {
-                  mainStock: true,
-                  warehouseStocks: true,
-                },
-              },
-            },
-          },
+          orderItems: true,
         },
       })
 
@@ -384,13 +375,14 @@ export async function updateOrders(input: UpdateOrdersSchema) {
         // Update inventory for orders being reverted (sold → reserved)
         for (const order of ordersToRevert) {
           for (const orderItem of order.orderItems) {
-            const { productVariantAssignment } = orderItem
-
-            // Update WarehouseStock only
-            const warehouseStock =
-              productVariantAssignment.warehouseStocks.find(
-                (ws: any) => ws.warehouseId === order.fulfillmentWarehouseId
-              )
+            // Read fresh stock INSIDE the transaction
+            const warehouseStock = await tx.warehouseStock.findFirst({
+              where: {
+                productVariantAssignmentId:
+                  orderItem.productVariantAssignmentId,
+                warehouseId: order.fulfillmentWarehouseId!,
+              },
+            })
 
             if (warehouseStock) {
               await tx.warehouseStock.update({
@@ -410,7 +402,8 @@ export async function updateOrders(input: UpdateOrdersSchema) {
             await tx.stockMovement.create({
               data: {
                 type: "RETURN",
-                productVariantAssignmentId: productVariantAssignment.id,
+                productVariantAssignmentId:
+                  orderItem.productVariantAssignmentId,
                 quantity: orderItem.quantity,
                 toLocation: "WAREHOUSE",
                 toWarehouseId: order.fulfillmentWarehouseId,
@@ -423,28 +416,14 @@ export async function updateOrders(input: UpdateOrdersSchema) {
         }
       })
 
-      // Revalidate product and warehouse tags for reverted orders
-      const allProductIds = [
-        ...new Set(
-          ordersToRevert.flatMap((order: any) =>
-            order.orderItems.map(
-              (item: any) => item.productVariantAssignment.productId
-            )
-          )
-        ),
-      ]
-      allProductIds.forEach((productId) => {
-        revalidateTag(`product-${productId}`)
-      })
-
       // Revalidate warehouse tags
       const allWarehouseIds = [
         ...new Set(
-          ordersToRevert.map((order: any) => order.fulfillmentWarehouseId)
+          ordersToRevert.map((order) => order.fulfillmentWarehouseId)
         ),
       ]
       allWarehouseIds.forEach((warehouseId) => {
-        revalidateTag(`warehouse-${warehouseId}`)
+        if (warehouseId) revalidateTag(`warehouse-${warehouseId}`)
       })
     } else {
       // Regular update without inventory changes
@@ -521,16 +500,7 @@ export async function deleteOrders(input: DeleteOrdersSchema) {
         id: { in: validatedInput.ids },
       },
       include: {
-        orderItems: {
-          include: {
-            productVariantAssignment: {
-              include: {
-                mainStock: true,
-                warehouseStocks: true,
-              },
-            },
-          },
-        },
+        orderItems: true,
       },
     })
 
@@ -538,14 +508,14 @@ export async function deleteOrders(input: DeleteOrdersSchema) {
       // Process each order to restore inventory (all orders are NOT_CONFIRMED at this point)
       for (const order of ordersToDelete) {
         for (const orderItem of order.orderItems) {
-          const { productVariantAssignment } = orderItem
-
-          // For NOT_CONFIRMED orders: restore reserved quantities back to available
-
-          // Update WarehouseStock only - reduce reserved quantity
-          const warehouseStock = productVariantAssignment.warehouseStocks.find(
-            (ws: any) => ws.warehouseId === order.fulfillmentWarehouseId
-          )
+          // Read fresh stock INSIDE the transaction
+          const warehouseStock = await tx.warehouseStock.findFirst({
+            where: {
+              productVariantAssignmentId:
+                orderItem.productVariantAssignmentId,
+              warehouseId: order.fulfillmentWarehouseId!,
+            },
+          })
 
           if (warehouseStock) {
             await tx.warehouseStock.update({
@@ -562,7 +532,8 @@ export async function deleteOrders(input: DeleteOrdersSchema) {
           await tx.stockMovement.create({
             data: {
               type: "RETURN",
-              productVariantAssignmentId: productVariantAssignment.id,
+              productVariantAssignmentId:
+                orderItem.productVariantAssignmentId,
               quantity: orderItem.quantity, // Positive for incoming
               toLocation: "WAREHOUSE",
               toWarehouseId: order.fulfillmentWarehouseId,
@@ -608,9 +579,7 @@ export async function deleteOrders(input: DeleteOrdersSchema) {
     const allProductIds = [
       ...new Set(
         ordersToDelete.flatMap((order) =>
-          order.orderItems.map(
-            (item) => item.productVariantAssignment.productId
-          )
+          order.orderItems.map((item) => item.productId)
         )
       ),
     ]
@@ -772,16 +741,7 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
     const currentOrder = await db.order.findUnique({
       where: { id: validatedInput.id },
       include: {
-        orderItems: {
-          include: {
-            productVariantAssignment: {
-              include: {
-                mainStock: true,
-                warehouseStocks: true,
-              },
-            },
-          },
-        },
+        orderItems: true,
       },
     })
 
@@ -874,26 +834,19 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
           })
 
           if (warehouseStock) {
+            // CRITICAL: Check availability when increasing reservation
+            if (adjustment.quantityDiff > 0) {
+              const availableStock =
+                warehouseStock.quantity - warehouseStock.reservedQuantity
+              if (availableStock < adjustment.quantityDiff) {
+                throw new Error(
+                  `Insufficient stock to increase quantity. Available: ${availableStock}, Increase requested: ${adjustment.quantityDiff}`
+                )
+              }
+            }
+
             await tx.warehouseStock.update({
               where: { id: warehouseStock.id },
-              data: {
-                reservedQuantity: {
-                  increment: adjustment.quantityDiff, // Positive = more reserved, Negative = less reserved
-                },
-              },
-            })
-          }
-
-          // Update MainStock reserved quantity
-          const mainStock = await tx.mainStock.findFirst({
-            where: {
-              productVariantAssignmentId: adjustment.variantAssignmentId,
-            },
-          })
-
-          if (mainStock) {
-            await tx.mainStock.update({
-              where: { id: mainStock.id },
               data: {
                 reservedQuantity: {
                   increment: adjustment.quantityDiff,
@@ -923,29 +876,23 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
       // If confirming the order, update actual inventory (not just reserved)
       if (isConfirming) {
         for (const orderItem of currentOrder.orderItems) {
-          const { productVariantAssignment } = orderItem
-
-          // Update MainStock
-          if (productVariantAssignment.mainStock) {
-            await tx.mainStock.update({
-              where: { id: productVariantAssignment.mainStock.id },
-              data: {
-                quantity: {
-                  decrement: orderItem.quantity,
-                },
-                reservedQuantity: {
-                  decrement: orderItem.quantity,
-                },
-              },
-            })
-          }
-
-          // Update WarehouseStock for the fulfillment warehouse
-          const warehouseStock = productVariantAssignment.warehouseStocks.find(
-            (ws: any) => ws.warehouseId === currentOrder.fulfillmentWarehouseId
-          )
+          // CRITICAL: Read fresh stock INSIDE the transaction
+          const warehouseStock = await tx.warehouseStock.findFirst({
+            where: {
+              productVariantAssignmentId:
+                orderItem.productVariantAssignmentId,
+              warehouseId: currentOrder.fulfillmentWarehouseId!,
+            },
+          })
 
           if (warehouseStock) {
+            // CRITICAL: Check availability before decrementing
+            if (warehouseStock.quantity < orderItem.quantity) {
+              throw new Error(
+                `Insufficient stock for order confirmation. Available: ${warehouseStock.quantity}, Required: ${orderItem.quantity}`
+              )
+            }
+
             await tx.warehouseStock.update({
               where: { id: warehouseStock.id },
               data: {
@@ -963,7 +910,8 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
           await tx.stockMovement.create({
             data: {
               type: "SALE",
-              productVariantAssignmentId: productVariantAssignment.id,
+              productVariantAssignmentId:
+                orderItem.productVariantAssignmentId,
               quantity: -orderItem.quantity, // Negative for outgoing
               fromLocation: "WAREHOUSE",
               fromWarehouseId: currentOrder.fulfillmentWarehouseId!,
@@ -985,9 +933,7 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
     // Revalidate product tags for each product in the order
     const productIds = [
       ...new Set(
-        currentOrder.orderItems.map(
-          (item) => item.productVariantAssignment.productId
-        )
+        currentOrder.orderItems.map((item) => item.productId)
       ),
     ]
     productIds.forEach((productId) => {

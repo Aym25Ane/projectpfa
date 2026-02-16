@@ -183,6 +183,6 @@ export const config = {
      * - docs
      * - offline (PWA offline fallback page)
      */
-    "/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|manifest.json|sw.js|workbox-.*\\.js|worker-.*\\.js|fallback-.*\\.js|icons|images|docs|offline).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|icon.ico|sitemap.xml|robots.txt|manifest.json|sw.js|workbox-.*\\.js|worker-.*\\.js|fallback-.*\\.js|icons|images|docs|offline).*)",
   ],
 }

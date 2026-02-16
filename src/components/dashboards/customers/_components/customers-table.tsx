@@ -27,7 +27,7 @@ interface CustomersTableProps {
 }
 
 export function CustomersTable({ promises, config }: CustomersTableProps) {
-  const [{ data, pageCount }, filterCounts] = React.use(promises)
+  const [{ data, pageCount, total }, filterCounts] = React.use(promises)
 
   const [rowAction, setRowAction] = React.useState<CustomerRowAction | null>(
     null
@@ -47,6 +47,8 @@ export function CustomersTable({ promises, config }: CustomersTableProps) {
     data,
     columns,
     pageCount,
+    filteredRowCount: total,
+    totalRowCount: total,
     enableAdvancedFilter: false,
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],

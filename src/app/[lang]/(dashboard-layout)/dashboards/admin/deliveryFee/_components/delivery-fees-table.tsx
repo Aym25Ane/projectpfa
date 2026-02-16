@@ -38,7 +38,7 @@ interface DeliveryFeesTableProps {
 }
 
 export function DeliveryFeesTable({ promises }: DeliveryFeesTableProps) {
-  const [{ data, pageCount }, warehouseCounts, cityCounts, deliveryTypeCounts, { warehouses }] =
+  const [{ data, pageCount, total }, warehouseCounts, cityCounts, deliveryTypeCounts, { warehouses }] =
     React.use(promises)
 
   const [rowAction, setRowAction] =
@@ -90,6 +90,8 @@ export function DeliveryFeesTable({ promises }: DeliveryFeesTableProps) {
     data: data as DeliveryFeeWithRelations[],
     columns,
     pageCount,
+    filteredRowCount: total,
+    totalRowCount: total,
     enableAdvancedFilter: false,
     initialState: {
       sorting: [{ id: "createdAt", desc: true }],
