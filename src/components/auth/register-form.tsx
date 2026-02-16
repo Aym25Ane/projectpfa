@@ -122,7 +122,7 @@ export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
   }
 
   const inputClass =
-    "h-11 rounded-xl border-slate-200 bg-white/60 px-4 text-sm shadow-sm placeholder:text-slate-400 focus-visible:border-green-500 focus-visible:ring-green-500/20"
+    "h-11 rounded-xl border-slate-200 bg-white/60 px-4 text-sm text-slate-900 caret-slate-900 shadow-sm placeholder:text-slate-400 focus-visible:border-green-500 focus-visible:ring-green-500/20 dark:text-slate-900"
   const labelClass = "text-sm font-semibold text-slate-700"
 
   return (

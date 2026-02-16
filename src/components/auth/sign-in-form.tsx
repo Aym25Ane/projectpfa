@@ -352,7 +352,7 @@ export function SignInForm({ dictionary }: { dictionary: AuthDictionary }) {
                       placeholder={
                         fields.email?.placeholder ?? "name@example.com"
                       }
-                      className="h-11 rounded-xl border-slate-200 bg-white/60 px-4 text-sm shadow-sm placeholder:text-slate-400 focus-visible:border-green-500 focus-visible:ring-green-500/20"
+                      className="h-11 rounded-xl border-slate-200 bg-white/60 px-4 text-sm text-slate-900 caret-slate-900 shadow-sm placeholder:text-slate-400 focus-visible:border-green-500 focus-visible:ring-green-500/20 dark:text-slate-900"
                       {...field}
                     />
                   </FormControl>
@@ -389,7 +389,7 @@ export function SignInForm({ dictionary }: { dictionary: AuthDictionary }) {
                       <Input
                         type={showPassword ? "text" : "password"}
                         placeholder={fields.password?.placeholder ?? "••••••••"}
-                        className="h-11 rounded-xl border-slate-200 bg-white/60 pe-11 ps-4 text-sm shadow-sm placeholder:text-slate-400 focus-visible:border-green-500 focus-visible:ring-green-500/20"
+                        className="h-11 rounded-xl border-slate-200 bg-white/60 pe-11 ps-4 text-sm text-slate-900 caret-slate-900 shadow-sm placeholder:text-slate-400 focus-visible:border-green-500 focus-visible:ring-green-500/20 dark:text-slate-900"
                         {...field}
                       />
                       <button
