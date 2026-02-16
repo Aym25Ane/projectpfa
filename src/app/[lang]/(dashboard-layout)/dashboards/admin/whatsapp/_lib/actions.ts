@@ -217,6 +217,157 @@ export async function saveInboundAccessControl(
   }
 }
 
+const inboundEligibleSellersInputSchema = z.object({
+  page: z.number().int().min(1).default(1),
+  pageSize: z.number().int().min(1).max(100).default(30),
+  search: z.string().trim().max(120).optional().default(""),
+  phoneFilter: z.enum(["all", "with-whatsapp-number"]).default("all"),
+  excludeInboundKey: z.string().trim().max(120).optional(),
+})
+
+export async function getInboundEligibleSellersAction(input: {
+  page?: number
+  pageSize?: number
+  search?: string
+  phoneFilter?: "all" | "with-whatsapp-number"
+  excludeInboundKey?: string
+}) {
+  const session = await auth()
+
+  if (!session?.user?.id) {
+    return { success: false, error: "Unauthorized" }
+  }
+
+  const hasAccess = await hasPermission(
+    session.user.id,
+    "dashboard:admin:access"
+  )
+  if (!hasAccess) {
+    return { success: false, error: "Insufficient permissions" }
+  }
+
+  const parsedInput = inboundEligibleSellersInputSchema.safeParse(input ?? {})
+  if (!parsedInput.success) {
+    return { success: false, error: "Invalid request" }
+  }
+
+  const { page, pageSize, search, phoneFilter, excludeInboundKey } =
+    parsedInput.data
+  const normalizedSearch = search.trim()
+
+  try {
+    const config = await db.whatsAppConfig.findFirst({
+      orderBy: { createdAt: "desc" },
+      select: {
+        inboundAllowedSellers: true,
+      },
+    })
+
+    const rawInboundMap = config?.inboundAllowedSellers
+    const inboundMap =
+      rawInboundMap &&
+      typeof rawInboundMap === "object" &&
+      !Array.isArray(rawInboundMap)
+        ? (rawInboundMap as Record<string, string[]>)
+        : {}
+
+    const assignedSellerIds = new Set<string>()
+
+    for (const [inboundKey, sellerIds] of Object.entries(inboundMap)) {
+      if (
+        excludeInboundKey &&
+        inboundKey.trim().toLowerCase() === excludeInboundKey.toLowerCase()
+      ) {
+        continue
+      }
+
+      for (const sellerId of sellerIds ?? []) {
+        if (sellerId) {
+          assignedSellerIds.add(sellerId)
+        }
+      }
+    }
+
+    const skip = (page - 1) * pageSize
+
+    const where = {
+      id: assignedSellerIds.size > 0
+        ? { notIn: Array.from(assignedSellerIds) }
+        : undefined,
+      userRoles: {
+        some: {
+          role: {
+            name: "seller",
+          },
+        },
+      },
+      OR: normalizedSearch
+        ? [
+            { firstName: { contains: normalizedSearch, mode: "insensitive" as const } },
+            { lastName: { contains: normalizedSearch, mode: "insensitive" as const } },
+            { phone: { contains: normalizedSearch, mode: "insensitive" as const } },
+            {
+              whatsappNumber: {
+                contains: normalizedSearch,
+                mode: "insensitive" as const,
+              },
+            },
+          ]
+        : undefined,
+      ...(phoneFilter === "with-whatsapp-number"
+        ? { whatsappNumber: { not: "" } }
+        : {}),
+    }
+
+    const [items, total] = await Promise.all([
+      db.user.findMany({
+        where,
+        orderBy: [
+          { firstName: "asc" },
+          { lastName: "asc" },
+        ],
+        skip,
+        take: pageSize,
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          phone: true,
+          whatsappNumber: true,
+        },
+      }),
+      db.user.count({ where }),
+    ])
+
+    const normalizedItems = items
+      .map((seller) => ({
+        id: seller.id,
+        firstName: seller.firstName,
+        lastName: seller.lastName,
+        phone: (seller.whatsappNumber || seller.phone || "").trim(),
+        hasWhatsAppNumber: Boolean(seller.whatsappNumber),
+      }))
+      .filter((seller) => Boolean(seller.phone))
+
+    return {
+      success: true,
+      data: {
+        items: normalizedItems,
+        page,
+        pageSize,
+        total,
+        hasMore: skip + items.length < total,
+      },
+    }
+  } catch (error) {
+    console.error("[WhatsApp Config] Fetch eligible sellers error:", error)
+    return {
+      success: false,
+      error: "Failed to fetch sellers",
+    }
+  }
+}
+
 export async function testWhatsAppConnection() {
   const session = await auth()
 

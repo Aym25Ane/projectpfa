@@ -300,3 +300,36 @@ export async function getQuickActions(): Promise<QuickActionItem[]> {
     return []
   }
 }
+
+// Get assigned inbound WhatsApp number/session key for current seller
+export async function getAssignedWhatsAppInboundKey(): Promise<string | null> {
+  try {
+    const sellerId = await getCurrentSeller()
+
+    const config = await db.whatsAppConfig.findFirst({
+      orderBy: { createdAt: "desc" },
+      select: {
+        inboundAllowedSellers: true,
+      },
+    })
+
+    const rawMap = config?.inboundAllowedSellers
+
+    if (!rawMap || typeof rawMap !== "object" || Array.isArray(rawMap)) {
+      return null
+    }
+
+    const inboundMap = rawMap as Record<string, string[]>
+
+    for (const [inboundKey, sellerIds] of Object.entries(inboundMap)) {
+      if (sellerIds?.includes(sellerId)) {
+        return inboundKey
+      }
+    }
+
+    return null
+  } catch (error) {
+    console.error("Error fetching assigned WhatsApp inbound key:", error)
+    return null
+  }
+}

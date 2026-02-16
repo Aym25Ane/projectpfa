@@ -11,8 +11,10 @@ import { QuickActions } from "./_components/quick-actions"
 import { RecentOrders } from "./_components/recent-orders"
 import { StockAlerts } from "./_components/stock-alerts"
 import { TeamMemberBanner } from "./_components/team-member-banner"
+import { WhatsAppStockConsultBanner } from "./_components/whatsapp-stock-consult-banner"
 import { Shell } from "@/components/shell"
 import {
+  getAssignedWhatsAppInboundKey,
   getPerformanceData,
   getQuickActions,
   getRecentOrders,
@@ -42,6 +44,7 @@ export default async function SellerOverviewPage({
     stockAlerts,
     performanceData,
     quickActions,
+    assignedInboundKey,
   ] = await Promise.all([
     getDictionary(locale),
     getSellerStats(),
@@ -49,6 +52,7 @@ export default async function SellerOverviewPage({
     getStockAlerts(),
     getPerformanceData(),
     getQuickActions(),
+    getAssignedWhatsAppInboundKey(),
   ])
   const sellerDictionary = dictionary.sellerDashboard
 
@@ -56,6 +60,11 @@ export default async function SellerOverviewPage({
     <Shell className="gap-4 p-2 sm:p-4">
       {/* Team Member Indicator Banner */}
       <TeamMemberBanner />
+
+      {/* WhatsApp stock consultation access */}
+      {assignedInboundKey ? (
+        <WhatsAppStockConsultBanner inboundKey={assignedInboundKey} />
+      ) : null}
 
       {/* Mobile-first: Stack components vertically */}
       <div className="space-y-4">
