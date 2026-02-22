@@ -6,14 +6,17 @@ import { auth } from "@/auth"
 import type { Prisma } from "@prisma/client"
 import type { TransferFormData } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
-import { transferFormSchema, scanBarcodeSchema } from "./validations"
+import { scanBarcodeSchema, transferFormSchema } from "./validations"
 
 // ─────────────────────────────────────────────────────────────
 // Scan barcode and return product + variant with LIVE stock check
 // ─────────────────────────────────────────────────────────────
 export async function scanBarcodeForTransfer(barcode: string) {
+  await requirePermission("stock:transfer")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -151,6 +154,8 @@ export async function scanBarcodeForTransfer(barcode: string) {
 
 // Execute transfer from main stock to warehouse
 export async function executeTransfer(data: TransferFormData) {
+  await requirePermission("stock:transfer")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -370,6 +375,8 @@ export async function executeTransfer(data: TransferFormData) {
 
 // Get transfer history
 export async function getTransferHistory(limit: number = 50) {
+  await requirePermission("stock:transfer")
+
   try {
     const movements = await db.stockMovement.findMany({
       where: {

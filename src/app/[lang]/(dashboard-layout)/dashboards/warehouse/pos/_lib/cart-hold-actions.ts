@@ -11,6 +11,7 @@ import type {
   SaveCartHoldPayload,
 } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { hasRole } from "@/lib/rbac"
 
@@ -234,6 +235,8 @@ async function releaseHoldInventory(
 }
 
 export async function listPOSCartHolds(): Promise<POSCartHoldListResult> {
+  await requirePermission("pos:access")
+
   try {
     const { warehouseId } = await resolveWarehouseContext()
 
@@ -290,6 +293,8 @@ export async function listPOSCartHolds(): Promise<POSCartHoldListResult> {
 export async function savePOSCartHold(
   payload: SaveCartHoldPayload
 ): Promise<POSCartHoldActionResult> {
+  await requirePermission("pos:access")
+
   try {
     const { userId, warehouseId } = await resolveWarehouseContext()
 
@@ -497,6 +502,8 @@ export async function savePOSCartHold(
 export async function cancelPOSCartHold(
   holdId: string
 ): Promise<POSCartHoldActionResult> {
+  await requirePermission("pos:access")
+
   try {
     const { warehouseId } = await resolveWarehouseContext()
 

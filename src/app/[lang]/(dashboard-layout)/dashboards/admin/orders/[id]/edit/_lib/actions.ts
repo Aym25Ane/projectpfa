@@ -13,6 +13,7 @@ import type {
   EditOrderSchema,
 } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { getEffectiveSellerId } from "@/lib/data-scope"
 import { getErrorMessage } from "@/lib/handle-error"
 import { db } from "@/lib/prisma"
@@ -41,6 +42,8 @@ export async function scanQRCodeForOrderEdit(
   data?: any
   error?: string
 }> {
+  await requirePermission("orders:update")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -189,6 +192,8 @@ export async function addManualOrderItemsForEdit(
   data?: any[]
   error?: string
 }> {
+  await requirePermission("orders:update")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -324,6 +329,8 @@ export async function lookupCustomerForOrderEdit(
   data?: any
   error?: string
 }> {
+  await requirePermission("orders:update")
+
   try {
     const validatedInput = editCustomerLookupSchema.parse(input)
 
@@ -402,6 +409,8 @@ export async function lookupCustomerForOrderEdit(
 export async function editOrder(
   orderData: EditOrderSchema
 ): Promise<OrderEditResult> {
+  await requirePermission("orders:update")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -493,8 +502,7 @@ export async function editOrder(
             // Read fresh stock INSIDE the transaction
             const warehouseStock = await tx.warehouseStock.findFirst({
               where: {
-                productVariantAssignmentId:
-                  item.productVariantAssignmentId,
+                productVariantAssignmentId: item.productVariantAssignmentId,
                 warehouseId: currentOrder.fulfillmentWarehouseId!,
               },
             })

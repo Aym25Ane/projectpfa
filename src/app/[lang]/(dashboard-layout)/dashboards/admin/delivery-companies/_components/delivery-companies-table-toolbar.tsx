@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { PermissionGate } from "@/components/auth/permission-gate"
 
 interface DeliveryCompaniesTableToolbarProps {
   table: Table<DeliveryCompanyWithStats>
@@ -79,25 +80,29 @@ export function DeliveryCompaniesTableToolbar({
 
       <div className="flex items-center space-x-2">
         {hasSelection && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onDeleteSelected}
-            className="h-8 text-destructive hover:text-destructive"
-          >
-            <Trash2 className="mr-2 h-4 w-4" />
-            <span className="hidden sm:inline">
-              Delete ({selectedRows.length})
-            </span>
-            <span className="sm:hidden">Del ({selectedRows.length})</span>
-          </Button>
+          <PermissionGate permission="delivery-companies:manage">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onDeleteSelected}
+              className="h-8 text-destructive hover:text-destructive"
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              <span className="hidden sm:inline">
+                Delete ({selectedRows.length})
+              </span>
+              <span className="sm:hidden">Del ({selectedRows.length})</span>
+            </Button>
+          </PermissionGate>
         )}
 
-        <Button onClick={onCreateNew} size="sm" className="h-8">
-          <Plus className="mr-2 h-4 w-4" />
-          <span className="hidden sm:inline">Add Company</span>
-          <span className="sm:hidden">Add</span>
-        </Button>
+        <PermissionGate permission="delivery-companies:manage">
+          <Button onClick={onCreateNew} size="sm" className="h-8">
+            <Plus className="mr-2 h-4 w-4" />
+            <span className="hidden sm:inline">Add Company</span>
+            <span className="sm:hidden">Add</span>
+          </Button>
+        </PermissionGate>
 
         <DataTableViewOptions table={table} />
       </div>

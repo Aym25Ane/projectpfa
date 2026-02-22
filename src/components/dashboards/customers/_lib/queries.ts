@@ -10,6 +10,7 @@ import type {
 } from "./types"
 import type { GetCustomersSchema } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 // Utility function to convert string or array to array
@@ -277,6 +278,8 @@ export async function getCustomers(
   context: CustomerTableContext,
   warehouseId?: number
 ) {
+  await requirePermission("customers:view")
+
   return getCustomersByContext(input, context, warehouseId)
 }
 
@@ -286,6 +289,8 @@ export const getCustomerFilterCounts = unstable_cache(
     context: CustomerTableContext,
     warehouseId?: number
   ): Promise<CustomerFilterCounts> => {
+    await requirePermission("customers:view")
+
     try {
       const baseWhere: any =
         context === "warehouse" && warehouseId
@@ -359,6 +364,8 @@ export async function getCustomerDetail(
   context: CustomerTableContext,
   warehouseId?: number
 ): Promise<CustomerDetailData | null> {
+  await requirePermission("customers:view")
+
   try {
     const orderFilter =
       context === "warehouse" && warehouseId

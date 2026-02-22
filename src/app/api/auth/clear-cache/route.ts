@@ -2,6 +2,8 @@ import { revalidateTag } from "next/cache"
 import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 
+import { hasPermission } from "@/lib/rbac"
+
 export async function POST() {
   try {
     const session = await auth()
@@ -10,6 +12,14 @@ export async function POST() {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
         { status: 401 }
+      )
+    }
+
+    const allowed = await hasPermission(session.user.id, "profile:view")
+    if (!allowed) {
+      return NextResponse.json(
+        { success: false, error: "Forbidden" },
+        { status: 403 }
       )
     }
 

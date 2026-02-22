@@ -11,6 +11,7 @@ import type {
 } from "./types"
 import type { GetPOSSalesSchema } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
@@ -42,6 +43,8 @@ export async function getPOSSales(
   input: GetPOSSalesSchema,
   warehouseId?: number
 ) {
+  await requirePermission("pos:access")
+
   return await unstable_cache(
     async () => {
       try {
@@ -364,6 +367,8 @@ export async function getPOSSales(
 }
 
 export async function getPOSSaleStatusCounts(warehouseId?: number) {
+  await requirePermission("pos:access")
+
   return await unstable_cache(
     async () => {
       try {
@@ -393,6 +398,8 @@ export async function getPOSSaleStatusCounts(warehouseId?: number) {
 }
 
 export async function getPOSSalePaymentMethodCounts(warehouseId?: number) {
+  await requirePermission("pos:access")
+
   return await unstable_cache(
     async () => {
       try {
@@ -427,6 +434,8 @@ export async function getPOSSalesSummary(
   warehouseId?: number,
   preset: DateRangePreset = "today"
 ): Promise<POSSalesSummary> {
+  await requirePermission("pos:access")
+
   return await unstable_cache(
     async () => {
       try {
@@ -680,7 +689,11 @@ function getDateRangeWithComparison(
   }
 
   const getMonthEnd = (monthOffset: number) => {
-    const date = new Date(now.getFullYear(), now.getMonth() + monthOffset + 1, 0)
+    const date = new Date(
+      now.getFullYear(),
+      now.getMonth() + monthOffset + 1,
+      0
+    )
     date.setHours(23, 59, 59, 999)
     return date
   }
@@ -827,8 +840,12 @@ function getDateRangeWithComparison(
     }
     case "custom": {
       if (customDateRange?.from || customDateRange?.to) {
-        const rangeStart = new Date(customDateRange.from ?? customDateRange.to ?? now)
-        const rangeEnd = new Date(customDateRange.to ?? customDateRange.from ?? now)
+        const rangeStart = new Date(
+          customDateRange.from ?? customDateRange.to ?? now
+        )
+        const rangeEnd = new Date(
+          customDateRange.to ?? customDateRange.from ?? now
+        )
 
         rangeStart.setHours(0, 0, 0, 0)
         rangeEnd.setHours(23, 59, 59, 999)
@@ -894,7 +911,9 @@ function getDateRange(
   return current
 }
 
-function getCustomRangeCacheKey(customDateRange?: CustomDateRangeInput): string {
+function getCustomRangeCacheKey(
+  customDateRange?: CustomDateRangeInput
+): string {
   if (!customDateRange?.from && !customDateRange?.to) {
     return "none"
   }
@@ -916,6 +935,8 @@ export async function getTopProducts(
   customDateRange?: CustomDateRangeInput,
   limit = 10
 ): Promise<TopProduct[]> {
+  await requirePermission("pos:access")
+
   return await unstable_cache(
     async () => {
       try {
@@ -970,6 +991,8 @@ export async function getCashierPerformance(
   customDateRange?: CustomDateRangeInput,
   limit = 10
 ): Promise<CashierPerformance[]> {
+  await requirePermission("pos:access")
+
   return await unstable_cache(
     async () => {
       try {
@@ -1049,6 +1072,8 @@ export async function getHourlyTrend(
   preset: DateRangePreset = "today",
   customDateRange?: CustomDateRangeInput
 ): Promise<HourlyTrend[]> {
+  await requirePermission("pos:access")
+
   return await unstable_cache(
     async () => {
       try {
@@ -1106,6 +1131,8 @@ export async function getLoyaltyMetrics(
   preset: DateRangePreset = "today",
   customDateRange?: CustomDateRangeInput
 ): Promise<LoyaltyMetrics> {
+  await requirePermission("pos:access")
+
   return await unstable_cache(
     async () => {
       try {
@@ -1154,6 +1181,8 @@ export async function getPOSSalesExtendedStats(
   preset: DateRangePreset = "today",
   customDateRange?: CustomDateRangeInput
 ): Promise<POSSalesExtendedStats> {
+  await requirePermission("pos:access")
+
   return await unstable_cache(
     async () => {
       try {
@@ -1427,6 +1456,8 @@ export async function getPOSSalesExtendedStats(
 
 // Get warehouses for filter dropdown
 export async function getWarehousesForStats() {
+  await requirePermission("pos:access")
+
   return unstable_cache(
     async () => {
       try {

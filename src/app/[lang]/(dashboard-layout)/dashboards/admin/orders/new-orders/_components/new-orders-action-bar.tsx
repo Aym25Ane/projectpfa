@@ -17,6 +17,7 @@ import { exportTableToCSV } from "@/lib/export"
 
 import { Separator } from "@/components/ui/separator"
 import { SendToProcessingDialog } from "../../_components/send-to-processing-dialog"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import {
   DataTableActionBar,
   DataTableActionBarAction,
@@ -184,54 +185,64 @@ export function NewOrdersActionBar({
         />
         <div className="flex items-center gap-1.5">
           {/* Confirm button - only for not confirmed orders */}
-          {selectedStatuses.hasNotConfirmed && (
-            <DataTableActionBarAction
-              size="icon"
-              tooltip="Confirm selected not confirmed orders"
-              isPending={getIsActionPending("confirm")}
-              onClick={onConfirmOrders}
-            >
-              <CheckCircle />
-            </DataTableActionBarAction>
-          )}
+          <PermissionGate permission="orders:update">
+            {selectedStatuses.hasNotConfirmed && (
+              <DataTableActionBarAction
+                size="icon"
+                tooltip="Confirm selected not confirmed orders"
+                isPending={getIsActionPending("confirm")}
+                onClick={onConfirmOrders}
+              >
+                <CheckCircle />
+              </DataTableActionBarAction>
+            )}
+          </PermissionGate>
           {/* Send to processing button - only for confirmed orders and NOT for sellers */}
-          {selectedStatuses.hasConfirmed && !isSellerContext && (
-            <DataTableActionBarAction
-              size="icon"
-              tooltip="Send confirmed orders to Processing"
-              isPending={getIsActionPending("send-to-processing")}
-              onClick={() => setShowConfirmDialog(true)}
-            >
-              <ArrowRight />
-            </DataTableActionBarAction>
-          )}
+          <PermissionGate permission="orders:update">
+            {selectedStatuses.hasConfirmed && !isSellerContext && (
+              <DataTableActionBarAction
+                size="icon"
+                tooltip="Send confirmed orders to Processing"
+                isPending={getIsActionPending("send-to-processing")}
+                onClick={() => setShowConfirmDialog(true)}
+              >
+                <ArrowRight />
+              </DataTableActionBarAction>
+            )}
+          </PermissionGate>
           {/* Return to not confirmed button - only for confirmed orders and ONLY for sellers */}
-          {selectedStatuses.hasConfirmed && isSellerContext && (
+          <PermissionGate permission="orders:update">
+            {selectedStatuses.hasConfirmed && isSellerContext && (
+              <DataTableActionBarAction
+                size="icon"
+                tooltip="Return confirmed orders to Not Confirmed"
+                isPending={getIsActionPending("return-to-not-confirmed")}
+                onClick={onReturnToNotConfirmed}
+              >
+                <ArrowLeft />
+              </DataTableActionBarAction>
+            )}
+          </PermissionGate>
+          <PermissionGate permission="orders:view">
             <DataTableActionBarAction
               size="icon"
-              tooltip="Return confirmed orders to Not Confirmed"
-              isPending={getIsActionPending("return-to-not-confirmed")}
-              onClick={onReturnToNotConfirmed}
+              tooltip="Export orders"
+              isPending={getIsActionPending("export")}
+              onClick={onOrderExport}
             >
-              <ArrowLeft />
+              <Download />
             </DataTableActionBarAction>
-          )}
-          <DataTableActionBarAction
-            size="icon"
-            tooltip="Export orders"
-            isPending={getIsActionPending("export")}
-            onClick={onOrderExport}
-          >
-            <Download />
-          </DataTableActionBarAction>
-          <DataTableActionBarAction
-            size="icon"
-            tooltip="Delete orders"
-            isPending={getIsActionPending("delete")}
-            onClick={onOrderDelete}
-          >
-            <Trash2 />
-          </DataTableActionBarAction>
+          </PermissionGate>
+          <PermissionGate permission="orders:cancel">
+            <DataTableActionBarAction
+              size="icon"
+              tooltip="Delete orders"
+              isPending={getIsActionPending("delete")}
+              onClick={onOrderDelete}
+            >
+              <Trash2 />
+            </DataTableActionBarAction>
+          </PermissionGate>
         </div>
       </DataTableActionBar>
 

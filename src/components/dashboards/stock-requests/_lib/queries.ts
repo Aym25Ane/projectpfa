@@ -6,6 +6,7 @@ import { auth } from "@/auth"
 import type { StockRequestTableContext } from "./types"
 import type { GetStockRequestsSchema } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { hasRole } from "@/lib/rbac"
 
@@ -328,6 +329,8 @@ export async function getStockRequests(
   context: StockRequestTableContext = "admin",
   warehouseId?: number
 ) {
+  await requirePermission("stock-requests:view")
+
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Not authenticated")
@@ -417,6 +420,8 @@ export async function getStockRequestStatusCounts(
   context: StockRequestTableContext = "admin",
   warehouseId?: number
 ) {
+  await requirePermission("stock-requests:view")
+
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Not authenticated")
@@ -483,6 +488,8 @@ export async function getStockRequestPriorityCounts(
   context: StockRequestTableContext = "admin",
   warehouseId?: number
 ) {
+  await requirePermission("stock-requests:view")
+
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Not authenticated")
@@ -549,6 +556,8 @@ export async function getStockRequestSourceTypeCounts(
   context: StockRequestTableContext = "admin",
   warehouseId?: number
 ) {
+  await requirePermission("stock-requests:view")
+
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Not authenticated")
@@ -576,6 +585,8 @@ export async function getStockRequestSourceTypeCounts(
 
 // Get requesting warehouses for filter options (context-aware)
 export async function getRequestingWarehouses() {
+  await requirePermission("stock-requests:view")
+
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Not authenticated")
@@ -614,6 +625,8 @@ export async function getRequestingWarehouses() {
 export async function getSourceWarehouses(
   context: StockRequestTableContext = "admin"
 ) {
+  await requirePermission("stock-requests:view")
+
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Not authenticated")
@@ -661,6 +674,8 @@ export async function getStockRequestById(
   id: string,
   context: StockRequestTableContext = "admin"
 ) {
+  await requirePermission("stock-requests:view")
+
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Not authenticated")

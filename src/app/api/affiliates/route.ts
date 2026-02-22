@@ -1,9 +1,21 @@
 import { NextResponse } from "next/server"
+import { auth } from "@/auth"
 
 import { db } from "@/lib/prisma"
+import { hasPermission } from "@/lib/rbac"
 
 export async function GET() {
   try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    const allowed = await hasPermission(session.user.id, "users:view")
+    if (!allowed) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    }
+
     const data = await db.user.findMany({
       where: {
         userRoles: {

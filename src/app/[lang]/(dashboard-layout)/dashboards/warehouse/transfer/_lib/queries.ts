@@ -3,11 +3,14 @@ import { auth } from "@/auth"
 import type { TransferHistoryItem } from "../types"
 import type { GetTransferHistorySchema } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
 // Get transfer history following the products table pattern
 export async function getTransferHistory(input: GetTransferHistorySchema) {
+  await requirePermission("stock:transfer")
+
   // Get current session
   const session = await auth()
   if (!session?.user?.id) {
@@ -319,6 +322,8 @@ export async function getTransferHistory(input: GetTransferHistorySchema) {
 
 // Get category counts for filtering
 export async function getTransferCategoryCounts() {
+  await requirePermission("stock:transfer")
+
   const session = await auth()
   if (!session?.user?.id) {
     return {}
@@ -387,6 +392,8 @@ export async function getTransferCategoryCounts() {
 
 // Get period counts for filtering
 export async function getTransferPeriodCounts() {
+  await requirePermission("stock:transfer")
+
   const session = await auth()
   if (!session?.user?.id) {
     return {}
@@ -451,6 +458,8 @@ export async function getTransferPeriodCounts() {
 
 // Legacy function for backward compatibility
 export async function getTransferCategories() {
+  await requirePermission("stock:transfer")
+
   return await unstable_cache(
     async () => {
       try {

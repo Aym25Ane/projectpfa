@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import { RoleCard } from "./role-card"
 import { RoleEditor } from "./role-editor"
 
@@ -212,10 +213,12 @@ export function TeamRolesManager({
             </p>
           </div>
         </div>
-        <Button onClick={() => setIsCreating(true)} disabled={isCreating}>
-          <Plus className="mr-2 h-4 w-4" />
-          Create Role
-        </Button>
+        <PermissionGate permission="team:manage">
+          <Button onClick={() => setIsCreating(true)} disabled={isCreating}>
+            <Plus className="mr-2 h-4 w-4" />
+            Create Role
+          </Button>
+        </PermissionGate>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -325,10 +328,12 @@ export function TeamRolesManager({
                   Select a role from the list to edit its permissions, or create
                   a new role.
                 </p>
-                <Button className="mt-4" onClick={() => setIsCreating(true)}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Create New Role
-                </Button>
+                <PermissionGate permission="team:manage">
+                  <Button className="mt-4" onClick={() => setIsCreating(true)}>
+                    <Plus className="mr-2 h-4 w-4" />
+                    Create New Role
+                  </Button>
+                </PermissionGate>
               </CardContent>
             </Card>
           )}

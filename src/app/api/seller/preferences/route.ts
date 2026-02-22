@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { z } from "zod"
 
+import { hasPermission } from "@/lib/rbac"
 import { updateSellerPreferences } from "@/lib/recommendations"
 
 const updatePreferencesSchema = z.object({
@@ -16,6 +17,14 @@ export async function POST(request: Request) {
     const session = await auth()
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    const allowed = await hasPermission(
+      session.user.id,
+      "dashboard:seller:access"
+    )
+    if (!allowed) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
 
     const body = await request.json()
@@ -59,6 +68,14 @@ export async function GET() {
     const session = await auth()
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    const allowed = await hasPermission(
+      session.user.id,
+      "dashboard:seller:access"
+    )
+    if (!allowed) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
 
     const { db } = await import("@/lib/prisma")

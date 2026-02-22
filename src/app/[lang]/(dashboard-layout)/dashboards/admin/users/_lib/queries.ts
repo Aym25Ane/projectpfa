@@ -4,6 +4,7 @@ import { SellerType } from "@prisma/client"
 
 import type { GetUsersSchema } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
@@ -19,6 +20,8 @@ function parseFilterValue(value: string | string[] | undefined): string[] {
 }
 
 export async function getUsers(input: GetUsersSchema) {
+  await requirePermission("users:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -266,6 +269,8 @@ export async function getUsers(input: GetUsersSchema) {
 }
 
 export async function getUserVerificationCounts() {
+  await requirePermission("users:view")
+
   return unstable_cache(
     async () => {
       try {
@@ -297,6 +302,8 @@ export async function getUserVerificationCounts() {
 }
 
 export async function getUserRoleCounts() {
+  await requirePermission("users:view")
+
   return unstable_cache(
     async () => {
       try {

@@ -4,6 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache"
 
 import type { EditProductInput, UpdateProductResult } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 import { checkVariantDeletionSafety, getEditValidationContext } from "./queries"
@@ -13,6 +14,8 @@ import { createEditProductSchemaWithContext } from "./validations"
 export async function updateProductAction(
   input: EditProductInput
 ): Promise<UpdateProductResult> {
+  await requirePermission("products:update")
+
   try {
     // Get validation context
     const context = await getEditValidationContext(input.id)
@@ -157,6 +160,8 @@ export async function removeVariantAction(
   assignmentId: number,
   force: boolean = false
 ): Promise<UpdateProductResult> {
+  await requirePermission("products:update")
+
   try {
     // Check safety
     const safetyCheck = await checkVariantDeletionSafety(assignmentId)
@@ -214,6 +219,8 @@ export async function addVariantToProductAction(input: {
   productId: number
   variantId: number
 }): Promise<UpdateProductResult> {
+  await requirePermission("products:update")
+
   try {
     // Check if product exists
     const product = await db.product.findUnique({
@@ -321,6 +328,8 @@ export async function removeVariantFromProductAction(input: {
   productId: number
   assignmentId: number
 }): Promise<UpdateProductResult> {
+  await requirePermission("products:update")
+
   try {
     // Check safety first
     const safetyCheck = await checkVariantDeletionSafety(input.assignmentId)
@@ -387,6 +396,8 @@ export async function toggleVariantActiveAction(input: {
   assignmentId: number
   isActive: boolean
 }): Promise<UpdateProductResult> {
+  await requirePermission("products:update")
+
   try {
     // Update the assignment
     const assignment = await db.productVariantAssignment.update({
@@ -428,6 +439,8 @@ export async function getAvailableVariantsAction(input: {
   data?: any[]
   error?: string
 }> {
+  await requirePermission("products:view")
+
   try {
     // Get available variants of the specified type
     let whereClause: any = {}

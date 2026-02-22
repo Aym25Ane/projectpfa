@@ -5,6 +5,7 @@ import { AutomatedReminderRunStatus } from "@prisma/client"
 
 import type { ReminderUpsertInput, TriggerSendInput } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 import {
@@ -22,6 +23,8 @@ import {
 const FALLBACK_REMINDER_NAME = "Daily WhatsApp Stock Reminder"
 
 export async function saveWhatsappReminder(rawInput: ReminderUpsertInput) {
+  await requirePermission("automation:manage")
+
   try {
     const session = await auth()
     const userId = session?.user?.id
@@ -114,6 +117,8 @@ export async function saveWhatsappReminder(rawInput: ReminderUpsertInput) {
 export async function fetchInventoryForProducts(rawInput: {
   productIds: number[]
 }) {
+  await requirePermission("automation:manage")
+
   try {
     const input = fetchInventorySchema.parse(rawInput)
     const data = await getProductInventorySnapshots(input.productIds)
@@ -136,6 +141,8 @@ export async function fetchInventoryForProducts(rawInput: {
 }
 
 export async function triggerManualReminderSend(rawInput: TriggerSendInput) {
+  await requirePermission("automation:manage")
+
   try {
     const session = await auth()
     const userId = session?.user?.id

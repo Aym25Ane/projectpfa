@@ -9,6 +9,7 @@ import type {
   WarehouseWithStats,
 } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 import { calculateStockValue } from "../../_lib/price-utils"
@@ -17,6 +18,8 @@ import { calculateStockValue } from "../../_lib/price-utils"
 export async function getWarehousesWithStats(
   role: UserRole = "admin"
 ): Promise<WarehouseWithStats[]> {
+  await requirePermission("stock:view")
+
   return await unstable_cache(
     async () => {
       const warehouses = await db.warehouse.findMany({
@@ -120,6 +123,8 @@ export async function getWarehouseStockProducts(params: {
   sort?: string
   order?: "asc" | "desc"
 }) {
+  await requirePermission("stock:view")
+
   const {
     warehouseId,
     search,
@@ -315,6 +320,8 @@ export async function getWarehouseStockProducts(params: {
 
 // Get categories for filtering
 export async function getCategories() {
+  await requirePermission("stock:view")
+
   return await unstable_cache(
     async () => {
       return await db.category.findMany({
@@ -336,6 +343,8 @@ export async function getCategories() {
 
 // Get detailed warehouse information
 export async function getWarehouseById(warehouseId: number) {
+  await requirePermission("stock:view")
+
   return await unstable_cache(
     async () => {
       return await db.warehouse.findUnique({
@@ -366,6 +375,8 @@ export async function getWarehouseStockHistory(
   page = 1,
   limit = 20
 ): Promise<{ movements: StockMovementHistory[]; pagination: any }> {
+  await requirePermission("stock:view")
+
   return await unstable_cache(
     async () => {
       const offset = (page - 1) * limit

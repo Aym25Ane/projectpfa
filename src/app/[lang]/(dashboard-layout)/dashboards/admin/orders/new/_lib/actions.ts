@@ -12,6 +12,7 @@ import type {
   OrderScanResult,
 } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { getEffectiveSellerId } from "@/lib/data-scope"
 import { notifyNewOrder } from "@/lib/notifications"
 import { db } from "@/lib/prisma"
@@ -34,6 +35,8 @@ export async function scanQRCodeForOrder(
   qrCode: string,
   warehouseId: number
 ): Promise<OrderScanResult> {
+  await requirePermission("orders:create")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -113,6 +116,7 @@ export async function addManualOrderItems(
   items: ManualOrderItem[],
   warehouseId: number
 ) {
+  await requirePermission("orders:create")
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -192,6 +196,8 @@ export async function addManualOrderItems(
 
 // Look up customer by phone number
 export async function lookupCustomerByPhone(phone: string) {
+  await requirePermission("orders:create")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -222,6 +228,7 @@ export async function lookupCustomerByPhone(phone: string) {
 export async function createOrder(
   orderData: any
 ): Promise<OrderCreationResult> {
+  await requirePermission("orders:create")
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -478,7 +485,10 @@ export async function createOrder(
       sellerStoreName: seller.storeName || seller.firstName || undefined,
     }).catch((err) => {
       // Log but don't fail the order creation if notification fails
-      console.error("[Notifications] Failed to send new order notification:", err)
+      console.error(
+        "[Notifications] Failed to send new order notification:",
+        err
+      )
     })
 
     return {
@@ -504,6 +514,7 @@ export async function validateOrderCartItems(
   items: OrderCartItem[],
   warehouseId: number
 ) {
+  await requirePermission("orders:create")
   try {
     const warnings: string[] = []
     const errors: string[] = []
@@ -601,6 +612,7 @@ export async function searchDeliveryCities(
   cursor: number = 0,
   limit: number = 30
 ): Promise<SearchCitiesResult> {
+  await requirePermission("orders:create")
   try {
     // Get warehouse with its delivery company
     const warehouse = await db.warehouse.findUnique({

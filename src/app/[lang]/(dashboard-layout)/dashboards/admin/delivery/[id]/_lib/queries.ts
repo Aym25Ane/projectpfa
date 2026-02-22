@@ -2,9 +2,12 @@ import "server-only"
 
 import { notFound } from "next/navigation"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 export async function getDeliveryOrderDetails(id: string) {
+  await requirePermission("delivery:view")
+
   const deliveryOrder = await db.deliveryOrder.findUnique({
     where: { id },
     include: {

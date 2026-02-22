@@ -16,10 +16,13 @@ import type {
   QRCodeStockRequestSchema,
 } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 // Get current user's warehouse (for warehouse managers)
 export async function getCurrentUserWarehouse() {
+  await requirePermission("stock-requests:view")
+
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Not authenticated")
@@ -95,6 +98,8 @@ async function getCurrentUserWarehouseById(userId: string) {
 
 // Get available stock sources for requests
 export async function getAvailableStockSources(): Promise<StockSource[]> {
+  await requirePermission("stock-requests:view")
+
   // Get current user session outside of cache
   const session = await auth()
   const currentWarehouse = session?.user?.id
@@ -150,6 +155,8 @@ export async function getAvailableStockSources(): Promise<StockSource[]> {
 export async function getProductsForStockRequest(
   input: GetStockForRequestSchema
 ) {
+  await requirePermission("stock-requests:view")
+
   return await unstable_cache(
     async () => {
       if (input.sourceType === "MAIN_STOCK") {
@@ -240,6 +247,8 @@ export async function getProductsForStockRequest(
 export async function getProductVariantsForStockRequest(
   input: GetProductVariantsForRequestSchema
 ) {
+  await requirePermission("stock-requests:view")
+
   return await unstable_cache(
     async () => {
       if (input.sourceType === "MAIN_STOCK") {
@@ -425,6 +434,8 @@ export async function getProductVariantsForStockRequest(
 export async function getProductByQRCodeForStockRequest(
   input: QRCodeStockRequestSchema
 ) {
+  await requirePermission("stock-requests:view")
+
   return await unstable_cache(
     async () => {
       // Parse QR code format: PRODUCTCODE-VARIANTID-ASSIGNMENTID
@@ -559,6 +570,8 @@ export async function getProductByQRCodeForStockRequest(
 
 // Get categories for filtering (reuse existing)
 export async function getCategoriesForStockRequest() {
+  await requirePermission("stock-requests:view")
+
   return await unstable_cache(
     async () => {
       return await db.category.findMany({

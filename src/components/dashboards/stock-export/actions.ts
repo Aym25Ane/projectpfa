@@ -8,6 +8,7 @@ import type {
   StockExportRow,
 } from "./types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { hasRole } from "@/lib/rbac"
 
@@ -24,6 +25,8 @@ export async function getWarehouseStockExportData(
   warehouseId: number
 ): Promise<StockExportResult> {
   try {
+    await requirePermission("stock:view")
+
     const session = await auth()
 
     if (!session?.user?.id) {

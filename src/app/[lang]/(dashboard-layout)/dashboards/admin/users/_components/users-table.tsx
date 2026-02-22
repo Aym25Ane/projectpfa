@@ -13,6 +13,7 @@ import type { UserWithRoles } from "./users-table-columns"
 
 import { useDataTable } from "@/hooks/use-data-table"
 import { Button } from "@/components/ui/button"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
@@ -73,14 +74,16 @@ export function UsersTable({ promises }: UsersTableProps) {
         actionBar={<UsersTableActionBar table={table} />}
       >
         <DataTableToolbar table={table}>
-          <Button
-            onClick={() => setShowCreateUserSheet(true)}
-            size="sm"
-            className="h-8"
-          >
-            <Plus className="mr-2 size-4" />
-            Create User
-          </Button>
+          <PermissionGate permission="users:manage">
+            <Button
+              onClick={() => setShowCreateUserSheet(true)}
+              size="sm"
+              className="h-8"
+            >
+              <Plus className="mr-2 size-4" />
+              Create User
+            </Button>
+          </PermissionGate>
           <DataTableSortList table={table} align="end" />
         </DataTableToolbar>
       </DataTable>

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { z } from "zod"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import {
   getSellerDelegatablePermissionIds,
@@ -65,6 +66,8 @@ export async function getSellerTeamRoles(): Promise<{
   data: TeamRole[]
   error?: string
 }> {
+  await requirePermission("team:manage")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, data: [], error: "Unauthorized" }
@@ -106,6 +109,8 @@ export async function getDelegatablePermissions(): Promise<{
   data: DelegatablePermission[]
   error?: string
 }> {
+  await requirePermission("team:manage")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, data: [], error: "Unauthorized" }
@@ -132,6 +137,8 @@ export async function getTeamRole(roleId: string): Promise<{
   data?: TeamRole
   error?: string
 }> {
+  await requirePermission("team:manage")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "Unauthorized" }
@@ -166,6 +173,8 @@ export async function createTeamRole(data: {
   description?: string
   permissionIds: string[]
 }): Promise<{ success: boolean; data?: TeamRole; error?: string }> {
+  await requirePermission("team:manage")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "Unauthorized" }
@@ -236,6 +245,8 @@ export async function updateTeamRole(
     permissionIds?: string[]
   }
 ): Promise<{ success: boolean; data?: TeamRole; error?: string }> {
+  await requirePermission("team:manage")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "Unauthorized" }
@@ -322,6 +333,8 @@ export async function updateTeamRole(
 export async function deleteTeamRole(
   roleId: string
 ): Promise<{ success: boolean; error?: string }> {
+  await requirePermission("team:manage")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "Unauthorized" }
@@ -362,6 +375,8 @@ export async function toggleTeamRoleStatus(
   roleId: string
 ): Promise<{ success: boolean; data?: TeamRole; error?: string }> {
   const session = await auth()
+  await requirePermission("team:manage")
+
   if (!session?.user?.id) {
     return { success: false, error: "Unauthorized" }
   }

@@ -6,6 +6,7 @@ import type {
   DeliveryCompanyWithStats,
 } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 import { deliveryCompaniesSearchSchema } from "./validations"
@@ -44,6 +45,8 @@ export const getDeliveryCompanies = cache(
   async (
     searchParams: Record<string, string | string[] | undefined>
   ): Promise<DeliveryCompaniesResponse> => {
+    await requirePermission("delivery-companies:view")
+
     try {
       const { search, isActive, page, perPage, sort } =
         deliveryCompaniesSearchSchema.parse(searchParams)
@@ -77,6 +80,8 @@ export const getDeliveryCompanies = cache(
 // Get single delivery company by ID with full relations
 export const getDeliveryCompanyById = cache(
   async (id: number): Promise<DeliveryCompanyWithRelations | null> => {
+    await requirePermission("delivery-companies:view")
+
     try {
       return (await db.deliveryCompany.findUnique({
         where: { id },
@@ -101,6 +106,8 @@ export const getDeliveryCompanyById = cache(
 
 // Get delivery companies for dropdown/select
 export const getDeliveryCompaniesForSelect = cache(async () => {
+  await requirePermission("delivery-companies:view")
+
   try {
     return await db.deliveryCompany.findMany({
       where: { isActive: true },
@@ -122,6 +129,8 @@ export const getDeliveryCompaniesForSelect = cache(async () => {
 
 // Get statistics for delivery companies
 export const getDeliveryCompanyStats = cache(async () => {
+  await requirePermission("delivery-companies:view")
+
   try {
     const [totalCompanies, activeCompanies, totalCities, warehousesAssigned] =
       await Promise.all([
@@ -153,6 +162,8 @@ export const getDeliveryCompanyStats = cache(async () => {
 // Search cities/delivery fees for a warehouse (used in order creation)
 export const searchCitiesForWarehouse = cache(
   async (warehouseId: number, query: string, limit = 50) => {
+    await requirePermission("delivery-companies:view")
+
     try {
       // Get warehouse's delivery company
       const warehouse = await db.warehouse.findUnique({
@@ -199,6 +210,8 @@ export const searchCitiesForWarehouse = cache(
 
 // Get all active delivery companies for dropdown/select (simple list)
 export const getActiveDeliveryCompanies = cache(async () => {
+  await requirePermission("delivery-companies:view")
+
   try {
     return await db.deliveryCompany.findMany({
       where: { isActive: true },

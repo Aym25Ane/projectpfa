@@ -2,20 +2,21 @@
 
 import * as React from "react"
 import { toast } from "sonner"
-import { Download, Trash2, X} from "lucide-react"
+import { Download, Trash2, X } from "lucide-react"
 
-import type { Table } from "@tanstack/react-table"
 import type { StockRequestTableData } from "@/components/dashboards/stock-requests/_lib/types"
+import type { Table } from "@tanstack/react-table"
 
 import { exportTableToCSV } from "@/lib/export"
 
 import { Separator } from "@/components/ui/separator"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import {
   DataTableActionBar,
   DataTableActionBarAction,
   DataTableActionBarSelection,
 } from "@/components/data-table/data-table-action-bar"
-import { deleteStockRequests, cancelStockRequest } from "../_lib/actions"
+import { cancelStockRequest, deleteStockRequests } from "../_lib/actions"
 
 const _actions = ["cancel", "export", "delete"] as const
 
@@ -25,7 +26,9 @@ interface StockRequestsTableActionBarProps {
   table: Table<StockRequestTableData>
 }
 
-export function StockRequestsTableActionBar({ table }: StockRequestsTableActionBarProps) {
+export function StockRequestsTableActionBar({
+  table,
+}: StockRequestsTableActionBarProps) {
   const rows = table.getFilteredSelectedRowModel().rows
   const [isPending, startTransition] = React.useTransition()
   const [currentAction, setCurrentAction] = React.useState<Action | null>(null)
@@ -37,14 +40,14 @@ export function StockRequestsTableActionBar({ table }: StockRequestsTableActionB
 
   // Check if selected requests can be cancelled (PENDING or REVIEWING status only)
   const canCancelSelected = React.useMemo(() => {
-    return rows.every(row => 
+    return rows.every((row) =>
       ["PENDING", "REVIEWING"].includes(row.original.status)
     )
   }, [rows])
 
   // Check if selected requests can be deleted (CANCELLED status only)
   const canDeleteSelected = React.useMemo(() => {
-    return rows.every(row => row.original.status === "CANCELLED")
+    return rows.every((row) => row.original.status === "CANCELLED")
   }, [rows])
 
   const onStockRequestCancel = React.useCallback(async () => {
@@ -57,7 +60,7 @@ export function StockRequestsTableActionBar({ table }: StockRequestsTableActionB
       for (const row of rows) {
         const result = await cancelStockRequest({
           id: row.original.id,
-          reason: "Bulk cancellation"
+          reason: "Bulk cancellation",
         })
 
         if (result.error) {
@@ -70,11 +73,17 @@ export function StockRequestsTableActionBar({ table }: StockRequestsTableActionB
       table.toggleAllRowsSelected(false)
 
       if (errorCount > 0 && successCount > 0) {
-        toast.warning(`${successCount} requests cancelled, ${errorCount} failed`)
+        toast.warning(
+          `${successCount} requests cancelled, ${errorCount} failed`
+        )
       } else if (errorCount > 0) {
-        toast.error(`Failed to cancel ${errorCount} request${errorCount > 1 ? 's' : ''}`)
+        toast.error(
+          `Failed to cancel ${errorCount} request${errorCount > 1 ? "s" : ""}`
+        )
       } else {
-        toast.success(`Successfully cancelled ${successCount} request${successCount > 1 ? 's' : ''}`)
+        toast.success(
+          `Successfully cancelled ${successCount} request${successCount > 1 ? "s" : ""}`
+        )
       }
     })
   }, [rows, table])
@@ -116,32 +125,38 @@ export function StockRequestsTableActionBar({ table }: StockRequestsTableActionB
       />
       <div className="flex items-center gap-1.5">
         {canCancelSelected && (
-          <DataTableActionBarAction
-            size="icon"
-            tooltip="Cancel selected requests"
-            isPending={getIsActionPending("cancel")}
-            onClick={onStockRequestCancel}
-          >
-            <X />
-          </DataTableActionBarAction>
+          <PermissionGate permission="stock-requests:create">
+            <DataTableActionBarAction
+              size="icon"
+              tooltip="Cancel selected requests"
+              isPending={getIsActionPending("cancel")}
+              onClick={onStockRequestCancel}
+            >
+              <X />
+            </DataTableActionBarAction>
+          </PermissionGate>
         )}
-        <DataTableActionBarAction
-          size="icon"
-          tooltip="Export stock requests"
-          isPending={getIsActionPending("export")}
-          onClick={onStockRequestExport}
-        >
-          <Download />
-        </DataTableActionBarAction>
-        {canDeleteSelected && (
+        <PermissionGate permission="stock-requests:view">
           <DataTableActionBarAction
             size="icon"
-            tooltip="Delete cancelled requests"
-            isPending={getIsActionPending("delete")}
-            onClick={onStockRequestDelete}
+            tooltip="Export stock requests"
+            isPending={getIsActionPending("export")}
+            onClick={onStockRequestExport}
           >
-            <Trash2 />
+            <Download />
           </DataTableActionBarAction>
+        </PermissionGate>
+        {canDeleteSelected && (
+          <PermissionGate permission="stock-requests:create">
+            <DataTableActionBarAction
+              size="icon"
+              tooltip="Delete cancelled requests"
+              isPending={getIsActionPending("delete")}
+              onClick={onStockRequestDelete}
+            >
+              <Trash2 />
+            </DataTableActionBarAction>
+          </PermissionGate>
         )}
       </div>
     </DataTableActionBar>

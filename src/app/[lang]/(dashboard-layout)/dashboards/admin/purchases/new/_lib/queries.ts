@@ -1,17 +1,21 @@
 "use server"
 
+import type { ProductSearchFilters, ProductWithVariants } from "../types"
+
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
-import type { ProductSearchFilters, ProductWithVariants } from "../types"
 
 // Get product by QR code
 export async function getProductByQRCode(qrCode: string) {
+  await requirePermission("purchases:view")
+
   return await unstable_cache(
     async () => {
       try {
         // Parse QR code format: {productCode}-{variantId}-{assignmentId}
         // Handle cases where product code might contain hyphens
-        const parts = qrCode.split('-')
+        const parts = qrCode.split("-")
         if (parts.length < 3) {
           return null
         }
@@ -20,7 +24,7 @@ export async function getProductByQRCode(qrCode: string) {
         const assignmentId = parts[parts.length - 1]
         const variantId = parts[parts.length - 2]
         // Everything else is the product code
-        const productCode = parts.slice(0, -2).join('-')
+        const productCode = parts.slice(0, -2).join("-")
 
         const variantIdNum = parseInt(variantId)
         const assignmentIdNum = parseInt(assignmentId)
@@ -92,6 +96,8 @@ export async function getProductByQRCode(qrCode: string) {
 
 // Search products with filters
 export async function searchProducts(filters: ProductSearchFilters) {
+  await requirePermission("purchases:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -120,9 +126,9 @@ export async function searchProducts(filters: ProductSearchFilters) {
 
         if (search) {
           where.OR = [
-            { name: { contains: search, mode: 'insensitive' } },
-            { code: { contains: search, mode: 'insensitive' } },
-            { description: { contains: search, mode: 'insensitive' } },
+            { name: { contains: search, mode: "insensitive" } },
+            { code: { contains: search, mode: "insensitive" } },
+            { description: { contains: search, mode: "insensitive" } },
           ]
         }
 
@@ -144,7 +150,7 @@ export async function searchProducts(filters: ProductSearchFilters) {
                 },
               },
             },
-            orderBy: { createdAt: 'desc' },
+            orderBy: { createdAt: "desc" },
             skip,
             take: pageSize,
           }),
@@ -179,6 +185,8 @@ export async function searchProducts(filters: ProductSearchFilters) {
 
 // Get product with all variants
 export async function getProductWithVariants(productId: number) {
+  await requirePermission("purchases:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -217,11 +225,13 @@ export async function getProductWithVariants(productId: number) {
 
 // Get categories for filtering
 export async function getCategories() {
+  await requirePermission("purchases:view")
+
   return await unstable_cache(
     async () => {
       try {
         return await db.category.findMany({
-          orderBy: { name: 'asc' },
+          orderBy: { name: "asc" },
         })
       } catch (error) {
         console.error("Error fetching categories:", error)
@@ -238,6 +248,8 @@ export async function getCategories() {
 
 // Get providers (users with products) for filtering
 export async function getProviders() {
+  await requirePermission("purchases:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -245,10 +257,10 @@ export async function getProviders() {
           select: {
             providerId: true,
           },
-          distinct: ['providerId'],
+          distinct: ["providerId"],
         })
 
-        const providerIds = products.map(p => p.providerId)
+        const providerIds = products.map((p) => p.providerId)
 
         const providers = await db.user.findMany({
           where: {
@@ -261,7 +273,7 @@ export async function getProviders() {
           },
         })
 
-        return providers.map(provider => ({
+        return providers.map((provider) => ({
           id: provider.id,
           name: `${provider.firstName} ${provider.lastName}`,
         }))
@@ -283,6 +295,8 @@ export async function validateProductVariantAssignment(
   productId: number,
   variantAssignmentId: number
 ) {
+  await requirePermission("purchases:view")
+
   try {
     const assignment = await db.productVariantAssignment.findFirst({
       where: {

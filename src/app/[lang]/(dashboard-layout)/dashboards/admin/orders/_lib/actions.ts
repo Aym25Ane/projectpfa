@@ -17,6 +17,7 @@ import type {
   UpdateOrdersSchema,
 } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { getErrorMessage } from "@/lib/handle-error"
 import { db } from "@/lib/prisma"
 
@@ -34,6 +35,8 @@ import {
 } from "./validations"
 
 export async function updateOrder(input: UpdateOrderSchema) {
+  await requirePermission("orders:update")
+
   try {
     const validatedInput = updateOrderSchema.parse(input)
 
@@ -82,8 +85,7 @@ export async function updateOrder(input: UpdateOrderSchema) {
           // CRITICAL: Read fresh stock INSIDE the transaction
           const warehouseStock = await tx.warehouseStock.findFirst({
             where: {
-              productVariantAssignmentId:
-                orderItem.productVariantAssignmentId,
+              productVariantAssignmentId: orderItem.productVariantAssignmentId,
               warehouseId: currentOrder.fulfillmentWarehouseId!,
             },
           })
@@ -113,8 +115,7 @@ export async function updateOrder(input: UpdateOrderSchema) {
           await tx.stockMovement.create({
             data: {
               type: "SALE",
-              productVariantAssignmentId:
-                orderItem.productVariantAssignmentId,
+              productVariantAssignmentId: orderItem.productVariantAssignmentId,
               quantity: -orderItem.quantity, // Negative for outgoing
               fromLocation: "WAREHOUSE",
               fromWarehouseId: currentOrder.fulfillmentWarehouseId,
@@ -132,8 +133,7 @@ export async function updateOrder(input: UpdateOrderSchema) {
           // Read fresh stock INSIDE the transaction
           const warehouseStock = await tx.warehouseStock.findFirst({
             where: {
-              productVariantAssignmentId:
-                orderItem.productVariantAssignmentId,
+              productVariantAssignmentId: orderItem.productVariantAssignmentId,
               warehouseId: currentOrder.fulfillmentWarehouseId!,
             },
           })
@@ -156,8 +156,7 @@ export async function updateOrder(input: UpdateOrderSchema) {
           await tx.stockMovement.create({
             data: {
               type: "RETURN",
-              productVariantAssignmentId:
-                orderItem.productVariantAssignmentId,
+              productVariantAssignmentId: orderItem.productVariantAssignmentId,
               quantity: orderItem.quantity, // Positive for incoming
               toLocation: "WAREHOUSE",
               toWarehouseId: currentOrder.fulfillmentWarehouseId,
@@ -183,9 +182,7 @@ export async function updateOrder(input: UpdateOrderSchema) {
     // Revalidate product tags for each product in the order
     if (isConfirming) {
       const productIds = [
-        ...new Set(
-          currentOrder.orderItems.map((item) => item.productId)
-        ),
+        ...new Set(currentOrder.orderItems.map((item) => item.productId)),
       ]
       productIds.forEach((productId) => {
         revalidateTag(`product-${productId}`)
@@ -238,6 +235,8 @@ export async function updateOrder(input: UpdateOrderSchema) {
 }
 
 export async function updateOrders(input: UpdateOrdersSchema) {
+  await requirePermission("orders:update")
+
   try {
     const validatedInput = updateOrdersSchema.parse(input)
 
@@ -418,9 +417,7 @@ export async function updateOrders(input: UpdateOrdersSchema) {
 
       // Revalidate warehouse tags
       const allWarehouseIds = [
-        ...new Set(
-          ordersToRevert.map((order) => order.fulfillmentWarehouseId)
-        ),
+        ...new Set(ordersToRevert.map((order) => order.fulfillmentWarehouseId)),
       ]
       allWarehouseIds.forEach((warehouseId) => {
         if (warehouseId) revalidateTag(`warehouse-${warehouseId}`)
@@ -466,6 +463,8 @@ export async function updateOrders(input: UpdateOrdersSchema) {
 }
 
 export async function deleteOrders(input: DeleteOrdersSchema) {
+  await requirePermission("orders:cancel")
+
   try {
     const validatedInput = deleteOrdersSchema.parse(input)
 
@@ -511,8 +510,7 @@ export async function deleteOrders(input: DeleteOrdersSchema) {
           // Read fresh stock INSIDE the transaction
           const warehouseStock = await tx.warehouseStock.findFirst({
             where: {
-              productVariantAssignmentId:
-                orderItem.productVariantAssignmentId,
+              productVariantAssignmentId: orderItem.productVariantAssignmentId,
               warehouseId: order.fulfillmentWarehouseId!,
             },
           })
@@ -532,8 +530,7 @@ export async function deleteOrders(input: DeleteOrdersSchema) {
           await tx.stockMovement.create({
             data: {
               type: "RETURN",
-              productVariantAssignmentId:
-                orderItem.productVariantAssignmentId,
+              productVariantAssignmentId: orderItem.productVariantAssignmentId,
               quantity: orderItem.quantity, // Positive for incoming
               toLocation: "WAREHOUSE",
               toWarehouseId: order.fulfillmentWarehouseId,
@@ -604,6 +601,8 @@ export async function deleteOrders(input: DeleteOrdersSchema) {
  * Can only be called by admin or warehouse users
  */
 export async function sendToProcessing(input: SendToProcessingSchema) {
+  await requirePermission("orders:update")
+
   try {
     const validatedInput = sendToProcessingSchema.parse(input)
 
@@ -671,6 +670,8 @@ export async function sendToProcessing(input: SendToProcessingSchema) {
  * Can only be called by admin or warehouse users
  */
 export async function returnToConfirmed(input: ReturnToConfirmedSchema) {
+  await requirePermission("orders:update")
+
   try {
     const validatedInput = returnToConfirmedSchema.parse(input)
 
@@ -734,6 +735,8 @@ export async function returnToConfirmed(input: ReturnToConfirmedSchema) {
 }
 
 export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
+  await requirePermission("orders:update")
+
   try {
     const validatedInput = updateOrderWithItemsSchema.parse(input)
 
@@ -879,8 +882,7 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
           // CRITICAL: Read fresh stock INSIDE the transaction
           const warehouseStock = await tx.warehouseStock.findFirst({
             where: {
-              productVariantAssignmentId:
-                orderItem.productVariantAssignmentId,
+              productVariantAssignmentId: orderItem.productVariantAssignmentId,
               warehouseId: currentOrder.fulfillmentWarehouseId!,
             },
           })
@@ -910,8 +912,7 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
           await tx.stockMovement.create({
             data: {
               type: "SALE",
-              productVariantAssignmentId:
-                orderItem.productVariantAssignmentId,
+              productVariantAssignmentId: orderItem.productVariantAssignmentId,
               quantity: -orderItem.quantity, // Negative for outgoing
               fromLocation: "WAREHOUSE",
               fromWarehouseId: currentOrder.fulfillmentWarehouseId!,
@@ -932,9 +933,7 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
 
     // Revalidate product tags for each product in the order
     const productIds = [
-      ...new Set(
-        currentOrder.orderItems.map((item) => item.productId)
-      ),
+      ...new Set(currentOrder.orderItems.map((item) => item.productId)),
     ]
     productIds.forEach((productId) => {
       revalidateTag(`product-${productId}`)
@@ -953,6 +952,8 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
 }
 
 export async function addOrderItem(data: AddOrderItemSchema) {
+  await requirePermission("orders:update")
+
   try {
     const validatedInput = addOrderItemSchema.parse(data)
 
@@ -1105,6 +1106,8 @@ export async function addOrderItem(data: AddOrderItemSchema) {
 }
 
 export async function removeOrderItem(data: RemoveOrderItemSchema) {
+  await requirePermission("orders:update")
+
   try {
     const validatedInput = removeOrderItemSchema.parse(data)
 
@@ -1211,6 +1214,8 @@ export async function removeOrderItem(data: RemoveOrderItemSchema) {
 export async function updateOrderItemQuantity(
   data: UpdateOrderItemQuantitySchema
 ) {
+  await requirePermission("orders:update")
+
   try {
     const validatedInput = updateOrderItemQuantitySchema.parse(data)
 
@@ -1352,6 +1357,8 @@ export async function updateOrderItemQuantity(
 }
 
 export async function updateOrderItemPrice(data: UpdateOrderItemPriceSchema) {
+  await requirePermission("orders:update")
+
   try {
     const validatedInput = updateOrderItemPriceSchema.parse(data)
 

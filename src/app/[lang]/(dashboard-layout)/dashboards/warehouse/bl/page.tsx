@@ -7,6 +7,7 @@ import { resolveLocaleParam } from "@/lib/locale"
 
 import { Button } from "@/components/ui/button"
 import { WarehouseUnifiedBLListContent } from "./_components/warehouse-unified-bl-list-content"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
 import { getCurrentUserWarehouseId } from "../_lib/warehouse-context"
@@ -46,12 +47,14 @@ export default async function WarehouseBLListPage(
             View and manage Bon de Livraison documents for your warehouse
           </p>
         </div>
-        <Button asChild>
-          <Link href="./bl/add">
-            <Plus className="mr-2 h-4 w-4" />
-            Add New BL
-          </Link>
-        </Button>
+        <PermissionGate permission="bl:manage">
+          <Button asChild>
+            <Link href="./bl/add">
+              <Plus className="mr-2 h-4 w-4" />
+              Add New BL
+            </Link>
+          </Button>
+        </PermissionGate>
       </div>
 
       <React.Suspense

@@ -1,14 +1,15 @@
 "use client"
 
-import type { Table } from "@tanstack/react-table"
-import { X, Plus, Trash2 } from "lucide-react"
 import Link from "next/link"
+import { Plus, Trash2, X } from "lucide-react"
+
+import type { Table } from "@tanstack/react-table"
+import type { ProductVariantWithDetails } from "../types"
 
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { DataTableViewOptions } from "@/components/ui/data-table/data-table-column-toggle"
-
-import type { ProductVariantWithDetails } from "../types"
+import { Input } from "@/components/ui/input"
+import { PermissionGate } from "@/components/auth/permission-gate"
 
 interface ProductVariantsTableToolbarProps {
   table: Table<ProductVariantWithDetails>
@@ -46,27 +47,29 @@ export function ProductVariantsTableToolbar({
           </Button>
         )}
       </div>
-      
+
       <div className="flex items-center space-x-2">
-        {selectedRowsCount > 0 && (
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={onDeleteSelected}
-            className="h-8"
-          >
-            <Trash2 className="mr-2 h-4 w-4" />
-            Delete ({selectedRowsCount})
+        <PermissionGate permission="product-variants:manage">
+          {selectedRowsCount > 0 && (
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={onDeleteSelected}
+              className="h-8"
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              Delete ({selectedRowsCount})
+            </Button>
+          )}
+
+          <Button asChild size="sm" className="h-8">
+            <Link href="./products-variants/create">
+              <Plus className="mr-2 h-4 w-4" />
+              Create Variant
+            </Link>
           </Button>
-        )}
-        
-        <Button asChild size="sm" className="h-8">
-          <Link href="./products-variants/create">
-            <Plus className="mr-2 h-4 w-4" />
-            Create Variant
-          </Link>
-        </Button>
-        
+        </PermissionGate>
+
         <DataTableViewOptions table={table} />
       </div>
     </div>

@@ -8,6 +8,7 @@ import { z } from "zod"
 import type { WasenderGroupsListResult } from "@/lib/whatsapp/providers/wasender.provider"
 import type { WhatsAppGroupData } from "./queries"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { hasPermission } from "@/lib/rbac"
 // =============================================================================
@@ -57,7 +58,9 @@ const whatsAppConfigSchema = z.object({
 
 export type WhatsAppConfigInput = z.infer<typeof whatsAppConfigSchema>
 
-function toNullableJsonInput(value: Record<string, string[]> | null | undefined) {
+function toNullableJsonInput(
+  value: Record<string, string[]> | null | undefined
+) {
   if (value === null) {
     return Prisma.JsonNull
   }
@@ -70,6 +73,8 @@ function toNullableJsonInput(value: Record<string, string[]> | null | undefined)
 // =============================================================================
 
 export async function saveWhatsAppConfig(data: WhatsAppConfigInput) {
+  await requirePermission("notifications:manage")
+
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -139,6 +144,8 @@ export async function saveWhatsAppConfig(data: WhatsAppConfigInput) {
 export async function saveInboundAccessControl(
   mapping: Record<string, string[]>
 ) {
+  await requirePermission("notifications:manage")
+
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -232,6 +239,8 @@ export async function getInboundEligibleSellersAction(input: {
   phoneFilter?: "all" | "with-whatsapp-number"
   excludeInboundKey?: string
 }) {
+  await requirePermission("notifications:manage")
+
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -291,9 +300,10 @@ export async function getInboundEligibleSellersAction(input: {
     const skip = (page - 1) * pageSize
 
     const where = {
-      id: assignedSellerIds.size > 0
-        ? { notIn: Array.from(assignedSellerIds) }
-        : undefined,
+      id:
+        assignedSellerIds.size > 0
+          ? { notIn: Array.from(assignedSellerIds) }
+          : undefined,
       userRoles: {
         some: {
           role: {
@@ -303,9 +313,24 @@ export async function getInboundEligibleSellersAction(input: {
       },
       OR: normalizedSearch
         ? [
-            { firstName: { contains: normalizedSearch, mode: "insensitive" as const } },
-            { lastName: { contains: normalizedSearch, mode: "insensitive" as const } },
-            { phone: { contains: normalizedSearch, mode: "insensitive" as const } },
+            {
+              firstName: {
+                contains: normalizedSearch,
+                mode: "insensitive" as const,
+              },
+            },
+            {
+              lastName: {
+                contains: normalizedSearch,
+                mode: "insensitive" as const,
+              },
+            },
+            {
+              phone: {
+                contains: normalizedSearch,
+                mode: "insensitive" as const,
+              },
+            },
             {
               whatsappNumber: {
                 contains: normalizedSearch,
@@ -322,10 +347,7 @@ export async function getInboundEligibleSellersAction(input: {
     const [items, total] = await Promise.all([
       db.user.findMany({
         where,
-        orderBy: [
-          { firstName: "asc" },
-          { lastName: "asc" },
-        ],
+        orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
         skip,
         take: pageSize,
         select: {
@@ -369,6 +391,8 @@ export async function getInboundEligibleSellersAction(input: {
 }
 
 export async function testWhatsAppConnection() {
+  await requirePermission("notifications:manage")
+
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -471,6 +495,8 @@ export async function testWhatsAppConnection() {
 }
 
 export async function removeOptOut(phoneNumber: string) {
+  await requirePermission("notifications:manage")
+
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -503,6 +529,8 @@ export async function removeOptOut(phoneNumber: string) {
 }
 
 export async function addOptOut(phoneNumber: string, reason?: string) {
+  await requirePermission("notifications:manage")
+
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -572,6 +600,8 @@ export async function createGroupAction(
   name: string,
   phoneNumbers: string[] = []
 ): Promise<{ success: boolean; error?: string; groupId?: string }> {
+  await requirePermission("notifications:manage")
+
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -645,6 +675,8 @@ export async function syncGroupsFromWhatsApp(): Promise<{
   error?: string
   groups?: WhatsAppGroupData[]
 }> {
+  await requirePermission("notifications:manage")
+
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -747,6 +779,8 @@ export async function addMembersToGroup(
   groupId: string,
   phoneNumbers: string[]
 ): Promise<{ success: boolean; error?: string; addedCount?: number }> {
+  await requirePermission("notifications:manage")
+
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -841,6 +875,8 @@ export async function removeMemberFromGroup(
   groupId: string,
   phoneNumber: string
 ): Promise<{ success: boolean; error?: string }> {
+  await requirePermission("notifications:manage")
+
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -920,6 +956,8 @@ export async function sendGroupMessageAction(
   groupId: string,
   message: string
 ): Promise<{ success: boolean; error?: string }> {
+  await requirePermission("notifications:manage")
+
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -992,6 +1030,8 @@ export async function sendGroupMessageAction(
 export async function deleteGroupAction(
   groupId: string
 ): Promise<{ success: boolean; error?: string }> {
+  await requirePermission("notifications:manage")
+
   const session = await auth()
 
   if (!session?.user?.id) {

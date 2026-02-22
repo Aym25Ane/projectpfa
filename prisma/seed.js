@@ -200,6 +200,25 @@ const PERMISSIONS = [
   },
 
   // ========================
+  // Delivery
+  // ========================
+  {
+    name: "delivery:view",
+    module: "delivery",
+    description: "View delivery list and tracking",
+  },
+  {
+    name: "delivery:approve-requests",
+    module: "delivery",
+    description: "Approve delivery requests",
+  },
+  {
+    name: "delivery:manage",
+    module: "delivery",
+    description: "Manage delivery operations",
+  },
+
+  // ========================
   // Delivery Companies
   // ========================
   {
@@ -302,6 +321,20 @@ const PERMISSIONS = [
     name: "withdrawals:pay",
     module: "withdrawals",
     description: "Mark withdrawals as paid",
+  },
+
+  // ========================
+  // Bon de Livraison (BL)
+  // ========================
+  {
+    name: "bl:view",
+    module: "bl",
+    description: "View bon de livraison",
+  },
+  {
+    name: "bl:manage",
+    module: "bl",
+    description: "Create/manage bon de livraison",
   },
 
   // ========================
@@ -419,6 +452,11 @@ const ROLE_POLICIES = {
     "orders:view",
     "orders:create",
     "orders:update",
+    "orders:cancel",
+    // Delivery
+    "delivery:view",
+    "delivery:approve-requests",
+    "delivery:manage",
     // Customers
     "customers:view",
     "customers:manage",
@@ -427,6 +465,9 @@ const ROLE_POLICIES = {
     // Withdrawals
     "withdrawals:manage",
     "withdrawals:approve",
+    // BL
+    "bl:view",
+    "bl:manage",
     // Warehouses
     "warehouses:view",
     // POS

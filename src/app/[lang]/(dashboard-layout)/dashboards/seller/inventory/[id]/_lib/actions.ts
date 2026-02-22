@@ -4,6 +4,7 @@ import { revalidateTag } from "next/cache"
 import { auth } from "@/auth"
 import { z } from "zod"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 import { ensureSellerProductAccess } from "../../_lib/access"
@@ -62,6 +63,8 @@ export async function toggleProductLike(
   productIdInput: number,
   options?: { revalidate?: boolean }
 ) {
+  await requirePermission("inventory:view")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "unauthenticated" } as const
@@ -132,6 +135,8 @@ export async function addProductComment(
   },
   options?: { revalidate?: boolean }
 ) {
+  await requirePermission("inventory:view")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "unauthenticated" } as const
@@ -214,6 +219,8 @@ export async function deleteProductComment(
   },
   options?: { revalidate?: boolean }
 ) {
+  await requirePermission("inventory:view")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "unauthenticated" } as const

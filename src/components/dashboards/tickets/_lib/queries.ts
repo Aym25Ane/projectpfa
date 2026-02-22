@@ -2,6 +2,7 @@
 
 import type { GetTicketsSchema } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
@@ -15,9 +16,15 @@ function parseFilterValue(value: string | string[] | undefined): string[] {
     .filter(Boolean)
 }
 
-export async function getTickets(input: GetTicketsSchema, filterUserId?: string, isAdminContext = false) {
+export async function getTickets(
+  input: GetTicketsSchema,
+  filterUserId?: string,
+  isAdminContext = false
+) {
   return await unstable_cache(
     async () => {
+      await requirePermission("support:view")
+
       try {
         const offset = (input.page - 1) * input.per_page
 
@@ -155,7 +162,9 @@ export async function getTickets(input: GetTicketsSchema, filterUserId?: string,
         // Build orderBy
         const orderBy: any[] = []
         if (input.sort && input.sort.length > 0) {
-          const sortItems = Array.isArray(input.sort) ? input.sort : [input.sort]
+          const sortItems = Array.isArray(input.sort)
+            ? input.sort
+            : [input.sort]
           for (const sortItem of sortItems) {
             const [id, direction] = sortItem.split(".")
             if (!id || id.trim() === "") continue
@@ -248,9 +257,14 @@ export async function getTickets(input: GetTicketsSchema, filterUserId?: string,
   )()
 }
 
-export async function getTicketStatusCounts(filterUserId?: string, isAdminContext = false) {
+export async function getTicketStatusCounts(
+  filterUserId?: string,
+  isAdminContext = false
+) {
   return unstable_cache(
     async () => {
+      await requirePermission("support:view")
+
       try {
         const where: any = {}
         if (filterUserId && !isAdminContext) {
@@ -285,9 +299,14 @@ export async function getTicketStatusCounts(filterUserId?: string, isAdminContex
   )()
 }
 
-export async function getTicketPriorityCounts(filterUserId?: string, isAdminContext = false) {
+export async function getTicketPriorityCounts(
+  filterUserId?: string,
+  isAdminContext = false
+) {
   return unstable_cache(
     async () => {
+      await requirePermission("support:view")
+
       try {
         const where: any = {}
         if (filterUserId && !isAdminContext) {
@@ -314,7 +333,11 @@ export async function getTicketPriorityCounts(filterUserId?: string, isAdminCont
         return {}
       }
     },
-    ["ticket-priority-counts", filterUserId || "all", isAdminContext.toString()],
+    [
+      "ticket-priority-counts",
+      filterUserId || "all",
+      isAdminContext.toString(),
+    ],
     {
       revalidate: 60,
       tags: ["tickets"],
@@ -325,6 +348,8 @@ export async function getTicketPriorityCounts(filterUserId?: string, isAdminCont
 export async function getAssignableUsers() {
   return unstable_cache(
     async () => {
+      await requirePermission("support:view")
+
       try {
         const users = await db.user.findMany({
           where: {
@@ -347,7 +372,7 @@ export async function getAssignableUsers() {
           orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
         })
 
-        return users.map(user => ({
+        return users.map((user) => ({
           id: user.id,
           name: `${user.firstName} ${user.lastName}`,
           email: user.email,
@@ -368,9 +393,11 @@ export async function getAssignableUsers() {
 export async function getTicketById(id: string, filterUserId?: string) {
   return await unstable_cache(
     async () => {
+      await requirePermission("support:view")
+
       try {
         const where: any = { id }
-        
+
         // If not admin context, restrict to user's own tickets
         if (filterUserId) {
           where.userId = filterUserId

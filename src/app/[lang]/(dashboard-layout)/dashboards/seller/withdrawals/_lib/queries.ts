@@ -2,6 +2,7 @@
 
 import { auth } from "@/auth"
 
+import { requirePermission } from "@/lib/authorize"
 import { getEffectiveSellerId } from "@/lib/data-scope"
 import { db } from "@/lib/prisma"
 
@@ -13,6 +14,8 @@ import { db } from "@/lib/prisma"
  * Get seller's benefits summary for dashboard
  */
 export async function getSellerBenefitsSummary() {
+  await requirePermission("withdrawals:view")
+
   const session = await auth()
   if (!session?.user?.id) {
     return null
@@ -83,9 +86,14 @@ export async function getAvailableBenefitsForWithdrawal(options?: {
   startDate?: Date
   endDate?: Date
 }) {
+  await requirePermission("withdrawals:view")
+
   const session = await auth()
   if (!session?.user?.id) {
-    return { benefits: [], pagination: { page: 1, limit: 50, total: 0, totalPages: 0 } }
+    return {
+      benefits: [],
+      pagination: { page: 1, limit: 50, total: 0, totalPages: 0 },
+    }
   }
 
   const { page = 1, limit = 50, startDate, endDate } = options ?? {}
@@ -156,9 +164,14 @@ export async function getSellerWithdrawalHistory(options?: {
   limit?: number
   status?: string
 }) {
+  await requirePermission("withdrawals:view")
+
   const session = await auth()
   if (!session?.user?.id) {
-    return { withdrawals: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } }
+    return {
+      withdrawals: [],
+      pagination: { page: 1, limit: 20, total: 0, totalPages: 0 },
+    }
   }
 
   const { page = 1, limit = 20, status } = options ?? {}
@@ -205,6 +218,8 @@ export async function getSellerWithdrawalHistory(options?: {
 export async function getRecentCompletedOrdersPreview(options?: {
   limit?: number
 }) {
+  await requirePermission("withdrawals:view")
+
   const session = await auth()
   if (!session?.user?.id) {
     return []

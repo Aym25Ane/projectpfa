@@ -1,9 +1,15 @@
 "use server"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 // Get stock movement history for a product
-export async function getStockMovementHistory(productId: number, limit: number = 50) {
+export async function getStockMovementHistory(
+  productId: number,
+  limit: number = 50
+) {
+  await requirePermission("stock:view")
+
   try {
     const movements = await db.stockMovement.findMany({
       where: {

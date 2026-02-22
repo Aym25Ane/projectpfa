@@ -13,10 +13,13 @@ import type {
   UpdateCustomerSchema,
 } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 // Helper function to verify access
 async function verifyAccess() {
+  await requirePermission("customers:manage")
+
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Not authenticated")

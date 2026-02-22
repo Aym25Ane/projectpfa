@@ -9,10 +9,13 @@ import type {
   WarehouseForOrder,
 } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 // Get warehouses available for order creation
 export async function getWarehousesForOrder(): Promise<WarehouseForOrder[]> {
+  await requirePermission("orders:view")
+
   return await unstable_cache(
     async () => {
       const warehouses = await db.warehouse.findMany({
@@ -82,6 +85,8 @@ export async function getWarehouseProductsForOrder(params: {
   sort?: string
   order?: "asc" | "desc"
 }) {
+  await requirePermission("orders:view")
+
   const {
     warehouseId,
     search,
@@ -253,6 +258,8 @@ export async function getProductVariantsForOrder(
   productId: number,
   warehouseId: number
 ) {
+  await requirePermission("orders:view")
+
   return await unstable_cache(
     async () => {
       // Get warehouse stocks for this specific product
@@ -373,6 +380,8 @@ export async function getProductByQRCodeForOrder(
   qrCode: string,
   warehouseId: number
 ) {
+  await requirePermission("orders:view")
+
   return await unstable_cache(
     async () => {
       // Parse QR code format: PRODUCTCODE-VARIANTID-ASSIGNMENTID
@@ -460,6 +469,8 @@ export async function validateProductVariantAssignmentForOrder(
   variantAssignmentId: number,
   warehouseId: number
 ) {
+  await requirePermission("orders:view")
+
   const warehouseStock = await db.warehouseStock.findFirst({
     where: {
       warehouseId,
@@ -555,6 +566,8 @@ export async function validateProductVariantAssignmentForOrder(
 export async function getCustomerByPhone(
   phone: string
 ): Promise<CustomerWithHistory | null> {
+  await requirePermission("orders:view")
+
   return await unstable_cache(
     async () => {
       const customer = await db.customer.findUnique({
@@ -601,6 +614,8 @@ export async function getCustomerByPhone(
 export async function getDeliveryFeesForWarehouse(
   warehouseId: number
 ): Promise<DeliveryFeeInfo[]> {
+  await requirePermission("orders:view")
+
   return await unstable_cache(
     async () => {
       const deliveryFees = await db.deliveryFee.findMany({
@@ -637,6 +652,8 @@ export async function getDeliveryFeesForWarehouse(
 export async function getDeliveryCitiesForWarehouse(
   warehouseId: number
 ): Promise<Array<{ city: string; fee: number; deliveryFeeId: number }>> {
+  await requirePermission("orders:view")
+
   return await unstable_cache(
     async () => {
       // Get warehouse with its delivery company
@@ -704,6 +721,8 @@ export async function getDeliveryCitiesForWarehouse(
 export async function getAllDeliveryCities(): Promise<
   Array<{ city: string; totalFees: number }>
 > {
+  await requirePermission("orders:view")
+
   return await unstable_cache(
     async () => {
       const cities = await db.deliveryFee.groupBy({
@@ -731,6 +750,8 @@ export async function getAllDeliveryCities(): Promise<
 
 // Get categories for filtering
 export async function getCategoriesForOrder() {
+  await requirePermission("orders:view")
+
   return await unstable_cache(
     async () => {
       return await db.category.findMany({

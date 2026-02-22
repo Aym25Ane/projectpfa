@@ -10,6 +10,7 @@ import type {
   StockAlert,
 } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { getEffectiveSellerId } from "@/lib/data-scope"
 import { db } from "@/lib/prisma"
 
@@ -25,6 +26,8 @@ async function getCurrentSeller() {
 
 // Get comprehensive seller statistics
 export async function getSellerStats(): Promise<SellerStats> {
+  await requirePermission("dashboard:seller:access")
+
   try {
     const sellerId = await getCurrentSeller()
 
@@ -143,6 +146,8 @@ export async function getSellerStats(): Promise<SellerStats> {
 
 // Get recent orders for the seller
 export async function getRecentOrders(): Promise<OrderWithDetails[]> {
+  await requirePermission("dashboard:seller:access")
+
   try {
     const sellerId = await getCurrentSeller()
 
@@ -190,6 +195,8 @@ export async function getRecentOrders(): Promise<OrderWithDetails[]> {
 
 // Get stock alerts for products available to seller
 export async function getStockAlerts(): Promise<StockAlert[]> {
+  await requirePermission("dashboard:seller:access")
+
   try {
     // For now, return empty array until we implement complex product/stock queries
     // This can be implemented later when the product variants are properly set up
@@ -202,6 +209,8 @@ export async function getStockAlerts(): Promise<StockAlert[]> {
 
 // Get performance data for charts
 export async function getPerformanceData(): Promise<PerformanceData[]> {
+  await requirePermission("dashboard:seller:access")
+
   try {
     const sellerId = await getCurrentSeller()
 
@@ -253,6 +262,8 @@ export async function getPerformanceData(): Promise<PerformanceData[]> {
 
 // Get quick actions available to seller
 export async function getQuickActions(): Promise<QuickActionItem[]> {
+  await requirePermission("dashboard:seller:access")
+
   try {
     const sellerId = await getCurrentSeller()
 
@@ -303,6 +314,8 @@ export async function getQuickActions(): Promise<QuickActionItem[]> {
 
 // Get assigned inbound WhatsApp number/session key for current seller
 export async function getAssignedWhatsAppInboundKey(): Promise<string | null> {
+  await requirePermission("dashboard:seller:access")
+
   try {
     const sellerId = await getCurrentSeller()
 

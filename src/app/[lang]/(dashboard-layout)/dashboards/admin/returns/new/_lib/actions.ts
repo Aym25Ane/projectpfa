@@ -5,6 +5,7 @@ import { revalidateTag } from "next/cache"
 import type { ReturnScanResult } from "../types"
 
 import { getSession } from "@/lib/auth"
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 import { buildReturnItemFromVariant, getVariantStockByQRCode } from "./queries"
@@ -14,6 +15,8 @@ import { processReturnSchema, scanQRCodeForReturnSchema } from "./validations"
 export async function scanQRCodeForReturn(
   qrCode: string
 ): Promise<ReturnScanResult> {
+  await requirePermission("returns:create")
+
   try {
     const validatedData = scanQRCodeForReturnSchema.parse({ code: qrCode })
 
@@ -55,6 +58,8 @@ export async function scanQRCodeForReturn(
 
 // Process return batch
 export async function processReturn(data: any) {
+  await requirePermission("returns:create")
+
   try {
     const session = await getSession()
     if (!session?.user?.id) {

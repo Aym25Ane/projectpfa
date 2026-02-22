@@ -5,6 +5,7 @@ import { auth } from "@/auth"
 
 import type { z } from "zod"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 import {
@@ -25,6 +26,8 @@ export async function createTicket(
   input: z.infer<typeof createTicketSchema>
 ): Promise<ActionResult<{ ticketId: string }>> {
   try {
+    await requirePermission("support:manage")
+
     const session = await auth()
     if (!session?.user?.id) {
       return { success: false, error: "Unauthorized" }
@@ -61,6 +64,8 @@ export async function updateTicket(
   input: z.infer<typeof updateTicketSchema>
 ): Promise<ActionResult> {
   try {
+    await requirePermission("support:manage")
+
     const session = await auth()
     if (!session?.user?.id) {
       return { success: false, error: "Unauthorized" }
@@ -84,9 +89,9 @@ export async function updateTicket(
       include: { role: true },
     })
 
-  const roleNames = userRoles.map((ur) => ur.role.name?.toUpperCase() ?? "")
-  const isAdmin = roleNames.includes("ADMIN")
-  const isSupport = roleNames.includes("SUPPORT")
+    const roleNames = userRoles.map((ur) => ur.role.name?.toUpperCase() ?? "")
+    const isAdmin = roleNames.includes("ADMIN")
+    const isSupport = roleNames.includes("SUPPORT")
     const canManage = isAdmin || isSupport
     const isOwner = ticket.userId === session.user.id
 
@@ -143,6 +148,8 @@ export async function createMessage(
   input: z.infer<typeof createMessageSchema>
 ): Promise<ActionResult> {
   try {
+    await requirePermission("support:manage")
+
     const session = await auth()
     if (!session?.user?.id) {
       return { success: false, error: "Unauthorized" }
@@ -166,9 +173,9 @@ export async function createMessage(
       include: { role: true },
     })
 
-  const roleNames = userRoles.map((ur) => ur.role.name?.toUpperCase() ?? "")
-  const isAdmin = roleNames.includes("ADMIN")
-  const isSupport = roleNames.includes("SUPPORT")
+    const roleNames = userRoles.map((ur) => ur.role.name?.toUpperCase() ?? "")
+    const isAdmin = roleNames.includes("ADMIN")
+    const isSupport = roleNames.includes("SUPPORT")
     const isAgent = isAdmin || isSupport
     const isOwner = ticket.userId === session.user.id
     const isAssigned = ticket.assignedToId === session.user.id
@@ -213,6 +220,8 @@ export async function assignTicket(
   input: z.infer<typeof assignTicketSchema>
 ): Promise<ActionResult> {
   try {
+    await requirePermission("support:manage")
+
     const session = await auth()
     if (!session?.user?.id) {
       return { success: false, error: "Unauthorized" }
@@ -258,6 +267,8 @@ export async function bulkUpdateTickets(
   input: z.infer<typeof bulkUpdateTicketsSchema>
 ): Promise<ActionResult> {
   try {
+    await requirePermission("support:manage")
+
     const session = await auth()
     if (!session?.user?.id) {
       return { success: false, error: "Unauthorized" }
@@ -314,6 +325,8 @@ export async function bulkUpdateTickets(
 
 export async function deleteTicket(ticketId: string): Promise<ActionResult> {
   try {
+    await requirePermission("support:manage")
+
     const session = await auth()
     if (!session?.user?.id) {
       return { success: false, error: "Unauthorized" }

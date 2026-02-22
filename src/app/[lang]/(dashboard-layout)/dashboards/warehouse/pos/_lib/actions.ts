@@ -5,11 +5,14 @@ import { auth } from "@/auth"
 
 import type { CreatePOSSaleData, POSSaleWithDetails } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { hasRole } from "@/lib/rbac"
 
 // Scan barcode and return product information
 export async function scanBarcode(barcode: string) {
+  await requirePermission("pos:access")
+
   try {
     const session = await auth()
 
@@ -136,6 +139,8 @@ export async function scanBarcode(barcode: string) {
 
 // Create a new POS sale
 export async function createPOSSale(saleData: CreatePOSSaleData) {
+  await requirePermission("pos:access")
+
   try {
     const session = await auth()
 
@@ -534,6 +539,8 @@ export async function createPOSSale(saleData: CreatePOSSaleData) {
 
 // Search for customer by phone number
 export async function searchCustomer(phone: string) {
+  await requirePermission("pos:access")
+
   try {
     const session = await auth()
 
@@ -620,6 +627,8 @@ export async function createCustomer(customerData: {
   phone: string
   name?: string
 }) {
+  await requirePermission("pos:access")
+
   try {
     const session = await auth()
 
@@ -697,6 +706,8 @@ export async function createCustomer(customerData: {
 
 // Return (refund) a POS sale - changes status and restores stock
 export async function returnPOSSale(saleId: string, reason?: string) {
+  await requirePermission("pos:access")
+
   try {
     const session = await auth()
 
@@ -873,6 +884,8 @@ export async function returnPOSSale(saleId: string, reason?: string) {
 
 // Get customer's loyalty card with balance and recent transactions
 export async function getCustomerLoyaltyCard(customerId: number) {
+  await requirePermission("pos:access")
+
   try {
     const session = await auth()
 
@@ -926,6 +939,8 @@ export async function getCustomerLoyaltyCard(customerId: number) {
 
 // Toggle loyalty card active status
 export async function toggleLoyaltyCardStatus(loyaltyCardId: string) {
+  await requirePermission("pos:access")
+
   try {
     const session = await auth()
 
@@ -981,6 +996,8 @@ export async function toggleLoyaltyCardStatus(loyaltyCardId: string) {
 
 // Mark loan as paid
 export async function markLoanAsPaid(saleId: string) {
+  await requirePermission("pos:access")
+
   try {
     const session = await auth()
 
@@ -1072,6 +1089,8 @@ export async function markLoanAsPaid(saleId: string) {
 
 // Get outstanding loans for a warehouse
 export async function getOutstandingLoans() {
+  await requirePermission("pos:access")
+
   try {
     const session = await auth()
 

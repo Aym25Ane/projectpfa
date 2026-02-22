@@ -9,6 +9,7 @@ import type {
   VariantStockSummary,
 } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 const QR_CODE_DELIMITER = "-"
@@ -131,6 +132,8 @@ function calculateWeightedAverageUnitPrice(
 export async function getVariantStockByQRCode(
   qrCode: string
 ): Promise<VariantStockDetail | null> {
+  await requirePermission("returns:view")
+
   noStore()
   const assignment = await fetchVariantAssignmentByQRCode(qrCode)
   if (!assignment || !assignment.mainStock || !assignment.product) {
@@ -291,6 +294,8 @@ export async function getAvailablePurchasesForReturn(limit = 10): Promise<{
   success: boolean
   products: VariantStockSummary[]
 }> {
+  await requirePermission("returns:view")
+
   try {
     noStore()
     const normalizedLimit = Math.max(1, Math.min(limit, 100))
@@ -311,6 +316,8 @@ export async function searchProductsForReturn(
   success: boolean
   products: VariantStockSummary[]
 }> {
+  await requirePermission("returns:view")
+
   try {
     noStore()
     const normalizedLimit = Math.max(1, Math.min(limit, 100))
@@ -330,6 +337,8 @@ export async function getProductVariantsForReturn(productId: number): Promise<{
   variants: VariantStockDetail[]
   error?: string
 }> {
+  await requirePermission("returns:view")
+
   try {
     noStore()
     const stocks = await db.mainStock.findMany({
@@ -423,6 +432,8 @@ export async function buildReturnItemFromVariant(
   quantity: number,
   reason?: string
 ): Promise<ReturnItem> {
+  await requirePermission("returns:view")
+
   return {
     productId: variant.productId,
     productVariantAssignmentId: variant.variantAssignmentId,

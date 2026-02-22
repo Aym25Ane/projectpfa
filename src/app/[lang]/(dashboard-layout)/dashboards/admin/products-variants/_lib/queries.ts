@@ -6,6 +6,7 @@ import type {
   VariantOptions,
 } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
@@ -13,6 +14,8 @@ import { productVariantsSearchSchema, variantSearchSchema } from "./validations"
 
 // Get product variants with pagination and filtering
 export async function getProductVariants(input: any) {
+  await requirePermission("variants:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -147,6 +150,8 @@ export async function getProductVariants(input: any) {
 
 // Get variant options for dropdowns (no caching to ensure latest data locally)
 export async function getVariantOptions(): Promise<VariantOptions> {
+  await requirePermission("variants:view")
+
   noStore()
 
   try {
@@ -179,6 +184,8 @@ export async function getVariantOptions(): Promise<VariantOptions> {
 
 // Get single product variant
 export async function getProductVariant(id: number) {
+  await requirePermission("variants:view")
+
   try {
     const variant = await db.productVariant.findUnique({
       where: { id },
@@ -205,6 +212,8 @@ export async function getProductVariant(id: number) {
 export async function getVariantCommandItems(
   search?: string
 ): Promise<VariantCommandItem[]> {
+  await requirePermission("variants:view")
+
   try {
     const where: any = {}
 
@@ -267,6 +276,8 @@ export async function getVariantCommandItems(
 
 // Check if SKU exists
 export async function checkSkuExists(sku: string, excludeId?: number) {
+  await requirePermission("variants:view")
+
   try {
     const where: any = { sku }
 
@@ -290,6 +301,8 @@ export async function checkSkuExists(sku: string, excludeId?: number) {
 export async function getVariantsForSelection(
   input: Record<string, string | string[] | undefined>
 ) {
+  await requirePermission("variants:view")
+
   try {
     const { search, colorId, sizeId, customTypeId, limit } =
       variantSearchSchema.parse(input)

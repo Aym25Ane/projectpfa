@@ -2,6 +2,7 @@ import { unstable_noStore as noStore, unstable_cache } from "next/cache"
 
 import type { EditValidationContext, ProductWithRelations } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 /**
@@ -10,6 +11,8 @@ import { db } from "@/lib/prisma"
 export async function getProductForEdit(
   productId: number
 ): Promise<ProductWithRelations | null> {
+  await requirePermission("products:view")
+
   return await unstable_cache(
     async () => {
       return await db.product.findUnique({
@@ -81,6 +84,8 @@ export async function getProductForEdit(
  * Get product edit validation status and restrictions
  */
 export async function getProductEditRestrictions(productId: number) {
+  await requirePermission("products:view")
+
   return await unstable_cache(
     async () => {
       const product = await getProductForEdit(productId)
@@ -170,6 +175,8 @@ export async function getProductEditRestrictions(productId: number) {
  * Get available options for product form (categories, providers, sellers, colors, sizes, etc.)
  */
 export async function getProductFormOptions() {
+  await requirePermission("products:view")
+
   return await unstable_cache(
     async () => {
       const [categories, providers, sellers, variantOptions] =
@@ -262,6 +269,8 @@ export async function getProductFormOptions() {
  * Check if a specific variant assignment can be safely deleted
  */
 export async function checkVariantAssignmentDeletion(assignmentId: number) {
+  await requirePermission("products:view")
+
   return await unstable_cache(
     async () => {
       const assignment = await db.productVariantAssignment.findUnique({
@@ -319,6 +328,8 @@ export async function checkVariantAssignmentDeletion(assignmentId: number) {
  * Get variant assignments that can be safely deleted
  */
 export async function getSafelyRemovableVariants(productId: number) {
+  await requirePermission("products:view")
+
   return await unstable_cache(
     async () => {
       const assignments = await db.productVariantAssignment.findMany({
@@ -383,6 +394,8 @@ export async function getSafelyRemovableVariants(productId: number) {
 export async function getEditValidationContext(
   productId: number
 ): Promise<EditValidationContext | null> {
+  await requirePermission("products:view")
+
   return await unstable_cache(
     async () => {
       const product = await getProductForEdit(productId)
@@ -425,11 +438,15 @@ export async function getEditValidationContext(
  * Check if variant assignment can be safely deleted
  */
 export async function checkVariantDeletionSafety(assignmentId: number) {
+  await requirePermission("products:view")
+
   return await checkVariantAssignmentDeletion(assignmentId)
 }
 
 // Get product variants filtered by variant type (matching creation form logic)
 export async function getProductVariantsByType(variantType: string) {
+  await requirePermission("products:view")
+
   noStore()
 
   try {

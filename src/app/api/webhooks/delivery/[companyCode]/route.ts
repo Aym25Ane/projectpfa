@@ -313,14 +313,31 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 // OPTIONS - CORS Preflight
 // ============================================================================
 
-export async function OPTIONS() {
+export async function OPTIONS(req: Request) {
+  const configuredOrigins = [
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.NEXTAUTH_URL,
+    ...(process.env.WEBHOOK_ALLOWED_ORIGINS
+      ? process.env.WEBHOOK_ALLOWED_ORIGINS.split(",")
+      : []),
+  ]
+    .map((origin) => origin?.trim())
+    .filter((origin): origin is string => Boolean(origin))
+
+  const origin = req.headers.get("origin")
+  const allowedOrigin =
+    origin && configuredOrigins.includes(origin)
+      ? origin
+      : configuredOrigins[0]
+
   return new NextResponse(null, {
     status: 204,
     headers: {
-      "Access-Control-Allow-Origin": "*",
+      ...(allowedOrigin ? { "Access-Control-Allow-Origin": allowedOrigin } : {}),
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "*",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Signature, X-Webhook-Signature",
       "Access-Control-Max-Age": "86400",
+      Vary: "Origin",
     },
   })
 }

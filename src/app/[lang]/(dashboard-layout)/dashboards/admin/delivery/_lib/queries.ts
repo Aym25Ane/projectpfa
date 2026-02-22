@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache"
 
 import type { InternalDeliveryStatus } from "@prisma/client"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 export type DeliveryOrderWithRelations = Awaited<
@@ -24,6 +25,8 @@ interface GetDeliveryOrdersInput {
 }
 
 export async function getDeliveryOrders(input: GetDeliveryOrdersInput = {}) {
+  await requirePermission("delivery:view")
+
   const {
     warehouseId,
     companyId,
@@ -155,6 +158,8 @@ export async function getDeliveryOrders(input: GetDeliveryOrdersInput = {}) {
 }
 
 export async function getDeliveryStats(warehouseId?: number) {
+  await requirePermission("delivery:view")
+
   const counts = await db.deliveryOrder.groupBy({
     by: ["currentInternalStatus"],
     where: warehouseId ? { warehouseId } : undefined,
@@ -173,6 +178,8 @@ export const getCachedDeliveryStats = unstable_cache(
 )
 
 export async function getDeliveryCompaniesForFilter() {
+  await requirePermission("delivery:view")
+
   return db.deliveryCompany.findMany({
     where: { isActive: true },
     select: {
@@ -188,6 +195,8 @@ export async function getDeliveryCompaniesForFilter() {
 }
 
 export async function getWarehousesForFilter() {
+  await requirePermission("delivery:view")
+
   return db.warehouse.findMany({
     where: { isActive: true },
     select: {

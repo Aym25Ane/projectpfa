@@ -50,6 +50,7 @@ import {
 } from "@/components/ui/sheet"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
+import { PermissionGate } from "@/components/auth/permission-gate"
 
 interface TeamMember {
   id: string
@@ -344,23 +345,25 @@ export function MemberDetailsSheet({
                   </div>
 
                   {hasChanges && member.status !== "REMOVED" && (
-                    <Button
-                      onClick={handleSave}
-                      disabled={isPending}
-                      className="w-full"
-                    >
-                      {isPending ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Saving...
-                        </>
-                      ) : (
-                        <>
-                          <Save className="mr-2 h-4 w-4" />
-                          Save Changes
-                        </>
-                      )}
-                    </Button>
+                    <PermissionGate permission="team:manage">
+                      <Button
+                        onClick={handleSave}
+                        disabled={isPending}
+                        className="w-full"
+                      >
+                        {isPending ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Saving...
+                          </>
+                        ) : (
+                          <>
+                            <Save className="mr-2 h-4 w-4" />
+                            Save Changes
+                          </>
+                        )}
+                      </Button>
+                    </PermissionGate>
                   )}
                 </div>
 
@@ -368,44 +371,46 @@ export function MemberDetailsSheet({
 
                 {/* Actions */}
                 {member.status !== "REMOVED" && (
-                  <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">
-                      Actions
-                    </Label>
-                    <div className="flex gap-2">
-                      {member.status === "ACTIVE" && (
+                  <PermissionGate permission="team:manage">
+                    <div className="space-y-2">
+                      <Label className="text-xs text-muted-foreground">
+                        Actions
+                      </Label>
+                      <div className="flex gap-2">
+                        {member.status === "ACTIVE" && (
+                          <Button
+                            variant="outline"
+                            onClick={() => onSuspend(member.id)}
+                            disabled={externalPending}
+                            className="flex-1"
+                          >
+                            <UserMinus className="mr-2 h-4 w-4" />
+                            Suspend
+                          </Button>
+                        )}
+                        {member.status === "SUSPENDED" && (
+                          <Button
+                            variant="outline"
+                            onClick={() => onReactivate(member.id)}
+                            disabled={externalPending}
+                            className="flex-1"
+                          >
+                            <RefreshCw className="mr-2 h-4 w-4" />
+                            Reactivate
+                          </Button>
+                        )}
                         <Button
-                          variant="outline"
-                          onClick={() => onSuspend(member.id)}
+                          variant="destructive"
+                          onClick={() => onRemove(member.id)}
                           disabled={externalPending}
                           className="flex-1"
                         >
-                          <UserMinus className="mr-2 h-4 w-4" />
-                          Suspend
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Remove
                         </Button>
-                      )}
-                      {member.status === "SUSPENDED" && (
-                        <Button
-                          variant="outline"
-                          onClick={() => onReactivate(member.id)}
-                          disabled={externalPending}
-                          className="flex-1"
-                        >
-                          <RefreshCw className="mr-2 h-4 w-4" />
-                          Reactivate
-                        </Button>
-                      )}
-                      <Button
-                        variant="destructive"
-                        onClick={() => onRemove(member.id)}
-                        disabled={externalPending}
-                        className="flex-1"
-                      >
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Remove
-                      </Button>
+                      </div>
                     </div>
-                  </div>
+                  </PermissionGate>
                 )}
               </TabsContent>
 

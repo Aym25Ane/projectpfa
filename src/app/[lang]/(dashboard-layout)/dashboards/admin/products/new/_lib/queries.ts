@@ -1,119 +1,114 @@
 "use server"
+
 import { unstable_noStore as noStore } from "next/cache"
 import { VariantType } from "@prisma/client"
-import { db } from "@/lib/prisma"
+
 import type { ProductFormOptions } from "../types"
+
+import { requirePermission } from "@/lib/authorize"
+import { db } from "@/lib/prisma"
 
 // Get form options (categories, variants, sellers) for product creation
 export async function getProductFormOptions(): Promise<ProductFormOptions> {
+  await requirePermission("products:view")
+
   noStore()
 
   try {
-    const [categories, providers, productVariants, sellers, variantOptions] = await Promise.all([
-      // Get all categories
-      db.category.findMany({
-        orderBy: { name: "asc" },
-      }),
-      
-      // Get providers (users with provider roles)
-      db.user.findMany({
-        where: {
-          userRoles: {
-            some: {
-              role: {
-                name: "provider",
-              },
-            },
-          },
-        },
-        select: {
-          id: true,
-          firstName: true,
-          lastName: true,
-          email: true,
-        },
-        orderBy: [
-          { firstName: "asc" },
-          { lastName: "asc" },
-        ],
-      }),
-      
-      // Get product variants with their details - default to COLOR_SIZE
-      db.productVariant.findMany({
-        where: {
-          OR: [
-            // Color/Size variants
-            {
-              AND: [
-                { colorId: { not: null } },
-                { sizeId: { not: null } },
-              ]
-            },
-            // Custom variants
-            { customTypeId: { not: null } },
-            // No variant type (for backwards compatibility)
-            {
-              AND: [
-                { colorId: null },
-                { sizeId: null },
-                { customTypeId: null },
-              ]
-            }
-          ]
-        },
-        include: {
-          color: true,
-          size: true,
-          customType: true,
-        },
-        orderBy: [
-          { name: "asc" },
-          { createdAt: "desc" },
-        ],
-      }),
-      
-      // Get sellers (users with seller roles)
-      db.user.findMany({
-        where: {
-          userRoles: {
-            some: {
-              role: {
-                name: {
-                  in: ["seller", "affiliate"],
+    const [categories, providers, productVariants, sellers, variantOptions] =
+      await Promise.all([
+        // Get all categories
+        db.category.findMany({
+          orderBy: { name: "asc" },
+        }),
+
+        // Get providers (users with provider roles)
+        db.user.findMany({
+          where: {
+            userRoles: {
+              some: {
+                role: {
+                  name: "provider",
                 },
               },
             },
           },
-        },
-        select: {
-          id: true,
-          firstName: true,
-          lastName: true,
-          email: true,
-        },
-        orderBy: [
-          { firstName: "asc" },
-          { lastName: "asc" },
-        ],
-      }),
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+          orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+        }),
 
-      // Get variant options for creation
-      Promise.all([
-        db.colorVariant.findMany({
-          orderBy: { name: "asc" },
+        // Get product variants with their details - default to COLOR_SIZE
+        db.productVariant.findMany({
+          where: {
+            OR: [
+              // Color/Size variants
+              {
+                AND: [{ colorId: { not: null } }, { sizeId: { not: null } }],
+              },
+              // Custom variants
+              { customTypeId: { not: null } },
+              // No variant type (for backwards compatibility)
+              {
+                AND: [
+                  { colorId: null },
+                  { sizeId: null },
+                  { customTypeId: null },
+                ],
+              },
+            ],
+          },
+          include: {
+            color: true,
+            size: true,
+            customType: true,
+          },
+          orderBy: [{ name: "asc" }, { createdAt: "desc" }],
         }),
-        db.sizeVariant.findMany({
-          orderBy: { sortOrder: "asc" },
+
+        // Get sellers (users with seller roles)
+        db.user.findMany({
+          where: {
+            userRoles: {
+              some: {
+                role: {
+                  name: {
+                    in: ["seller", "affiliate"],
+                  },
+                },
+              },
+            },
+          },
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+          orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
         }),
-        db.customVariantType.findMany({
-          orderBy: { name: "asc" },
-        }),
-      ]).then(([colors, sizes, customTypes]) => ({
-        colors,
-        sizes,
-        customTypes,
-      })),
-    ])
+
+        // Get variant options for creation
+        Promise.all([
+          db.colorVariant.findMany({
+            orderBy: { name: "asc" },
+          }),
+          db.sizeVariant.findMany({
+            orderBy: { sortOrder: "asc" },
+          }),
+          db.customVariantType.findMany({
+            orderBy: { name: "asc" },
+          }),
+        ]).then(([colors, sizes, customTypes]) => ({
+          colors,
+          sizes,
+          customTypes,
+        })),
+      ])
 
     return {
       categories,
@@ -140,6 +135,8 @@ export async function getProductFormOptions(): Promise<ProductFormOptions> {
 
 // Get product variants filtered by variant type
 export async function getProductVariantsByType(variantType: VariantType) {
+  await requirePermission("products:view")
+
   noStore()
 
   try {
@@ -148,24 +145,17 @@ export async function getProductVariantsByType(variantType: VariantType) {
     switch (variantType) {
       case VariantType.COLOR_SIZE:
         whereClause = {
-          AND: [
-            { colorId: { not: null } },
-            { sizeId: { not: null } },
-          ]
+          AND: [{ colorId: { not: null } }, { sizeId: { not: null } }],
         }
         break
       case VariantType.CUSTOM:
         whereClause = {
-          customTypeId: { not: null }
+          customTypeId: { not: null },
         }
         break
       case VariantType.NONE:
         whereClause = {
-          AND: [
-            { colorId: null },
-            { sizeId: null },
-            { customTypeId: null },
-          ]
+          AND: [{ colorId: null }, { sizeId: null }, { customTypeId: null }],
         }
         break
       default:
@@ -180,10 +170,7 @@ export async function getProductVariantsByType(variantType: VariantType) {
         size: true,
         customType: true,
       },
-      orderBy: [
-        { name: "asc" },
-        { createdAt: "desc" },
-      ],
+      orderBy: [{ name: "asc" }, { createdAt: "desc" }],
     })
 
     return {
@@ -202,6 +189,8 @@ export async function getProductVariantsByType(variantType: VariantType) {
 
 // Check if product code exists (for validation during creation)
 export async function checkProductCodeExists(code: string) {
+  await requirePermission("products:view")
+
   noStore()
 
   try {

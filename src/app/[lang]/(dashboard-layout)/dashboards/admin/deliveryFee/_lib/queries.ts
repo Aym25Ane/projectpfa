@@ -3,11 +3,14 @@
 import type { DeliveryFeeStatistics, DeliveryFeeWithRelations } from "../types"
 import type { GetDeliveryFeesSchema } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
 // Get delivery fees with pagination and filtering
 export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
+  await requirePermission("delivery-fees:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -168,6 +171,8 @@ export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
 
 // Get delivery fee statistics
 export async function getDeliveryFeeStatistics() {
+  await requirePermission("delivery-fees:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -217,6 +222,8 @@ export async function getDeliveryFeeStatistics() {
 
 // Get all warehouses for filter dropdown
 export async function getWarehouses() {
+  await requirePermission("delivery-fees:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -245,6 +252,8 @@ export async function getWarehouses() {
 
 // Get delivery fee by ID
 export async function getDeliveryFeeById(id: number) {
+  await requirePermission("delivery-fees:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -275,6 +284,8 @@ export async function getDeliveryFeeById(id: number) {
 
 // Get filter options for the UI
 export async function getDeliveryFeeFilters() {
+  await requirePermission("delivery-fees:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -334,6 +345,8 @@ export async function getDeliveryFeeFilters() {
 
 // Get warehouse counts for filters
 export async function getWarehouseCounts() {
+  await requirePermission("delivery-fees:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -400,6 +413,8 @@ export async function getWarehouseCounts() {
 
 // Get delivery type counts for filters
 export async function getDeliveryTypeCounts() {
+  await requirePermission("delivery-fees:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -431,6 +446,8 @@ export async function getDeliveryTypeCounts() {
 
 // Get city counts for filters
 export async function getCityCounts() {
+  await requirePermission("delivery-fees:view")
+
   return await unstable_cache(
     async () => {
       try {

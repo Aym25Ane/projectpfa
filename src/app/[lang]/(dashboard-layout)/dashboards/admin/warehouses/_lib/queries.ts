@@ -2,6 +2,7 @@
 
 import type { GetWarehousesSchema } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
@@ -17,6 +18,8 @@ function parseFilterValue(value: string | string[] | undefined): string[] {
 }
 
 export async function getWarehouses(input: GetWarehousesSchema) {
+  await requirePermission("warehouses:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -216,6 +219,8 @@ export async function getWarehouses(input: GetWarehousesSchema) {
 }
 
 export async function getWarehouseStatusCounts() {
+  await requirePermission("warehouses:view")
+
   return unstable_cache(
     async () => {
       try {
@@ -247,6 +252,8 @@ export async function getWarehouseStatusCounts() {
 
 // Get managers (users with manager roles)
 export async function getManagers() {
+  await requirePermission("warehouses:view")
+
   return unstable_cache(
     async () => {
       try {
@@ -288,6 +295,8 @@ export async function getManagers() {
 // Get available users who can be warehouse managers (not already managing a warehouse)
 // Only includes users with the "dashboard:warehouse:access" permission
 export async function getAvailableManagers() {
+  await requirePermission("warehouses:view")
+
   return unstable_cache(
     async () => {
       try {
@@ -335,6 +344,8 @@ export async function getAvailableManagers() {
 // Get available managers plus current managers of a specific warehouse (for editing)
 // Only includes users with the "dashboard:warehouse:access" permission
 export async function getAvailableManagersForWarehouse(warehouseId: number) {
+  await requirePermission("warehouses:view")
+
   return unstable_cache(
     async () => {
       try {

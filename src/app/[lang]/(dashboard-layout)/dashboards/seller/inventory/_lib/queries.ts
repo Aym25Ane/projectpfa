@@ -6,6 +6,7 @@ import { auth } from "@/auth"
 import type { Prisma } from "@prisma/client"
 import type { SellerInventoryProduct, WarehouseForSeller } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { getRecommendedProducts } from "@/lib/recommendations"
 import {
@@ -16,6 +17,8 @@ import { validateWarehouse } from "@/lib/warehouse-validation"
 
 // Get warehouses optimized for seller view (showing selling price as their cost)
 export async function getWarehousesForSeller(): Promise<WarehouseForSeller[]> {
+  await requirePermission("inventory:view")
+
   return await unstable_cache(
     async () => {
       const warehouses = await db.warehouse.findMany({
@@ -128,6 +131,8 @@ export async function getSellerInventoryProducts(params: {
   sort?: string
   order?: "asc" | "desc"
 }) {
+  await requirePermission("inventory:view")
+
   const {
     warehouseId,
     search,
@@ -551,6 +556,8 @@ export async function getSellerInventoryProducts(params: {
 
 // Get categories for filtering
 export async function getInventoryCategories() {
+  await requirePermission("inventory:view")
+
   return await unstable_cache(
     async () => {
       return await db.category.findMany({

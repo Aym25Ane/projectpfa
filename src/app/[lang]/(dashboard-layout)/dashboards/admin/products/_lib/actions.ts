@@ -3,12 +3,19 @@
 import { revalidateTag } from "next/cache"
 import { z } from "zod"
 
-import type { DeleteProductsSchema, UpdateProductStatusSchema } from "./validations"
-import { deleteProductsSchema, updateProductStatusSchema } from "./validations"
+import type {
+  DeleteProductsSchema,
+  UpdateProductStatusSchema,
+} from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
+import { deleteProductsSchema, updateProductStatusSchema } from "./validations"
+
 export async function deleteProducts(input: DeleteProductsSchema) {
+  await requirePermission("products:delete")
+
   try {
     const validatedInput = deleteProductsSchema.parse(input)
 
@@ -31,13 +38,18 @@ export async function deleteProducts(input: DeleteProductsSchema) {
     console.error("Error deleting products:", error)
     return {
       data: null,
-      error: error instanceof z.ZodError ? error.errors[0]?.message : "Failed to delete products",
+      error:
+        error instanceof z.ZodError
+          ? error.errors[0]?.message
+          : "Failed to delete products",
       success: null,
     }
   }
 }
 
 export async function updateProductStatus(input: UpdateProductStatusSchema) {
+  await requirePermission("products:update")
+
   try {
     const validatedInput = updateProductStatusSchema.parse(input)
 
@@ -64,7 +76,10 @@ export async function updateProductStatus(input: UpdateProductStatusSchema) {
     console.error("Error updating product status:", error)
     return {
       data: null,
-      error: error instanceof z.ZodError ? error.errors[0]?.message : "Failed to update product status",
+      error:
+        error instanceof z.ZodError
+          ? error.errors[0]?.message
+          : "Failed to update product status",
       success: null,
     }
   }

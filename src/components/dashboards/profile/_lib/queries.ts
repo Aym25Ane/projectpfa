@@ -1,10 +1,16 @@
 "use server"
 
-import { unstable_cache } from "@/lib/unstable-cache"
-import { db } from "@/lib/prisma"
-import type { UserProfile, ProfileStats } from "../types"
+import type { ProfileStats, UserProfile } from "../types"
 
-export async function getUserProfile(userId: string): Promise<UserProfile | null> {
+import { requirePermission } from "@/lib/authorize"
+import { db } from "@/lib/prisma"
+import { unstable_cache } from "@/lib/unstable-cache"
+
+export async function getUserProfile(
+  userId: string
+): Promise<UserProfile | null> {
+  await requirePermission("profile:view")
+
   return await unstable_cache(
     async () => {
       const user = await db.user.findUnique({
@@ -14,13 +20,13 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
             select: {
               userRoles: true,
               Order: true,
-            }
+            },
           },
           managedWarehouse: {
             select: {
               id: true,
               name: true,
-            }
+            },
           },
         },
       })
@@ -33,7 +39,7 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
           userRoles: user._count.userRoles,
           orders: user._count.Order,
           managedWarehouse: user.managedWarehouse ? 1 : 0,
-        }
+        },
       } as UserProfile
     },
     [`user-profile-${userId}`],
@@ -45,6 +51,8 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
 }
 
 export async function getProfileStats(userId: string): Promise<ProfileStats> {
+  await requirePermission("profile:view")
+
   return await unstable_cache(
     async () => {
       const user = await db.user.findUnique({
@@ -74,7 +82,7 @@ export async function getProfileStats(userId: string): Promise<ProfileStats> {
           language: true,
           timezone: true,
           notifications: true,
-        }
+        },
       })
 
       if (!user) {
@@ -88,7 +96,7 @@ export async function getProfileStats(userId: string): Promise<ProfileStats> {
         user.lastName,
         user.email,
         user.phone,
-        
+
         // Optional but valuable fields
         user.image,
         user.secondaryPhone,
@@ -103,8 +111,8 @@ export async function getProfileStats(userId: string): Promise<ProfileStats> {
         user.language,
       ]
 
-      const completedFields = profileFields.filter(field => 
-        field !== null && field !== undefined && field !== ""
+      const completedFields = profileFields.filter(
+        (field) => field !== null && field !== undefined && field !== ""
       ).length
 
       const totalFields = profileFields.length
@@ -112,35 +120,45 @@ export async function getProfileStats(userId: string): Promise<ProfileStats> {
 
       // Count completed sections
       const sections = [
-        { // Basic Information
+        {
+          // Basic Information
           fields: [user.firstName, user.lastName, user.email, user.phone],
-          required: 4
+          required: 4,
         },
-        { // Contact & Communication
+        {
+          // Contact & Communication
           fields: [user.phone, user.secondaryPhone, user.whatsappNumber],
-          required: 1
+          required: 1,
         },
-        { // Address Information
+        {
+          // Address Information
           fields: [user.address, user.city, user.country],
-          required: 2
+          required: 2,
         },
-        { // Personal Details
+        {
+          // Personal Details
           fields: [user.dateOfBirth, user.gender],
-          required: 1
+          required: 1,
         },
-        { // Banking Information
-          fields: [user.bankName, user.bankAccountNumber, user.bankAccountHolderName],
-          required: 2
+        {
+          // Banking Information
+          fields: [
+            user.bankName,
+            user.bankAccountNumber,
+            user.bankAccountHolderName,
+          ],
+          required: 2,
         },
-        { // Preferences
+        {
+          // Preferences
           fields: [user.language, user.timezone],
-          required: 1
-        }
+          required: 1,
+        },
       ]
 
-      const completedSections = sections.filter(section => {
-        const filledFields = section.fields.filter(field => 
-          field !== null && field !== undefined && field !== ""
+      const completedSections = sections.filter((section) => {
+        const filledFields = section.fields.filter(
+          (field) => field !== null && field !== undefined && field !== ""
         ).length
         return filledFields >= section.required
       }).length
@@ -162,6 +180,8 @@ export async function getProfileStats(userId: string): Promise<ProfileStats> {
 }
 
 export async function getAllBanks() {
+  await requirePermission("profile:view")
+
   return await unstable_cache(
     async () => {
       return await db.bank.findMany({

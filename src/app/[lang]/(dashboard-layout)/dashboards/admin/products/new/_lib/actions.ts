@@ -5,6 +5,7 @@ import { revalidatePath, revalidateTag } from "next/cache"
 import type { CreateProductResult } from "../types"
 import type { CreateProductInput } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 import { createProductSchemaRefined } from "./validations"
@@ -13,6 +14,8 @@ import { createProductSchemaRefined } from "./validations"
 export async function createProduct(
   input: CreateProductInput
 ): Promise<CreateProductResult> {
+  await requirePermission("products:create")
+
   try {
     const validatedData = createProductSchemaRefined.parse(input)
 

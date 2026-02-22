@@ -2,6 +2,7 @@
 
 import { auth } from "@/auth"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 import { ensureSellerProductAccess } from "./access"
@@ -25,6 +26,8 @@ export async function fetchProductLikes(params: {
   productId: number
   cursor?: number
 }) {
+  await requirePermission("inventory:view")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "unauthenticated" } as const
@@ -94,6 +97,8 @@ export async function fetchProductComments(params: {
   productId: number
   cursor?: number
 }) {
+  await requirePermission("inventory:view")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "unauthenticated" } as const

@@ -3,14 +3,13 @@
 import { revalidatePath, revalidateTag } from "next/cache"
 import { auth } from "@/auth"
 
-import type { ReviewWithdrawalSchema, ProcessPaymentSchema } from "./schemas"
+import type { ProcessPaymentSchema, ReviewWithdrawalSchema } from "./schemas"
 
+import { requirePermission } from "@/lib/authorize"
 import { getErrorMessage } from "@/lib/handle-error"
 import { db } from "@/lib/prisma"
-import {
-  reviewWithdrawalSchema,
-  processPaymentSchema,
-} from "./schemas"
+
+import { processPaymentSchema, reviewWithdrawalSchema } from "./schemas"
 
 // ============================================================================
 // Admin Actions
@@ -20,6 +19,8 @@ import {
  * Review and approve/reject a withdrawal request
  */
 export async function reviewWithdrawal(input: ReviewWithdrawalSchema) {
+  await requirePermission("withdrawals:manage")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -181,6 +182,8 @@ export async function reviewWithdrawal(input: ReviewWithdrawalSchema) {
  * Process payment for an approved withdrawal
  */
 export async function processWithdrawalPayment(input: ProcessPaymentSchema) {
+  await requirePermission("withdrawals:manage")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -260,6 +263,8 @@ export async function getAdminWithdrawals(options?: {
   startDate?: Date
   endDate?: Date
 }) {
+  await requirePermission("withdrawals:view")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -374,6 +379,8 @@ export async function getAdminWithdrawals(options?: {
  * Get withdrawal details for admin review
  */
 export async function getAdminWithdrawalDetails(withdrawalId: string) {
+  await requirePermission("withdrawals:view")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -442,7 +449,10 @@ export async function getAdminWithdrawalDetails(withdrawalId: string) {
 
     return { success: true, data: withdrawal }
   } catch (error) {
-    console.error("[Admin Withdrawals] Error fetching withdrawal details:", error)
+    console.error(
+      "[Admin Withdrawals] Error fetching withdrawal details:",
+      error
+    )
     return {
       success: false,
       error: getErrorMessage(error),
@@ -455,6 +465,8 @@ export async function getAdminWithdrawalDetails(withdrawalId: string) {
  * Get dashboard statistics for withdrawals
  */
 export async function getWithdrawalDashboardStats() {
+  await requirePermission("withdrawals:view")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {

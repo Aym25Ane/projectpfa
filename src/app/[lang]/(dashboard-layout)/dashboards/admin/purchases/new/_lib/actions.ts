@@ -9,6 +9,7 @@ import type {
   ScannedItem,
 } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 import { getProductByQRCode, validateProductVariantAssignment } from "./queries"
@@ -21,6 +22,8 @@ import {
 
 // Scan QR code and return product details
 export async function scanQRCode(qrCode: string) {
+  await requirePermission("purchases:create")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -97,6 +100,8 @@ export async function scanQRCode(qrCode: string) {
 
 // Add manually selected items to cart
 export async function addManualItems(items: ManualSelectionItem[]) {
+  await requirePermission("purchases:create")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -174,6 +179,8 @@ export async function processPurchase(
   items: ScannedItem[],
   notes?: string
 ): Promise<PurchaseBatchResult> {
+  await requirePermission("purchases:create")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -331,6 +338,8 @@ export async function processPurchase(
 
 // Validate cart items before processing
 export async function validateCartItems(items: ScannedItem[]) {
+  await requirePermission("purchases:create")
+
   try {
     const warnings: string[] = []
     const errors: string[] = []

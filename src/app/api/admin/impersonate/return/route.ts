@@ -3,12 +3,14 @@ import { jwtVerify } from "jose"
 
 import { db } from "@/lib/prisma"
 
-// Secret key for signing impersonation tokens
-const IMPERSONATION_SECRET = new TextEncoder().encode(
-  process.env.AUTH_SECRET ||
-    process.env.NEXTAUTH_SECRET ||
-    "impersonation-secret-key"
-)
+function getImpersonationSecret(): Uint8Array {
+  const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET
+  if (!secret) {
+    throw new Error("AUTH_SECRET or NEXTAUTH_SECRET must be configured")
+  }
+
+  return new TextEncoder().encode(secret)
+}
 
 // GET: Validate a return token and get admin info for restoring session
 export async function GET(req: Request) {
@@ -23,7 +25,7 @@ export async function GET(req: Request) {
     // Verify the JWT token
     let payload
     try {
-      const result = await jwtVerify(token, IMPERSONATION_SECRET)
+      const result = await jwtVerify(token, getImpersonationSecret())
       payload = result.payload
     } catch {
       return NextResponse.json(

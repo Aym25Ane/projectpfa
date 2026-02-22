@@ -10,10 +10,13 @@ import {
 
 import type { CreateUserSchema, UpdateUserSchema } from "@/schemas/user-schema"
 
+import { requirePermission } from "@/lib/authorize"
 import { getErrorMessage } from "@/lib/handle-error"
 import { db } from "@/lib/prisma"
 
 export async function createUser(input: CreateUserSchema) {
+  await requirePermission("users:manage")
+
   unstable_noStore()
 
   try {
@@ -33,6 +36,8 @@ export async function createUser(input: CreateUserSchema) {
 }
 
 export async function updateUser(input: UpdateUserSchema & { id: string }) {
+  await requirePermission("users:manage")
+
   unstable_noStore()
   try {
     const {
@@ -142,6 +147,8 @@ export async function updateUsers(input: {
   ids: string[]
   isVerifiedByAdmin?: boolean
 }) {
+  await requirePermission("users:manage")
+
   unstable_noStore()
 
   try {
@@ -160,6 +167,8 @@ export async function updateUsers(input: {
 }
 
 export async function deleteUsers(input: { ids: string[] }) {
+  await requirePermission("users:manage")
+
   unstable_noStore()
 
   try {
@@ -182,6 +191,8 @@ export async function updateUserRoles(input: {
   userId: string
   roleIds: string[]
 }) {
+  await requirePermission("users:assign-role")
+
   unstable_noStore()
 
   try {

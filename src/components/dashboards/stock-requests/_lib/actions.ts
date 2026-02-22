@@ -11,10 +11,13 @@ import type {
   UpdateStockRequestStatusSchema,
 } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 // Helper function to verify admin access
 async function verifyAdminAccess() {
+  await requirePermission("stock-requests:approve")
+
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Not authenticated")

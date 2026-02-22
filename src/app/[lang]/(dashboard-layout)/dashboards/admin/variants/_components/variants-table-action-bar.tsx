@@ -10,6 +10,7 @@ import type { VariantWithCategory } from "../types"
 import { exportTableToCSV } from "@/lib/export"
 
 import { Separator } from "@/components/ui/separator"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import {
   DataTableActionBar,
   DataTableActionBarAction,
@@ -61,22 +62,26 @@ export function VariantsTableActionBar({ table }: VariantsTableActionBarProps) {
         className="hidden data-[orientation=vertical]:h-5 sm:block"
       />
       <div className="flex items-center gap-1.5">
-        <DataTableActionBarAction
-          size="icon"
-          tooltip="Export variants"
-          isPending={getIsActionPending("export")}
-          onClick={onVariantExport}
-        >
-          <Download />
-        </DataTableActionBarAction>
-        <DataTableActionBarAction
-          size="icon"
-          tooltip="Delete variants"
-          isPending={getIsActionPending("delete")}
-          onClick={onVariantDelete}
-        >
-          <Trash2 />
-        </DataTableActionBarAction>
+        <PermissionGate permission="variants:view">
+          <DataTableActionBarAction
+            size="icon"
+            tooltip="Export variants"
+            isPending={getIsActionPending("export")}
+            onClick={onVariantExport}
+          >
+            <Download />
+          </DataTableActionBarAction>
+        </PermissionGate>
+        <PermissionGate permission="variants:manage">
+          <DataTableActionBarAction
+            size="icon"
+            tooltip="Delete variants"
+            isPending={getIsActionPending("delete")}
+            onClick={onVariantDelete}
+          >
+            <Trash2 />
+          </DataTableActionBarAction>
+        </PermissionGate>
       </div>
     </DataTableActionBar>
   )

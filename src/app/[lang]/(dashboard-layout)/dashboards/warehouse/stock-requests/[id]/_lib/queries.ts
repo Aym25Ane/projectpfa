@@ -1,12 +1,15 @@
 import { cache } from "react"
 import { unstable_cache } from "next/cache"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 // Get stock request by ID with all related data
 export const getStockRequestById = cache(
   unstable_cache(
     async (requestId: string) => {
+      await requirePermission("stock-requests:view")
+
       try {
         const stockRequest = await db.stockRequest.findUnique({
           where: {
@@ -118,6 +121,8 @@ export const getStockRequestById = cache(
 export const getStockRequestTimeline = cache(
   unstable_cache(
     async (requestId: string) => {
+      await requirePermission("stock-requests:view")
+
       try {
         const stockRequest = await db.stockRequest.findUnique({
           where: {
@@ -279,6 +284,8 @@ export const getStockRequestTimeline = cache(
 export const getRelatedStockRequests = cache(
   unstable_cache(
     async (requestId: string, limit: number = 5) => {
+      await requirePermission("stock-requests:view")
+
       try {
         const currentRequest = await db.stockRequest.findUnique({
           where: { id: requestId },

@@ -1,5 +1,6 @@
 import "server-only"
 
+import { requirePermission } from "@/lib/authorize"
 import { getDeliveryNotePdfUrls } from "@/lib/ozone-api"
 import { db } from "@/lib/prisma"
 
@@ -22,6 +23,8 @@ interface GetBLListInput {
  * Groups delivery orders by deliveryNoteRef
  */
 export async function getBLList(input: GetBLListInput = {}) {
+  await requirePermission("bl:view")
+
   const {
     page = 1,
     pageSize = 20,
@@ -147,6 +150,8 @@ export async function getBLList(input: GetBLListInput = {}) {
  * Get count of NEW_PARCEL orders without a BL
  */
 export async function getNewParcelCount(): Promise<number> {
+  await requirePermission("bl:view")
+
   const count = await db.deliveryOrder.count({
     where: {
       currentInternalStatus: "NEW_PARCEL",
@@ -160,6 +165,8 @@ export async function getNewParcelCount(): Promise<number> {
  * Get NEW_PARCEL orders without a BL (for selection)
  */
 export async function getNewParcelsForBL() {
+  await requirePermission("bl:view")
+
   const parcels = await db.deliveryOrder.findMany({
     where: {
       currentInternalStatus: "NEW_PARCEL",

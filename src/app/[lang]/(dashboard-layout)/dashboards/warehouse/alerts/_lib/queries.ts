@@ -1,18 +1,23 @@
 "use server"
 
 import { unstable_cache } from "next/cache"
-import { db } from "@/lib/prisma"
 import { auth } from "@/auth"
-import { getCurrentManagedWarehouse } from "../../_lib/queries"
-import type { 
+
+import type {
+  AlertLevel,
   AlertProduct,
-  AlertsSummary,
   AlertsSearchParams,
-  AlertLevel
+  AlertsSummary,
 } from "../types"
+
+import { requirePermission } from "@/lib/authorize"
+import { db } from "@/lib/prisma"
+
+import { getCurrentManagedWarehouse } from "../../_lib/queries"
 
 // Get warehouse stock alerts with filtering and pagination for current manager's warehouse
 export async function getWarehouseStockAlerts(input: AlertsSearchParams) {
+  await requirePermission("alerts:view")
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Unauthorized")
@@ -28,10 +33,10 @@ export async function getWarehouseStockAlerts(input: AlertsSearchParams) {
     search,
     category,
     alertLevel,
-    page = '1',
-    limit = '20',
-    sort = 'name',
-    order = 'asc'
+    page = "1",
+    limit = "20",
+    sort = "name",
+    order = "asc",
   } = input
 
   return await unstable_cache(
@@ -46,15 +51,15 @@ export async function getWarehouseStockAlerts(input: AlertsSearchParams) {
       }
 
       // Filter by alert level
-      if (alertLevel !== 'all') {
+      if (alertLevel !== "all") {
         switch (alertLevel) {
-          case 'out-of-stock':
+          case "out-of-stock":
             whereConditions.quantity = 0
             break
-          case 'low-stock':
+          case "low-stock":
             whereConditions.AND = [
               { quantity: { gt: 0 } },
-              { quantity: { lte: 5 } }
+              { quantity: { lte: 5 } },
             ]
             break
         }
@@ -65,33 +70,33 @@ export async function getWarehouseStockAlerts(input: AlertsSearchParams) {
 
       // Build product filter conditions
       const productConditions: any[] = []
-      
+
       if (search) {
         productConditions.push({
           OR: [
-            { name: { contains: search, mode: 'insensitive' } },
-            { code: { contains: search, mode: 'insensitive' } },
-            { 
+            { name: { contains: search, mode: "insensitive" } },
+            { code: { contains: search, mode: "insensitive" } },
+            {
               productVariantAssignments: {
                 some: {
                   productVariant: {
                     OR: [
-                      { sku: { contains: search, mode: 'insensitive' } },
-                      { name: { contains: search, mode: 'insensitive' } },
-                    ]
-                  }
-                }
-              }
-            }
-          ]
+                      { sku: { contains: search, mode: "insensitive" } },
+                      { name: { contains: search, mode: "insensitive" } },
+                    ],
+                  },
+                },
+              },
+            },
+          ],
         })
       }
 
-      if (category && category !== 'all') {
+      if (category && category !== "all") {
         productConditions.push({
           category: {
-            slug: category
-          }
+            slug: category,
+          },
         })
       }
 
@@ -99,8 +104,8 @@ export async function getWarehouseStockAlerts(input: AlertsSearchParams) {
       if (productConditions.length > 0) {
         whereConditions.productVariantAssignment = {
           product: {
-            AND: productConditions
-          }
+            AND: productConditions,
+          },
         }
       }
 
@@ -113,29 +118,44 @@ export async function getWarehouseStockAlerts(input: AlertsSearchParams) {
               product: {
                 include: {
                   category: true,
-                }
+                },
               },
               productVariant: {
                 include: {
                   color: true,
                   size: true,
                   customType: true,
-                }
-              }
-            }
-          }
+                },
+              },
+            },
+          },
         },
-        orderBy: sort === 'quantity' 
-          ? { quantity: order as 'asc' | 'desc' }
-          : sort === 'value'
-          ? { productVariantAssignment: { product: { wareHousePrice: order as 'asc' | 'desc' } } }
-          : sort === 'alertLevel'
-          ? { quantity: 'asc' } // Out of stock first, then low stock
-          : sort === 'name'
-          ? { productVariantAssignment: { product: { name: order as 'asc' | 'desc' } } }
-          : sort === 'code'
-          ? { productVariantAssignment: { product: { code: order as 'asc' | 'desc' } } }
-          : { productVariantAssignment: { product: { name: 'asc' } } },
+        orderBy:
+          sort === "quantity"
+            ? { quantity: order as "asc" | "desc" }
+            : sort === "value"
+              ? {
+                  productVariantAssignment: {
+                    product: { wareHousePrice: order as "asc" | "desc" },
+                  },
+                }
+              : sort === "alertLevel"
+                ? { quantity: "asc" } // Out of stock first, then low stock
+                : sort === "name"
+                  ? {
+                      productVariantAssignment: {
+                        product: { name: order as "asc" | "desc" },
+                      },
+                    }
+                  : sort === "code"
+                    ? {
+                        productVariantAssignment: {
+                          product: { code: order as "asc" | "desc" },
+                        },
+                      }
+                    : {
+                        productVariantAssignment: { product: { name: "asc" } },
+                      },
         skip: offset,
         take: limitNum,
       })
@@ -147,9 +167,9 @@ export async function getWarehouseStockAlerts(input: AlertsSearchParams) {
 
       // Helper function to determine alert level
       const getAlertLevel = (quantity: number): AlertLevel => {
-        if (quantity === 0) return 'out-of-stock'
-        if (quantity <= 5) return 'low-stock'
-        return 'normal'
+        if (quantity === 0) return "out-of-stock"
+        if (quantity <= 5) return "low-stock"
+        return "normal"
       }
 
       // Group stocks by product
@@ -158,7 +178,7 @@ export async function getWarehouseStockAlerts(input: AlertsSearchParams) {
       stocks.forEach((stock: any) => {
         const { productVariantAssignment } = stock
         const { product, productVariant } = productVariantAssignment
-        
+
         if (!productMap.has(product.id)) {
           productMap.set(product.id, {
             id: product.id,
@@ -170,14 +190,14 @@ export async function getWarehouseStockAlerts(input: AlertsSearchParams) {
             totalQuantity: 0,
             availableQuantity: 0,
             reservedQuantity: 0,
-            alertLevel: 'normal' as AlertLevel,
-            variants: []
+            alertLevel: "normal" as AlertLevel,
+            variants: [],
           })
         }
 
         const productData = productMap.get(product.id)
         productData.totalQuantity += stock.quantity
-        productData.availableQuantity += (stock.quantity - stock.reservedQuantity)
+        productData.availableQuantity += stock.quantity - stock.reservedQuantity
         productData.reservedQuantity += stock.reservedQuantity
 
         // Add variant information with alert level
@@ -199,8 +219,11 @@ export async function getWarehouseStockAlerts(input: AlertsSearchParams) {
         })
 
         // Update product alert level to the most critical variant
-        if (variantAlertLevel === 'out-of-stock' || 
-           (variantAlertLevel === 'low-stock' && productData.alertLevel !== 'out-of-stock')) {
+        if (
+          variantAlertLevel === "out-of-stock" ||
+          (variantAlertLevel === "low-stock" &&
+            productData.alertLevel !== "out-of-stock")
+        ) {
           productData.alertLevel = variantAlertLevel
         }
       })
@@ -214,19 +237,25 @@ export async function getWarehouseStockAlerts(input: AlertsSearchParams) {
           limit: limitNum,
           total: totalCount,
           totalPages: Math.ceil(totalCount / limitNum),
-        }
+        },
       }
     },
     [`warehouse-alerts-${managedWarehouse.id}-${JSON.stringify(input)}`],
     {
       revalidate: 30, // 30 seconds for alert data
-      tags: ["warehouse-alerts", `warehouse-${managedWarehouse.id}`, `user-${session.user.id}`]
+      tags: [
+        "warehouse-alerts",
+        `warehouse-${managedWarehouse.id}`,
+        `user-${session.user.id}`,
+      ],
     }
   )()
 }
 
 // Get alerts summary for current manager's warehouse
 export async function getWarehouseAlertsSummary() {
+  await requirePermission("alerts:view")
+
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Unauthorized")
@@ -248,9 +277,9 @@ export async function getWarehouseAlertsSummary() {
           productVariantAssignment: {
             include: {
               product: true,
-            }
-          }
-        }
+            },
+          },
+        },
       })
 
       let totalProducts = 0
@@ -262,7 +291,7 @@ export async function getWarehouseAlertsSummary() {
 
       stocks.forEach((stock: any) => {
         const { product } = stock.productVariantAssignment
-        
+
         // Count unique products
         if (!productIds.has(product.id)) {
           productIds.add(product.id)
@@ -297,13 +326,19 @@ export async function getWarehouseAlertsSummary() {
     [`warehouse-alerts-summary-${managedWarehouse.id}`],
     {
       revalidate: 60, // 1 minute
-      tags: ["warehouse-alerts", `warehouse-${managedWarehouse.id}`, `user-${session.user.id}`]
+      tags: [
+        "warehouse-alerts",
+        `warehouse-${managedWarehouse.id}`,
+        `user-${session.user.id}`,
+      ],
     }
   )()
 }
 
 // Get categories for filtering (reuse from stock page)
 export async function getCategories() {
+  await requirePermission("alerts:view")
+
   return await unstable_cache(
     async () => {
       return await db.category.findMany({
@@ -312,13 +347,13 @@ export async function getCategories() {
           name: true,
           slug: true,
         },
-        orderBy: { name: 'asc' }
+        orderBy: { name: "asc" },
       })
     },
     ["categories"],
     {
       revalidate: 3600, // 1 hour
-      tags: ["categories"]
+      tags: ["categories"],
     }
   )()
 }

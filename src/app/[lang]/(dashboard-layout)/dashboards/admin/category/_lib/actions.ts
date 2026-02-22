@@ -1,16 +1,20 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { db } from "@/lib/prisma"
-import {
-  createCategorySchema,
-  updateCategorySchema,
-  deleteCategorySchema,
-} from "./validations"
+
 import type {
   CreateCategoryInput,
-  UpdateCategoryInput,
   DeleteCategoryInput,
+  UpdateCategoryInput,
+} from "./validations"
+
+import { requirePermission } from "@/lib/authorize"
+import { db } from "@/lib/prisma"
+
+import {
+  createCategorySchema,
+  deleteCategorySchema,
+  updateCategorySchema,
 } from "./validations"
 
 // Response type for actions
@@ -38,7 +42,11 @@ function revalidateCategories() {
 }
 
 // Create category action
-export async function createCategory(input: CreateCategoryInput): Promise<ActionResponse> {
+export async function createCategory(
+  input: CreateCategoryInput
+): Promise<ActionResponse> {
+  await requirePermission("categories:manage")
+
   try {
     const validatedInput = createCategorySchema.parse(input)
 
@@ -56,7 +64,7 @@ export async function createCategory(input: CreateCategoryInput): Promise<Action
     })
 
     revalidateCategories()
-    
+
     return {
       success: true,
       data: category,
@@ -65,13 +73,18 @@ export async function createCategory(input: CreateCategoryInput): Promise<Action
     console.error("Error creating category:", error)
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to create category",
+      error:
+        error instanceof Error ? error.message : "Failed to create category",
     }
   }
 }
 
 // Update category action
-export async function updateCategory(input: UpdateCategoryInput): Promise<ActionResponse> {
+export async function updateCategory(
+  input: UpdateCategoryInput
+): Promise<ActionResponse> {
+  await requirePermission("categories:manage")
+
   try {
     const validatedInput = updateCategorySchema.parse(input)
 
@@ -90,7 +103,10 @@ export async function updateCategory(input: UpdateCategoryInput): Promise<Action
 
     // Check if slug is unique (excluding current category)
     if (validatedInput.slug !== existingCategory.slug) {
-      const slugExists = await checkSlugExists(validatedInput.slug, validatedInput.id)
+      const slugExists = await checkSlugExists(
+        validatedInput.slug,
+        validatedInput.id
+      )
       if (slugExists) {
         return {
           success: false,
@@ -106,7 +122,7 @@ export async function updateCategory(input: UpdateCategoryInput): Promise<Action
     })
 
     revalidateCategories()
-    
+
     return {
       success: true,
       data: category,
@@ -115,13 +131,18 @@ export async function updateCategory(input: UpdateCategoryInput): Promise<Action
     console.error("Error updating category:", error)
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to update category",
+      error:
+        error instanceof Error ? error.message : "Failed to update category",
     }
   }
 }
 
 // Delete category action
-export async function deleteCategory(input: DeleteCategoryInput): Promise<ActionResponse> {
+export async function deleteCategory(
+  input: DeleteCategoryInput
+): Promise<ActionResponse> {
+  await requirePermission("categories:manage")
+
   try {
     const validatedInput = deleteCategorySchema.parse(input)
 
@@ -155,7 +176,7 @@ export async function deleteCategory(input: DeleteCategoryInput): Promise<Action
     })
 
     revalidateCategories()
-    
+
     return {
       success: true,
     }
@@ -163,13 +184,16 @@ export async function deleteCategory(input: DeleteCategoryInput): Promise<Action
     console.error("Error deleting category:", error)
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to delete category",
+      error:
+        error instanceof Error ? error.message : "Failed to delete category",
     }
   }
 }
 
 // Delete multiple categories action
 export async function deleteCategories(ids: number[]): Promise<ActionResponse> {
+  await requirePermission("categories:manage")
+
   try {
     if (ids.length === 0) {
       return {
@@ -195,7 +219,9 @@ export async function deleteCategories(ids: number[]): Promise<ActionResponse> {
     )
 
     if (categoriesWithProductsCount.length > 0) {
-      const categoryNames = categoriesWithProductsCount.map((cat) => cat.name).join(", ")
+      const categoryNames = categoriesWithProductsCount
+        .map((cat) => cat.name)
+        .join(", ")
       return {
         success: false,
         error: `Cannot delete categories: ${categoryNames}. They have products associated with them.`,
@@ -207,7 +233,7 @@ export async function deleteCategories(ids: number[]): Promise<ActionResponse> {
     })
 
     revalidateCategories()
-    
+
     return {
       success: true,
       data: { deletedCount: result.count },
@@ -216,7 +242,8 @@ export async function deleteCategories(ids: number[]): Promise<ActionResponse> {
     console.error("Error deleting categories:", error)
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to delete categories",
+      error:
+        error instanceof Error ? error.message : "Failed to delete categories",
     }
   }
 }

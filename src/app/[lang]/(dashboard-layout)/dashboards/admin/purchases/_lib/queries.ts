@@ -1,8 +1,9 @@
 "use server"
 
-import type { GetPurchaseBatchesSchema } from "./validations"
 import type { PurchaseBatchWithRelations } from "../types"
+import type { GetPurchaseBatchesSchema } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
@@ -18,6 +19,8 @@ function parseFilterValue(value: string | string[] | undefined): string[] {
 }
 
 export async function getPurchaseBatches(input: GetPurchaseBatchesSchema) {
+  await requirePermission("purchases:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -218,6 +221,8 @@ export async function getPurchaseBatches(input: GetPurchaseBatchesSchema) {
 }
 
 export async function getPurchaseBatchAdminCounts() {
+  await requirePermission("purchases:view")
+
   return unstable_cache(
     async () => {
       try {
@@ -229,7 +234,7 @@ export async function getPurchaseBatchAdminCounts() {
         })
 
         // Get admin names
-        const adminIds = counts.map(c => c.adminId)
+        const adminIds = counts.map((c) => c.adminId)
         const admins = await db.user.findMany({
           where: {
             id: {
@@ -243,10 +248,13 @@ export async function getPurchaseBatchAdminCounts() {
           },
         })
 
-        const adminMap = admins.reduce((acc, admin) => {
-          acc[admin.id] = `${admin.firstName} ${admin.lastName}`
-          return acc
-        }, {} as Record<string, string>)
+        const adminMap = admins.reduce(
+          (acc, admin) => {
+            acc[admin.id] = `${admin.firstName} ${admin.lastName}`
+            return acc
+          },
+          {} as Record<string, string>
+        )
 
         // Return both name-based and ID-based mappings
         const result = {

@@ -3,12 +3,15 @@
 import { revalidateTag } from "next/cache"
 import { auth } from "@/auth"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { hasRole } from "@/lib/rbac"
 
 // Return a POS sale
 export async function returnPOSSale(saleId: string, reason?: string) {
   try {
+    await requirePermission("pos:access")
+
     const session = await auth()
 
     if (!session?.user?.id) {
@@ -184,6 +187,8 @@ export async function returnPOSSale(saleId: string, reason?: string) {
 // Mark loan as paid
 export async function markLoanAsPaid(saleId: string) {
   try {
+    await requirePermission("pos:access")
+
     const session = await auth()
 
     if (!session?.user?.id) {
@@ -273,6 +278,8 @@ export async function markLoanAsPaid(saleId: string) {
 // Delete multiple POS sales (admin only or for testing)
 export async function deletePOSSales(saleIds: string[]) {
   try {
+    await requirePermission("pos:access")
+
     const session = await auth()
 
     if (!session?.user?.id) {
@@ -351,6 +358,8 @@ export async function generateProductSalesReport(
   dateTo: Date
 ) {
   try {
+    await requirePermission("pos:access")
+
     const session = await auth()
 
     if (!session?.user?.id) {

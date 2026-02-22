@@ -1,8 +1,9 @@
 "use server"
 
-import type { GetReturnBatchesSchema } from "./validations"
 import type { ReturnBatchWithRelations } from "../types"
+import type { GetReturnBatchesSchema } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
@@ -18,6 +19,8 @@ function parseFilterValue(value: string | string[] | undefined): string[] {
 }
 
 export async function getReturnBatches(input: GetReturnBatchesSchema) {
+  await requirePermission("returns:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -222,6 +225,8 @@ export async function getReturnBatches(input: GetReturnBatchesSchema) {
 }
 
 export async function getReturnBatchAdminCounts() {
+  await requirePermission("returns:view")
+
   return unstable_cache(
     async () => {
       try {
@@ -233,7 +238,7 @@ export async function getReturnBatchAdminCounts() {
         })
 
         // Get admin names
-        const adminIds = counts.map(c => c.adminId)
+        const adminIds = counts.map((c) => c.adminId)
         const admins = await db.user.findMany({
           where: {
             id: {
@@ -247,10 +252,13 @@ export async function getReturnBatchAdminCounts() {
           },
         })
 
-        const adminMap = admins.reduce((acc, admin) => {
-          acc[admin.id] = `${admin.firstName} ${admin.lastName}`
-          return acc
-        }, {} as Record<string, string>)
+        const adminMap = admins.reduce(
+          (acc, admin) => {
+            acc[admin.id] = `${admin.firstName} ${admin.lastName}`
+            return acc
+          },
+          {} as Record<string, string>
+        )
 
         // Return both name-based and ID-based mappings
         const result = {

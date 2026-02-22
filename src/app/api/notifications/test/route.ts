@@ -3,6 +3,8 @@ import { createHmac } from "crypto"
 import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 
+import { hasPermission } from "@/lib/rbac"
+
 const NOTIFICATION_SERVICE_URL =
   process.env.NOTIFICATION_SERVICE_URL || "http://localhost:8080"
 const NOTIFICATION_SERVICE_SECRET = process.env.NOTIFICATION_SERVICE_HMAC_SECRET
@@ -38,9 +40,17 @@ export async function POST() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
+    const allowed = await hasPermission(session.user.id, "notifications:view")
+    if (!allowed) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    }
+
     if (!NOTIFICATION_SERVICE_SECRET) {
       return NextResponse.json(
-        { error: "Notification service not configured. Set NOTIFICATION_SERVICE_HMAC_SECRET in .env" },
+        {
+          error:
+            "Notification service not configured. Set NOTIFICATION_SERVICE_HMAC_SECRET in .env",
+        },
         { status: 503 }
       )
     }
@@ -65,18 +75,15 @@ export async function POST() {
     const timestamp = new Date().toISOString()
     const signature = generateHmacSignature("POST", path, body, timestamp)
 
-    const response = await fetch(
-      `${NOTIFICATION_SERVICE_URL}${path}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Timestamp": timestamp,
-          "X-Signature": signature,
-        },
-        body,
-      }
-    )
+    const response = await fetch(`${NOTIFICATION_SERVICE_URL}${path}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Timestamp": timestamp,
+        "X-Signature": signature,
+      },
+      body,
+    })
 
     if (!response.ok) {
       const errorText = await response.text()

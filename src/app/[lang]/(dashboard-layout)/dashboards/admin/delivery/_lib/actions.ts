@@ -5,6 +5,7 @@ import { auth } from "@/auth"
 
 import type { InternalDeliveryStatus } from "@prisma/client"
 
+import { requirePermission } from "@/lib/authorize"
 import { getErrorMessage } from "@/lib/handle-error"
 import { db } from "@/lib/prisma"
 
@@ -60,6 +61,8 @@ export async function getAdminPendingRequests(input?: {
   page?: number
   pageSize?: number
 }) {
+  await requirePermission("delivery:view")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -139,6 +142,8 @@ export async function getAdminPendingRequests(input?: {
  * Get count of pending delivery requests (for badge)
  */
 export async function getPendingRequestsCount(warehouseId?: number) {
+  await requirePermission("delivery:view")
+
   try {
     const count = await db.deliveryRequest.count({
       where: {
@@ -164,6 +169,8 @@ export async function approveDeliveryRequest(input: {
   requestId: string
   responseNote?: string
 }) {
+  await requirePermission("delivery:manage")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -276,6 +283,8 @@ export async function rejectDeliveryRequest(input: {
   requestId: string
   responseNote?: string
 }) {
+  await requirePermission("delivery:manage")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -359,6 +368,8 @@ export async function sendToInternalDelivery(input: {
   data?: { created: number; errors: string[] }
   error?: string
 }> {
+  await requirePermission("delivery:manage")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -539,6 +550,8 @@ interface GetInternalDeliveriesInput {
 export async function getInternalDeliveries(
   input: GetInternalDeliveriesInput = {}
 ) {
+  await requirePermission("delivery:view")
+
   const {
     warehouseId,
     status,
@@ -639,6 +652,8 @@ export async function getInternalDeliveries(
  * Get internal delivery stats
  */
 export async function getInternalDeliveryStats(warehouseId?: number) {
+  await requirePermission("delivery:view")
+
   const counts = await db.internalDelivery.groupBy({
     by: ["status"],
     where: warehouseId ? { warehouseId } : undefined,
@@ -652,6 +667,8 @@ export async function getInternalDeliveryStats(warehouseId?: number) {
  * Get all delivery personnel for assignment dropdown
  */
 export async function getDeliveryPersonnelForAssignment(warehouseId?: number) {
+  await requirePermission("delivery:view")
+
   return db.deliveryPersonnel.findMany({
     where: {
       isActive: true,
@@ -677,6 +694,8 @@ export async function assignPersonnelToDelivery(input: {
   personnelId: string
   notes?: string
 }) {
+  await requirePermission("delivery:manage")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {

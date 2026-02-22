@@ -1,18 +1,22 @@
 "use server"
 
 import { revalidateTag } from "next/cache"
-import { db } from "@/lib/prisma"
-import { 
-  createProductVariantSchema,
-  updateProductVariantSchema,
-  deleteProductVariantSchema,
-  createVariantOnFlySchema
-} from "./validations"
+
 import type {
   CreateProductVariantInput,
-  UpdateProductVariantInput,
+  CreateVariantOnFlyInput,
   DeleteProductVariantInput,
-  CreateVariantOnFlyInput
+  UpdateProductVariantInput,
+} from "./validations"
+
+import { requirePermission } from "@/lib/authorize"
+import { db } from "@/lib/prisma"
+
+import {
+  createProductVariantSchema,
+  createVariantOnFlySchema,
+  deleteProductVariantSchema,
+  updateProductVariantSchema,
 } from "./validations"
 
 // Action result type
@@ -25,6 +29,8 @@ type ActionResult<T = unknown> = {
 
 // Create a new product variant
 export async function createProductVariant(input: CreateProductVariantInput) {
+  await requirePermission("product-variants:manage")
+
   try {
     const validatedData = createProductVariantSchema.parse(input)
 
@@ -74,6 +80,8 @@ export async function createProductVariant(input: CreateProductVariantInput) {
 
 // Update an existing product variant
 export async function updateProductVariant(input: UpdateProductVariantInput) {
+  await requirePermission("product-variants:manage")
+
   try {
     const validatedData = updateProductVariantSchema.parse(input)
     const { id, ...updateData } = validatedData
@@ -94,9 +102,9 @@ export async function updateProductVariant(input: UpdateProductVariantInput) {
     // Check if SKU already exists (excluding current variant)
     if (updateData.sku !== existingVariant.sku) {
       const existingSku = await db.productVariant.findFirst({
-        where: { 
+        where: {
           sku: updateData.sku,
-          id: { not: id }
+          id: { not: id },
         },
         select: { id: true },
       })
@@ -143,6 +151,8 @@ export async function updateProductVariant(input: UpdateProductVariantInput) {
 
 // Delete a product variant
 export async function deleteProductVariant(input: DeleteProductVariantInput) {
+  await requirePermission("product-variants:manage")
+
   try {
     const validatedData = deleteProductVariantSchema.parse(input)
 
@@ -197,6 +207,8 @@ export async function deleteProductVariant(input: DeleteProductVariantInput) {
 
 // Delete multiple product variants
 export async function deleteProductVariants(ids: number[]) {
+  await requirePermission("product-variants:manage")
+
   try {
     if (!ids.length) {
       return {
@@ -217,8 +229,8 @@ export async function deleteProductVariants(ids: number[]) {
       },
     })
 
-    const variantsInUse = variants.filter(variant => 
-      variant._count.productAssignments > 0
+    const variantsInUse = variants.filter(
+      (variant) => variant._count.productAssignments > 0
     )
 
     if (variantsInUse.length > 0) {
@@ -250,6 +262,8 @@ export async function deleteProductVariants(ids: number[]) {
 
 // Create variant on the fly (for use in product creation)
 export async function createVariantOnFly(input: CreateVariantOnFlyInput) {
+  await requirePermission("product-variants:manage")
+
   try {
     const validatedData = createVariantOnFlySchema.parse(input)
 
@@ -277,7 +291,7 @@ export async function createVariantOnFly(input: CreateVariantOnFlyInput) {
     })
 
     // Don't revalidate here as this is used during product creation
-    
+
     return {
       success: true,
       data: variant,
@@ -299,6 +313,8 @@ export async function createColorVariant(data: {
   name: string
   hexCode?: string
 }): Promise<ActionResult<{ id: number; name: string; hexCode?: string }>> {
+  await requirePermission("product-variants:manage")
+
   try {
     // Check if color already exists
     const existingColor = await db.colorVariant.findFirst({
@@ -346,6 +362,8 @@ export async function createSizeVariant(data: {
   name: string
   sortOrder?: number
 }): Promise<ActionResult<{ id: number; name: string; sortOrder: number }>> {
+  await requirePermission("product-variants:manage")
+
   try {
     // Check if size already exists
     const existingSize = await db.sizeVariant.findFirst({
@@ -398,6 +416,8 @@ export async function createSizeVariant(data: {
 export async function createCustomVariantType(data: {
   name: string
 }): Promise<ActionResult<{ id: number; name: string }>> {
+  await requirePermission("product-variants:manage")
+
   try {
     // Check if custom type already exists
     const existingType = await db.customVariantType.findFirst({

@@ -1,8 +1,9 @@
 "use server"
 
-import type { GetProductsSchema } from "./validations"
 import type { ProductWithRelations } from "../types"
+import type { GetProductsSchema } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
@@ -18,6 +19,8 @@ function parseFilterValue(value: string | string[] | undefined): string[] {
 }
 
 export async function getProducts(input: GetProductsSchema) {
+  await requirePermission("products:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -132,9 +135,7 @@ export async function getProducts(input: GetProductsSchema) {
               })
             } else {
               // Multiple values - use OR condition
-              const booleanValues = publicValues.map(
-                (val) => val === "true"
-              )
+              const booleanValues = publicValues.map((val) => val === "true")
               if (
                 booleanValues.includes(true) &&
                 booleanValues.includes(false)
@@ -279,6 +280,8 @@ export async function getProducts(input: GetProductsSchema) {
 }
 
 export async function getProductStatusCounts() {
+  await requirePermission("products:view")
+
   return unstable_cache(
     async () => {
       try {
@@ -310,6 +313,8 @@ export async function getProductStatusCounts() {
 }
 
 export async function getProductCategoryCounts() {
+  await requirePermission("products:view")
+
   return unstable_cache(
     async () => {
       try {
@@ -321,7 +326,7 @@ export async function getProductCategoryCounts() {
         })
 
         // Get category names
-        const categoryIds = counts.map(c => c.categoryId)
+        const categoryIds = counts.map((c) => c.categoryId)
         const categories = await db.category.findMany({
           where: {
             id: {
@@ -334,14 +339,18 @@ export async function getProductCategoryCounts() {
           },
         })
 
-        const categoryMap = categories.reduce((acc, cat) => {
-          acc[cat.id] = cat.name
-          return acc
-        }, {} as Record<number, string>)
+        const categoryMap = categories.reduce(
+          (acc, cat) => {
+            acc[cat.id] = cat.name
+            return acc
+          },
+          {} as Record<number, string>
+        )
 
         return counts.reduce(
           (acc, { categoryId, _count }) => {
-            const categoryName = categoryMap[categoryId] || `Category ${categoryId}`
+            const categoryName =
+              categoryMap[categoryId] || `Category ${categoryId}`
             acc[categoryName] = _count.categoryId
             return acc
           },
@@ -361,6 +370,8 @@ export async function getProductCategoryCounts() {
 }
 
 export async function getProductVariantTypeCounts() {
+  await requirePermission("products:view")
+
   return unstable_cache(
     async () => {
       try {

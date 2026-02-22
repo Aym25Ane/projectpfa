@@ -9,6 +9,7 @@ import type { WarehouseWithManagers } from "../types"
 
 import { useDataTable } from "@/hooks/use-data-table"
 import { Button } from "@/components/ui/button"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
@@ -61,14 +62,16 @@ export function WarehousesTable({ promises }: WarehousesTableProps) {
         actionBar={<WarehousesTableActionBar table={table} />}
       >
         <DataTableToolbar table={table}>
-          <Button
-            onClick={() => setShowCreateWarehouseSheet(true)}
-            size="sm"
-            className="h-8"
-          >
-            <Plus className="mr-2 size-4" />
-            Create Warehouse
-          </Button>
+          <PermissionGate permission="warehouses:manage">
+            <Button
+              onClick={() => setShowCreateWarehouseSheet(true)}
+              size="sm"
+              className="h-8"
+            >
+              <Plus className="mr-2 size-4" />
+              Create Warehouse
+            </Button>
+          </PermissionGate>
           <DataTableSortList table={table} align="end" />
         </DataTableToolbar>
       </DataTable>

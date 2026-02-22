@@ -19,6 +19,7 @@ import type {
   UpdateSettingsSchema,
 } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 import {
@@ -95,6 +96,7 @@ export async function updateProfile(input: UpdateProfileSchema) {
     if (!session?.user?.id) {
       throw new Error("Unauthorized")
     }
+    await requirePermission("profile:view")
 
     const validatedInput = updateProfileSchema.parse(input)
 
@@ -138,6 +140,7 @@ export async function updateBasicInfo(input: UpdateBasicInfoSchema) {
     if (!session?.user?.id) {
       throw new Error("Unauthorized")
     }
+    await requirePermission("profile:view")
 
     const validatedInput = updateBasicInfoSchema.parse(input)
 
@@ -184,6 +187,7 @@ export async function updateContactInfo(input: UpdateContactInfoSchema) {
     if (!session?.user?.id) {
       throw new Error("Unauthorized")
     }
+    await requirePermission("profile:view")
 
     const validatedInput = updateContactInfoSchema.parse(input)
 
@@ -229,6 +233,7 @@ export async function updateAddressInfo(input: UpdateAddressInfoSchema) {
     if (!session?.user?.id) {
       throw new Error("Unauthorized")
     }
+    await requirePermission("profile:view")
 
     const validatedInput = updateAddressInfoSchema.parse(input)
 
@@ -274,6 +279,7 @@ export async function updatePersonalInfo(input: UpdatePersonalInfoSchema) {
     if (!session?.user?.id) {
       throw new Error("Unauthorized")
     }
+    await requirePermission("profile:view")
 
     const validatedInput = updatePersonalInfoSchema.parse(input)
 
@@ -319,6 +325,7 @@ export async function updateBankingInfo(input: UpdateBankingInfoSchema) {
     if (!session?.user?.id) {
       throw new Error("Unauthorized")
     }
+    await requirePermission("profile:view")
 
     const validatedInput = updateBankingInfoSchema.parse(input)
 
@@ -364,6 +371,7 @@ export async function updatePreferences(input: UpdatePreferencesSchema) {
     if (!session?.user?.id) {
       throw new Error("Unauthorized")
     }
+    await requirePermission("profile:view")
 
     const validatedInput = updatePreferencesSchema.parse(input)
 
@@ -408,6 +416,7 @@ export async function createBank(input: CreateBankSchema) {
     if (!session?.user?.id) {
       throw new Error("Unauthorized")
     }
+    await requirePermission("profile:view")
 
     // TODO: Add admin permission check here
     // const hasPermission = await hasPermission(session.user.id, "manage:banks")
@@ -443,6 +452,7 @@ export async function updateBank(input: UpdateBankSchema) {
     if (!session?.user?.id) {
       throw new Error("Unauthorized")
     }
+    await requirePermission("profile:view")
 
     // TODO: Add admin permission check here
 
@@ -482,6 +492,7 @@ export async function changePassword(input: ChangePasswordSchema) {
     if (!session?.user?.id) {
       return { success: false, message: "Authentication required" }
     }
+    await requirePermission("profile:view")
 
     const validatedInput = changePasswordSchema.parse(input)
 
@@ -538,6 +549,7 @@ export async function toggleTwoFactor(input: ToggleTwoFactorSchema) {
     if (!session?.user?.id) {
       return { success: false, message: "Authentication required" }
     }
+    await requirePermission("profile:view")
 
     const validatedInput = toggleTwoFactorSchema.parse(input)
 
@@ -593,6 +605,7 @@ export async function updateUserImage(imageUrl: string | null) {
     if (!session?.user?.id) {
       return { success: false, message: "Authentication required" }
     }
+    await requirePermission("profile:view")
 
     const updatedUser = await db.user.update({
       where: { id: session.user.id },
@@ -638,6 +651,7 @@ export async function updateSettings(input: UpdateSettingsSchema) {
     if (!session?.user?.id) {
       return { success: false, message: "Authentication required" }
     }
+    await requirePermission("profile:view")
 
     const validatedInput = updateSettingsSchema.parse(input)
 

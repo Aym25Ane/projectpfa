@@ -17,6 +17,7 @@ import type {
   PendingOrder,
 } from "@/lib/offline/pos-database"
 
+import { requirePermission } from "@/lib/authorize"
 import { notifyNewOrder } from "@/lib/notifications"
 import { db } from "@/lib/prisma"
 import { hasRole } from "@/lib/rbac"
@@ -63,6 +64,8 @@ export async function syncProductsForWarehouse(
   warehouseId: number,
   lastSyncTime?: number
 ): Promise<SyncProductsResult> {
+  await requirePermission("pos:access")
+
   try {
     const session = await auth()
 
@@ -199,6 +202,8 @@ export async function syncProductsForWarehouse(
  * Fetch all categories for offline caching
  */
 export async function syncCategories(): Promise<SyncCategoriesResult> {
+  await requirePermission("pos:access")
+
   try {
     const categories = await db.category.findMany({
       orderBy: { name: "asc" },
@@ -232,6 +237,8 @@ export async function syncCategories(): Promise<SyncCategoriesResult> {
 export async function syncRecentCustomers(
   limit: number = 100
 ): Promise<SyncCustomersResult> {
+  await requirePermission("pos:access")
+
   try {
     const session = await auth()
 
@@ -275,6 +282,8 @@ export async function syncRecentCustomers(
 export async function findCustomerByPhone(
   phone: string
 ): Promise<{ success: boolean; error?: string; data?: OfflineCustomer }> {
+  await requirePermission("pos:access")
+
   try {
     const customer = await db.customer.findUnique({
       where: { phone },
@@ -311,6 +320,8 @@ export async function findCustomerByPhone(
 export async function syncOfflineOrder(
   pendingOrder: PendingOrder
 ): Promise<SyncOrderResult> {
+  await requirePermission("pos:access")
+
   try {
     const session = await auth()
 
@@ -544,7 +555,10 @@ export async function syncOfflineOrder(
       totalPrice: pendingOrder.total,
       totalItems,
     }).catch((err) => {
-      console.error("[Notifications] Failed to send POS order notification:", err)
+      console.error(
+        "[Notifications] Failed to send POS order notification:",
+        err
+      )
     })
 
     return {
@@ -579,6 +593,8 @@ export async function checkStockAvailability(
     requested: number
   }>
 }> {
+  await requirePermission("pos:access")
+
   try {
     const session = await auth()
 

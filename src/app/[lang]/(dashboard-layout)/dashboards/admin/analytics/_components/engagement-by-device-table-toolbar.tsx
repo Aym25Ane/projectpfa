@@ -2,6 +2,7 @@
 
 import type { Table } from "@tanstack/react-table"
 
+import { PermissionGate } from "@/components/auth/permission-gate"
 import { EngagementByDeviceTableViewOptions } from "./engagement-by-device-table-view-options"
 
 interface EngagementByDeviceTableToolbarProps<TTable> {
@@ -13,7 +14,9 @@ export function EngagementByDeviceTableToolbar<TTable>({
 }: EngagementByDeviceTableToolbarProps<TTable>) {
   return (
     <div>
-      <EngagementByDeviceTableViewOptions table={table} />
+      <PermissionGate permission="analytics:view">
+        <EngagementByDeviceTableViewOptions table={table} />
+      </PermissionGate>
     </div>
   )
 }

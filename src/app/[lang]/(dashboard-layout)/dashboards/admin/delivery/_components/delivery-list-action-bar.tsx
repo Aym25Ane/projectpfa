@@ -15,6 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import { DataTableActionBar } from "@/components/data-table/data-table-action-bar"
 
 interface DeliveryListActionBarProps {
@@ -51,93 +52,97 @@ export function DeliveryListActionBar({ table }: DeliveryListActionBarProps) {
   return (
     <DataTableActionBar table={table} visible={rows.length > 0}>
       <div className="flex items-center gap-2">
-        <Button
-          variant="default"
-          size="sm"
-          disabled={isPending || !canCreateBL}
-          onClick={() => {
-            setLastBL(null)
-            startTransition(async () => {
-              const ids = rows.map((row) => row.original.id)
-              const result = await createDeliveryNoteBL({
-                deliveryOrderIds: ids,
-              })
+        <PermissionGate permission="delivery:manage">
+          <Button
+            variant="default"
+            size="sm"
+            disabled={isPending || !canCreateBL}
+            onClick={() => {
+              setLastBL(null)
+              startTransition(async () => {
+                const ids = rows.map((row) => row.original.id)
+                const result = await createDeliveryNoteBL({
+                  deliveryOrderIds: ids,
+                })
 
-              if (!result.success) {
-                toast.error(result.error ?? "Failed to create BL")
-                return
-              }
-
-              const { deliveryNoteRef, pdfUrls, count } = result.data!
-
-              setLastBL({ ref: deliveryNoteRef, pdfUrls })
-              toast.success(
-                `BL ${deliveryNoteRef} created with ${count} parcel(s)`,
-                {
-                  action: {
-                    label: "Download PDF",
-                    onClick: () => window.open(pdfUrls.standard, "_blank"),
-                  },
-                  duration: 15000,
+                if (!result.success) {
+                  toast.error(result.error ?? "Failed to create BL")
+                  return
                 }
-              )
-              table.toggleAllRowsSelected(false)
-            })
-          }}
-        >
-          {isPending ? (
-            <Loader2 className="mr-2 size-4 animate-spin" />
-          ) : (
-            <FileText className="mr-2 size-4" />
-          )}
-          Create BL (Bon de Livraison)
-        </Button>
 
-        {lastBL && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5">
-                <FileText className="size-4" />
-                BL: {lastBL.ref}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuItem asChild>
-                <a
-                  href={lastBL.pdfUrls.standard}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Download className="mr-2 size-4" />
-                  Download PDF
-                  <ExternalLink className="ml-auto size-3" />
-                </a>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <a
-                  href={lastBL.pdfUrls.labelsA4}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Download className="mr-2 size-4" />
-                  Labels A4
-                  <ExternalLink className="ml-auto size-3" />
-                </a>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <a
-                  href={lastBL.pdfUrls.labels10x10}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Download className="mr-2 size-4" />
-                  Labels 10x10cm
-                  <ExternalLink className="ml-auto size-3" />
-                </a>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+                const { deliveryNoteRef, pdfUrls, count } = result.data!
+
+                setLastBL({ ref: deliveryNoteRef, pdfUrls })
+                toast.success(
+                  `BL ${deliveryNoteRef} created with ${count} parcel(s)`,
+                  {
+                    action: {
+                      label: "Download PDF",
+                      onClick: () => window.open(pdfUrls.standard, "_blank"),
+                    },
+                    duration: 15000,
+                  }
+                )
+                table.toggleAllRowsSelected(false)
+              })
+            }}
+          >
+            {isPending ? (
+              <Loader2 className="mr-2 size-4 animate-spin" />
+            ) : (
+              <FileText className="mr-2 size-4" />
+            )}
+            Create BL (Bon de Livraison)
+          </Button>
+        </PermissionGate>
+
+        <PermissionGate permission="delivery:manage">
+          {lastBL && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-1.5">
+                  <FileText className="size-4" />
+                  BL: {lastBL.ref}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                <DropdownMenuItem asChild>
+                  <a
+                    href={lastBL.pdfUrls.standard}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Download className="mr-2 size-4" />
+                    Download PDF
+                    <ExternalLink className="ml-auto size-3" />
+                  </a>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <a
+                    href={lastBL.pdfUrls.labelsA4}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Download className="mr-2 size-4" />
+                    Labels A4
+                    <ExternalLink className="ml-auto size-3" />
+                  </a>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <a
+                    href={lastBL.pdfUrls.labels10x10}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Download className="mr-2 size-4" />
+                    Labels 10x10cm
+                    <ExternalLink className="ml-auto size-3" />
+                  </a>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </PermissionGate>
       </div>
 
       <div className="flex items-center gap-2 text-sm text-muted-foreground">

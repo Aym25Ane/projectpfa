@@ -2,10 +2,13 @@
 
 import type { ProductDetailData } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
 export async function getProductById(id: number) {
+  await requirePermission("products:view")
+
   return await unstable_cache(
     async (): Promise<ProductDetailData | null> => {
       try {
@@ -107,6 +110,8 @@ export async function getProductById(id: number) {
 }
 
 export async function getProductStockSummary(productId: number) {
+  await requirePermission("products:view")
+
   try {
     const stockData = await db.productVariantAssignment.findMany({
       where: {
@@ -192,6 +197,8 @@ export async function getProductStockSummary(productId: number) {
 }
 
 export async function getProductVariantStockDetails(productId: number) {
+  await requirePermission("products:view")
+
   try {
     const stockData = await db.productVariantAssignment.findMany({
       where: {
@@ -234,6 +241,8 @@ export async function generateBarcodes(
   variantId: number,
   quantity: number
 ) {
+  await requirePermission("products:update")
+
   try {
     // Find the ProductVariantAssignment
     const productVariantAssignment =

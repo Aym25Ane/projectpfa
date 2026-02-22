@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache"
 import { redirect } from "next/navigation"
 import { auth } from "@/auth"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import {
   buildProductVisibilityWhere,
@@ -15,6 +16,7 @@ export async function getProductDetails(
   productId: number,
   warehouseId?: number
 ) {
+  await requirePermission("inventory:view")
   const session = await auth()
   if (!session?.user?.id) {
     redirect("/sign-in")
@@ -247,6 +249,7 @@ export async function getProductVariantStock(
   variantAssignmentId: number,
   warehouseId?: number
 ) {
+  await requirePermission("inventory:view")
   const session = await auth()
   if (!session?.user?.id) {
     redirect("/sign-in")

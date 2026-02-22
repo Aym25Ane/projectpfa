@@ -2,6 +2,7 @@
 
 import type { DeliveryFeeWithRelations } from "../../../deliveryFee/types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
@@ -10,6 +11,8 @@ export async function getDeliveryFeesForCompany(
   companyId: number,
   searchParams: Record<string, string | string[] | undefined>
 ) {
+  await requirePermission("delivery-companies:view")
+
   const page = parseInt((searchParams.page as string) || "1")
   const perPage = parseInt((searchParams.perPage as string) || "10")
   const search = searchParams.search as string | undefined
@@ -124,6 +127,8 @@ export async function getDeliveryFeesForCompany(
 
 // Get all warehouses for filter dropdown
 export async function getWarehouses() {
+  await requirePermission("delivery-companies:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -147,6 +152,8 @@ export async function getWarehouses() {
 
 // Get warehouse counts for filters (for a specific company)
 export async function getWarehouseCounts() {
+  await requirePermission("delivery-companies:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -202,6 +209,8 @@ export async function getWarehouseCounts() {
 
 // Get delivery type counts for filters
 export async function getDeliveryTypeCounts() {
+  await requirePermission("delivery-companies:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -229,6 +238,8 @@ export async function getDeliveryTypeCounts() {
 
 // Get company statistics
 export async function getCompanyStats(companyId: number) {
+  await requirePermission("delivery-companies:view")
+
   return await unstable_cache(
     async () => {
       try {

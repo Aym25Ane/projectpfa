@@ -1,11 +1,16 @@
 "use server"
 
-import type { PurchaseBatchDetailWithRelations } from "../types"
-import { db } from "@/lib/prisma"
-import { unstable_cache } from "@/lib/unstable-cache"
 import { notFound } from "next/navigation"
 
+import type { PurchaseBatchDetailWithRelations } from "../types"
+
+import { requirePermission } from "@/lib/authorize"
+import { db } from "@/lib/prisma"
+import { unstable_cache } from "@/lib/unstable-cache"
+
 export async function getPurchaseBatchById(id: number) {
+  await requirePermission("purchases:view")
+
   return await unstable_cache(
     async () => {
       try {

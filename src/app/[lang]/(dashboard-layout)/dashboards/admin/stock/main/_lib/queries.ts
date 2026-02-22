@@ -10,6 +10,7 @@ import type {
 } from "../types"
 import type { GetMainStockSchema, GetProductStockSchema } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
@@ -25,6 +26,8 @@ function getStockStatus(quantity: number, reserved: number = 0): StockStatus {
 
 // Get main stock statistics
 export async function getMainStockStatistics(role: UserRole = "admin") {
+  await requirePermission("stock:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -120,6 +123,8 @@ export async function getMainStockStatistics(role: UserRole = "admin") {
 export async function getMainStockProducts(
   input: GetMainStockSchema
 ): Promise<MainStockProductsResult> {
+  await requirePermission("stock:view")
+
   return await unstable_cache(
     async (): Promise<MainStockProductsResult> => {
       try {
@@ -363,6 +368,8 @@ export async function getMainStockProducts(
 
 // Get detailed product stock information
 export async function getProductStockDetails(input: GetProductStockSchema) {
+  await requirePermission("stock:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -493,6 +500,8 @@ export async function getProductStockDetails(input: GetProductStockSchema) {
 
 // Get categories for filter dropdown
 export async function getCategories() {
+  await requirePermission("stock:view")
+
   return await unstable_cache(
     async () => {
       try {

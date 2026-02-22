@@ -1,10 +1,11 @@
 import { cache } from "react"
+
+import type { CategoriesResponse, CategoryWithProductCount } from "../types"
+
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
+
 import { categoriesSearchSchema } from "./validations"
-import type { 
-  CategoryWithProductCount, 
-  CategoriesResponse 
-} from "../types"
 
 // Base include for category with product count
 const categoryInclude = {
@@ -14,7 +15,10 @@ const categoryInclude = {
 } as const
 
 // Build where clause helper
-function buildWhereClause(search?: string, createdAt?: [Date | undefined, Date | undefined]) {
+function buildWhereClause(
+  search?: string,
+  createdAt?: [Date | undefined, Date | undefined]
+) {
   const where: any = {}
 
   if (search) {
@@ -36,9 +40,14 @@ function buildWhereClause(search?: string, createdAt?: [Date | undefined, Date |
 
 // Get all categories with search and pagination
 export const getCategories = cache(
-  async (searchParams: Record<string, string | string[] | undefined>): Promise<CategoriesResponse> => {
+  async (
+    searchParams: Record<string, string | string[] | undefined>
+  ): Promise<CategoriesResponse> => {
+    await requirePermission("categories:view")
+
     try {
-      const { search, page, limit, sort, createdAt } = categoriesSearchSchema.parse(searchParams)
+      const { search, page, limit, sort, createdAt } =
+        categoriesSearchSchema.parse(searchParams)
       const offset = (page - 1) * limit
       const where = buildWhereClause(search, createdAt)
       const orderBy = sort.map((s: any) => ({ [s.field]: s.direction }))
@@ -68,11 +77,13 @@ export const getCategories = cache(
 
 // Get single category by ID
 export const getCategoryById = cache(async (id: number) => {
+  await requirePermission("categories:view")
+
   try {
-    return await db.category.findUnique({
+    return (await db.category.findUnique({
       where: { id },
       include: categoryInclude,
-    }) as CategoryWithProductCount | null
+    })) as CategoryWithProductCount | null
   } catch (error) {
     console.error("Error fetching category:", error)
     return null
@@ -81,6 +92,8 @@ export const getCategoryById = cache(async (id: number) => {
 
 // Get categories for dropdown/select
 export const getCategoriesForSelect = cache(async () => {
+  await requirePermission("categories:view")
+
   try {
     return await db.category.findMany({
       select: { id: true, name: true, slug: true },

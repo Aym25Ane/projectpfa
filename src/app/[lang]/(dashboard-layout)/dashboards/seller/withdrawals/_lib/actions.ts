@@ -3,15 +3,14 @@
 import { revalidatePath, revalidateTag } from "next/cache"
 import { auth } from "@/auth"
 
-import type { CreateWithdrawalSchema, CancelWithdrawalSchema } from "./schemas"
+import type { CancelWithdrawalSchema, CreateWithdrawalSchema } from "./schemas"
 
+import { requirePermission } from "@/lib/authorize"
 import { getEffectiveSellerId } from "@/lib/data-scope"
 import { getErrorMessage } from "@/lib/handle-error"
 import { db } from "@/lib/prisma"
-import {
-  createWithdrawalSchema,
-  cancelWithdrawalSchema,
-} from "./schemas"
+
+import { cancelWithdrawalSchema, createWithdrawalSchema } from "./schemas"
 
 // ============================================================================
 // Seller Actions
@@ -21,6 +20,8 @@ import {
  * Create a new withdrawal request for the seller
  */
 export async function createWithdrawalRequest(input: CreateWithdrawalSchema) {
+  await requirePermission("withdrawals:view")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -117,7 +118,11 @@ const MINIMUM_WITHDRAWAL_AMOUNT = 100
  * Create a withdrawal request for ALL available benefits (automatic selection)
  * This is the new simplified flow where seller doesn't select individual orders
  */
-export async function createWithdrawalRequestForAll(input?: { notes?: string }) {
+export async function createWithdrawalRequestForAll(input?: {
+  notes?: string
+}) {
+  await requirePermission("withdrawals:view")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -153,7 +158,8 @@ export async function createWithdrawalRequestForAll(input?: { notes?: string }) 
     if (totalAmount <= 0) {
       return {
         success: false,
-        error: "Cannot request withdrawal. Your total available amount is negative or zero due to order adjustments.",
+        error:
+          "Cannot request withdrawal. Your total available amount is negative or zero due to order adjustments.",
       }
     }
 
@@ -222,6 +228,8 @@ export async function createWithdrawalRequestForAll(input?: { notes?: string }) 
  * Cancel a pending withdrawal request (seller can only cancel their own pending requests)
  */
 export async function cancelWithdrawalRequest(input: CancelWithdrawalSchema) {
+  await requirePermission("withdrawals:view")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -247,7 +255,8 @@ export async function cancelWithdrawalRequest(input: CancelWithdrawalSchema) {
     if (!["PENDING", "REVIEWING"].includes(withdrawal.status)) {
       return {
         success: false,
-        error: "This withdrawal cannot be cancelled. Only pending or reviewing withdrawals can be cancelled.",
+        error:
+          "This withdrawal cannot be cancelled. Only pending or reviewing withdrawals can be cancelled.",
       }
     }
 
@@ -297,6 +306,8 @@ export async function getSellerWithdrawals(options?: {
   limit?: number
   status?: string
 }) {
+  await requirePermission("withdrawals:view")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -350,6 +361,8 @@ export async function getSellerWithdrawals(options?: {
  * Get withdrawal details with orders
  */
 export async function getWithdrawalDetails(withdrawalId: string) {
+  await requirePermission("withdrawals:view")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {

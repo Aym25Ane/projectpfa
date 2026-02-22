@@ -2,6 +2,8 @@
 
 import { revalidateTag } from "next/cache"
 import { z } from "zod"
+
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 // Schema for generating barcodes - quantity removed since we always generate 1 per assignment
@@ -11,29 +13,34 @@ const generateBarcodesSchema = z.object({
   quantity: z.number().min(1).max(1), // Only allow 1 for this new approach
 })
 
-export async function generateProductBarcodes(input: z.infer<typeof generateBarcodesSchema>) {
+export async function generateProductBarcodes(
+  input: z.infer<typeof generateBarcodesSchema>
+) {
+  await requirePermission("products:update")
+
   try {
     const validatedInput = generateBarcodesSchema.parse(input)
     const { productId, productVariantId, quantity: _quantity } = validatedInput
 
     // Get product and find the specific ProductVariantAssignment
-    const productVariantAssignment = await db.productVariantAssignment.findFirst({
-      where: {
-        productId,
-        productVariantId,
-        isActive: true,
-      },
-      include: {
-        product: true,
-        productVariant: {
-          include: {
-            color: true,
-            size: true,
-            customType: true,
+    const productVariantAssignment =
+      await db.productVariantAssignment.findFirst({
+        where: {
+          productId,
+          productVariantId,
+          isActive: true,
+        },
+        include: {
+          product: true,
+          productVariant: {
+            include: {
+              color: true,
+              size: true,
+              customType: true,
+            },
           },
         },
-      },
-    })
+      })
 
     if (!productVariantAssignment) {
       return {
@@ -77,11 +84,11 @@ export async function generateProductBarcodes(input: z.infer<typeof generateBarc
     revalidateTag(`product-${productId}`)
     revalidateTag("barcodes")
 
-    const variantName = `${productVariant.color?.name || 'Unknown'} / ${productVariant.size?.name || 'Unknown'}`
-    
+    const variantName = `${productVariant.color?.name || "Unknown"} / ${productVariant.size?.name || "Unknown"}`
+
     return {
       success: true,
-      message: existingStandardBarcode 
+      message: existingStandardBarcode
         ? `Standard QR code already exists for ${product.name} - ${variantName}`
         : `Generated standard QR code for ${product.name} - ${variantName}`,
       barcodes: barcodesCreated,
@@ -108,10 +115,14 @@ const updateProductStatusSchema = z.object({
   status: z.enum(["DRAFT", "AVAILABLE", "SOLD_OUT"]),
 })
 
-export async function updateProductStatus(input: z.infer<typeof updateProductStatusSchema>) {
+export async function updateProductStatus(
+  input: z.infer<typeof updateProductStatusSchema>
+) {
+  await requirePermission("products:update")
+
   try {
     const validatedInput = updateProductStatusSchema.parse(input)
-    
+
     await db.product.update({
       where: { id: validatedInput.id },
       data: { status: validatedInput.status },
@@ -141,11 +152,13 @@ export async function updateProductStatus(input: z.infer<typeof updateProductSta
 
 // Refresh product data cache
 export async function refreshProductData(productId: number) {
+  await requirePermission("products:view")
+
   try {
     revalidateTag(`product-${productId}`)
     revalidateTag(`product-detail-${productId}`)
     revalidateTag("products")
-    
+
     return {
       success: true,
       message: "Product data refreshed",

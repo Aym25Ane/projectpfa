@@ -7,10 +7,13 @@ import type {
   UpdateWarehouseSchema,
 } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { getErrorMessage } from "@/lib/handle-error"
 import { db } from "@/lib/prisma"
 
 export async function createWarehouse(input: CreateWarehouseSchema) {
+  await requirePermission("warehouses:manage")
+
   unstable_noStore()
 
   try {
@@ -70,6 +73,8 @@ export async function createWarehouse(input: CreateWarehouseSchema) {
 }
 
 export async function updateWarehouse(input: UpdateWarehouseSchema) {
+  await requirePermission("warehouses:manage")
+
   unstable_noStore()
 
   try {
@@ -154,6 +159,8 @@ export async function updateWarehouse(input: UpdateWarehouseSchema) {
 }
 
 export async function deleteWarehouses(input: { ids: number[] }) {
+  await requirePermission("warehouses:manage")
+
   unstable_noStore()
 
   try {
@@ -214,6 +221,8 @@ export async function updateWarehouseStatus(input: {
   ids: number[]
   isActive: boolean
 }) {
+  await requirePermission("warehouses:manage")
+
   unstable_noStore()
 
   try {
@@ -241,6 +250,8 @@ export async function updateWarehouseDeliveryCompany(input: {
   warehouseId: number
   deliveryCompanyId: number | null
 }) {
+  await requirePermission("warehouses:manage")
+
   unstable_noStore()
 
   try {
@@ -293,6 +304,8 @@ export async function updateWarehouseDeliveryCompany(input: {
 
 // Get active delivery companies for warehouse forms (server action for client components)
 export async function getDeliveryCompaniesForSelect() {
+  await requirePermission("warehouses:view")
+
   try {
     const companies = await db.deliveryCompany.findMany({
       where: { isActive: true },

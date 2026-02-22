@@ -2,11 +2,14 @@
 
 import type { EditCustomerLookupSchema } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
 // Get order for editing with all necessary relations
 export async function getOrderForEdit(orderId: number) {
+  await requirePermission("orders:view")
+
   return await unstable_cache(
     async () => {
       const order = await db.order.findUnique({
@@ -108,6 +111,8 @@ export async function getWarehouseProductsForEdit(
   page = 1,
   limit = 20
 ) {
+  await requirePermission("orders:view")
+
   return await unstable_cache(
     async () => {
       const searchCondition = search
@@ -193,6 +198,8 @@ export async function getWarehouseProductsForEdit(
 
 // Get delivery fees for the warehouse's city
 export async function getDeliveryFeesForEdit(warehouseId: number) {
+  await requirePermission("orders:view")
+
   return await unstable_cache(
     async () => {
       const warehouse = await db.warehouse.findUnique({
@@ -223,6 +230,8 @@ export async function getDeliveryFeesForEdit(warehouseId: number) {
 
 // Lookup customer by phone for edit (excluding current order)
 export async function lookupCustomerForEdit(input: EditCustomerLookupSchema) {
+  await requirePermission("orders:view")
+
   return await unstable_cache(
     async () => {
       const customer = await db.customer.findUnique({
@@ -290,6 +299,8 @@ export async function lookupCustomerForEdit(input: EditCustomerLookupSchema) {
 
 // Get all customers for dropdown/search
 export async function getCustomersForEdit(search?: string) {
+  await requirePermission("orders:view")
+
   return await unstable_cache(
     async () => {
       const where = search
@@ -329,6 +340,8 @@ export async function getProductForEditQRScan(
   warehouseId: number,
   excludeOrderId: number
 ) {
+  await requirePermission("orders:view")
+
   return await unstable_cache(
     async () => {
       // Parse QR code format: PRODUCTCODE-VARIANTID-ASSIGNMENTID

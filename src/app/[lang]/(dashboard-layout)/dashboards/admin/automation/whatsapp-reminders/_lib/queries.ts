@@ -6,11 +6,14 @@ import type {
   WhatsappReminderPageData,
 } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 export const WHATSAPP_REMINDER_TYPE = AutomatedReminderType.WHATSAPP_STOCK
 
 export async function getWhatsappReminderPageData(): Promise<WhatsappReminderPageData> {
+  await requirePermission("notifications:manage")
+
   const reminder = await db.automatedReminder.findFirst({
     where: { type: WHATSAPP_REMINDER_TYPE },
     include: {
@@ -86,6 +89,8 @@ export async function getWhatsappReminderPageData(): Promise<WhatsappReminderPag
 export async function getProductInventorySnapshots(
   productIds: number[]
 ): Promise<ProductInventorySnapshot[]> {
+  await requirePermission("notifications:manage")
+
   if (productIds.length === 0) {
     return []
   }
@@ -174,6 +179,8 @@ export async function getProductInventorySnapshots(
 }
 
 export async function getSellerRecipients(): Promise<SellerRecipient[]> {
+  await requirePermission("notifications:manage")
+
   const sellers = await db.user.findMany({
     where: {
       userRoles: {

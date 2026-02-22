@@ -2,6 +2,7 @@
  * Webhook Logs Queries
  */
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 export interface WebhookLogFilters {
@@ -14,6 +15,8 @@ export interface WebhookLogFilters {
 }
 
 export async function getWebhookLogs(filters: WebhookLogFilters) {
+  await requirePermission("delivery-companies:view")
+
   const {
     companyId,
     processed,
@@ -59,6 +62,8 @@ export async function getWebhookLogs(filters: WebhookLogFilters) {
 }
 
 export async function getWebhookStats(companyId: number) {
+  await requirePermission("delivery-companies:view")
+
   const now = new Date()
   const last24h = new Date(now.getTime() - 24 * 60 * 60 * 1000)
   const last7d = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
@@ -123,6 +128,8 @@ export async function getWebhookStats(companyId: number) {
 }
 
 export async function getWebhookLogById(logId: string) {
+  await requirePermission("delivery-companies:view")
+
   return db.deliveryWebhookLog.findUnique({
     where: { id: logId },
     include: {

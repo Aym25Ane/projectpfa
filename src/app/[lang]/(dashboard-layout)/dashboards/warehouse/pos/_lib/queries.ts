@@ -4,11 +4,14 @@ import { auth } from "@/auth"
 
 import type { ProductSearchParams } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { hasRole } from "@/lib/rbac"
 
 // Get products available in the user's warehouse
 export async function getWarehouseProducts(params: ProductSearchParams = {}) {
+  await requirePermission("pos:access")
+
   try {
     const session = await auth()
 
@@ -122,6 +125,8 @@ export async function getWarehouseProducts(params: ProductSearchParams = {}) {
 
 // Get all categories
 export async function getCategories() {
+  await requirePermission("pos:access")
+
   try {
     const categories = await db.category.findMany({
       orderBy: {
@@ -144,6 +149,8 @@ export async function getCategories() {
 
 // Get delivery fees for the warehouse
 export async function getDeliveryFees() {
+  await requirePermission("pos:access")
+
   try {
     const session = await auth()
 

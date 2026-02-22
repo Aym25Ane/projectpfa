@@ -1,15 +1,16 @@
 "use client"
 
 import * as React from "react"
+import { ProductStatus } from "@prisma/client"
 import { SelectTrigger } from "@radix-ui/react-select"
 import { toast } from "sonner"
-import { Download, Trash2, Package } from "lucide-react"
+import { Download, Package, Trash2 } from "lucide-react"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type { Table } from "@tanstack/react-table"
 import type { ProductTableData } from "./products-table-columns"
 
 import { exportTableToCSV } from "@/lib/export"
-import { ProductStatus } from "@prisma/client"
 
 import {
   Select,
@@ -18,13 +19,13 @@ import {
   SelectItem,
 } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import {
   DataTableActionBar,
   DataTableActionBarAction,
   DataTableActionBarSelection,
 } from "@/components/data-table/data-table-action-bar"
-import { updateProductStatus, deleteProducts } from "../_lib/actions"
-import type { DictionaryType } from "@/lib/get-dictionary"
+import { deleteProducts, updateProductStatus } from "../_lib/actions"
 
 const _actions = ["update-status", "export", "delete"] as const
 
@@ -35,7 +36,10 @@ interface ProductsTableActionBarProps {
   dictionary: DictionaryType["adminDashboard"]["products"]["list"]
 }
 
-export function ProductsTableActionBar({ table, dictionary }: ProductsTableActionBarProps) {
+export function ProductsTableActionBar({
+  table,
+  dictionary,
+}: ProductsTableActionBarProps) {
   const rows = table.getFilteredSelectedRowModel().rows
   const [isPending, startTransition] = React.useTransition()
   const [currentAction, setCurrentAction] = React.useState<Action | null>(null)
@@ -102,44 +106,56 @@ export function ProductsTableActionBar({ table, dictionary }: ProductsTableActio
         className="hidden data-[orientation=vertical]:h-5 sm:block"
       />
       <div className="flex items-center gap-1.5">
-        <Select
-          onValueChange={(value: string) =>
-            onStatusUpdate(value as ProductStatus)
-          }
-        >
-          <SelectTrigger asChild>
-            <DataTableActionBarAction
-              size="icon"
-              tooltip={dictionary.actions.updateStatus}
-              isPending={getIsActionPending("update-status")}
-            >
-              <Package />
-            </DataTableActionBarAction>
-          </SelectTrigger>
-          <SelectContent align="center">
-            <SelectGroup>
-              <SelectItem value={ProductStatus.DRAFT}>{dictionary.actions.setStatusAsDraft}</SelectItem>
-              <SelectItem value={ProductStatus.AVAILABLE}>{dictionary.actions.setStatusAsAvailable}</SelectItem>
-              <SelectItem value={ProductStatus.SOLD_OUT}>{dictionary.actions.setStatusAsSoldOut}</SelectItem>
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-        <DataTableActionBarAction
-          size="icon"
-          tooltip={dictionary.actions.exportProducts}
-          isPending={getIsActionPending("export")}
-          onClick={onProductExport}
-        >
-          <Download />
-        </DataTableActionBarAction>
-        <DataTableActionBarAction
-          size="icon"
-          tooltip={dictionary.actions.deleteProducts}
-          isPending={getIsActionPending("delete")}
-          onClick={onProductDelete}
-        >
-          <Trash2 />
-        </DataTableActionBarAction>
+        <PermissionGate permission="products:update">
+          <Select
+            onValueChange={(value: string) =>
+              onStatusUpdate(value as ProductStatus)
+            }
+          >
+            <SelectTrigger asChild>
+              <DataTableActionBarAction
+                size="icon"
+                tooltip={dictionary.actions.updateStatus}
+                isPending={getIsActionPending("update-status")}
+              >
+                <Package />
+              </DataTableActionBarAction>
+            </SelectTrigger>
+            <SelectContent align="center">
+              <SelectGroup>
+                <SelectItem value={ProductStatus.DRAFT}>
+                  {dictionary.actions.setStatusAsDraft}
+                </SelectItem>
+                <SelectItem value={ProductStatus.AVAILABLE}>
+                  {dictionary.actions.setStatusAsAvailable}
+                </SelectItem>
+                <SelectItem value={ProductStatus.SOLD_OUT}>
+                  {dictionary.actions.setStatusAsSoldOut}
+                </SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </PermissionGate>
+        <PermissionGate permission="products:view">
+          <DataTableActionBarAction
+            size="icon"
+            tooltip={dictionary.actions.exportProducts}
+            isPending={getIsActionPending("export")}
+            onClick={onProductExport}
+          >
+            <Download />
+          </DataTableActionBarAction>
+        </PermissionGate>
+        <PermissionGate permission="products:delete">
+          <DataTableActionBarAction
+            size="icon"
+            tooltip={dictionary.actions.deleteProducts}
+            isPending={getIsActionPending("delete")}
+            onClick={onProductDelete}
+          >
+            <Trash2 />
+          </DataTableActionBarAction>
+        </PermissionGate>
       </div>
     </DataTableActionBar>
   )

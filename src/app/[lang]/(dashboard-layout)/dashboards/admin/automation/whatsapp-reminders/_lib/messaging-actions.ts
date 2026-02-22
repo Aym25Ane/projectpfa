@@ -5,6 +5,7 @@ import { auth } from "@/auth"
 
 import type { ProductForStock } from "./messaging-queries"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { hasPermission } from "@/lib/rbac"
 import { getWhatsAppConfigFromDB } from "@/lib/whatsapp/config-service"
@@ -64,6 +65,8 @@ export async function fetchProductsForMessaging(options: {
   pageSize?: number
   search?: string
 }): Promise<FetchProductsResult> {
+  await requirePermission("notifications:manage")
+
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -220,6 +223,8 @@ export async function sendMessageToGroups(
   groupIds: string[],
   message: string
 ): Promise<SendStockUpdateResult> {
+  await requirePermission("notifications:manage")
+
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -369,6 +374,8 @@ export async function sendStockUpdateToGroups(
   warehouseId?: number,
   warehouseName?: string
 ): Promise<SendStockUpdateResult> {
+  await requirePermission("notifications:manage")
+
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -643,6 +650,8 @@ export async function sendTemplateToGroups(
   templateContent: string,
   templateName: string
 ): Promise<SendStockUpdateResult> {
+  await requirePermission("notifications:manage")
+
   const session = await auth()
 
   if (!session?.user?.id) {

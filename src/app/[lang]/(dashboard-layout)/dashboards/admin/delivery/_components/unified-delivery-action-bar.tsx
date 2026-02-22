@@ -7,6 +7,7 @@ import type { Table } from "@tanstack/react-table"
 import type { UnifiedDelivery } from "../_lib/unified-queries"
 
 import { Button } from "@/components/ui/button"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import { DataTableActionBar } from "@/components/data-table/data-table-action-bar"
 import { BulkStatusUpdateDialog } from "./bulk-status-update-dialog"
 
@@ -66,21 +67,23 @@ export function UnifiedDeliveryActionBar({
             {rows.length} selected
             {hasMixed && (
               <span className="ml-2">
-                ({internalDeliveries.length} internal, {externalDeliveries.length}{" "}
-                external)
+                ({internalDeliveries.length} internal,{" "}
+                {externalDeliveries.length} external)
               </span>
             )}
           </div>
 
           {/* Bulk Status Update - works for all deliveries */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setBulkUpdateOpen(true)}
-          >
-            <RefreshCw className="mr-2 size-4" />
-            Update Status
-          </Button>
+          <PermissionGate permission="delivery:manage">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setBulkUpdateOpen(true)}
+            >
+              <RefreshCw className="mr-2 size-4" />
+              Update Status
+            </Button>
+          </PermissionGate>
 
           {/* Actions based on selection type */}
           {hasExternalOnly && (
@@ -99,12 +102,14 @@ export function UnifiedDeliveryActionBar({
       </DataTableActionBar>
 
       {/* Bulk Status Update Dialog */}
-      <BulkStatusUpdateDialog
-        open={bulkUpdateOpen}
-        onOpenChange={setBulkUpdateOpen}
-        deliveries={selectedDeliveries}
-        onSuccess={handleBulkUpdateSuccess}
-      />
+      <PermissionGate permission="delivery:manage">
+        <BulkStatusUpdateDialog
+          open={bulkUpdateOpen}
+          onOpenChange={setBulkUpdateOpen}
+          deliveries={selectedDeliveries}
+          onSuccess={handleBulkUpdateSuccess}
+        />
+      </PermissionGate>
     </>
   )
 }

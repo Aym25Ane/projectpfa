@@ -10,6 +10,7 @@ import type {
   WarehouseInfo,
 } from "@/lib/internal-delivery-pdf"
 
+import { requirePermission } from "@/lib/authorize"
 import { getErrorMessage } from "@/lib/handle-error"
 import {
   generateInternalBLPdf,
@@ -152,6 +153,8 @@ async function generateInternalBLReference(
 export async function createInternalDeliveryNoteBL(input: {
   internalDeliveryIds: string[]
 }): Promise<ActionResponse<InternalBLResult>> {
+  await requirePermission("bl:manage")
+
   try {
     const session = await auth()
     if (!session?.user?.id) {
@@ -433,6 +436,8 @@ interface GetInternalBLListInput {
  * Groups internal deliveries by deliveryNoteRef
  */
 export async function getInternalBLList(input: GetInternalBLListInput = {}) {
+  await requirePermission("bl:view")
+
   const {
     page = 1,
     pageSize = 20,
@@ -564,6 +569,8 @@ export async function getInternalBLList(input: GetInternalBLListInput = {}) {
 export async function getNewInternalParcelCount(
   warehouseId?: number
 ): Promise<number> {
+  await requirePermission("bl:view")
+
   const count = await db.internalDelivery.count({
     where: {
       status: "NEW_PARCEL",
@@ -578,6 +585,8 @@ export async function getNewInternalParcelCount(
  * Get NEW_PARCEL internal deliveries without a BL (for selection)
  */
 export async function getNewInternalParcelsForBL(warehouseId?: number) {
+  await requirePermission("bl:view")
+
   const parcels = await db.internalDelivery.findMany({
     where: {
       status: "NEW_PARCEL",

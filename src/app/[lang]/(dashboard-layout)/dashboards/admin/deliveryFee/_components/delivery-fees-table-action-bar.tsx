@@ -3,7 +3,7 @@
 import * as React from "react"
 import { SelectTrigger } from "@radix-ui/react-select"
 import { toast } from "sonner"
-import { Download, Trash2, ToggleLeft } from "lucide-react"
+import { Download, ToggleLeft, Trash2 } from "lucide-react"
 
 import type { Table } from "@tanstack/react-table"
 import type { DeliveryFeeWithRelations } from "../types"
@@ -17,6 +17,7 @@ import {
   SelectItem,
 } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import {
   DataTableActionBar,
   DataTableActionBarAction,
@@ -32,7 +33,9 @@ interface DeliveryFeesTableActionBarProps {
   table: Table<DeliveryFeeWithRelations>
 }
 
-export function DeliveryFeesTableActionBar({ table }: DeliveryFeesTableActionBarProps) {
+export function DeliveryFeesTableActionBar({
+  table,
+}: DeliveryFeesTableActionBarProps) {
   const rows = table.getFilteredSelectedRowModel().rows
   const [isPending, startTransition] = React.useTransition()
   const [currentAction, setCurrentAction] = React.useState<Action | null>(null)
@@ -55,7 +58,9 @@ export function DeliveryFeesTableActionBar({ table }: DeliveryFeesTableActionBar
           toast.error(error)
           return
         }
-        toast.success(`Delivery fees ${isDefault ? "set as default" : "removed from default"}`)
+        toast.success(
+          `Delivery fees ${isDefault ? "set as default" : "removed from default"}`
+        )
       })
     },
     [rows]
@@ -95,43 +100,49 @@ export function DeliveryFeesTableActionBar({ table }: DeliveryFeesTableActionBar
         className="hidden data-[orientation=vertical]:h-5 sm:block"
       />
       <div className="flex items-center gap-1.5">
-        <Select
-          onValueChange={(value: string) =>
-            onDefaultUpdate(value === "default")
-          }
-        >
-          <SelectTrigger asChild>
-            <DataTableActionBarAction
-              size="icon"
-              tooltip="Update default status"
-              isPending={getIsActionPending("update-default")}
-            >
-              <ToggleLeft />
-            </DataTableActionBarAction>
-          </SelectTrigger>
-          <SelectContent align="center">
-            <SelectGroup>
-              <SelectItem value="default">Set as Default</SelectItem>
-              <SelectItem value="not-default">Remove Default</SelectItem>
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-        <DataTableActionBarAction
-          size="icon"
-          tooltip="Export delivery fees"
-          isPending={getIsActionPending("export")}
-          onClick={onDeliveryFeeExport}
-        >
-          <Download />
-        </DataTableActionBarAction>
-        <DataTableActionBarAction
-          size="icon"
-          tooltip="Delete delivery fees"
-          isPending={getIsActionPending("delete")}
-          onClick={onDeliveryFeeDelete}
-        >
-          <Trash2 />
-        </DataTableActionBarAction>
+        <PermissionGate permission="delivery-fees:manage">
+          <Select
+            onValueChange={(value: string) =>
+              onDefaultUpdate(value === "default")
+            }
+          >
+            <SelectTrigger asChild>
+              <DataTableActionBarAction
+                size="icon"
+                tooltip="Update default status"
+                isPending={getIsActionPending("update-default")}
+              >
+                <ToggleLeft />
+              </DataTableActionBarAction>
+            </SelectTrigger>
+            <SelectContent align="center">
+              <SelectGroup>
+                <SelectItem value="default">Set as Default</SelectItem>
+                <SelectItem value="not-default">Remove Default</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+
+          <DataTableActionBarAction
+            size="icon"
+            tooltip="Delete delivery fees"
+            isPending={getIsActionPending("delete")}
+            onClick={onDeliveryFeeDelete}
+          >
+            <Trash2 />
+          </DataTableActionBarAction>
+        </PermissionGate>
+
+        <PermissionGate permission="delivery-fees:view">
+          <DataTableActionBarAction
+            size="icon"
+            tooltip="Export delivery fees"
+            isPending={getIsActionPending("export")}
+            onClick={onDeliveryFeeExport}
+          >
+            <Download />
+          </DataTableActionBarAction>
+        </PermissionGate>
       </div>
     </DataTableActionBar>
   )

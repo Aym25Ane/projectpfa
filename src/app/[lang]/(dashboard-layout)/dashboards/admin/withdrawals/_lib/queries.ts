@@ -1,10 +1,10 @@
 "use server"
 
-import { auth } from "@/auth"
 import { unstable_cache } from "next/cache"
 
-import { db } from "@/lib/prisma"
+import { requirePermission } from "@/lib/authorize"
 import { getErrorMessage } from "@/lib/handle-error"
+import { db } from "@/lib/prisma"
 
 // ============================================================================
 // Admin Withdrawal Queries (Optimized for Performance)
@@ -15,10 +15,7 @@ import { getErrorMessage } from "@/lib/handle-error"
  */
 export async function getWithdrawalSummary() {
   try {
-    const session = await auth()
-    if (!session?.user?.id) {
-      return { success: false, error: "Unauthorized", data: null }
-    }
+    await requirePermission("withdrawals:view")
 
     const getCachedSummary = unstable_cache(
       async () => {
@@ -36,7 +33,9 @@ export async function getWithdrawalSummary() {
             }),
             // In-review/approved amount (processing)
             db.sellerWithdrawal.aggregate({
-              where: { status: { in: ["REVIEWING", "APPROVED", "PROCESSING"] } },
+              where: {
+                status: { in: ["REVIEWING", "APPROVED", "PROCESSING"] },
+              },
               _sum: { approvedAmount: true, requestedAmount: true },
             }),
             // Total paid all time
@@ -80,10 +79,7 @@ export async function getSellersWithUnclaimedBenefits(options?: {
   limit?: number
 }) {
   try {
-    const session = await auth()
-    if (!session?.user?.id) {
-      return { success: false, error: "Unauthorized", data: null }
-    }
+    await requirePermission("withdrawals:view")
 
     const { minAmount = 500, limit = 20 } = options ?? {}
 
@@ -147,12 +143,11 @@ export async function getSellersWithUnclaimedBenefits(options?: {
 /**
  * Get recent withdrawal activity for activity feed
  */
-export async function getRecentWithdrawalActivity(options?: { limit?: number }) {
+export async function getRecentWithdrawalActivity(options?: {
+  limit?: number
+}) {
   try {
-    const session = await auth()
-    if (!session?.user?.id) {
-      return { success: false, error: "Unauthorized", data: null }
-    }
+    await requirePermission("withdrawals:view")
 
     const { limit = 10 } = options ?? {}
 
@@ -201,10 +196,7 @@ export async function getSellerWithdrawalHistoryAdmin(
   }
 ) {
   try {
-    const session = await auth()
-    if (!session?.user?.id) {
-      return { success: false, error: "Unauthorized", data: null }
-    }
+    await requirePermission("withdrawals:view")
 
     const { page = 1, limit = 20 } = options ?? {}
 
@@ -268,10 +260,7 @@ export async function getSellerAvailableBenefitsAdmin(
   }
 ) {
   try {
-    const session = await auth()
-    if (!session?.user?.id) {
-      return { success: false, error: "Unauthorized", data: null }
-    }
+    await requirePermission("withdrawals:view")
 
     const { page = 1, limit = 50, startDate, endDate } = options ?? {}
 
@@ -339,10 +328,7 @@ export async function getSellerAvailableBenefitsAdmin(
  */
 export async function searchSellersForWithdrawal(search: string, limit = 10) {
   try {
-    const session = await auth()
-    if (!session?.user?.id) {
-      return { success: false, error: "Unauthorized", data: null }
-    }
+    await requirePermission("withdrawals:view")
 
     if (!search || search.length < 2) {
       return { success: true, data: [] }

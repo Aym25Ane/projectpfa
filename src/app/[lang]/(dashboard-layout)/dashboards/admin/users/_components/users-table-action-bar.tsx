@@ -17,6 +17,7 @@ import {
   SelectItem,
 } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import {
   DataTableActionBar,
   DataTableActionBarAction,
@@ -102,43 +103,49 @@ export function UsersTableActionBar({ table }: UsersTableActionBarProps) {
         className="hidden data-[orientation=vertical]:h-5 sm:block"
       />
       <div className="flex items-center gap-1.5">
-        <Select
-          onValueChange={(value: string) =>
-            onVerificationUpdate(value === "verified")
-          }
-        >
-          <SelectTrigger asChild>
-            <DataTableActionBarAction
-              size="icon"
-              tooltip="Update verification"
-              isPending={getIsActionPending("update-verification")}
-            >
-              <UserCheck />
-            </DataTableActionBarAction>
-          </SelectTrigger>
-          <SelectContent align="center">
-            <SelectGroup>
-              <SelectItem value="verified">Verify Users</SelectItem>
-              <SelectItem value="unverified">Unverify Users</SelectItem>
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-        <DataTableActionBarAction
-          size="icon"
-          tooltip="Export users"
-          isPending={getIsActionPending("export")}
-          onClick={onUserExport}
-        >
-          <Download />
-        </DataTableActionBarAction>
-        <DataTableActionBarAction
-          size="icon"
-          tooltip="Delete users"
-          isPending={getIsActionPending("delete")}
-          onClick={onUserDelete}
-        >
-          <Trash2 />
-        </DataTableActionBarAction>
+        <PermissionGate permission="users:manage">
+          <Select
+            onValueChange={(value: string) =>
+              onVerificationUpdate(value === "verified")
+            }
+          >
+            <SelectTrigger asChild>
+              <DataTableActionBarAction
+                size="icon"
+                tooltip="Update verification"
+                isPending={getIsActionPending("update-verification")}
+              >
+                <UserCheck />
+              </DataTableActionBarAction>
+            </SelectTrigger>
+            <SelectContent align="center">
+              <SelectGroup>
+                <SelectItem value="verified">Verify Users</SelectItem>
+                <SelectItem value="unverified">Unverify Users</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </PermissionGate>
+        <PermissionGate permission="users:view">
+          <DataTableActionBarAction
+            size="icon"
+            tooltip="Export users"
+            isPending={getIsActionPending("export")}
+            onClick={onUserExport}
+          >
+            <Download />
+          </DataTableActionBarAction>
+        </PermissionGate>
+        <PermissionGate permission="users:manage">
+          <DataTableActionBarAction
+            size="icon"
+            tooltip="Delete users"
+            isPending={getIsActionPending("delete")}
+            onClick={onUserDelete}
+          >
+            <Trash2 />
+          </DataTableActionBarAction>
+        </PermissionGate>
       </div>
     </DataTableActionBar>
   )

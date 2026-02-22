@@ -5,10 +5,13 @@ import { auth } from "@/auth"
 
 import type { GetStockRequestsSchema } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 // Get current user's warehouse (for warehouse managers)
 export async function getCurrentUserWarehouse() {
+  await requirePermission("stock-requests:view")
+
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Not authenticated")
@@ -279,6 +282,8 @@ const getStockRequestsForWarehouse = unstable_cache(
 
 // Get all stock requests for current warehouse
 export async function getStockRequests(input: GetStockRequestsSchema) {
+  await requirePermission("stock-requests:view")
+
   const warehouse = await getCurrentUserWarehouse()
 
   if (!warehouse) {
@@ -322,6 +327,8 @@ const getStockRequestStatusCountsForWarehouse = unstable_cache(
 )
 
 export async function getStockRequestStatusCounts() {
+  await requirePermission("stock-requests:view")
+
   const warehouse = await getCurrentUserWarehouse()
   if (!warehouse) return {}
 
@@ -362,6 +369,8 @@ const getStockRequestPriorityCountsForWarehouse = unstable_cache(
 )
 
 export async function getStockRequestPriorityCounts() {
+  await requirePermission("stock-requests:view")
+
   const warehouse = await getCurrentUserWarehouse()
   if (!warehouse) return {}
 
@@ -402,6 +411,8 @@ const getStockRequestSourceTypeCountsForWarehouse = unstable_cache(
 )
 
 export async function getStockRequestSourceTypeCounts() {
+  await requirePermission("stock-requests:view")
+
   const warehouse = await getCurrentUserWarehouse()
   if (!warehouse) return {}
 
@@ -410,6 +421,8 @@ export async function getStockRequestSourceTypeCounts() {
 
 // Get single stock request by ID
 export async function getStockRequestById(id: string) {
+  await requirePermission("stock-requests:view")
+
   try {
     const stockRequest = await db.stockRequest.findUnique({
       where: {

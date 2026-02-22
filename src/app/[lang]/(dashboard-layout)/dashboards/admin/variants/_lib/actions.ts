@@ -1,24 +1,28 @@
 "use server"
 
 import { revalidateTag } from "next/cache"
-import { db } from "@/lib/prisma"
-import { 
-  createColorVariantSchema,
-  createSizeVariantSchema,
-  createCustomVariantTypeSchema,
-  updateColorVariantSchema,
-  updateSizeVariantSchema,
-  updateCustomVariantTypeSchema,
-  deleteVariantSchema,
-} from "./validations"
-import { VariantCategory } from "../types"
+
 import type {
   CreateColorVariantInput,
-  CreateSizeVariantInput,
   CreateCustomVariantTypeInput,
+  CreateSizeVariantInput,
   UpdateColorVariantInput,
-  UpdateSizeVariantInput,
   UpdateCustomVariantTypeInput,
+  UpdateSizeVariantInput,
+} from "./validations"
+import { VariantCategory } from "../types"
+
+import { requirePermission } from "@/lib/authorize"
+import { db } from "@/lib/prisma"
+
+import {
+  createColorVariantSchema,
+  createCustomVariantTypeSchema,
+  createSizeVariantSchema,
+  deleteVariantSchema,
+  updateColorVariantSchema,
+  updateCustomVariantTypeSchema,
+  updateSizeVariantSchema,
 } from "./validations"
 
 type ActionResult = {
@@ -33,7 +37,7 @@ type ActionResult = {
 // Common success/error handling
 function handleError(error: any, defaultMessage: string): ActionResult {
   console.error("Variant action error:", error)
-  
+
   if (error.code === "P2002") {
     return {
       success: false,
@@ -43,7 +47,7 @@ function handleError(error: any, defaultMessage: string): ActionResult {
       },
     }
   }
-  
+
   return {
     success: false,
     error: {
@@ -54,10 +58,14 @@ function handleError(error: any, defaultMessage: string): ActionResult {
 }
 
 // Create color variant
-export async function createColorVariant(data: CreateColorVariantInput): Promise<ActionResult> {
+export async function createColorVariant(
+  data: CreateColorVariantInput
+): Promise<ActionResult> {
+  await requirePermission("variants:manage")
+
   try {
     const validatedData = createColorVariantSchema.parse(data)
-    
+
     const newVariant = await db.colorVariant.create({
       data: {
         name: validatedData.name,
@@ -66,7 +74,7 @@ export async function createColorVariant(data: CreateColorVariantInput): Promise
     })
 
     revalidateTag("variants")
-    
+
     return {
       success: true,
       data: newVariant,
@@ -77,13 +85,17 @@ export async function createColorVariant(data: CreateColorVariantInput): Promise
 }
 
 // Create size variant
-export async function createSizeVariant(data: CreateSizeVariantInput): Promise<ActionResult> {
+export async function createSizeVariant(
+  data: CreateSizeVariantInput
+): Promise<ActionResult> {
+  await requirePermission("variants:manage")
+
   try {
     const validatedData = createSizeVariantSchema.parse(data)
-    
+
     // Get next sort order if not provided
-    const sortOrder = validatedData.sortOrder || await getNextSortOrder()
-    
+    const sortOrder = validatedData.sortOrder || (await getNextSortOrder())
+
     const newVariant = await db.sizeVariant.create({
       data: {
         name: validatedData.name,
@@ -92,7 +104,7 @@ export async function createSizeVariant(data: CreateSizeVariantInput): Promise<A
     })
 
     revalidateTag("variants")
-    
+
     return {
       success: true,
       data: newVariant,
@@ -103,10 +115,14 @@ export async function createSizeVariant(data: CreateSizeVariantInput): Promise<A
 }
 
 // Create custom variant type
-export async function createCustomVariantType(data: CreateCustomVariantTypeInput): Promise<ActionResult> {
+export async function createCustomVariantType(
+  data: CreateCustomVariantTypeInput
+): Promise<ActionResult> {
+  await requirePermission("variants:manage")
+
   try {
     const validatedData = createCustomVariantTypeSchema.parse(data)
-    
+
     const newVariant = await db.customVariantType.create({
       data: {
         name: validatedData.name,
@@ -114,7 +130,7 @@ export async function createCustomVariantType(data: CreateCustomVariantTypeInput
     })
 
     revalidateTag("variants")
-    
+
     return {
       success: true,
       data: newVariant,
@@ -125,10 +141,14 @@ export async function createCustomVariantType(data: CreateCustomVariantTypeInput
 }
 
 // Update color variant
-export async function updateColorVariant(data: UpdateColorVariantInput): Promise<ActionResult> {
+export async function updateColorVariant(
+  data: UpdateColorVariantInput
+): Promise<ActionResult> {
+  await requirePermission("variants:manage")
+
   try {
     const validatedData = updateColorVariantSchema.parse(data)
-    
+
     const updatedVariant = await db.colorVariant.update({
       where: { id: validatedData.id },
       data: {
@@ -138,7 +158,7 @@ export async function updateColorVariant(data: UpdateColorVariantInput): Promise
     })
 
     revalidateTag("variants")
-    
+
     return {
       success: true,
       data: updatedVariant,
@@ -149,10 +169,14 @@ export async function updateColorVariant(data: UpdateColorVariantInput): Promise
 }
 
 // Update size variant
-export async function updateSizeVariant(data: UpdateSizeVariantInput): Promise<ActionResult> {
+export async function updateSizeVariant(
+  data: UpdateSizeVariantInput
+): Promise<ActionResult> {
+  await requirePermission("variants:manage")
+
   try {
     const validatedData = updateSizeVariantSchema.parse(data)
-    
+
     const updatedVariant = await db.sizeVariant.update({
       where: { id: validatedData.id },
       data: {
@@ -162,7 +186,7 @@ export async function updateSizeVariant(data: UpdateSizeVariantInput): Promise<A
     })
 
     revalidateTag("variants")
-    
+
     return {
       success: true,
       data: updatedVariant,
@@ -173,10 +197,14 @@ export async function updateSizeVariant(data: UpdateSizeVariantInput): Promise<A
 }
 
 // Update custom variant type
-export async function updateCustomVariantType(data: UpdateCustomVariantTypeInput): Promise<ActionResult> {
+export async function updateCustomVariantType(
+  data: UpdateCustomVariantTypeInput
+): Promise<ActionResult> {
+  await requirePermission("variants:manage")
+
   try {
     const validatedData = updateCustomVariantTypeSchema.parse(data)
-    
+
     const updatedVariant = await db.customVariantType.update({
       where: { id: validatedData.id },
       data: {
@@ -185,7 +213,7 @@ export async function updateCustomVariantType(data: UpdateCustomVariantTypeInput
     })
 
     revalidateTag("variants")
-    
+
     return {
       success: true,
       data: updatedVariant,
@@ -196,17 +224,37 @@ export async function updateCustomVariantType(data: UpdateCustomVariantTypeInput
 }
 
 // Delete single variant
-export async function deleteVariant(data: { id: number; category: VariantCategory }): Promise<ActionResult> {
+export async function deleteVariant(data: {
+  id: number
+  category: VariantCategory
+}): Promise<ActionResult> {
+  await requirePermission("variants:manage")
+
   try {
     const validatedData = deleteVariantSchema.parse(data)
-    
+
     // Check if variant is in use based on the actual schema fields
     const productVariantCount = await db.productVariant.count({
       where: {
         OR: [
-          { colorId: validatedData.category === VariantCategory.COLOR ? validatedData.id : undefined },
-          { sizeId: validatedData.category === VariantCategory.SIZE ? validatedData.id : undefined },
-          { customTypeId: validatedData.category === VariantCategory.CUSTOM ? validatedData.id : undefined },
+          {
+            colorId:
+              validatedData.category === VariantCategory.COLOR
+                ? validatedData.id
+                : undefined,
+          },
+          {
+            sizeId:
+              validatedData.category === VariantCategory.SIZE
+                ? validatedData.id
+                : undefined,
+          },
+          {
+            customTypeId:
+              validatedData.category === VariantCategory.CUSTOM
+                ? validatedData.id
+                : undefined,
+          },
         ],
       },
     })
@@ -239,7 +287,7 @@ export async function deleteVariant(data: { id: number; category: VariantCategor
     }
 
     revalidateTag("variants")
-    
+
     return {
       success: true,
       data: deletedVariant,
@@ -250,7 +298,12 @@ export async function deleteVariant(data: { id: number; category: VariantCategor
 }
 
 // Delete multiple variants
-export async function deleteVariants(data: { ids: number[]; category: VariantCategory }): Promise<ActionResult> {
+export async function deleteVariants(data: {
+  ids: number[]
+  category: VariantCategory
+}): Promise<ActionResult> {
+  await requirePermission("variants:manage")
+
   try {
     if (!data.ids || data.ids.length === 0) {
       return {
@@ -266,9 +319,21 @@ export async function deleteVariants(data: { ids: number[]; category: VariantCat
     const productVariantCount = await db.productVariant.count({
       where: {
         OR: [
-          { colorId: { in: data.category === VariantCategory.COLOR ? data.ids : [] } },
-          { sizeId: { in: data.category === VariantCategory.SIZE ? data.ids : [] } },
-          { customTypeId: { in: data.category === VariantCategory.CUSTOM ? data.ids : [] } },
+          {
+            colorId: {
+              in: data.category === VariantCategory.COLOR ? data.ids : [],
+            },
+          },
+          {
+            sizeId: {
+              in: data.category === VariantCategory.SIZE ? data.ids : [],
+            },
+          },
+          {
+            customTypeId: {
+              in: data.category === VariantCategory.CUSTOM ? data.ids : [],
+            },
+          },
         ],
       },
     })
@@ -301,7 +366,7 @@ export async function deleteVariants(data: { ids: number[]; category: VariantCat
     }
 
     revalidateTag("variants")
-    
+
     return {
       success: true,
       data: { count: deleteResult?.count || 0 },

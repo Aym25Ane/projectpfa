@@ -1,11 +1,12 @@
 "use server"
 
-import type { GetVariantsSchema } from "./validations"
 import type { VariantWithCategory } from "../types"
+import type { GetVariantsSchema } from "./validations"
+import { VariantCategory } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
-import { VariantCategory } from "../types"
 
 // Utility function to convert string or array to array
 function parseFilterValue(value: string | string[] | undefined): string[] {
@@ -26,7 +27,10 @@ const variantInclude = {
 } as const
 
 // Transform variants to unified format
-function transformVariantToUnified(variant: any, category: VariantCategory): VariantWithCategory {
+function transformVariantToUnified(
+  variant: any,
+  category: VariantCategory
+): VariantWithCategory {
   return {
     id: variant.id,
     name: variant.name,
@@ -40,6 +44,8 @@ function transformVariantToUnified(variant: any, category: VariantCategory): Var
 }
 
 export async function getVariants(input: GetVariantsSchema) {
+  await requirePermission("variants:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -145,13 +151,21 @@ export async function getVariants(input: GetVariantsSchema) {
         let totalCount = 0
 
         // Handle category filtering
-        const categoryValues = input.category ? parseFilterValue(input.category) : []
+        const categoryValues = input.category
+          ? parseFilterValue(input.category)
+          : []
         const shouldFilterByCategory = categoryValues.length > 0
-        
+
         // Determine which categories to fetch
-        const categoriesToFetch = shouldFilterByCategory 
-          ? categoryValues.map(c => c.toUpperCase() as VariantCategory).filter(c => Object.values(VariantCategory).includes(c))
-          : [VariantCategory.COLOR, VariantCategory.SIZE, VariantCategory.CUSTOM]
+        const categoriesToFetch = shouldFilterByCategory
+          ? categoryValues
+              .map((c) => c.toUpperCase() as VariantCategory)
+              .filter((c) => Object.values(VariantCategory).includes(c))
+          : [
+              VariantCategory.COLOR,
+              VariantCategory.SIZE,
+              VariantCategory.CUSTOM,
+            ]
 
         if (categoriesToFetch.length === 0) {
           return { data: [], pageCount: 0 }
@@ -203,18 +217,29 @@ export async function getVariants(input: GetVariantsSchema) {
           countPromises.push(Promise.resolve(0))
         }
 
-        const [colors, sizes, customs, colorCount, sizeCount, customCount] = await Promise.all([
-          ...promises,
-          ...countPromises,
-        ])
+        const [colors, sizes, customs, colorCount, sizeCount, customCount] =
+          await Promise.all([...promises, ...countPromises])
 
         // Transform and combine variants
-        const transformedColors = (colors as any[]).map(v => transformVariantToUnified(v, VariantCategory.COLOR))
-        const transformedSizes = (sizes as any[]).map(v => transformVariantToUnified(v, VariantCategory.SIZE))
-        const transformedCustoms = (customs as any[]).map(v => transformVariantToUnified(v, VariantCategory.CUSTOM))
+        const transformedColors = (colors as any[]).map((v) =>
+          transformVariantToUnified(v, VariantCategory.COLOR)
+        )
+        const transformedSizes = (sizes as any[]).map((v) =>
+          transformVariantToUnified(v, VariantCategory.SIZE)
+        )
+        const transformedCustoms = (customs as any[]).map((v) =>
+          transformVariantToUnified(v, VariantCategory.CUSTOM)
+        )
 
-        allVariants = [...transformedColors, ...transformedSizes, ...transformedCustoms]
-        totalCount = (colorCount as number) + (sizeCount as number) + (customCount as number)
+        allVariants = [
+          ...transformedColors,
+          ...transformedSizes,
+          ...transformedCustoms,
+        ]
+        totalCount =
+          (colorCount as number) +
+          (sizeCount as number) +
+          (customCount as number)
 
         // Apply sorting to combined results if needed
         if (input.sort && input.sort.length > 0) {
@@ -236,15 +261,22 @@ export async function getVariants(input: GetVariantsSchema) {
             })
           } else if (field === "createdAt" || field === "updatedAt") {
             allVariants.sort((a, b) => {
-              const aVal = new Date(a[field as keyof VariantWithCategory] as string).getTime()
-              const bVal = new Date(b[field as keyof VariantWithCategory] as string).getTime()
+              const aVal = new Date(
+                a[field as keyof VariantWithCategory] as string
+              ).getTime()
+              const bVal = new Date(
+                b[field as keyof VariantWithCategory] as string
+              ).getTime()
               return desc ? bVal - aVal : aVal - bVal
             })
           }
         }
 
         // Apply pagination manually for combined results
-        const paginatedVariants = allVariants.slice(offset, offset + input.perPage)
+        const paginatedVariants = allVariants.slice(
+          offset,
+          offset + input.perPage
+        )
 
         const pageCount = Math.ceil(totalCount / input.perPage)
         return { data: paginatedVariants, pageCount, totalCount }
@@ -264,6 +296,8 @@ export async function getVariants(input: GetVariantsSchema) {
 // Get variant category counts for filtering
 export const getVariantCategoryCounts = unstable_cache(
   async (): Promise<Record<string, number>> => {
+    await requirePermission("variants:view")
+
     try {
       const [colorCount, sizeCount, customCount] = await Promise.all([
         db.colorVariant.count(),

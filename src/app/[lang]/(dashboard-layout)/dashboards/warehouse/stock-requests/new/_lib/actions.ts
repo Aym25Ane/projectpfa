@@ -6,6 +6,7 @@ import { z } from "zod"
 
 import type { StockRequestCreationResult } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 import { createStockRequestSchema } from "./validations"
@@ -67,6 +68,8 @@ async function generateRequestNumber(): Promise<string> {
 export async function createStockRequest(
   input: z.infer<typeof createStockRequestSchema>
 ): Promise<StockRequestCreationResult> {
+  await requirePermission("stock-requests:create")
+
   try {
     // Validate input
     const validatedInput = createStockRequestSchema.parse(input)
@@ -337,6 +340,8 @@ export async function validateProductVariantForStockRequest(
   sourceType: "MAIN_STOCK" | "WAREHOUSE",
   sourceWarehouseId?: number
 ) {
+  await requirePermission("stock-requests:create")
+
   try {
     if (sourceType === "MAIN_STOCK") {
       const mainStock = await db.mainStock.findFirst({

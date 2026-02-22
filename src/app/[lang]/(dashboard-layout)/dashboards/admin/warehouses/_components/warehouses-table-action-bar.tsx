@@ -10,6 +10,7 @@ import type { WarehouseWithManagers } from "../types"
 import { exportTableToCSV } from "@/lib/export"
 
 import { Separator } from "@/components/ui/separator"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import {
   DataTableActionBar,
   DataTableActionBarAction,
@@ -71,22 +72,26 @@ export function WarehousesTableActionBar({
         className="hidden data-[orientation=vertical]:h-5 sm:block"
       />
       <div className="flex items-center gap-1.5">
-        <DataTableActionBarAction
-          size="icon"
-          tooltip="Export warehouses"
-          isPending={getIsActionPending("export")}
-          onClick={onWarehouseExport}
-        >
-          <Download />
-        </DataTableActionBarAction>
-        <DataTableActionBarAction
-          size="icon"
-          tooltip="Delete warehouses"
-          isPending={getIsActionPending("delete")}
-          onClick={onWarehouseDelete}
-        >
-          <Trash2 />
-        </DataTableActionBarAction>
+        <PermissionGate permission="warehouses:view">
+          <DataTableActionBarAction
+            size="icon"
+            tooltip="Export warehouses"
+            isPending={getIsActionPending("export")}
+            onClick={onWarehouseExport}
+          >
+            <Download />
+          </DataTableActionBarAction>
+        </PermissionGate>
+        <PermissionGate permission="warehouses:manage">
+          <DataTableActionBarAction
+            size="icon"
+            tooltip="Delete warehouses"
+            isPending={getIsActionPending("delete")}
+            onClick={onWarehouseDelete}
+          >
+            <Trash2 />
+          </DataTableActionBarAction>
+        </PermissionGate>
       </div>
     </DataTableActionBar>
   )

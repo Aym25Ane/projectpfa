@@ -45,6 +45,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { PermissionGate } from "@/components/auth/permission-gate"
 
 interface WarehouseUnifiedAddBLContentProps {
   warehouseId: number
@@ -331,17 +332,19 @@ export function WarehouseUnifiedAddBLContent({
               {selectedExternalIds.size} of {externalParcels.length} parcel(s)
               selected
             </p>
-            <Button
-              onClick={handleCreateExternalBL}
-              disabled={isPending || !canCreateExternalBL}
-            >
-              {isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <FileText className="mr-2 h-4 w-4" />
-              )}
-              Create External BL ({selectedExternalIds.size})
-            </Button>
+            <PermissionGate permission="delivery:manage">
+              <Button
+                onClick={handleCreateExternalBL}
+                disabled={isPending || !canCreateExternalBL}
+              >
+                {isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <FileText className="mr-2 h-4 w-4" />
+                )}
+                Create External BL ({selectedExternalIds.size})
+              </Button>
+            </PermissionGate>
           </div>
 
           {/* Validation message */}
@@ -435,17 +438,19 @@ export function WarehouseUnifiedAddBLContent({
               {selectedInternalIds.size} of {internalParcels.length} parcel(s)
               selected
             </p>
-            <Button
-              onClick={handleCreateInternalBL}
-              disabled={isPending || !canCreateInternalBL}
-            >
-              {isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <FileText className="mr-2 h-4 w-4" />
-              )}
-              Create Internal BL ({selectedInternalIds.size})
-            </Button>
+            <PermissionGate permission="bl:manage">
+              <Button
+                onClick={handleCreateInternalBL}
+                disabled={isPending || !canCreateInternalBL}
+              >
+                {isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <FileText className="mr-2 h-4 w-4" />
+                )}
+                Create Internal BL ({selectedInternalIds.size})
+              </Button>
+            </PermissionGate>
           </div>
 
           {/* Internal parcel table */}

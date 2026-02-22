@@ -5,6 +5,7 @@ import { auth } from "@/auth"
 
 import type { InitialBalanceInput, WithdrawalInput } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 import { initialBalanceSchema, withdrawalSchema } from "./validations"
@@ -19,6 +20,8 @@ export async function initializeCashBalance(
   data: InitialBalanceInput
 ) {
   try {
+    await requirePermission("pos:access")
+
     const session = await auth()
     if (!session?.user?.id) {
       return { success: false, error: "Not authenticated" }
@@ -75,6 +78,8 @@ export async function recordWithdrawal(
   data: WithdrawalInput
 ) {
   try {
+    await requirePermission("pos:access")
+
     const session = await auth()
     if (!session?.user?.id) {
       return { success: false, error: "Not authenticated" }
@@ -122,6 +127,8 @@ export async function recordWithdrawal(
  */
 export async function deleteWithdrawal(withdrawalId: number) {
   try {
+    await requirePermission("pos:access")
+
     const session = await auth()
     if (!session?.user?.id) {
       return { success: false, error: "Not authenticated" }

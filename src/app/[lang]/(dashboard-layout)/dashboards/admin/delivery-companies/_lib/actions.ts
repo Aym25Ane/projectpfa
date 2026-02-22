@@ -8,6 +8,7 @@ import type {
   UpdateDeliveryCompanyInput,
 } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 import {
@@ -34,6 +35,8 @@ function revalidateDeliveryCompanies() {
 export async function createDeliveryCompany(
   input: CreateDeliveryCompanyInput
 ): Promise<ActionResponse> {
+  await requirePermission("delivery-companies:manage")
+
   try {
     const validatedInput = createDeliveryCompanySchema.parse(input)
 
@@ -87,6 +90,8 @@ export async function createDeliveryCompany(
 export async function updateDeliveryCompany(
   input: UpdateDeliveryCompanyInput
 ): Promise<ActionResponse> {
+  await requirePermission("delivery-companies:manage")
+
   try {
     const validatedInput = updateDeliveryCompanySchema.parse(input)
 
@@ -159,6 +164,8 @@ export async function updateDeliveryCompany(
 export async function deleteDeliveryCompany(
   input: DeleteDeliveryCompanyInput
 ): Promise<ActionResponse> {
+  await requirePermission("delivery-companies:manage")
+
   try {
     const { id } = deleteDeliveryCompanySchema.parse(input)
 
@@ -224,6 +231,8 @@ export async function deleteDeliveryCompany(
 export async function deleteDeliveryCompanies(
   ids: number[]
 ): Promise<ActionResponse> {
+  await requirePermission("delivery-companies:manage")
+
   try {
     if (ids.length === 0) {
       return {

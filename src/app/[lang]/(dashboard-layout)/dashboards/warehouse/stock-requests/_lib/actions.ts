@@ -9,12 +9,15 @@ import type {
   UpdateStockRequestStatusSchema,
 } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { hasRole } from "@/lib/rbac"
 
 export async function updateStockRequestStatus(
   input: UpdateStockRequestStatusSchema
 ) {
+  await requirePermission("stock-requests:approve")
+
   try {
     await db.stockRequest.updateMany({
       where: {
@@ -46,6 +49,8 @@ export async function updateStockRequestStatus(
 }
 
 export async function deleteStockRequests(input: DeleteStockRequestsSchema) {
+  await requirePermission("stock-requests:create")
+
   const session = await auth()
   if (!session?.user?.id) {
     return {
@@ -128,6 +133,8 @@ export async function deleteStockRequests(input: DeleteStockRequestsSchema) {
 }
 
 export async function cancelStockRequest(input: CancelStockRequestSchema) {
+  await requirePermission("stock-requests:create")
+
   const session = await auth()
   if (!session?.user?.id) {
     return {
@@ -217,6 +224,8 @@ export async function cancelStockRequest(input: CancelStockRequestSchema) {
 // =============================================================================
 
 export async function reviewStockRequest(requestId: string) {
+  await requirePermission("stock-requests:approve")
+
   try {
     const session = await auth()
 
@@ -324,6 +333,8 @@ export async function reviewStockRequest(requestId: string) {
 }
 
 export async function approveStockRequest(requestId: string) {
+  await requirePermission("stock-requests:approve")
+
   try {
     const session = await auth()
 
@@ -434,6 +445,8 @@ export async function rejectStockRequest(
   requestId: string,
   rejectionReason: string
 ) {
+  await requirePermission("stock-requests:approve")
+
   try {
     const session = await auth()
 
@@ -543,6 +556,8 @@ export async function rejectStockRequest(
 }
 
 export async function fulfillStockRequest(requestId: string) {
+  await requirePermission("stock-requests:approve")
+
   try {
     const session = await auth()
 
@@ -656,6 +671,8 @@ export async function partialApproveStockRequest(
   requestId: string,
   itemApprovals: Array<{ itemId: number; approvedQuantity: number }>
 ) {
+  await requirePermission("stock-requests:approve")
+
   try {
     const session = await auth()
 
@@ -789,6 +806,8 @@ export async function partialApproveStockRequest(
 }
 
 export async function completeStockRequest(requestId: string) {
+  await requirePermission("stock-requests:approve")
+
   try {
     const session = await auth()
 

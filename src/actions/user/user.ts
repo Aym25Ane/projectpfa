@@ -15,11 +15,14 @@ import {
   updateUserSchema,
 } from "@/schemas/user-schema"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 // Helper function to assign a role to a user
 export async function assignRoleToUser(userId: string, roleId: string) {
   try {
+    await requirePermission("users:assign-role")
+
     // Check if the user already has this role
     const existingRole = await db.userRole.findFirst({
       where: {
@@ -70,6 +73,8 @@ export async function assignRoleToUser(userId: string, roleId: string) {
 // Fetch all roles (for UI pickers)
 export async function getRoles() {
   try {
+    await requirePermission("users:view")
+
     const roles = await db.role.findMany({
       orderBy: { name: "asc" },
       select: { id: true, name: true, description: true, isSystem: true },
@@ -86,6 +91,8 @@ export async function updateUserRoles(
   input: z.infer<typeof updateUserRolesSchema>
 ) {
   try {
+    await requirePermission("users:assign-role")
+
     const parsed = updateUserRolesSchema.safeParse(input)
     if (!parsed.success) {
       return { success: false, error: "Invalid fields" } as const
@@ -144,6 +151,8 @@ export const updateUsers = async ({
   isVerifiedByAdmin?: boolean
 }) => {
   try {
+    await requirePermission("users:manage")
+
     // Only update fields that exist on the User schema.
     const data: Prisma.UserUpdateManyMutationInput = {}
     if (typeof isVerifiedByAdmin === "boolean") {
@@ -174,6 +183,8 @@ export const updateUsers = async ({
 
 export const deleteUsers = async ({ ids }: { ids: string[] }) => {
   try {
+    await requirePermission("users:manage")
+
     // Delete users in bulk
     const result = await db.user.deleteMany({
       where: {
@@ -193,6 +204,8 @@ export const deleteUsers = async ({ ids }: { ids: string[] }) => {
 
 export const updateUser = async (input: UpdateUserSchema) => {
   try {
+    await requirePermission("users:manage")
+
     const parsed = updateUserSchema.safeParse(input)
     if (!parsed.success) {
       return { success: false, error: "Invalid fields!" } as const
@@ -263,6 +276,8 @@ export const updateUser = async (input: UpdateUserSchema) => {
 
 export const createUser = async (input: CreateUserSchema) => {
   try {
+    await requirePermission("users:manage")
+
     const validatedFields = createUserSchema.safeParse(input)
 
     if (!validatedFields.success) {
@@ -390,6 +405,8 @@ export const createUser = async (input: CreateUserSchema) => {
 
 export async function getProviders() {
   try {
+    await requirePermission("users:view")
+
     // Find users with the Provider role
     const providers = await db.user.findMany({
       where: {
@@ -417,6 +434,8 @@ export async function getProviders() {
 
 export async function getAffiliates() {
   try {
+    await requirePermission("users:view")
+
     // Find users with the Affiliate role
     const affiliates = await db.user.findMany({
       where: {
@@ -444,6 +463,8 @@ export async function getAffiliates() {
 
 export async function getUserWithRoles(id: string) {
   try {
+    await requirePermission("users:view")
+
     const user = await db.user.findUnique({
       where: { id },
       include: {
@@ -491,6 +512,8 @@ export async function getUserWithRoles(id: string) {
 // Get warehouses for delivery personnel selection
 export async function getWarehousesForDeliveryPersonnel() {
   try {
+    await requirePermission("users:view")
+
     const warehouses = await db.warehouse.findMany({
       where: {
         isActive: true,

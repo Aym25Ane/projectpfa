@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
+import { requirePermission } from "@/lib/authorize"
 import { retryWebhook } from "@/lib/delivery-webhook"
 import { db } from "@/lib/prisma"
 
@@ -17,6 +18,8 @@ type ActionResponse<T = unknown> = {
 export async function retryWebhookAction(
   logId: string
 ): Promise<ActionResponse> {
+  await requirePermission("delivery-companies:manage")
+
   try {
     const result = await retryWebhook(logId)
 
@@ -52,6 +55,8 @@ export async function retryWebhookAction(
 export async function retryAllFailedWebhooks(
   companyId: number
 ): Promise<ActionResponse<{ succeeded: number; failed: number }>> {
+  await requirePermission("delivery-companies:manage")
+
   try {
     const failedLogs = await db.deliveryWebhookLog.findMany({
       where: {
@@ -100,6 +105,8 @@ export async function cleanupOldWebhookLogs(
   companyId: number,
   olderThanDays: number = 30
 ): Promise<ActionResponse<{ deleted: number }>> {
+  await requirePermission("delivery-companies:manage")
+
   try {
     const cutoffDate = new Date(
       Date.now() - olderThanDays * 24 * 60 * 60 * 1000

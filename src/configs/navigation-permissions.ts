@@ -70,8 +70,8 @@ export const adminNavigationPermissions: NavigationPermissionMap = {
   "/dashboards/admin/delivery-companies": "delivery-companies:view",
 
   // Content - Bon de Livraison (BL)
-  "/dashboards/admin/bl": "delivery:view",
-  "/dashboards/admin/bl/add": "delivery:manage",
+  "/dashboards/admin/bl": "bl:view",
+  "/dashboards/admin/bl/add": "bl:manage",
 
   // Management - Customers
   "/dashboards/admin/customers": "customers:view",
@@ -87,6 +87,10 @@ export const adminNavigationPermissions: NavigationPermissionMap = {
 
   // Support
   "/dashboards/admin/support/tickets": "support:view",
+
+  // Finance & Notifications
+  "/dashboards/admin/withdrawals": "withdrawals:view",
+  "/dashboards/admin/notifications": "notifications:view",
 
   // Automation
   "/dashboards/admin/whatsapp": "automation:manage",
@@ -134,8 +138,8 @@ export const warehouseNavigationPermissions: NavigationPermissionMap = {
   "/dashboards/warehouse/delivery/returns": "delivery:view",
 
   // Bon de Livraison (BL)
-  "/dashboards/warehouse/bl": "delivery:view",
-  "/dashboards/warehouse/bl/add": "delivery:view",
+  "/dashboards/warehouse/bl": "bl:view",
+  "/dashboards/warehouse/bl/add": "bl:manage",
 
   // Alerts & Monitoring
   "/dashboards/warehouse/alerts": "alerts:view",
@@ -143,6 +147,9 @@ export const warehouseNavigationPermissions: NavigationPermissionMap = {
 
   // Support
   "/dashboards/warehouse/support/tickets": "support:view",
+
+  // Delivery reports
+  "/dashboards/warehouse/shipped-orders": "orders:view",
 
   // Reports
   "/dashboards/warehouse/reports/inventory": "reports:view",
@@ -174,6 +181,11 @@ export const sellerNavigationPermissions: NavigationPermissionMap = {
 
   // Support
   "/dashboards/seller/support/tickets": "support:view",
+
+  // Notifications & finance
+  "/dashboards/seller/notifications": "notifications:view",
+  "/dashboards/seller/withdrawals": "withdrawals:view",
+  "/dashboards/seller/shipped-orders": "orders:view",
 
   // Team Management
   "/dashboards/seller/team": "team:manage",
@@ -359,6 +371,11 @@ export const ALL_NAVIGATION_PERMISSIONS = [
     description: "View delivery list and tracking",
   },
   {
+    name: "delivery:approve-requests",
+    module: "delivery",
+    description: "Approve or reject delivery requests",
+  },
+  {
     name: "delivery:manage",
     module: "delivery",
     description: "Manage delivery orders and status updates",
@@ -421,6 +438,30 @@ export const ALL_NAVIGATION_PERMISSIONS = [
     name: "commissions:view",
     module: "commissions",
     description: "View commissions",
+  },
+
+  // Withdrawals
+  {
+    name: "withdrawals:view",
+    module: "withdrawals",
+    description: "View withdrawals",
+  },
+  {
+    name: "withdrawals:manage",
+    module: "withdrawals",
+    description: "Approve/reject withdrawals",
+  },
+
+  // Bon de Livraison (BL)
+  {
+    name: "bl:view",
+    module: "bl",
+    description: "View bon de livraison",
+  },
+  {
+    name: "bl:manage",
+    module: "bl",
+    description: "Create/manage bon de livraison",
   },
 
   // Support
@@ -518,8 +559,14 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, string[] | "ALL"> = {
     "orders:view",
     "orders:create",
     "orders:update",
+    "orders:cancel",
     "customers:view",
     "customers:manage",
+    "delivery:approve-requests",
+    "withdrawals:view",
+    "withdrawals:manage",
+    "bl:view",
+    "bl:manage",
     "commissions:view",
     "warehouses:view",
     "pos:access",
@@ -536,6 +583,8 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, string[] | "ALL"> = {
     "inventory:view",
     "orders:view",
     "orders:create",
+    "withdrawals:view",
+    "notifications:view",
     "support:view",
     "team:manage",
     "profile:view",

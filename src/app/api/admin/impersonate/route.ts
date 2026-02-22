@@ -8,12 +8,14 @@ import { getUserPermissions, hasPermission } from "@/lib/rbac"
 // Token expiry time: 5 minutes for impersonation sessions
 const TOKEN_EXPIRY_SECONDS = 300
 
-// Secret key for signing impersonation tokens (use env in production)
-const IMPERSONATION_SECRET = new TextEncoder().encode(
-  process.env.AUTH_SECRET ||
-    process.env.NEXTAUTH_SECRET ||
-    "impersonation-secret-key"
-)
+function getImpersonationSecret(): Uint8Array {
+  const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET
+  if (!secret) {
+    throw new Error("AUTH_SECRET or NEXTAUTH_SECRET must be configured")
+  }
+
+  return new TextEncoder().encode(secret)
+}
 
 // Generate a signed JWT token for impersonation
 async function generateImpersonationToken(data: {
@@ -30,7 +32,7 @@ async function generateImpersonationToken(data: {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${TOKEN_EXPIRY_SECONDS}s`)
-    .sign(IMPERSONATION_SECRET)
+    .sign(getImpersonationSecret())
 
   return token
 }
@@ -48,7 +50,7 @@ async function generateReturnToken(data: {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("24h") // Valid for 24 hours
-    .sign(IMPERSONATION_SECRET)
+    .sign(getImpersonationSecret())
 
   return token
 }
@@ -60,7 +62,7 @@ async function verifyImpersonationToken(token: string): Promise<{
   adminEmail: string
 } | null> {
   try {
-    const { payload } = await jwtVerify(token, IMPERSONATION_SECRET)
+    const { payload } = await jwtVerify(token, getImpersonationSecret())
     if (payload.type !== "impersonation") {
       return null
     }

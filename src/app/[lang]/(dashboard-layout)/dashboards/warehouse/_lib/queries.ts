@@ -5,10 +5,13 @@ import { auth } from "@/auth"
 
 import type { StockMovementHistory, WarehouseStats } from "../types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 // Get warehouse managed by current user
 export async function getCurrentManagedWarehouse() {
+  await requirePermission("dashboard:warehouse:access")
+
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Unauthorized")
@@ -51,6 +54,8 @@ export async function getCurrentManagedWarehouse() {
 
 // Get warehouse stats for current manager's warehouse
 export async function getMyWarehouseStats(): Promise<WarehouseStats> {
+  await requirePermission("dashboard:warehouse:access")
+
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Unauthorized")
@@ -157,6 +162,8 @@ export async function getMyWarehouseStockHistory(
   page = 1,
   limit = 20
 ): Promise<{ movements: StockMovementHistory[]; pagination: any }> {
+  await requirePermission("dashboard:warehouse:access")
+
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Unauthorized")

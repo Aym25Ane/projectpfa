@@ -1,11 +1,14 @@
 import type { TransferProduct, Warehouse } from "../types"
 import type { TransferSearchParams } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
 // Get products available for transfer
 export async function getTransferProducts(params: TransferSearchParams) {
+  await requirePermission("stock:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -238,6 +241,8 @@ export async function getTransferProducts(params: TransferSearchParams) {
 
 // Get available warehouses
 export async function getWarehouses() {
+  await requirePermission("stock:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -288,6 +293,8 @@ export async function getWarehouses() {
 
 // Get categories for filtering
 export async function getTransferCategories() {
+  await requirePermission("stock:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -320,6 +327,8 @@ export async function getTransferCategories() {
 export const getProductStockForTransfer = async (
   variantAssignmentId: number
 ) => {
+  await requirePermission("stock:view")
+
   try {
     const assignment = await db.productVariantAssignment.findUnique({
       where: {

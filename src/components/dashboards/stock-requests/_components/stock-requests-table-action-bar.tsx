@@ -31,6 +31,7 @@ import {
   SelectItem,
 } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import {
   DataTableActionBar,
   DataTableActionBarAction,
@@ -156,156 +157,160 @@ export function StockRequestsTableActionBar({
         className="hidden data-[orientation=vertical]:h-5 sm:block"
       />
       <div className="flex items-center gap-1.5">
-        {/* Review Action - For PENDING requests */}
-        {canReview && (
-          <DataTableActionBarAction
-            size="icon"
-            tooltip="Start reviewing"
-            isPending={getIsActionPending("review")}
-            onClick={() => handleBulkAction("review")}
-          >
-            <Eye />
-          </DataTableActionBarAction>
-        )}
-
-        {/* Approve Action - For REVIEWING requests */}
-        {canApprove && (
-          <>
+        <PermissionGate permission="stock-requests:approve">
+          {/* Review Action - For PENDING requests */}
+          {canReview && (
             <DataTableActionBarAction
               size="icon"
-              tooltip="Approve"
-              isPending={getIsActionPending("approve")}
-              onClick={() => handleBulkAction("approve")}
+              tooltip="Start reviewing"
+              isPending={getIsActionPending("review")}
+              onClick={() => handleBulkAction("review")}
             >
-              <Check />
+              <Eye />
             </DataTableActionBarAction>
+          )}
 
-            {/* Partial Approval */}
-            <DataTableActionBarAction
-              size="icon"
-              tooltip="Partial approval"
-              isPending={getIsActionPending("partial")}
-              onClick={() => handleBulkAction("partial")}
-            >
-              <Calculator />
-            </DataTableActionBarAction>
-          </>
-        )}
-
-        {/* Reject Action */}
-        {canReject && (
-          <DataTableActionBarAction
-            size="icon"
-            tooltip="Reject"
-            isPending={getIsActionPending("reject")}
-            onClick={() => handleBulkAction("reject")}
-          >
-            <X />
-          </DataTableActionBarAction>
-        )}
-
-        {/* Fulfill Action - For APPROVED/PARTIALLY_APPROVED requests */}
-        {canFulfill && (
-          <DataTableActionBarAction
-            size="icon"
-            tooltip="Start fulfillment"
-            isPending={getIsActionPending("fulfill")}
-            onClick={() => handleBulkAction("fulfill")}
-          >
-            <Package />
-          </DataTableActionBarAction>
-        )}
-
-        {/* Complete Action - For FULFILLING requests */}
-        {canComplete && (
-          <DataTableActionBarAction
-            size="icon"
-            tooltip="Complete and transfer stock"
-            isPending={getIsActionPending("complete")}
-            onClick={() => handleBulkAction("complete")}
-          >
-            <Check className="text-green-600" />
-          </DataTableActionBarAction>
-        )}
-
-        {/* Show separator if there are any status actions */}
-        {(canReview ||
-          canApprove ||
-          canReject ||
-          canFulfill ||
-          canComplete) && (
-          <Separator
-            orientation="vertical"
-            className="hidden data-[orientation=vertical]:h-5 sm:block"
-          />
-        )}
-
-        {/* Status Update Dropdown - Admin only for manual status changes */}
-        {/* Note: COMPLETED status is not in the dropdown - use the Complete button instead */}
-        {isAdminContext && (
-          <Select
-            onValueChange={(value: string) =>
-              onStatusUpdate(value as StockRequestStatus)
-            }
-          >
-            <SelectTrigger asChild>
+          {/* Approve Action - For REVIEWING requests */}
+          {canApprove && (
+            <>
               <DataTableActionBarAction
                 size="icon"
-                tooltip="Manual status update"
-                isPending={getIsActionPending("update-status")}
+                tooltip="Approve"
+                isPending={getIsActionPending("approve")}
+                onClick={() => handleBulkAction("approve")}
               >
-                <FileText />
+                <Check />
               </DataTableActionBarAction>
-            </SelectTrigger>
-            <SelectContent align="center">
-              <SelectGroup>
-                <SelectItem value={StockRequestStatus.PENDING}>
-                  Set as Pending
-                </SelectItem>
-                <SelectItem value={StockRequestStatus.REVIEWING}>
-                  Set as Reviewing
-                </SelectItem>
-                <SelectItem value={StockRequestStatus.APPROVED}>
-                  Set as Approved
-                </SelectItem>
-                <SelectItem value={StockRequestStatus.PARTIALLY_APPROVED}>
-                  Set as Partially Approved
-                </SelectItem>
-                <SelectItem value={StockRequestStatus.REJECTED}>
-                  Set as Rejected
-                </SelectItem>
-                <SelectItem value={StockRequestStatus.FULFILLING}>
-                  Set as Fulfilling
-                </SelectItem>
-                <SelectItem value={StockRequestStatus.CANCELLED}>
-                  Set as Cancelled
-                </SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        )}
+
+              {/* Partial Approval */}
+              <DataTableActionBarAction
+                size="icon"
+                tooltip="Partial approval"
+                isPending={getIsActionPending("partial")}
+                onClick={() => handleBulkAction("partial")}
+              >
+                <Calculator />
+              </DataTableActionBarAction>
+            </>
+          )}
+
+          {/* Reject Action */}
+          {canReject && (
+            <DataTableActionBarAction
+              size="icon"
+              tooltip="Reject"
+              isPending={getIsActionPending("reject")}
+              onClick={() => handleBulkAction("reject")}
+            >
+              <X />
+            </DataTableActionBarAction>
+          )}
+
+          {/* Fulfill Action - For APPROVED/PARTIALLY_APPROVED requests */}
+          {canFulfill && (
+            <DataTableActionBarAction
+              size="icon"
+              tooltip="Start fulfillment"
+              isPending={getIsActionPending("fulfill")}
+              onClick={() => handleBulkAction("fulfill")}
+            >
+              <Package />
+            </DataTableActionBarAction>
+          )}
+
+          {/* Complete Action - For FULFILLING requests */}
+          {canComplete && (
+            <DataTableActionBarAction
+              size="icon"
+              tooltip="Complete and transfer stock"
+              isPending={getIsActionPending("complete")}
+              onClick={() => handleBulkAction("complete")}
+            >
+              <Check className="text-green-600" />
+            </DataTableActionBarAction>
+          )}
+
+          {/* Show separator if there are any status actions */}
+          {(canReview ||
+            canApprove ||
+            canReject ||
+            canFulfill ||
+            canComplete) && (
+            <Separator
+              orientation="vertical"
+              className="hidden data-[orientation=vertical]:h-5 sm:block"
+            />
+          )}
+
+          {/* Status Update Dropdown - Admin only for manual status changes */}
+          {/* Note: COMPLETED status is not in the dropdown - use the Complete button instead */}
+          {isAdminContext && (
+            <Select
+              onValueChange={(value: string) =>
+                onStatusUpdate(value as StockRequestStatus)
+              }
+            >
+              <SelectTrigger asChild>
+                <DataTableActionBarAction
+                  size="icon"
+                  tooltip="Manual status update"
+                  isPending={getIsActionPending("update-status")}
+                >
+                  <FileText />
+                </DataTableActionBarAction>
+              </SelectTrigger>
+              <SelectContent align="center">
+                <SelectGroup>
+                  <SelectItem value={StockRequestStatus.PENDING}>
+                    Set as Pending
+                  </SelectItem>
+                  <SelectItem value={StockRequestStatus.REVIEWING}>
+                    Set as Reviewing
+                  </SelectItem>
+                  <SelectItem value={StockRequestStatus.APPROVED}>
+                    Set as Approved
+                  </SelectItem>
+                  <SelectItem value={StockRequestStatus.PARTIALLY_APPROVED}>
+                    Set as Partially Approved
+                  </SelectItem>
+                  <SelectItem value={StockRequestStatus.REJECTED}>
+                    Set as Rejected
+                  </SelectItem>
+                  <SelectItem value={StockRequestStatus.FULFILLING}>
+                    Set as Fulfilling
+                  </SelectItem>
+                  <SelectItem value={StockRequestStatus.CANCELLED}>
+                    Set as Cancelled
+                  </SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          )}
+
+          {/* Delete - Admin only for CANCELLED requests */}
+          {canDelete && (
+            <DataTableActionBarAction
+              size="icon"
+              tooltip="Delete cancelled requests"
+              isPending={getIsActionPending("delete")}
+              onClick={() => handleBulkAction("delete")}
+            >
+              <Trash2 />
+            </DataTableActionBarAction>
+          )}
+        </PermissionGate>
 
         {/* Export */}
-        <DataTableActionBarAction
-          size="icon"
-          tooltip="Export stock requests"
-          isPending={getIsActionPending("export")}
-          onClick={onStockRequestExport}
-        >
-          <Download />
-        </DataTableActionBarAction>
-
-        {/* Delete - Admin only for CANCELLED requests */}
-        {canDelete && (
+        <PermissionGate permission="stock-requests:view">
           <DataTableActionBarAction
             size="icon"
-            tooltip="Delete cancelled requests"
-            isPending={getIsActionPending("delete")}
-            onClick={() => handleBulkAction("delete")}
+            tooltip="Export stock requests"
+            isPending={getIsActionPending("export")}
+            onClick={onStockRequestExport}
           >
-            <Trash2 />
+            <Download />
           </DataTableActionBarAction>
-        )}
+        </PermissionGate>
       </div>
     </DataTableActionBar>
   )

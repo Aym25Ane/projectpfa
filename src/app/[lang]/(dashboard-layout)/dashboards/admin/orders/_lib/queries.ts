@@ -4,6 +4,7 @@ import { connection } from "next/server"
 
 import type { GetOrdersSchema } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
@@ -19,6 +20,8 @@ export async function getOrders(
       | "PROCESSING"
   }
 ) {
+  await requirePermission("orders:view")
+
   // Force dynamic rendering - bypass cache for real-time order data across all dashboards
   await connection()
 
@@ -366,6 +369,8 @@ export async function getOrderStatusCounts(
   filterWarehouseId?: number,
   filterSellerId?: string
 ) {
+  await requirePermission("orders:view")
+
   // Force dynamic rendering for real-time status counts
   await connection()
 
@@ -403,6 +408,8 @@ export async function getOrderPaymentStatusCounts(
   filterWarehouseId?: number,
   filterSellerId?: string
 ) {
+  await requirePermission("orders:view")
+
   // Force dynamic rendering for real-time payment status counts
   await connection()
 
@@ -437,6 +444,8 @@ export async function getOrderPaymentStatusCounts(
 }
 
 export async function getWarehousesForFilter() {
+  await requirePermission("orders:view")
+
   return unstable_cache(
     async () => {
       try {
@@ -465,6 +474,8 @@ export async function getWarehousesForFilter() {
 }
 
 export async function getOrderById(id: number) {
+  await requirePermission("orders:view")
+
   // Force dynamic rendering for real-time order data
   await connection()
 
@@ -553,6 +564,8 @@ export async function getOrderById(id: number) {
 }
 
 export async function getWarehouseProducts(warehouseId: number) {
+  await requirePermission("orders:view")
+
   return await unstable_cache(
     async () => {
       try {
@@ -639,6 +652,8 @@ export async function getWarehouseProducts(warehouseId: number) {
 export async function getInDeliveryOrdersWithoutDelivery(
   input: GetOrdersSchema
 ) {
+  await requirePermission("orders:view")
+
   await connection()
 
   try {

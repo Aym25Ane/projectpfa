@@ -5,6 +5,7 @@ import { DeliveryStatusSource, InternalDeliveryStatus } from "@prisma/client"
 
 import type { OzoneCredentials } from "@/lib/ozone-api"
 
+import { requirePermission } from "@/lib/authorize"
 import { createOrderBenefit, voidOrderBenefit } from "@/lib/benefits/service"
 import {
   addParcelsToDeliveryNote,
@@ -72,6 +73,8 @@ export async function getCompanyStatusMappings(companyId: number): Promise<
     }[]
   }>
 > {
+  await requirePermission("delivery-companies:manage")
+
   try {
     const statuses = await db.deliveryCompanyStatus.findMany({
       where: { companyId, isActive: true },
@@ -120,6 +123,8 @@ export async function updateStatusMapping(input: {
   internalStatus: InternalDeliveryStatus
   userId?: string
 }): Promise<ActionResponse> {
+  await requirePermission("delivery-companies:manage")
+
   try {
     // Upsert the mapping
     await db.deliveryStatusMapping.upsert({
@@ -158,6 +163,8 @@ export async function bulkUpdateStatusMappings(input: {
   }>
   userId?: string
 }): Promise<ActionResponse<{ updated: number }>> {
+  await requirePermission("delivery-companies:manage")
+
   try {
     // Validate all external statuses belong to the company
     const externalStatusIds = input.mappings.map((m) => m.externalStatusId)
@@ -238,6 +245,8 @@ export async function sendOrdersToDelivery(input: {
     trackingNumbers: string[]
   }>
 > {
+  await requirePermission("delivery:manage")
+
   try {
     const errors: string[] = []
     let created = 0
@@ -622,6 +631,8 @@ export async function createDeliveryNoteBL(input: {
     count: number
   }>
 > {
+  await requirePermission("delivery:manage")
+
   try {
     if (input.deliveryOrderIds.length === 0) {
       return { success: false, error: "No delivery orders selected" }
@@ -817,6 +828,8 @@ export async function updateDeliveryStatus(input: {
   notes?: string
   userId?: string
 }): Promise<ActionResponse> {
+  await requirePermission("delivery:manage")
+
   try {
     // Get current delivery order
     const deliveryOrder = await db.deliveryOrder.findUnique({
@@ -946,9 +959,14 @@ export async function bulkUpdateDeliveryStatus(input: {
     errors: Array<{ id: string; error: string }>
   }>
 > {
+  await requirePermission("delivery:manage")
+
   console.log("[bulkUpdateDeliveryStatus] ===== FUNCTION CALLED =====")
-  console.log("[bulkUpdateDeliveryStatus] Raw input:", JSON.stringify(input, null, 2))
-  
+  console.log(
+    "[bulkUpdateDeliveryStatus] Raw input:",
+    JSON.stringify(input, null, 2)
+  )
+
   const {
     internalDeliveryIds = [],
     externalDeliveryIds = [],
@@ -965,7 +983,9 @@ export async function bulkUpdateDeliveryStatus(input: {
   })
 
   if (!internalDeliveryIds.length && !externalDeliveryIds.length) {
-    console.log("[bulkUpdateDeliveryStatus] No deliveries provided - returning error")
+    console.log(
+      "[bulkUpdateDeliveryStatus] No deliveries provided - returning error"
+    )
     return { success: false, error: "No deliveries provided" }
   }
 
@@ -980,8 +1000,10 @@ export async function bulkUpdateDeliveryStatus(input: {
   const results: { id: string; success: boolean; error?: string }[] = []
 
   // Check if this is a terminal status
-  const isTerminalSuccess = TERMINAL_SUCCESS_STATUSES.includes(newInternalStatus)
-  const isTerminalFailure = TERMINAL_FAILURE_STATUSES.includes(newInternalStatus)
+  const isTerminalSuccess =
+    TERMINAL_SUCCESS_STATUSES.includes(newInternalStatus)
+  const isTerminalFailure =
+    TERMINAL_FAILURE_STATUSES.includes(newInternalStatus)
 
   console.log("[bulkUpdateDeliveryStatus] Terminal status check:", {
     isTerminalSuccess,
@@ -992,7 +1014,9 @@ export async function bulkUpdateDeliveryStatus(input: {
 
   // Process INTERNAL deliveries
   for (const internalDeliveryId of internalDeliveryIds) {
-    console.log(`[bulkUpdateDeliveryStatus] Processing internal delivery: ${internalDeliveryId}`)
+    console.log(
+      `[bulkUpdateDeliveryStatus] Processing internal delivery: ${internalDeliveryId}`
+    )
     try {
       // Get current internal delivery
       const internalDelivery = await db.internalDelivery.findUnique({
@@ -1044,22 +1068,28 @@ export async function bulkUpdateDeliveryStatus(input: {
           updateData.completedAt = new Date()
         }
 
-        console.log(`[bulkUpdateDeliveryStatus] Updating internal delivery in transaction:`, {
-          internalDeliveryId,
-          deliveryNumber: internalDelivery.deliveryNumber,
-          updateData,
-        })
+        console.log(
+          `[bulkUpdateDeliveryStatus] Updating internal delivery in transaction:`,
+          {
+            internalDeliveryId,
+            deliveryNumber: internalDelivery.deliveryNumber,
+            updateData,
+          }
+        )
 
         await tx.internalDelivery.update({
           where: { id: internalDeliveryId },
           data: updateData,
         })
 
-        console.log(`[bulkUpdateDeliveryStatus] Creating status history for internal:`, {
-          internalDeliveryId,
-          previousStatus: internalDelivery.status,
-          newStatus: newInternalStatus,
-        })
+        console.log(
+          `[bulkUpdateDeliveryStatus] Creating status history for internal:`,
+          {
+            internalDeliveryId,
+            previousStatus: internalDelivery.status,
+            newStatus: newInternalStatus,
+          }
+        )
 
         // Create status history
         await tx.internalDeliveryStatusHistory.create({
@@ -1074,17 +1104,23 @@ export async function bulkUpdateDeliveryStatus(input: {
 
         // Update parent order status
         if (isTerminalSuccess) {
-          console.log(`[bulkUpdateDeliveryStatus] Updating order to COMPLETED:`, {
-            orderId: internalDelivery.orderId,
-          })
+          console.log(
+            `[bulkUpdateDeliveryStatus] Updating order to COMPLETED:`,
+            {
+              orderId: internalDelivery.orderId,
+            }
+          )
           await tx.order.update({
             where: { id: internalDelivery.orderId },
             data: { status: "COMPLETED" },
           })
         } else if (isTerminalFailure) {
-          console.log(`[bulkUpdateDeliveryStatus] Updating order to RETURNED:`, {
-            orderId: internalDelivery.orderId,
-          })
+          console.log(
+            `[bulkUpdateDeliveryStatus] Updating order to RETURNED:`,
+            {
+              orderId: internalDelivery.orderId,
+            }
+          )
           await tx.order.update({
             where: { id: internalDelivery.orderId },
             data: { status: "RETURNED" },
@@ -1092,10 +1128,13 @@ export async function bulkUpdateDeliveryStatus(input: {
         }
       })
 
-      console.log(`[bulkUpdateDeliveryStatus] Transaction completed successfully for internal:`, {
-        internalDeliveryId,
-        deliveryNumber: internalDelivery.deliveryNumber,
-      })
+      console.log(
+        `[bulkUpdateDeliveryStatus] Transaction completed successfully for internal:`,
+        {
+          internalDeliveryId,
+          deliveryNumber: internalDelivery.deliveryNumber,
+        }
+      )
 
       // Handle benefits AFTER transaction succeeds (outside transaction)
       if (isTerminalSuccess) {
@@ -1113,21 +1152,35 @@ export async function bulkUpdateDeliveryStatus(input: {
         )
       }
 
-      console.log(`[bulkUpdateDeliveryStatus] Internal delivery processed successfully:`, {
-        internalDeliveryId,
-        deliveryNumber: internalDelivery.deliveryNumber,
-      })
+      console.log(
+        `[bulkUpdateDeliveryStatus] Internal delivery processed successfully:`,
+        {
+          internalDeliveryId,
+          deliveryNumber: internalDelivery.deliveryNumber,
+        }
+      )
 
       results.push({ id: internalDeliveryId, success: true })
     } catch (error) {
-      console.error(`[bulkUpdateDeliveryStatus] ===== ERROR updating internal delivery =====`)
-      console.error(`[bulkUpdateDeliveryStatus] Internal Delivery ID: ${internalDeliveryId}`)
-      console.error(`[bulkUpdateDeliveryStatus] Error type: ${error?.constructor?.name}`)
-      console.error(`[bulkUpdateDeliveryStatus] Error message: ${error instanceof Error ? error.message : String(error)}`)
-      console.error(`[bulkUpdateDeliveryStatus] Error stack: ${error instanceof Error ? error.stack : "No stack trace"}`)
+      console.error(
+        `[bulkUpdateDeliveryStatus] ===== ERROR updating internal delivery =====`
+      )
+      console.error(
+        `[bulkUpdateDeliveryStatus] Internal Delivery ID: ${internalDeliveryId}`
+      )
+      console.error(
+        `[bulkUpdateDeliveryStatus] Error type: ${error?.constructor?.name}`
+      )
+      console.error(
+        `[bulkUpdateDeliveryStatus] Error message: ${error instanceof Error ? error.message : String(error)}`
+      )
+      console.error(
+        `[bulkUpdateDeliveryStatus] Error stack: ${error instanceof Error ? error.stack : "No stack trace"}`
+      )
       console.error(`[bulkUpdateDeliveryStatus] Full error object:`, error)
-      
-      const errorMessage = error instanceof Error ? error.message : String(error)
+
+      const errorMessage =
+        error instanceof Error ? error.message : String(error)
       results.push({
         id: internalDeliveryId,
         success: false,
@@ -1263,6 +1316,8 @@ export async function getDeliveryOrderDetails(deliveryOrderId: string): Promise<
     history: Awaited<ReturnType<typeof db.deliveryStatusHistory.findMany>>
   }>
 > {
+  await requirePermission("delivery:view")
+
   try {
     const [deliveryOrder, history] = await Promise.all([
       db.deliveryOrder.findUnique({
@@ -1365,6 +1420,8 @@ export async function createDeliveryCompanyStatus(input: {
   internalStatus?: InternalDeliveryStatus
   userId?: string
 }): Promise<ActionResponse> {
+  await requirePermission("delivery-companies:manage")
+
   try {
     // Check if status code already exists for this company
     const existing = await db.deliveryCompanyStatus.findUnique({
@@ -1435,6 +1492,8 @@ export async function createDeliveryCompanyStatus(input: {
 export async function deleteDeliveryCompanyStatus(
   statusId: number
 ): Promise<ActionResponse> {
+  await requirePermission("delivery-companies:manage")
+
   try {
     // Check if status is in use
     const inUse = await db.deliveryOrder.findFirst({
@@ -1477,6 +1536,8 @@ export async function importDeliveryCompanyStatuses(input: {
 }): Promise<
   ActionResponse<{ imported: number; skipped: number; errors: string[] }>
 > {
+  await requirePermission("delivery-companies:manage")
+
   try {
     const lines = input.csvContent.trim().split("\n")
     if (lines.length < 2) {
@@ -1681,6 +1742,8 @@ export async function testOzoneCredentials(input: {
   customerId: string
   apiKey: string
 }): Promise<ActionResponse<{ valid: boolean }>> {
+  await requirePermission("delivery-companies:manage")
+
   try {
     const { validateCredentials } = await import("@/lib/ozone-api")
 
@@ -1717,6 +1780,8 @@ export async function updateDeliveryCompanyCredentials(input: {
   customerId: string
   apiKey: string
 }): Promise<ActionResponse> {
+  await requirePermission("delivery-companies:manage")
+
   try {
     // Store as JSON (should be encrypted in production)
     const credentialsJson = JSON.stringify({
@@ -1753,6 +1818,8 @@ export async function getDeliveryCompanyCredentials(companyId: number): Promise<
     apiKeyMasked?: string
   }>
 > {
+  await requirePermission("delivery-companies:manage")
+
   try {
     const company = await db.deliveryCompany.findUnique({
       where: { id: companyId },

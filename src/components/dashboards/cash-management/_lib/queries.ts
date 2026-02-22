@@ -18,6 +18,7 @@ import type {
   WarehouseCashSummary,
 } from "./types"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
@@ -98,7 +99,6 @@ function generateAlerts(
       message: "Initial balance not set. Cash tracking may be inaccurate.",
     })
   }
-
   if (largestWithdrawal && largestWithdrawal > LARGE_WITHDRAWAL_THRESHOLD) {
     alerts.push({
       type: "info",
@@ -175,6 +175,8 @@ export async function getCashDashboardData(
   warehouseId: number,
   period: DateRangePreset = "today"
 ): Promise<CashDashboardData> {
+  await requirePermission("pos:access")
+
   return await unstable_cache(
     async () => {
       const { startDate: periodStart, endDate: periodEnd } =
@@ -414,6 +416,8 @@ export async function getCashDashboardData(
  * Get all warehouses cash summary for admin overview
  */
 export async function getAllWarehousesCashData(): Promise<AllWarehousesCashData> {
+  await requirePermission("pos:access")
+
   return await unstable_cache(
     async () => {
       const today = new Date()
@@ -552,6 +556,8 @@ export async function getWithdrawalHistory(
     limit?: number
   }
 ) {
+  await requirePermission("pos:access")
+
   return await unstable_cache(
     async () => {
       const { startDate, endDate, limit = 50 } = options || {}

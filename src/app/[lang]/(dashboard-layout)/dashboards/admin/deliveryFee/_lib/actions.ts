@@ -10,11 +10,14 @@ import type {
   updateDeliveryFeeSchema,
 } from "./validations"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 export async function createDeliveryFee(
   input: z.infer<typeof createDeliveryFeeSchema>
 ) {
+  await requirePermission("delivery-fees:manage")
+
   try {
     // Check if reference already exists
     const existingRef = await db.deliveryFee.findUnique({
@@ -85,6 +88,8 @@ export async function createDeliveryFee(
 export async function updateDeliveryFee(
   input: z.infer<typeof updateDeliveryFeeSchema>
 ) {
+  await requirePermission("delivery-fees:manage")
+
   try {
     // Check if reference already exists (excluding current record)
     const existingRef = await db.deliveryFee.findFirst({
@@ -163,6 +168,8 @@ export async function updateDeliveryFee(
 export async function deleteDeliveryFee(
   input: z.infer<typeof deleteDeliveryFeeSchema>
 ) {
+  await requirePermission("delivery-fees:manage")
+
   try {
     await db.deliveryFee.delete({
       where: { id: input.id },
@@ -186,6 +193,8 @@ export async function deleteDeliveryFee(
 export async function bulkDeleteDeliveryFees(
   input: z.infer<typeof bulkDeleteDeliveryFeesSchema>
 ) {
+  await requirePermission("delivery-fees:manage")
+
   try {
     await db.deliveryFee.deleteMany({
       where: {
@@ -214,6 +223,8 @@ export async function updateDeliveryFees(input: {
   ids: number[]
   isDefault: boolean
 }) {
+  await requirePermission("delivery-fees:manage")
+
   try {
     // If setting as default, first unset all others
     if (input.isDefault) {
@@ -250,6 +261,8 @@ export async function updateDeliveryFees(input: {
 }
 
 export async function deleteDeliveryFees(input: { ids: number[] }) {
+  await requirePermission("delivery-fees:manage")
+
   try {
     await db.deliveryFee.deleteMany({
       where: {

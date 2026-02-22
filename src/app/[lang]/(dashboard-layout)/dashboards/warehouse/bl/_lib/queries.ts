@@ -1,5 +1,6 @@
 import "server-only"
 
+import { requirePermission } from "@/lib/authorize"
 import { getDeliveryNotePdfUrls } from "@/lib/ozone-api"
 import { db } from "@/lib/prisma"
 
@@ -23,6 +24,8 @@ interface GetBLListForWarehouseInput {
  * Groups delivery orders by deliveryNoteRef
  */
 export async function getBLListForWarehouse(input: GetBLListForWarehouseInput) {
+  await requirePermission("bl:view")
+
   const {
     warehouseId,
     page = 1,
@@ -152,6 +155,8 @@ export async function getBLListForWarehouse(input: GetBLListForWarehouseInput) {
 export async function getNewParcelCountForWarehouse(
   warehouseId: number
 ): Promise<number> {
+  await requirePermission("bl:view")
+
   const count = await db.deliveryOrder.count({
     where: {
       warehouseId,
@@ -166,6 +171,8 @@ export async function getNewParcelCountForWarehouse(
  * Get NEW_PARCEL orders without a BL (for selection) - scoped to warehouse
  */
 export async function getNewParcelsForBLByWarehouse(warehouseId: number) {
+  await requirePermission("bl:view")
+
   const parcels = await db.deliveryOrder.findMany({
     where: {
       warehouseId,
@@ -221,6 +228,8 @@ export type WarehouseInternalBLWithParcels = Awaited<
 export async function getInternalBLListForWarehouse(
   input: GetBLListForWarehouseInput
 ) {
+  await requirePermission("bl:view")
+
   const {
     warehouseId,
     page = 1,
@@ -352,6 +361,8 @@ export async function getInternalBLListForWarehouse(
 export async function getNewInternalParcelCountForWarehouse(
   warehouseId: number
 ): Promise<number> {
+  await requirePermission("bl:view")
+
   const count = await db.internalDelivery.count({
     where: {
       warehouseId,
@@ -368,6 +379,8 @@ export async function getNewInternalParcelCountForWarehouse(
 export async function getNewInternalParcelsForBLByWarehouse(
   warehouseId: number
 ) {
+  await requirePermission("bl:view")
+
   const parcels = await db.internalDelivery.findMany({
     where: {
       warehouseId,

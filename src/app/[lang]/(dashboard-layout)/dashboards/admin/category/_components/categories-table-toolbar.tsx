@@ -1,13 +1,14 @@
 "use client"
 
-import { X, Plus, Trash2 } from "lucide-react"
+import { Plus, Trash2, X } from "lucide-react"
+
 import type { Table } from "@tanstack/react-table"
+import type { CategoryWithProductCount } from "../types"
 
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { DataTableViewOptions } from "@/components/ui/data-table/data-table-column-toggle"
-
-import type { CategoryWithProductCount } from "../types"
+import { Input } from "@/components/ui/input"
+import { PermissionGate } from "@/components/auth/permission-gate"
 
 interface CategoriesTableToolbarProps {
   table: Table<CategoryWithProductCount>
@@ -41,7 +42,7 @@ export function CategoriesTableToolbar({
           onChange={(event) => onSearchChange(event.target.value)}
           className="h-8 w-full sm:w-[150px] lg:w-[250px]"
         />
-        
+
         {isFiltered && (
           <Button
             variant="ghost"
@@ -53,27 +54,31 @@ export function CategoriesTableToolbar({
           </Button>
         )}
       </div>
-      
+
       <div className="flex items-center space-x-2">
-        {hasSelection && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onDeleteSelected}
-            className="h-8 text-destructive hover:text-destructive"
-          >
-            <Trash2 className="mr-2 h-4 w-4" />
-            <span className="hidden sm:inline">Delete ({selectedRows.length})</span>
-            <span className="sm:hidden">Del ({selectedRows.length})</span>
+        <PermissionGate permission="categories:manage">
+          {hasSelection && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onDeleteSelected}
+              className="h-8 text-destructive hover:text-destructive"
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              <span className="hidden sm:inline">
+                Delete ({selectedRows.length})
+              </span>
+              <span className="sm:hidden">Del ({selectedRows.length})</span>
+            </Button>
+          )}
+
+          <Button onClick={onCreateNew} size="sm" className="h-8">
+            <Plus className="mr-2 h-4 w-4" />
+            <span className="hidden sm:inline">Add Category</span>
+            <span className="sm:hidden">Add</span>
           </Button>
-        )}
-        
-        <Button onClick={onCreateNew} size="sm" className="h-8">
-          <Plus className="mr-2 h-4 w-4" />
-          <span className="hidden sm:inline">Add Category</span>
-          <span className="sm:hidden">Add</span>
-        </Button>
-        
+        </PermissionGate>
+
         <DataTableViewOptions table={table} />
       </div>
     </div>

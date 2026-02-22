@@ -38,6 +38,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { PermissionGate } from "@/components/auth/permission-gate"
 
 interface WarehouseAddBLContentProps {
   newParcelCount: number
@@ -226,14 +227,19 @@ export function WarehouseAddBLContent({
           <Button variant="outline" onClick={() => setShowParcelList(false)}>
             Back
           </Button>
-          <Button onClick={handleCreateBL} disabled={isPending || !canCreateBL}>
-            {isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <FileText className="mr-2 h-4 w-4" />
-            )}
-            Create BL ({selectedIds.size})
-          </Button>
+          <PermissionGate permission="delivery:manage">
+            <Button
+              onClick={handleCreateBL}
+              disabled={isPending || !canCreateBL}
+            >
+              {isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <FileText className="mr-2 h-4 w-4" />
+              )}
+              Create BL ({selectedIds.size})
+            </Button>
+          </PermissionGate>
         </div>
       </div>
 

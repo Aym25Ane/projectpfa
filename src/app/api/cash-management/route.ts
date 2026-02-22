@@ -3,6 +3,8 @@ import { auth } from "@/auth"
 
 import type { NextRequest } from "next/server"
 
+import { hasPermission } from "@/lib/rbac"
+
 import { getCashDashboardData } from "@/components/dashboards/cash-management/_lib/queries"
 
 export async function GET(request: NextRequest) {
@@ -10,6 +12,11 @@ export async function GET(request: NextRequest) {
     const session = await auth()
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    const allowed = await hasPermission(session.user.id, "pos:access")
+    if (!allowed) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
 
     const searchParams = request.nextUrl.searchParams

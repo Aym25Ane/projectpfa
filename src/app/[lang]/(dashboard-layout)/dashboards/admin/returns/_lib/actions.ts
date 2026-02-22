@@ -2,10 +2,14 @@
 
 import { revalidateTag } from "next/cache"
 
+import { requirePermission } from "@/lib/authorize"
+
 export async function deleteReturnBatches(_ids: number[]) {
+  await requirePermission("returns:create")
+
   try {
     // For now, we'll just revalidate the cache to simulate the operation
-    
+
     // TODO: Implement actual deletion logic here
     // await db.returnBatch.deleteMany({
     //   where: {

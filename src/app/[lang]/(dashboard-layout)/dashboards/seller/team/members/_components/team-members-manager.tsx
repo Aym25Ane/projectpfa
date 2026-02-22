@@ -52,6 +52,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import { AddMemberDialog } from "./add-member-dialog"
 import { MemberDetailsSheet } from "./member-details-sheet"
 
@@ -374,13 +375,15 @@ export function TeamMembersManager({
             </p>
           </div>
         </div>
-        <Button
-          onClick={() => setShowInviteDialog(true)}
-          disabled={activeRoles.length === 0}
-        >
-          <UserPlus className="mr-2 h-4 w-4" />
-          Add Member
-        </Button>
+        <PermissionGate permission="team:manage">
+          <Button
+            onClick={() => setShowInviteDialog(true)}
+            disabled={activeRoles.length === 0}
+          >
+            <UserPlus className="mr-2 h-4 w-4" />
+            Add Member
+          </Button>
+        </PermissionGate>
       </div>
 
       {/* Warning if no active roles */}
@@ -397,11 +400,13 @@ export function TeamMembersManager({
                 team members.
               </p>
             </div>
-            <Button variant="outline" asChild>
-              <Link href={`/${lang}/dashboards/seller/team/roles`}>
-                Create Role
-              </Link>
-            </Button>
+            <PermissionGate permission="team:manage">
+              <Button variant="outline" asChild>
+                <Link href={`/${lang}/dashboards/seller/team/roles`}>
+                  Create Role
+                </Link>
+              </Button>
+            </PermissionGate>
           </CardContent>
         </Card>
       )}
@@ -441,13 +446,15 @@ export function TeamMembersManager({
                   to get started.
                 </p>
                 {activeRoles.length > 0 && (
-                  <Button
-                    className="mt-4"
-                    onClick={() => setShowInviteDialog(true)}
-                  >
-                    <UserPlus className="mr-2 h-4 w-4" />
-                    Add Member
-                  </Button>
+                  <PermissionGate permission="team:manage">
+                    <Button
+                      className="mt-4"
+                      onClick={() => setShowInviteDialog(true)}
+                    >
+                      <UserPlus className="mr-2 h-4 w-4" />
+                      Add Member
+                    </Button>
+                  </PermissionGate>
                 )}
               </CardContent>
             </Card>
@@ -478,12 +485,14 @@ export function TeamMembersManager({
       </Tabs>
 
       {/* Add Member Dialog */}
-      <AddMemberDialog
-        open={showInviteDialog}
-        onOpenChange={setShowInviteDialog}
-        roles={activeRoles}
-        onSuccess={handleMemberCreated}
-      />
+      <PermissionGate permission="team:manage">
+        <AddMemberDialog
+          open={showInviteDialog}
+          onOpenChange={setShowInviteDialog}
+          roles={activeRoles}
+          onSuccess={handleMemberCreated}
+        />
+      </PermissionGate>
 
       {/* Member Details Sheet */}
       <MemberDetailsSheet

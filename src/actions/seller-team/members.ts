@@ -5,6 +5,7 @@ import { auth } from "@/auth"
 import bcrypt from "bcryptjs"
 import { z } from "zod"
 
+import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { bumpUserSessionVersion, isTeamMember } from "@/lib/rbac"
 
@@ -73,6 +74,8 @@ export async function getSellerTeamMembers(): Promise<{
   data?: TeamMember[]
   error?: string
 }> {
+  await requirePermission("team:manage")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "Unauthorized" }
@@ -120,6 +123,8 @@ export async function getTeamMember(memberId: string): Promise<{
   data?: TeamMember
   error?: string
 }> {
+  await requirePermission("team:manage")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "Unauthorized" }
@@ -173,6 +178,8 @@ export async function getTeamMemberActivityLogs(
   total?: number
   error?: string
 }> {
+  await requirePermission("team:manage")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "Unauthorized" }
@@ -224,6 +231,8 @@ export async function createTeamMember(data: {
   data?: TeamMember & { tempPassword?: string }
   error?: string
 }> {
+  await requirePermission("team:manage")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "Unauthorized" }
@@ -354,6 +363,8 @@ export async function inviteTeamMember(_data: {
   displayName?: string
   notes?: string
 }): Promise<{ success: boolean; data?: TeamMember; error?: string }> {
+  await requirePermission("team:manage")
+
   return {
     success: false,
     error:
@@ -370,6 +381,8 @@ export async function updateTeamMember(data: {
   displayName?: string
   notes?: string
 }): Promise<{ success: boolean; data?: TeamMember; error?: string }> {
+  await requirePermission("team:manage")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "Unauthorized" }
@@ -444,6 +457,8 @@ export async function updateTeamMember(data: {
 export async function suspendTeamMember(
   memberId: string
 ): Promise<{ success: boolean; data?: TeamMember; error?: string }> {
+  await requirePermission("team:manage")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "Unauthorized" }
@@ -497,6 +512,8 @@ export async function suspendTeamMember(
 export async function reactivateTeamMember(
   memberId: string
 ): Promise<{ success: boolean; data?: TeamMember; error?: string }> {
+  await requirePermission("team:manage")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "Unauthorized" }
@@ -550,6 +567,8 @@ export async function reactivateTeamMember(
 export async function removeTeamMember(
   memberId: string
 ): Promise<{ success: boolean; error?: string }> {
+  await requirePermission("team:manage")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "Unauthorized" }
@@ -591,6 +610,8 @@ export async function resetTeamMemberPassword(
   memberId: string,
   newPassword: string
 ): Promise<{ success: boolean; error?: string }> {
+  await requirePermission("team:manage")
+
   const session = await auth()
   if (!session?.user?.id) {
     return { success: false, error: "Unauthorized" }

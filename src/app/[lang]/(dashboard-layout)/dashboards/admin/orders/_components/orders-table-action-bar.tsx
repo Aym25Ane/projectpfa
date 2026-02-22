@@ -17,6 +17,7 @@ import {
   SelectItem,
 } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import {
   DataTableActionBar,
   DataTableActionBarAction,
@@ -171,79 +172,89 @@ export function OrdersTableActionBar({
         className="hidden data-[orientation=vertical]:h-5 sm:block"
       />
       <div className="flex items-center gap-1.5">
-        <Select onValueChange={onStatusUpdate}>
-          <SelectTrigger asChild>
-            <DataTableActionBarAction
-              size="icon"
-              tooltip="Update order status"
-              isPending={getIsActionPending("update-status")}
-            >
-              <Package />
-            </DataTableActionBarAction>
-          </SelectTrigger>
-          <SelectContent align="center">
-            <SelectGroup>
-              <SelectItem value="NOT_CONFIRMED">
-                Set to Not Confirmed
-              </SelectItem>
-              <SelectItem value="CONFIRMED">Set to Confirmed</SelectItem>
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-        <Select onValueChange={onPaymentStatusUpdate}>
-          <SelectTrigger asChild>
-            <DataTableActionBarAction
-              size="icon"
-              tooltip="Update payment status"
-              isPending={getIsActionPending("update-payment")}
-            >
-              <CreditCard />
-            </DataTableActionBarAction>
-          </SelectTrigger>
-          <SelectContent align="center">
-            <SelectGroup>
-              <SelectItem value="UNPAID">Mark as Unpaid</SelectItem>
-              <SelectItem value="PAID">Mark as Paid</SelectItem>
-              <SelectItem value="REFUNDED">Mark as Refunded</SelectItem>
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-        <DataTableActionBarAction
-          size="icon"
-          tooltip="Export orders"
-          isPending={getIsActionPending("export")}
-          onClick={onOrderExport}
-        >
-          <Download />
-        </DataTableActionBarAction>
+        <PermissionGate permission="orders:update">
+          <Select onValueChange={onStatusUpdate}>
+            <SelectTrigger asChild>
+              <DataTableActionBarAction
+                size="icon"
+                tooltip="Update order status"
+                isPending={getIsActionPending("update-status")}
+              >
+                <Package />
+              </DataTableActionBarAction>
+            </SelectTrigger>
+            <SelectContent align="center">
+              <SelectGroup>
+                <SelectItem value="NOT_CONFIRMED">
+                  Set to Not Confirmed
+                </SelectItem>
+                <SelectItem value="CONFIRMED">Set to Confirmed</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </PermissionGate>
+        <PermissionGate permission="orders:update">
+          <Select onValueChange={onPaymentStatusUpdate}>
+            <SelectTrigger asChild>
+              <DataTableActionBarAction
+                size="icon"
+                tooltip="Update payment status"
+                isPending={getIsActionPending("update-payment")}
+              >
+                <CreditCard />
+              </DataTableActionBarAction>
+            </SelectTrigger>
+            <SelectContent align="center">
+              <SelectGroup>
+                <SelectItem value="UNPAID">Mark as Unpaid</SelectItem>
+                <SelectItem value="PAID">Mark as Paid</SelectItem>
+                <SelectItem value="REFUNDED">Mark as Refunded</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </PermissionGate>
+        <PermissionGate permission="orders:view">
+          <DataTableActionBarAction
+            size="icon"
+            tooltip="Export orders"
+            isPending={getIsActionPending("export")}
+            onClick={onOrderExport}
+          >
+            <Download />
+          </DataTableActionBarAction>
+        </PermissionGate>
         {!isSellerContext && (
+          <PermissionGate permission="orders:update">
+            <DataTableActionBarAction
+              size="icon"
+              tooltip={
+                canShip
+                  ? "Send to processing"
+                  : "Select confirmed orders to send to processing"
+              }
+              isPending={getIsActionPending("send-to-processing")}
+              onClick={onSendToProcessing}
+              disabled={!canShip}
+            >
+              <Truck />
+            </DataTableActionBarAction>
+          </PermissionGate>
+        )}
+        <PermissionGate permission="orders:cancel">
           <DataTableActionBarAction
             size="icon"
             tooltip={
-              canShip
-                ? "Send to processing"
-                : "Select confirmed orders to send to processing"
+              hasConfirmedOrders
+                ? "Cannot delete confirmed orders"
+                : "Delete orders"
             }
-            isPending={getIsActionPending("send-to-processing")}
-            onClick={onSendToProcessing}
-            disabled={!canShip}
+            isPending={getIsActionPending("delete")}
+            onClick={onOrderDelete}
+            disabled={hasConfirmedOrders}
           >
-            <Truck />
+            <Trash2 />
           </DataTableActionBarAction>
-        )}
-        <DataTableActionBarAction
-          size="icon"
-          tooltip={
-            hasConfirmedOrders
-              ? "Cannot delete confirmed orders"
-              : "Delete orders"
-          }
-          isPending={getIsActionPending("delete")}
-          onClick={onOrderDelete}
-          disabled={hasConfirmedOrders}
-        >
-          <Trash2 />
-        </DataTableActionBarAction>
+        </PermissionGate>
       </div>
     </DataTableActionBar>
   )

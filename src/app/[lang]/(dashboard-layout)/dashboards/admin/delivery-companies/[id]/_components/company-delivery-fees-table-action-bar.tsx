@@ -10,6 +10,7 @@ import type { DeliveryFeeWithRelations } from "../../../deliveryFee/types"
 import { exportTableToCSV } from "@/lib/export"
 
 import { Separator } from "@/components/ui/separator"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import {
   DataTableActionBar,
   DataTableActionBarAction,
@@ -69,22 +70,26 @@ export function CompanyDeliveryFeesTableActionBar({
       <DataTableActionBarSelection table={table} />
       <Separator orientation="vertical" className="hidden h-5 sm:block" />
       <div className="flex items-center gap-1.5">
-        <DataTableActionBarAction
-          size="icon"
-          tooltip="Export cities"
-          isPending={getIsActionPending("export")}
-          onClick={onExport}
-        >
-          <Download />
-        </DataTableActionBarAction>
-        <DataTableActionBarAction
-          size="icon"
-          tooltip="Delete cities"
-          isPending={getIsActionPending("delete")}
-          onClick={onDelete}
-        >
-          <Trash2 className="text-destructive" />
-        </DataTableActionBarAction>
+        <PermissionGate permission="delivery-fees:view">
+          <DataTableActionBarAction
+            size="icon"
+            tooltip="Export cities"
+            isPending={getIsActionPending("export")}
+            onClick={onExport}
+          >
+            <Download />
+          </DataTableActionBarAction>
+        </PermissionGate>
+        <PermissionGate permission="delivery-fees:manage">
+          <DataTableActionBarAction
+            size="icon"
+            tooltip="Delete cities"
+            isPending={getIsActionPending("delete")}
+            onClick={onDelete}
+          >
+            <Trash2 className="text-destructive" />
+          </DataTableActionBarAction>
+        </PermissionGate>
       </div>
     </DataTableActionBar>
   )

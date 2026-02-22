@@ -4,24 +4,25 @@ import * as React from "react"
 import Link from "next/link"
 import { Plus } from "lucide-react"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type { DataTableRowAction } from "@/types/data-table"
 import type {
-  getProducts,
-  getProductStatusCounts,
   getProductCategoryCounts,
+  getProductStatusCounts,
   getProductVariantTypeCounts,
+  getProducts,
 } from "../_lib/queries"
 import type { ProductTableData } from "./products-table-columns"
 
 import { useDataTable } from "@/hooks/use-data-table"
 import { Button } from "@/components/ui/button"
+import { PermissionGate } from "@/components/auth/permission-gate"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
-import { getProductsTableColumns } from "./products-table-columns"
-import { ProductsTableActionBar } from "./products-table-action-bar"
 import { DeleteProductsDialog } from "./delete-products-dialog"
-import type { DictionaryType } from "@/lib/get-dictionary"
+import { ProductsTableActionBar } from "./products-table-action-bar"
+import { getProductsTableColumns } from "./products-table-columns"
 
 interface ProductsTableProps {
   promises: Promise<
@@ -36,8 +37,12 @@ interface ProductsTableProps {
 }
 
 export function ProductsTable({ promises, dictionary }: ProductsTableProps) {
-  const [{ data, pageCount, totalCount }, statusCounts, categoryCounts, variantTypeCounts] =
-    React.use(promises)
+  const [
+    { data, pageCount, totalCount },
+    statusCounts,
+    categoryCounts,
+    variantTypeCounts,
+  ] = React.use(promises)
 
   const [rowAction, setRowAction] =
     React.useState<DataTableRowAction<ProductTableData> | null>(null)
@@ -74,15 +79,19 @@ export function ProductsTable({ promises, dictionary }: ProductsTableProps) {
     <>
       <DataTable
         table={table}
-        actionBar={<ProductsTableActionBar table={table} dictionary={dictionary} />}
+        actionBar={
+          <ProductsTableActionBar table={table} dictionary={dictionary} />
+        }
       >
         <DataTableToolbar table={table}>
-          <Button asChild size="sm" className="h-8">
-            <Link href="/dashboards/admin/products/new">
-              <Plus className="mr-2 size-4" />
-              {dictionary.actions.createProduct}
-            </Link>
-          </Button>
+          <PermissionGate permission="products:create">
+            <Button asChild size="sm" className="h-8">
+              <Link href="/dashboards/admin/products/new">
+                <Plus className="mr-2 size-4" />
+                {dictionary.actions.createProduct}
+              </Link>
+            </Button>
+          </PermissionGate>
           <DataTableSortList table={table} align="end" />
         </DataTableToolbar>
       </DataTable>
