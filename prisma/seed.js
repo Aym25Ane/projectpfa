@@ -332,6 +332,11 @@ const PERMISSIONS = [
     description: "View bon de livraison",
   },
   {
+    name: "bl:create",
+    module: "bl",
+    description: "Create bon de livraison",
+  },
+  {
     name: "bl:manage",
     module: "bl",
     description: "Create/manage bon de livraison",
@@ -392,6 +397,15 @@ const PERMISSIONS = [
     name: "inventory:view",
     module: "inventory",
     description: "View inventory overview",
+  },
+
+  // ========================
+  // Team Management
+  // ========================
+  {
+    name: "team:manage",
+    module: "team",
+    description: "Manage team members and roles",
   },
 
   // ========================
@@ -467,6 +481,7 @@ const ROLE_POLICIES = {
     "withdrawals:approve",
     // BL
     "bl:view",
+    "bl:create",
     "bl:manage",
     // Warehouses
     "warehouses:view",

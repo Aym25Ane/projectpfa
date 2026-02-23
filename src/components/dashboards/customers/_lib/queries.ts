@@ -284,13 +284,11 @@ export async function getCustomers(
 }
 
 // Get filter counts
-export const getCustomerFilterCounts = unstable_cache(
+const getCustomerFilterCountsCached = unstable_cache(
   async (
     context: CustomerTableContext,
     warehouseId?: number
   ): Promise<CustomerFilterCounts> => {
-    await requirePermission("customers:view")
-
     try {
       const baseWhere: any =
         context === "warehouse" && warehouseId
@@ -357,6 +355,14 @@ export const getCustomerFilterCounts = unstable_cache(
     tags: ["customers", "customer-filter-counts"],
   }
 )
+
+export async function getCustomerFilterCounts(
+  context: CustomerTableContext,
+  warehouseId?: number
+) {
+  await requirePermission("customers:view")
+  return getCustomerFilterCountsCached(context, warehouseId)
+}
 
 // Get customer detail with all related data
 export async function getCustomerDetail(

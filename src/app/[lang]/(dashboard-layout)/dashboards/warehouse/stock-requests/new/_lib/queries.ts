@@ -106,49 +106,40 @@ export async function getAvailableStockSources(): Promise<StockSource[]> {
     ? await getCurrentUserWarehouseById(session.user.id)
     : null
 
-  return await unstable_cache(
-    async (currentWarehouseId?: number) => {
-      const sources: StockSource[] = []
+  const sources: StockSource[] = []
 
-      const mainStockProducts = await db.mainStock.groupBy({
-        by: ["productVariantAssignmentId"],
-      })
+  const mainStockProducts = await db.mainStock.groupBy({
+    by: ["productVariantAssignmentId"],
+  })
 
-      sources.push({
-        type: "MAIN_STOCK",
-        name: "Main Stock",
-        description: "Central inventory managed by admin",
-        totalProducts: mainStockProducts.length,
-        isAvailable: mainStockProducts.length > 0,
-      })
+  sources.push({
+    type: "MAIN_STOCK",
+    name: "Main Stock",
+    description: "Central inventory managed by admin",
+    totalProducts: mainStockProducts.length,
+    isAvailable: mainStockProducts.length > 0,
+  })
 
-      // Get other warehouses (reuse existing function)
-      const warehouses = await getWarehousesWithStats("warehouse")
+  // Get other warehouses (reuse existing function)
+  const warehouses = await getWarehousesWithStats("warehouse")
 
-      warehouses.forEach((warehouse: any) => {
-        // Don't include current user's warehouse
-        if (currentWarehouseId && warehouse.id === currentWarehouseId) {
-          return
-        }
-
-        sources.push({
-          type: "WAREHOUSE",
-          id: warehouse.id,
-          name: warehouse.name,
-          description: `${warehouse.city} - Managed by ${warehouse.managerName}`,
-          totalProducts: warehouse.stats.totalProducts,
-          isAvailable: warehouse.stats.totalProducts > 0,
-        })
-      })
-
-      return sources
-    },
-    [`available-stock-sources-${currentWarehouse?.id || "none"}`],
-    {
-      revalidate: 300, // 5 minutes
-      tags: ["warehouses", "main-stock"],
+  warehouses.forEach((warehouse: any) => {
+    // Don't include current user's warehouse
+    if (currentWarehouse?.id && warehouse.id === currentWarehouse.id) {
+      return
     }
-  )(currentWarehouse?.id)
+
+    sources.push({
+      type: "WAREHOUSE",
+      id: warehouse.id,
+      name: warehouse.name,
+      description: `${warehouse.city} - Managed by ${warehouse.managerName}`,
+      totalProducts: warehouse.stats.totalProducts,
+      isAvailable: warehouse.stats.totalProducts > 0,
+    })
+  })
+
+  return sources
 }
 
 // Get products from selected stock source (reuses existing queries)
@@ -157,90 +148,77 @@ export async function getProductsForStockRequest(
 ) {
   await requirePermission("stock-requests:view")
 
-  return await unstable_cache(
-    async () => {
-      if (input.sourceType === "MAIN_STOCK") {
-        // Reuse main stock query
-        const result = await getMainStockProducts({
-          search: input.search,
-          category: input.category ? [input.category] : undefined,
-          page: input.page,
-          perPage: input.limit,
-          sort: input.sort ? [`${input.sort}.${input.order}`] : [],
-        })
+  if (input.sourceType === "MAIN_STOCK") {
+    // Reuse main stock query
+    const result = await getMainStockProducts({
+      search: input.search,
+      category: input.category ? [input.category] : undefined,
+      page: input.page,
+      perPage: input.limit,
+      sort: input.sort ? [`${input.sort}.${input.order}`] : [],
+    })
 
-        // Transform to stock request format
-        const products: ProductStockForRequest[] = result.data.map(
-          (product: any) => ({
-            id: product.id,
-            name: product.name,
-            code: product.code,
-            categoryName: product.categoryName,
-            buyPrice: product.variants[0]?.buyPrice || 0,
-            image: product.image,
-            totalQuantity: product.totalQuantity,
-            availableQuantity: product.availableQuantity,
-            variantCount: product.variantCount,
-          })
-        )
+    // Transform to stock request format
+    const products: ProductStockForRequest[] = result.data.map(
+      (product: any) => ({
+        id: product.id,
+        name: product.name,
+        code: product.code,
+        categoryName: product.categoryName,
+        buyPrice: product.variants[0]?.buyPrice || 0,
+        image: product.image,
+        totalQuantity: product.totalQuantity,
+        availableQuantity: product.availableQuantity,
+        variantCount: product.variantCount,
+      })
+    )
 
-        return {
-          products,
-          pagination: {
-            page: result.page,
-            limit: result.perPage,
-            total: result.total,
-            totalPages: result.pageCount,
-          },
-        }
-      } else if (input.sourceType === "WAREHOUSE" && input.sourceWarehouseId) {
-        // Reuse warehouse stock query
-        const result = await getWarehouseStockProducts({
-          warehouseId: input.sourceWarehouseId,
-          search: input.search,
-          category: input.category,
-          stockLevel: "all", // Show all stock levels
-          page: input.page.toString(),
-          limit: input.limit.toString(),
-          sort: input.sort,
-          order: input.order,
-        })
-
-        // Transform to stock request format
-        const products: ProductStockForRequest[] = result.products.map(
-          (product: any) => ({
-            id: product.id,
-            name: product.name,
-            code: product.code,
-            categoryName: product.categoryName,
-            buyPrice: product.buyPrice,
-            image: product.image,
-            totalQuantity: product.totalQuantity,
-            availableQuantity: product.availableQuantity,
-            variantCount: product.variantCount,
-          })
-        )
-
-        return {
-          products,
-          pagination: result.pagination,
-        }
-      } else {
-        throw new Error("Invalid source type or missing warehouse ID")
-      }
-    },
-    [`stock-request-products-${JSON.stringify(input)}`],
-    {
-      revalidate: 60, // 1 minute for stock data
-      tags: [
-        "stock-request-products",
-        `source-${input.sourceType}`,
-        input.sourceWarehouseId
-          ? `warehouse-${input.sourceWarehouseId}`
-          : "main-stock",
-      ],
+    return {
+      products,
+      pagination: {
+        page: result.page,
+        limit: result.perPage,
+        total: result.total,
+        totalPages: result.pageCount,
+      },
     }
-  )()
+  }
+
+  if (input.sourceType === "WAREHOUSE" && input.sourceWarehouseId) {
+    // Reuse warehouse stock query
+    const result = await getWarehouseStockProducts({
+      warehouseId: input.sourceWarehouseId,
+      search: input.search,
+      category: input.category,
+      stockLevel: "all", // Show all stock levels
+      page: input.page.toString(),
+      limit: input.limit.toString(),
+      sort: input.sort,
+      order: input.order,
+    })
+
+    // Transform to stock request format
+    const products: ProductStockForRequest[] = result.products.map(
+      (product: any) => ({
+        id: product.id,
+        name: product.name,
+        code: product.code,
+        categoryName: product.categoryName,
+        buyPrice: product.buyPrice,
+        image: product.image,
+        totalQuantity: product.totalQuantity,
+        availableQuantity: product.availableQuantity,
+        variantCount: product.variantCount,
+      })
+    )
+
+    return {
+      products,
+      pagination: result.pagination,
+    }
+  }
+
+  throw new Error("Invalid source type or missing warehouse ID")
 }
 
 // Get product variants for stock request (from selected source)

@@ -933,9 +933,12 @@ export async function getTopProducts(
   warehouseId?: number,
   preset: DateRangePreset = "today",
   customDateRange?: CustomDateRangeInput,
-  limit = 10
+  limit = 10,
+  skipPermissionCheck = false
 ): Promise<TopProduct[]> {
-  await requirePermission("pos:access")
+  if (!skipPermissionCheck) {
+    await requirePermission("pos:access")
+  }
 
   return await unstable_cache(
     async () => {
@@ -989,9 +992,12 @@ export async function getCashierPerformance(
   warehouseId?: number,
   preset: DateRangePreset = "today",
   customDateRange?: CustomDateRangeInput,
-  limit = 10
+  limit = 10,
+  skipPermissionCheck = false
 ): Promise<CashierPerformance[]> {
-  await requirePermission("pos:access")
+  if (!skipPermissionCheck) {
+    await requirePermission("pos:access")
+  }
 
   return await unstable_cache(
     async () => {
@@ -1070,9 +1076,12 @@ export async function getCashierPerformance(
 export async function getHourlyTrend(
   warehouseId?: number,
   preset: DateRangePreset = "today",
-  customDateRange?: CustomDateRangeInput
+  customDateRange?: CustomDateRangeInput,
+  skipPermissionCheck = false
 ): Promise<HourlyTrend[]> {
-  await requirePermission("pos:access")
+  if (!skipPermissionCheck) {
+    await requirePermission("pos:access")
+  }
 
   return await unstable_cache(
     async () => {
@@ -1129,9 +1138,12 @@ export async function getHourlyTrend(
 export async function getLoyaltyMetrics(
   warehouseId?: number,
   preset: DateRangePreset = "today",
-  customDateRange?: CustomDateRangeInput
+  customDateRange?: CustomDateRangeInput,
+  skipPermissionCheck = false
 ): Promise<LoyaltyMetrics> {
-  await requirePermission("pos:access")
+  if (!skipPermissionCheck) {
+    await requirePermission("pos:access")
+  }
 
   return await unstable_cache(
     async () => {
@@ -1293,9 +1305,9 @@ export async function getPOSSalesExtendedStats(
             _count: true,
           }),
           // Other metrics
-          getTopProducts(warehouseId, preset, customDateRange, 10),
-          getCashierPerformance(warehouseId, preset, customDateRange, 10),
-          getHourlyTrend(warehouseId, preset, customDateRange),
+          getTopProducts(warehouseId, preset, customDateRange, 10, true),
+          getCashierPerformance(warehouseId, preset, customDateRange, 10, true),
+          getHourlyTrend(warehouseId, preset, customDateRange, true),
           db.pOSSale.groupBy({
             by: ["paymentMethod"],
             where: currentCompletedFilter,
@@ -1309,7 +1321,7 @@ export async function getPOSSalesExtendedStats(
             },
             _count: true,
           }),
-          getLoyaltyMetrics(warehouseId, preset, customDateRange),
+          getLoyaltyMetrics(warehouseId, preset, customDateRange, true),
           db.pOSSale.findMany({
             where: currentCompletedFilter,
             select: { customerId: true },

@@ -73,7 +73,7 @@ function toNullableJsonInput(
 // =============================================================================
 
 export async function saveWhatsAppConfig(data: WhatsAppConfigInput) {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const session = await auth()
 
@@ -144,7 +144,7 @@ export async function saveWhatsAppConfig(data: WhatsAppConfigInput) {
 export async function saveInboundAccessControl(
   mapping: Record<string, string[]>
 ) {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const session = await auth()
 
@@ -239,7 +239,7 @@ export async function getInboundEligibleSellersAction(input: {
   phoneFilter?: "all" | "with-whatsapp-number"
   excludeInboundKey?: string
 }) {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const session = await auth()
 
@@ -391,7 +391,7 @@ export async function getInboundEligibleSellersAction(input: {
 }
 
 export async function testWhatsAppConnection() {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const session = await auth()
 
@@ -495,7 +495,7 @@ export async function testWhatsAppConnection() {
 }
 
 export async function removeOptOut(phoneNumber: string) {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const session = await auth()
 
@@ -529,7 +529,7 @@ export async function removeOptOut(phoneNumber: string) {
 }
 
 export async function addOptOut(phoneNumber: string, reason?: string) {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const session = await auth()
 
@@ -600,7 +600,7 @@ export async function createGroupAction(
   name: string,
   phoneNumbers: string[] = []
 ): Promise<{ success: boolean; error?: string; groupId?: string }> {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const session = await auth()
 
@@ -675,7 +675,7 @@ export async function syncGroupsFromWhatsApp(): Promise<{
   error?: string
   groups?: WhatsAppGroupData[]
 }> {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const session = await auth()
 
@@ -779,7 +779,7 @@ export async function addMembersToGroup(
   groupId: string,
   phoneNumbers: string[]
 ): Promise<{ success: boolean; error?: string; addedCount?: number }> {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const session = await auth()
 
@@ -875,7 +875,7 @@ export async function removeMemberFromGroup(
   groupId: string,
   phoneNumber: string
 ): Promise<{ success: boolean; error?: string }> {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const session = await auth()
 
@@ -956,7 +956,7 @@ export async function sendGroupMessageAction(
   groupId: string,
   message: string
 ): Promise<{ success: boolean; error?: string }> {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const session = await auth()
 
@@ -1030,7 +1030,7 @@ export async function sendGroupMessageAction(
 export async function deleteGroupAction(
   groupId: string
 ): Promise<{ success: boolean; error?: string }> {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const session = await auth()
 

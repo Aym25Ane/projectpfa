@@ -78,7 +78,7 @@ export interface WhatsAppStats {
  */
 export const getWhatsAppConfig = cache(
   async (): Promise<WhatsAppConfigData | null> => {
-    await requirePermission("notifications:manage")
+    await requirePermission("automation:manage")
 
     const config = await db.whatsAppConfig.findFirst({
       orderBy: { createdAt: "desc" },
@@ -133,7 +133,7 @@ export const getWhatsAppConfig = cache(
  * Get WhatsApp statistics for the admin dashboard
  */
 export const getWhatsAppStats = cache(async (): Promise<WhatsAppStats> => {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const now = new Date()
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
@@ -216,7 +216,7 @@ export async function getOptOutList(
   pageSize: number = 20,
   search?: string
 ) {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const skip = (page - 1) * pageSize
 
@@ -245,7 +245,7 @@ export async function getOptOutList(
  * Get message metrics for a date range
  */
 export async function getMessageMetrics(startDate: Date, endDate: Date) {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   return db.whatsAppMessageMetric.findMany({
     where: {
@@ -294,7 +294,7 @@ export interface WhatsAppGroupMemberData {
  */
 export const getWhatsAppGroups = cache(
   async (): Promise<WhatsAppGroupData[]> => {
-    await requirePermission("notifications:manage")
+    await requirePermission("automation:manage")
 
     const groups = await db.whatsAppGroup.findMany({
       orderBy: { createdAt: "desc" },
@@ -339,7 +339,7 @@ export const getWhatsAppGroups = cache(
 export async function getWhatsAppGroup(
   groupId: string
 ): Promise<WhatsAppGroupData | null> {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const group = await db.whatsAppGroup.findUnique({
     where: { id: groupId },
@@ -384,7 +384,7 @@ export async function getWhatsAppGroup(
  * Returns all users with a non-empty phone number
  */
 export async function getSellersWithPhones() {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   // Get users with phone numbers - more flexible query
   const users = await db.user.findMany({

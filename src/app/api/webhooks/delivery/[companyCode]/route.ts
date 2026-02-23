@@ -326,16 +326,17 @@ export async function OPTIONS(req: Request) {
 
   const origin = req.headers.get("origin")
   const allowedOrigin =
-    origin && configuredOrigins.includes(origin)
-      ? origin
-      : configuredOrigins[0]
+    origin && configuredOrigins.includes(origin) ? origin : configuredOrigins[0]
 
   return new NextResponse(null, {
     status: 204,
     headers: {
-      ...(allowedOrigin ? { "Access-Control-Allow-Origin": allowedOrigin } : {}),
+      ...(allowedOrigin
+        ? { "Access-Control-Allow-Origin": allowedOrigin }
+        : {}),
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Signature, X-Webhook-Signature",
+      "Access-Control-Allow-Headers":
+        "Content-Type, Authorization, X-Signature, X-Webhook-Signature",
       "Access-Control-Max-Age": "86400",
       Vary: "Origin",
     },

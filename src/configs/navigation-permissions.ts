@@ -459,6 +459,11 @@ export const ALL_NAVIGATION_PERMISSIONS = [
     description: "View bon de livraison",
   },
   {
+    name: "bl:create",
+    module: "bl",
+    description: "Create bon de livraison",
+  },
+  {
     name: "bl:manage",
     module: "bl",
     description: "Create/manage bon de livraison",
@@ -566,6 +571,7 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, string[] | "ALL"> = {
     "withdrawals:view",
     "withdrawals:manage",
     "bl:view",
+    "bl:create",
     "bl:manage",
     "commissions:view",
     "warehouses:view",

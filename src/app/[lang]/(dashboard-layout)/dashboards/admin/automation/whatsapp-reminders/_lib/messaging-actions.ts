@@ -65,7 +65,7 @@ export async function fetchProductsForMessaging(options: {
   pageSize?: number
   search?: string
 }): Promise<FetchProductsResult> {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const session = await auth()
 
@@ -223,7 +223,7 @@ export async function sendMessageToGroups(
   groupIds: string[],
   message: string
 ): Promise<SendStockUpdateResult> {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const session = await auth()
 
@@ -374,7 +374,7 @@ export async function sendStockUpdateToGroups(
   warehouseId?: number,
   warehouseName?: string
 ): Promise<SendStockUpdateResult> {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const session = await auth()
 
@@ -650,7 +650,7 @@ export async function sendTemplateToGroups(
   templateContent: string,
   templateName: string
 ): Promise<SendStockUpdateResult> {
-  await requirePermission("notifications:manage")
+  await requirePermission("automation:manage")
 
   const session = await auth()
 

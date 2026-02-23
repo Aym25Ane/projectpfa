@@ -294,10 +294,8 @@ export async function getVariants(input: GetVariantsSchema) {
 }
 
 // Get variant category counts for filtering
-export const getVariantCategoryCounts = unstable_cache(
+const getVariantCategoryCountsCached = unstable_cache(
   async (): Promise<Record<string, number>> => {
-    await requirePermission("variants:view")
-
     try {
       const [colorCount, sizeCount, customCount] = await Promise.all([
         db.colorVariant.count(),
@@ -321,3 +319,10 @@ export const getVariantCategoryCounts = unstable_cache(
     tags: ["variants"],
   }
 )
+
+export async function getVariantCategoryCounts(): Promise<
+  Record<string, number>
+> {
+  await requirePermission("variants:view")
+  return getVariantCategoryCountsCached()
+}

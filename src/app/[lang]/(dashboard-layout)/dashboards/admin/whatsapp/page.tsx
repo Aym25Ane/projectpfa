@@ -55,6 +55,14 @@ export default async function WhatsAppPage({ params }: WhatsAppPageProps) {
     redirect(`/${locale}/pages/unauthorized-401`)
   }
 
+  const canManageAutomation = await hasPermission(
+    session.user.id,
+    "automation:manage"
+  )
+  if (!canManageAutomation) {
+    redirect(`/${locale}/pages/unauthorized-401`)
+  }
+
   // Fetch data
   const [config, stats, groups, sellers] = await Promise.all([
     getWhatsAppConfig(),

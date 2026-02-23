@@ -21,10 +21,10 @@ export async function getTickets(
   filterUserId?: string,
   isAdminContext = false
 ) {
+  await requirePermission("support:view")
+
   return await unstable_cache(
     async () => {
-      await requirePermission("support:view")
-
       try {
         const offset = (input.page - 1) * input.per_page
 
@@ -261,10 +261,10 @@ export async function getTicketStatusCounts(
   filterUserId?: string,
   isAdminContext = false
 ) {
+  await requirePermission("support:view")
+
   return unstable_cache(
     async () => {
-      await requirePermission("support:view")
-
       try {
         const where: any = {}
         if (filterUserId && !isAdminContext) {
@@ -303,10 +303,10 @@ export async function getTicketPriorityCounts(
   filterUserId?: string,
   isAdminContext = false
 ) {
+  await requirePermission("support:view")
+
   return unstable_cache(
     async () => {
-      await requirePermission("support:view")
-
       try {
         const where: any = {}
         if (filterUserId && !isAdminContext) {
@@ -346,10 +346,10 @@ export async function getTicketPriorityCounts(
 }
 
 export async function getAssignableUsers() {
+  await requirePermission("support:view")
+
   return unstable_cache(
     async () => {
-      await requirePermission("support:view")
-
       try {
         const users = await db.user.findMany({
           where: {
@@ -391,10 +391,10 @@ export async function getAssignableUsers() {
 }
 
 export async function getTicketById(id: string, filterUserId?: string) {
+  await requirePermission("support:view")
+
   return await unstable_cache(
     async () => {
-      await requirePermission("support:view")
-
       try {
         const where: any = { id }
 
