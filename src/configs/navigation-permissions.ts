@@ -532,6 +532,11 @@ export const ALL_NAVIGATION_PERMISSIONS = [
     module: "account",
     description: "View and edit own settings",
   },
+  {
+    name: "settings:manage",
+    module: "account",
+    description: "Manage operational settings",
+  },
 ] as const
 
 /**
@@ -582,6 +587,7 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, string[] | "ALL"> = {
     "support:view",
     "profile:view",
     "settings:view",
+    "settings:manage",
   ],
   seller: [
     "dashboard:seller:access",

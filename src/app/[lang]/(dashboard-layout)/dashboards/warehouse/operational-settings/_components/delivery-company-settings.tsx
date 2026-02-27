@@ -5,6 +5,7 @@ import { updateWarehouseDeliveryCompany } from "@/app/[lang]/(dashboard-layout)/
 import { MapPin, Truck } from "lucide-react"
 
 import type { DeliveryCompanyOption } from "@/components/delivery-company-selector"
+import { usePermissions } from "@/contexts/permission-context"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -38,16 +39,37 @@ export function DeliveryCompanySettings({
   currentCompany,
   availableCompanies,
 }: DeliveryCompanySettingsProps) {
+  const { hasAnyPermission } = usePermissions()
+  const canManageDeliveryCompany = hasAnyPermission([
+    "warehouses:manage",
+    "settings:manage",
+  ])
+
   const [isEditing, setIsEditing] = React.useState(false)
   const [company, setCompany] = React.useState<CurrentCompany | null>(
     currentCompany
   )
 
   const handleCompanyChange = async (companyId: number | null) => {
-    const result = await updateWarehouseDeliveryCompany({
-      warehouseId,
-      deliveryCompanyId: companyId,
-    })
+    if (!canManageDeliveryCompany) {
+      return { error: "You do not have permission to update this setting" }
+    }
+
+    let result:
+      | { data: unknown; error: string | null }
+      | { data: null; error: string }
+
+    try {
+      result = await updateWarehouseDeliveryCompany({
+        warehouseId,
+        deliveryCompanyId: companyId,
+      })
+    } catch (_error) {
+      return {
+        error:
+          "Failed to update delivery company. Please check your permissions.",
+      }
+    }
 
     if (result.error) {
       return { error: result.error }
@@ -81,7 +103,7 @@ export function DeliveryCompanySettings({
               This determines which cities are available for delivery.
             </CardDescription>
           </div>
-          {!isEditing && (
+          {!isEditing && canManageDeliveryCompany && (
             <Button
               variant="outline"
               size="sm"
@@ -164,7 +186,10 @@ export function DeliveryCompanySettings({
               This warehouse does not have a delivery company assigned. Without
               a delivery company, city selection for orders may be limited.
             </p>
-            <Button onClick={() => setIsEditing(true)}>
+            <Button
+              onClick={() => setIsEditing(true)}
+              disabled={!canManageDeliveryCompany}
+            >
               Assign Delivery Company
             </Button>
           </div>

@@ -21,6 +21,28 @@ export async function requirePermission(permission: string) {
   return session
 }
 
+export async function requireAnyPermission(permissions: string[]) {
+  if (!permissions.length) {
+    const err = new Error("No permissions provided")
+    ;(err as any).status = 400
+    throw err
+  }
+
+  const session = await requireAuth()
+  const checks = await Promise.all(
+    permissions.map((permission) => hasPermission(session.user.id, permission))
+  )
+  const ok = checks.some(Boolean)
+
+  if (!ok) {
+    const err = new Error("Forbidden")
+    ;(err as any).status = 403
+    throw err
+  }
+
+  return session
+}
+
 // Optional: strict session version enforcement for sensitive operations
 export async function requireFreshSession(expectedVersion?: number) {
   const session = await requireAuth()

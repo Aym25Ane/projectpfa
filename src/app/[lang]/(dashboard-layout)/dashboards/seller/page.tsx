@@ -2,7 +2,6 @@ import * as React from "react"
 
 import type { Metadata } from "next"
 
-import { enforcePagePermission } from "@/lib/enforce-page-permission"
 import { getDictionary } from "@/lib/get-dictionary"
 import { resolveLocaleParam } from "@/lib/locale"
 
@@ -37,8 +36,6 @@ export default async function SellerOverviewPage({
   params,
 }: SellerOverviewPageProps) {
   const { lang } = await params
-  await enforcePagePermission(lang, "dashboard:seller:access")
-
   const locale = resolveLocaleParam(lang)
   const [
     dictionary,

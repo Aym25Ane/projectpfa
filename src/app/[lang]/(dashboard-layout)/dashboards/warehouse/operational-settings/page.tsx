@@ -52,11 +52,11 @@ export default async function WarehouseOperationalSettingsPage({
   }
 
   // Check warehouse permissions
-  const hasWarehouseAccess = await hasPermission(
-    session.user.id,
-    "dashboard:warehouse:access"
-  )
-  if (!hasWarehouseAccess) {
+  const [hasWarehouseAccess, hasSettingsAccess] = await Promise.all([
+    hasPermission(session.user.id, "dashboard:warehouse:access"),
+    hasPermission(session.user.id, "settings:view"),
+  ])
+  if (!hasWarehouseAccess || !hasSettingsAccess) {
     redirect(`/${locale}/pages/unauthorized-401`)
   }
 

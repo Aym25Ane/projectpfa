@@ -421,6 +421,11 @@ const PERMISSIONS = [
     module: "account",
     description: "View and edit own settings",
   },
+  {
+    name: "settings:manage",
+    module: "account",
+    description: "Manage operational settings",
+  },
 ]
 
 const ROLES = [
@@ -497,6 +502,7 @@ const ROLE_POLICIES = {
     // Account
     "profile:view",
     "settings:view",
+    "settings:manage",
   ]),
   seller: new Set([
     // Dashboard access

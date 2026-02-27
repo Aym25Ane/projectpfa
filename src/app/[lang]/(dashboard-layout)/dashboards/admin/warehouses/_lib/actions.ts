@@ -7,7 +7,7 @@ import type {
   UpdateWarehouseSchema,
 } from "./validations"
 
-import { requirePermission } from "@/lib/authorize"
+import { requireAnyPermission, requirePermission } from "@/lib/authorize"
 import { getErrorMessage } from "@/lib/handle-error"
 import { db } from "@/lib/prisma"
 
@@ -250,7 +250,7 @@ export async function updateWarehouseDeliveryCompany(input: {
   warehouseId: number
   deliveryCompanyId: number | null
 }) {
-  await requirePermission("warehouses:manage")
+  await requireAnyPermission(["warehouses:manage", "settings:manage"])
 
   unstable_noStore()
 
@@ -304,7 +304,7 @@ export async function updateWarehouseDeliveryCompany(input: {
 
 // Get active delivery companies for warehouse forms (server action for client components)
 export async function getDeliveryCompaniesForSelect() {
-  await requirePermission("warehouses:view")
+  await requireAnyPermission(["warehouses:view", "settings:view"])
 
   try {
     const companies = await db.deliveryCompany.findMany({

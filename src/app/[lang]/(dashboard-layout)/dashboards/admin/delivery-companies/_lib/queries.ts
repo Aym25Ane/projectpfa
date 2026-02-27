@@ -6,7 +6,7 @@ import type {
   DeliveryCompanyWithStats,
 } from "../types"
 
-import { requirePermission } from "@/lib/authorize"
+import { requireAnyPermission, requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 import { deliveryCompaniesSearchSchema } from "./validations"
@@ -210,7 +210,7 @@ export const searchCitiesForWarehouse = cache(
 
 // Get all active delivery companies for dropdown/select (simple list)
 export const getActiveDeliveryCompanies = cache(async () => {
-  await requirePermission("delivery-companies:view")
+  await requireAnyPermission(["delivery-companies:view", "settings:view"])
 
   try {
     return await db.deliveryCompany.findMany({
