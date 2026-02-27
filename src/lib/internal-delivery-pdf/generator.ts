@@ -11,6 +11,8 @@
  */
 
 import jsPDF from "jspdf"
+import fs from "node:fs"
+import path from "node:path"
 
 import {
   formatDocumentDate,
@@ -76,6 +78,16 @@ const BRAND = {
   email: "contact@marocaffiliate.com",
   website: "www.marocaffiliate.com",
 }
+
+const BRAND_LOGO_DATA_URL = (() => {
+  try {
+    const logoPath = path.join(process.cwd(), "public", "images", "logo.png")
+    const logoBuffer = fs.readFileSync(logoPath)
+    return `data:image/png;base64,${logoBuffer.toString("base64")}`
+  } catch {
+    return null
+  }
+})()
 
 // Color palette (Burgundy/Red theme like Ozone Express)
 const COLORS = {
@@ -627,11 +639,15 @@ function generateSingleLabel(
   doc.setFillColor(COLORS.primary.r, COLORS.primary.g, COLORS.primary.b)
   doc.rect(width * 0.65, headerY, width * 0.35, headerH, "F")
 
-  doc.setFontSize(14)
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(COLORS.white.r, COLORS.white.g, COLORS.white.b)
-  doc.text("MAROC", 6, headerY + 8)
-  doc.text("AFFILIATE", 28, headerY + 8)
+  if (BRAND_LOGO_DATA_URL) {
+    doc.addImage(BRAND_LOGO_DATA_URL, "PNG", 3, headerY + 1, 34, 10)
+  } else {
+    doc.setFontSize(14)
+    doc.setFont("helvetica", "bold")
+    doc.setTextColor(COLORS.white.r, COLORS.white.g, COLORS.white.b)
+    doc.text("MAROC", 6, headerY + 8)
+    doc.text("AFFILIATE", 28, headerY + 8)
+  }
 
   doc.setFontSize(6)
   doc.text("Livraison Interne", width - 4, headerY + 5, { align: "right" })
@@ -962,12 +978,16 @@ function generateA4Label(
   doc.setFillColor(COLORS.primary.r, COLORS.primary.g, COLORS.primary.b)
   doc.rect(startX + 6, startY + 2, width - 12, 12, "F")
 
-  doc.setFontSize(11)
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(COLORS.white.r, COLORS.white.g, COLORS.white.b)
-  doc.text("MAROC", startX + 9, startY + 9)
-  doc.setTextColor(255, 200, 200)
-  doc.text("AFFILIATE", startX + 28, startY + 9)
+  if (BRAND_LOGO_DATA_URL) {
+    doc.addImage(BRAND_LOGO_DATA_URL, "PNG", startX + 8, startY + 3, 32, 10)
+  } else {
+    doc.setFontSize(11)
+    doc.setFont("helvetica", "bold")
+    doc.setTextColor(COLORS.white.r, COLORS.white.g, COLORS.white.b)
+    doc.text("MAROC", startX + 9, startY + 9)
+    doc.setTextColor(255, 200, 200)
+    doc.text("AFFILIATE", startX + 28, startY + 9)
+  }
 
   doc.setFontSize(5)
   doc.setTextColor(COLORS.white.r, COLORS.white.g, COLORS.white.b)
