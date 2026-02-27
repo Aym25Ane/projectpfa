@@ -73,6 +73,21 @@ type SellerCommandContext = {
   warehouse?: WarehouseInfo
 }
 
+type SellerContextResolution =
+  | {
+      status: "ok"
+      context: SellerCommandContext
+    }
+  | {
+      status: "not_found"
+    }
+  | {
+      status: "forbidden"
+      reason: "inbound_not_configured" | "not_assigned"
+      sellerId?: string
+      inboundKey?: string
+    }
+
 // =============================================================================
 // GET - Webhook Verification (Meta Cloud API)
 // =============================================================================
@@ -183,7 +198,7 @@ export async function POST(request: NextRequest) {
   const rateLimiter = getWhatsAppRateLimiter()
 
   // Process each message
-  const senderCache = new Map<string, SellerCommandContext | null>()
+  const senderCache = new Map<string, SellerContextResolution>()
 
   for (const message of messages) {
     await processMessage(message, provider, senderCache, rateLimiter)
@@ -199,7 +214,7 @@ export async function POST(request: NextRequest) {
 async function processMessage(
   message: WhatsAppIncomingMessage,
   provider: WhatsAppProvider,
-  senderCache: Map<string, SellerCommandContext | null>,
+  senderCache: Map<string, SellerContextResolution>,
   rateLimiter: ReturnType<typeof getWhatsAppRateLimiter>
 ) {
   const normalised = message.text.trim().toLowerCase()
@@ -273,25 +288,35 @@ async function processMessage(
   }
 
   // Resolve seller context (with caching)
-  let senderContext = senderCache.get(message.from)
+  const senderCacheKey = buildSenderCacheKey(message)
+  let senderResolution = senderCache.get(senderCacheKey)
 
-  if (senderContext === undefined) {
-    const resolved = await resolveSellerContext(message.from)
-    senderCache.set(message.from, resolved)
-    senderContext = resolved
+  if (senderResolution === undefined) {
+    const resolved = await resolveSellerContext(message.from, message.to)
+    senderCache.set(senderCacheKey, resolved)
+    senderResolution = resolved
   }
 
-  // Unknown sender
-  if (!senderContext) {
-    await sendThrottledReply(
-      provider,
-      rateLimiter,
-      message.from,
-      "لم نتمكن من العثور على حساب بائع مرتبط بهذا الرقم. يرجى التواصل مع الدعم للحصول على صلاحية الوصول.\n\nأرسل 'STOP' لإلغاء الاشتراك.",
-      message.messageId
-    )
+  if (senderResolution.status === "forbidden") {
+    console.info("[WhatsApp Webhook] Ignoring unauthorized inbound message", {
+      from: message.from,
+      inboundKey: senderResolution.inboundKey,
+      sellerId: senderResolution.sellerId,
+      reason: senderResolution.reason,
+    })
     return
   }
+
+  // Unknown/unresolved sender -> ignore completely (no reply)
+  if (senderResolution.status === "not_found") {
+    console.info("[WhatsApp Webhook] Ignoring unknown sender message", {
+      from: message.from,
+      to: message.to,
+    })
+    return
+  }
+
+  const senderContext = senderResolution.context
 
   const { visibility, sellerFirstName, warehouse } = senderContext
 
@@ -422,12 +447,13 @@ async function sendThrottledReply(
 // =============================================================================
 
 async function resolveSellerContext(
-  rawPhone: string
-): Promise<SellerCommandContext | null> {
+  rawPhone: string,
+  inboundTo?: string
+): Promise<SellerContextResolution> {
   const candidates = buildPhoneCandidates(rawPhone)
 
   if (candidates.length === 0) {
-    return null
+    return { status: "not_found" }
   }
 
   const whereConditions = candidates.flatMap((value) => [
@@ -436,12 +462,19 @@ async function resolveSellerContext(
   ])
 
   if (whereConditions.length === 0) {
-    return null
+    return { status: "not_found" }
   }
 
   const user = await db.user.findFirst({
     where: {
       OR: whereConditions,
+      userRoles: {
+        some: {
+          role: {
+            name: "seller",
+          },
+        },
+      },
     },
     select: {
       id: true,
@@ -451,7 +484,35 @@ async function resolveSellerContext(
   })
 
   if (!user) {
-    return null
+    return { status: "not_found" }
+  }
+
+  const accessControl = await getInboundAccessControl()
+
+  if (accessControl.hasRules) {
+    const inboundKey = findInboundAccessKey(
+      Object.keys(accessControl.map),
+      inboundTo
+    )
+
+    if (!inboundKey) {
+      return {
+        status: "forbidden",
+        reason: "inbound_not_configured",
+        sellerId: user.id,
+      }
+    }
+
+    const allowedSellerIds = accessControl.map[inboundKey] ?? []
+
+    if (!allowedSellerIds.includes(user.id)) {
+      return {
+        status: "forbidden",
+        reason: "not_assigned",
+        sellerId: user.id,
+        inboundKey,
+      }
+    }
   }
 
   // Get the first active warehouse (for now we use just one)
@@ -464,13 +525,16 @@ async function resolveSellerContext(
   try {
     const visibility = await loadSellerVisibilityContext(user.id)
     return {
-      visibility,
-      sellerName:
-        user.firstName && user.lastName
-          ? `${user.firstName} ${user.lastName}`
-          : user.firstName || undefined,
-      sellerFirstName: user.firstName || undefined,
-      warehouse: warehouse ?? undefined,
+      status: "ok",
+      context: {
+        visibility,
+        sellerName:
+          user.firstName && user.lastName
+            ? `${user.firstName} ${user.lastName}`
+            : user.firstName || undefined,
+        sellerFirstName: user.firstName || undefined,
+        warehouse: warehouse ?? undefined,
+      },
     }
   } catch (error) {
     console.error({
@@ -478,8 +542,91 @@ async function resolveSellerContext(
         error instanceof Error ? error.message : error,
       userId: user.id,
     })
+    return { status: "not_found" }
+  }
+}
+
+async function getInboundAccessControl() {
+  const config = await db.whatsAppConfig.findFirst({
+    orderBy: { createdAt: "desc" },
+    select: { inboundAllowedSellers: true },
+  })
+
+  const rawMap = config?.inboundAllowedSellers
+
+  if (!rawMap || typeof rawMap !== "object" || Array.isArray(rawMap)) {
+    return {
+      hasRules: false,
+      map: {} as Record<string, string[]>,
+    }
+  }
+
+  const normalizedMap = Object.entries(rawMap as Record<string, unknown>).reduce(
+    (acc, [rawKey, rawSellerIds]) => {
+      const key = normalizeInboundKey(rawKey)
+
+      if (!key || !Array.isArray(rawSellerIds)) {
+        return acc
+      }
+
+      const sellerIds = rawSellerIds
+        .filter((value): value is string => typeof value === "string")
+        .map((value) => value.trim())
+        .filter(Boolean)
+
+      if (sellerIds.length > 0) {
+        acc[key] = Array.from(new Set(sellerIds))
+      }
+
+      return acc
+    },
+    {} as Record<string, string[]>
+  )
+
+  return {
+    hasRules: Object.keys(normalizedMap).length > 0,
+    map: normalizedMap,
+  }
+}
+
+function buildSenderCacheKey(message: WhatsAppIncomingMessage): string {
+  const from = normalizeInboundKey(message.from)
+  const to = normalizeInboundKey(message.to)
+
+  return `${from ?? message.from}::${to ?? ""}`
+}
+
+function findInboundAccessKey(
+  inboundKeys: string[],
+  inboundTo?: string
+): string | null {
+  const normalizedInbound = normalizeInboundKey(inboundTo)
+
+  if (!normalizedInbound) {
     return null
   }
+
+  return inboundKeys.find((key) => normalizeInboundKey(key) === normalizedInbound) ?? null
+}
+
+function normalizeInboundKey(value?: string): string | null {
+  if (!value) return null
+
+  const trimmed = value.trim()
+  if (!trimmed) return null
+
+  const normalized = trimmed.toLowerCase()
+  if (normalized.startsWith("session:")) {
+    const sessionValue = normalized.slice("session:".length).trim()
+    return sessionValue ? `session:${sessionValue}` : null
+  }
+
+  const digitsOnly = trimmed.replace(/\D+/g, "")
+  if (digitsOnly) {
+    return digitsOnly
+  }
+
+  return normalized
 }
 
 // =============================================================================

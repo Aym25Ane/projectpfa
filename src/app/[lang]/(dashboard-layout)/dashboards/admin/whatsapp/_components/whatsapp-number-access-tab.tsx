@@ -440,8 +440,8 @@ export function WhatsAppNumberAccessTab({
           }
         }}
       >
-        <DialogContent className="w-[calc(100vw-1rem)] sm:w-[calc(100vw-2rem)] sm:!max-w-[min(60rem,calc(100vw-2rem))] max-h-[90dvh] overflow-hidden p-0">
-          <div className="flex h-full min-h-0 max-h-[90dvh] flex-col">
+        <DialogContent className="h-[90dvh] w-[calc(100vw-1rem)] sm:w-[calc(100vw-2rem)] sm:!max-w-[min(60rem,calc(100vw-2rem))] max-h-[90dvh] overflow-hidden p-0">
+          <div className="flex h-full min-h-0 flex-col">
             <DialogHeader className="space-y-2 border-b px-6 py-4">
               <DialogTitle>{editingIndex === null ? "Add Inbound Rule" : "Edit Inbound Rule"}</DialogTitle>
               <DialogDescription>
@@ -449,7 +449,7 @@ export function WhatsAppNumberAccessTab({
               </DialogDescription>
             </DialogHeader>
 
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-4 py-4 sm:px-6 min-[980px]:grid min-[980px]:grid-cols-[320px_minmax(0,1fr)]">
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 sm:px-6 min-[980px]:grid min-[980px]:grid-cols-[320px_minmax(0,1fr)] min-[980px]:overflow-hidden">
               <div className="space-y-4 rounded-lg border bg-muted/20 p-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Inbound Number/Session</label>
@@ -501,7 +501,7 @@ export function WhatsAppNumberAccessTab({
                 <div className="space-y-3 border-b p-4">
                   <label className="text-sm font-medium">Allowed Sellers</label>
 
-                  <div className="grid gap-2 md:grid-cols-[1fr_220px]">
+                  <div className="grid gap-2 grid-cols-2">
                     <div className="relative">
                       <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <Input
@@ -591,7 +591,7 @@ export function WhatsAppNumberAccessTab({
               </div>
             </div>
 
-            <DialogFooter className="border-t px-6 py-4">
+            <DialogFooter className="border-t px-6 py-4 flex flex-row justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"
