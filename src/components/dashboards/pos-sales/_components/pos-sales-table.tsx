@@ -7,6 +7,7 @@ import { FileSpreadsheet } from "lucide-react"
 import type {
   getPOSSalePaymentMethodCounts,
   getPOSSaleStatusCounts,
+  getPOSSaleWarehouseCounts,
   getPOSSales,
 } from "../_lib/queries"
 import type {
@@ -30,6 +31,7 @@ interface POSSalesTableProps {
       Awaited<ReturnType<typeof getPOSSales>>,
       Awaited<ReturnType<typeof getPOSSaleStatusCounts>>,
       Awaited<ReturnType<typeof getPOSSalePaymentMethodCounts>>,
+      Awaited<ReturnType<typeof getPOSSaleWarehouseCounts>>,
     ]
   >
   warehouseId?: number
@@ -112,8 +114,12 @@ export function POSSalesTable({
   dictionary,
 }: POSSalesTableProps) {
   const searchParams = useSearchParams()
-  const [{ data, pageCount, total }, statusCounts, paymentMethodCounts] =
-    React.use(promises)
+  const [
+    { data, pageCount, total },
+    statusCounts,
+    paymentMethodCounts,
+    warehouseCounts,
+  ] = React.use(promises)
 
   const [rowAction, setRowAction] = React.useState<POSSaleRowAction | null>(
     null
@@ -142,11 +148,12 @@ export function POSSalesTable({
       getPOSSalesTableColumns({
         statusCounts,
         paymentMethodCounts,
+        warehouseCounts,
         setRowAction,
         labels: dictionary.columns,
         locale,
       }),
-    [statusCounts, paymentMethodCounts, dictionary.columns, locale]
+    [statusCounts, paymentMethodCounts, warehouseCounts, dictionary.columns, locale]
   )
 
   const { table } = useDataTable({

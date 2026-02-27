@@ -13,6 +13,7 @@ import {
   Printer,
   Undo2,
   User,
+  Warehouse,
 } from "lucide-react"
 
 import type {
@@ -76,6 +77,7 @@ export interface POSSaleRowAction {
 interface GetPOSSalesTableColumnsProps {
   statusCounts: Record<string, number>
   paymentMethodCounts: Record<string, number>
+  warehouseCounts: Array<{ id: number; name: string; city: string; count: number }>
   setRowAction: React.Dispatch<React.SetStateAction<POSSaleRowAction | null>>
   labels: {
     ariaSelectAll: string
@@ -228,6 +230,7 @@ function PaymentMethodBadge({
 export function getPOSSalesTableColumns({
   statusCounts,
   paymentMethodCounts,
+  warehouseCounts,
   setRowAction,
   labels,
   locale,
@@ -374,6 +377,36 @@ export function getPOSSalesTableColumns({
         )
       },
       enableColumnFilter: false,
+      enableSorting: true,
+    },
+    // Warehouse column
+    {
+      id: "warehouseId",
+      accessorFn: (row) => row.warehouse.name,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Warehouse" />
+      ),
+      cell: ({ row }) => {
+        const { warehouse } = row.original
+        return (
+          <div className="flex flex-col gap-0.5">
+            <span className="font-medium">{warehouse.name}</span>
+            <span className="text-xs text-muted-foreground">{warehouse.city}</span>
+          </div>
+        )
+      },
+      meta: {
+        label: "Warehouse",
+        variant: "multiSelect",
+        options: warehouseCounts.map((warehouse) => ({
+          label: `${warehouse.name} (${warehouse.city})`,
+          value: warehouse.id.toString(),
+          count: warehouse.count,
+          icon: Warehouse,
+        })),
+        icon: Warehouse,
+      },
+      enableColumnFilter: true,
       enableSorting: true,
     },
     // Total Amount column

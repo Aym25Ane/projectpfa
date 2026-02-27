@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
+import { EditOrderItemPricesDialog } from "./edit-order-item-prices-dialog"
 import { ProcessingOrdersActionBar } from "./processing-orders-action-bar"
 import { getProcessingOrdersTableColumns } from "./processing-orders-table-columns"
 
@@ -48,6 +49,8 @@ export function ProcessingOrdersTable({
 
   const [_rowAction, setRowAction] =
     React.useState<DataTableRowAction<OrderWithRelations> | null>(null)
+  const [priceDialogOrder, setPriceDialogOrder] =
+    React.useState<OrderWithRelations | null>(null)
 
   const columns = React.useMemo(
     () =>
@@ -58,6 +61,7 @@ export function ProcessingOrdersTable({
         warehouseOptions,
         isWarehouseContext,
         isSellerContext,
+        onEditPrices: (order) => setPriceDialogOrder(order),
       }),
     [
       statusCounts,
@@ -65,8 +69,20 @@ export function ProcessingOrdersTable({
       warehouseOptions,
       isWarehouseContext,
       isSellerContext,
+      setPriceDialogOrder,
     ]
   )
+
+  const pageSizeOptions = React.useMemo(() => {
+    const base = [10, 20, 30, 50]
+    const allRows = totalCount
+
+    if (allRows > 0) {
+      return Array.from(new Set([...base, allRows])).sort((a, b) => a - b)
+    }
+
+    return base
+  }, [totalCount])
 
   const { table } = useDataTable({
     data: data as OrderWithRelations[],
@@ -94,6 +110,7 @@ export function ProcessingOrdersTable({
     <>
       <DataTable
         table={table}
+        pageSizeOptions={pageSizeOptions}
         actionBar={
           !isSellerContext ? (
             <ProcessingOrdersActionBar table={table} />
@@ -118,6 +135,16 @@ export function ProcessingOrdersTable({
           <DataTableSortList table={table} align="end" />
         </DataTableToolbar>
       </DataTable>
+
+      <EditOrderItemPricesDialog
+        order={priceDialogOrder}
+        open={Boolean(priceDialogOrder)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPriceDialogOrder(null)
+          }
+        }}
+      />
     </>
   )
 }

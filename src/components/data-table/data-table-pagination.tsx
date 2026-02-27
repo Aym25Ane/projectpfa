@@ -116,7 +116,9 @@ export function DataTablePagination<TData>({
             <SelectContent side="top">
               {pageSizeOptions.map((pageSize) => (
                 <SelectItem key={pageSize} value={`${pageSize}`}>
-                  {pageSize}
+                  {resolvedFilteredRowCount > 0 && pageSize === resolvedFilteredRowCount
+                    ? `View all (${pageSize})`
+                    : pageSize}
                 </SelectItem>
               ))}
             </SelectContent>

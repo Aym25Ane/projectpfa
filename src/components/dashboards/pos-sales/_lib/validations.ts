@@ -8,6 +8,19 @@ const posSalesSearchParamsSchema = z.object({
   saleNumber: z.string().optional(),
   customerName: z.string().optional(),
   customerPhone: z.string().optional(),
+  warehouseId: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((val) => {
+      if (!val) return undefined
+      if (typeof val === "string") {
+        return val
+          .split(",")
+          .map((v) => v.trim())
+          .filter(Boolean)
+      }
+      return val
+    }),
   status: z
     .union([z.string(), z.array(z.string())])
     .optional()

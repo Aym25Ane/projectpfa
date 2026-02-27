@@ -9,6 +9,7 @@ import { POSSalesTable } from "@/components/dashboards/pos-sales/_components"
 import {
   getPOSSalePaymentMethodCounts,
   getPOSSaleStatusCounts,
+  getPOSSaleWarehouseCounts,
   getPOSSales,
 } from "@/components/dashboards/pos-sales/_lib/queries"
 import { getPOSSalesSchema } from "@/components/dashboards/pos-sales/_lib/validations"
@@ -56,6 +57,7 @@ export default async function AdminPOSSalesPage({
     getPOSSales(search),
     getPOSSaleStatusCounts(),
     getPOSSalePaymentMethodCounts(),
+    getPOSSaleWarehouseCounts(),
   ])
 
   return (

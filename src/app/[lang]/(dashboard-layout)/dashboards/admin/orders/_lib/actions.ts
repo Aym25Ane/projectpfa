@@ -11,6 +11,7 @@ import type {
   ReturnToConfirmedSchema,
   SendToProcessingSchema,
   UpdateOrderItemPriceSchema,
+  UpdateOrderDeliveryCitySchema,
   UpdateOrderItemQuantitySchema,
   UpdateOrderSchema,
   UpdateOrderWithItemsSchema,
@@ -28,6 +29,7 @@ import {
   returnToConfirmedSchema,
   sendToProcessingSchema,
   updateOrderItemPriceSchema,
+  updateOrderDeliveryCitySchema,
   updateOrderItemQuantitySchema,
   updateOrderSchema,
   updateOrderWithItemsSchema,
@@ -1438,6 +1440,122 @@ export async function updateOrderItemPrice(data: UpdateOrderItemPriceSchema) {
     return { data: result.orderItem, error: null }
   } catch (error) {
     console.error("Error updating order item price:", error)
+    return {
+      data: null,
+      error: getErrorMessage(error),
+    }
+  }
+}
+
+export async function updateOrderDeliveryCity(
+  data: UpdateOrderDeliveryCitySchema
+) {
+  await requirePermission("orders:update")
+
+  try {
+    const validatedInput = updateOrderDeliveryCitySchema.parse(data)
+
+    const result = await db.$transaction(async (tx) => {
+      const order = await tx.order.findUnique({
+        where: { id: validatedInput.orderId },
+        select: {
+          id: true,
+          totalPrice: true,
+          fulfillmentWarehouseId: true,
+          status: true,
+        },
+      })
+
+      if (!order) {
+        throw new Error("Order not found")
+      }
+
+      if (order.status === "CONFIRMED") {
+        throw new Error("Cannot edit delivery city for confirmed orders")
+      }
+
+      const warehouse = await tx.warehouse.findUnique({
+        where: { id: order.fulfillmentWarehouseId },
+        select: {
+          city: true,
+          deliveryCompanyId: true,
+        },
+      })
+
+      if (!warehouse) {
+        throw new Error("Warehouse not found")
+      }
+
+      const deliveryFee = await tx.deliveryFee.findUnique({
+        where: { id: validatedInput.deliveryFeeId },
+        select: {
+          id: true,
+          city: true,
+          fee: true,
+          localFee: true,
+          companyId: true,
+        },
+      })
+
+      if (!deliveryFee) {
+        throw new Error("Delivery city not found")
+      }
+
+      if (
+        warehouse.deliveryCompanyId &&
+        deliveryFee.companyId !== warehouse.deliveryCompanyId
+      ) {
+        throw new Error(
+          "Selected city does not belong to this warehouse delivery company"
+        )
+      }
+
+      const isLocal =
+        warehouse.city.toLowerCase() === deliveryFee.city.toLowerCase()
+      const deliveryFeeAmount =
+        isLocal && deliveryFee.localFee !== null
+          ? deliveryFee.localFee
+          : deliveryFee.fee
+
+      const updatedOrder = await tx.order.update({
+        where: { id: order.id },
+        data: {
+          deliveryFeeId: deliveryFee.id,
+          deliveryFeeAmount,
+          updatedAt: new Date(),
+        },
+        include: {
+          deliveryFee: {
+            select: {
+              city: true,
+            },
+          },
+        },
+      })
+
+      return {
+        orderId: updatedOrder.id,
+        city: updatedOrder.deliveryFee.city,
+        deliveryFeeAmount: updatedOrder.deliveryFeeAmount,
+        grandTotal: updatedOrder.totalPrice + updatedOrder.deliveryFeeAmount,
+      }
+    })
+
+    revalidateTag(`order-${result.orderId}`)
+    revalidateTag("orders")
+    revalidateTag("processing-orders")
+    revalidateTag("delivery-fees")
+
+    revalidatePath("/[lang]/dashboards/admin/orders", "layout")
+    revalidatePath("/[lang]/dashboards/warehouse/orders", "layout")
+    revalidatePath("/[lang]/dashboards/seller/orders", "layout")
+
+    return {
+      data: result,
+      error: null,
+    }
+  } catch (error) {
+    console.error("Error updating order delivery city:", error)
     return {
       data: null,
       error: getErrorMessage(error),

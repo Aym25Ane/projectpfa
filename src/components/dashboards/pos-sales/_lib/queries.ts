@@ -198,6 +198,21 @@ export async function getPOSSales(
           }
         }
 
+        // Warehouse filter (admin context only)
+        if (!warehouseId && input.warehouseId && input.warehouseId.length > 0) {
+          const warehouseIds = input.warehouseId
+            .map((id) => parseInt(id, 10))
+            .filter((id) => !isNaN(id))
+
+          if (warehouseIds.length > 0) {
+            filters.push({
+              warehouseId: {
+                in: warehouseIds,
+              },
+            })
+          }
+        }
+
         // Unpaid loans filter
         if (input.unpaidLoansOnly) {
           filters.push({
@@ -421,6 +436,69 @@ export async function getPOSSalePaymentMethodCounts(warehouseId?: number) {
       }
     },
     [`pos-sales-payment-method-counts-${warehouseId ?? "all"}`],
+    {
+      revalidate: 30,
+      tags: ["pos-sales", `warehouse-${warehouseId}`],
+    }
+  )()
+}
+
+export async function getPOSSaleWarehouseCounts(warehouseId?: number) {
+  await requirePermission("pos:access")
+
+  return await unstable_cache(
+    async () => {
+      try {
+        const where = warehouseId ? { warehouseId } : undefined
+
+        const counts = await db.pOSSale.groupBy({
+          by: ["warehouseId"],
+          where,
+          _count: true,
+        })
+
+        if (counts.length === 0) {
+          return [] as Array<{ id: number; name: string; city: string; count: number }>
+        }
+
+        const warehouseIds = counts.map((count) => count.warehouseId)
+        const warehouses = await db.warehouse.findMany({
+          where: {
+            id: {
+              in: warehouseIds,
+            },
+          },
+          select: {
+            id: true,
+            name: true,
+            city: true,
+          },
+        })
+
+        const warehouseMap = new Map(
+          warehouses.map((warehouse) => [warehouse.id, warehouse])
+        )
+
+        return counts
+          .map((count) => {
+            const warehouse = warehouseMap.get(count.warehouseId)
+            if (!warehouse) return null
+
+            return {
+              id: warehouse.id,
+              name: warehouse.name,
+              city: warehouse.city,
+              count: count._count,
+            }
+          })
+          .filter((value): value is NonNullable<typeof value> => value !== null)
+          .sort((a, b) => a.name.localeCompare(b.name))
+      } catch (error) {
+        console.error("Error fetching POS sale warehouse counts:", error)
+        return []
+      }
+    },
+    [`pos-sales-warehouse-counts-${warehouseId ?? "all"}`],
     {
       revalidate: 30,
       tags: ["pos-sales", `warehouse-${warehouseId}`],

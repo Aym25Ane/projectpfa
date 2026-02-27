@@ -2,11 +2,14 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
   CalendarIcon,
   CreditCard,
+  DollarSign,
   Ellipsis,
+  Loader2,
   User,
   Warehouse,
 } from "lucide-react"
@@ -33,7 +36,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
-import { returnToConfirmed, updateOrder } from "../../_lib/actions"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { returnToConfirmed, updateOrder, updateOrderDeliveryCity } from "../../_lib/actions"
+import { CitySelector } from "../../new/_components/city-selector"
+import { calculateDeliveryFee } from "../../new/_lib/delivery-utils"
 
 interface GetProcessingOrdersTableColumnsProps {
   statusCounts: Record<string, number>
@@ -41,9 +51,99 @@ interface GetProcessingOrdersTableColumnsProps {
   warehouseOptions?: Array<{ id: number; name: string; city: string }>
   isWarehouseContext?: boolean
   isSellerContext?: boolean
+  onEditPrices?: (order: OrderWithRelations) => void
   setRowAction: React.Dispatch<
     React.SetStateAction<DataTableRowAction<OrderWithRelations> | null>
   >
+}
+
+function InlineCityCell({ order }: { order: OrderWithRelations }) {
+  const router = useRouter()
+  const [isEditing, setIsEditing] = React.useState(false)
+  const [selectedCity, setSelectedCity] = React.useState(order.deliveryFee.city)
+  const [isPending, startTransition] = React.useTransition()
+
+  React.useEffect(() => {
+    setSelectedCity(order.deliveryFee.city)
+  }, [order.deliveryFee.city])
+
+  const handleCitySelect = React.useCallback(
+    (cityName: string) => {
+      setSelectedCity(cityName)
+
+      startTransition(async () => {
+        const feeResult = await calculateDeliveryFee(
+          order.fulfillmentWarehouseId,
+          cityName
+        )
+
+        if (!feeResult) {
+          toast.error("No delivery fee found for this city")
+          return
+        }
+
+        const result = await updateOrderDeliveryCity({
+          orderId: order.id,
+          deliveryFeeId: feeResult.deliveryFeeId,
+        })
+
+        if (result.error) {
+          toast.error(result.error)
+          return
+        }
+
+        toast.success("Delivery city updated")
+        setIsEditing(false)
+        router.refresh()
+      })
+    },
+    [order.fulfillmentWarehouseId, order.id, router]
+  )
+
+  if (isEditing) {
+    return (
+      <div className="min-w-[220px]">
+        <CitySelector
+          warehouseId={order.fulfillmentWarehouseId}
+          value={selectedCity}
+          onSelect={handleCitySelect}
+          disabled={isPending}
+          placeholder="Select city"
+          searchPlaceholder="Search cities..."
+          noResultsText="No city found."
+        />
+        <div className="mt-1 flex items-center gap-2">
+          {isPending ? (
+            <span className="inline-flex items-center text-xs text-muted-foreground">
+              <Loader2 className="mr-1 size-3 animate-spin" /> Updating...
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="text-xs text-muted-foreground underline"
+              onClick={() => {
+                setSelectedCity(order.deliveryFee.city)
+                setIsEditing(false)
+              }}
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      className="whitespace-nowrap text-sm underline decoration-dotted underline-offset-2"
+      onClick={() => setIsEditing(true)}
+      title="Click to edit city"
+    >
+      {order.deliveryFee.city}
+    </button>
+  )
 }
 
 export function getProcessingOrdersTableColumns({
@@ -51,6 +151,7 @@ export function getProcessingOrdersTableColumns({
   warehouseOptions = [],
   isWarehouseContext = false,
   isSellerContext = false,
+  onEditPrices,
   setRowAction: _setRowAction,
 }: GetProcessingOrdersTableColumnsProps): ColumnDef<OrderWithRelations>[] {
   const columns: ColumnDef<OrderWithRelations>[] = [
@@ -202,11 +303,22 @@ export function getProcessingOrdersTableColumns({
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Price" />
       ),
-      cell: ({ row }) => (
-        <span className="whitespace-nowrap font-medium text-green-600">
-          {Math.round(row.getValue<number>("totalPrice"))} DH
-        </span>
-      ),
+      cell: ({ row }) => {
+        const productsTotal = row.getValue<number>("totalPrice")
+        const deliveryFee = row.original.deliveryFeeAmount || 0
+        const grandTotal = productsTotal + deliveryFee
+
+        return (
+          <div className="flex flex-col gap-0.5 whitespace-nowrap">
+            <span className="font-medium text-green-600">
+              {Math.round(grandTotal)} DH
+            </span>
+            <span className="text-xs text-muted-foreground">
+              Items: {Math.round(productsTotal)} DH • Delivery: {Math.round(deliveryFee)} DH
+            </span>
+          </div>
+        )
+      },
       enableColumnFilter: false,
       enableSorting: true,
     },
@@ -219,9 +331,7 @@ export function getProcessingOrdersTableColumns({
         <DataTableColumnHeader column={column} title="City" />
       ),
       cell: ({ row }) => (
-        <span className="whitespace-nowrap text-sm">
-          {row.original.deliveryFee.city}
-        </span>
+        <InlineCityCell order={row.original} />
       ),
       enableColumnFilter: true,
       enableSorting: true,
@@ -243,9 +353,16 @@ export function getProcessingOrdersTableColumns({
         <div className="whitespace-nowrap">
           {row.original.orderItems.map((item) => (
             <div key={item.id} className="text-sm">
-              <span className="font-medium">
-                ● {item.productVariantAssignment.product.name}
-              </span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="font-medium underline decoration-dotted underline-offset-2">
+                    ● {item.productVariantAssignment.product.name}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Seller price: {formatPrice(item.price)} • Qty: {item.quantity}
+                </TooltipContent>
+              </Tooltip>
               <span className="text-muted-foreground">
                 {" "}
                 ({item.quantity} /{" "}
@@ -460,6 +577,13 @@ export function getProcessingOrdersTableColumns({
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>Quick Actions</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
+                  <DropdownMenuItem
+                    onClick={() => onEditPrices?.(row.original)}
+                    disabled={isUpdatePending}
+                  >
+                    <DollarSign className="mr-2 h-4 w-4" />
+                    Edit Product Prices
+                  </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => {
                       startUpdateTransition(() => {

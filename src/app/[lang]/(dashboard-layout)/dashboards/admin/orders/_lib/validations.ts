@@ -172,6 +172,12 @@ export const updateOrderItemPriceSchema = z.object({
   price: z.number().min(0, "Price must be positive"),
 })
 
+// Update order delivery city schema
+export const updateOrderDeliveryCitySchema = z.object({
+  orderId: z.number(),
+  deliveryFeeId: z.number(),
+})
+
 // Send to processing schema - only for confirmed orders
 export const sendToProcessingSchema = z.object({
   ids: z.array(z.number()).min(1, "At least one order must be selected"),
@@ -197,6 +203,9 @@ export type UpdateOrderItemQuantitySchema = z.infer<
 >
 export type UpdateOrderItemPriceSchema = z.infer<
   typeof updateOrderItemPriceSchema
+>
+export type UpdateOrderDeliveryCitySchema = z.infer<
+  typeof updateOrderDeliveryCitySchema
 >
 export type SendToProcessingSchema = z.infer<typeof sendToProcessingSchema>
 export type ReturnToConfirmedSchema = z.infer<typeof returnToConfirmedSchema>
