@@ -118,7 +118,7 @@ model User {
   sellers     User[]  @relation("AffiliateToSeller")
 
   // Warehouse relationships
-  managedWarehouseId   Int?       @unique // The warehouse this user manages (if any) - each manager can only manage one warehouse
+  managedWarehouseId   Int? // The warehouse this user manages (if any) - each manager can only manage one warehouse
   managedWarehouse     Warehouse? @relation("WarehouseManagers", fields: [managedWarehouseId], references: [id])
   invitedByWarehouseId Int? // Which warehouse invited/recruited this seller
   invitedByWarehouse   Warehouse? @relation("WarehouseInvitedSellers", fields: [invitedByWarehouseId], references: [id])
