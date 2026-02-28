@@ -13,13 +13,20 @@ import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 
 // Get warehouses available for order creation
-export async function getWarehousesForOrder(): Promise<WarehouseForOrder[]> {
+export async function getWarehousesForOrder(options?: {
+  sellerVisibleOnly?: boolean
+}): Promise<WarehouseForOrder[]> {
   await requirePermission("orders:view")
+
+  const sellerVisibleOnly = options?.sellerVisibleOnly ?? false
 
   return await unstable_cache(
     async () => {
       const warehouses = await db.warehouse.findMany({
-        where: { isActive: true },
+        where: {
+          isActive: true,
+          ...(sellerVisibleOnly ? { isVisibleToSeller: true } : {}),
+        },
         include: {
           managers: {
             select: {
@@ -67,7 +74,7 @@ export async function getWarehousesForOrder(): Promise<WarehouseForOrder[]> {
         }
       })
     },
-    ["warehouses-for-order"],
+    [`warehouses-for-order-${sellerVisibleOnly ? "seller" : "all"}`],
     {
       revalidate: 300, // 5 minutes
       tags: ["warehouses", "warehouse-stock"],

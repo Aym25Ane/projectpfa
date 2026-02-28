@@ -22,7 +22,7 @@ export async function getWarehousesForSeller(): Promise<WarehouseForSeller[]> {
   return await unstable_cache(
     async () => {
       const warehouses = await db.warehouse.findMany({
-        where: { isActive: true },
+        where: { isActive: true, isVisibleToSeller: true },
         include: {
           managers: {
             select: {

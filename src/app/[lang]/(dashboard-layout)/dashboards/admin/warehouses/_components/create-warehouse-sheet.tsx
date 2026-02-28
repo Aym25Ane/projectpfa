@@ -35,6 +35,7 @@ export function CreateWarehouseSheet({ ...props }: CreateWarehouseSheetProps) {
       address: "",
       city: "",
       managerIds: [],
+      isVisibleToSeller: true,
     },
   })
 

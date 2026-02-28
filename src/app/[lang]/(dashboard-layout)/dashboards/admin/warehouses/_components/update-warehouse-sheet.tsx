@@ -52,6 +52,7 @@ export function UpdateWarehouseSheet({
       city: warehouse?.city ?? "",
       managerIds: warehouse?.managers?.map((m) => m.id) ?? [],
       isActive: warehouse?.isActive ?? true,
+      isVisibleToSeller: warehouse?.isVisibleToSeller ?? true,
       deliveryCompanyId: warehouse?.deliveryCompany?.id ?? null,
     },
   })
@@ -65,6 +66,7 @@ export function UpdateWarehouseSheet({
         city: warehouse.city ?? "",
         managerIds: warehouse.managers?.map((m) => m.id) ?? [],
         isActive: warehouse.isActive ?? true,
+        isVisibleToSeller: warehouse.isVisibleToSeller ?? true,
         deliveryCompanyId: warehouse.deliveryCompany?.id ?? null,
       })
     }
@@ -142,6 +144,27 @@ export function UpdateWarehouseSheet({
                   </FormControl>
                   <div className="space-y-1 leading-none">
                     <FormLabel>Active</FormLabel>
+                  </div>
+                </FormItem>
+              )}
+            />
+          </div>
+          <div className="flex flex-row items-start space-x-3 space-y-0">
+            <FormField
+              control={form.control}
+              name="isVisibleToSeller"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                  <FormControl>
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={(checked) =>
+                        field.onChange(Boolean(checked))
+                      }
+                    />
+                  </FormControl>
+                  <div className="space-y-1 leading-none">
+                    <FormLabel>Visible on seller dashboard</FormLabel>
                   </div>
                 </FormItem>
               )}

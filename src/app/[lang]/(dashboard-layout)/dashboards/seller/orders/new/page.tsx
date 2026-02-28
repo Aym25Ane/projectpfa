@@ -18,7 +18,7 @@ export default async function SellerCreateOrderPage({
 }) {
   const { lang: locale } = await params
   const [warehouses, dictionary] = await Promise.all([
-    getWarehousesForOrder(),
+    getWarehousesForOrder({ sellerVisibleOnly: true }),
     getDictionary(locale),
   ])
 

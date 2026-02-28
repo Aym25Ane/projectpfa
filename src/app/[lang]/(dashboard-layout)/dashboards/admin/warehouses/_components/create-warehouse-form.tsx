@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Checkbox } from "@/components/ui/checkbox"
 import { getDeliveryCompaniesForSelect } from "../_lib/actions"
 import { getAvailableManagers } from "../_lib/queries"
 
@@ -197,6 +198,28 @@ export function CreateWarehouseForm({
                 order delivery
               </FormDescription>
               <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="isVisibleToSeller"
+          render={({ field }) => (
+            <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-3">
+              <FormControl>
+                <Checkbox
+                  checked={field.value}
+                  onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+                />
+              </FormControl>
+              <div className="space-y-1 leading-none">
+                <FormLabel>Visible on seller dashboard</FormLabel>
+                <FormDescription>
+                  Disable this to hide this warehouse from seller dashboards
+                  while keeping it active for admin and warehouse teams.
+                </FormDescription>
+              </div>
             </FormItem>
           )}
         />

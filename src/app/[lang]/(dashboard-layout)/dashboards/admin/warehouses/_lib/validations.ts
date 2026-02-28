@@ -41,6 +41,16 @@ export const getWarehousesSchema = z.object({
       }
       return val
     }),
+  isVisibleToSeller: z
+    .union([z.array(z.string()), z.string()])
+    .optional()
+    .transform((val) => {
+      if (!val) return undefined
+      if (typeof val === "string") {
+        return val
+      }
+      return val
+    }),
   createdAt: z
     .union([z.array(z.string()), z.string()])
     .optional()
@@ -68,6 +78,7 @@ export const createWarehouseSchema = z.object({
   city: z.string().min(1, "City is required").max(100, "City is too long"),
   managerIds: z.array(z.string()).min(1, "At least one manager is required"),
   deliveryCompanyId: z.number().nullable().optional(),
+  isVisibleToSeller: z.boolean().default(true),
 })
 
 // Update warehouse schema

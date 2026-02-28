@@ -101,6 +101,30 @@ export async function getWarehouses(input: GetWarehousesSchema) {
           }
         }
 
+        // Seller dashboard visibility filter
+        if (input.isVisibleToSeller !== undefined) {
+          const visibleValues = parseFilterValue(input.isVisibleToSeller)
+          if (visibleValues.length > 0) {
+            if (visibleValues.length === 1) {
+              filters.push({
+                isVisibleToSeller: visibleValues[0] === "true",
+              })
+            } else {
+              const booleanValues = visibleValues.map((val) => val === "true")
+              if (
+                booleanValues.includes(true) &&
+                booleanValues.includes(false)
+              ) {
+                // Both selected, no filter needed
+              } else {
+                filters.push({
+                  isVisibleToSeller: booleanValues[0],
+                })
+              }
+            }
+          }
+        }
+
         // Date range filter
         if (input.createdAt && input.createdAt.length > 0) {
           const dateFilter: any = {}

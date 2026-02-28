@@ -443,14 +443,21 @@ export async function getOrderPaymentStatusCounts(
   }
 }
 
-export async function getWarehousesForFilter() {
+export async function getWarehousesForFilter(options?: {
+  sellerVisibleOnly?: boolean
+}) {
   await requirePermission("orders:view")
+
+  const sellerVisibleOnly = options?.sellerVisibleOnly ?? false
 
   return unstable_cache(
     async () => {
       try {
         const warehouses = await db.warehouse.findMany({
-          where: { isActive: true },
+          where: {
+            isActive: true,
+            ...(sellerVisibleOnly ? { isVisibleToSeller: true } : {}),
+          },
           select: {
             id: true,
             name: true,
@@ -465,7 +472,7 @@ export async function getWarehousesForFilter() {
         return []
       }
     },
-    ["warehouses-filter"],
+    [`warehouses-filter-${sellerVisibleOnly ? "seller" : "all"}`],
     {
       revalidate: 300,
       tags: ["warehouses"],

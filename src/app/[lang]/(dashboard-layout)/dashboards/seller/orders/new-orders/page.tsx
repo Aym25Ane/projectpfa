@@ -75,7 +75,7 @@ export default async function SellerNewOrdersPage(
     }),
     getOrderStatusCounts(undefined, effectiveSellerId),
     getOrderPaymentStatusCounts(undefined, effectiveSellerId),
-    getWarehousesForFilter(),
+    getWarehousesForFilter({ sellerVisibleOnly: true }),
   ])
 
   return (

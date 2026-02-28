@@ -42,6 +42,7 @@ export async function createWarehouse(input: CreateWarehouseSchema) {
         name: input.name,
         address: input.address,
         city: input.city,
+        isVisibleToSeller: input.isVisibleToSeller,
         deliveryCompanyId: input.deliveryCompanyId ?? null,
         managers: {
           connect: input.managerIds.map((id) => ({ id })),

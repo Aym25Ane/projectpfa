@@ -1,7 +1,14 @@
 "use client"
 
 import * as React from "react"
-import { Building2, CalendarIcon, Ellipsis, Truck } from "lucide-react"
+import {
+  Building2,
+  CalendarIcon,
+  Ellipsis,
+  Eye,
+  EyeOff,
+  Truck,
+} from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
 import type { ColumnDef } from "@tanstack/react-table"
@@ -164,6 +171,47 @@ export function getWarehousesTableColumns({
       },
       enableColumnFilter: false,
       enableSorting: false,
+    },
+    {
+      id: "isVisibleToSeller",
+      accessorKey: "isVisibleToSeller",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Seller Dashboard" />
+      ),
+      cell: ({ row }) => {
+        const isVisibleToSeller = row.original.isVisibleToSeller
+
+        return isVisibleToSeller ? (
+          <Badge variant="secondary" className="gap-1">
+            <Eye className="h-3 w-3" />
+            Visible
+          </Badge>
+        ) : (
+          <Badge variant="outline" className="gap-1 text-muted-foreground">
+            <EyeOff className="h-3 w-3" />
+            Hidden
+          </Badge>
+        )
+      },
+      meta: {
+        label: "Seller Dashboard",
+        variant: "multiSelect",
+        options: [
+          {
+            label: "Visible",
+            value: "true",
+            icon: Eye,
+          },
+          {
+            label: "Hidden",
+            value: "false",
+            icon: EyeOff,
+          },
+        ],
+        icon: Eye,
+      },
+      enableColumnFilter: true,
+      enableSorting: true,
     },
     {
       id: "deliveryCompany",

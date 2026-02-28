@@ -422,6 +422,7 @@ model Warehouse {
   address   String
   city      String
   isActive  Boolean  @default(true)
+  isVisibleToSeller Boolean @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
