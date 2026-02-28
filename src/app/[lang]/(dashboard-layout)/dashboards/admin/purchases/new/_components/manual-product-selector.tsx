@@ -2,28 +2,46 @@
 
 import * as React from "react"
 import Image from "next/image"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Button } from "@/components/ui/button"
+import { toast } from "sonner"
+import { Package, Plus, Search, ShoppingCart } from "lucide-react"
+
+import type { ProductStatus, VariantType } from "@prisma/client"
+import type {
+  ManualSelectionItem,
+  ProductSearchFilters,
+  ProductWithVariants,
+  ScannedItem,
+} from "../types"
+
+import { useDebounce } from "@/hooks/use-debounce"
 import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Search, Package, Plus, ShoppingCart } from "lucide-react"
-import { toast } from "sonner"
-import { searchProducts, getCategories, getProviders, getProductWithVariants } from "../_lib/queries"
 import { addManualItems } from "../_lib/actions"
-import type { ProductWithVariants, ProductSearchFilters, ManualSelectionItem, ScannedItem } from "../types"
-import type { ProductStatus, VariantType } from "@prisma/client"
-import { useDebounce } from "@/hooks/use-debounce"
+import {
+  getCategories,
+  getProductWithVariants,
+  getProviders,
+  searchProducts,
+} from "../_lib/queries"
 
 interface ManualProductSelectorProps {
   onItemsAdded: (items: ScannedItem[]) => void
@@ -38,15 +56,46 @@ interface VariantSelectionModalProps {
   onAdd: (items: ManualSelectionItem[]) => void
 }
 
-function VariantSelectionModal({ product, isOpen, onClose, onAdd }: VariantSelectionModalProps) {
-  const [selectedVariants, setSelectedVariants] = React.useState<Record<number, number>>({})
+function VariantSelectionModal({
+  product,
+  isOpen,
+  onClose,
+  onAdd,
+}: VariantSelectionModalProps) {
+  const [selectedVariants, setSelectedVariants] = React.useState<
+    Record<number, number>
+  >({})
   const [allQuantity, setAllQuantity] = React.useState<number>(0)
+  const [variantSearchTerm, setVariantSearchTerm] = React.useState("")
   const [isLoading, setIsLoading] = React.useState(false)
 
-  const handleQuantityChange = (variantAssignmentId: number, quantity: number) => {
-    setSelectedVariants(prev => ({
+  const filteredAssignments = React.useMemo(() => {
+    if (!product) return []
+
+    const term = variantSearchTerm.trim().toLowerCase()
+    if (!term) return product.productVariantAssignments
+
+    return product.productVariantAssignments.filter((assignment) => {
+      const color = assignment.productVariant.color?.name?.toLowerCase() || ""
+      const size = assignment.productVariant.size?.name?.toLowerCase() || ""
+
+      return color.includes(term) || size.includes(term)
+    })
+  }, [product, variantSearchTerm])
+
+  React.useEffect(() => {
+    if (!isOpen) {
+      setVariantSearchTerm("")
+    }
+  }, [isOpen])
+
+  const handleQuantityChange = (
+    variantAssignmentId: number,
+    quantity: number
+  ) => {
+    setSelectedVariants((prev) => ({
       ...prev,
-      [variantAssignmentId]: quantity
+      [variantAssignmentId]: quantity,
     }))
   }
 
@@ -69,7 +118,7 @@ function VariantSelectionModal({ product, isOpen, onClose, onAdd }: VariantSelec
       .map(([assignmentId, quantity]) => ({
         productId: product.id,
         variantAssignmentId: parseInt(assignmentId),
-        quantity
+        quantity,
       }))
 
     if (items.length === 0) {
@@ -89,7 +138,10 @@ function VariantSelectionModal({ product, isOpen, onClose, onAdd }: VariantSelec
     }
   }
 
-  const totalItems = Object.values(selectedVariants).reduce((sum, qty) => sum + qty, 0)
+  const totalItems = Object.values(selectedVariants).reduce(
+    (sum, qty) => sum + qty,
+    0
+  )
 
   if (!product) return null
 
@@ -117,22 +169,31 @@ function VariantSelectionModal({ product, isOpen, onClose, onAdd }: VariantSelec
               )}
               <div className="flex-1">
                 <h3 className="font-semibold">{product.name}</h3>
-                <p className="text-sm text-muted-foreground">Code: {product.code}</p>
-                <p className="text-sm">Buy Price: <span className="font-semibold">${product.buyPrice}</span></p>
+                <p className="text-sm text-muted-foreground">
+                  Code: {product.code}
+                </p>
+                <p className="text-sm">
+                  Buy Price:{" "}
+                  <span className="font-semibold">${product.buyPrice}</span>
+                </p>
                 <Badge variant="outline">{product.category.name}</Badge>
               </div>
             </div>
 
             {/* Set quantity for all variants */}
             <div className="flex items-center gap-2 mb-2">
-              <Label htmlFor="all-qty" className="text-sm font-medium">Set quantity for all:</Label>
+              <Label htmlFor="all-qty" className="text-sm font-medium">
+                Set quantity for all:
+              </Label>
               <Input
                 id="all-qty"
                 type="number"
                 min="0"
                 max="1000"
                 value={allQuantity}
-                onChange={e => handleSetAllQuantity(parseInt(e.target.value) || 0)}
+                onChange={(e) =>
+                  handleSetAllQuantity(parseInt(e.target.value) || 0)
+                }
                 className="w-24"
               />
               <Button
@@ -148,26 +209,40 @@ function VariantSelectionModal({ product, isOpen, onClose, onAdd }: VariantSelec
             {/* Variants */}
             <div className="space-y-3">
               <h4 className="font-medium">Available Variants:</h4>
-              {product.productVariantAssignments.map((assignment) => (
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  type="text"
+                  value={variantSearchTerm}
+                  onChange={(e) => setVariantSearchTerm(e.target.value)}
+                  placeholder="Search by color or size..."
+                  className="pl-9"
+                />
+              </div>
+
+              {filteredAssignments.map((assignment) => (
                 <div
                   key={assignment.id}
                   className="flex items-center justify-between p-3 border rounded-lg"
                 >
                   <div className="flex-1">
-                    <p className="font-medium">{assignment.productVariant.name}</p>
+                    <p className="font-medium">
+                      {assignment.productVariant.name}
+                    </p>
                     <p className="text-sm text-muted-foreground">
                       SKU: {assignment.productVariant.sku}
                     </p>
-                    {assignment.productVariant.color && assignment.productVariant.size && (
-                      <div className="flex gap-2 mt-1">
-                        <Badge variant="secondary">
-                          {assignment.productVariant.color.name}
-                        </Badge>
-                        <Badge variant="secondary">
-                          {assignment.productVariant.size.name}
-                        </Badge>
-                      </div>
-                    )}
+                    {assignment.productVariant.color &&
+                      assignment.productVariant.size && (
+                        <div className="flex gap-2 mt-1">
+                          <Badge variant="secondary">
+                            {assignment.productVariant.color.name}
+                          </Badge>
+                          <Badge variant="secondary">
+                            {assignment.productVariant.size.name}
+                          </Badge>
+                        </div>
+                      )}
                   </div>
                   <div className="flex items-center gap-2">
                     <Label htmlFor={`qty-${assignment.id}`} className="text-sm">
@@ -179,25 +254,40 @@ function VariantSelectionModal({ product, isOpen, onClose, onAdd }: VariantSelec
                       min="0"
                       max="1000"
                       value={selectedVariants[assignment.id] || 0}
-                      onChange={(e) => handleQuantityChange(assignment.id, parseInt(e.target.value) || 0)}
+                      onChange={(e) =>
+                        handleQuantityChange(
+                          assignment.id,
+                          parseInt(e.target.value) || 0
+                        )
+                      }
                       className="w-20"
                     />
                   </div>
                 </div>
               ))}
+
+              {filteredAssignments.length === 0 && (
+                <div className="text-sm text-muted-foreground text-center py-6 border rounded-lg">
+                  No variants match this color/size search
+                </div>
+              )}
             </div>
           </div>
         </ScrollArea>
 
         <div className="flex items-center justify-between pt-4 border-t">
           <div className="text-sm text-muted-foreground">
-            Total selected: <span className="font-semibold">{totalItems} items</span>
+            Total selected:{" "}
+            <span className="font-semibold">{totalItems} items</span>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={onClose} disabled={isLoading}>
               Cancel
             </Button>
-            <Button onClick={handleAddSelected} disabled={totalItems === 0 || isLoading}>
+            <Button
+              onClick={handleAddSelected}
+              disabled={totalItems === 0 || isLoading}
+            >
               {isLoading ? (
                 <span className="mr-2">Adding...</span>
               ) : (
@@ -221,14 +311,20 @@ export function ManualProductSelector({
   const [selectedCategory, setSelectedCategory] = React.useState<string>("all")
   const [selectedProvider, setSelectedProvider] = React.useState<string>("all")
   const [selectedStatus, setSelectedStatus] = React.useState<string>("all")
-  const [selectedVariantType, setSelectedVariantType] = React.useState<string>("all")
-  
+  const [selectedVariantType, setSelectedVariantType] =
+    React.useState<string>("all")
+
   const [products, setProducts] = React.useState<ProductWithVariants[]>([])
   const [loading, setLoading] = React.useState(false)
-  const [categories, setCategories] = React.useState<Array<{id: number, name: string}>>([])
-  const [providers, setProviders] = React.useState<Array<{id: string, name: string}>>([])
-  
-  const [selectedProduct, setSelectedProduct] = React.useState<ProductWithVariants | null>(null)
+  const [categories, setCategories] = React.useState<
+    Array<{ id: number; name: string }>
+  >([])
+  const [providers, setProviders] = React.useState<
+    Array<{ id: string; name: string }>
+  >([])
+
+  const [selectedProduct, setSelectedProduct] =
+    React.useState<ProductWithVariants | null>(null)
   const [isVariantModalOpen, setIsVariantModalOpen] = React.useState(false)
 
   const debouncedSearchTerm = useDebounce(searchTerm, 300)
@@ -239,7 +335,7 @@ export function ManualProductSelector({
       try {
         const [categoriesData, providersData] = await Promise.all([
           getCategories(),
-          getProviders()
+          getProviders(),
         ])
         setCategories(categoriesData)
         setProviders(providersData)
@@ -257,10 +353,22 @@ export function ManualProductSelector({
       try {
         const filters: ProductSearchFilters = {
           search: debouncedSearchTerm || undefined,
-          categoryId: selectedCategory && selectedCategory !== "all" ? parseInt(selectedCategory) : undefined,
-          providerId: selectedProvider && selectedProvider !== "all" ? selectedProvider : undefined,
-          status: selectedStatus && selectedStatus !== "all" ? selectedStatus as ProductStatus : undefined,
-          variantType: selectedVariantType && selectedVariantType !== "all" ? selectedVariantType as VariantType : undefined,
+          categoryId:
+            selectedCategory && selectedCategory !== "all"
+              ? parseInt(selectedCategory)
+              : undefined,
+          providerId:
+            selectedProvider && selectedProvider !== "all"
+              ? selectedProvider
+              : undefined,
+          status:
+            selectedStatus && selectedStatus !== "all"
+              ? (selectedStatus as ProductStatus)
+              : undefined,
+          variantType:
+            selectedVariantType && selectedVariantType !== "all"
+              ? (selectedVariantType as VariantType)
+              : undefined,
           page: 1,
           pageSize: 20,
         }
@@ -276,7 +384,14 @@ export function ManualProductSelector({
     }
 
     searchProductsData()
-  }, [debouncedSearchTerm, selectedCategory, selectedProvider, selectedStatus, selectedVariantType, onError])
+  }, [
+    debouncedSearchTerm,
+    selectedCategory,
+    selectedProvider,
+    selectedStatus,
+    selectedVariantType,
+    onError,
+  ])
 
   const handleViewVariants = async (productId: number) => {
     try {
@@ -343,14 +458,20 @@ export function ManualProductSelector({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Category</Label>
-              <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+              <Select
+                value={selectedCategory}
+                onValueChange={setSelectedCategory}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="All categories" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All categories</SelectItem>
                   {categories.map((category) => (
-                    <SelectItem key={category.id} value={category.id.toString()}>
+                    <SelectItem
+                      key={category.id}
+                      value={category.id.toString()}
+                    >
                       {category.name}
                     </SelectItem>
                   ))}
@@ -360,7 +481,10 @@ export function ManualProductSelector({
 
             <div className="space-y-2">
               <Label>Provider</Label>
-              <Select value={selectedProvider} onValueChange={setSelectedProvider}>
+              <Select
+                value={selectedProvider}
+                onValueChange={setSelectedProvider}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="All providers" />
                 </SelectTrigger>
@@ -392,7 +516,10 @@ export function ManualProductSelector({
 
             <div className="space-y-2">
               <Label>Variant Type</Label>
-              <Select value={selectedVariantType} onValueChange={setSelectedVariantType}>
+              <Select
+                value={selectedVariantType}
+                onValueChange={setSelectedVariantType}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="All types" />
                 </SelectTrigger>
@@ -459,9 +586,16 @@ export function ManualProductSelector({
                         <div className="flex flex-wrap items-center gap-2 mt-1">
                           <Badge variant="outline">${product.buyPrice}</Badge>
                           <Badge variant="secondary">
-                            {product.productVariantAssignments.length} variant(s)
+                            {product.productVariantAssignments.length}{" "}
+                            variant(s)
                           </Badge>
-                          <Badge variant={product.status === 'AVAILABLE' ? 'default' : 'secondary'}>
+                          <Badge
+                            variant={
+                              product.status === "AVAILABLE"
+                                ? "default"
+                                : "secondary"
+                            }
+                          >
                             {product.status}
                           </Badge>
                         </div>
@@ -480,12 +614,14 @@ export function ManualProductSelector({
                     </div>
                   </div>
                 ))}
-                
+
                 {!loading && products.length === 0 && (
                   <div className="text-center py-8 text-muted-foreground">
                     <Package className="h-12 w-12 mx-auto mb-2" />
                     <p>No products found</p>
-                    <p className="text-sm">Try adjusting your search criteria</p>
+                    <p className="text-sm">
+                      Try adjusting your search criteria
+                    </p>
                   </div>
                 )}
               </div>
