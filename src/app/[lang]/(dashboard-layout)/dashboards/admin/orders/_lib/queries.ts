@@ -308,6 +308,9 @@ export async function getOrders(
               id: true,
               name: true,
               city: true,
+              deliveryCompany: {
+                select: { isInternal: true },
+              },
             },
           },
           deliveryFee: {
@@ -511,6 +514,9 @@ export async function getOrderById(id: number) {
             id: true,
             name: true,
             city: true,
+            deliveryCompany: {
+              select: { isInternal: true },
+            },
           },
         },
         deliveryFee: {

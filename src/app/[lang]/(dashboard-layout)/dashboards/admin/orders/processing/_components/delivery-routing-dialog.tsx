@@ -47,21 +47,29 @@ interface CategorizedOrder {
 
 function categorizeOrders(orders: OrderWithRelations[]): CategorizedOrder[] {
   return orders.map((order) => {
-    // Check if delivery fee is local (any warehouse linked to the delivery fee matches fulfillment warehouse)
+    // Force INTERNAL if the warehouse's delivery integration is marked internal
+    const isInternalCompany =
+      order.fulfillmentWarehouse?.deliveryCompany?.isInternal === true
+
+    // Otherwise, fall back to the local-city check (junction table)
     const isLocal =
-      order.deliveryFee?.warehouses?.some(
+      isInternalCompany ||
+      (order.deliveryFee?.warehouses?.some(
         (w) => w.warehouseId === order.fulfillmentWarehouseId
-      ) ?? false
+      ) ??
+        false)
 
     const suggestedType: DeliveryType = isLocal ? "INTERNAL" : "EXTERNAL"
-    const reason = isLocal
-      ? `Same city delivery (${order.deliveryFee?.city})`
-      : `Inter-city delivery to ${order.deliveryFee?.city || "unknown"}`
+    const reason = isInternalCompany
+      ? `Internal delivery integration (${order.fulfillmentWarehouse?.deliveryCompany ? "internal" : ""})`
+      : isLocal
+        ? `Same city delivery (${order.deliveryFee?.city})`
+        : `Inter-city delivery to ${order.deliveryFee?.city || "unknown"}`
 
     return {
       order,
       suggestedType,
-      selectedType: suggestedType, // Start with suggested
+      selectedType: suggestedType,
       reason,
     }
   })
@@ -241,13 +249,17 @@ export function DeliveryRoutingDialog({
                           <span className="mx-2 text-muted-foreground">→</span>
                           <span>{order.deliveryFee?.city}</span>
                         </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => toggleOrderType(order.id)}
-                        >
-                          Switch to External
-                        </Button>
+                        {/* Only allow switching to external if company is NOT internal-only */}
+                        {!order.fulfillmentWarehouse?.deliveryCompany
+                          ?.isInternal && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => toggleOrderType(order.id)}
+                          >
+                            Switch to External
+                          </Button>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -267,7 +279,7 @@ export function DeliveryRoutingDialog({
                   External Delivery ({externalOrders.length})
                 </span>
                 <Badge variant="secondary" className="ml-auto">
-                  Ozone Express
+                  Delivery Company
                 </Badge>
               </div>
               {externalOrders.length > 0 ? (
@@ -310,9 +322,10 @@ export function DeliveryRoutingDialog({
             {/* Info box */}
             <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm dark:border-blue-900 dark:bg-blue-950">
               <p className="text-blue-800 dark:text-blue-200">
-                <strong>Note:</strong> Internal deliveries will be available for
-                your delivery personnel to request. External deliveries will be
-                sent to Ozone Express API.
+                <strong>Note:</strong> Internal deliveries are handled by your
+                warehouse personnel. External deliveries are sent to the
+                assigned delivery company API. Orders from warehouses with an
+                internal integration are always routed internally.
               </p>
             </div>
           </TabsContent>

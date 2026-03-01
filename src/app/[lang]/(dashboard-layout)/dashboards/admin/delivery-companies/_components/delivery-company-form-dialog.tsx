@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
+import { Truck, Users } from "lucide-react"
 
 import type {
   CreateDeliveryCompanyInput,
@@ -11,6 +12,7 @@ import type {
 } from "../_lib/validations"
 import type { DeliveryCompanyWithStats } from "../types"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -75,9 +77,12 @@ export function DeliveryCompanyFormDialog({
         website: "",
         apiBaseUrl: "",
         isActive: true,
+        isInternal: false,
       },
     }
   )
+
+  const isInternalValue = form.watch("isInternal")
 
   // Reset form when dialog opens/closes or company changes
   useEffect(() => {
@@ -92,6 +97,7 @@ export function DeliveryCompanyFormDialog({
           website: company.website || "",
           apiBaseUrl: company.apiBaseUrl || "",
           isActive: company.isActive,
+          isInternal: company.isInternal,
         })
       } else {
         form.reset({
@@ -102,6 +108,7 @@ export function DeliveryCompanyFormDialog({
           website: "",
           apiBaseUrl: "",
           isActive: true,
+          isInternal: false,
         })
       }
     }
@@ -147,31 +154,84 @@ export function DeliveryCompanyFormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[550px]">
+    <Dialog open={open} onOpenChange={onOpenChange} >
+      <DialogContent className="sm:max-w-[580px]">
         <DialogHeader>
-          <DialogTitle>
-            {isEditing ? "Edit Delivery Company" : "Create Delivery Company"}
+          <DialogTitle className="flex items-center gap-2">
+            {isInternalValue ? (
+              <Users className="h-5 w-5 text-green-600" />
+            ) : (
+              <Truck className="h-5 w-5" />
+            )}
+            {isEditing
+              ? "Edit Delivery Integration"
+              : "Create Delivery Integration"}
+            {isInternalValue && (
+              <Badge
+                variant="secondary"
+                className="ml-1 bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
+              >
+                Internal
+              </Badge>
+            )}
           </DialogTitle>
           <DialogDescription>
             {isEditing
-              ? "Update the delivery company information below."
-              : "Add a new delivery company to work with your warehouses."}
+              ? "Update the delivery integration information below."
+              : "Add a new delivery integration to work with your warehouses."}
           </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            {/* Integration type toggle — shown first to guide the rest of the form */}
+            <FormField
+              control={form.control}
+              name="isInternal"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 bg-muted/30">
+                  <div className="space-y-0.5">
+                    <FormLabel className="flex items-center gap-2">
+                      {field.value ? (
+                        <Users className="h-4 w-4 text-green-600" />
+                      ) : (
+                        <Truck className="h-4 w-4 text-blue-600" />
+                      )}
+                      {field.value
+                        ? "Internal Delivery"
+                        : "External Delivery Company"}
+                    </FormLabel>
+                    <FormDescription className="text-xs">
+                      {field.value
+                        ? "Uses your own warehouse delivery personnel — no API credentials needed. Configure the cities this warehouse covers."
+                        : "Integrates with a third-party delivery company via API (e.g., Ozone Express)."}
+                    </FormDescription>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      disabled={isLoading}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Company Name</FormLabel>
+                    <FormLabel>Integration Name</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="e.g., Ozone Express"
+                        placeholder={
+                          isInternalValue
+                            ? "e.g., Casablanca Local"
+                            : "e.g., Ozone Express"
+                        }
                         {...field}
                         disabled={isLoading}
                       />
@@ -189,7 +249,7 @@ export function DeliveryCompanyFormDialog({
                     <FormLabel>Code</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="e.g., OZN"
+                        placeholder="e.g., CASINT"
                         {...field}
                         disabled={isLoading}
                         className="uppercase"
@@ -212,7 +272,11 @@ export function DeliveryCompanyFormDialog({
                   <FormLabel>Description</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Brief description of the delivery company (optional)"
+                      placeholder={
+                        isInternalValue
+                          ? "e.g., Internal delivery for Casablanca and surrounding areas"
+                          : "Brief description of the delivery company (optional)"
+                      }
                       className="resize-none"
                       rows={2}
                       {...field}
@@ -224,67 +288,72 @@ export function DeliveryCompanyFormDialog({
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="website"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Website</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="https://example.com"
-                        type="url"
-                        {...field}
-                        disabled={isLoading}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            {/* External-only fields: website, logo, API */}
+            {!isInternalValue && (
+              <>
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="website"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Website</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="https://example.com"
+                            type="url"
+                            {...field}
+                            disabled={isLoading}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-              <FormField
-                control={form.control}
-                name="logo"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Logo URL</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="https://example.com/logo.png"
-                        type="url"
-                        {...field}
-                        disabled={isLoading}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+                  <FormField
+                    control={form.control}
+                    name="logo"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Logo URL</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="https://example.com/logo.png"
+                            type="url"
+                            {...field}
+                            disabled={isLoading}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
-            <FormField
-              control={form.control}
-              name="apiBaseUrl"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>API Base URL (Optional)</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="https://api.example.com"
-                      type="url"
-                      {...field}
-                      disabled={isLoading}
-                    />
-                  </FormControl>
-                  <FormDescription className="text-xs">
-                    For future API integration with the delivery company
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                <FormField
+                  control={form.control}
+                  name="apiBaseUrl"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>API Base URL (Optional)</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="https://api.example.com"
+                          type="url"
+                          {...field}
+                          disabled={isLoading}
+                        />
+                      </FormControl>
+                      <FormDescription className="text-xs">
+                        For API integration with the delivery company
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </>
+            )}
 
             <FormField
               control={form.control}
@@ -294,7 +363,8 @@ export function DeliveryCompanyFormDialog({
                   <div className="space-y-0.5">
                     <FormLabel>Active Status</FormLabel>
                     <FormDescription className="text-xs">
-                      Inactive companies won&apos;t be available for selection
+                      Inactive integrations won&apos;t be available for
+                      warehouse assignment
                     </FormDescription>
                   </div>
                   <FormControl>
@@ -324,7 +394,7 @@ export function DeliveryCompanyFormDialog({
                     : "Creating..."
                   : isEditing
                     ? "Save Changes"
-                    : "Create Company"}
+                    : "Create Integration"}
               </Button>
             </DialogFooter>
           </form>

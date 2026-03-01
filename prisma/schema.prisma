@@ -930,6 +930,10 @@ model DeliveryCompany {
   // Default status for new orders
   defaultInitialStatusId Int? // Which external status to use on handover
 
+  // Internal delivery flag — when true, this integration uses warehouse's own
+  // delivery personnel instead of an external API. No API credentials required.
+  isInternal Boolean @default(false)
+
   // Status
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
@@ -1165,11 +1169,16 @@ model DeliveryFee {
 }
 
 // Junction table for DeliveryFee and Warehouse (many-to-many)
-// Links cities to warehouses for applying local delivery fees
+// Links cities to warehouses for applying local delivery fees AND
+// controlling per-warehouse city visibility.
 model DeliveryFeeWarehouse {
   id            Int @id @default(autoincrement())
   deliveryFeeId Int
   warehouseId   Int
+
+  // Admin can hide/show specific cities per warehouse.
+  // When false the city is excluded from order city selector for that warehouse.
+  isVisible Boolean @default(true)
 
   createdAt DateTime @default(now())
 

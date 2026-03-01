@@ -77,6 +77,27 @@ export const getDeliveryCompanies = cache(
   }
 )
 
+// Get ALL delivery companies without pagination (for card grid with client-side filtering)
+export const getAllDeliveryCompanies = cache(
+  async (): Promise<DeliveryCompanyWithStats[]> => {
+    await requireAnyPermission([
+      "delivery-companies:view",
+      "delivery-companies:manage",
+    ])
+
+    try {
+      const companies = await db.deliveryCompany.findMany({
+        include: deliveryCompanyInclude,
+        orderBy: [{ isInternal: "asc" }, { name: "asc" }],
+      })
+      return companies as DeliveryCompanyWithStats[]
+    } catch (error) {
+      console.error("Error fetching all delivery companies:", error)
+      return []
+    }
+  }
+)
+
 // Get single delivery company by ID with full relations
 export const getDeliveryCompanyById = cache(
   async (id: number): Promise<DeliveryCompanyWithRelations | null> => {

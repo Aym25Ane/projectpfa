@@ -30,6 +30,7 @@ import { Icons } from "@/components/icons"
 import { updateWarehouse } from "../_lib/actions"
 import { updateWarehouseSchema } from "../_lib/validations"
 import { UpdateWarehouseForm } from "./update-warehouse-form"
+import { WarehouseCityVisibility } from "./warehouse-city-visibility"
 
 interface UpdateWarehouseSheetProps
   extends React.ComponentPropsWithRef<typeof Sheet> {
@@ -72,7 +73,6 @@ export function UpdateWarehouseSheet({
     }
   }, [warehouse, form])
 
-  //TODO: This must use a async await not a promise .
   function onSubmit(input: UpdateWarehouseSchema) {
     setIsUpdatePending(true)
 
@@ -110,83 +110,106 @@ export function UpdateWarehouseSheet({
   return (
     <Sheet {...props}>
       <SheetContent
-        className="flex flex-col gap-6 sm:max-w-lg"
+        className="flex flex-col gap-0 p-0 w-[max(420px,40vw)]"
         onInteractOutside={(e) => {
-          // Prevent sheet from closing when clicking on popover content
           const target = e.target as HTMLElement
           if (target.closest("[data-radix-popper-content-wrapper]")) {
             e.preventDefault()
           }
         }}
       >
-        <SheetHeader className="text-left">
+        <SheetHeader className="border-b px-6 py-5 text-left">
           <SheetTitle>Update Warehouse</SheetTitle>
           <SheetDescription>
             Update the warehouse details and save the changes
           </SheetDescription>
         </SheetHeader>
-        <UpdateWarehouseForm
-          form={form}
-          onSubmit={onSubmit}
-          warehouseId={warehouse?.id ?? 0}
-        >
-          <div className="flex flex-row items-start space-x-3 space-y-0">
-            <FormField
-              control={form.control}
-              name="isActive"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-start space-x-3 space-y-0">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                  <div className="space-y-1 leading-none">
-                    <FormLabel>Active</FormLabel>
-                  </div>
-                </FormItem>
-              )}
-            />
-          </div>
-          <div className="flex flex-row items-start space-x-3 space-y-0">
-            <FormField
-              control={form.control}
-              name="isVisibleToSeller"
-              render={({ field }) => (
-                <FormItem className="flex flex-row items-start space-x-3 space-y-0">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={(checked) =>
-                        field.onChange(Boolean(checked))
-                      }
-                    />
-                  </FormControl>
-                  <div className="space-y-1 leading-none">
-                    <FormLabel>Visible on seller dashboard</FormLabel>
-                  </div>
-                </FormItem>
-              )}
-            />
-          </div>
-          <SheetFooter className="gap-2 pt-2 sm:space-x-0">
-            <SheetClose asChild>
-              <Button type="button" variant="outline">
-                Cancel
-              </Button>
-            </SheetClose>
-            <Button disabled={isUpdatePending}>
-              {isUpdatePending && (
-                <Icons.spinner
-                  className="mr-2 size-4 animate-spin"
-                  aria-hidden="true"
+
+        {/* Single scrollable body */}
+        <div className="flex-1 overflow-y-auto">
+          {/* Form section */}
+          <div className="px-6 py-5">
+            <UpdateWarehouseForm
+              form={form}
+              onSubmit={onSubmit}
+              warehouseId={warehouse?.id ?? 0}
+            >
+              <div className="flex flex-row items-start space-x-3 space-y-0">
+                <FormField
+                  control={form.control}
+                  name="isActive"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                      <FormControl>
+                        <Checkbox
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                      <div className="space-y-1 leading-none">
+                        <FormLabel>Active</FormLabel>
+                      </div>
+                    </FormItem>
+                  )}
                 />
-              )}
-              Save
-            </Button>
-          </SheetFooter>
-        </UpdateWarehouseForm>
+              </div>
+              <div className="flex flex-row items-start space-x-3 space-y-0">
+                <FormField
+                  control={form.control}
+                  name="isVisibleToSeller"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                      <FormControl>
+                        <Checkbox
+                          checked={field.value}
+                          onCheckedChange={(checked) =>
+                            field.onChange(Boolean(checked))
+                          }
+                        />
+                      </FormControl>
+                      <div className="space-y-1 leading-none">
+                        <FormLabel>Visible on seller dashboard</FormLabel>
+                      </div>
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <SheetFooter className="gap-2 pt-2 sm:space-x-0">
+                <SheetClose asChild>
+                  <Button type="button" variant="outline">
+                    Cancel
+                  </Button>
+                </SheetClose>
+                <Button disabled={isUpdatePending}>
+                  {isUpdatePending && (
+                    <Icons.spinner
+                      className="mr-2 size-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                  )}
+                  Save
+                </Button>
+              </SheetFooter>
+            </UpdateWarehouseForm>
+          </div>
+
+          {/* City visibility section */}
+          {warehouse && (
+            <>
+              <div className="border-t" />
+              <div className="px-6 py-5">
+                <div className="mb-3">
+                  <h3 className="text-sm font-semibold">City Visibility</h3>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Control which cities appear in the order city selector for
+                    this warehouse.
+                  </p>
+                </div>
+                <WarehouseCityVisibility warehouseId={warehouse.id} />
+              </div>
+            </>
+          )}
+        </div>
       </SheetContent>
     </Sheet>
   )

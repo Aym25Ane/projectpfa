@@ -1,21 +1,9 @@
-import { getDeliveryCompanies } from "../_lib/queries"
-import { DeliveryCompaniesTable } from "./delivery-companies-table"
+import { getAllDeliveryCompanies } from "../_lib/queries"
+import { DeliveryCompaniesGrid } from "./delivery-companies-grid"
 
-interface DeliveryCompaniesContentProps {
-  searchParams: Record<string, string | string[] | undefined>
-}
+export default async function DeliveryCompaniesContent() {
+  // Fetch all companies — grid handles client-side search/filter
+  const companies = await getAllDeliveryCompanies()
 
-export default async function DeliveryCompaniesContent({
-  searchParams,
-}: DeliveryCompaniesContentProps) {
-  const companiesData = await getDeliveryCompanies(searchParams)
-
-  return (
-    <DeliveryCompaniesTable
-      data={companiesData.data}
-      totalCount={companiesData.totalCount}
-      pageCount={companiesData.pageCount}
-      searchParams={searchParams}
-    />
-  )
+  return <DeliveryCompaniesGrid initialData={companies} />
 }

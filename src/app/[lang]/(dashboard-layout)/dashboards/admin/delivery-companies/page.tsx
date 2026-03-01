@@ -3,14 +3,7 @@ import { Building2, Loader2 } from "lucide-react"
 
 import DeliveryCompaniesContent from "./_components/delivery-companies-content"
 
-export default async function DeliveryCompaniesPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}) {
-  // Await the searchParams promise
-  const resolvedSearchParams = await searchParams
-
+export default async function DeliveryCompaniesPage() {
   return (
     <div className="container p-4">
       <div className="mb-6">
@@ -30,7 +23,7 @@ export default async function DeliveryCompaniesPage({
           </div>
         }
       >
-        <DeliveryCompaniesContent searchParams={resolvedSearchParams} />
+        <DeliveryCompaniesContent />
       </Suspense>
     </div>
   )

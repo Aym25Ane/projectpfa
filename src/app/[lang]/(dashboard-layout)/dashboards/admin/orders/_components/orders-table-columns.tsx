@@ -50,7 +50,9 @@ import { sendToProcessing, updateOrder } from "../_lib/actions"
 export type OrderWithRelations = Order & {
   customer: Pick<Customer, "id" | "name" | "phone" | "isBlacklisted">
   seller: Pick<PrismaUser, "id" | "firstName" | "lastName" | "email">
-  fulfillmentWarehouse: Pick<PrismaWarehouse, "id" | "name" | "city">
+  fulfillmentWarehouse: Pick<PrismaWarehouse, "id" | "name" | "city"> & {
+    deliveryCompany?: { isInternal: boolean } | null
+  }
   deliveryFee: Pick<DeliveryFee, "id" | "city" | "fee"> & {
     warehouses?: { warehouseId: number }[]
   }

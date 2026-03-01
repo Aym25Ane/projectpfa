@@ -314,11 +314,12 @@ export async function getDeliveryCompaniesForSelect() {
         id: true,
         name: true,
         code: true,
+        isInternal: true,
         _count: {
           select: { deliveryFees: true },
         },
       },
-      orderBy: { name: "asc" },
+      orderBy: [{ isInternal: "asc" }, { name: "asc" }],
     })
 
     return {
@@ -330,5 +331,176 @@ export async function getDeliveryCompaniesForSelect() {
       data: [],
       error: getErrorMessage(err),
     }
+  }
+}
+// ──────────────────────────────────────────────────────────────────────────────
+// CITY VISIBILITY MANAGEMENT
+// ──────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Get all cities for the delivery company assigned to a warehouse,
+ * including their current visibility state for that warehouse.
+ */
+export async function getWarehouseCityVisibility(warehouseId: number) {
+  await requireAnyPermission(["warehouses:manage", "settings:manage"])
+
+  try {
+    const warehouse = await db.warehouse.findUnique({
+      where: { id: warehouseId },
+      select: {
+        deliveryCompanyId: true,
+        deliveryCompany: { select: { name: true, isInternal: true } },
+      },
+    })
+
+    if (!warehouse?.deliveryCompanyId) {
+      return { data: [], companyName: null, error: null }
+    }
+
+    const fees = await db.deliveryFee.findMany({
+      where: { companyId: warehouse.deliveryCompanyId },
+      select: {
+        id: true,
+        city: true,
+        fee: true,
+        localFee: true,
+        deliveryType: true,
+        warehouses: {
+          where: { warehouseId },
+          select: { isVisible: true },
+        },
+      },
+      orderBy: { city: "asc" },
+    })
+
+    const cities = fees.map((f) => ({
+      deliveryFeeId: f.id,
+      city: f.city,
+      fee: f.fee,
+      localFee: f.localFee,
+      deliveryType: f.deliveryType,
+      // If no junction row yet → default visible
+      isVisible: f.warehouses.length === 0 ? true : f.warehouses[0]!.isVisible,
+    }))
+
+    return {
+      data: cities,
+      companyName: warehouse.deliveryCompany?.name ?? null,
+      isInternalCompany: warehouse.deliveryCompany?.isInternal ?? false,
+      error: null,
+    }
+  } catch (err) {
+    return {
+      data: [],
+      companyName: null,
+      isInternalCompany: false,
+      error: getErrorMessage(err),
+    }
+  }
+}
+
+/**
+ * Toggle visibility of a specific city (DeliveryFee) for a warehouse.
+ * Upserts the DeliveryFeeWarehouse junction row.
+ */
+export async function toggleWarehouseCityVisibility(input: {
+  warehouseId: number
+  deliveryFeeId: number
+  isVisible: boolean
+}) {
+  await requireAnyPermission(["warehouses:manage", "settings:manage"])
+
+  try {
+    await db.deliveryFeeWarehouse.upsert({
+      where: {
+        deliveryFeeId_warehouseId: {
+          deliveryFeeId: input.deliveryFeeId,
+          warehouseId: input.warehouseId,
+        },
+      },
+      create: {
+        deliveryFeeId: input.deliveryFeeId,
+        warehouseId: input.warehouseId,
+        isVisible: input.isVisible,
+      },
+      update: {
+        isVisible: input.isVisible,
+      },
+    })
+
+    revalidateTag(`warehouse-${input.warehouseId}`)
+    revalidateTag("delivery-fees")
+
+    return { error: null }
+  } catch (err) {
+    return { error: getErrorMessage(err) }
+  }
+}
+
+/**
+ * Bulk-update visibility for all cities of the delivery company assigned
+ * to a warehouse (enable all / disable all).
+ */
+export async function bulkSetWarehouseCityVisibility(input: {
+  warehouseId: number
+  isVisible: boolean
+}) {
+  await requireAnyPermission(["warehouses:manage", "settings:manage"])
+
+  try {
+    const warehouse = await db.warehouse.findUnique({
+      where: { id: input.warehouseId },
+      select: { deliveryCompanyId: true },
+    })
+
+    if (!warehouse?.deliveryCompanyId) {
+      return { error: "Warehouse has no delivery company assigned" }
+    }
+
+    const fees = await db.deliveryFee.findMany({
+      where: { companyId: warehouse.deliveryCompanyId },
+      select: { id: true },
+    })
+
+    const allIds = fees.map((f) => f.id)
+    if (allIds.length === 0) return { error: null }
+
+    // Step 1: update every existing junction row in a single query (fast, no timeout)
+    await db.deliveryFeeWarehouse.updateMany({
+      where: {
+        warehouseId: input.warehouseId,
+        deliveryFeeId: { in: allIds },
+      },
+      data: { isVisible: input.isVisible },
+    })
+
+    // Step 2: create rows for fees that have no junction row yet
+    const existing = await db.deliveryFeeWarehouse.findMany({
+      where: {
+        warehouseId: input.warehouseId,
+        deliveryFeeId: { in: allIds },
+      },
+      select: { deliveryFeeId: true },
+    })
+    const existingSet = new Set(existing.map((e) => e.deliveryFeeId))
+    const missingIds = allIds.filter((id) => !existingSet.has(id))
+
+    if (missingIds.length > 0) {
+      await db.deliveryFeeWarehouse.createMany({
+        data: missingIds.map((id) => ({
+          deliveryFeeId: id,
+          warehouseId: input.warehouseId,
+          isVisible: input.isVisible,
+        })),
+        skipDuplicates: true,
+      })
+    }
+
+    revalidateTag(`warehouse-${input.warehouseId}`)
+    revalidateTag("delivery-fees")
+
+    return { error: null }
+  } catch (err) {
+    return { error: getErrorMessage(err) }
   }
 }

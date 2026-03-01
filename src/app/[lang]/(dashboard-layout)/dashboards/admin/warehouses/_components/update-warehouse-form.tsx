@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Truck } from "lucide-react"
+import { Truck, Users, X } from "lucide-react"
 
 import type * as React from "react"
 import type { UseFormReturn } from "react-hook-form"
@@ -32,6 +32,7 @@ interface DeliveryCompanyOption {
   id: number
   name: string
   code: string
+  isInternal: boolean
   _count: {
     deliveryFees: number
   }
@@ -165,7 +166,9 @@ export function UpdateWarehouseForm({
               <Select
                 value={field.value?.toString() ?? ""}
                 onValueChange={(value) =>
-                  field.onChange(value ? parseInt(value, 10) : null)
+                  field.onChange(
+                    value === "__none__" || !value ? null : parseInt(value, 10)
+                  )
                 }
               >
                 <FormControl>
@@ -186,15 +189,30 @@ export function UpdateWarehouseForm({
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
+                  <SelectItem value="__none__">
+                    <span className="flex items-center gap-2 text-muted-foreground">
+                      <X className="h-4 w-4" />
+                      No delivery company
+                    </span>
+                  </SelectItem>
                   {deliveryCompanies.map((company) => (
                     <SelectItem key={company.id} value={company.id.toString()}>
                       <div className="flex items-center gap-2">
-                        <Truck className="h-4 w-4 text-muted-foreground" />
+                        {company.isInternal ? (
+                          <Users className="h-4 w-4 text-green-600" />
+                        ) : (
+                          <Truck className="h-4 w-4 text-muted-foreground" />
+                        )}
                         <span>{company.name}</span>
                         <span className="text-xs text-muted-foreground">
-                          ({company.code}) - {company._count.deliveryFees}{" "}
+                          ({company.code}) • {company._count.deliveryFees}{" "}
                           cities
                         </span>
+                        {company.isInternal && (
+                          <span className="text-xs font-medium text-green-600">
+                            [Internal]
+                          </span>
+                        )}
                       </div>
                     </SelectItem>
                   ))}

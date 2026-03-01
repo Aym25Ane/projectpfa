@@ -38,6 +38,8 @@ export const createDeliveryCompanySchema = z.object({
     .nullable()
     .transform((val) => val || undefined),
   isActive: z.boolean().default(true),
+  // Internal integration: uses warehouse personnel, no external API required
+  isInternal: z.boolean().default(false),
 })
 
 // Schema for updating a delivery company

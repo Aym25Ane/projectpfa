@@ -633,9 +633,30 @@ export async function searchDeliveryCities(
       }
     }
 
-    // Build where clause using warehouse's delivery company
+    // Build where clause using warehouse's delivery company.
+    // City is visible if either:
+    //   a) there is a DeliveryFeeWarehouse row for this warehouse with isVisible = true, OR
+    //   b) there is NO row at all (backward-compat default = visible)
     const whereClause: any = {
       companyId: warehouse.deliveryCompanyId,
+      AND: [
+        {
+          OR: [
+            // Explicitly visible
+            {
+              warehouses: {
+                some: { warehouseId: warehouseId, isVisible: true },
+              },
+            },
+            // No row for this warehouse yet (default visible)
+            {
+              warehouses: {
+                none: { warehouseId: warehouseId },
+              },
+            },
+          ],
+        },
+      ],
     }
 
     // Add search filter if provided
