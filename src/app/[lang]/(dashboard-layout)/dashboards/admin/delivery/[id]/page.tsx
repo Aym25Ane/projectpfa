@@ -15,6 +15,8 @@ import {
 } from "lucide-react"
 
 import { formatDate, formatPrice, formatRelativeTime } from "@/lib/format"
+import { ensureLocalizedPathname } from "@/lib/i18n"
+import { resolveLocaleParam } from "@/lib/locale"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -31,13 +33,14 @@ import { Shell } from "@/components/shell"
 import { getDeliveryOrderDetails } from "./_lib/queries"
 
 interface DeliveryDetailsPageProps {
-  params: Promise<{ id: string }>
+  params: Promise<{ id: string; lang: string }>
 }
 
 export default async function DeliveryDetailsPage({
   params,
 }: DeliveryDetailsPageProps) {
-  const { id } = await params
+  const { id, lang } = await params
+  const locale = resolveLocaleParam(lang)
   const deliveryOrder = await getDeliveryOrderDetails(id)
 
   if (!deliveryOrder) {
@@ -55,7 +58,12 @@ export default async function DeliveryDetailsPage({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" asChild>
-            <Link href="/dashboards/admin/delivery">
+            <Link
+              href={ensureLocalizedPathname(
+                "/dashboards/admin/delivery",
+                locale
+              )}
+            >
               <ArrowLeft className="h-5 w-5" />
             </Link>
           </Button>
@@ -87,7 +95,12 @@ export default async function DeliveryDetailsPage({
             </Button>
           )}
           <Button variant="outline" asChild>
-            <Link href={`/dashboards/admin/orders/${order.id}`}>
+            <Link
+              href={ensureLocalizedPathname(
+                `/dashboards/admin/orders/${order.id}`,
+                locale
+              )}
+            >
               <Package className="mr-2 h-4 w-4" />
               View Order
             </Link>

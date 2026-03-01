@@ -1,35 +1,30 @@
 "use client"
 
 import * as React from "react"
-import { useState, useEffect, useCallback } from "react"
-import { useRouter } from "next/navigation"
-import { getSellerWithdrawals, cancelWithdrawalRequest } from "../_lib/actions"
+import { useCallback, useEffect, useState } from "react"
+import { useParams, useRouter } from "next/navigation"
+import { toast } from "sonner"
 import {
-  Clock,
-  CheckCircle2,
-  XCircle,
-  Loader2,
-  ChevronLeft,
-  ChevronRight,
-  Eye,
   Ban,
   Banknote,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Eye,
+  Loader2,
   Search,
+  XCircle,
 } from "lucide-react"
-import { toast } from "sonner"
+
+import type { LocaleType } from "@/types"
 
 import { formatPrice } from "@/lib/format"
+import { ensureLocalizedPathname } from "@/lib/i18n"
+
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
 import {
   Dialog,
   DialogContent,
@@ -44,6 +39,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { cancelWithdrawalRequest, getSellerWithdrawals } from "../_lib/actions"
 
 interface Withdrawal {
   id: string
@@ -61,7 +65,11 @@ interface Withdrawal {
 
 const statusConfig: Record<
   string,
-  { label: string; variant: "default" | "secondary" | "destructive" | "outline"; icon: React.ElementType }
+  {
+    label: string
+    variant: "default" | "secondary" | "destructive" | "outline"
+    icon: React.ElementType
+  }
 > = {
   PENDING: { label: "Pending", variant: "secondary", icon: Clock },
   REVIEWING: { label: "Under Review", variant: "secondary", icon: Search },
@@ -73,6 +81,8 @@ const statusConfig: Record<
 }
 
 export function WithdrawalHistoryTable() {
+  const params = useParams()
+  const locale = params.lang as LocaleType
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(true)
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([])
@@ -130,7 +140,9 @@ export function WithdrawalHistoryTable() {
   }
 
   const handleViewDetails = (id: string) => {
-    router.push(`/dashboards/seller/withdrawals/${id}`)
+    router.push(
+      ensureLocalizedPathname(`/dashboards/seller/withdrawals/${id}`, locale)
+    )
   }
 
   if (isLoading && withdrawals.length === 0) {
@@ -154,7 +166,16 @@ export function WithdrawalHistoryTable() {
               You haven&apos;t made any withdrawal requests yet.
             </p>
           </div>
-          <Button onClick={() => router.push("/dashboards/seller/withdrawals/new")}>
+          <Button
+            onClick={() =>
+              router.push(
+                ensureLocalizedPathname(
+                  "/dashboards/seller/withdrawals/new",
+                  locale
+                )
+              )
+            }
+          >
             Request Withdrawal
           </Button>
         </CardContent>

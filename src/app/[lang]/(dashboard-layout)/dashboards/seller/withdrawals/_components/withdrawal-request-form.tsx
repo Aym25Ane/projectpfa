@@ -1,27 +1,25 @@
 "use client"
 
 import * as React from "react"
-import { useState, useEffect, useCallback } from "react"
-import { useRouter } from "next/navigation"
-import {
-  getAvailableBenefitsForWithdrawal,
-  getSellerBenefitsSummary,
-} from "../_lib/queries"
-import { createWithdrawalRequest } from "../_lib/actions"
+import { useCallback, useEffect, useState } from "react"
+import { useParams, useRouter } from "next/navigation"
+import { toast } from "sonner"
 import {
   CheckCircle2,
-  Loader2,
-  Wallet,
   ChevronLeft,
   ChevronRight,
+  Loader2,
+  Wallet,
 } from "lucide-react"
-import { toast } from "sonner"
+
+import type { LocaleType } from "@/types"
 
 import { formatPrice } from "@/lib/format"
+import { ensureLocalizedPathname } from "@/lib/i18n"
+
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import {
   Table,
@@ -31,6 +29,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Textarea } from "@/components/ui/textarea"
+import { createWithdrawalRequest } from "../_lib/actions"
+import {
+  getAvailableBenefitsForWithdrawal,
+  getSellerBenefitsSummary,
+} from "../_lib/queries"
 
 interface Benefit {
   id: string
@@ -54,6 +58,8 @@ interface BenefitsSummary {
 }
 
 export function WithdrawalRequestForm() {
+  const params = useParams()
+  const locale = params.lang as LocaleType
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -133,7 +139,9 @@ export function WithdrawalRequestForm() {
 
       if (result.success) {
         toast.success("Withdrawal request submitted successfully")
-        router.push("/dashboards/seller/withdrawals")
+        router.push(
+          ensureLocalizedPathname("/dashboards/seller/withdrawals", locale)
+        )
         router.refresh()
       } else {
         toast.error(result.error || "Failed to create withdrawal request")
@@ -216,11 +224,7 @@ export function WithdrawalRequestForm() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Select Orders for Withdrawal</CardTitle>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleSelectAll}
-          >
+          <Button variant="outline" size="sm" onClick={handleSelectAll}>
             {selectedIds.size === benefits.length
               ? "Deselect All"
               : "Select All on Page"}
@@ -251,9 +255,7 @@ export function WithdrawalRequestForm() {
                 {benefits.map((benefit) => (
                   <TableRow
                     key={benefit.id}
-                    className={
-                      selectedIds.has(benefit.id) ? "bg-muted/50" : ""
-                    }
+                    className={selectedIds.has(benefit.id) ? "bg-muted/50" : ""}
                   >
                     <TableCell>
                       <Checkbox

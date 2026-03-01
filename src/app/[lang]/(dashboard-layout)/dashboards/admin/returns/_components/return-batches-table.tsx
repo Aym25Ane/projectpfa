@@ -2,12 +2,16 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useParams } from "next/navigation"
 import { Plus } from "lucide-react"
 
+import type { LocaleType } from "@/types"
 import type {
-  getReturnBatches,
   getReturnBatchAdminCounts,
+  getReturnBatches,
 } from "../_lib/queries"
+
+import { ensureLocalizedPathname } from "@/lib/i18n"
 
 import { useDataTable } from "@/hooks/use-data-table"
 import { Button } from "@/components/ui/button"
@@ -26,6 +30,8 @@ interface ReturnBatchesTableProps {
 }
 
 export function ReturnBatchesTable({ promises }: ReturnBatchesTableProps) {
+  const params = useParams()
+  const locale = params.lang as LocaleType
   const [{ data, pageCount, totalCount }, adminCounts] = React.use(promises)
 
   const columns = React.useMemo(
@@ -57,7 +63,12 @@ export function ReturnBatchesTable({ promises }: ReturnBatchesTableProps) {
       <DataTable table={table}>
         <DataTableToolbar table={table}>
           <Button asChild size="sm" className="h-8">
-            <Link href="/dashboards/admin/returns/new">
+            <Link
+              href={ensureLocalizedPathname(
+                "/dashboards/admin/returns/new",
+                locale
+              )}
+            >
               <Plus className="mr-2 size-4" />
               New Return
             </Link>

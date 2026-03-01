@@ -2,25 +2,24 @@
 
 import * as React from "react"
 import Link from "next/link"
-import type { ColumnDef } from "@tanstack/react-table"
-import { 
-  MoreHorizontal, 
-  Eye, 
-  Edit, 
-  Trash2, 
-  FileText, 
-  Flag, 
-  Building, 
+import {
+  Building,
   CalendarIcon,
+  Edit,
+  Eye,
+  FileText,
+  Flag,
+  MoreHorizontal,
+  Trash2,
   X,
 } from "lucide-react"
 
+import type { StockRequestTableData } from "@/components/dashboards/stock-requests/_lib/types"
 import type { DataTableRowAction } from "@/types/data-table"
+import type { ColumnDef } from "@tanstack/react-table"
 
-// Extend the base row action for warehouse-specific actions
-interface WarehouseStockRequestRowAction extends Omit<DataTableRowAction<StockRequestTableData>, "variant"> {
-  variant: "update" | "delete" | "cancel"
-}
+import { localizeHrefForCurrentPathname } from "@/lib/i18n"
+import { formatDate } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -32,10 +31,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  StockRequestPriorityBadge,
+  StockRequestStatusBadge,
+} from "../[id]/_components/stock-request-badges"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
-import { formatDate } from "@/lib/utils"
-import { StockRequestStatusBadge, StockRequestPriorityBadge } from "../[id]/_components/stock-request-badges"
-import type { StockRequestTableData } from "@/components/dashboards/stock-requests/_lib/types"
+
+// Extend the base row action for warehouse-specific actions
+interface WarehouseStockRequestRowAction
+  extends Omit<DataTableRowAction<StockRequestTableData>, "variant"> {
+  variant: "update" | "delete" | "cancel"
+}
 
 interface GetStockRequestsTableColumnsProps {
   setRowAction: React.Dispatch<
@@ -79,14 +85,17 @@ export function getStockRequestsTableColumns({
     },
     {
       id: "search",
-      accessorFn: (row) => `${row.requestNumber} ${row.requestNotes || ""} ${row.adminNotes || ""}`,
+      accessorFn: (row) =>
+        `${row.requestNumber} ${row.requestNotes || ""} ${row.adminNotes || ""}`,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Request" />
       ),
       cell: ({ row }) => {
         return (
-          <Link 
-            href={`/dashboards/warehouse/stock-requests/${row.original.id}`}
+          <Link
+            href={localizeHrefForCurrentPathname(
+              `/dashboards/warehouse/stock-requests/${row.original.id}`
+            )}
             className="flex items-center space-x-3 hover:bg-muted/50 rounded-md p-1 -m-1 transition-colors"
           >
             <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted">
@@ -120,8 +129,10 @@ export function getStockRequestsTableColumns({
       ),
       cell: ({ row }) => {
         return (
-          <Link 
-            href={`/dashboards/warehouse/stock-requests/${row.original.id}`}
+          <Link
+            href={localizeHrefForCurrentPathname(
+              `/dashboards/warehouse/stock-requests/${row.original.id}`
+            )}
             className="flex space-x-2 hover:text-primary transition-colors"
           >
             <span className="max-w-32 truncate font-medium sm:max-w-72 md:max-w-[31rem]">
@@ -186,10 +197,12 @@ export function getStockRequestsTableColumns({
       cell: ({ row }) => {
         const sourceType = row.getValue("sourceType") as string
         const sourceWarehouse = row.original.sourceWarehouse
-        
+
         return (
           <div className="flex flex-col gap-1">
-            <Badge variant={sourceType === "MAIN_STOCK" ? "default" : "secondary"}>
+            <Badge
+              variant={sourceType === "MAIN_STOCK" ? "default" : "secondary"}
+            >
               {sourceType === "MAIN_STOCK" ? "Main Stock" : "Warehouse"}
             </Badge>
             {sourceWarehouse && (
@@ -203,19 +216,22 @@ export function getStockRequestsTableColumns({
       meta: {
         label: "Source Type",
         variant: "multiSelect",
-        options: Object.entries(sourceTypeCounts).map(([sourceType, count]) => ({
-          label: sourceType === "MAIN_STOCK" ? "Main Stock" : "Warehouse",
-          value: sourceType,
-          count,
-          icon: Building,
-        })),
+        options: Object.entries(sourceTypeCounts).map(
+          ([sourceType, count]) => ({
+            label: sourceType === "MAIN_STOCK" ? "Main Stock" : "Warehouse",
+            value: sourceType,
+            count,
+            icon: Building,
+          })
+        ),
         icon: Building,
       },
       enableColumnFilter: true,
     },
     {
       id: "requester",
-      accessorFn: (row) => `${row.requester.firstName} ${row.requester.lastName}`,
+      accessorFn: (row) =>
+        `${row.requester.firstName} ${row.requester.lastName}`,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Requester" />
       ),
@@ -241,13 +257,19 @@ export function getStockRequestsTableColumns({
       ),
       cell: ({ row }) => {
         const items = row.original.items
-        const totalRequested = items.reduce((sum, item) => sum + item.requestedQuantity, 0)
-        const totalApproved = items.reduce((sum, item) => sum + (item.approvedQuantity || 0), 0)
-        
+        const totalRequested = items.reduce(
+          (sum, item) => sum + item.requestedQuantity,
+          0
+        )
+        const totalApproved = items.reduce(
+          (sum, item) => sum + (item.approvedQuantity || 0),
+          0
+        )
+
         return (
           <div className="flex flex-col gap-1">
             <span className="font-medium">
-              {items.length} item{items.length !== 1 ? 's' : ''}
+              {items.length} item{items.length !== 1 ? "s" : ""}
             </span>
             <span className="text-xs text-muted-foreground">
               {totalRequested} requested
@@ -298,23 +320,31 @@ export function getStockRequestsTableColumns({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-40">
               <DropdownMenuItem asChild>
-                <Link href={`/dashboards/warehouse/stock-requests/${row.original.id}`}>
+                <Link
+                  href={localizeHrefForCurrentPathname(
+                    `/dashboards/warehouse/stock-requests/${row.original.id}`
+                  )}
+                >
                   <Eye className="mr-2 size-4" aria-hidden="true" />
                   View Details
                 </Link>
               </DropdownMenuItem>
-              
+
               {canEdit && (
                 <DropdownMenuItem asChild>
-                  <Link href={`/dashboards/warehouse/stock-requests/${row.original.id}/edit`}>
+                  <Link
+                    href={localizeHrefForCurrentPathname(
+                      `/dashboards/warehouse/stock-requests/${row.original.id}/edit`
+                    )}
+                  >
                     <Edit className="mr-2 size-4" aria-hidden="true" />
                     Edit Request
                   </Link>
                 </DropdownMenuItem>
               )}
-              
+
               {(canCancel || canDelete) && <DropdownMenuSeparator />}
-              
+
               {canCancel && (
                 <DropdownMenuItem
                   onSelect={() => {
@@ -327,7 +357,7 @@ export function getStockRequestsTableColumns({
                   Cancel Request
                 </DropdownMenuItem>
               )}
-              
+
               {canDelete && (
                 <DropdownMenuItem
                   onSelect={() => {

@@ -3,18 +3,15 @@
 import * as React from "react"
 import Link from "next/link"
 import { toast } from "sonner"
-import {
-  Ellipsis,
-  MessageSquare,
-  User,
-  UserCheck,
-} from "lucide-react"
+import { Ellipsis, MessageSquare, User, UserCheck } from "lucide-react"
 
-import type { ColumnDef } from "@tanstack/react-table"
 import type { DataTableRowAction } from "@/types/data-table"
+import type { ColumnDef } from "@tanstack/react-table"
+import type { TicketWithRelations } from "../types"
 
 import { formatDate, formatRelativeTime } from "@/lib/format"
 import { getErrorMessage } from "@/lib/handle-error"
+import { localizeHrefForCurrentPathname } from "@/lib/i18n"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -32,10 +29,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
-
-import { TicketStatusBadge, TicketPriorityBadge, TicketCategoryBadge } from "./ticket-badges"
-import { updateTicket, assignTicket } from "../_lib/actions"
-import type { TicketWithRelations } from "../types"
+import { assignTicket, updateTicket } from "../_lib/actions"
+import {
+  TicketCategoryBadge,
+  TicketPriorityBadge,
+  TicketStatusBadge,
+} from "./ticket-badges"
 
 // Actions cell component to properly use React hooks
 interface ActionsCellProps {
@@ -48,12 +47,12 @@ interface ActionsCellProps {
   >
 }
 
-function ActionsCell({ 
-  row, 
-  isAdminContext, 
-  dashboardPath, 
-  assignableUsers, 
-  setRowAction 
+function ActionsCell({
+  row,
+  isAdminContext,
+  dashboardPath,
+  assignableUsers,
+  setRowAction,
 }: ActionsCellProps) {
   const [isUpdatePending, startUpdateTransition] = React.useTransition()
   const [isAssignPending, startAssignTransition] = React.useTransition()
@@ -71,11 +70,15 @@ function ActionsCell({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
         <DropdownMenuItem asChild>
-          <Link href={`/dashboards/${dashboardPath}/support/tickets/${row.original.id}`}>
+          <Link
+            href={localizeHrefForCurrentPathname(
+              `/dashboards/${dashboardPath}/support/tickets/${row.original.id}`
+            )}
+          >
             View Details
           </Link>
         </DropdownMenuItem>
-        
+
         {/* Status Updates */}
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>Status</DropdownMenuSubTrigger>
@@ -101,13 +104,22 @@ function ActionsCell({
               <DropdownMenuRadioItem value="OPEN" disabled={isUpdatePending}>
                 Open
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="IN_PROGRESS" disabled={isUpdatePending}>
+              <DropdownMenuRadioItem
+                value="IN_PROGRESS"
+                disabled={isUpdatePending}
+              >
                 In Progress
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="WAITING_FOR_USER" disabled={isUpdatePending}>
+              <DropdownMenuRadioItem
+                value="WAITING_FOR_USER"
+                disabled={isUpdatePending}
+              >
                 Waiting for User
               </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="RESOLVED" disabled={isUpdatePending}>
+              <DropdownMenuRadioItem
+                value="RESOLVED"
+                disabled={isUpdatePending}
+              >
                 Resolved
               </DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="CLOSED" disabled={isUpdatePending}>
@@ -143,13 +155,19 @@ function ActionsCell({
                 <DropdownMenuRadioItem value="LOW" disabled={isUpdatePending}>
                   Low
                 </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="MEDIUM" disabled={isUpdatePending}>
+                <DropdownMenuRadioItem
+                  value="MEDIUM"
+                  disabled={isUpdatePending}
+                >
                   Medium
                 </DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="HIGH" disabled={isUpdatePending}>
                   High
                 </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="CRITICAL" disabled={isUpdatePending}>
+                <DropdownMenuRadioItem
+                  value="CRITICAL"
+                  disabled={isUpdatePending}
+                >
                   Critical
                 </DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
@@ -181,7 +199,10 @@ function ActionsCell({
                   })
                 }}
               >
-                <DropdownMenuRadioItem value="unassigned" disabled={isAssignPending}>
+                <DropdownMenuRadioItem
+                  value="unassigned"
+                  disabled={isAssignPending}
+                >
                   Unassigned
                 </DropdownMenuRadioItem>
                 {assignableUsers.map((user) => (
@@ -199,7 +220,7 @@ function ActionsCell({
         )}
 
         <DropdownMenuSeparator />
-        
+
         {isAdminContext && (
           <DropdownMenuItem
             onSelect={() => setRowAction({ row, variant: "delete" })}
@@ -270,7 +291,11 @@ export function getTicketTableColumns({
             asChild
             className="h-auto p-0 font-medium text-primary hover:underline"
           >
-            <Link href={`/dashboards/${dashboardPath}/support/tickets/${ticketId}`}>
+            <Link
+              href={localizeHrefForCurrentPathname(
+                `/dashboards/${dashboardPath}/support/tickets/${ticketId}`
+              )}
+            >
               #{ticketId.slice(-8)}
             </Link>
           </Button>
@@ -309,9 +334,7 @@ export function getTicketTableColumns({
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Status" />
       ),
-      cell: ({ row }) => (
-        <TicketStatusBadge status={row.original.status} />
-      ),
+      cell: ({ row }) => <TicketStatusBadge status={row.original.status} />,
       filterFn: (row, id, value) => {
         return value.includes(row.getValue(id))
       },
@@ -391,7 +414,7 @@ export function getTicketTableColumns({
     {
       id: "actions",
       cell: ({ row }) => (
-        <ActionsCell 
+        <ActionsCell
           row={row}
           isAdminContext={isAdminContext}
           dashboardPath={dashboardPath}
@@ -418,9 +441,7 @@ export function getTicketTableColumns({
             <span className="font-medium">
               {user.firstName} {user.lastName}
             </span>
-            <span className="text-xs text-muted-foreground">
-              {user.email}
-            </span>
+            <span className="text-xs text-muted-foreground">{user.email}</span>
           </div>
         )
       },
@@ -430,7 +451,10 @@ export function getTicketTableColumns({
     // Add Assigned To column for admin context
     columns.splice(-2, 0, {
       id: "assignedTo",
-      accessorFn: (row) => row.assignedTo ? `${row.assignedTo.firstName} ${row.assignedTo.lastName}` : "Unassigned",
+      accessorFn: (row) =>
+        row.assignedTo
+          ? `${row.assignedTo.firstName} ${row.assignedTo.lastName}`
+          : "Unassigned",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Assigned To" />
       ),

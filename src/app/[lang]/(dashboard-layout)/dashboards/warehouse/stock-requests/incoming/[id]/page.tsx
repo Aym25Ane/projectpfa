@@ -12,6 +12,8 @@ import {
 } from "lucide-react"
 
 import { formatDate } from "@/lib/format"
+import { ensureLocalizedPathname } from "@/lib/i18n"
+import { resolveLocaleParam } from "@/lib/locale"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -34,8 +36,10 @@ interface WarehouseIncomingStockRequestDetailPageProps {
 
 async function IncomingStockRequestDetailsContent({
   requestId,
+  locale,
 }: {
   requestId: string
+  locale: string
 }) {
   const [stockRequest, timeline] = await Promise.all([
     getStockRequestById(requestId, "warehouse"),
@@ -61,7 +65,12 @@ async function IncomingStockRequestDetailsContent({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="sm" asChild>
-            <Link href="/dashboards/warehouse/stock-requests/incoming">
+            <Link
+              href={ensureLocalizedPathname(
+                "/dashboards/warehouse/stock-requests/incoming",
+                locale
+              )}
+            >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Incoming Requests
             </Link>
@@ -329,10 +338,14 @@ export default async function WarehouseIncomingStockRequestDetailPage(
   props: WarehouseIncomingStockRequestDetailPageProps
 ) {
   const params = await props.params
+  const locale = resolveLocaleParam(params.lang)
 
   return (
     <Suspense fallback={<IncomingStockRequestDetailsSkeleton />}>
-      <IncomingStockRequestDetailsContent requestId={params.id} />
+      <IncomingStockRequestDetailsContent
+        requestId={params.id}
+        locale={locale}
+      />
     </Suspense>
   )
 }

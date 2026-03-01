@@ -3,8 +3,10 @@ import { redirect } from "next/navigation"
 import { auth } from "@/auth"
 import { AlertTriangle, ArrowLeft, Mail, Package } from "lucide-react"
 
+import type { LocaleType } from "@/types"
 import type { Metadata } from "next"
 
+import { ensureLocalizedPathname } from "@/lib/i18n"
 import { db } from "@/lib/prisma"
 import { hasPermission } from "@/lib/rbac"
 
@@ -16,13 +18,20 @@ export const metadata: Metadata = {
   description: "No warehouse assigned to your account",
 }
 
-export default async function WarehouseNotAssignedPage() {
+export default async function WarehouseNotAssignedPage({
+  params,
+}: {
+  params: Promise<{ lang: string }>
+}) {
+  const { lang } = await params
+  const locale = lang as LocaleType
+
   // Check authentication and permissions
   const session = await auth()
   const userId = session?.user?.id
 
   if (!userId) {
-    redirect("/en/sign-in")
+    redirect(ensureLocalizedPathname("/sign-in", locale))
   }
 
   // Check if user has warehouse manager permissions
@@ -31,7 +40,7 @@ export default async function WarehouseNotAssignedPage() {
     "dashboard:warehouse:access"
   )
   if (!hasWarehouseAccess) {
-    redirect("/en/pages/unauthorized-401")
+    redirect(ensureLocalizedPathname("/pages/unauthorized-401", locale))
   }
 
   // Check if user actually has a warehouse assigned
@@ -46,7 +55,7 @@ export default async function WarehouseNotAssignedPage() {
 
   // If they have a warehouse, redirect them to the warehouse dashboard
   if (warehouse) {
-    redirect("/en/dashboards/warehouse")
+    redirect(ensureLocalizedPathname("/dashboards/warehouse", locale))
   }
 
   return (
@@ -105,7 +114,7 @@ export default async function WarehouseNotAssignedPage() {
 
               <div className="flex flex-col sm:flex-row gap-3 pt-4">
                 <Button asChild variant="outline" className="flex-1">
-                  <Link href="/en/sign-in">
+                  <Link href={ensureLocalizedPathname("/sign-in", locale)}>
                     <ArrowLeft className="h-4 w-4 mr-2" />
                     Back to Sign In
                   </Link>

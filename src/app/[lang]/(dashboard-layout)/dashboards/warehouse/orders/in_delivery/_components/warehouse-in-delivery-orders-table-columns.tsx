@@ -2,6 +2,10 @@
 
 import * as React from "react"
 import Link from "next/link"
+import {
+  returnToConfirmed,
+  updateOrder,
+} from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/actions"
 import { toast } from "sonner"
 import {
   AlertTriangle,
@@ -11,12 +15,13 @@ import {
   User,
 } from "lucide-react"
 
+import type { OrderWithRelations } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_components/orders-table-columns"
 import type { DataTableRowAction } from "@/types/data-table"
 import type { ColumnDef } from "@tanstack/react-table"
-import type { OrderWithRelations } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_components/orders-table-columns"
 
 import { formatPrice } from "@/lib/format"
 import { getErrorMessage } from "@/lib/handle-error"
+import { localizeHrefForCurrentPathname } from "@/lib/i18n"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -33,7 +38,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
-import { returnToConfirmed, updateOrder } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/actions"
 
 interface GetWarehouseInDeliveryOrdersTableColumnsProps {
   statusCounts: Record<string, number>
@@ -120,7 +124,11 @@ export function getWarehouseInDeliveryOrdersTableColumns({
           asChild
           className="h-auto p-0 font-medium text-primary hover:underline whitespace-nowrap"
         >
-          <Link href={`/dashboards/warehouse/orders/${row.original.id}`}>
+          <Link
+            href={localizeHrefForCurrentPathname(
+              `/dashboards/warehouse/orders/${row.original.id}`
+            )}
+          >
             {row.original.orderNumber}
           </Link>
         </Button>
@@ -267,7 +275,10 @@ export function getWarehouseInDeliveryOrdersTableColumns({
     {
       id: "items",
       accessorFn: (row) =>
-        row.orderItems.reduce((sum: number, item: any) => sum + item.quantity, 0),
+        row.orderItems.reduce(
+          (sum: number, item: any) => sum + item.quantity,
+          0
+        ),
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Qty" />
       ),
@@ -397,13 +408,19 @@ export function getWarehouseInDeliveryOrdersTableColumns({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuItem asChild>
-                <Link href={`/dashboards/warehouse/orders/${row.original.id}`}>
+                <Link
+                  href={localizeHrefForCurrentPathname(
+                    `/dashboards/warehouse/orders/${row.original.id}`
+                  )}
+                >
                   View Details
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link
-                  href={`/dashboards/warehouse/orders/${row.original.id}/edit`}
+                  href={localizeHrefForCurrentPathname(
+                    `/dashboards/warehouse/orders/${row.original.id}/edit`
+                  )}
                 >
                   Edit Order
                 </Link>

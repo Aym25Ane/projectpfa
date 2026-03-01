@@ -13,6 +13,8 @@ import type {
   getWarehousesForFilter,
 } from "../../_lib/queries"
 
+import { localizeHrefForCurrentPathname } from "@/lib/i18n"
+
 import { useDataTable } from "@/hooks/use-data-table"
 import { Button } from "@/components/ui/button"
 import { DeleteOrdersDialog } from "../../_components/delete-orders-dialog"
@@ -102,7 +104,11 @@ export function NewOrdersTable({
         <DataTableToolbar table={table}>
           <DataTableSortList table={table} />
           <Button asChild size="sm">
-            <Link href={`/dashboards/${dashboardPath}/orders/new`}>
+            <Link
+              href={localizeHrefForCurrentPathname(
+                `/dashboards/${dashboardPath}/orders/new`
+              )}
+            >
               <Plus className="mr-2 size-4" />
               Create Order
             </Link>

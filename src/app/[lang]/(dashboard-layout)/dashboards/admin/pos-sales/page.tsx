@@ -4,6 +4,10 @@ import { BarChart3 } from "lucide-react"
 
 import type { Metadata } from "next"
 
+import { getDictionary } from "@/lib/get-dictionary"
+import { ensureLocalizedPathname } from "@/lib/i18n"
+import { resolveLocaleParam } from "@/lib/locale"
+
 import { Button } from "@/components/ui/button"
 import { POSSalesTable } from "@/components/dashboards/pos-sales/_components"
 import {
@@ -15,8 +19,6 @@ import {
 import { getPOSSalesSchema } from "@/components/dashboards/pos-sales/_lib/validations"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
-import { getDictionary } from "@/lib/get-dictionary"
-import { resolveLocaleParam } from "@/lib/locale"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
@@ -70,7 +72,12 @@ export default async function AdminPOSSalesPage({
           <p className="text-muted-foreground">{pageDictionary.description}</p>
         </div>
         <Button asChild variant="outline" size="sm">
-          <Link href="/dashboards/admin/pos-sales/stats">
+          <Link
+            href={ensureLocalizedPathname(
+              "/dashboards/admin/pos-sales/stats",
+              locale
+            )}
+          >
             <BarChart3 className="mr-2 h-4 w-4" />
             {pageDictionary.viewReports}
           </Link>

@@ -22,6 +22,8 @@ import {
 } from "lucide-react"
 
 import { formatDate, formatPrice } from "@/lib/format"
+import { ensureLocalizedPathname } from "@/lib/i18n"
+import { resolveLocaleParam } from "@/lib/locale"
 import { db } from "@/lib/prisma"
 
 import { Badge } from "@/components/ui/badge"
@@ -37,11 +39,17 @@ interface WarehouseOrderDetailsPageProps {
   }>
 }
 
-async function WarehouseOrderDetailsContent({ orderId }: { orderId: string }) {
+async function WarehouseOrderDetailsContent({
+  orderId,
+  locale,
+}: {
+  orderId: string
+  locale: string
+}) {
   // Get current session
   const session = await auth()
   if (!session?.user?.id) {
-    redirect("/sign-in")
+    redirect(ensureLocalizedPathname("/sign-in", locale))
   }
 
   // Get the warehouse managed by this user
@@ -58,7 +66,9 @@ async function WarehouseOrderDetailsContent({ orderId }: { orderId: string }) {
   })
 
   if (!warehouse) {
-    redirect("/dashboards/warehouse/no-warehouse")
+    redirect(
+      ensureLocalizedPathname("/dashboards/warehouse/no-warehouse", locale)
+    )
   }
 
   const order = await getOrderById(parseInt(orderId))
@@ -85,7 +95,12 @@ async function WarehouseOrderDetailsContent({ orderId }: { orderId: string }) {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="sm" asChild>
-            <Link href="/dashboards/warehouse/orders/new-orders">
+            <Link
+              href={ensureLocalizedPathname(
+                "/dashboards/warehouse/orders/new-orders",
+                locale
+              )}
+            >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Orders
             </Link>
@@ -105,7 +120,12 @@ async function WarehouseOrderDetailsContent({ orderId }: { orderId: string }) {
             order.status === "CONFIRMED" ||
             order.status === "PROCESSING") && (
             <Button size="sm" asChild>
-              <Link href={`/dashboards/warehouse/orders/${orderId}/edit`}>
+              <Link
+                href={ensureLocalizedPathname(
+                  `/dashboards/warehouse/orders/${orderId}/edit`,
+                  locale
+                )}
+              >
                 <Edit className="h-4 w-4 mr-2" />
                 Edit Order
               </Link>
@@ -292,11 +312,12 @@ async function WarehouseOrderDetailsContent({ orderId }: { orderId: string }) {
 export default async function WarehouseOrderDetailsPage({
   params,
 }: WarehouseOrderDetailsPageProps) {
-  const { id } = await params
+  const { id, lang } = await params
+  const locale = resolveLocaleParam(lang)
 
   return (
     <Suspense fallback={<OrderDetailsSkeleton />}>
-      <WarehouseOrderDetailsContent orderId={id} />
+      <WarehouseOrderDetailsContent orderId={id} locale={locale} />
     </Suspense>
   )
 }

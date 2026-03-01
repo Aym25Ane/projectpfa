@@ -22,6 +22,7 @@ import type { DeliveryOrderWithRelations } from "../_lib/queries"
 
 import { DELIVERY_STATUS_CONFIG } from "@/constants/delivery-status"
 import { formatDate, formatPrice, formatRelativeTime } from "@/lib/format"
+import { localizeHrefForCurrentPathname } from "@/lib/i18n"
 import { getDeliveryNotePdfUrls } from "@/lib/ozone-api"
 
 import { Badge } from "@/components/ui/badge"
@@ -426,7 +427,11 @@ export function getDeliveryTableColumns({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-40">
               <DropdownMenuItem asChild>
-                <Link href={`/dashboards/admin/delivery/${deliveryOrder.id}`}>
+                <Link
+                  href={localizeHrefForCurrentPathname(
+                    `/dashboards/admin/delivery/${deliveryOrder.id}`
+                  )}
+                >
                   <Eye className="mr-2 size-4" />
                   View Details
                 </Link>
@@ -434,7 +439,9 @@ export function getDeliveryTableColumns({
               {deliveryOrder.order && (
                 <DropdownMenuItem asChild>
                   <Link
-                    href={`/dashboards/admin/orders/${deliveryOrder.order.id}`}
+                    href={localizeHrefForCurrentPathname(
+                      `/dashboards/admin/orders/${deliveryOrder.order.id}`
+                    )}
                   >
                     <Package className="mr-2 size-4" />
                     View Order

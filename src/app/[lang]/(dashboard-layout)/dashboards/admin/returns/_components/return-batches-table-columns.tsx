@@ -2,17 +2,20 @@
 
 import * as React from "react"
 import Link from "next/link"
-import type { ColumnDef } from "@tanstack/react-table"
-import { 
-  MoreHorizontal, 
-  Eye, 
-  RotateCcw, 
-  User, 
+import {
   CalendarIcon,
-  Package
+  Eye,
+  MoreHorizontal,
+  Package,
+  RotateCcw,
+  User,
 } from "lucide-react"
 
+import type { ColumnDef } from "@tanstack/react-table"
 import type { ReturnBatchWithRelations } from "../types"
+
+import { localizeHrefForCurrentPathname } from "@/lib/i18n"
+import { formatCurrency, formatDate } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -24,7 +27,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
-import { formatCurrency, formatDate } from "@/lib/utils"
 
 export type ReturnBatchTableData = ReturnBatchWithRelations
 
@@ -65,7 +67,8 @@ export function getReturnBatchesTableColumns({
     },
     {
       id: "search",
-      accessorFn: (row) => `${row.admin.firstName} ${row.admin.lastName} ${row.admin.email} ${row.notes || ""}`,
+      accessorFn: (row) =>
+        `${row.admin.firstName} ${row.admin.lastName} ${row.admin.email} ${row.notes || ""}`,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Return Batch" />
       ),
@@ -108,9 +111,7 @@ export function getReturnBatchesTableColumns({
             <span className="font-medium">
               {admin.firstName} {admin.lastName}
             </span>
-            <span className="text-xs text-muted-foreground">
-              {admin.email}
-            </span>
+            <span className="text-xs text-muted-foreground">{admin.email}</span>
           </div>
         )
       },
@@ -119,7 +120,10 @@ export function getReturnBatchesTableColumns({
         variant: "multiSelect",
         options: Object.entries(adminCounts.byName).map(([admin, count]) => ({
           label: admin,
-          value: Object.keys(adminCounts.byId).find(id => adminCounts.byId[id] === admin) || admin,
+          value:
+            Object.keys(adminCounts.byId).find(
+              (id) => adminCounts.byId[id] === admin
+            ) || admin,
           count,
           icon: User,
         })),
@@ -143,7 +147,7 @@ export function getReturnBatchesTableColumns({
       },
       enableSorting: false,
     },
-     {
+    {
       accessorKey: "totalQuantity",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Total Quantity" />
@@ -211,7 +215,11 @@ export function getReturnBatchesTableColumns({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-40">
             <DropdownMenuItem asChild>
-              <Link href={`/dashboards/admin/returns/${row.original.id}`}>
+              <Link
+                href={localizeHrefForCurrentPathname(
+                  `/dashboards/admin/returns/${row.original.id}`
+                )}
+              >
                 <Eye className="mr-2 size-4" />
                 View Details
               </Link>

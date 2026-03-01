@@ -2,6 +2,8 @@ import * as React from "react"
 import Link from "next/link"
 import { Package, Plus } from "lucide-react"
 
+import { ensureLocalizedPathname } from "@/lib/i18n"
+
 import { Button } from "@/components/ui/button"
 import { ProductSearchFilters } from "./_components/product-search-filters"
 import { ProductStockGrid } from "./_components/product-stock-grid"
@@ -17,10 +19,13 @@ import { getMainStockSchema } from "./_lib/validations"
 type SearchParams = Record<string, string | string[] | undefined>
 
 interface MainStockPageProps {
+  params: Promise<{ lang: string }>
   searchParams: Promise<SearchParams>
 }
 
 export default async function MainStockPage(props: MainStockPageProps) {
+  const params = await props.params
+  const locale = params.lang
   const searchParams = await props.searchParams
   const search = getMainStockSchema.parse(searchParams)
 
@@ -44,13 +49,23 @@ export default async function MainStockPage(props: MainStockPageProps) {
         </div>
         <div className="flex items-center gap-2">
           <Button asChild variant="outline" size="sm">
-            <Link href="/dashboards/admin/purchases/new">
+            <Link
+              href={ensureLocalizedPathname(
+                "/dashboards/admin/purchases/new",
+                locale
+              )}
+            >
               <Plus className="mr-2 h-4 w-4" />
               Add Stock
             </Link>
           </Button>
           <Button asChild size="sm">
-            <Link href="/dashboards/admin/stock/transfers">
+            <Link
+              href={ensureLocalizedPathname(
+                "/dashboards/admin/stock/transfers",
+                locale
+              )}
+            >
               <Package className="mr-2 h-4 w-4" />
               Transfer Stock
             </Link>

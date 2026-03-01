@@ -2,9 +2,11 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useParams } from "next/navigation"
 import { Plus } from "lucide-react"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
+import type { LocaleType } from "@/types"
 import type { DataTableRowAction } from "@/types/data-table"
 import type {
   getProductCategoryCounts,
@@ -13,6 +15,8 @@ import type {
   getProducts,
 } from "../_lib/queries"
 import type { ProductTableData } from "./products-table-columns"
+
+import { ensureLocalizedPathname } from "@/lib/i18n"
 
 import { useDataTable } from "@/hooks/use-data-table"
 import { Button } from "@/components/ui/button"
@@ -37,6 +41,8 @@ interface ProductsTableProps {
 }
 
 export function ProductsTable({ promises, dictionary }: ProductsTableProps) {
+  const params = useParams()
+  const locale = params.lang as LocaleType
   const [
     { data, pageCount, totalCount },
     statusCounts,
@@ -86,7 +92,12 @@ export function ProductsTable({ promises, dictionary }: ProductsTableProps) {
         <DataTableToolbar table={table}>
           <PermissionGate permission="products:create">
             <Button asChild size="sm" className="h-8">
-              <Link href="/dashboards/admin/products/new">
+              <Link
+                href={ensureLocalizedPathname(
+                  "/dashboards/admin/products/new",
+                  locale
+                )}
+              >
                 <Plus className="mr-2 size-4" />
                 {dictionary.actions.createProduct}
               </Link>

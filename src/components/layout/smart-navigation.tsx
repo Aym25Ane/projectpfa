@@ -5,16 +5,22 @@ import { useSession } from "next-auth/react"
 import { ArrowRight, ChevronDown } from "lucide-react"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
-import { getUserDashboardUrl, getUserAvailableDashboards } from "@/lib/dashboard-redirect"
+import type { LocaleType } from "@/types"
+
+import {
+  getUserAvailableDashboards,
+  getUserDashboardUrl,
+} from "@/lib/dashboard-redirect"
+import { ensureLocalizedPathname } from "@/lib/i18n"
 
 import { Button } from "@/components/ui/button"
-import { UserDropdown } from "@/components/layout/user-dropdown"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { UserDropdown } from "@/components/layout/user-dropdown"
 
 interface SmartNavigationProps {
   dictionary: DictionaryType
@@ -23,6 +29,7 @@ interface SmartNavigationProps {
 
 export function SmartNavigation({ dictionary, locale }: SmartNavigationProps) {
   const { data: session, status } = useSession()
+  const activeLocale = locale as LocaleType
 
   // Loading state
   if (status === "loading") {
@@ -43,7 +50,9 @@ export function SmartNavigation({ dictionary, locale }: SmartNavigationProps) {
       <div className="flex items-center space-x-3">
         {/* Primary Dashboard Button */}
         {primaryDashboardUrl && (
-          <Link href={primaryDashboardUrl}>
+          <Link
+            href={ensureLocalizedPathname(primaryDashboardUrl, activeLocale)}
+          >
             <Button
               size="sm"
               className="bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 shadow-lg hover:shadow-xl transition-all duration-300"
@@ -58,7 +67,11 @@ export function SmartNavigation({ dictionary, locale }: SmartNavigationProps) {
         {availableDashboards.length > 1 && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="hover:bg-primary/10">
+              <Button
+                variant="outline"
+                size="sm"
+                className="hover:bg-primary/10"
+              >
                 All Dashboards
                 <ChevronDown className="ml-2 h-4 w-4" />
               </Button>
@@ -66,7 +79,10 @@ export function SmartNavigation({ dictionary, locale }: SmartNavigationProps) {
             <DropdownMenuContent align="end">
               {availableDashboards.map((dashboard) => (
                 <DropdownMenuItem key={dashboard.type} asChild>
-                  <Link href={dashboard.url} className="cursor-pointer">
+                  <Link
+                    href={ensureLocalizedPathname(dashboard.url, activeLocale)}
+                    className="cursor-pointer"
+                  >
                     {dashboard.label}
                   </Link>
                 </DropdownMenuItem>
@@ -84,12 +100,16 @@ export function SmartNavigation({ dictionary, locale }: SmartNavigationProps) {
   // User is not authenticated - show sign in/up buttons
   return (
     <div className="flex items-center space-x-3">
-      <Link href="/sign-in">
-        <Button variant="ghost" size="sm" className="hover:bg-primary/10 transition-all duration-300">
+      <Link href={ensureLocalizedPathname("/sign-in", activeLocale)}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="hover:bg-primary/10 transition-all duration-300"
+        >
           {dictionary.landingPage.cta.signIn}
         </Button>
       </Link>
-      <Link href="/sign-up">
+      <Link href={ensureLocalizedPathname("/sign-up", activeLocale)}>
         <Button
           size="sm"
           className="bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 shadow-lg hover:shadow-xl transition-all duration-300"

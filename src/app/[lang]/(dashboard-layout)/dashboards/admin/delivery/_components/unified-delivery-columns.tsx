@@ -22,6 +22,7 @@ import type { UnifiedDelivery } from "../_lib/unified-queries"
 
 import { DELIVERY_STATUS_CONFIG } from "@/constants/delivery-status"
 import { formatPrice, formatRelativeTime } from "@/lib/format"
+import { localizeHrefForCurrentPathname } from "@/lib/i18n"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -166,7 +167,9 @@ export function getUnifiedDeliveryColumns({
               )}
             </span>
             <Link
-              href={`/dashboards/admin/orders/${row.original.orderId}`}
+              href={localizeHrefForCurrentPathname(
+                `/dashboards/admin/orders/${row.original.orderId}`
+              )}
               className="text-xs text-muted-foreground hover:underline"
             >
               Order: {orderNumber}
@@ -444,7 +447,11 @@ export function getUnifiedDeliveryColumns({
         return (
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="icon" asChild>
-              <Link href={`/dashboards/admin/orders/${orderId}`}>
+              <Link
+                href={localizeHrefForCurrentPathname(
+                  `/dashboards/admin/orders/${orderId}`
+                )}
+              >
                 <Eye className="h-4 w-4" />
                 <span className="sr-only">View order</span>
               </Link>

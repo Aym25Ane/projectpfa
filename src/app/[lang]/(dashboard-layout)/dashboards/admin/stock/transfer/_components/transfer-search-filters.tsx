@@ -1,8 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { Filter, Search, X } from "lucide-react"
+
+import type { LocaleType } from "@/types"
+
+import { ensureLocalizedPathname } from "@/lib/i18n"
 
 import { useDebounce } from "@/hooks/use-debounce"
 import { Badge } from "@/components/ui/badge"
@@ -29,6 +33,8 @@ interface TransferSearchFiltersProps {
 export function TransferSearchFilters({
   categories,
 }: TransferSearchFiltersProps) {
+  const params = useParams()
+  const locale = params.lang as LocaleType
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -125,7 +131,9 @@ export function TransferSearchFilters({
     setCategory("all")
     setLowStock(false)
     setAvailableOnly(false)
-    router.push("/dashboards/admin/stock/transfer")
+    router.push(
+      ensureLocalizedPathname("/dashboards/admin/stock/transfer", locale)
+    )
   }
 
   const hasActiveFilters =

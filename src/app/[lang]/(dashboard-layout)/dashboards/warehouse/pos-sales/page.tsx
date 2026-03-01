@@ -6,9 +6,10 @@ import { BarChart3 } from "lucide-react"
 
 import type { Metadata } from "next"
 
-import { db } from "@/lib/prisma"
 import { getDictionary } from "@/lib/get-dictionary"
+import { ensureLocalizedPathname } from "@/lib/i18n"
 import { resolveLocaleParam } from "@/lib/locale"
+import { db } from "@/lib/prisma"
 
 import { Button } from "@/components/ui/button"
 import { POSSalesTable } from "@/components/dashboards/pos-sales/_components"
@@ -61,7 +62,7 @@ export default async function POSSalesPage({
   // Get current session
   const session = await auth()
   if (!session?.user?.id) {
-    redirect("/sign-in")
+    redirect(ensureLocalizedPathname("/sign-in", locale))
   }
 
   // Get the warehouse managed by this user
@@ -78,7 +79,9 @@ export default async function POSSalesPage({
   })
 
   if (!warehouse) {
-    redirect("/dashboards/warehouse/no-warehouse")
+    redirect(
+      ensureLocalizedPathname("/dashboards/warehouse/no-warehouse", locale)
+    )
   }
 
   const tablePromise = Promise.all([
@@ -103,7 +106,12 @@ export default async function POSSalesPage({
           </p>
         </div>
         <Button asChild variant="outline" size="sm">
-          <Link href="/dashboards/warehouse/pos-sales/stats">
+          <Link
+            href={ensureLocalizedPathname(
+              "/dashboards/warehouse/pos-sales/stats",
+              locale
+            )}
+          >
             <BarChart3 className="mr-2 h-4 w-4" />
             {pageDictionary.viewReports}
           </Link>

@@ -13,6 +13,8 @@ import {
 } from "lucide-react"
 
 import { formatDate } from "@/lib/format"
+import { ensureLocalizedPathname } from "@/lib/i18n"
+import { resolveLocaleParam } from "@/lib/locale"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -35,8 +37,10 @@ interface StockRequestDetailsPageProps {
 
 async function StockRequestDetailsContent({
   requestId,
+  locale,
 }: {
   requestId: string
+  locale: string
 }) {
   const [stockRequest, timeline] = await Promise.all([
     getStockRequestById(requestId),
@@ -62,7 +66,12 @@ async function StockRequestDetailsContent({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="sm" asChild>
-            <Link href="/dashboards/warehouse/stock-requests">
+            <Link
+              href={ensureLocalizedPathname(
+                "/dashboards/warehouse/stock-requests",
+                locale
+              )}
+            >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Stock Requests
             </Link>
@@ -82,7 +91,10 @@ async function StockRequestDetailsContent({
           {stockRequest.status === "PENDING" && (
             <Button size="sm" asChild>
               <Link
-                href={`/dashboards/warehouse/stock-requests/${requestId}/edit`}
+                href={ensureLocalizedPathname(
+                  `/dashboards/warehouse/stock-requests/${requestId}/edit`,
+                  locale
+                )}
               >
                 <Edit className="h-4 w-4 mr-2" />
                 Edit Request
@@ -339,11 +351,12 @@ async function StockRequestDetailsContent({
 export default async function StockRequestDetailsPage({
   params,
 }: StockRequestDetailsPageProps) {
-  const { id } = await params
+  const { id, lang } = await params
+  const locale = resolveLocaleParam(lang)
 
   return (
     <Suspense fallback={<StockRequestDetailsSkeleton />}>
-      <StockRequestDetailsContent requestId={id} />
+      <StockRequestDetailsContent requestId={id} locale={locale} />
     </Suspense>
   )
 }

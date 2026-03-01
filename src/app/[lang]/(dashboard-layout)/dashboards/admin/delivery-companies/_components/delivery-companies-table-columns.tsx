@@ -7,6 +7,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import type { DeliveryCompanyWithStats } from "../types"
 
 import { formatDate } from "@/lib/format"
+import { localizeHrefForCurrentPathname } from "@/lib/i18n"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -161,7 +162,11 @@ export function getDeliveryCompanyColumns({
         return (
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" className="h-8 w-8 p-0" asChild>
-              <Link href={`/dashboards/admin/delivery-companies/${company.id}`}>
+              <Link
+                href={localizeHrefForCurrentPathname(
+                  `/dashboards/admin/delivery-companies/${company.id}`
+                )}
+              >
                 <Eye className="h-4 w-4" />
                 <span className="sr-only">View cities</span>
               </Link>

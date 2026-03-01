@@ -1,45 +1,34 @@
 "use client"
 
 import * as React from "react"
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
-import {
-  getAdminWithdrawalDetails,
-  reviewWithdrawal,
-  processWithdrawalPayment,
-} from "../_lib/actions"
-import {
-  ArrowLeft,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  Banknote,
-  Search,
-  Ban,
-  Loader2,
-  User,
-  CreditCard,
-  AlertTriangle,
-} from "lucide-react"
-import { toast } from "sonner"
+import { useEffect, useState } from "react"
 import Link from "next/link"
+import { useParams, useRouter } from "next/navigation"
+import { toast } from "sonner"
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Ban,
+  Banknote,
+  CheckCircle2,
+  Clock,
+  CreditCard,
+  Loader2,
+  Search,
+  User,
+  XCircle,
+} from "lucide-react"
+
+import type { LocaleType } from "@/types"
 
 import { formatPrice } from "@/lib/format"
+import { ensureLocalizedPathname } from "@/lib/i18n"
+
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Textarea } from "@/components/ui/textarea"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   Dialog,
   DialogContent,
@@ -48,6 +37,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import {
   Select,
   SelectContent,
@@ -55,8 +46,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { Textarea } from "@/components/ui/textarea"
 import { Shell } from "@/components/shell"
+import {
+  getAdminWithdrawalDetails,
+  processWithdrawalPayment,
+  reviewWithdrawal,
+} from "../_lib/actions"
 
 interface Benefit {
   id: string
@@ -144,6 +148,8 @@ interface AdminWithdrawalReviewProps {
 export function AdminWithdrawalReview({
   withdrawalId,
 }: AdminWithdrawalReviewProps) {
+  const params = useParams()
+  const locale = params.lang as LocaleType
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -171,7 +177,11 @@ export function AdminWithdrawalReview({
           setWithdrawal(result.data as Withdrawal)
           // Select all non-voided benefits by default
           setSelectedBenefits(
-            new Set((result.data.benefits as Benefit[]).filter((b: Benefit) => !b.isVoided).map((b: Benefit) => b.id))
+            new Set(
+              (result.data.benefits as Benefit[])
+                .filter((b: Benefit) => !b.isVoided)
+                .map((b: Benefit) => b.id)
+            )
           )
         }
       } catch (_error) {
@@ -205,9 +215,10 @@ export function AdminWithdrawalReview({
     setSelectedBenefits(newSelected)
   }
 
-  const selectedAmount = withdrawal?.benefits
-    .filter((b) => selectedBenefits.has(b.id))
-    .reduce((sum, b) => sum + b.benefitAmount, 0) ?? 0
+  const selectedAmount =
+    withdrawal?.benefits
+      .filter((b) => selectedBenefits.has(b.id))
+      .reduce((sum, b) => sum + b.benefitAmount, 0) ?? 0
 
   const handleStartReview = async () => {
     setIsSubmitting(true)
@@ -286,7 +297,9 @@ export function AdminWithdrawalReview({
       if (result.success) {
         toast.success("Withdrawal rejected")
         setShowRejectDialog(false)
-        router.push("/dashboards/admin/withdrawals")
+        router.push(
+          ensureLocalizedPathname("/dashboards/admin/withdrawals", locale)
+        )
       } else {
         toast.error(result.error || "Failed to reject withdrawal")
       }
@@ -315,7 +328,9 @@ export function AdminWithdrawalReview({
       if (result.success) {
         toast.success("Withdrawal marked as paid")
         setShowPaymentDialog(false)
-        router.push("/dashboards/admin/withdrawals")
+        router.push(
+          ensureLocalizedPathname("/dashboards/admin/withdrawals", locale)
+        )
       } else {
         toast.error(result.error || "Failed to process payment")
       }
@@ -362,7 +377,12 @@ export function AdminWithdrawalReview({
       {/* Header */}
       <div className="flex items-center gap-4">
         <Button variant="ghost" size="icon" asChild>
-          <Link href="/dashboards/admin/withdrawals">
+          <Link
+            href={ensureLocalizedPathname(
+              "/dashboards/admin/withdrawals",
+              locale
+            )}
+          >
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
@@ -377,8 +397,7 @@ export function AdminWithdrawalReview({
             </Badge>
           </div>
           <p className="text-muted-foreground">
-            Requested on{" "}
-            {new Date(withdrawal.requestedAt).toLocaleDateString()}
+            Requested on {new Date(withdrawal.requestedAt).toLocaleDateString()}
           </p>
         </div>
 
@@ -546,8 +565,8 @@ export function AdminWithdrawalReview({
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>Voided Orders</AlertTitle>
           <AlertDescription>
-            {voidedBenefits.length} order(s) have been voided (returned/cancelled)
-            and cannot be included in this withdrawal.
+            {voidedBenefits.length} order(s) have been voided
+            (returned/cancelled) and cannot be included in this withdrawal.
           </AlertDescription>
         </Alert>
       )}
@@ -639,12 +658,8 @@ export function AdminWithdrawalReview({
                         </p>
                       </div>
                     </TableCell>
-                    <TableCell>
-                      {formatPrice(benefit.totalRevenue)}
-                    </TableCell>
-                    <TableCell>
-                      {formatPrice(benefit.totalCostPrice)}
-                    </TableCell>
+                    <TableCell>{formatPrice(benefit.totalRevenue)}</TableCell>
+                    <TableCell>{formatPrice(benefit.totalCostPrice)}</TableCell>
                     <TableCell>{formatPrice(benefit.deliveryFee)}</TableCell>
                     <TableCell className="text-right font-semibold text-green-600">
                       {formatPrice(benefit.benefitAmount)}
@@ -666,7 +681,9 @@ export function AdminWithdrawalReview({
                         </Badge>
                       </div>
                     </TableCell>
-                    <TableCell>{benefit.order.customer?.name || "N/A"}</TableCell>
+                    <TableCell>
+                      {benefit.order.customer?.name || "N/A"}
+                    </TableCell>
                     <TableCell>
                       {benefit.order.fulfillmentWarehouse?.name || "N/A"}
                     </TableCell>
@@ -753,10 +770,7 @@ export function AdminWithdrawalReview({
             <DialogTitle>Mark as Paid</DialogTitle>
             <DialogDescription>
               Confirm payment details for this withdrawal of{" "}
-              <strong>
-                {formatPrice(withdrawal.approvedAmount ?? 0)}
-              </strong>
-              .
+              <strong>{formatPrice(withdrawal.approvedAmount ?? 0)}</strong>.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">

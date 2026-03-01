@@ -1,66 +1,84 @@
 "use client"
 
 import * as React from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Textarea } from "@/components/ui/textarea"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { 
-  Package, 
-  ShoppingCart, 
-  Eye, 
-  EyeOff,
-} from "lucide-react"
+import { useParams, useRouter } from "next/navigation"
+import { Eye, EyeOff, Package, ShoppingCart } from "lucide-react"
 
+import type { LocaleType } from "@/types"
+import type {
+  StockRequestCartItem,
+  StockSource,
+  WarehouseForStockRequest,
+} from "../types"
+
+import { ensureLocalizedPathname } from "@/lib/i18n"
+
+import { toast } from "@/hooks/use-toast"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Textarea } from "@/components/ui/textarea"
+import { createStockRequest } from "../_lib/actions"
 import { SourceSelector } from "./source-selector"
 import { StockRequestCartTable } from "./stock-request-cart-table"
-import { StockRequestProductGrid } from "./stock-request-product-grid"
 import { StockRequestProductDialog } from "./stock-request-product-dialog"
-
-import type { 
-  StockSource, 
-  StockRequestCartItem,
-  WarehouseForStockRequest 
-} from "../types"
-import { createStockRequest } from "../_lib/actions"
-import { toast } from "@/hooks/use-toast"
-import { useRouter } from "next/navigation"
+import { StockRequestProductGrid } from "./stock-request-product-grid"
 
 interface SinglePageStockRequestCreationProps {
   availableSources: StockSource[]
   currentWarehouse: WarehouseForStockRequest
 }
 
-export function SinglePageStockRequestCreation({ 
+export function SinglePageStockRequestCreation({
   availableSources,
-  currentWarehouse 
+  currentWarehouse,
 }: SinglePageStockRequestCreationProps) {
   const router = useRouter()
-  
+  const params = useParams()
+  const locale = params.lang as LocaleType
+
   // State
-  const [selectedSourceType, setSelectedSourceType] = React.useState<'MAIN_STOCK' | 'WAREHOUSE'>()
-  const [selectedSourceWarehouseId, setSelectedSourceWarehouseId] = React.useState<number>()
+  const [selectedSourceType, setSelectedSourceType] = React.useState<
+    "MAIN_STOCK" | "WAREHOUSE"
+  >()
+  const [selectedSourceWarehouseId, setSelectedSourceWarehouseId] =
+    React.useState<number>()
   const [cartItems, setCartItems] = React.useState<StockRequestCartItem[]>([])
   const [isProductsVisible, setIsProductsVisible] = React.useState(false)
-  const [priority, setPriority] = React.useState<'LOW' | 'NORMAL' | 'HIGH' | 'URGENT'>('NORMAL')
+  const [priority, setPriority] = React.useState<
+    "LOW" | "NORMAL" | "HIGH" | "URGENT"
+  >("NORMAL")
   const [notes, setNotes] = React.useState("")
   const [isCreatingRequest, setIsCreatingRequest] = React.useState(false)
-  
+
   // Product selection state
-  const [selectedProductId, setSelectedProductId] = React.useState<number | null>(null)
+  const [selectedProductId, setSelectedProductId] = React.useState<
+    number | null
+  >(null)
   const [isProductDialogOpen, setIsProductDialogOpen] = React.useState(false)
 
   // Derived state
-  const isSourceSelected = selectedSourceType && (
-    selectedSourceType === 'MAIN_STOCK' || 
-    (selectedSourceType === 'WAREHOUSE' && selectedSourceWarehouseId)
+  const isSourceSelected =
+    selectedSourceType &&
+    (selectedSourceType === "MAIN_STOCK" ||
+      (selectedSourceType === "WAREHOUSE" && selectedSourceWarehouseId))
+  const totalItems = cartItems.reduce(
+    (sum, item) => sum + item.requestedQuantity,
+    0
   )
-  const totalItems = cartItems.reduce((sum, item) => sum + item.requestedQuantity, 0)
-  const selectedSource = availableSources.find(source => 
-    source.type === selectedSourceType && 
-    (selectedSourceType === 'MAIN_STOCK' || source.id === selectedSourceWarehouseId)
+  const selectedSource = availableSources.find(
+    (source) =>
+      source.type === selectedSourceType &&
+      (selectedSourceType === "MAIN_STOCK" ||
+        source.id === selectedSourceWarehouseId)
   )
 
   // Show products automatically when source is selected (only once)
@@ -73,7 +91,10 @@ export function SinglePageStockRequestCreation({
   }, [isSourceSelected, isProductsVisible, hasAutoShown])
 
   // Handle source selection
-  const handleSourceSelect = (sourceType: 'MAIN_STOCK' | 'WAREHOUSE', sourceWarehouseId?: number) => {
+  const handleSourceSelect = (
+    sourceType: "MAIN_STOCK" | "WAREHOUSE",
+    sourceWarehouseId?: number
+  ) => {
     setSelectedSourceType(sourceType)
     setSelectedSourceWarehouseId(sourceWarehouseId)
     // Clear cart when source changes
@@ -83,17 +104,18 @@ export function SinglePageStockRequestCreation({
 
   // Handle adding item to cart
   const handleAddToCart = (item: StockRequestCartItem) => {
-    setCartItems(prev => {
+    setCartItems((prev) => {
       const existingIndex = prev.findIndex(
-        cartItem => cartItem.variantAssignmentId === item.variantAssignmentId
+        (cartItem) => cartItem.variantAssignmentId === item.variantAssignmentId
       )
-      
+
       if (existingIndex >= 0) {
         // Update existing item
         const updated = [...prev]
         updated[existingIndex] = {
           ...updated[existingIndex],
-          requestedQuantity: updated[existingIndex].requestedQuantity + item.requestedQuantity,
+          requestedQuantity:
+            updated[existingIndex].requestedQuantity + item.requestedQuantity,
         }
         return updated
       } else {
@@ -105,16 +127,23 @@ export function SinglePageStockRequestCreation({
 
   // Handle removing item from cart
   const handleRemoveFromCart = (variantAssignmentId: number) => {
-    setCartItems(prev => prev.filter(item => item.variantAssignmentId !== variantAssignmentId))
+    setCartItems((prev) =>
+      prev.filter((item) => item.variantAssignmentId !== variantAssignmentId)
+    )
   }
 
   // Handle updating cart item
-  const handleUpdateCartItem = (variantAssignmentId: number, updates: Partial<StockRequestCartItem>) => {
-    setCartItems(prev => prev.map(item => 
-      item.variantAssignmentId === variantAssignmentId 
-        ? { ...item, ...updates }
-        : item
-    ))
+  const handleUpdateCartItem = (
+    variantAssignmentId: number,
+    updates: Partial<StockRequestCartItem>
+  ) => {
+    setCartItems((prev) =>
+      prev.map((item) =>
+        item.variantAssignmentId === variantAssignmentId
+          ? { ...item, ...updates }
+          : item
+      )
+    )
   }
 
   // Handle viewing product details
@@ -134,8 +163,9 @@ export function SinglePageStockRequestCreation({
     if (!selectedSourceType || cartItems.length === 0) {
       toast({
         title: "Missing Information",
-        description: "Please select a source and add items before creating the request.",
-        variant: "destructive"
+        description:
+          "Please select a source and add items before creating the request.",
+        variant: "destructive",
       })
       return
     }
@@ -146,7 +176,7 @@ export function SinglePageStockRequestCreation({
         sourceType: selectedSourceType,
         sourceWarehouseId: selectedSourceWarehouseId,
         priority,
-        items: cartItems.map(item => ({
+        items: cartItems.map((item) => ({
           productVariantAssignmentId: item.variantAssignmentId,
           requestedQuantity: item.requestedQuantity,
         })),
@@ -154,15 +184,20 @@ export function SinglePageStockRequestCreation({
       }
 
       const result = await createStockRequest(requestData)
-      
+
       if (result.success) {
         toast({
           title: "Stock Request Created Successfully",
           description: `Request ${result.requestNumber} has been created with ${result.totalItems} items.`,
         })
-        
+
         // Redirect to stock requests list
-        router.push('/dashboards/warehouse/stock-requests')
+        router.push(
+          ensureLocalizedPathname(
+            "/dashboards/warehouse/stock-requests",
+            locale
+          )
+        )
       } else {
         throw new Error(result.error || "Failed to create stock request")
       }
@@ -170,8 +205,11 @@ export function SinglePageStockRequestCreation({
       console.error("Failed to create stock request:", error)
       toast({
         title: "Request Creation Failed",
-        description: error instanceof Error ? error.message : "An unexpected error occurred",
-        variant: "destructive"
+        description:
+          error instanceof Error
+            ? error.message
+            : "An unexpected error occurred",
+        variant: "destructive",
       })
     } finally {
       setIsCreatingRequest(false)
@@ -237,7 +275,7 @@ export function SinglePageStockRequestCreation({
                   cartItems={cartItems}
                   onViewProductDetails={handleViewProductDetails}
                 />
-                
+
                 {/* Product Details Dialog */}
                 <StockRequestProductDialog
                   productId={selectedProductId}
@@ -279,15 +317,26 @@ export function SinglePageStockRequestCreation({
                 {/* Priority Selection */}
                 <div className="space-y-2">
                   <Label htmlFor="priority">Priority Level</Label>
-                  <Select value={priority} onValueChange={(value: any) => setPriority(value)}>
+                  <Select
+                    value={priority}
+                    onValueChange={(value: any) => setPriority(value)}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="Select priority level" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="LOW">Low - Regular restocking</SelectItem>
-                      <SelectItem value="NORMAL">Normal - Standard priority</SelectItem>
-                      <SelectItem value="HIGH">High - Urgent business needs</SelectItem>
-                      <SelectItem value="URGENT">Urgent - Critical shortage</SelectItem>
+                      <SelectItem value="LOW">
+                        Low - Regular restocking
+                      </SelectItem>
+                      <SelectItem value="NORMAL">
+                        Normal - Standard priority
+                      </SelectItem>
+                      <SelectItem value="HIGH">
+                        High - Urgent business needs
+                      </SelectItem>
+                      <SelectItem value="URGENT">
+                        Urgent - Critical shortage
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -311,7 +360,9 @@ export function SinglePageStockRequestCreation({
                   className="w-full"
                   size="lg"
                 >
-                  {isCreatingRequest ? "Creating Request..." : `Create Stock Request (${totalItems} items)`}
+                  {isCreatingRequest
+                    ? "Creating Request..."
+                    : `Create Stock Request (${totalItems} items)`}
                 </Button>
               </CardContent>
             </Card>
@@ -334,20 +385,32 @@ export function SinglePageStockRequestCreation({
                   <h4 className="font-medium text-sm">Request Details</h4>
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Requesting Warehouse:</span>
-                      <span className="font-medium">{currentWarehouse.name}</span>
+                      <span className="text-muted-foreground">
+                        Requesting Warehouse:
+                      </span>
+                      <span className="font-medium">
+                        {currentWarehouse.name}
+                      </span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Source:</span>
-                      <span className="font-medium">{selectedSource?.name || "Not selected"}</span>
+                      <span className="font-medium">
+                        {selectedSource?.name || "Not selected"}
+                      </span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Priority:</span>
-                      <Badge variant={
-                        priority === 'URGENT' ? 'destructive' :
-                        priority === 'HIGH' ? 'default' :
-                        priority === 'NORMAL' ? 'secondary' : 'outline'
-                      }>
+                      <Badge
+                        variant={
+                          priority === "URGENT"
+                            ? "destructive"
+                            : priority === "HIGH"
+                              ? "default"
+                              : priority === "NORMAL"
+                                ? "secondary"
+                                : "outline"
+                        }
+                      >
                         {priority}
                       </Badge>
                     </div>
@@ -359,11 +422,15 @@ export function SinglePageStockRequestCreation({
                   <h4 className="font-medium text-sm">Totals</h4>
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Total Items:</span>
+                      <span className="text-muted-foreground">
+                        Total Items:
+                      </span>
                       <span className="font-medium">{totalItems}</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Product Types:</span>
+                      <span className="text-muted-foreground">
+                        Product Types:
+                      </span>
                       <span className="font-medium">{cartItems.length}</span>
                     </div>
                   </div>
@@ -374,11 +441,19 @@ export function SinglePageStockRequestCreation({
                   <h4 className="font-medium text-sm">Items in Request</h4>
                   <div className="grid grid-cols-1 gap-2 max-h-32 overflow-y-auto">
                     {cartItems.slice(0, 3).map((item) => (
-                      <div key={item.variantAssignmentId} className="flex justify-between items-center p-2 bg-muted/50 rounded text-sm">
+                      <div
+                        key={item.variantAssignmentId}
+                        className="flex justify-between items-center p-2 bg-muted/50 rounded text-sm"
+                      >
                         <div>
-                          <span className="font-medium">{item.requestedQuantity}×</span> {item.productName}
+                          <span className="font-medium">
+                            {item.requestedQuantity}×
+                          </span>{" "}
+                          {item.productName}
                         </div>
-                        <span className="text-muted-foreground">{item.variantDetails}</span>
+                        <span className="text-muted-foreground">
+                          {item.variantDetails}
+                        </span>
                       </div>
                     ))}
                     {cartItems.length > 3 && (

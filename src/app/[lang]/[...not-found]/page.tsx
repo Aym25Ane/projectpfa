@@ -1,5 +1,11 @@
 import { NotFound404 } from "@/components/pages/not-found-404"
 
-export default function NotFoundPage() {
-  return <NotFound404 />
+export default async function NotFoundPage({
+  params,
+}: {
+  params: Promise<{ lang: string }>
+}) {
+  const { lang } = await params
+
+  return <NotFound404 locale={lang} />
 }

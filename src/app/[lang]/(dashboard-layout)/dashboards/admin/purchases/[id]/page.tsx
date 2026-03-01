@@ -3,20 +3,26 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 
+import { ensureLocalizedPathname } from "@/lib/i18n"
+
 import { Button } from "@/components/ui/button"
-import { Shell } from "@/components/shell"
 import { PurchaseBatchInfo } from "./_components/purchase-batch-info"
 import { PurchaseItemsTable } from "./_components/purchase-items-table"
+import { Shell } from "@/components/shell"
 import { getPurchaseBatchById } from "./_lib/queries"
 
 interface PurchaseBatchDetailPageProps {
-  params: Promise<{ id: string }>
+  params: Promise<{ id: string; lang: string }>
 }
 
 export default async function PurchaseBatchDetailPage(
   props: PurchaseBatchDetailPageProps
 ) {
   const params = await props.params
+  const localizedHref = ensureLocalizedPathname(
+    "/dashboards/admin/purchases",
+    params.lang
+  )
   const batchId = parseInt(params.id)
 
   if (!batchId || isNaN(batchId)) {
@@ -30,7 +36,7 @@ export default async function PurchaseBatchDetailPage(
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Button asChild variant="outline" size="sm">
-            <Link href="/dashboards/admin/purchases">
+            <Link href={localizedHref}>
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to Purchases
             </Link>

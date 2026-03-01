@@ -1,12 +1,15 @@
 "use client"
 
 import * as React from "react"
+import { useParams, useRouter } from "next/navigation"
 import { Plus } from "lucide-react"
-import { useRouter } from "next/navigation"
 
+import type { LocaleType } from "@/types"
 import type { DataTableRowAction } from "@/types/data-table"
-import type { ProductVariantWithDetails } from "../types"
 import type { getProductVariants } from "../_lib/queries"
+import type { ProductVariantWithDetails } from "../types"
+
+import { ensureLocalizedPathname } from "@/lib/i18n"
 
 import { useDataTable } from "@/hooks/use-data-table"
 import { Button } from "@/components/ui/button"
@@ -17,14 +20,12 @@ import { DeleteProductVariantDialog } from "./delete-product-variant-dialog"
 import { getProductVariantColumns } from "./product-variants-table-columns"
 
 interface ProductVariantsTableProps {
-  promises: Promise<
-    [
-      Awaited<ReturnType<typeof getProductVariants>>,
-    ]
-  >
+  promises: Promise<[Awaited<ReturnType<typeof getProductVariants>>]>
 }
 
 export function ProductVariantsTable({ promises }: ProductVariantsTableProps) {
+  const params = useParams()
+  const locale = params.lang as LocaleType
   const router = useRouter()
   const [{ data, pageCount, totalCount }] = React.use(promises)
 
@@ -36,7 +37,12 @@ export function ProductVariantsTable({ promises }: ProductVariantsTableProps) {
       getProductVariantColumns({
         onEdit: (variant) => {
           // Navigate to edit page
-          router.push(`/dashboards/admin/products-variants/${variant.id}/edit`)
+          router.push(
+            ensureLocalizedPathname(
+              `/dashboards/admin/products-variants/${variant.id}/edit`,
+              locale
+            )
+          )
         },
         onDelete: (variant) => {
           setRowAction({
@@ -69,7 +75,14 @@ export function ProductVariantsTable({ promises }: ProductVariantsTableProps) {
       <DataTable table={table}>
         <DataTableToolbar table={table}>
           <Button
-            onClick={() => router.push("/dashboards/admin/products-variants/create")}
+            onClick={() =>
+              router.push(
+                ensureLocalizedPathname(
+                  "/dashboards/admin/products-variants/create",
+                  locale
+                )
+              )
+            }
             size="sm"
             className="h-8"
           >

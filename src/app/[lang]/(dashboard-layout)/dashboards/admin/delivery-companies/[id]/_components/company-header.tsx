@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useParams } from "next/navigation"
 import {
   ArrowLeft,
   Building2,
@@ -16,7 +17,10 @@ import {
   Webhook,
 } from "lucide-react"
 
+import type { LocaleType } from "@/types"
 import type { DeliveryCompanyWithRelations } from "../../types"
+
+import { ensureLocalizedPathname } from "@/lib/i18n"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -34,12 +38,20 @@ interface CompanyHeaderProps {
 }
 
 export function CompanyHeader({ company }: CompanyHeaderProps) {
+  const params = useParams()
+  const locale = params.lang as LocaleType
+
   return (
     <div className="space-y-4">
       {/* Back button and title */}
       <div className="flex items-center gap-4">
         <Button variant="ghost" size="sm" asChild>
-          <Link href="/dashboards/admin/delivery-companies">
+          <Link
+            href={ensureLocalizedPathname(
+              "/dashboards/admin/delivery-companies",
+              locale
+            )}
+          >
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Companies
           </Link>
@@ -76,7 +88,10 @@ export function CompanyHeader({ company }: CompanyHeaderProps) {
             <div className="flex gap-2">
               <Button variant="outline" size="sm" asChild>
                 <Link
-                  href={`/dashboards/admin/delivery-companies/${company.id}/api-settings`}
+                  href={ensureLocalizedPathname(
+                    `/dashboards/admin/delivery-companies/${company.id}/api-settings`,
+                    locale
+                  )}
                 >
                   <Key className="mr-2 h-4 w-4" />
                   API Settings
@@ -84,7 +99,10 @@ export function CompanyHeader({ company }: CompanyHeaderProps) {
               </Button>
               <Button variant="outline" size="sm" asChild>
                 <Link
-                  href={`/dashboards/admin/delivery-companies/${company.id}/statuses`}
+                  href={ensureLocalizedPathname(
+                    `/dashboards/admin/delivery-companies/${company.id}/statuses`,
+                    locale
+                  )}
                 >
                   <Server className="mr-2 h-4 w-4" />
                   View Statuses
@@ -92,7 +110,10 @@ export function CompanyHeader({ company }: CompanyHeaderProps) {
               </Button>
               <Button variant="outline" size="sm" asChild>
                 <Link
-                  href={`/dashboards/admin/delivery-companies/${company.id}/status-mapping`}
+                  href={ensureLocalizedPathname(
+                    `/dashboards/admin/delivery-companies/${company.id}/status-mapping`,
+                    locale
+                  )}
                 >
                   <Settings2 className="mr-2 h-4 w-4" />
                   Status Mapping
@@ -100,7 +121,10 @@ export function CompanyHeader({ company }: CompanyHeaderProps) {
               </Button>
               <Button variant="outline" size="sm" asChild>
                 <Link
-                  href={`/dashboards/admin/delivery-companies/${company.id}/webhook-logs`}
+                  href={ensureLocalizedPathname(
+                    `/dashboards/admin/delivery-companies/${company.id}/webhook-logs`,
+                    locale
+                  )}
                 >
                   <Webhook className="mr-2 h-4 w-4" />
                   Webhook Logs

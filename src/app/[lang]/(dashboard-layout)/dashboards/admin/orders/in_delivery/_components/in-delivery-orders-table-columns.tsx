@@ -18,6 +18,7 @@ import type { OrderWithRelations } from "../../_components/orders-table-columns"
 
 import { formatPrice } from "@/lib/format"
 import { getErrorMessage } from "@/lib/handle-error"
+import { localizeHrefForCurrentPathname } from "@/lib/i18n"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -123,7 +124,11 @@ export function getInDeliveryOrdersTableColumns({
           asChild
           className="h-auto p-0 font-medium text-primary hover:underline whitespace-nowrap"
         >
-          <Link href={`/dashboards/admin/orders/${row.original.id}`}>
+          <Link
+            href={localizeHrefForCurrentPathname(
+              `/dashboards/admin/orders/${row.original.id}`
+            )}
+          >
             {row.original.orderNumber}
           </Link>
         </Button>
@@ -425,13 +430,19 @@ export function getInDeliveryOrdersTableColumns({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuItem asChild>
-                <Link href={`/dashboards/admin/orders/${row.original.id}`}>
+                <Link
+                  href={localizeHrefForCurrentPathname(
+                    `/dashboards/admin/orders/${row.original.id}`
+                  )}
+                >
                   View Details
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link
-                  href={`/dashboards/admin/orders/${row.original.id}/edit`}
+                  href={localizeHrefForCurrentPathname(
+                    `/dashboards/admin/orders/${row.original.id}/edit`
+                  )}
                 >
                   Edit Order
                 </Link>

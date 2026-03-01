@@ -15,10 +15,12 @@ import {
   Trash2,
 } from "lucide-react"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type { DataTableRowAction } from "@/types/data-table"
 import type { ColumnDef } from "@tanstack/react-table"
 import type { ProductWithRelations } from "../types"
 
+import { localizeHrefForCurrentPathname } from "@/lib/i18n"
 import { formatCurrency, formatDate } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
@@ -32,7 +34,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
-import type { DictionaryType } from "@/lib/get-dictionary"
 
 export type ProductTableData = ProductWithRelations
 
@@ -91,7 +92,9 @@ export function getProductsTableColumns({
 
         return (
           <Link
-            href={`/dashboards/admin/products/${row.original.id}`}
+            href={localizeHrefForCurrentPathname(
+              `/dashboards/admin/products/${row.original.id}`
+            )}
             className="flex items-center space-x-3 hover:bg-muted/50 rounded-md p-1 -m-1 transition-colors"
           >
             {firstImage ? (
@@ -139,7 +142,9 @@ export function getProductsTableColumns({
       cell: ({ row }) => {
         return (
           <Link
-            href={`/dashboards/admin/products/${row.original.id}`}
+            href={localizeHrefForCurrentPathname(
+              `/dashboards/admin/products/${row.original.id}`
+            )}
             className="flex space-x-2 hover:text-primary transition-colors"
           >
             <span className="max-w-32 truncate font-medium sm:max-w-72 md:max-w-[31rem]">
@@ -212,7 +217,10 @@ export function getProductsTableColumns({
       id: "variantType",
       accessorKey: "variantType",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={table.columns.variantType} />
+        <DataTableColumnHeader
+          column={column}
+          title={table.columns.variantType}
+        />
       ),
       cell: ({ row }) => {
         const variantType = row.getValue("variantType") as string
@@ -237,7 +245,10 @@ export function getProductsTableColumns({
       id: "isPublic",
       accessorKey: "isPublic",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={table.columns.visibility} />
+        <DataTableColumnHeader
+          column={column}
+          title={table.columns.visibility}
+        />
       ),
       cell: ({ row }) => {
         const isPublic = row.getValue("isPublic") as boolean
@@ -279,7 +290,10 @@ export function getProductsTableColumns({
       id: "sellingPrice",
       accessorKey: "sellingPrice",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={table.columns.sellingPrice} />
+        <DataTableColumnHeader
+          column={column}
+          title={table.columns.sellingPrice}
+        />
       ),
       cell: ({ row }) => formatCurrency(row.getValue("sellingPrice")),
       enableHiding: true,
@@ -288,7 +302,10 @@ export function getProductsTableColumns({
       id: "createdAt",
       accessorKey: "createdAt",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={table.columns.createdAt} />
+        <DataTableColumnHeader
+          column={column}
+          title={table.columns.createdAt}
+        />
       ),
       cell: ({ row }) => {
         const date = row.getValue("createdAt") as Date
@@ -319,14 +336,20 @@ export function getProductsTableColumns({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-40">
               <DropdownMenuItem asChild>
-                <Link href={`/dashboards/admin/products/${row.original.id}`}>
+                <Link
+                  href={localizeHrefForCurrentPathname(
+                    `/dashboards/admin/products/${row.original.id}`
+                  )}
+                >
                   <Eye className="mr-2 size-4" aria-hidden="true" />
                   {dictionary.actions.view}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link
-                  href={`/dashboards/admin/products/${row.original.id}/edit`}
+                  href={localizeHrefForCurrentPathname(
+                    `/dashboards/admin/products/${row.original.id}/edit`
+                  )}
                 >
                   <Edit className="mr-2 size-4" aria-hidden="true" />
                   {dictionary.actions.edit}

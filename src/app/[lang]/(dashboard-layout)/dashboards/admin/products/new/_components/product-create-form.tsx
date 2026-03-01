@@ -12,6 +12,8 @@ import type { AdminDashboardDictionary, LocaleType } from "@/types"
 import type { CreateProductInput } from "../_lib/validations"
 import type { ProductFormOptions, ProductVariantWithRelations } from "../types"
 
+import { ensureLocalizedPathname } from "@/lib/i18n"
+
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -224,7 +226,9 @@ export default function ProductCreateForm({
             result.message || dictionary.toasts.productCreatedSuccess
           )
           // Navigate to products page after successful creation
-          router.push("/dashboards/admin/products")
+          router.push(
+            ensureLocalizedPathname("/dashboards/admin/products", locale)
+          )
         } else {
           toast.error(result.error || dictionary.toasts.productCreatedError)
         }

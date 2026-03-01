@@ -34,7 +34,7 @@ export function Unauthorized401({ locale }: { locale: LocaleType }) {
           </Link>
         </Button>
         <Button variant="outline" size="lg" asChild>
-          <Link href="/">Home Page</Link>
+          <Link href={ensureLocalizedPathname("/", locale)}>Home Page</Link>
         </Button>
       </div>
     </div>

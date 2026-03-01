@@ -1,9 +1,11 @@
 import Image from "next/image"
 import Link from "next/link"
 
+import { ensureLocalizedPathname } from "@/lib/i18n"
+
 import { Button } from "@/components/ui/button"
 
-export function NotFound404() {
+export function NotFound404({ locale }: { locale: string }) {
   return (
     <div className="min-h-screen w-full flex flex-col items-center justify-center gap-y-6 text-center text-foreground bg-background p-4">
       <div className="flex flex-col-reverse justify-center items-center gap-y-6 md:flex-row md:text-start">
@@ -24,7 +26,7 @@ export function NotFound404() {
         been moved or doesn&apos;t exist.
       </p>
       <Button size="lg" asChild>
-        <Link href="/">Home Page</Link>
+        <Link href={ensureLocalizedPathname("/", locale)}>Home Page</Link>
       </Button>
     </div>
   )

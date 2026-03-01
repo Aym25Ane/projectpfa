@@ -17,12 +17,35 @@ import authConfig from "@/auth.config"
 // Use edge-compatible auth without database
 const { auth } = NextAuth(authConfig)
 
+function resolveLocaleForRedirect(request: NextRequest) {
+  const pathnameLocale = getLocaleFromPathname(request.nextUrl.pathname)
+  if (pathnameLocale) {
+    return pathnameLocale
+  }
+
+  const referer = request.headers.get("referer")
+  if (referer) {
+    try {
+      const refererPathname = new URL(referer).pathname
+      const refererLocale = getLocaleFromPathname(refererPathname)
+
+      if (refererLocale) {
+        return refererLocale
+      }
+    } catch {
+      // Ignore malformed referer values and fallback to preferred locale.
+    }
+  }
+
+  return getPreferredLocale(request)
+}
+
 function redirect(pathname: string, request: NextRequest) {
   const { search, hash } = request.nextUrl
   let resolvedPathname = pathname
 
   if (isPathnameMissingLocale(pathname)) {
-    const preferredLocale = getPreferredLocale(request)
+    const preferredLocale = resolveLocaleForRedirect(request)
     resolvedPathname = ensureLocalizedPathname(pathname, preferredLocale)
   }
   if (search) {

@@ -2,6 +2,8 @@ import * as React from "react"
 import Link from "next/link"
 import { ArrowLeft, Building2, Settings2 } from "lucide-react"
 
+import { ensureLocalizedPathname } from "@/lib/i18n"
+
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { StatusesList } from "./_components/statuses-list"
@@ -9,11 +11,11 @@ import { Shell } from "@/components/shell"
 import { getDeliveryCompanyWithStatuses } from "./_lib/queries"
 
 interface StatusesPageProps {
-  params: Promise<{ id: string }>
+  params: Promise<{ id: string; lang: string }>
 }
 
 export default async function StatusesPage({ params }: StatusesPageProps) {
-  const { id } = await params
+  const { id, lang } = await params
   const company = await getDeliveryCompanyWithStatuses(Number(id))
 
   return (
@@ -22,7 +24,12 @@ export default async function StatusesPage({ params }: StatusesPageProps) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" asChild>
-            <Link href={`/dashboards/admin/delivery-companies/${id}`}>
+            <Link
+              href={ensureLocalizedPathname(
+                `/dashboards/admin/delivery-companies/${id}`,
+                lang
+              )}
+            >
               <ArrowLeft className="h-5 w-5" />
             </Link>
           </Button>
@@ -42,7 +49,10 @@ export default async function StatusesPage({ params }: StatusesPageProps) {
 
         <Button variant="outline" asChild>
           <Link
-            href={`/dashboards/admin/delivery-companies/${id}/status-mapping`}
+            href={ensureLocalizedPathname(
+              `/dashboards/admin/delivery-companies/${id}/status-mapping`,
+              lang
+            )}
           >
             <Settings2 className="mr-2 h-4 w-4" />
             Configure Mappings

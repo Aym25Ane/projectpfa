@@ -1,26 +1,27 @@
 import * as React from "react"
-import { redirect, notFound } from "next/navigation"
 import Link from "next/link"
+import { notFound, redirect } from "next/navigation"
 import { auth } from "@/auth"
 import {
   ArrowLeft,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  Banknote,
-  Search,
   Ban,
-  Loader2,
+  Banknote,
   Calendar,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  Search,
+  XCircle,
 } from "lucide-react"
 
 import { getEffectiveSellerId } from "@/lib/data-scope"
 import { formatPrice } from "@/lib/format"
+import { ensureLocalizedPathname } from "@/lib/i18n"
 import { db } from "@/lib/prisma"
+
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Shell } from "@/components/shell"
 import {
   Table,
   TableBody,
@@ -29,9 +30,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Shell } from "@/components/shell"
 
 interface WithdrawalDetailsPageProps {
-  params: Promise<{ id: string }>
+  params: Promise<{ id: string; lang: string }>
 }
 
 const statusConfig: Record<
@@ -91,9 +93,10 @@ export default async function WithdrawalDetailsPage(
   props: WithdrawalDetailsPageProps
 ) {
   const params = await props.params
+  const locale = params.lang
   const session = await auth()
   if (!session?.user?.id) {
-    redirect("/sign-in")
+    redirect(ensureLocalizedPathname("/sign-in", locale))
   }
 
   const effectiveSellerId = await getEffectiveSellerId(session.user.id)
@@ -135,7 +138,7 @@ export default async function WithdrawalDetailsPage(
 
   // Check ownership
   if (withdrawal.sellerId !== effectiveSellerId) {
-    redirect("/dashboards/seller/withdrawals")
+    redirect(ensureLocalizedPathname("/dashboards/seller/withdrawals", locale))
   }
 
   const config = statusConfig[withdrawal.status] || statusConfig.PENDING
@@ -145,7 +148,12 @@ export default async function WithdrawalDetailsPage(
     <Shell className="gap-6">
       <div className="flex items-center gap-4">
         <Button variant="ghost" size="icon" asChild>
-          <Link href="/dashboards/seller/withdrawals">
+          <Link
+            href={ensureLocalizedPathname(
+              "/dashboards/seller/withdrawals",
+              locale
+            )}
+          >
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
@@ -396,7 +404,9 @@ export default async function WithdrawalDetailsPage(
                     </TableCell>
                     <TableCell
                       className={`text-right font-semibold ${
-                        benefit.isVoided ? "text-red-500 line-through" : "text-green-600"
+                        benefit.isVoided
+                          ? "text-red-500 line-through"
+                          : "text-green-600"
                       }`}
                     >
                       {formatPrice(benefit.benefitAmount)}

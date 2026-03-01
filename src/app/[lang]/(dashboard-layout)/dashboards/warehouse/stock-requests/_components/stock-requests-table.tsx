@@ -2,32 +2,36 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useParams } from "next/navigation"
 import { Plus } from "lucide-react"
 
-import type { DataTableRowAction } from "@/types/data-table"
 import type { StockRequestTableData } from "@/components/dashboards/stock-requests/_lib/types"
-
-// Extend the base row action for warehouse-specific actions
-interface WarehouseStockRequestRowAction extends Omit<DataTableRowAction<StockRequestTableData>, "variant"> {
-  variant: "update" | "delete" | "cancel"
-}
-
+import type { LocaleType } from "@/types"
+import type { DataTableRowAction } from "@/types/data-table"
 import type {
-  getStockRequests,
-  getStockRequestStatusCounts,
   getStockRequestPriorityCounts,
   getStockRequestSourceTypeCounts,
+  getStockRequestStatusCounts,
+  getStockRequests,
 } from "../_lib/queries"
+
+import { ensureLocalizedPathname } from "@/lib/i18n"
 
 import { useDataTable } from "@/hooks/use-data-table"
 import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
-import { getStockRequestsTableColumns } from "./stock-requests-table-columns"
-import { StockRequestsTableActionBar } from "./stock-requests-table-action-bar"
-import { DeleteStockRequestsDialog } from "./delete-stock-requests-dialog"
 import { CancelStockRequestDialog } from "./cancel-stock-request-dialog"
+import { DeleteStockRequestsDialog } from "./delete-stock-requests-dialog"
+import { StockRequestsTableActionBar } from "./stock-requests-table-action-bar"
+import { getStockRequestsTableColumns } from "./stock-requests-table-columns"
+
+// Extend the base row action for warehouse-specific actions
+interface WarehouseStockRequestRowAction
+  extends Omit<DataTableRowAction<StockRequestTableData>, "variant"> {
+  variant: "update" | "delete" | "cancel"
+}
 
 interface StockRequestsTableProps {
   promises: Promise<
@@ -41,8 +45,14 @@ interface StockRequestsTableProps {
 }
 
 export function StockRequestsTable({ promises }: StockRequestsTableProps) {
-  const [{ data, pageCount, totalCount }, statusCounts, priorityCounts, sourceTypeCounts] =
-    React.use(promises)
+  const params = useParams()
+  const locale = params.lang as LocaleType
+  const [
+    { data, pageCount, totalCount },
+    statusCounts,
+    priorityCounts,
+    sourceTypeCounts,
+  ] = React.use(promises)
 
   const [rowAction, setRowAction] =
     React.useState<WarehouseStockRequestRowAction | null>(null)
@@ -82,7 +92,12 @@ export function StockRequestsTable({ promises }: StockRequestsTableProps) {
       >
         <DataTableToolbar table={table}>
           <Button asChild size="sm" className="h-8">
-            <Link href="/dashboards/warehouse/stock-requests/new">
+            <Link
+              href={ensureLocalizedPathname(
+                "/dashboards/warehouse/stock-requests/new",
+                locale
+              )}
+            >
               <Plus className="mr-2 size-4" />
               New Request
             </Link>

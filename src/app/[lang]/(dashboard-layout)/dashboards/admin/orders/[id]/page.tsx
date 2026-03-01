@@ -15,6 +15,8 @@ import {
 } from "lucide-react"
 
 import { formatDate, formatPrice } from "@/lib/format"
+import { ensureLocalizedPathname } from "@/lib/i18n"
+import { resolveLocaleParam } from "@/lib/locale"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -36,7 +38,13 @@ interface OrderDetailsPageProps {
   }>
 }
 
-async function OrderDetailsContent({ orderId }: { orderId: string }) {
+async function OrderDetailsContent({
+  orderId,
+  locale,
+}: {
+  orderId: string
+  locale: string
+}) {
   const order = await getOrderById(parseInt(orderId))
 
   if (!order) {
@@ -56,7 +64,12 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="sm" asChild>
-            <Link href="/dashboards/admin/orders/new-orders">
+            <Link
+              href={ensureLocalizedPathname(
+                "/dashboards/admin/orders/new-orders",
+                locale
+              )}
+            >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Orders
             </Link>
@@ -76,7 +89,12 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
             order.status === OrderStatus.CONFIRMED ||
             order.status === OrderStatus.PROCESSING) && (
             <Button size="sm" asChild>
-              <Link href={`/dashboards/admin/orders/${orderId}/edit`}>
+              <Link
+                href={ensureLocalizedPathname(
+                  `/dashboards/admin/orders/${orderId}/edit`,
+                  locale
+                )}
+              >
                 <Edit className="h-4 w-4 mr-2" />
                 Edit Order
               </Link>
@@ -263,11 +281,12 @@ async function OrderDetailsContent({ orderId }: { orderId: string }) {
 export default async function OrderDetailsPage({
   params,
 }: OrderDetailsPageProps) {
-  const { id } = await params
+  const { id, lang } = await params
+  const locale = resolveLocaleParam(lang)
 
   return (
     <Suspense fallback={<OrderDetailsSkeleton />}>
-      <OrderDetailsContent orderId={id} />
+      <OrderDetailsContent orderId={id} locale={locale} />
     </Suspense>
   )
 }

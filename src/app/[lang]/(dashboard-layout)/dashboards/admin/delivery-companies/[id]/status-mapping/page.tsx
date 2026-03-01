@@ -3,13 +3,15 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft, Settings2 } from "lucide-react"
 
+import { ensureLocalizedPathname } from "@/lib/i18n"
+
 import { Button } from "@/components/ui/button"
 import { StatusMappingContent } from "./_components/status-mapping-content"
 import { Shell } from "@/components/shell"
 import { getDeliveryCompanyById } from "../../_lib/queries"
 
 interface StatusMappingPageProps {
-  params: Promise<{ id: string }>
+  params: Promise<{ id: string; lang: string }>
 }
 
 export default async function StatusMappingPage(props: StatusMappingPageProps) {
@@ -33,7 +35,12 @@ export default async function StatusMappingPage(props: StatusMappingPageProps) {
       <div className="space-y-4">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="sm" asChild>
-            <Link href={`/dashboards/admin/delivery-companies/${companyId}`}>
+            <Link
+              href={ensureLocalizedPathname(
+                `/dashboards/admin/delivery-companies/${companyId}`,
+                params.lang
+              )}
+            >
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to Company
             </Link>

@@ -60,3 +60,15 @@ export function getPreferredLocale(request: NextRequest) {
 
   return locale as LocaleType
 }
+
+export function localizeHrefForCurrentPathname(pathname: string) {
+  if (typeof window === "undefined") {
+    return pathname
+  }
+
+  const currentPathname = window.location.pathname
+  const currentLocale =
+    getLocaleFromPathname(currentPathname) || i18n.defaultLocale
+
+  return ensureLocalizedPathname(pathname, currentLocale)
+}

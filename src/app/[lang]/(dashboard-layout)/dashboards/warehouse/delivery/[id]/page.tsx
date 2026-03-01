@@ -16,6 +16,7 @@ import {
 } from "lucide-react"
 
 import { formatDate, formatPrice, formatRelativeTime } from "@/lib/format"
+import { ensureLocalizedPathname } from "@/lib/i18n"
 import { resolveLocaleParam } from "@/lib/locale"
 
 import { Button } from "@/components/ui/button"
@@ -70,7 +71,12 @@ export default async function WarehouseDeliveryDetailsPage({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" asChild>
-            <Link href="/dashboards/warehouse/delivery">
+            <Link
+              href={ensureLocalizedPathname(
+                "/dashboards/warehouse/delivery",
+                locale
+              )}
+            >
               <ArrowLeft className="h-5 w-5" />
             </Link>
           </Button>
@@ -102,7 +108,12 @@ export default async function WarehouseDeliveryDetailsPage({
             </Button>
           )}
           <Button variant="outline" asChild>
-            <Link href={`/dashboards/warehouse/orders/${order.id}`}>
+            <Link
+              href={ensureLocalizedPathname(
+                `/dashboards/warehouse/orders/${order.id}`,
+                locale
+              )}
+            >
               <Package className="mr-2 h-4 w-4" />
               View Order
             </Link>
