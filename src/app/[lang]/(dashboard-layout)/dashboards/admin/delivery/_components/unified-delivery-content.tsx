@@ -37,12 +37,27 @@ interface UnifiedDeliveryContentProps {
    * Optional warehouse scope - for warehouse users
    */
   scopedWarehouseId?: number
+  /**
+   * Optional seller scope - for seller dashboard users
+   */
+  scopedSellerId?: string
+  /**
+   * Optional order details base path for row links/actions
+   */
+  orderBasePath?: string
+  /**
+   * Whether row-level mutate actions (assign/update) are allowed
+   */
+  allowRowActions?: boolean
 }
 
 export async function UnifiedDeliveryContent({
   searchParams,
   category,
   scopedWarehouseId,
+  scopedSellerId,
+  orderBasePath,
+  allowRowActions,
 }: UnifiedDeliveryContentProps) {
   const page = Number(searchParams.page) || 1
   const pageSize = Number(searchParams.perPage) || 20
@@ -121,6 +136,7 @@ export async function UnifiedDeliveryContent({
     getUnifiedDeliveries({
       page,
       pageSize,
+      sellerId: scopedSellerId,
       status: statusFilter,
       type: typeFilter,
       companyIds,
@@ -131,8 +147,8 @@ export async function UnifiedDeliveryContent({
       sortBy,
       sortOrder,
     }),
-    getUnifiedDeliveryStats(warehouseIds?.[0]),
-    getDeliveryTypeCounts(warehouseIds?.[0]),
+    getUnifiedDeliveryStats(warehouseIds?.[0], scopedSellerId),
+    getDeliveryTypeCounts(warehouseIds?.[0], scopedSellerId),
     getDeliveryCompaniesForFilter(),
     getWarehousesForFilter(),
   ])
@@ -142,6 +158,8 @@ export async function UnifiedDeliveryContent({
       promises={promises}
       category={category}
       categoryStatuses={categoryStatuses}
+      orderBasePath={orderBasePath}
+      allowRowActions={allowRowActions}
     />
   )
 }

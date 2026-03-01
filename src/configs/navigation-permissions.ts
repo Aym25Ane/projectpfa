@@ -177,6 +177,7 @@ export const sellerNavigationPermissions: NavigationPermissionMap = {
   "/dashboards/seller/orders/pending": "orders:view",
   "/dashboards/seller/orders/confirmed": "orders:view",
   "/dashboards/seller/orders/processing": "orders:view",
+  "/dashboards/seller/delivery": "orders:view",
   "/dashboards/seller/orders/new": "orders:create",
 
   // Support

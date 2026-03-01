@@ -50,6 +50,7 @@ interface GetUnifiedDeliveryColumnsProps {
   warehouses?: Array<{ id: number; name: string; city: string | null }>
   setRowAction?: React.Dispatch<React.SetStateAction<UnifiedRowAction | null>>
   categoryStatuses?: InternalDeliveryStatus[]
+  orderBasePath?: string
 }
 
 export function getUnifiedDeliveryColumns({
@@ -59,6 +60,7 @@ export function getUnifiedDeliveryColumns({
   warehouses,
   setRowAction,
   categoryStatuses,
+  orderBasePath = "/dashboards/admin/orders",
 }: GetUnifiedDeliveryColumnsProps = {}): ColumnDef<UnifiedDelivery>[] {
   return [
     {
@@ -168,7 +170,7 @@ export function getUnifiedDeliveryColumns({
             </span>
             <Link
               href={localizeHrefForCurrentPathname(
-                `/dashboards/admin/orders/${row.original.orderId}`
+                `${orderBasePath}/${row.original.orderId}`
               )}
               className="text-xs text-muted-foreground hover:underline"
             >
@@ -449,7 +451,7 @@ export function getUnifiedDeliveryColumns({
             <Button variant="ghost" size="icon" asChild>
               <Link
                 href={localizeHrefForCurrentPathname(
-                  `/dashboards/admin/orders/${orderId}`
+                  `${orderBasePath}/${orderId}`
                 )}
               >
                 <Eye className="h-4 w-4" />

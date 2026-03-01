@@ -551,6 +551,11 @@ export const sellerNavigationsData: NavigationType[] = [
         href: "/dashboards/seller/orders/processing",
         iconName: "RefreshCw",
       },
+      {
+        title: "Delivery List",
+        href: "/dashboards/seller/delivery",
+        iconName: "Truck",
+      },
     ],
   },
   {

@@ -41,12 +41,16 @@ interface UnifiedDeliveryTableProps {
   /** Optional category for filtered views */
   category?: DeliveryCategory
   categoryStatuses?: InternalDeliveryStatus[]
+  orderBasePath?: string
+  allowRowActions?: boolean
 }
 
 export function UnifiedDeliveryTable({
   promises,
   category: _category,
   categoryStatuses,
+  orderBasePath,
+  allowRowActions = true,
 }: UnifiedDeliveryTableProps) {
   const [
     { data, totalPages },
@@ -76,10 +80,19 @@ export function UnifiedDeliveryTable({
         typeCounts,
         companies,
         warehouses,
-        setRowAction,
+        setRowAction: allowRowActions ? setRowAction : undefined,
         categoryStatuses,
+        orderBasePath,
       }),
-    [filteredStatusCounts, typeCounts, companies, warehouses, categoryStatuses]
+    [
+      filteredStatusCounts,
+      typeCounts,
+      companies,
+      warehouses,
+      categoryStatuses,
+      orderBasePath,
+      allowRowActions,
+    ]
   )
 
   const { table } = useDataTable({
@@ -146,14 +159,15 @@ export function UnifiedDeliveryTable({
         </DataTableToolbar>
       </DataTable>
 
-      {/* Assignment Dialog */}
-      <AssignPersonnelDialog
-        delivery={rowAction?.type === "assign" ? rowAction.row : null}
-        open={rowAction?.type === "assign"}
-        onOpenChange={(open) => {
-          if (!open) setRowAction(null)
-        }}
-      />
+      {allowRowActions && (
+        <AssignPersonnelDialog
+          delivery={rowAction?.type === "assign" ? rowAction.row : null}
+          open={rowAction?.type === "assign"}
+          onOpenChange={(open) => {
+            if (!open) setRowAction(null)
+          }}
+        />
+      )}
     </>
   )
 }

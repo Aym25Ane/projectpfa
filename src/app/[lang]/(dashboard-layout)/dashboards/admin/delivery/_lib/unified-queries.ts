@@ -59,6 +59,7 @@ export type UnifiedDelivery = {
 export interface GetUnifiedDeliveriesInput {
   warehouseIds?: number[]
   companyIds?: number[]
+  sellerId?: string
   type?: "INTERNAL" | "EXTERNAL"
   status?: InternalDeliveryStatus[]
   personnelId?: string
@@ -79,6 +80,7 @@ export async function getUnifiedDeliveries(
   const {
     warehouseIds,
     companyIds,
+    sellerId,
     type,
     status,
     personnelId,
@@ -116,6 +118,7 @@ export async function getUnifiedDeliveries(
   // Build parallel queries for both types
   const internalWhere = {
     ...(warehouseIds?.length && { warehouseId: { in: warehouseIds } }),
+    ...(sellerId && { order: { sellerId } }),
     ...(status?.length && { status: { in: status } }),
     ...(personnelId && { deliveryPersonnelId: personnelId }),
     ...(createdAtFilter && { createdAt: createdAtFilter }),
@@ -150,6 +153,7 @@ export async function getUnifiedDeliveries(
 
   const externalWhere = {
     ...(warehouseIds?.length && { warehouseId: { in: warehouseIds } }),
+    ...(sellerId && { order: { sellerId } }),
     ...(companyIds?.length && { companyId: { in: companyIds } }),
     ...(status?.length && { currentInternalStatus: { in: status } }),
     ...(createdAtFilter && { createdAt: createdAtFilter }),
@@ -341,16 +345,24 @@ export async function getUnifiedDeliveries(
 /**
  * Get unified delivery stats (combined counts)
  */
-export async function getUnifiedDeliveryStats(warehouseId?: number) {
+export async function getUnifiedDeliveryStats(
+  warehouseId?: number,
+  sellerId?: string
+) {
+  const where = {
+    ...(warehouseId ? { warehouseId } : {}),
+    ...(sellerId ? { order: { sellerId } } : {}),
+  }
+
   const [internalCounts, externalCounts] = await Promise.all([
     db.internalDelivery.groupBy({
       by: ["status"],
-      where: warehouseId ? { warehouseId } : undefined,
+      where: Object.keys(where).length > 0 ? where : undefined,
       _count: true,
     }),
     db.deliveryOrder.groupBy({
       by: ["currentInternalStatus"],
-      where: warehouseId ? { warehouseId } : undefined,
+      where: Object.keys(where).length > 0 ? where : undefined,
       _count: true,
     }),
   ])
@@ -375,13 +387,21 @@ export async function getUnifiedDeliveryStats(warehouseId?: number) {
 /**
  * Get delivery type counts for filtering
  */
-export async function getDeliveryTypeCounts(warehouseId?: number) {
+export async function getDeliveryTypeCounts(
+  warehouseId?: number,
+  sellerId?: string
+) {
+  const where = {
+    ...(warehouseId ? { warehouseId } : {}),
+    ...(sellerId ? { order: { sellerId } } : {}),
+  }
+
   const [internalCount, externalCount] = await Promise.all([
     db.internalDelivery.count({
-      where: warehouseId ? { warehouseId } : undefined,
+      where: Object.keys(where).length > 0 ? where : undefined,
     }),
     db.deliveryOrder.count({
-      where: warehouseId ? { warehouseId } : undefined,
+      where: Object.keys(where).length > 0 ? where : undefined,
     }),
   ])
 
