@@ -270,12 +270,6 @@ export function POSInterface() {
       categoryId: searchParams.get("categoryId")
         ? parseInt(searchParams.get("categoryId")!)
         : undefined,
-      page: searchParams.get("page")
-        ? parseInt(searchParams.get("page")!)
-        : undefined,
-      perPage: searchParams.get("perPage")
-        ? parseInt(searchParams.get("perPage")!)
-        : undefined,
     }
   }, [searchParams])
 

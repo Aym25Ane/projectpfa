@@ -98,8 +98,6 @@ export async function getWarehouseProducts(params: ProductSearchParams = {}) {
           },
         },
       },
-      take: params.perPage || 50,
-      skip: params.page ? (params.page - 1) * (params.perPage || 50) : 0,
       orderBy: {
         name: "asc",
       },

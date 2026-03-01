@@ -353,6 +353,8 @@ export async function executeTransfer(data: TransferFormData) {
     // Revalidate caches
     revalidateTag("main-stock")
     revalidateTag("warehouse-stock")
+    revalidateTag(`warehouse-${warehouseId}`)
+    revalidateTag(`warehouse-${warehouseId}-stock`)
     revalidateTag("transfer-products")
 
     return {

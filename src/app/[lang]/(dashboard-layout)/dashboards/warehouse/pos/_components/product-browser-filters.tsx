@@ -1,12 +1,20 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Button } from "@/components/ui/button"
-import { Search, Filter, X } from "lucide-react"
-import { useDebouncedCallback } from "@/hooks/use-debounced-callback"
+import { Filter, Search, X } from "lucide-react"
+
 import type { ProductSearchParams } from "../types"
+
+import { useDebouncedCallback } from "@/hooks/use-debounced-callback"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 interface Category {
   id: number
@@ -19,29 +27,29 @@ interface ProductBrowserFiltersProps {
   searchParams: ProductSearchParams
 }
 
-export function ProductBrowserFilters({ 
-  categories, 
-  searchParams 
+export function ProductBrowserFilters({
+  categories,
+  searchParams,
 }: ProductBrowserFiltersProps) {
   const router = useRouter()
   const urlSearchParams = useSearchParams()
 
   const updateSearchParams = (updates: Partial<ProductSearchParams>) => {
     const params = new URLSearchParams(urlSearchParams.toString())
-    
+
+    // POS browse does not support pagination controls; prevent stale values
+    // (e.g. perPage=14) from silently truncating the product grid.
+    params.delete("page")
+    params.delete("perPage")
+
     Object.entries(updates).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
+      if (value !== undefined && value !== null && value !== "") {
         params.set(key, value.toString())
       } else {
         params.delete(key)
       }
     })
-    
-    // Reset page when filters change
-    if (Object.keys(updates).some(key => key !== 'page')) {
-      params.delete('page')
-    }
-    
+
     router.push(`?${params.toString()}`)
   }
 
@@ -54,10 +62,7 @@ export function ProductBrowserFilters({
     router.push(`?${params.toString()}`)
   }
 
-  const hasActiveFilters = !!(
-    searchParams.search || 
-    searchParams.categoryId
-  )
+  const hasActiveFilters = !!(searchParams.search || searchParams.categoryId)
 
   return (
     <div className="space-y-4">
@@ -76,10 +81,10 @@ export function ProductBrowserFilters({
 
         {/* Category Filter */}
         <Select
-          value={searchParams.categoryId?.toString() || 'all'}
-          onValueChange={(value) => 
-            updateSearchParams({ 
-              categoryId: value === 'all' ? undefined : parseInt(value) 
+          value={searchParams.categoryId?.toString() || "all"}
+          onValueChange={(value) =>
+            updateSearchParams({
+              categoryId: value === "all" ? undefined : parseInt(value),
             })
           }
         >
@@ -121,7 +126,8 @@ export function ProductBrowserFilters({
             )}
             {searchParams.categoryId && (
               <span className="bg-muted px-3 py-1 rounded-full text-sm font-medium">
-                Category: {categories.find(c => c.id === searchParams.categoryId)?.name}
+                Category:{" "}
+                {categories.find((c) => c.id === searchParams.categoryId)?.name}
               </span>
             )}
           </div>

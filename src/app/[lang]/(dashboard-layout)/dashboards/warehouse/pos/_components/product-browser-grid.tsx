@@ -82,8 +82,7 @@ export function ProductBrowserGrid({
         {/* Results Count - Touch friendly */}
         <div className="flex items-center justify-between">
           <p className="text-lg font-medium text-muted-foreground">
-            {products.length} {products.length === 1 ? "product" : "products"}{" "}
-            available
+            {products.length} {products.length === 1 ? "product" : "products"}
           </p>
         </div>
 
