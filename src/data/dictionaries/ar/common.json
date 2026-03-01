@@ -250,6 +250,21 @@
       "profile": "الملف الشخصي",
       "settings": "الإعدادات",
       "signOut": "تسجيل الخروج"
+    },
+    "managerSwitch": {
+      "switchAccount": "تبديل الحساب",
+      "switchTo": "التبديل إلى",
+      "enterPassword": "أدخل كلمة مرور المدير للتبديل",
+      "passwordLabel": "كلمة المرور",
+      "passwordPlaceholder": "أدخل كلمة المرور",
+      "cancel": "إلغاء",
+      "confirm": "تبديل",
+      "switching": "جاري التبديل...",
+      "invalidPassword": "كلمة المرور غير صحيحة. حاول مرة أخرى.",
+      "switchError": "فشل تبديل الحساب. حاول مرة أخرى.",
+      "switchSuccess": "تم تبديل الحساب بنجاح!",
+      "coManagers": "المديرون المشاركون",
+      "noCoManagers": "لا يوجد مديرون آخرون."
     }
   },
   "label": {

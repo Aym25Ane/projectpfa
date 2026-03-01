@@ -235,6 +235,97 @@ const authConfig: any = {
         }
       },
     }),
+    // Warehouse manager switch - allows switching between managers of the same warehouse
+    Credentials({
+      id: "warehouse-manager-switch",
+      name: "Warehouse Manager Switch",
+      credentials: {
+        targetUserId: { type: "text" },
+        password: { type: "password" },
+        currentUserId: { type: "text" },
+      },
+      async authorize(credentials) {
+        console.log(
+          `[AUTH] Warehouse manager switch called for target: ${credentials?.targetUserId}`
+        )
+
+        if (
+          !credentials?.targetUserId ||
+          !credentials?.password ||
+          !credentials?.currentUserId
+        ) {
+          console.log(`[AUTH] Missing warehouse switch credentials`)
+          return null
+        }
+
+        try {
+          // Verify the current user manages a warehouse
+          const currentUser = await db.user.findUnique({
+            where: { id: credentials.currentUserId as string },
+            select: { managedWarehouseId: true },
+          })
+
+          if (!currentUser?.managedWarehouseId) {
+            console.log(
+              `[AUTH] Current user is not a warehouse manager`
+            )
+            return null
+          }
+
+          // Find the target user and verify they manage the same warehouse
+          const targetUser = await db.user.findUnique({
+            where: { id: credentials.targetUserId as string },
+          })
+
+          if (!targetUser) {
+            console.log(
+              `[AUTH] Target user not found: ${credentials.targetUserId}`
+            )
+            return null
+          }
+
+          if (
+            targetUser.managedWarehouseId !== currentUser.managedWarehouseId
+          ) {
+            console.log(
+              `[AUTH] Target user does not manage the same warehouse`
+            )
+            return null
+          }
+
+          // Verify target user's password
+          const isValidPassword = await bcrypt.compare(
+            credentials.password as string,
+            targetUser.password
+          )
+
+          if (!isValidPassword) {
+            console.log(
+              `[AUTH] Invalid password for warehouse manager switch`
+            )
+            return null
+          }
+
+          console.log(
+            `[AUTH] Warehouse manager switch successful - switching to ${targetUser.email}`
+          )
+
+          return {
+            id: targetUser.id,
+            email: targetUser.email,
+            name: `${targetUser.firstName} ${targetUser.lastName}`,
+            avatar: targetUser.image || "/images/avatars/male-01.svg",
+            status: "ONLINE",
+          }
+        } catch (error) {
+          console.error(
+            `[AUTH] Error during warehouse manager switch:`,
+            error
+          )
+          return null
+        }
+      },
+    }),
     // Return provider - allows restoring admin session after impersonation
     Credentials({
       id: "return-to-admin",

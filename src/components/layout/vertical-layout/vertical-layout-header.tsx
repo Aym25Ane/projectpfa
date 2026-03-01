@@ -8,7 +8,9 @@ import type { LocaleType } from "@/types"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { LanguageDropdown } from "@/components/language-dropdown"
 import { FullscreenToggle } from "@/components/layout/full-screen-toggle"
+import { ImpersonationIndicator } from "@/components/layout/impersonation-banner"
 import { LiveNotificationDropdown } from "@/components/layout/live-notification-dropdown"
+import { ManagerSwitcher } from "@/components/layout/manager-switcher"
 import { UserDropdown } from "@/components/layout/user-dropdown"
 import { ModeDropdown } from "@/components/mode-dropdown"
 import { ToggleMobileSidebar } from "../toggle-mobile-sidebar"
@@ -34,6 +36,8 @@ export function VerticalLayoutHeader({
           <FullscreenToggle />
           <ModeDropdown dictionary={dictionary} />
           <LanguageDropdown dictionary={dictionary} />
+          <ImpersonationIndicator />
+          <ManagerSwitcher dictionary={dictionary} />
           <UserDropdown dictionary={dictionary} locale={locale} />
         </div>
       </div>

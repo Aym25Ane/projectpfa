@@ -10,7 +10,9 @@ import { ensureLocalizedPathname } from "@/lib/i18n"
 
 import { LanguageDropdown } from "@/components/language-dropdown"
 import { FullscreenToggle } from "@/components/layout/full-screen-toggle"
+import { ImpersonationIndicator } from "@/components/layout/impersonation-banner"
 import { LiveNotificationDropdown } from "@/components/layout/live-notification-dropdown"
+import { ManagerSwitcher } from "@/components/layout/manager-switcher"
 import { UserDropdown } from "@/components/layout/user-dropdown"
 import { MarocAffiliateLogo } from "@/components/maroc-affiliate-logo"
 import { ModeDropdown } from "@/components/mode-dropdown"
@@ -43,6 +45,8 @@ export function BottomBarHeader({
         <FullscreenToggle />
         <ModeDropdown dictionary={dictionary} />
         <LanguageDropdown dictionary={dictionary} />
+        <ImpersonationIndicator />
+        <ManagerSwitcher dictionary={dictionary} />
         <UserDropdown dictionary={dictionary} locale={locale} />
       </div>
     </div>

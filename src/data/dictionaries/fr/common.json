@@ -250,6 +250,21 @@
       "profile": "Profil",
       "settings": "Paramètres",
       "signOut": "Déconnexion"
+    },
+    "managerSwitch": {
+      "switchAccount": "Changer de compte",
+      "switchTo": "Passer à",
+      "enterPassword": "Entrez le mot de passe du responsable pour changer de compte",
+      "passwordLabel": "Mot de passe",
+      "passwordPlaceholder": "Entrez le mot de passe",
+      "cancel": "Annuler",
+      "confirm": "Changer",
+      "switching": "Changement...",
+      "invalidPassword": "Mot de passe invalide. Veuillez réessayer.",
+      "switchError": "Échec du changement de compte. Veuillez réessayer.",
+      "switchSuccess": "Compte changé avec succès !",
+      "coManagers": "Co-Responsables",
+      "noCoManagers": "Aucun autre responsable assigné."
     }
   },
   "label": {

@@ -250,6 +250,21 @@
       "profile": "Profile",
       "settings": "Settings",
       "signOut": "Sign out"
+    },
+    "managerSwitch": {
+      "switchAccount": "Switch Account",
+      "switchTo": "Switch to",
+      "enterPassword": "Enter the manager's password to switch account",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "Enter password",
+      "cancel": "Cancel",
+      "confirm": "Switch",
+      "switching": "Switching...",
+      "invalidPassword": "Invalid password. Please try again.",
+      "switchError": "Failed to switch account. Please try again.",
+      "switchSuccess": "Switched account successfully!",
+      "coManagers": "Co-Managers",
+      "noCoManagers": "No other managers assigned."
     }
   },
   "label": {
