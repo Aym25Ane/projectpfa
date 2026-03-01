@@ -70,14 +70,18 @@ export async function getProductFormOptions(): Promise<ProductFormOptions> {
           orderBy: [{ name: "asc" }, { createdAt: "desc" }],
         }),
 
-        // Get sellers (users with seller roles)
+        // Get sellers (users with seller dashboard access)
         db.user.findMany({
           where: {
             userRoles: {
               some: {
                 role: {
-                  name: {
-                    in: ["seller", "affiliate"],
+                  permissions: {
+                    some: {
+                      permission: {
+                        name: "dashboard:seller:access",
+                      },
+                    },
                   },
                 },
               },

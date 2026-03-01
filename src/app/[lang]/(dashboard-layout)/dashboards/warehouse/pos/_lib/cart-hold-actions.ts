@@ -13,7 +13,7 @@ import type {
 
 import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
-import { hasRole } from "@/lib/rbac"
+import { hasPermission } from "@/lib/rbac"
 
 import {
   aggregateHoldQuantities,
@@ -88,7 +88,7 @@ async function resolveWarehouseContext() {
     throw new Error("Not authenticated")
   }
 
-  const canManagePOS = await hasRole(session.user.id, "manager")
+  const canManagePOS = await hasPermission(session.user.id, "dashboard:warehouse:access")
   if (!canManagePOS) {
     throw new Error("Insufficient permissions")
   }

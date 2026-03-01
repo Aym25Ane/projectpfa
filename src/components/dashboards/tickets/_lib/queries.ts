@@ -356,8 +356,12 @@ export async function getAssignableUsers() {
             userRoles: {
               some: {
                 role: {
-                  name: {
-                    in: ["ADMIN", "SUPPORT"], // Only admin and support users can be assigned
+                  permissions: {
+                    some: {
+                      permission: {
+                        name: "support:manage",
+                      },
+                    },
                   },
                 },
               },

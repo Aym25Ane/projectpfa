@@ -186,7 +186,13 @@ export async function getSellerRecipients(): Promise<SellerRecipient[]> {
       userRoles: {
         some: {
           role: {
-            name: "seller",
+            permissions: {
+              some: {
+                permission: {
+                  name: "dashboard:seller:access",
+                },
+              },
+            },
           },
         },
       },

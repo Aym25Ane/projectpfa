@@ -17,6 +17,7 @@ import { requirePermission } from "@/lib/authorize"
 import { getEffectiveSellerId } from "@/lib/data-scope"
 import { getErrorMessage } from "@/lib/handle-error"
 import { db } from "@/lib/prisma"
+import { hasPermission } from "@/lib/rbac"
 
 import { calculateDeliveryFee } from "./delivery-utils"
 import {
@@ -448,11 +449,10 @@ export async function editOrder(
     const isWarehouseManager = !!userWarehouse
 
     // Check if user has admin access (can edit any order)
-    const userRoles = await db.userRole.findMany({
-      where: { userId: session.user.id },
-      include: { role: true },
-    })
-    const isAdmin = userRoles.some((ur) => ur.role.name === "admin")
+    const isAdmin = await hasPermission(
+      session.user.id,
+      "dashboard:admin:access"
+    )
 
     if (!isOrderSeller && !isWarehouseManager && !isAdmin) {
       return {

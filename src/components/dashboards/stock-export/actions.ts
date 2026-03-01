@@ -10,7 +10,7 @@ import type {
 
 import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
-import { hasRole } from "@/lib/rbac"
+import { hasPermission } from "@/lib/rbac"
 
 /**
  * Fetch stock export data for a warehouse.
@@ -36,8 +36,8 @@ export async function getWarehouseStockExportData(
     const userId = session.user.id
 
     // Check permissions
-    const isAdmin = await hasRole(userId, "admin")
-    const isManager = await hasRole(userId, "manager")
+    const isAdmin = await hasPermission(userId, "dashboard:admin:access")
+    const isManager = await hasPermission(userId, "dashboard:warehouse:access")
 
     if (!isAdmin && !isManager) {
       return { success: false, error: "Insufficient permissions" }

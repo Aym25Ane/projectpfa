@@ -5,7 +5,7 @@ import { auth } from "@/auth"
 
 import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
-import { hasRole } from "@/lib/rbac"
+import { hasPermission } from "@/lib/rbac"
 
 // Return a POS sale
 export async function returnPOSSale(saleId: string, reason?: string) {
@@ -21,7 +21,7 @@ export async function returnPOSSale(saleId: string, reason?: string) {
       }
     }
 
-    const isManager = await hasRole(session.user.id, "manager")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
     if (!isManager) {
       return {
         success: false,
@@ -198,7 +198,7 @@ export async function markLoanAsPaid(saleId: string) {
       }
     }
 
-    const isManager = await hasRole(session.user.id, "manager")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
     if (!isManager) {
       return {
         success: false,
@@ -289,7 +289,7 @@ export async function deletePOSSales(saleIds: string[]) {
       }
     }
 
-    const isManager = await hasRole(session.user.id, "manager")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
     if (!isManager) {
       return {
         success: false,

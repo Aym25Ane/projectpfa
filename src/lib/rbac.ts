@@ -300,6 +300,8 @@ export async function getUserRoleIds(userId: string): Promise<string[]> {
 
 /**
  * Check if a user has a specific role by role name.
+ * @deprecated Use `hasPermission(userId, "dashboard:xxx:access")` or a specific permission instead.
+ * This function checks by hardcoded role name which breaks if roles are renamed.
  */
 export async function hasRole(
   userId: string,

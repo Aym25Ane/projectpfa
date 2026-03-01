@@ -7,6 +7,7 @@ import type { z } from "zod"
 
 import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
+import { hasPermission } from "@/lib/rbac"
 
 import {
   assignTicketSchema,
@@ -84,15 +85,7 @@ export async function updateTicket(
     }
 
     // Check permissions
-    const userRoles = await db.userRole.findMany({
-      where: { userId: session.user.id },
-      include: { role: true },
-    })
-
-    const roleNames = userRoles.map((ur) => ur.role.name?.toUpperCase() ?? "")
-    const isAdmin = roleNames.includes("ADMIN")
-    const isSupport = roleNames.includes("SUPPORT")
-    const canManage = isAdmin || isSupport
+    const canManage = await hasPermission(session.user.id, "support:manage")
     const isOwner = ticket.userId === session.user.id
 
     if (!canManage && !isOwner) {
@@ -122,7 +115,7 @@ export async function updateTicket(
       updateData.priority = validatedData.priority
     if (validatedData.category && canManage)
       updateData.category = validatedData.category
-    if (validatedData.assignedToId !== undefined && isAdmin) {
+    if (validatedData.assignedToId !== undefined && canManage) {
       updateData.assignedToId = validatedData.assignedToId
     }
 
@@ -168,15 +161,7 @@ export async function createMessage(
     }
 
     // Check permissions
-    const userRoles = await db.userRole.findMany({
-      where: { userId: session.user.id },
-      include: { role: true },
-    })
-
-    const roleNames = userRoles.map((ur) => ur.role.name?.toUpperCase() ?? "")
-    const isAdmin = roleNames.includes("ADMIN")
-    const isSupport = roleNames.includes("SUPPORT")
-    const isAgent = isAdmin || isSupport
+    const isAgent = await hasPermission(session.user.id, "support:manage")
     const isOwner = ticket.userId === session.user.id
     const isAssigned = ticket.assignedToId === session.user.id
 
@@ -227,14 +212,10 @@ export async function assignTicket(
       return { success: false, error: "Unauthorized" }
     }
 
-    // Check if user is admin
-    const userRoles = await db.userRole.findMany({
-      where: { userId: session.user.id },
-      include: { role: true },
-    })
-
-    const isAdmin = userRoles.some(
-      (ur) => (ur.role.name?.toUpperCase() ?? "") === "ADMIN"
+    // Check if user has admin access
+    const isAdmin = await hasPermission(
+      session.user.id,
+      "dashboard:admin:access"
     )
     if (!isAdmin) {
       return { success: false, error: "Only admins can assign tickets" }
@@ -274,14 +255,10 @@ export async function bulkUpdateTickets(
       return { success: false, error: "Unauthorized" }
     }
 
-    // Check if user is admin
-    const userRoles = await db.userRole.findMany({
-      where: { userId: session.user.id },
-      include: { role: true },
-    })
-
-    const isAdmin = userRoles.some(
-      (ur) => (ur.role.name?.toUpperCase() ?? "") === "ADMIN"
+    // Check if user has admin access
+    const isAdmin = await hasPermission(
+      session.user.id,
+      "dashboard:admin:access"
     )
     if (!isAdmin) {
       return { success: false, error: "Only admins can bulk update tickets" }
@@ -332,14 +309,10 @@ export async function deleteTicket(ticketId: string): Promise<ActionResult> {
       return { success: false, error: "Unauthorized" }
     }
 
-    // Check if user is admin
-    const userRoles = await db.userRole.findMany({
-      where: { userId: session.user.id },
-      include: { role: true },
-    })
-
-    const isAdmin = userRoles.some(
-      (ur) => (ur.role.name?.toUpperCase() ?? "") === "ADMIN"
+    // Check if user has admin access
+    const isAdmin = await hasPermission(
+      session.user.id,
+      "dashboard:admin:access"
     )
     if (!isAdmin) {
       return { success: false, error: "Only admins can delete tickets" }

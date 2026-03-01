@@ -8,7 +8,7 @@ import type { GetStockRequestsSchema } from "./validations"
 
 import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
-import { hasRole } from "@/lib/rbac"
+import { hasPermission } from "@/lib/rbac"
 
 import { getCurrentWarehouseId } from "./warehouse-utils"
 
@@ -365,7 +365,7 @@ export async function getStockRequests(
     return getWarehouseIncomingStockRequests(input, warehouseId)
   } else {
     // For admin context, verify user has admin privileges
-    const isAdmin = await hasRole(session.user.id, "admin")
+    const isAdmin = await hasPermission(session.user.id, "dashboard:admin:access")
 
     if (!isAdmin) {
       throw new Error("Unauthorized - Admin access required")
@@ -779,7 +779,7 @@ export async function getStockRequestById(
       }
     } else {
       // For admin context, verify user has admin privileges
-      const isAdmin = await hasRole(session.user.id, "admin")
+      const isAdmin = await hasPermission(session.user.id, "dashboard:admin:access")
 
       if (!isAdmin) {
         throw new Error("Unauthorized - Admin access required")

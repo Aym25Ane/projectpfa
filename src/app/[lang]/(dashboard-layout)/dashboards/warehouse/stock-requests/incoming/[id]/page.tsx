@@ -30,6 +30,7 @@ import { getStockRequestTimeline } from "../../[id]/_lib/queries"
 
 interface WarehouseIncomingStockRequestDetailPageProps {
   params: Promise<{
+    lang: string
     id: string
   }>
 }

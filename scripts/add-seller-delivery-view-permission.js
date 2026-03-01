@@ -106,7 +106,9 @@ async function refreshRoleUsersSessions(roleId, roleName) {
     refreshed++
   }
 
-  console.log(`↻ Refreshed sessions for ${refreshed} user(s) in role: ${roleName}`)
+  console.log(
+    `↻ Refreshed sessions for ${refreshed} user(s) in role: ${roleName}`
+  )
   return refreshed
 }
 
@@ -132,7 +134,9 @@ async function main() {
   }
 
   console.log("\n✅ Done.")
-  console.log("If a user is currently logged in, they may need to refresh or sign in again.")
+  console.log(
+    "If a user is currently logged in, they may need to refresh or sign in again."
+  )
 }
 
 main()

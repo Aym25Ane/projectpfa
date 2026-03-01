@@ -5,12 +5,13 @@ import { Wallet } from "lucide-react"
 
 import { getEffectiveSellerId } from "@/lib/data-scope"
 import { db } from "@/lib/prisma"
-import { Button } from "@/components/ui/button"
-import { Shell } from "@/components/shell"
+import { hasPermission } from "@/lib/rbac"
 
-import { WithdrawalStats } from "./_components/withdrawal-stats"
-import { WithdrawalHistoryTable } from "./_components/withdrawal-history-table"
+import { Button } from "@/components/ui/button"
 import { RequestWithdrawalDialog } from "./_components/request-withdrawal-dialog"
+import { WithdrawalHistoryTable } from "./_components/withdrawal-history-table"
+import { WithdrawalStats } from "./_components/withdrawal-stats"
+import { Shell } from "@/components/shell"
 
 export default async function SellerWithdrawalsPage() {
   const session = await auth()
@@ -21,28 +22,17 @@ export default async function SellerWithdrawalsPage() {
   // Get effective seller ID (handles team members)
   const effectiveSellerId = await getEffectiveSellerId(session.user.id)
 
-  // Check if user has seller role or is team member
-  const userWithRoles = await db.user.findUnique({
-    where: { id: session.user.id },
-    select: {
-      id: true,
-      isTeamMemberAccount: true,
-      userRoles: {
-        select: {
-          role: {
-            select: { name: true },
-          },
-        },
-      },
-    },
-  })
+  // Check if user has seller dashboard access or is a team member
+  const [hasSellerAccess, userInfo] = await Promise.all([
+    hasPermission(session.user.id, "dashboard:seller:access"),
+    db.user.findUnique({
+      where: { id: session.user.id },
+      select: { isTeamMemberAccount: true },
+    }),
+  ])
+  const isTeamMember = userInfo?.isTeamMemberAccount === true
 
-  const hasSellerRole = userWithRoles?.userRoles.some(
-    (ur) => ur.role.name === "seller"
-  )
-  const isTeamMember = userWithRoles?.isTeamMemberAccount === true
-
-  if (!hasSellerRole && !isTeamMember) {
+  if (!hasSellerAccess && !isTeamMember) {
     redirect("/dashboards/seller/no-access")
   }
 

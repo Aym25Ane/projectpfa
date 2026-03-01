@@ -11,7 +11,7 @@ import type {
 
 import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
-import { hasRole } from "@/lib/rbac"
+import { hasPermission } from "@/lib/rbac"
 
 export async function updateStockRequestStatus(
   input: UpdateStockRequestStatusSchema
@@ -58,7 +58,7 @@ export async function deleteStockRequests(input: DeleteStockRequestsSchema) {
     }
   }
 
-  const isWarehouse = await hasRole(session.user.id, "manager")
+  const isWarehouse = await hasPermission(session.user.id, "dashboard:warehouse:access")
   if (!isWarehouse) {
     return {
       error: "Unauthorized. Only warehouse staff can delete stock requests.",
@@ -142,7 +142,7 @@ export async function cancelStockRequest(input: CancelStockRequestSchema) {
     }
   }
 
-  const isWarehouse = await hasRole(session.user.id, "manager")
+  const isWarehouse = await hasPermission(session.user.id, "dashboard:warehouse:access")
   if (!isWarehouse) {
     return {
       error: "Unauthorized. Only warehouse staff can cancel stock requests.",
@@ -237,8 +237,8 @@ export async function reviewStockRequest(requestId: string) {
     }
 
     // Check if user is admin or warehouse manager
-    const isAdmin = await hasRole(session.user.id, "admin")
-    const isManager = await hasRole(session.user.id, "manager")
+    const isAdmin = await hasPermission(session.user.id, "dashboard:admin:access")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
 
     if (!isAdmin && !isManager) {
       return {
@@ -346,8 +346,8 @@ export async function approveStockRequest(requestId: string) {
     }
 
     // Check if user is admin or warehouse manager
-    const isAdmin = await hasRole(session.user.id, "admin")
-    const isManager = await hasRole(session.user.id, "manager")
+    const isAdmin = await hasPermission(session.user.id, "dashboard:admin:access")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
 
     if (!isAdmin && !isManager) {
       return {
@@ -458,8 +458,8 @@ export async function rejectStockRequest(
     }
 
     // Check if user is admin or warehouse manager
-    const isAdmin = await hasRole(session.user.id, "admin")
-    const isManager = await hasRole(session.user.id, "manager")
+    const isAdmin = await hasPermission(session.user.id, "dashboard:admin:access")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
 
     if (!isAdmin && !isManager) {
       return {
@@ -569,8 +569,8 @@ export async function fulfillStockRequest(requestId: string) {
     }
 
     // Check if user is admin or warehouse manager
-    const isAdmin = await hasRole(session.user.id, "admin")
-    const isManager = await hasRole(session.user.id, "manager")
+    const isAdmin = await hasPermission(session.user.id, "dashboard:admin:access")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
 
     if (!isAdmin && !isManager) {
       return {
@@ -684,8 +684,8 @@ export async function partialApproveStockRequest(
     }
 
     // Check if user is admin or warehouse manager
-    const isAdmin = await hasRole(session.user.id, "admin")
-    const isManager = await hasRole(session.user.id, "manager")
+    const isAdmin = await hasPermission(session.user.id, "dashboard:admin:access")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
 
     if (!isAdmin && !isManager) {
       return {
@@ -819,8 +819,8 @@ export async function completeStockRequest(requestId: string) {
     }
 
     // Check if user is admin or warehouse manager
-    const isAdmin = await hasRole(session.user.id, "admin")
-    const isManager = await hasRole(session.user.id, "manager")
+    const isAdmin = await hasPermission(session.user.id, "dashboard:admin:access")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
 
     if (!isAdmin && !isManager) {
       return {

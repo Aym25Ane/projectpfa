@@ -6,7 +6,7 @@ import type { ProductSearchParams } from "../types"
 
 import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
-import { hasRole } from "@/lib/rbac"
+import { hasPermission } from "@/lib/rbac"
 
 // Get products available in the user's warehouse
 export async function getWarehouseProducts(params: ProductSearchParams = {}) {
@@ -23,7 +23,7 @@ export async function getWarehouseProducts(params: ProductSearchParams = {}) {
     }
 
     // Check if user is a warehouse manager
-    const isManager = await hasRole(session.user.id, "manager")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
     if (!isManager) {
       return {
         success: false,
@@ -160,7 +160,7 @@ export async function getDeliveryFees() {
     }
 
     // Check if user is a warehouse manager
-    const isManager = await hasRole(session.user.id, "manager")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
     if (!isManager) {
       return {
         success: false,

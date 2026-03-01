@@ -20,7 +20,7 @@ import type {
 import { requirePermission } from "@/lib/authorize"
 import { notifyNewOrder } from "@/lib/notifications"
 import { db } from "@/lib/prisma"
-import { hasRole } from "@/lib/rbac"
+import { hasPermission } from "@/lib/rbac"
 
 // ==================== Types ====================
 
@@ -73,7 +73,7 @@ export async function syncProductsForWarehouse(
       return { success: false, error: "Not authenticated" }
     }
 
-    const isManager = await hasRole(session.user.id, "manager")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
     if (!isManager) {
       return { success: false, error: "Insufficient permissions" }
     }
@@ -329,7 +329,7 @@ export async function syncOfflineOrder(
       return { success: false, error: "Not authenticated" }
     }
 
-    const isManager = await hasRole(session.user.id, "manager")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
     if (!isManager) {
       return { success: false, error: "Insufficient permissions" }
     }

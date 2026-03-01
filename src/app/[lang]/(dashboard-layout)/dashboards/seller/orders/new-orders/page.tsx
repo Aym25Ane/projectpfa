@@ -11,6 +11,7 @@ import { auth } from "@/auth"
 
 import { getEffectiveSellerId } from "@/lib/data-scope"
 import { db } from "@/lib/prisma"
+import { hasPermission } from "@/lib/rbac"
 
 import { NewOrdersTable } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new-orders/_components/new-orders-table"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
@@ -37,34 +38,17 @@ export default async function SellerNewOrdersPage(
   // Get effective seller ID (handles team members)
   const effectiveSellerId = await getEffectiveSellerId(session.user.id)
 
-  // Check if user has seller role or is team member
-  const userWithRoles = await db.user.findUnique({
-    where: {
-      id: session.user.id,
-    },
-    select: {
-      id: true,
-      firstName: true,
-      lastName: true,
-      isTeamMemberAccount: true,
-      userRoles: {
-        select: {
-          role: {
-            select: {
-              name: true,
-            },
-          },
-        },
-      },
-    },
-  })
+  // Check if user has seller dashboard access or is a team member
+  const [hasSellerAccess, userInfo] = await Promise.all([
+    hasPermission(session.user.id, "dashboard:seller:access"),
+    db.user.findUnique({
+      where: { id: session.user.id },
+      select: { isTeamMemberAccount: true },
+    }),
+  ])
+  const isTeamMember = userInfo?.isTeamMemberAccount === true
 
-  const hasSellerRole = userWithRoles?.userRoles.some(
-    (ur) => ur.role.name === "seller"
-  )
-  const isTeamMember = userWithRoles?.isTeamMemberAccount === true
-
-  if (!hasSellerRole && !isTeamMember) {
+  if (!hasSellerAccess && !isTeamMember) {
     redirect("/dashboards/seller/no-access")
   }
 

@@ -7,7 +7,7 @@ import type { CreatePOSSaleData, POSSaleWithDetails } from "../types"
 
 import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
-import { hasRole } from "@/lib/rbac"
+import { hasPermission } from "@/lib/rbac"
 
 // Scan barcode and return product information
 export async function scanBarcode(barcode: string) {
@@ -24,7 +24,7 @@ export async function scanBarcode(barcode: string) {
     }
 
     // Check if user is a warehouse manager
-    const isManager = await hasRole(session.user.id, "manager")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
     if (!isManager) {
       return {
         success: false,
@@ -152,7 +152,7 @@ export async function createPOSSale(saleData: CreatePOSSaleData) {
     }
 
     // Check if user is a warehouse manager
-    const isManager = await hasRole(session.user.id, "manager")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
     if (!isManager) {
       return {
         success: false,
@@ -552,7 +552,7 @@ export async function searchCustomer(phone: string) {
     }
 
     // Check if user is a warehouse manager
-    const isManager = await hasRole(session.user.id, "manager")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
     if (!isManager) {
       return {
         success: false,
@@ -640,7 +640,7 @@ export async function createCustomer(customerData: {
     }
 
     // Check if user is a warehouse manager
-    const isManager = await hasRole(session.user.id, "manager")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
     if (!isManager) {
       return {
         success: false,
@@ -719,7 +719,7 @@ export async function returnPOSSale(saleId: string, reason?: string) {
     }
 
     // Check if user is a warehouse manager
-    const isManager = await hasRole(session.user.id, "manager")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
     if (!isManager) {
       return {
         success: false,
@@ -896,7 +896,7 @@ export async function getCustomerLoyaltyCard(customerId: number) {
       }
     }
 
-    const isManager = await hasRole(session.user.id, "manager")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
     if (!isManager) {
       return {
         success: false,
@@ -951,7 +951,7 @@ export async function toggleLoyaltyCardStatus(loyaltyCardId: string) {
       }
     }
 
-    const isManager = await hasRole(session.user.id, "manager")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
     if (!isManager) {
       return {
         success: false,
@@ -1008,7 +1008,7 @@ export async function markLoanAsPaid(saleId: string) {
       }
     }
 
-    const isManager = await hasRole(session.user.id, "manager")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
     if (!isManager) {
       return {
         success: false,
@@ -1101,7 +1101,7 @@ export async function getOutstandingLoans() {
       }
     }
 
-    const isManager = await hasRole(session.user.id, "manager")
+    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
     if (!isManager) {
       return {
         success: false,

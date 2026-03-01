@@ -339,7 +339,13 @@ export async function searchSellersForWithdrawal(search: string, limit = 10) {
         userRoles: {
           some: {
             role: {
-              name: { contains: "seller", mode: "insensitive" },
+              permissions: {
+                some: {
+                  permission: {
+                    name: "dashboard:seller:access",
+                  },
+                },
+              },
             },
           },
         },

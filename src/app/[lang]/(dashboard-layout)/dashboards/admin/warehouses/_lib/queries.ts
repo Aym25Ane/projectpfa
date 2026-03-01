@@ -286,8 +286,12 @@ export async function getManagers() {
             userRoles: {
               some: {
                 role: {
-                  name: {
-                    in: ["manager"],
+                  permissions: {
+                    some: {
+                      permission: {
+                        name: "dashboard:warehouse:access",
+                      },
+                    },
                   },
                 },
               },

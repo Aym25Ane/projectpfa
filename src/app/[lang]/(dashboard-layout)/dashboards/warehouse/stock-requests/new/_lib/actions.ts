@@ -247,7 +247,13 @@ export async function createStockRequest(
           userRoles: {
             some: {
               role: {
-                name: "admin",
+                permissions: {
+                  some: {
+                    permission: {
+                      name: "dashboard:admin:access",
+                    },
+                  },
+                },
               },
             },
           },

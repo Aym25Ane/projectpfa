@@ -55,8 +55,12 @@ export async function createProduct(
                 userRoles: {
                   some: {
                     role: {
-                      name: {
-                        in: ["seller", "affiliate", "warehouse_manager"],
+                      permissions: {
+                        some: {
+                          permission: {
+                            name: "dashboard:seller:access",
+                          },
+                        },
                       },
                     },
                   },

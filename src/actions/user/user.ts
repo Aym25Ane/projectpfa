@@ -307,17 +307,24 @@ export const createUser = async (input: CreateUserSchema) => {
 
     const hashedPassword = await bcrypt.hash(password, 10)
 
-    // Check if the role exists
+    // Check if the role exists and get its permissions
     const role = await db.role.findUnique({
       where: { id: roleId },
+      include: {
+        permissions: {
+          include: { permission: true },
+        },
+      },
     })
 
     if (!role) {
       return { success: false, error: "Invalid role specified" }
     }
 
-    // Check if this is a delivery_personnel role
-    const isDeliveryPersonnel = role.name.toLowerCase() === "delivery_personnel"
+    // Check if this role has delivery dashboard access (delivery personnel)
+    const isDeliveryPersonnel = role.permissions.some(
+      (rp) => rp.permission.name === "dashboard:delivery:access"
+    )
 
     // Validate delivery personnel fields if required
     if (isDeliveryPersonnel) {
@@ -436,13 +443,13 @@ export async function getAffiliates() {
   try {
     await requirePermission("users:view")
 
-    // Find users with the Affiliate role
+    // Find users with affiliate role (users who have seller access and are affiliates)
     const affiliates = await db.user.findMany({
       where: {
         userRoles: {
           some: {
             role: {
-              name: "Affiliate",
+              name: { contains: "affiliate", mode: "insensitive" },
             },
           },
         },
