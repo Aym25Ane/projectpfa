@@ -15,6 +15,7 @@ import type {
 import type {
   DeliveryStatusUpdate,
   GenericWebhookPayload,
+  GlogWebhookPayload,
   OzoneWebhookPayload,
   WebhookConfig,
   WebhookProcessingResult,
@@ -114,7 +115,10 @@ export function parseWebhookPayload(
     // Company-specific parsing
     switch (companyCode.toUpperCase()) {
       case "OZN":
+      case "OZONE":
         return parseOzonePayload(payload as OzoneWebhookPayload)
+      case "GLOG":
+        return parseGlogPayload(payload as GlogWebhookPayload)
       default:
         return parseGenericPayload(payload as GenericWebhookPayload, config)
     }
@@ -139,6 +143,40 @@ function parseOzonePayload(payload: OzoneWebhookPayload): DeliveryStatusUpdate {
     statusDescription: payload.situation, // Situation can provide additional context
     timestamp: new Date(),
     notes: payload.note, // Commentaire from delivery agent
+    rawPayload: payload as unknown as Record<string, unknown>,
+  }
+}
+
+/**
+ * Parse G-LOG webhook payload
+ * Format: { reference, status, reporter, comment }
+ * - reference: tracking number / code_suivi
+ * - status: French status name (e.g., "LIVRÉ", "Nouvelle")
+ * - reporter: date string in d-m-Y format (e.g., "22-01-2025")
+ * - comment: optional comment
+ */
+function parseGlogPayload(payload: GlogWebhookPayload): DeliveryStatusUpdate {
+  // Parse the G-LOG date format (d-m-Y → DD-MM-YYYY)
+  let timestamp = new Date()
+  if (payload.reporter) {
+    const parts = payload.reporter.split("-")
+    if (parts.length === 3) {
+      // d-m-Y format → YYYY-MM-DD
+      const [day, month, year] = parts
+      const parsedDate = new Date(`${year}-${month}-${day}`)
+      if (!isNaN(parsedDate.getTime())) {
+        timestamp = parsedDate
+      }
+    }
+  }
+
+  return {
+    trackingNumber: payload.reference,
+    externalOrderId: payload.reference,
+    externalStatusCode: payload.status, // French status name (used as code)
+    statusDescription: payload.status,
+    timestamp,
+    notes: payload.comment || undefined,
     rawPayload: payload as unknown as Record<string, unknown>,
   }
 }

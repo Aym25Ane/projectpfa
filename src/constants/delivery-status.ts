@@ -1066,3 +1066,347 @@ export const OZONE_STATUSES = [
     isFailure: true,
   },
 ]
+
+// ============ G-LOG STATUS MAPPING ============
+// G-LOG uses French status names. This maps their status titles to our internal statuses.
+// G-LOG sends these statuses via webhook in the "status" field.
+// Statuses confirmed from G-LOG API (/statuses endpoint) are marked with their API ID.
+// Additional statuses are included for robustness (case variations, potential future statuses).
+export const GLOG_STATUS_MAPPING: Record<string, InternalDeliveryStatus> = {
+  // === Confirmed from G-LOG API (17 statuses) ===
+  "Pas de Réponse": "NO_ANSWER", // API ID: 4
+  "Hors Zone": "OUT_OF_AREA", // API ID: 5
+  Reportée: "POSTPONED", // API ID: 6
+  Livrée: "DELIVERED", // API ID: 7
+  Refusée: "REFUSED", // API ID: 8
+  "En Livraison": "IN_PROGRESS", // API ID: 10
+  Programmée: "SCHEDULED", // API ID: 12
+  Retour: "RETURNED", // API ID: 14
+  "Pas de Réponse 2": "NO_ANSWER", // API ID: 16
+  "Pas de Réponse 3": "NO_ANSWER", // API ID: 17
+  Annulée: "CANCELLED", // API ID: 19
+  Injoignable: "UNREACHABLE", // API ID: 21
+  "Demande de Suivi": "IN_PROGRESS", // API ID: 27 - Follow-up request
+  "Numéro Erroné": "UNREACHABLE", // API ID: 28 - Wrong number
+  "Pas intéressé": "REFUSED", // API ID: 29 - Not interested
+  "En Voyage": "NO_ANSWER", // API ID: 30 - Traveling
+  "Boite Vocale": "NO_ANSWER", // API ID: 31 - Voicemail
+
+  // === Case variations & aliases (for webhook robustness) ===
+  LIVRÉ: "DELIVERED",
+  "Pas de réponse": "NO_ANSWER", // lowercase variation
+  "Hors zone": "OUT_OF_AREA", // lowercase variation
+  "En cours de livraison": "IN_PROGRESS", // alternative name
+  Retournée: "RETURNED", // feminine variation of Retour
+  "En retour": "RETURNED", // alternative return status
+
+  // === Potential lifecycle statuses (not in API statuses list but may appear) ===
+  Nouvelle: "NEW_PARCEL",
+  "En attente de ramassage": "WAITING_PICKUP",
+  Ramassée: "PICKED_UP",
+  Expédiée: "SENT",
+  Reçue: "RECEIVED",
+  "Mise en distribution": "DISTRIBUTION",
+  "Tentative échouée": "NO_ANSWER",
+  Payée: "PAID",
+  "Non payée": "NOT_PAID",
+  Facturée: "INVOICED",
+  Remboursée: "REIMBURSED",
+  Endommagée: "DAMAGED",
+}
+
+// G-LOG status details for seeding DeliveryCompanyStatus
+// Includes all 17 confirmed API statuses + additional lifecycle statuses
+export const GLOG_STATUSES = [
+  // === Confirmed from G-LOG API (17 statuses) ===
+  {
+    code: "Pas de Réponse",
+    name: "No Answer",
+    nameFr: "Pas de Réponse",
+    color: "#25a0d7",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Hors Zone",
+    name: "Out of Area",
+    nameFr: "Hors Zone",
+    color: "#00bcd4",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Reportée",
+    name: "Postponed",
+    nameFr: "Reportée",
+    color: "#448aff",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Livrée",
+    name: "Delivered",
+    nameFr: "Livrée",
+    color: "#9ccc65",
+    isTerminal: true,
+    isSuccess: true,
+    isFailure: false,
+  },
+  {
+    code: "Refusée",
+    name: "Refused",
+    nameFr: "Refusée",
+    color: "#EB1A00",
+    isTerminal: true,
+    isSuccess: false,
+    isFailure: true,
+  },
+  {
+    code: "En Livraison",
+    name: "In Delivery",
+    nameFr: "En Livraison",
+    color: "#ffba57",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Programmée",
+    name: "Scheduled",
+    nameFr: "Programmée",
+    color: "#0c72b0",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Retour",
+    name: "Returned",
+    nameFr: "Retour",
+    color: "#eb1a00",
+    isTerminal: true,
+    isSuccess: false,
+    isFailure: true,
+  },
+  {
+    code: "Pas de Réponse 2",
+    name: "No Answer (2nd attempt)",
+    nameFr: "Pas de Réponse 2",
+    color: "#25a0d7",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Pas de Réponse 3",
+    name: "No Answer (3rd attempt)",
+    nameFr: "Pas de Réponse 3",
+    color: "#25a0d7",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Annulée",
+    name: "Cancelled",
+    nameFr: "Annulée",
+    color: "#eb1a00",
+    isTerminal: true,
+    isSuccess: false,
+    isFailure: true,
+  },
+  {
+    code: "Injoignable",
+    name: "Unreachable",
+    nameFr: "Injoignable",
+    color: "#00bcd4",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Demande de Suivi",
+    name: "Follow-up Request",
+    nameFr: "Demande de Suivi",
+    color: "#448aff",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Numéro Erroné",
+    name: "Wrong Number",
+    nameFr: "Numéro Erroné",
+    color: "#ff8080",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Pas intéressé",
+    name: "Not Interested",
+    nameFr: "Pas intéressé",
+    color: "#ff8080",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "En Voyage",
+    name: "Traveling",
+    nameFr: "En Voyage",
+    color: "#25a0d7",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Boite Vocale",
+    name: "Voicemail",
+    nameFr: "Boite Vocale",
+    color: "#25a0d7",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+
+  // === Additional lifecycle statuses (not confirmed from API but may appear via webhook) ===
+  {
+    code: "Nouvelle",
+    name: "New Order",
+    nameFr: "Nouvelle",
+    color: "#25a0d7",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "En attente de ramassage",
+    name: "Waiting Pickup",
+    nameFr: "En attente de ramassage",
+    color: "#ffba57",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Ramassée",
+    name: "Picked Up",
+    nameFr: "Ramassée",
+    color: "#ffba57",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Expédiée",
+    name: "Shipped",
+    nameFr: "Expédiée",
+    color: "#0000ff",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Reçue",
+    name: "Received",
+    nameFr: "Reçue",
+    color: "#9ccc65",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Mise en distribution",
+    name: "Distribution",
+    nameFr: "Mise en distribution",
+    color: "#25a0d7",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Tentative échouée",
+    name: "Failed Attempt",
+    nameFr: "Tentative échouée",
+    color: "#ff8080",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "En retour",
+    name: "Being Returned",
+    nameFr: "En retour",
+    color: "#eb1a00",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Retournée",
+    name: "Returned (alt)",
+    nameFr: "Retournée",
+    color: "#eb1a00",
+    isTerminal: true,
+    isSuccess: false,
+    isFailure: true,
+  },
+  {
+    code: "Payée",
+    name: "Paid",
+    nameFr: "Payée",
+    color: "#9ccc65",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Non payée",
+    name: "Not Paid",
+    nameFr: "Non payée",
+    color: "#25a0d7",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Facturée",
+    name: "Invoiced",
+    nameFr: "Facturée",
+    color: "#25a0d7",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Remboursée",
+    name: "Reimbursed",
+    nameFr: "Remboursée",
+    color: "#a6b106",
+    isTerminal: true,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Endommagée",
+    name: "Damaged",
+    nameFr: "Endommagée",
+    color: "#ec3609",
+    isTerminal: true,
+    isSuccess: false,
+    isFailure: true,
+  },
+  {
+    code: "LIVRÉ",
+    name: "Delivered (alt)",
+    nameFr: "Livré",
+    color: "#9ccc65",
+    isTerminal: true,
+    isSuccess: true,
+    isFailure: false,
+  },
+]

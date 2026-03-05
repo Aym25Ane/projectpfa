@@ -302,6 +302,12 @@ async function processMessage(
 
   // Handle "stock" command
   if (normalised === "stock") {
+    if (!warehouse) {
+      console.warn(
+        `[WhatsApp Webhook] No warehouse found for seller ${sellerFirstName}. Cannot query stock.`
+      )
+    }
+
     // Use warehouse-specific stock if available
     const summaries = warehouse
       ? await getWarehouseProductStockSummaries(warehouse.id, visibility)
@@ -447,6 +453,8 @@ async function resolveSellerContext(
       id: true,
       firstName: true,
       lastName: true,
+      invitedByWarehouseId: true,
+      managedWarehouseId: true,
     },
   })
 
@@ -454,12 +462,34 @@ async function resolveSellerContext(
     return null
   }
 
-  // Get the first active warehouse (for now we use just one)
-  const warehouse = await db.warehouse.findFirst({
-    where: { isActive: true },
-    select: { id: true, name: true },
-    orderBy: { id: "asc" },
-  })
+  // Determine the seller's warehouse:
+  // 1. Use the warehouse the seller is invited by (most common for sellers)
+  // 2. Fall back to the warehouse they manage
+  // 3. Fall back to the first active warehouse visible to sellers
+  const sellerWarehouseId =
+    user.invitedByWarehouseId ?? user.managedWarehouseId
+
+  let warehouse: { id: number; name: string } | null = null
+
+  if (sellerWarehouseId) {
+    warehouse = await db.warehouse.findFirst({
+      where: { id: sellerWarehouseId, isActive: true },
+      select: { id: true, name: true },
+    })
+  }
+
+  // Fallback: first active warehouse visible to sellers
+  if (!warehouse) {
+    warehouse = await db.warehouse.findFirst({
+      where: { isActive: true, isVisibleToSeller: true },
+      select: { id: true, name: true },
+      orderBy: { id: "asc" },
+    })
+  }
+
+  console.info(
+    `[WhatsApp Webhook] Seller ${user.firstName} (${user.id}): invitedByWarehouseId=${user.invitedByWarehouseId}, managedWarehouseId=${user.managedWarehouseId}, resolved warehouseId=${warehouse?.id ?? "NONE"}`
+  )
 
   try {
     const visibility = await loadSellerVisibilityContext(user.id)
@@ -511,8 +541,19 @@ async function getWarehouseProductStockSummaries(
 ): Promise<ProductStockSummary[]> {
   const visibilityWhere = buildProductVisibilityWhere(visibility)
 
+  console.info(
+    `[WhatsApp Stock] Querying stock for warehouseId=${warehouseId}, sellerId=${visibility.sellerId}, sellerType=${visibility.sellerType}`
+  )
+  console.info(
+    `[WhatsApp Stock] Visibility where:`,
+    JSON.stringify(visibilityWhere)
+  )
+
   const products = await db.product.findMany({
-    where: visibilityWhere,
+    where: {
+      ...visibilityWhere,
+      status: "AVAILABLE",
+    },
     orderBy: { name: "asc" },
     select: {
       id: true,
@@ -533,7 +574,11 @@ async function getWarehouseProductStockSummaries(
     },
   })
 
-  return products
+  console.info(
+    `[WhatsApp Stock] Found ${products.length} visible products for warehouseId=${warehouseId}`
+  )
+
+  const result = products
     .map((product) => {
       let totalStock = 0
       let reservedStock = 0
@@ -555,6 +600,26 @@ async function getWarehouseProductStockSummaries(
       }
     })
     .filter((p) => p.availableStock > 0) // Only show products with stock
+
+  console.info(
+    `[WhatsApp Stock] ${result.length} products with available stock (out of ${products.length} visible)`
+  )
+
+  // If no products found, log additional diagnostics
+  if (result.length === 0 && products.length === 0) {
+    // Check if ANY products exist regardless of visibility
+    const totalProductCount = await db.product.count({
+      where: { status: "AVAILABLE" },
+    })
+    const totalStockCount = await db.warehouseStock.count({
+      where: { warehouseId, quantity: { gt: 0 } },
+    })
+    console.warn(
+      `[WhatsApp Stock] Diagnostics: totalAvailableProducts=${totalProductCount}, totalStockRecords=${totalStockCount} for warehouseId=${warehouseId}`
+    )
+  }
+
+  return result
 }
 
 async function getWarehouseProductStockDetail(
@@ -565,7 +630,7 @@ async function getWarehouseProductStockDetail(
   const visibilityWhere = buildProductVisibilityWhere(visibility)
 
   const product = await db.product.findFirst({
-    where: { AND: [{ id: productId }, visibilityWhere] },
+    where: { AND: [{ id: productId }, visibilityWhere, { status: "AVAILABLE" }] },
     select: {
       id: true,
       name: true,

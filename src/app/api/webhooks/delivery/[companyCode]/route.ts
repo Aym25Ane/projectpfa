@@ -336,7 +336,7 @@ export async function OPTIONS(req: Request) {
         : {}),
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers":
-        "Content-Type, Authorization, X-Signature, X-Webhook-Signature",
+        "Content-Type, Authorization, X-Signature, X-Webhook-Signature, Special-Token",
       "Access-Control-Max-Age": "86400",
       Vary: "Origin",
     },

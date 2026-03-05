@@ -82,6 +82,23 @@ export interface OzoneWebhookPayload {
 }
 
 /**
+ * G-LOG webhook payload
+ * Based on their API documentation:
+ * {
+ *   "reference": "CMD20240304123",  // Numéro de suivi
+ *   "status": "LIVRÉ",              // Nouveau statut
+ *   "reporter": "22-01-2025",       // Date de mise à jour (format d-m-Y)
+ *   "comment": "Livraison réussie"  // Commentaire optionnel
+ * }
+ */
+export interface GlogWebhookPayload {
+  reference: string // Tracking number / code_suivi
+  status: string // Status name (French, e.g., "LIVRÉ", "Nouvelle")
+  reporter: string // Date string (format: d-m-Y)
+  comment: string | null // Optional comment from delivery agent
+}
+
+/**
  * Generic webhook payload for unknown companies
  */
 export interface GenericWebhookPayload {
@@ -131,6 +148,18 @@ export const WEBHOOK_CONFIGS: Record<string, WebhookConfig> = {
       externalOrderId: ["orderId"],
       statusCode: ["orderStatus"], // Code Du Statut actuel
       // Note: 'situation' and 'note' are also available
+    },
+  },
+  GLOG: {
+    companyCode: "GLOG",
+    // G-LOG does not use signature-based validation
+    // They send webhooks with a simple POST to our URL
+    payloadFormat: "json",
+    fieldMappings: {
+      trackingNumber: ["reference"], // Numéro de suivi
+      externalOrderId: ["reference"],
+      statusCode: ["status"], // Nouveau statut (French name)
+      timestamp: ["reporter"], // Date (format d-m-Y)
     },
   },
   // Add more company configs as needed

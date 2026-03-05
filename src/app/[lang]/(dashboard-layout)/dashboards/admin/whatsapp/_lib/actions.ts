@@ -57,9 +57,7 @@ const whatsAppConfigSchema = z.object({
 
 export type WhatsAppConfigInput = z.infer<typeof whatsAppConfigSchema>
 
-function toNullableJsonInput(
-  value: Record<string, string[]> | null | undefined
-) {
+function toNullableJsonInput(value: Record<string, string[]> | null | undefined) {
   if (value === null) {
     return Prisma.JsonNull
   }
@@ -293,43 +291,21 @@ export async function getInboundEligibleSellersAction(input: {
     const skip = (page - 1) * pageSize
 
     const where = {
-      id:
-        assignedSellerIds.size > 0
-          ? { notIn: Array.from(assignedSellerIds) }
-          : undefined,
+      id: assignedSellerIds.size > 0
+        ? { notIn: Array.from(assignedSellerIds) }
+        : undefined,
       userRoles: {
         some: {
           role: {
-            permissions: {
-              some: {
-                permission: {
-                  name: "dashboard:seller:access",
-                },
-              },
-            },
+            name: "seller",
           },
         },
       },
       OR: normalizedSearch
         ? [
-            {
-              firstName: {
-                contains: normalizedSearch,
-                mode: "insensitive" as const,
-              },
-            },
-            {
-              lastName: {
-                contains: normalizedSearch,
-                mode: "insensitive" as const,
-              },
-            },
-            {
-              phone: {
-                contains: normalizedSearch,
-                mode: "insensitive" as const,
-              },
-            },
+            { firstName: { contains: normalizedSearch, mode: "insensitive" as const } },
+            { lastName: { contains: normalizedSearch, mode: "insensitive" as const } },
+            { phone: { contains: normalizedSearch, mode: "insensitive" as const } },
             {
               whatsappNumber: {
                 contains: normalizedSearch,
@@ -346,7 +322,10 @@ export async function getInboundEligibleSellersAction(input: {
     const [items, total] = await Promise.all([
       db.user.findMany({
         where,
-        orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+        orderBy: [
+          { firstName: "asc" },
+          { lastName: "asc" },
+        ],
         skip,
         take: pageSize,
         select: {

@@ -3,20 +3,15 @@
 import { revalidatePath, revalidateTag } from "next/cache"
 import { DeliveryStatusSource, InternalDeliveryStatus } from "@prisma/client"
 
-import type { OzoneCredentials } from "@/lib/ozone-api"
-
 import { requirePermission } from "@/lib/authorize"
 import { createOrderBenefit, voidOrderBenefit } from "@/lib/benefits/service"
 import {
-  addParcelsToDeliveryNote,
-  createDeliveryNote,
-  createParcel,
-  extractOzoneCityIdFromReference,
-  getDeliveryNotePdfUrls,
-  getParcelInfo,
-  parseOzoneCredentials,
-  saveDeliveryNote,
-} from "@/lib/ozone-api"
+  parseDeliveryCredentials,
+  createDeliveryParcel,
+  createDeliveryNoteBatch,
+  getExternalCityRef,
+  supportsDeliveryNotes,
+} from "@/lib/delivery-client"
 import { db } from "@/lib/prisma"
 
 // Response type for actions
@@ -317,9 +312,9 @@ export async function sendOrdersToDelivery(input: {
         warehouse: NonNullable<(typeof orders)[0]["fulfillmentWarehouse"]>
         orders: Array<{
           order: (typeof orders)[0]
-          externalCityId: string
+          externalCityRef: string
         }>
-        credentials: OzoneCredentials | null
+        credentials: ReturnType<typeof parseDeliveryCredentials>
       }
     >()
 
@@ -393,21 +388,26 @@ export async function sendOrdersToDelivery(input: {
         continue
       }
 
-      // Get external city ID (from field or extract from reference)
-      const externalCityId =
-        order.deliveryFee.externalCityId ||
-        extractOzoneCityIdFromReference(order.deliveryFee.reference)
+      // Get external city reference using the unified delivery client
+      const externalCityRef = getExternalCityRef(company.code, {
+        externalCityId: order.deliveryFee.externalCityId,
+        reference: order.deliveryFee.reference,
+        city: order.deliveryFee.city,
+      })
 
-      if (!externalCityId) {
+      if (!externalCityRef) {
         errors.push(
-          `Order ${order.orderNumber}: Delivery fee "${order.deliveryFee.city}" has no external city ID mapped. Please update delivery fee configuration or re-import cities.`
+          `Order ${order.orderNumber}: Delivery fee "${order.deliveryFee.city}" has no external city reference mapped. Please update delivery fee configuration or re-import cities.`
         )
         continue
       }
 
       // Group by company
       if (!ordersByCompany.has(company.id)) {
-        const credentials = parseOzoneCredentials(company.apiKeyEncrypted)
+        const credentials = parseDeliveryCredentials(
+          company.code,
+          company.apiKeyEncrypted
+        )
         ordersByCompany.set(company.id, {
           company,
           warehouse,
@@ -415,7 +415,7 @@ export async function sendOrdersToDelivery(input: {
           credentials,
         })
       }
-      ordersByCompany.get(company.id)!.orders.push({ order, externalCityId })
+      ordersByCompany.get(company.id)!.orders.push({ order, externalCityRef })
     }
 
     // Second pass: Process orders by company
@@ -432,112 +432,85 @@ export async function sendOrdersToDelivery(input: {
         continue
       }
 
-      // Process each order
-
-      for (const { order, externalCityId } of group.orders) {
+      // Process each order using the unified delivery client
+      for (const { order, externalCityRef } of group.orders) {
         try {
-          // First, check if this order already exists in Ozone (by our order number)
-          // This handles the case where a previous attempt created the parcel but our DB update failed
-          let ozoneTracking: string | null = null
-          let parcelExistedInOzone = false
+          // Prepare product list
+          const products = order.orderItems.map((item) => ({
+            ref:
+              item.productVariantAssignment?.productVariant?.sku ||
+              item.productVariantAssignment?.product?.code ||
+              `PROD-${item.productVariantAssignmentId}`,
+            qnty: item.quantity,
+          }))
 
-          const existingParcelCheck = await getParcelInfo(
-            credentials,
-            order.orderNumber
-          )
-          if (
-            existingParcelCheck.success &&
-            existingParcelCheck.data?.["TRACKING-NUMBER"]
-          ) {
-            // Parcel already exists in Ozone - use it instead of creating a new one
-            ozoneTracking = existingParcelCheck.data["TRACKING-NUMBER"]
-            parcelExistedInOzone = true
-            console.log(
-              `Order ${order.orderNumber}: Found existing parcel in Ozone with tracking ${ozoneTracking}`
-            )
-          } else {
-            // Prepare product list for Ozone
-            const products = order.orderItems.map((item) => ({
-              ref:
-                item.productVariantAssignment?.productVariant?.sku ||
-                item.productVariantAssignment?.product?.code ||
-                `PROD-${item.productVariantAssignmentId}`,
-              qnty: item.quantity,
-            }))
-
-            // Build product items description for the note field
-            const productItemsDescription = order.orderItems
-              .map((item) => {
-                const productName =
-                  item.productVariantAssignment?.product?.name || "Product"
-                const variantSku =
-                  item.productVariantAssignment?.productVariant?.sku
-                const itemDesc = variantSku
-                  ? `${productName} (${variantSku})`
-                  : productName
-                return `${item.quantity}x ${itemDesc}`
-              })
-              .join(" | ")
-
-            // Combine order notes with product items
-            const fullNote = order.notes
-              ? `${order.notes} --- Articles: ${productItemsDescription}`
-              : `Articles: ${productItemsDescription}`
-
-            // Create parcel in Ozone
-            const parcelResult = await createParcel(credentials, {
-              trackingNumber: order.orderNumber, // Use our order number
-              receiverName: order.customer?.name || "Client",
-              phone: order.customer?.phone || "",
-              cityId: externalCityId,
-              address: order.address,
-              // COD amount - just totalPrice since delivery fee is already included in product prices
-              price: order.totalPrice,
-              note: fullNote,
-              nature: `Commande ${order.orderNumber}`,
-              stock: 1, // From warehouse stock
-              products,
+          // Build product items description for the note field
+          const productItemsDescription = order.orderItems
+            .map((item) => {
+              const productName =
+                item.productVariantAssignment?.product?.name || "Product"
+              const variantSku =
+                item.productVariantAssignment?.productVariant?.sku
+              const itemDesc = variantSku
+                ? `${productName} (${variantSku})`
+                : productName
+              return `${item.quantity}x ${itemDesc}`
             })
+            .join(" | ")
 
-            console.log(
-              `Ozone API result for ${order.orderNumber}:`,
-              JSON.stringify(parcelResult, null, 2)
+          // Combine order notes with product items
+          const fullNote = order.notes
+            ? `${order.notes} --- Articles: ${productItemsDescription}`
+            : `Articles: ${productItemsDescription}`
+
+          // Create parcel via unified delivery client (handles Ozone, G-LOG, etc.)
+          const parcelResult = await createDeliveryParcel(credentials, {
+            orderNumber: order.orderNumber,
+            receiverName: order.customer?.name || "Client",
+            phone: order.customer?.phone || "",
+            cityRef: externalCityRef,
+            address: order.address,
+            price: order.totalPrice,
+            note: fullNote,
+            nature: `Commande ${order.orderNumber}`,
+            products,
+          })
+
+          console.log(
+            `${company.code} API result for ${order.orderNumber}:`,
+            JSON.stringify(parcelResult, null, 2)
+          )
+
+          if (!parcelResult.success) {
+            errors.push(
+              `Order ${order.orderNumber}: Failed to create parcel in ${company.name} - ${parcelResult.error}`
             )
-
-            if (!parcelResult.success) {
-              errors.push(
-                `Order ${order.orderNumber}: Failed to create parcel in Ozone - ${parcelResult.error}`
-              )
-              continue
-            }
-
-            ozoneTracking = parcelResult.data["TRACKING-NUMBER"]
+            continue
           }
 
-          if (!ozoneTracking) {
+          const { trackingNumber, existed: parcelExisted } = parcelResult.data
+
+          if (!trackingNumber) {
             errors.push(
-              `Order ${order.orderNumber}: No tracking number received from Ozone`
+              `Order ${order.orderNumber}: No tracking number received from ${company.name}`
             )
             continue
           }
 
           // Create delivery order in database
           await db.$transaction(async (tx) => {
-            // Create delivery order with Ozone tracking
             const deliveryOrder = await tx.deliveryOrder.create({
               data: {
                 orderId: order.id,
                 companyId: company.id,
                 warehouseId: group.warehouse.id,
                 currentInternalStatus: "NEW_PARCEL",
-                trackingNumber: ozoneTracking,
-                externalOrderId: ozoneTracking,
+                trackingNumber,
+                externalOrderId: trackingNumber,
                 recipientName: order.customer?.name || "Unknown",
                 recipientPhone: order.customer?.phone || "",
                 recipientAddress: order.address,
                 recipientCity: order.deliveryFee!.city,
-                // COD is just the order total - delivery fee is already included in product prices
-                // We track deliveryFeeAmount separately for seller profit calculation
                 codAmount: order.totalPrice,
                 deliveryFeeAmount: order.deliveryFeeAmount,
               },
@@ -549,9 +522,9 @@ export async function sendOrdersToDelivery(input: {
                 deliveryOrderId: deliveryOrder.id,
                 newInternalStatus: InternalDeliveryStatus.NEW_PARCEL,
                 source: DeliveryStatusSource.SYSTEM,
-                notes: parcelExistedInOzone
-                  ? `Synced from existing Ozone parcel - Tracking: ${ozoneTracking}`
-                  : `Created in Ozone Express - Tracking: ${ozoneTracking}`,
+                notes: parcelExisted
+                  ? `Synced from existing ${company.name} parcel - Tracking: ${trackingNumber}`
+                  : `Created in ${company.name} - Tracking: ${trackingNumber}`,
                 changedById: input.userId,
               },
             })
@@ -563,7 +536,7 @@ export async function sendOrdersToDelivery(input: {
             })
           })
 
-          trackingNumbers.push(ozoneTracking)
+          trackingNumbers.push(trackingNumber)
           created++
         } catch (orderError) {
           console.error(
@@ -571,11 +544,10 @@ export async function sendOrdersToDelivery(input: {
             orderError
           )
 
-          // Provide more detailed error message
           const errorMessage =
             orderError instanceof Error ? orderError.message : "Unknown error"
           errors.push(
-            `Order ${order.orderNumber}: Failed to save delivery record to database - ${errorMessage}. The parcel may have been created in Ozone but not synced locally. Please try again.`
+            `Order ${order.orderNumber}: Failed to save delivery record to database - ${errorMessage}. The parcel may have been created in ${company.name} but not synced locally. Please try again.`
           )
         }
       }
@@ -707,8 +679,19 @@ export async function createDeliveryNoteBL(input: {
       return { success: false, error: "Delivery company not found" }
     }
 
-    // Parse API credentials
-    const credentials = parseOzoneCredentials(company.apiKeyEncrypted || "")
+    // Check if this company supports delivery notes
+    if (!supportsDeliveryNotes(company.code)) {
+      return {
+        success: false,
+        error: `Delivery company "${company.name}" does not support delivery notes (Bon de Livraison). Orders are processed individually.`,
+      }
+    }
+
+    // Parse API credentials using the unified factory
+    const credentials = parseDeliveryCredentials(
+      company.code,
+      company.apiKeyEncrypted || ""
+    )
     if (!credentials) {
       return {
         success: false,
@@ -726,47 +709,21 @@ export async function createDeliveryNoteBL(input: {
       "parcels"
     )
 
-    // Step 1: Create empty BL
-    const blResult = await createDeliveryNote(credentials)
+    // Create delivery note via unified client
+    const blResult = await createDeliveryNoteBatch(credentials, trackingNumbers)
     console.log("[BL] Create BL result:", JSON.stringify(blResult))
 
     if (!blResult.success) {
       return {
         success: false,
-        error: `Failed to create delivery note: ${blResult.error}`,
+        error: blResult.error,
       }
     }
 
-    const deliveryNoteRef = blResult.data.ref
+    const { ref: deliveryNoteRef, pdfUrls } = blResult.data
     console.log("[BL] Created BL with ref:", deliveryNoteRef)
 
-    // Step 2: Add parcels to BL
-    const addResult = await addParcelsToDeliveryNote(
-      credentials,
-      deliveryNoteRef,
-      trackingNumbers
-    )
-    console.log("[BL] Add parcels result:", JSON.stringify(addResult))
-
-    if (!addResult.success) {
-      return {
-        success: false,
-        error: `BL created (${deliveryNoteRef}) but failed to add parcels: ${addResult.error}`,
-      }
-    }
-
-    // Step 3: Save/finalize BL
-    const saveResult = await saveDeliveryNote(credentials, deliveryNoteRef)
-    console.log("[BL] Save BL result:", JSON.stringify(saveResult))
-
-    if (!saveResult.success) {
-      return {
-        success: false,
-        error: `BL created but failed to finalize: ${saveResult.error}`,
-      }
-    }
-
-    // Step 4: Update delivery orders with BL reference and status
+    // Update delivery orders with BL reference and status
     await db.deliveryOrder.updateMany({
       where: {
         id: { in: input.deliveryOrderIds },
@@ -777,7 +734,7 @@ export async function createDeliveryNoteBL(input: {
       },
     })
 
-    // Step 5: Create status history entries for each delivery order
+    // Create status history entries for each delivery order
     await db.deliveryStatusHistory.createMany({
       data: input.deliveryOrderIds.map((deliveryOrderId) => ({
         deliveryOrderId,
@@ -788,9 +745,6 @@ export async function createDeliveryNoteBL(input: {
         changedById: input.userId,
       })),
     })
-
-    // Get PDF URLs
-    const pdfUrls = getDeliveryNotePdfUrls(deliveryNoteRef)
 
     revalidateDeliveryPages()
 
@@ -1733,7 +1687,7 @@ function isValidInternalStatus(status: string): boolean {
   return validStatuses.includes(status)
 }
 
-// ========================= OZONE API CREDENTIALS ACTIONS =========================
+// ========================= DELIVERY API CREDENTIALS ACTIONS =========================
 
 /**
  * Test Ozone API credentials
@@ -1773,21 +1727,74 @@ export async function testOzoneCredentials(input: {
 }
 
 /**
+ * Test G-LOG API credentials
+ */
+export async function testGlogCredentials(input: {
+  specialToken: string
+}): Promise<ActionResponse<{ valid: boolean }>> {
+  await requirePermission("delivery-companies:manage")
+
+  try {
+    const { validateCredentials } = await import("@/lib/glog-api")
+
+    const result = await validateCredentials({
+      specialToken: input.specialToken,
+    })
+
+    if (result.success) {
+      return {
+        success: true,
+        data: { valid: true },
+      }
+    }
+
+    return {
+      success: false,
+      error: result.error || "Invalid credentials",
+    }
+  } catch (error) {
+    console.error("Error testing G-LOG credentials:", error)
+    return {
+      success: false,
+      error: "Failed to test credentials",
+    }
+  }
+}
+
+/**
  * Update delivery company API credentials
+ * Supports both Ozone (customerId/apiKey) and G-LOG (specialToken) formats
  */
 export async function updateDeliveryCompanyCredentials(input: {
   companyId: number
-  customerId: string
-  apiKey: string
+  customerId?: string
+  apiKey?: string
+  specialToken?: string
 }): Promise<ActionResponse> {
   await requirePermission("delivery-companies:manage")
 
   try {
-    // Store as JSON (should be encrypted in production)
-    const credentialsJson = JSON.stringify({
-      customerId: input.customerId,
-      apiKey: input.apiKey,
-    })
+    // Determine the credential format based on what's provided
+    let credentialsJson: string
+
+    if (input.specialToken) {
+      // G-LOG format
+      credentialsJson = JSON.stringify({
+        specialToken: input.specialToken,
+      })
+    } else if (input.customerId && input.apiKey) {
+      // Ozone format
+      credentialsJson = JSON.stringify({
+        customerId: input.customerId,
+        apiKey: input.apiKey,
+      })
+    } else {
+      return {
+        success: false,
+        error:
+          "Invalid credentials. Provide either customerId/apiKey (Ozone) or specialToken (G-LOG).",
+      }
+    }
 
     await db.deliveryCompany.update({
       where: { id: input.companyId },
@@ -1810,12 +1817,15 @@ export async function updateDeliveryCompanyCredentials(input: {
 
 /**
  * Get delivery company credentials (masked)
+ * Supports both Ozone (customerId/apiKey) and G-LOG (specialToken) formats
  */
 export async function getDeliveryCompanyCredentials(companyId: number): Promise<
   ActionResponse<{
     hasCredentials: boolean
+    companyCode?: string
     customerId?: string
     apiKeyMasked?: string
+    specialTokenMasked?: string
   }>
 > {
   await requirePermission("delivery-companies:manage")
@@ -1824,6 +1834,7 @@ export async function getDeliveryCompanyCredentials(companyId: number): Promise<
     const company = await db.deliveryCompany.findUnique({
       where: { id: companyId },
       select: {
+        code: true,
         apiKeyEncrypted: true,
       },
     })
@@ -1831,32 +1842,65 @@ export async function getDeliveryCompanyCredentials(companyId: number): Promise<
     if (!company || !company.apiKeyEncrypted) {
       return {
         success: true,
-        data: { hasCredentials: false },
+        data: { hasCredentials: false, companyCode: company?.code },
       }
     }
 
-    const credentials = parseOzoneCredentials(company.apiKeyEncrypted)
+    // Try parsing based on company code
+    const code = company.code.toUpperCase()
 
-    if (!credentials) {
+    if (code === "GLOG") {
+      const { parseGlogCredentials } = await import("@/lib/glog-api")
+      const credentials = parseGlogCredentials(company.apiKeyEncrypted)
+
+      if (!credentials) {
+        return {
+          success: true,
+          data: { hasCredentials: false, companyCode: code },
+        }
+      }
+
+      // Mask token for display
+      const maskedToken =
+        credentials.specialToken.length > 8
+          ? `${credentials.specialToken.slice(0, 4)}${"*".repeat(Math.min(20, credentials.specialToken.length - 8))}${credentials.specialToken.slice(-4)}`
+          : "*".repeat(credentials.specialToken.length)
+
       return {
         success: true,
-        data: { hasCredentials: false },
+        data: {
+          hasCredentials: true,
+          companyCode: code,
+          specialTokenMasked: maskedToken,
+        },
       }
-    }
+    } else {
+      // Default: Ozone format
+      const { parseOzoneCredentials } = await import("@/lib/ozone-api")
+      const credentials = parseOzoneCredentials(company.apiKeyEncrypted)
 
-    // Mask API key for display
-    const maskedKey =
-      credentials.apiKey.length > 8
-        ? `${credentials.apiKey.slice(0, 4)}${"*".repeat(credentials.apiKey.length - 8)}${credentials.apiKey.slice(-4)}`
-        : "*".repeat(credentials.apiKey.length)
+      if (!credentials) {
+        return {
+          success: true,
+          data: { hasCredentials: false, companyCode: code },
+        }
+      }
 
-    return {
-      success: true,
-      data: {
-        hasCredentials: true,
-        customerId: credentials.customerId,
-        apiKeyMasked: maskedKey,
-      },
+      // Mask API key for display
+      const maskedKey =
+        credentials.apiKey.length > 8
+          ? `${credentials.apiKey.slice(0, 4)}${"*".repeat(credentials.apiKey.length - 8)}${credentials.apiKey.slice(-4)}`
+          : "*".repeat(credentials.apiKey.length)
+
+      return {
+        success: true,
+        data: {
+          hasCredentials: true,
+          companyCode: code,
+          customerId: credentials.customerId,
+          apiKeyMasked: maskedKey,
+        },
+      }
     }
   } catch (error) {
     console.error("Error getting delivery company credentials:", error)
