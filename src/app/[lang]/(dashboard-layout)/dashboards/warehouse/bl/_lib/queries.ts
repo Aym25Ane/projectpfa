@@ -78,6 +78,7 @@ export async function getBLListForWarehouse(input: GetBLListForWarehouseInput) {
           id: true,
           name: true,
           code: true,
+          blMode: true,
         },
       },
       order: {
@@ -208,6 +209,7 @@ export async function getNewParcelsForBLByWarehouse(warehouseId: number) {
           id: true,
           name: true,
           code: true,
+          blMode: true,
         },
       },
       order: {

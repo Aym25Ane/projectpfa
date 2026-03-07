@@ -1,10 +1,10 @@
 "use server"
 
 import { revalidatePath, revalidateTag } from "next/cache"
+import type { Prisma } from "@prisma/client"
 import {
   DeliveryStatusSource,
   InternalDeliveryStatus,
-  type Prisma,
 } from "@prisma/client"
 
 import { requirePermission } from "@/lib/authorize"
@@ -2090,7 +2090,7 @@ export async function syncDeliveryStatusesFromAPI(input: {
           )
           if (apiResult.success) {
             // Ozone parcel info includes status in various fields
-            const data = apiResult.data as Record<string, unknown>
+            const data = apiResult.data as unknown as Record<string, unknown>
             externalStatusCode =
               (data["STATUS"] as string) ??
               (data["SITUATION"] as string) ??

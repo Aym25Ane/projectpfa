@@ -226,8 +226,8 @@ async function main() {
       if (stockMovements.length > 0) {
         console.log("\n  📦 Restoring stock from movements...")
         for (const sm of stockMovements) {
-          if (sm.type === "SALE" || sm.type === "ORDER") {
-            // SALE/ORDER movements have NEGATIVE quantities (e.g. -1 means 1 was deducted)
+          if (sm.type === "SALE" || sm.type === "POS_SALE") {
+            // SALE/POS_SALE movements have NEGATIVE quantities (e.g. -1 means 1 was deducted)
             // To restore, we subtract the negative (i.e., add back the absolute value)
             const restoreQty = Math.abs(sm.quantity)
             if (sm.fromWarehouseId && sm.productVariantAssignmentId) {
