@@ -9,6 +9,10 @@ import {
   getNewInternalParcelsForBL,
 } from "../_lib/internal-bl-actions"
 import { getNewParcelCount, getNewParcelsForBL } from "../_lib/queries"
+import {
+  getSelfGenNewParcelCount,
+  getSelfGenNewParcelsForBL,
+} from "../_lib/self-generated-bl-actions"
 
 export const dynamic = "force-dynamic"
 
@@ -18,11 +22,15 @@ async function AddBLPageContent() {
     externalParcels,
     internalParcelCount,
     internalParcels,
+    selfGenParcelCount,
+    selfGenParcels,
   ] = await Promise.all([
     getNewParcelCount(),
     getNewParcelsForBL(),
     getNewInternalParcelCount(),
     getNewInternalParcelsForBL(),
+    getSelfGenNewParcelCount(),
+    getSelfGenNewParcelsForBL(),
   ])
 
   return (
@@ -31,6 +39,8 @@ async function AddBLPageContent() {
       externalParcels={externalParcels}
       internalParcelCount={internalParcelCount}
       internalParcels={internalParcels}
+      selfGenParcelCount={selfGenParcelCount}
+      selfGenParcels={selfGenParcels}
     />
   )
 }

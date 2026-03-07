@@ -40,6 +40,10 @@ export const createDeliveryCompanySchema = z.object({
   isActive: z.boolean().default(true),
   // Internal integration: uses warehouse personnel, no external API required
   isInternal: z.boolean().default(false),
+  // BL generation mode: how delivery notes are generated
+  blMode: z
+    .enum(["COMPANY_API", "SELF_GENERATED", "NONE"])
+    .default("COMPANY_API"),
 })
 
 // Schema for updating a delivery company

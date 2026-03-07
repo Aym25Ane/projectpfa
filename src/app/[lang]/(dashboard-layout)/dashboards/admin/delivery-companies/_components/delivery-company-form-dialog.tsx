@@ -32,6 +32,13 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { createDeliveryCompany, updateDeliveryCompany } from "../_lib/actions"
@@ -78,6 +85,7 @@ export function DeliveryCompanyFormDialog({
         apiBaseUrl: "",
         isActive: true,
         isInternal: false,
+        blMode: "COMPANY_API" as const,
       },
     }
   )
@@ -98,6 +106,7 @@ export function DeliveryCompanyFormDialog({
           apiBaseUrl: company.apiBaseUrl || "",
           isActive: company.isActive,
           isInternal: company.isInternal,
+          blMode: (company as any).blMode || "COMPANY_API",
         })
       } else {
         form.reset({
@@ -109,6 +118,7 @@ export function DeliveryCompanyFormDialog({
           apiBaseUrl: "",
           isActive: true,
           isInternal: false,
+          blMode: "COMPANY_API" as const,
         })
       }
     }
@@ -347,6 +357,46 @@ export function DeliveryCompanyFormDialog({
                       </FormControl>
                       <FormDescription className="text-xs">
                         For API integration with the delivery company
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="blMode"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>BL Generation Mode</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                        disabled={isLoading}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select BL mode" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="COMPANY_API">
+                            Via Company API
+                          </SelectItem>
+                          <SelectItem value="SELF_GENERATED">
+                            Self-Generated (Our PDF)
+                          </SelectItem>
+                          <SelectItem value="NONE">
+                            No BL Support
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormDescription className="text-xs">
+                        {field.value === "COMPANY_API"
+                          ? "BL documents are generated via the company's API"
+                          : field.value === "SELF_GENERATED"
+                            ? "BL documents are generated internally using our PDF generator"
+                            : "This company does not support BL generation"}
                       </FormDescription>
                       <FormMessage />
                     </FormItem>

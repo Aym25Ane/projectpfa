@@ -70,6 +70,9 @@ export async function getBLListForWarehouse(input: GetBLListForWarehouseInput) {
       currentInternalStatus: true,
       createdAt: true,
       updatedAt: true,
+      blPdfUrl: true,
+      labelA4PdfUrl: true,
+      labelPdfUrl: true,
       company: {
         select: {
           id: true,
@@ -120,11 +123,23 @@ export async function getBLListForWarehouse(input: GetBLListForWarehouseInput) {
   }
 
   // Convert to array and add PDF URLs
-  const blList = Array.from(blMap.values()).map((bl) => ({
-    ...bl,
-    pdfUrls: getDeliveryNotePdfUrls(bl.ref),
-    parcelCount: bl.parcels.length,
-  }))
+  const blList = Array.from(blMap.values()).map((bl) => {
+    const firstParcel = bl.parcels[0]
+    const hasSelfGenPdfs = firstParcel?.blPdfUrl
+
+    return {
+      ...bl,
+      pdfUrls: hasSelfGenPdfs
+        ? {
+            standard: firstParcel.blPdfUrl!,
+            labelsA4: firstParcel.labelA4PdfUrl || firstParcel.blPdfUrl!,
+            labels10x10: firstParcel.labelPdfUrl || firstParcel.blPdfUrl!,
+          }
+        : getDeliveryNotePdfUrls(bl.ref),
+      parcelCount: bl.parcels.length,
+      isSelfGenerated: !!hasSelfGenPdfs,
+    }
+  })
 
   // Sort by date
   blList.sort((a, b) => {

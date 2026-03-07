@@ -67,11 +67,16 @@ export async function getBLList(input: GetBLListInput = {}) {
       currentInternalStatus: true,
       createdAt: true,
       updatedAt: true,
+      // Self-generated BL PDFs (when company.blMode = SELF_GENERATED)
+      blPdfUrl: true,
+      labelPdfUrl: true,
+      labelA4PdfUrl: true,
       company: {
         select: {
           id: true,
           name: true,
           code: true,
+          blMode: true,
         },
       },
       order: {
@@ -117,11 +122,25 @@ export async function getBLList(input: GetBLListInput = {}) {
   }
 
   // Convert to array and add PDF URLs
-  const blList = Array.from(blMap.values()).map((bl) => ({
-    ...bl,
-    pdfUrls: getDeliveryNotePdfUrls(bl.ref),
-    parcelCount: bl.parcels.length,
-  }))
+  const blList = Array.from(blMap.values()).map((bl) => {
+    // Use self-generated PDF URLs if stored on the first parcel,
+    // otherwise fall back to Ozone API-generated URLs
+    const firstParcel = bl.parcels[0]
+    const hasSelfGenPdfs = firstParcel?.blPdfUrl
+
+    return {
+      ...bl,
+      pdfUrls: hasSelfGenPdfs
+        ? {
+            standard: firstParcel.blPdfUrl!,
+            labelsA4: firstParcel.labelA4PdfUrl || firstParcel.blPdfUrl!,
+            labels10x10: firstParcel.labelPdfUrl || firstParcel.blPdfUrl!,
+          }
+        : getDeliveryNotePdfUrls(bl.ref),
+      parcelCount: bl.parcels.length,
+      isSelfGenerated: !!hasSelfGenPdfs,
+    }
+  })
 
   // Sort by date
   blList.sort((a, b) => {
@@ -147,7 +166,7 @@ export async function getBLList(input: GetBLListInput = {}) {
 }
 
 /**
- * Get count of NEW_PARCEL orders without a BL
+ * Get count of NEW_PARCEL orders without a BL (only COMPANY_API companies)
  */
 export async function getNewParcelCount(): Promise<number> {
   await requirePermission("bl:view")
@@ -156,13 +175,16 @@ export async function getNewParcelCount(): Promise<number> {
     where: {
       currentInternalStatus: "NEW_PARCEL",
       deliveryNoteRef: null,
+      company: {
+        blMode: { not: "SELF_GENERATED" },
+      },
     },
   })
   return count
 }
 
 /**
- * Get NEW_PARCEL orders without a BL (for selection)
+ * Get NEW_PARCEL orders without a BL (for selection) — only COMPANY_API companies
  */
 export async function getNewParcelsForBL() {
   await requirePermission("bl:view")
@@ -171,6 +193,9 @@ export async function getNewParcelsForBL() {
     where: {
       currentInternalStatus: "NEW_PARCEL",
       deliveryNoteRef: null,
+      company: {
+        blMode: { not: "SELF_GENERATED" },
+      },
     },
     select: {
       id: true,

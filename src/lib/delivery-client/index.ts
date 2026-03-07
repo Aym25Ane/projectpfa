@@ -25,7 +25,6 @@ import {
 import {
   createOrder as glogCreateOrder,
   getCities as glogGetCities,
-  getLastStatus as glogGetLastStatus,
   parseGlogCredentials,
 } from "@/lib/glog-api"
 
@@ -133,16 +132,9 @@ export async function checkExistingParcel(
       return { exists: false, trackingNumber: null }
     }
     case "GLOG": {
-      if (!credentials.glog) {
-        return { exists: false, trackingNumber: null }
-      }
-      const result = await glogGetLastStatus(credentials.glog, orderNumber)
-      if (result.success && result.data?.data?.["Code Suivi"]) {
-        return {
-          exists: true,
-          trackingNumber: result.data.data["Code Suivi"],
-        }
-      }
+      // G-LOG generates its own tracking codes, so we can't look up by our order number.
+      // The DB-level check in sendOrdersToDelivery already prevents true duplicates.
+      // G-LOG's own duplicate code_suivi rejection serves as the final safety net.
       return { exists: false, trackingNumber: null }
     }
     default:
@@ -253,11 +245,11 @@ export async function createDeliveryParcel(
         return { success: false, error: result.error }
       }
 
-      // G-LOG uses the code_suivi we provided as the tracking number
+      // G-LOG generates its own tracking code (code_suivi) — use it
       return {
         success: true,
         data: {
-          trackingNumber: input.orderNumber,
+          trackingNumber: result.data.codeSuivi,
           existed: false,
         },
       }
@@ -371,9 +363,9 @@ export function getExternalCityRef(
       )
 
     case "GLOG":
-      // G-LOG uses city name directly
-      // Use externalCityId if mapped, otherwise fall back to the city name
-      return deliveryFee.externalCityId || deliveryFee.city
+      // G-LOG's ville field requires the city NAME (text), not numeric ID.
+      // Always use the city name from deliveryFee.
+      return deliveryFee.city || null
 
     default:
       return deliveryFee.externalCityId || null
@@ -381,11 +373,31 @@ export function getExternalCityRef(
 }
 
 /**
- * Check if a delivery company supports delivery notes (BL).
+ * Check if a delivery company supports delivery notes (BL) via its own API.
+ * @deprecated Use `canGenerateBL(blMode)` instead for full BL mode awareness.
  */
 export function supportsDeliveryNotes(companyCode: string): boolean {
   const code = companyCode.toUpperCase()
   return code === "OZN" || code === "OZONE"
+}
+
+/**
+ * Check if a delivery company can have BL documents generated.
+ * Supports both API-based BL (Ozone) and self-generated BL (G-LOG, etc.).
+ */
+export function canGenerateBL(
+  blMode: "COMPANY_API" | "SELF_GENERATED" | "NONE"
+): boolean {
+  return blMode === "COMPANY_API" || blMode === "SELF_GENERATED"
+}
+
+/**
+ * Check if a delivery company uses self-generated BL (our internal PDF generator).
+ */
+export function usesSelfGeneratedBL(
+  blMode: "COMPANY_API" | "SELF_GENERATED" | "NONE"
+): boolean {
+  return blMode === "SELF_GENERATED"
 }
 
 // ============ City Operations ============

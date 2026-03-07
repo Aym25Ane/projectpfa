@@ -48,7 +48,7 @@ export interface GlogStatus {
 }
 
 export interface GlogApiResponse<T> {
-  status: "success" | "error"
+  type: "success" | "error"
   message: string
   data: T
 }
@@ -92,6 +92,29 @@ export type GlogApiResult<T> =
 const GLOG_BASE_URL = "https://app.glog.ma/api/client"
 
 // ============ Helper Functions ============
+
+/**
+ * Format a G-LOG error response into a human-readable string.
+ * G-LOG returns field-level errors like: { errors: { code_suivi: ["..."] } }
+ */
+function formatGlogError(errorData: GlogErrorResponse): string {
+  const parts: string[] = []
+
+  if (errorData.message) {
+    parts.push(errorData.message)
+  }
+
+  // Append field-level validation errors
+  if (errorData.errors && typeof errorData.errors === "object") {
+    for (const [field, messages] of Object.entries(errorData.errors)) {
+      if (Array.isArray(messages)) {
+        parts.push(`${field}: ${messages.join(", ")}`)
+      }
+    }
+  }
+
+  return parts.join(" — ") || "Unknown G-LOG error"
+}
 
 /**
  * Parse G-LOG credentials from encrypted JSON string
@@ -239,15 +262,12 @@ async function glogPost<T>(
         const errorData = responseData as GlogErrorResponse
         return {
           success: false,
-          error:
-            errorData.message ||
-            JSON.stringify(errorData.errors) ||
-            `HTTP ${response.status}`,
+          error: formatGlogError(errorData),
           rawResponse: responseData,
         }
       }
 
-      // Check for error type in response
+      // Check for error type in response (G-LOG returns 200 with type: "error")
       if (
         responseData &&
         typeof responseData === "object" &&
@@ -257,10 +277,7 @@ async function glogPost<T>(
         const errorData = responseData as GlogErrorResponse
         return {
           success: false,
-          error:
-            errorData.message ||
-            JSON.stringify(errorData.errors) ||
-            "API error",
+          error: formatGlogError(errorData),
           rawResponse: responseData,
         }
       }
@@ -341,7 +358,8 @@ export async function createOrder(
     change: input.change,
   }
 
-  const result = await glogPost<GlogApiResponse<unknown>>(
+  // G-LOG create response: { type: "success", data: "<tracking_code>", message: "..." }
+  const result = await glogPost<{ type: string; data: string; message: string }>(
     "post/store-commande",
     credentials.specialToken,
     body
@@ -349,9 +367,19 @@ export async function createOrder(
 
   if (!result.success) return result
 
+  // G-LOG generates its own tracking code (code_suivi) — returned in `data`
+  const glogTrackingCode = result.data.data
+  if (!glogTrackingCode || typeof glogTrackingCode !== "string") {
+    return {
+      success: false,
+      error: "G-LOG did not return a tracking code",
+      rawResponse: result.data,
+    }
+  }
+
   return {
     success: true,
-    data: { codeSuivi: input.codeSuivi },
+    data: { codeSuivi: glogTrackingCode },
   }
 }
 

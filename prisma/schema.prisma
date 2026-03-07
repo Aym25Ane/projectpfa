@@ -905,6 +905,13 @@ enum ReturnStatus {
 
 // ========================= DELIVERY COMPANY MODELS =========================
 
+// How BL (Bon de Livraison) documents are generated for a delivery company
+enum DeliveryCompanyBLMode {
+  COMPANY_API    // BL generated via the company's own API (e.g., Ozone)
+  SELF_GENERATED // BL generated internally using our PDF generator (e.g., G-LOG)
+  NONE           // Company doesn't support / need BL
+}
+
 // Delivery Company - Central entity for delivery service providers
 model DeliveryCompany {
   id          Int     @id @default(autoincrement())
@@ -933,6 +940,12 @@ model DeliveryCompany {
   // Internal delivery flag — when true, this integration uses warehouse's own
   // delivery personnel instead of an external API. No API credentials required.
   isInternal Boolean @default(false)
+
+  // BL generation mode — determines how BL documents are created for this company.
+  // COMPANY_API: BL via company's API (e.g., Ozone 3-step BL).
+  // SELF_GENERATED: BL generated internally using our PDF generator (for companies without BL API).
+  // NONE: No BL support.
+  blMode DeliveryCompanyBLMode @default(COMPANY_API)
 
   // Status
   isActive  Boolean  @default(true)
@@ -1028,6 +1041,11 @@ model DeliveryOrder {
   trackingNumber  String? // Public tracking number
   trackingUrl     String? // URL to track on company's website
   deliveryNoteRef String? // Delivery note reference (Bon de Livraison)
+
+  // Self-generated BL PDFs (used when company.blMode = SELF_GENERATED)
+  blPdfUrl      String? // Standard BL PDF URL
+  labelPdfUrl   String? // 10x10cm labels PDF URL
+  labelA4PdfUrl String? // A4 labels PDF URL
 
   // Current status
   currentExternalStatusId Int? // Latest status from delivery company

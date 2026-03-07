@@ -14,10 +14,12 @@ import {
   Package,
   Plus,
   Truck,
+  Zap,
 } from "lucide-react"
 
 import type { NewInternalParcelForBL } from "../_lib/internal-bl-actions"
 import type { NewParcelForBL } from "../_lib/queries"
+import type { SelfGenNewParcelForBL } from "../_lib/self-generated-bl-actions"
 
 import { formatPrice } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -45,31 +47,43 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { PermissionGate } from "@/components/auth/permission-gate"
 import { createInternalDeliveryNoteBL } from "../_lib/internal-bl-actions"
+import { createSelfGeneratedBLForDeliveryOrders } from "../_lib/self-generated-bl-actions"
 
 interface UnifiedAddBLContentProps {
   externalParcelCount: number
   externalParcels: NewParcelForBL[]
   internalParcelCount: number
   internalParcels: NewInternalParcelForBL[]
+  selfGenParcelCount: number
+  selfGenParcels: SelfGenNewParcelForBL[]
 }
 
-type DeliveryType = "external" | "internal"
+type DeliveryType = "external" | "internal" | "self-generated"
 
 export function UnifiedAddBLContent({
   externalParcelCount,
   externalParcels,
   internalParcelCount,
   internalParcels,
+  selfGenParcelCount,
+  selfGenParcels,
 }: UnifiedAddBLContentProps) {
   const router = useRouter()
   const [activeTab, setActiveTab] = React.useState<DeliveryType>(
-    internalParcelCount > 0 ? "internal" : "external"
+    selfGenParcelCount > 0
+      ? "self-generated"
+      : internalParcelCount > 0
+        ? "internal"
+        : "external"
   )
   const [showParcelList, setShowParcelList] = React.useState(false)
   const [selectedExternalIds, setSelectedExternalIds] = React.useState<
     Set<string>
   >(new Set())
   const [selectedInternalIds, setSelectedInternalIds] = React.useState<
+    Set<string>
+  >(new Set())
+  const [selectedSelfGenIds, setSelectedSelfGenIds] = React.useState<
     Set<string>
   >(new Set())
   const [isPending, startTransition] = React.useTransition()
@@ -103,6 +117,21 @@ export function UnifiedAddBLContent({
   )
   const canCreateInternalBL =
     selectedInternalIds.size > 0 && selectedInternalWarehouses.size <= 1
+
+  // Self-generated delivery validation
+  const selectedSelfGenParcels = selfGenParcels.filter((p) =>
+    selectedSelfGenIds.has(p.id)
+  )
+  const selectedSelfGenCompanies = new Set(
+    selectedSelfGenParcels.map((p) => p.company?.id)
+  )
+  const selectedSelfGenWarehouses = new Set(
+    selectedSelfGenParcels.map((p) => p.warehouseId)
+  )
+  const canCreateSelfGenBL =
+    selectedSelfGenIds.size > 0 &&
+    selectedSelfGenCompanies.size <= 1 &&
+    selectedSelfGenWarehouses.size <= 1
 
   const handleSelectAllExternal = () => {
     if (selectedExternalIds.size === externalParcels.length) {
@@ -138,6 +167,24 @@ export function UnifiedAddBLContent({
       newSelected.add(id)
     }
     setSelectedInternalIds(newSelected)
+  }
+
+  const handleSelectAllSelfGen = () => {
+    if (selectedSelfGenIds.size === selfGenParcels.length) {
+      setSelectedSelfGenIds(new Set())
+    } else {
+      setSelectedSelfGenIds(new Set(selfGenParcels.map((p) => p.id)))
+    }
+  }
+
+  const handleSelectSelfGen = (id: string) => {
+    const newSelected = new Set(selectedSelfGenIds)
+    if (newSelected.has(id)) {
+      newSelected.delete(id)
+    } else {
+      newSelected.add(id)
+    }
+    setSelectedSelfGenIds(newSelected)
   }
 
   const handleCreateExternalBL = () => {
@@ -184,13 +231,41 @@ export function UnifiedAddBLContent({
     })
   }
 
+  const handleCreateSelfGenBL = () => {
+    if (!canCreateSelfGenBL) return
+
+    startTransition(async () => {
+      const result = await createSelfGeneratedBLForDeliveryOrders({
+        deliveryOrderIds: Array.from(selectedSelfGenIds),
+      })
+
+      if (!result.success) {
+        toast.error(result.error ?? "Failed to create self-generated BL")
+        return
+      }
+
+      const { deliveryNoteRef, pdfUrls, count } = result.data!
+      setCreatedBL({
+        ref: deliveryNoteRef,
+        pdfUrls,
+        count,
+        type: "self-generated",
+      })
+      toast.success(
+        `BL ${deliveryNoteRef} created successfully with ${count} parcel(s)`
+      )
+      setSelectedSelfGenIds(new Set())
+    })
+  }
+
   const handleDialogClose = () => {
     setCreatedBL(null)
     setShowParcelList(false)
     router.refresh()
   }
 
-  const totalParcelCount = externalParcelCount + internalParcelCount
+  const totalParcelCount =
+    externalParcelCount + internalParcelCount + selfGenParcelCount
 
   if (!showParcelList) {
     // Initial view: Show counts and Add BL button
@@ -205,7 +280,7 @@ export function UnifiedAddBLContent({
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Summary Cards */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
               {/* External Delivery Card */}
               <div
                 className={cn(
@@ -225,7 +300,30 @@ export function UnifiedAddBLContent({
                   {externalParcelCount}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  parcels for delivery companies
+                  API-based BL
+                </p>
+              </div>
+
+              {/* Self-Generated Card */}
+              <div
+                className={cn(
+                  "rounded-lg border p-4 text-center",
+                  selfGenParcelCount > 0
+                    ? "border-orange-200 bg-orange-50/50"
+                    : "border-muted"
+                )}
+              >
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <Zap className="h-5 w-5 text-orange-600" />
+                  <span className="text-sm font-medium text-muted-foreground">
+                    Self-Gen
+                  </span>
+                </div>
+                <div className="text-3xl font-bold text-orange-600">
+                  {selfGenParcelCount}
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  self-generated BL
                 </p>
               </div>
 
@@ -248,7 +346,7 @@ export function UnifiedAddBLContent({
                   {internalParcelCount}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  parcels for internal delivery
+                  internal delivery BL
                 </p>
               </div>
             </div>
@@ -355,15 +453,22 @@ export function UnifiedAddBLContent({
         </Button>
       </div>
 
-      {/* Tabs for External/Internal */}
+      {/* Tabs for External/Self-Generated/Internal */}
       <Tabs
         value={activeTab}
         onValueChange={(v) => setActiveTab(v as DeliveryType)}
       >
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="external" className="flex items-center gap-2">
             <Truck className="h-4 w-4" />
             External ({externalParcelCount})
+          </TabsTrigger>
+          <TabsTrigger
+            value="self-generated"
+            className="flex items-center gap-2"
+          >
+            <Zap className="h-4 w-4" />
+            Self-Gen ({selfGenParcelCount})
           </TabsTrigger>
           <TabsTrigger value="internal" className="flex items-center gap-2">
             <Building2 className="h-4 w-4" />
@@ -466,6 +571,130 @@ export function UnifiedAddBLContent({
                       <TableCell>{parcel.recipientCity}</TableCell>
                       <TableCell>
                         <Badge variant="outline">{parcel.company?.name}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right font-medium">
+                        {formatPrice(parcel.codAmount || 0)}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </TabsContent>
+
+        {/* Self-Generated Parcels Tab */}
+        <TabsContent value="self-generated" className="space-y-4">
+          {/* Actions bar */}
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">
+              {selectedSelfGenIds.size} of {selfGenParcels.length} parcel(s)
+              selected
+            </p>
+            <PermissionGate permission="bl:manage">
+              <Button
+                onClick={handleCreateSelfGenBL}
+                disabled={isPending || !canCreateSelfGenBL}
+              >
+                {isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <FileText className="mr-2 h-4 w-4" />
+                )}
+                Generate BL ({selectedSelfGenIds.size})
+              </Button>
+            </PermissionGate>
+          </div>
+
+          {/* Validation messages */}
+          {selectedSelfGenCompanies.size > 1 && (
+            <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+              Selected parcels belong to different delivery companies. Please
+              select parcels from the same company.
+            </div>
+          )}
+          {selectedSelfGenWarehouses.size > 1 && (
+            <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+              Selected parcels belong to different warehouses. Please select
+              parcels from the same warehouse.
+            </div>
+          )}
+
+          {/* Self-Gen Parcel table */}
+          <div className="rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12">
+                    <Checkbox
+                      checked={
+                        selectedSelfGenIds.size === selfGenParcels.length &&
+                        selfGenParcels.length > 0
+                      }
+                      onCheckedChange={handleSelectAllSelfGen}
+                      aria-label="Select all"
+                    />
+                  </TableHead>
+                  <TableHead>Tracking</TableHead>
+                  <TableHead>Order</TableHead>
+                  <TableHead>Recipient</TableHead>
+                  <TableHead>City</TableHead>
+                  <TableHead>Company</TableHead>
+                  <TableHead>Warehouse</TableHead>
+                  <TableHead className="text-right">COD Amount</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {selfGenParcels.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center py-8">
+                      No parcels available for self-generated BL
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  selfGenParcels.map((parcel) => (
+                    <TableRow
+                      key={parcel.id}
+                      className={
+                        selectedSelfGenIds.has(parcel.id) ? "bg-muted/50" : ""
+                      }
+                    >
+                      <TableCell>
+                        <Checkbox
+                          checked={selectedSelfGenIds.has(parcel.id)}
+                          onCheckedChange={() =>
+                            handleSelectSelfGen(parcel.id)
+                          }
+                          aria-label={`Select ${parcel.trackingNumber}`}
+                        />
+                      </TableCell>
+                      <TableCell className="font-mono text-sm">
+                        {parcel.trackingNumber}
+                      </TableCell>
+                      <TableCell>{parcel.order?.orderNumber}</TableCell>
+                      <TableCell>
+                        <div>
+                          <div className="font-medium">
+                            {parcel.recipientName}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {parcel.recipientPhone}
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>{parcel.recipientCity}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant="outline"
+                          className="border-orange-200 text-orange-700"
+                        >
+                          {parcel.company?.name}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">
+                          {parcel.warehouse?.name}
+                        </Badge>
                       </TableCell>
                       <TableCell className="text-right font-medium">
                         {formatPrice(parcel.codAmount || 0)}

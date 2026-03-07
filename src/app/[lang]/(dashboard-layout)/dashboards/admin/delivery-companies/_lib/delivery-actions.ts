@@ -1,7 +1,11 @@
 "use server"
 
 import { revalidatePath, revalidateTag } from "next/cache"
-import { DeliveryStatusSource, InternalDeliveryStatus } from "@prisma/client"
+import {
+  DeliveryStatusSource,
+  InternalDeliveryStatus,
+  type Prisma,
+} from "@prisma/client"
 
 import { requirePermission } from "@/lib/authorize"
 import { createOrderBenefit, voidOrderBenefit } from "@/lib/benefits/service"
@@ -12,6 +16,8 @@ import {
   getExternalCityRef,
   supportsDeliveryNotes,
 } from "@/lib/delivery-client"
+import { getLastStatus as glogGetLastStatus } from "@/lib/glog-api"
+import { getParcelInfo as ozoneGetParcelInfo } from "@/lib/ozone-api"
 import { db } from "@/lib/prisma"
 
 // Response type for actions
@@ -626,6 +632,7 @@ export async function createDeliveryNoteBL(input: {
             name: true,
             code: true,
             apiKeyEncrypted: true,
+            blMode: true,
           },
         },
       },
@@ -679,7 +686,18 @@ export async function createDeliveryNoteBL(input: {
       return { success: false, error: "Delivery company not found" }
     }
 
-    // Check if this company supports delivery notes
+    // Check BL mode — redirect SELF_GENERATED companies to the self-gen action
+    if (company.blMode === "SELF_GENERATED") {
+      // Import and delegate to the self-generated BL action
+      const { createSelfGeneratedBLForDeliveryOrders } = await import(
+        "@/app/[lang]/(dashboard-layout)/dashboards/admin/bl/_lib/self-generated-bl-actions"
+      )
+      return createSelfGeneratedBLForDeliveryOrders({
+        deliveryOrderIds: input.deliveryOrderIds,
+      })
+    }
+
+    // Check if this company supports delivery notes via API
     if (!supportsDeliveryNotes(company.code)) {
       return {
         success: false,
@@ -1908,5 +1926,357 @@ export async function getDeliveryCompanyCredentials(companyId: number): Promise<
       success: false,
       error: "Failed to get credentials",
     }
+  }
+}
+
+// ========================= BULK API STATUS SYNC =========================
+
+/**
+ * Sync delivery statuses from external APIs (G-LOG, Ozone) for selected orders.
+ * This is the fallback when webhooks don't fire — fetches the latest status
+ * directly from the delivery company API and processes it through the same
+ * status mapping + update pipeline used by webhooks.
+ */
+export async function syncDeliveryStatusesFromAPI(input: {
+  deliveryOrderIds: string[]
+}): Promise<
+  ActionResponse<{
+    updated: number
+    unchanged: number
+    failed: number
+    results: Array<{
+      deliveryOrderId: string
+      trackingNumber: string
+      success: boolean
+      previousStatus?: string
+      newStatus?: string
+      externalStatus?: string
+      error?: string
+    }>
+  }>
+> {
+  await requirePermission("delivery:manage")
+
+  const { deliveryOrderIds } = input
+
+  if (!deliveryOrderIds.length) {
+    return { success: false, error: "No delivery orders selected" }
+  }
+
+  // Fetch delivery orders with their company info
+  const deliveryOrders = await db.deliveryOrder.findMany({
+    where: { id: { in: deliveryOrderIds } },
+    select: {
+      id: true,
+      orderId: true,
+      trackingNumber: true,
+      externalOrderId: true,
+      currentInternalStatus: true,
+      currentExternalStatusId: true,
+      company: {
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          apiKeyEncrypted: true,
+        },
+      },
+    },
+  })
+
+  if (!deliveryOrders.length) {
+    return { success: false, error: "No delivery orders found" }
+  }
+
+  // Group by company for credential reuse
+  const byCompany = new Map<
+    number,
+    {
+      company: (typeof deliveryOrders)[0]["company"]
+      orders: typeof deliveryOrders
+    }
+  >()
+
+  for (const order of deliveryOrders) {
+    if (!byCompany.has(order.company.id)) {
+      byCompany.set(order.company.id, {
+        company: order.company,
+        orders: [],
+      })
+    }
+    byCompany.get(order.company.id)!.orders.push(order)
+  }
+
+  const results: Array<{
+    deliveryOrderId: string
+    trackingNumber: string
+    success: boolean
+    previousStatus?: string
+    newStatus?: string
+    externalStatus?: string
+    error?: string
+  }> = []
+
+  let updated = 0
+  let unchanged = 0
+  let failed = 0
+
+  for (const [, group] of byCompany) {
+    const { company, orders } = group
+    const code = company.code.toUpperCase()
+
+    // Parse credentials once per company
+    const credentials = parseDeliveryCredentials(
+      code,
+      company.apiKeyEncrypted
+    )
+
+    if (!credentials) {
+      for (const order of orders) {
+        results.push({
+          deliveryOrderId: order.id,
+          trackingNumber: order.trackingNumber ?? "",
+          success: false,
+          error: `No API credentials for ${company.name}`,
+        })
+        failed++
+      }
+      continue
+    }
+
+    // Process each order
+    for (const order of orders) {
+      const trackingNumber = order.trackingNumber ?? order.externalOrderId
+      if (!trackingNumber) {
+        results.push({
+          deliveryOrderId: order.id,
+          trackingNumber: "",
+          success: false,
+          error: "No tracking number",
+        })
+        failed++
+        continue
+      }
+
+      try {
+        // Fetch status from the delivery company API
+        let externalStatusCode: string | null = null
+
+        if (code === "GLOG" && credentials.glog) {
+          const apiResult = await glogGetLastStatus(
+            credentials.glog,
+            trackingNumber
+          )
+          if (apiResult.success) {
+            externalStatusCode =
+              apiResult.data.data["Last Status"]?.Status ?? null
+          } else {
+            results.push({
+              deliveryOrderId: order.id,
+              trackingNumber,
+              success: false,
+              error: apiResult.error,
+            })
+            failed++
+            continue
+          }
+        } else if (
+          (code === "OZN" || code === "OZONE") &&
+          credentials.ozone
+        ) {
+          const apiResult = await ozoneGetParcelInfo(
+            credentials.ozone,
+            trackingNumber
+          )
+          if (apiResult.success) {
+            // Ozone parcel info includes status in various fields
+            const data = apiResult.data as Record<string, unknown>
+            externalStatusCode =
+              (data["STATUS"] as string) ??
+              (data["SITUATION"] as string) ??
+              null
+          } else {
+            results.push({
+              deliveryOrderId: order.id,
+              trackingNumber,
+              success: false,
+              error: apiResult.error,
+            })
+            failed++
+            continue
+          }
+        } else {
+          results.push({
+            deliveryOrderId: order.id,
+            trackingNumber,
+            success: false,
+            error: `API status sync not supported for ${company.name}`,
+          })
+          failed++
+          continue
+        }
+
+        if (!externalStatusCode) {
+          results.push({
+            deliveryOrderId: order.id,
+            trackingNumber,
+            success: false,
+            error: "No status returned from API",
+          })
+          failed++
+          continue
+        }
+
+        // Look up the external status in our database
+        const externalStatus = await db.deliveryCompanyStatus.findFirst({
+          where: {
+            companyId: company.id,
+            code: externalStatusCode,
+            isActive: true,
+          },
+          include: { statusMapping: true },
+        })
+
+        if (!externalStatus) {
+          results.push({
+            deliveryOrderId: order.id,
+            trackingNumber,
+            success: false,
+            externalStatus: externalStatusCode,
+            error: `Unknown status "${externalStatusCode}" — configure mapping in delivery company settings`,
+          })
+          failed++
+          continue
+        }
+
+        if (!externalStatus.statusMapping) {
+          results.push({
+            deliveryOrderId: order.id,
+            trackingNumber,
+            success: false,
+            externalStatus: externalStatusCode,
+            error: `No mapping for "${externalStatusCode}" — configure in delivery company settings`,
+          })
+          failed++
+          continue
+        }
+
+        const newInternalStatus = externalStatus.statusMapping
+          .internalStatus as InternalDeliveryStatus
+
+        // Check if status actually changed
+        if (order.currentInternalStatus === newInternalStatus) {
+          results.push({
+            deliveryOrderId: order.id,
+            trackingNumber,
+            success: true,
+            previousStatus: order.currentInternalStatus,
+            newStatus: newInternalStatus,
+            externalStatus: externalStatusCode,
+          })
+          unchanged++
+          continue
+        }
+
+        // Apply the status update
+        const previousStatus = order.currentInternalStatus
+
+        await db.$transaction(async (tx) => {
+          const updateData: Prisma.DeliveryOrderUpdateInput = {
+            currentInternalStatus: newInternalStatus,
+            currentExternalStatus: { connect: { id: externalStatus.id } },
+          }
+
+          // Set timestamps based on status
+          if (newInternalStatus === "PICKED_UP") {
+            updateData.pickedUpAt = new Date()
+          } else if (newInternalStatus === "DELIVERED") {
+            updateData.deliveredAt = new Date()
+            updateData.actualDeliveryDate = new Date()
+          } else if (
+            ["RETURNED", "REFUSED", "CANCELLED", "DAMAGED"].includes(
+              newInternalStatus
+            )
+          ) {
+            updateData.returnedAt = new Date()
+          }
+
+          await tx.deliveryOrder.update({
+            where: { id: order.id },
+            data: updateData,
+          })
+
+          await tx.deliveryStatusHistory.create({
+            data: {
+              deliveryOrderId: order.id,
+              previousInternalStatus: previousStatus,
+              newInternalStatus,
+              externalStatusId: externalStatus.id,
+              source: "API_POLL" as DeliveryStatusSource,
+              notes: `Manual API sync — ${externalStatusCode}`,
+            },
+          })
+
+          // Update parent order for terminal statuses
+          if (newInternalStatus === "DELIVERED") {
+            await tx.order.update({
+              where: { id: order.orderId },
+              data: { status: "COMPLETED" },
+            })
+            await createOrderBenefit(order.orderId, tx)
+          } else if (
+            [
+              "RETURNED",
+              "REFUSED",
+              "CANCELLED",
+              "DAMAGED",
+              "BAM_SEIZED",
+            ].includes(newInternalStatus)
+          ) {
+            await tx.order.update({
+              where: { id: order.orderId },
+              data: { status: "RETURNED" },
+            })
+            await voidOrderBenefit(
+              order.orderId,
+              `Order ${newInternalStatus.toLowerCase().replace("_", " ")}`,
+              tx
+            )
+          }
+        })
+
+        results.push({
+          deliveryOrderId: order.id,
+          trackingNumber,
+          success: true,
+          previousStatus,
+          newStatus: newInternalStatus,
+          externalStatus: externalStatusCode,
+        })
+        updated++
+      } catch (error) {
+        console.error(
+          `[API Sync] Error processing ${trackingNumber}:`,
+          error
+        )
+        results.push({
+          deliveryOrderId: order.id,
+          trackingNumber,
+          success: false,
+          error:
+            error instanceof Error ? error.message : "Unexpected error",
+        })
+        failed++
+      }
+    }
+  }
+
+  if (updated > 0) {
+    revalidateDeliveryPages()
+  }
+
+  return {
+    success: true,
+    data: { updated, unchanged, failed, results },
   }
 }
