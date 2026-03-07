@@ -1092,6 +1092,9 @@ export const GLOG_STATUS_MAPPING: Record<string, InternalDeliveryStatus> = {
   "En Voyage": "NO_ANSWER", // API ID: 30 - Traveling
   "Boite Vocale": "NO_ANSWER", // API ID: 31 - Voicemail
 
+  // === Unlisted statuses (returned by API but not in /list-status) ===
+  "En Attendant": "WAITING_PICKUP", // Waiting — parcel pending pickup
+
   // === Case variations & aliases (for webhook robustness) ===
   LIVRÉ: "DELIVERED",
   "Pas de réponse": "NO_ANSWER", // lowercase variation
@@ -1268,6 +1271,17 @@ export const GLOG_STATUSES = [
     name: "Voicemail",
     nameFr: "Boite Vocale",
     color: "#25a0d7",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+
+  // === Unlisted statuses (returned by API but not in /list-status) ===
+  {
+    code: "En Attendant",
+    name: "Waiting",
+    nameFr: "En Attendant",
+    color: "#ffba57",
     isTerminal: false,
     isSuccess: false,
     isFailure: false,

@@ -3,6 +3,7 @@ import { Home, Truck } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { UnifiedDeliveryContent } from "./_components/unified-delivery-content"
+import { SyncAllActiveButton } from "./_components/sync-all-active-button"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
 
@@ -31,6 +32,7 @@ export default async function DeliveryListPage(props: DeliveryListPageProps) {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <SyncAllActiveButton />
           <Badge variant="default" className="gap-1">
             <Home className="h-3 w-3" />
             Internal

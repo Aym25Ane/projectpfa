@@ -2280,3 +2280,105 @@ export async function syncDeliveryStatusesFromAPI(input: {
     data: { updated, unchanged, failed, results },
   }
 }
+
+// ===================== SYNC ALL ACTIVE DELIVERY STATUSES =====================
+
+/** Statuses that are "active" — i.e. in-flight, worth polling the API for */
+const ACTIVE_DELIVERY_STATUSES: InternalDeliveryStatus[] = [
+  "WAITING_PICKUP",
+  "PRE_PICKED_UP",
+  "PICKED_UP",
+  "SENT",
+  "SENT_TO_AGENCY",
+  "RECEIVED",
+  "RECEIVED_IN_AGENCY",
+  "DISTRIBUTION",
+  "IN_PROGRESS",
+  "SCHEDULED",
+  "SCHEDULED_TODAY",
+  "OUT_OF_AREA",
+  "NO_ANSWER",
+  "NO_ANSWER_DAY_2",
+  "NO_ANSWER_DAY_3",
+  "UNREACHABLE",
+  "VOICEMAIL",
+  "PHONE_NUMBER_ERROR",
+  "NO_ADDRESS",
+  "NO_ANSWER_TEAM",
+  "UNREACHABLE_TEAM",
+  "VOICEMAIL_TEAM",
+  "CANCELLED_TEAM",
+  "POSTPONED_TEAM",
+  "CUSTOMER_INTERESTED",
+  "NO_ANSWER_WITH_MOVE",
+  "NO_ANSWER_WITH_MOVE_DAY_2",
+  "NO_ANSWER_WITH_MOVE_DAY_3",
+  "POSTPONED",
+]
+
+/**
+ * Sync statuses for ALL external delivery orders that are still active.
+ * This polls delivery company APIs for every non-terminal external order,
+ * which is the safety-net when webhooks don't fire.
+ *
+ * Only fetches orders in WAITING_PICKUP through in-progress statuses —
+ * skips NEW_PARCEL (not yet sent) and terminal states (DELIVERED, RETURNED, etc.)
+ */
+export async function syncAllActiveDeliveryStatuses(): Promise<
+  ActionResponse<{
+    updated: number
+    unchanged: number
+    failed: number
+    total: number
+    results: Array<{
+      deliveryOrderId: string
+      trackingNumber: string
+      success: boolean
+      previousStatus?: string
+      newStatus?: string
+      externalStatus?: string
+      error?: string
+    }>
+  }>
+> {
+  await requirePermission("delivery:manage")
+
+  // Find all external delivery orders in active statuses
+  const activeOrders = await db.deliveryOrder.findMany({
+    where: {
+      currentInternalStatus: { in: ACTIVE_DELIVERY_STATUSES },
+      trackingNumber: { not: null },
+    },
+    select: { id: true },
+  })
+
+  if (activeOrders.length === 0) {
+    return {
+      success: true,
+      data: {
+        updated: 0,
+        unchanged: 0,
+        failed: 0,
+        total: 0,
+        results: [],
+      },
+    }
+  }
+
+  // Delegate to the existing per-ID sync action
+  const result = await syncDeliveryStatusesFromAPI({
+    deliveryOrderIds: activeOrders.map((o) => o.id),
+  })
+
+  if (!result.success) {
+    return result as ActionResponse<never>
+  }
+
+  return {
+    success: true,
+    data: {
+      ...result.data!,
+      total: activeOrders.length,
+    },
+  }
+}
