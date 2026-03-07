@@ -286,3 +286,54 @@ export async function deleteDeliveryFees(input: { ids: number[] }) {
     }
   }
 }
+
+/**
+ * Bulk update pricing (fee, returnFee, localFee) for selected delivery fees.
+ * Only updates the fields that are explicitly provided (non-undefined).
+ */
+export async function bulkUpdateDeliveryFeePricing(input: {
+  ids?: number[]
+  companyId?: number
+  fee?: number
+  returnFee?: number
+  localFee?: number | null
+}) {
+  await requirePermission("delivery-fees:manage")
+
+  try {
+    if (!input.ids?.length && !input.companyId) {
+      throw new Error("No delivery fees selected")
+    }
+
+    const updateData: Record<string, number | null> = {}
+    if (input.fee !== undefined) updateData.fee = input.fee
+    if (input.returnFee !== undefined) updateData.returnFee = input.returnFee
+    if (input.localFee !== undefined) updateData.localFee = input.localFee
+
+    if (Object.keys(updateData).length === 0) {
+      throw new Error("No pricing fields to update")
+    }
+
+    const whereClause = input.companyId
+      ? { companyId: input.companyId }
+      : { id: { in: input.ids! } }
+
+    const result = await db.deliveryFee.updateMany({
+      where: whereClause,
+      data: updateData,
+    })
+
+    revalidateTag("delivery-fees")
+    revalidateTag("delivery-fee-statistics")
+
+    return {
+      data: { updated: result.count },
+      error: null,
+    }
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : "Something went wrong",
+    }
+  }
+}

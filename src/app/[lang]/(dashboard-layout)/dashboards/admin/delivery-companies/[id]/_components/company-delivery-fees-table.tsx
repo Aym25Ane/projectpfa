@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Plus } from "lucide-react"
+import { DollarSign, Plus } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
 import type { DeliveryFeeWithRelations } from "../../../deliveryFee/types"
@@ -22,6 +22,7 @@ import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
 import { CompanyDeliveryFeesTableActionBar } from "./company-delivery-fees-table-action-bar"
 import { getCompanyDeliveryFeesTableColumns } from "./company-delivery-fees-table-columns"
+import { BulkPricingUpdateDialog } from "./bulk-pricing-update-dialog"
 
 interface CompanyDeliveryFeesTableProps {
   promises: Promise<
@@ -37,7 +38,7 @@ interface CompanyDeliveryFeesTableProps {
 
 export function CompanyDeliveryFeesTable({
   promises,
-  companyId: _companyId,
+  companyId,
 }: CompanyDeliveryFeesTableProps) {
   const [
     { data, pageCount, total },
@@ -49,6 +50,8 @@ export function CompanyDeliveryFeesTable({
   const [rowAction, setRowAction] =
     React.useState<DataTableRowAction<DeliveryFeeWithRelations> | null>(null)
   const [showCreateSheet, setShowCreateSheet] = React.useState(false)
+  const [showBulkPricingDialog, setShowBulkPricingDialog] =
+    React.useState(false)
 
   const warehouseCountsRecord = React.useMemo(() => {
     const record: Record<string, number> = {}
@@ -104,6 +107,15 @@ export function CompanyDeliveryFeesTable({
       >
         <DataTableToolbar table={table}>
           <Button
+            onClick={() => setShowBulkPricingDialog(true)}
+            size="sm"
+            variant="outline"
+            className="h-8"
+          >
+            <DollarSign className="mr-2 size-4" />
+            Update All Pricing
+          </Button>
+          <Button
             onClick={() => setShowCreateSheet(true)}
             size="sm"
             className="h-8"
@@ -131,6 +143,12 @@ export function CompanyDeliveryFeesTable({
         deliveryFees={rowAction?.row.original ? [rowAction?.row.original] : []}
         showTrigger={false}
         onSuccess={() => rowAction?.row.toggleSelected(false)}
+      />
+      <BulkPricingUpdateDialog
+        open={showBulkPricingDialog}
+        onOpenChange={setShowBulkPricingDialog}
+        companyId={companyId}
+        totalCount={total}
       />
     </>
   )
