@@ -78,7 +78,9 @@
     "@uploadthing/react": "^7.3.3",
     "@vercel/speed-insights": "^1.2.0",
     "@zxing/library": "^0.21.3",
+    "arabic-reshaper": "^1.1.0",
     "bcryptjs": "^3.0.2",
+    "bidi-js": "^1.0.3",
     "browser-image-compression": "^2.0.2",
     "bullmq": "^5.7.14",
     "class-variance-authority": "0.7.1",
@@ -128,6 +130,7 @@
   "devDependencies": {
     "@eslint/compat": "1.2.7",
     "@eslint/eslintrc": "3.2.0",
+    "@fontsource/noto-naskh-arabic": "^5.2.11",
     "@next/mdx": "15.5.10",
     "@tailwindcss/postcss": "4.0.17",
     "@tailwindcss/typography": "^0.5.19",

@@ -16,4 +16,4 @@ export {
   type WarehouseInfo,
 } from "./generator"
 
-export { generateQRCode, generateBarcode, getBarcodePattern } from "./utils"
+export { generateQRCode, generateBarcode, getBarcodePattern, processArabicText, containsArabic } from "./utils"

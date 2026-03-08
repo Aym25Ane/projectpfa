@@ -252,142 +252,21 @@ export async function createSelfGeneratedBLForDeliveryOrders(input: {
 
     const warehouse = deliveryOrders[0]!.warehouse
 
-    // Generate BL and PDFs in transaction
-    const result = await db.$transaction(async (tx) => {
-      // Generate BL reference
-      const deliveryNoteRef = await generateSelfGeneratedBLReference(
+    // Phase 1: Generate BL reference and update statuses in a fast transaction
+    const deliveryNoteRef = await db.$transaction(async (tx) => {
+      const ref = await generateSelfGeneratedBLReference(
         company.code,
         warehouse.id,
         tx
       )
 
-      // Prepare data for PDF generation
-      const warehouseInfo: WarehouseInfo = {
-        id: warehouse.id,
-        name: warehouse.name,
-        city: warehouse.city,
-        address: warehouse.address,
-      }
-
-      const parcels: InternalParcelData[] = deliveryOrders.map(
-        (delivery) => {
-          const articles = delivery.order.orderItems
-            .map(
-              (item) =>
-                `${item.quantity}x ${item.productVariantAssignment?.product?.name || "Article"}`
-            )
-            .join(", ")
-
-          return {
-            deliveryNumber:
-              delivery.trackingNumber || delivery.order.orderNumber,
-            recipientName: delivery.recipientName,
-            recipientPhone: delivery.recipientPhone,
-            recipientCity: delivery.recipientCity,
-            recipientAddress: delivery.recipientAddress,
-            codAmount: delivery.codAmount || 0,
-            orderNumber: delivery.order.orderNumber,
-            articles,
-            sellerName: delivery.order.seller
-              ? `${delivery.order.seller.firstName} ${delivery.order.seller.lastName}`
-              : undefined,
-            sellerPhone: delivery.order.seller?.phone,
-          }
-        }
-      )
-
-      const blData: InternalBLData = {
-        blReference: deliveryNoteRef,
-        date: new Date(),
-        warehouse: warehouseInfo,
-        client: {
-          name: company.name,
-          phone: "0600000000",
-        },
-        parcels,
-        totalCodAmount: parcels.reduce((sum, p) => sum + p.codAmount, 0),
-      }
-
-      // Generate PDFs
-      console.log(
-        "[Self-Gen BL] Generating PDFs for",
-        parcels.length,
-        "parcels via",
-        company.name
-      )
-
-      const blPdfBuffer = generateInternalBLPdf(blData)
-      const labelsPdfBuffer = generateInternalLabelsPdf(
-        parcels,
-        warehouseInfo,
-        deliveryNoteRef
-      )
-      const labelsA4PdfBuffer = generateInternalLabelsA4Pdf(
-        parcels,
-        warehouseInfo,
-        deliveryNoteRef
-      )
-
-      // Upload PDFs to Uploadthing
-      console.log("[Self-Gen BL] Uploading PDFs to Uploadthing")
-
-      const blPdfBlob = new Blob([blPdfBuffer], { type: "application/pdf" })
-      const labelsPdfBlob = new Blob([labelsPdfBuffer], {
-        type: "application/pdf",
-      })
-      const labelsA4PdfBlob = new Blob([labelsA4PdfBuffer], {
-        type: "application/pdf",
-      })
-
-      const [blUpload, labelsUpload, labelsA4Upload] = await Promise.all([
-        uploadWithRetry(
-          new File([blPdfBlob], `${deliveryNoteRef}-bl.pdf`, {
-            type: "application/pdf",
-          })
-        ),
-        uploadWithRetry(
-          new File([labelsPdfBlob], `${deliveryNoteRef}-labels-10x10.pdf`, {
-            type: "application/pdf",
-          })
-        ),
-        uploadWithRetry(
-          new File([labelsA4PdfBlob], `${deliveryNoteRef}-labels-a4.pdf`, {
-            type: "application/pdf",
-          })
-        ),
-      ])
-
-      if (
-        !blUpload.data?.ufsUrl ||
-        !labelsUpload.data?.ufsUrl ||
-        !labelsA4Upload.data?.ufsUrl
-      ) {
-        console.error("[Self-Gen BL] Upload failed:", {
-          blUpload,
-          labelsUpload,
-          labelsA4Upload,
-        })
-        throw new Error("Failed to upload one or more PDF files")
-      }
-
-      const pdfUrls = {
-        standard: blUpload.data.ufsUrl,
-        labels10x10: labelsUpload.data.ufsUrl,
-        labelsA4: labelsA4Upload.data.ufsUrl,
-      }
-
-      console.log("[Self-Gen BL] PDFs uploaded:", pdfUrls)
-
-      // Update all delivery orders with BL reference, PDF URLs, and status
+      // Update all delivery orders with BL reference and status
       await tx.deliveryOrder.updateMany({
         where: {
           id: { in: input.deliveryOrderIds },
         },
         data: {
-          deliveryNoteRef,
-          blPdfUrl: pdfUrls.standard,
-          labelPdfUrl: pdfUrls.labels10x10,
-          labelA4PdfUrl: pdfUrls.labelsA4,
+          deliveryNoteRef: ref,
           currentInternalStatus: "WAITING_PICKUP",
         },
       })
@@ -399,17 +278,149 @@ export async function createSelfGeneratedBLForDeliveryOrders(input: {
           previousInternalStatus: "NEW_PARCEL" as const,
           newInternalStatus: "WAITING_PICKUP" as const,
           source: "SYSTEM" as const,
-          notes: `Self-generated BL created: ${deliveryNoteRef}`,
+          notes: `Self-generated BL created: ${ref}`,
           changedById: session.user.id,
         })),
       })
 
-      return {
-        deliveryNoteRef,
-        pdfUrls,
-        count: deliveryOrders.length,
-      }
+      return ref
     })
+
+    // Phase 2: Generate PDFs and upload outside the transaction (slow I/O)
+    const warehouseInfo: WarehouseInfo = {
+      id: warehouse.id,
+      name: warehouse.name,
+      city: warehouse.city,
+      address: warehouse.address,
+    }
+
+    const parcels: InternalParcelData[] = deliveryOrders.map(
+      (delivery) => {
+        const articles = delivery.order.orderItems
+          .map(
+            (item) =>
+              `${item.quantity}x ${item.productVariantAssignment?.product?.name || "Article"}`
+          )
+          .join(", ")
+
+        return {
+          deliveryNumber:
+            delivery.trackingNumber || delivery.order.orderNumber,
+          recipientName: delivery.recipientName,
+          recipientPhone: delivery.recipientPhone,
+          recipientCity: delivery.recipientCity,
+          recipientAddress: delivery.recipientAddress,
+          codAmount: delivery.codAmount || 0,
+          orderNumber: delivery.order.orderNumber,
+          articles,
+          sellerName: delivery.order.seller
+            ? `${delivery.order.seller.firstName} ${delivery.order.seller.lastName}`
+            : undefined,
+          sellerPhone: delivery.order.seller?.phone,
+          storeName: delivery.order.seller?.storeName || undefined,
+        }
+      }
+    )
+
+    const blData: InternalBLData = {
+      blReference: deliveryNoteRef,
+      date: new Date(),
+      warehouse: warehouseInfo,
+      client: {
+        name: company.name,
+        phone: "0600000000",
+      },
+      parcels,
+      totalCodAmount: parcels.reduce((sum, p) => sum + p.codAmount, 0),
+    }
+
+    // Generate PDFs
+    console.log(
+      "[Self-Gen BL] Generating PDFs for",
+      parcels.length,
+      "parcels via",
+      company.name
+    )
+
+    const blPdfBuffer = generateInternalBLPdf(blData)
+    const labelsPdfBuffer = generateInternalLabelsPdf(
+      parcels,
+      warehouseInfo,
+      deliveryNoteRef
+    )
+    const labelsA4PdfBuffer = generateInternalLabelsA4Pdf(
+      parcels,
+      warehouseInfo,
+      deliveryNoteRef
+    )
+
+    // Upload PDFs to Uploadthing
+    console.log("[Self-Gen BL] Uploading PDFs to Uploadthing")
+
+    const blPdfBlob = new Blob([blPdfBuffer], { type: "application/pdf" })
+    const labelsPdfBlob = new Blob([labelsPdfBuffer], {
+      type: "application/pdf",
+    })
+    const labelsA4PdfBlob = new Blob([labelsA4PdfBuffer], {
+      type: "application/pdf",
+    })
+
+    const [blUpload, labelsUpload, labelsA4Upload] = await Promise.all([
+      uploadWithRetry(
+        new File([blPdfBlob], `${deliveryNoteRef}-bl.pdf`, {
+          type: "application/pdf",
+        })
+      ),
+      uploadWithRetry(
+        new File([labelsPdfBlob], `${deliveryNoteRef}-labels-10x10.pdf`, {
+          type: "application/pdf",
+        })
+      ),
+      uploadWithRetry(
+        new File([labelsA4PdfBlob], `${deliveryNoteRef}-labels-a4.pdf`, {
+          type: "application/pdf",
+        })
+      ),
+    ])
+
+    if (
+      !blUpload.data?.ufsUrl ||
+      !labelsUpload.data?.ufsUrl ||
+      !labelsA4Upload.data?.ufsUrl
+    ) {
+      console.error("[Self-Gen BL] Upload failed:", {
+        blUpload,
+        labelsUpload,
+        labelsA4Upload,
+      })
+      throw new Error("Failed to upload one or more PDF files")
+    }
+
+    const pdfUrls = {
+      standard: blUpload.data.ufsUrl,
+      labels10x10: labelsUpload.data.ufsUrl,
+      labelsA4: labelsA4Upload.data.ufsUrl,
+    }
+
+    console.log("[Self-Gen BL] PDFs uploaded:", pdfUrls)
+
+    // Phase 3: Update delivery orders with PDF URLs
+    await db.deliveryOrder.updateMany({
+      where: {
+        id: { in: input.deliveryOrderIds },
+      },
+      data: {
+        blPdfUrl: pdfUrls.standard,
+        labelPdfUrl: pdfUrls.labels10x10,
+        labelA4PdfUrl: pdfUrls.labelsA4,
+      },
+    })
+
+    const result = {
+      deliveryNoteRef,
+      pdfUrls,
+      count: deliveryOrders.length,
+    }
 
     // Revalidate paths
     revalidatePath("/[lang]/dashboards/admin/bl")

@@ -2,7 +2,41 @@
  * Utility functions for PDF generation
  */
 
+import ArabicReshaper from "arabic-reshaper"
 import qrcode from "qrcode-generator"
+
+// ============================================================================
+// ARABIC TEXT SUPPORT
+// ============================================================================
+
+/**
+ * Check if a string contains Arabic characters
+ */
+export function containsArabic(text: string): boolean {
+  return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(
+    text
+  )
+}
+
+/**
+ * Process text for proper Arabic rendering in jsPDF:
+ * 1. Reshape Arabic characters (proper letter joining forms)
+ * 2. Reverse the text (jsPDF renders LTR, Arabic is RTL)
+ * 3. Handle mixed Arabic/Latin text segments
+ */
+export function processArabicText(text: string): string {
+  if (!text || !containsArabic(text)) return text
+
+  // Reshape Arabic characters to proper connected forms
+  const reshaped = ArabicReshaper.convertArabic(text)
+
+  // Reverse the entire string for RTL display in jsPDF
+  // Split by spaces to handle word order
+  const words = reshaped.split(" ")
+  const reversed = words.reverse().join(" ")
+
+  return reversed
+}
 
 /**
  * Generate a QR code as base64 data URL
