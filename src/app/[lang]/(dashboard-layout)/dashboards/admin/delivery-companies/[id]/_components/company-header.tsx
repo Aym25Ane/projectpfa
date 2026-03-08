@@ -32,6 +32,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
+import { SyncCitiesButton } from "./sync-cities-button"
 
 interface CompanyHeaderProps {
   company: DeliveryCompanyWithRelations
@@ -130,6 +131,10 @@ export function CompanyHeader({ company }: CompanyHeaderProps) {
                   Webhook Logs
                 </Link>
               </Button>
+              <SyncCitiesButton
+                companyId={company.id}
+                companyCode={company.code}
+              />
             </div>
           </div>
         </CardHeader>
