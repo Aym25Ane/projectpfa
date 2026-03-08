@@ -111,23 +111,26 @@ export async function setRolePermissions(
   const role = await db.role.findUnique({ where: { id: roleId } })
   if (!role) return { ok: false, error: "Role not found" }
 
-  await db.$transaction(async (tx) => {
-    await tx.rolePermission.deleteMany({ where: { roleId } })
-    if (permissionIds.length) {
-      await tx.rolePermission.createMany({
-        data: permissionIds.map((pid) => ({ roleId, permissionId: pid })),
+  await db.$transaction(
+    async (tx) => {
+      await tx.rolePermission.deleteMany({ where: { roleId } })
+      if (permissionIds.length) {
+        await tx.rolePermission.createMany({
+          data: permissionIds.map((pid) => ({ roleId, permissionId: pid })),
+        })
+      }
+      // bump sessionVersion for all users with this role
+      const userRoles = await tx.userRole.findMany({
+        where: { roleId },
+        select: { userId: true },
       })
-    }
-    // bump sessionVersion for all users with this role
-    const userRoles = await tx.userRole.findMany({
-      where: { roleId },
-      select: { userId: true },
-    })
-    const uniqueUserIds = Array.from(new Set(userRoles.map((u) => u.userId)))
-    for (const uid of uniqueUserIds) {
-      await bumpUserSessionVersion(uid, tx)
-    }
-  })
+      const uniqueUserIds = Array.from(new Set(userRoles.map((u) => u.userId)))
+      for (const uid of uniqueUserIds) {
+        await bumpUserSessionVersion(uid, tx)
+      }
+    },
+    { timeout: 30000 }
+  )
 
   const roleOut = await db.role.findUnique({
     where: { id: roleId },

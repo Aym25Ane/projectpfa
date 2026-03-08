@@ -465,6 +465,12 @@ export async function editOrder(
       async (tx) => {
         let customerId = validatedInput.customerId
 
+        // Determine stock field to use based on order status:
+        // - NOT_CONFIRMED: items are "reserved" → adjust reservedQuantity
+        // - CONFIRMED/PROCESSING/IN_DELIVERY: items were already "sold" (quantity deducted,
+        //   reservation cleared) → adjust quantity directly
+        const isReservedState = currentOrder.status === "NOT_CONFIRMED"
+
         // Create or update customer if needed
         if (!customerId) {
           const existingCustomer = await tx.customer.findUnique({
@@ -508,14 +514,27 @@ export async function editOrder(
             })
 
             if (warehouseStock) {
-              await tx.warehouseStock.update({
-                where: { id: warehouseStock.id },
-                data: {
-                  reservedQuantity: {
-                    decrement: item.quantity,
+              if (isReservedState) {
+                // NOT_CONFIRMED: release the reservation
+                await tx.warehouseStock.update({
+                  where: { id: warehouseStock.id },
+                  data: {
+                    reservedQuantity: {
+                      decrement: item.quantity,
+                    },
                   },
-                },
-              })
+                })
+              } else {
+                // CONFIRMED+: stock was already deducted, return it to quantity
+                await tx.warehouseStock.update({
+                  where: { id: warehouseStock.id },
+                  data: {
+                    quantity: {
+                      increment: item.quantity,
+                    },
+                  },
+                })
+              }
             }
 
             // Create stock movement record
@@ -572,25 +591,59 @@ export async function editOrder(
             })
 
             if (warehouseStock) {
-              // CRITICAL: Check availability when increasing reservation
-              if (quantityDiff > 0) {
-                const availableStock =
-                  warehouseStock.quantity - warehouseStock.reservedQuantity
-                if (availableStock < quantityDiff) {
-                  throw new Error(
-                    `Insufficient stock to increase quantity. Available: ${availableStock}, Increase requested: ${quantityDiff}`
-                  )
+              if (isReservedState) {
+                // NOT_CONFIRMED: adjust reservedQuantity
+                if (quantityDiff > 0) {
+                  // Increasing: check available stock
+                  const availableStock =
+                    warehouseStock.quantity - warehouseStock.reservedQuantity
+                  if (availableStock < quantityDiff) {
+                    throw new Error(
+                      `Insufficient stock to increase quantity. Available: ${availableStock}, Increase requested: ${quantityDiff}`
+                    )
+                  }
+                }
+
+                await tx.warehouseStock.update({
+                  where: { id: warehouseStock.id },
+                  data: {
+                    reservedQuantity: {
+                      increment: quantityDiff,
+                    },
+                  },
+                })
+              } else {
+                // CONFIRMED+: adjust quantity directly
+                if (quantityDiff > 0) {
+                  // Increasing: need more stock — check available (unreserved) quantity
+                  const availableStock =
+                    warehouseStock.quantity - warehouseStock.reservedQuantity
+                  if (availableStock < quantityDiff) {
+                    throw new Error(
+                      `Insufficient stock to increase quantity. Available: ${availableStock}, Increase requested: ${quantityDiff}`
+                    )
+                  }
+                  // Deduct from quantity (more items sold)
+                  await tx.warehouseStock.update({
+                    where: { id: warehouseStock.id },
+                    data: {
+                      quantity: {
+                        decrement: quantityDiff,
+                      },
+                    },
+                  })
+                } else {
+                  // Decreasing: return stock to quantity
+                  await tx.warehouseStock.update({
+                    where: { id: warehouseStock.id },
+                    data: {
+                      quantity: {
+                        increment: Math.abs(quantityDiff),
+                      },
+                    },
+                  })
                 }
               }
-
-              await tx.warehouseStock.update({
-                where: { id: warehouseStock.id },
-                data: {
-                  reservedQuantity: {
-                    increment: quantityDiff, // Positive = more reserved, Negative = less reserved
-                  },
-                },
-              })
             }
 
             // Create stock movement record for adjustment
@@ -645,15 +698,28 @@ export async function editOrder(
             },
           })
 
-          // Reserve warehouse stock
-          await tx.warehouseStock.update({
-            where: { id: newItem.warehouseStockId },
-            data: {
-              reservedQuantity: {
-                increment: newItem.quantity,
+          // Reserve/deduct warehouse stock based on order status
+          if (isReservedState) {
+            // NOT_CONFIRMED: reserve stock
+            await tx.warehouseStock.update({
+              where: { id: newItem.warehouseStockId },
+              data: {
+                reservedQuantity: {
+                  increment: newItem.quantity,
+                },
               },
-            },
-          })
+            })
+          } else {
+            // CONFIRMED+: deduct stock directly (sold)
+            await tx.warehouseStock.update({
+              where: { id: newItem.warehouseStockId },
+              data: {
+                quantity: {
+                  decrement: newItem.quantity,
+                },
+              },
+            })
+          }
 
           // Create stock movement record
           await tx.stockMovement.create({
@@ -673,8 +739,99 @@ export async function editOrder(
         // Calculate new totals
         const updatedOrderItems = await tx.orderItem.findMany({
           where: { orderId: validatedInput.id },
-          select: { totalPrice: true },
+          select: {
+            totalPrice: true,
+            quantity: true,
+            productVariantAssignmentId: true,
+          },
         })
+
+        // Handle status transitions during edit
+        // After all item edits are done with the correct stock field based on original status,
+        // we need to handle the conversion if status is also changing
+        const isConfirming =
+          currentOrder.status === "NOT_CONFIRMED" &&
+          validatedInput.status === "CONFIRMED"
+        const isRevertingToNotConfirmed =
+          (currentOrder.status === "CONFIRMED" ||
+            currentOrder.status === "PROCESSING") &&
+          validatedInput.status === "NOT_CONFIRMED"
+
+        if (isConfirming) {
+          // NOT_CONFIRMED → CONFIRMED: convert all remaining reservations to actual sales
+          for (const item of updatedOrderItems) {
+            const warehouseStock = await tx.warehouseStock.findFirst({
+              where: {
+                productVariantAssignmentId: item.productVariantAssignmentId,
+                warehouseId: currentOrder.fulfillmentWarehouseId!,
+              },
+            })
+
+            if (warehouseStock) {
+              if (warehouseStock.quantity < item.quantity) {
+                throw new Error(
+                  `Insufficient stock to confirm order. Available: ${warehouseStock.quantity}, Required: ${item.quantity}`
+                )
+              }
+
+              await tx.warehouseStock.update({
+                where: { id: warehouseStock.id },
+                data: {
+                  quantity: { decrement: item.quantity },
+                  reservedQuantity: { decrement: item.quantity },
+                },
+              })
+            }
+
+            await tx.stockMovement.create({
+              data: {
+                type: "SALE",
+                productVariantAssignmentId: item.productVariantAssignmentId,
+                quantity: -item.quantity,
+                fromLocation: "WAREHOUSE",
+                fromWarehouseId: currentOrder.fulfillmentWarehouseId!,
+                orderId: currentOrder.id,
+                userId: session.user.id,
+                notes: `Order confirmed during edit - ${currentOrder.orderNumber}`,
+              },
+            })
+          }
+        }
+
+        if (isRevertingToNotConfirmed) {
+          // CONFIRMED → NOT_CONFIRMED: convert sold items back to reservations
+          for (const item of updatedOrderItems) {
+            const warehouseStock = await tx.warehouseStock.findFirst({
+              where: {
+                productVariantAssignmentId: item.productVariantAssignmentId,
+                warehouseId: currentOrder.fulfillmentWarehouseId!,
+              },
+            })
+
+            if (warehouseStock) {
+              await tx.warehouseStock.update({
+                where: { id: warehouseStock.id },
+                data: {
+                  quantity: { increment: item.quantity },
+                  reservedQuantity: { increment: item.quantity },
+                },
+              })
+            }
+
+            await tx.stockMovement.create({
+              data: {
+                type: "RETURN",
+                productVariantAssignmentId: item.productVariantAssignmentId,
+                quantity: item.quantity,
+                toLocation: "WAREHOUSE",
+                toWarehouseId: currentOrder.fulfillmentWarehouseId!,
+                orderId: currentOrder.id,
+                userId: session.user.id,
+                notes: `Order reverted to not confirmed during edit - ${currentOrder.orderNumber}`,
+              },
+            })
+          }
+        }
 
         const newTotalPrice = updatedOrderItems.reduce(
           (sum, item) => sum + item.totalPrice,
