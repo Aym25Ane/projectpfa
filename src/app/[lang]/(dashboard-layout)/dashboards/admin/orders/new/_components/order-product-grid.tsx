@@ -9,19 +9,15 @@ import {
   Filter,
   Package,
   Search,
-  TrendingUp,
   XCircle,
 } from "lucide-react"
 
 import type { LocaleType, SellerDashboardDictionary } from "@/types"
 import type { OrderCartItem, ProductStockForOrder } from "../types"
 
-import { formatCurrency } from "@/lib/utils"
-
 import { useDebounce } from "@/hooks/use-debounce"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -51,7 +47,7 @@ interface OrderProductGridProps {
 export function OrderProductGrid({
   warehouseId,
   onViewProductDetails,
-  hideTotalValue = false,
+  hideTotalValue: _hideTotalValue = false,
   dictionary,
   locale,
 }: OrderProductGridProps) {
@@ -156,13 +152,6 @@ export function OrderProductGrid({
     setPage(1)
   }, [debouncedSearch, selectedCategory])
 
-  const formatPrice = (amount: number) =>
-    formatCurrency(amount, {
-      locale: resolvedLocale,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })
-
   const formatNumber = (num: number) => {
     return new Intl.NumberFormat(resolvedLocale).format(num)
   }
@@ -215,48 +204,44 @@ export function OrderProductGrid({
 
   return (
     <div className="space-y-6">
-      {/* Search and Filters */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      {/* Search and Filters — single row */}
+      <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder={
-              searchDictionary?.placeholder ??
-              "Search products by name or code..."
+              searchDictionary?.placeholder ?? "Search products..."
             }
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-10"
+            className="h-9 pl-8 text-sm"
           />
         </div>
-
-        <div className="flex items-center gap-2">
-          <Filter className="h-4 w-4 text-muted-foreground" />
-          <Select
-            value={selectedCategory || "all"}
-            onValueChange={(value) =>
-              setSelectedCategory(value === "all" ? "" : value)
-            }
-          >
-            <SelectTrigger className="w-48">
-              <SelectValue
-                placeholder={
-                  filtersDictionary?.categoryPlaceholder ?? "All Categories"
-                }
-              />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">
-                {filtersDictionary?.categoryPlaceholder ?? "All Categories"}
+        <Select
+          value={selectedCategory || "all"}
+          onValueChange={(value) =>
+            setSelectedCategory(value === "all" ? "" : value)
+          }
+        >
+          <SelectTrigger className="h-9 w-auto shrink-0 gap-1.5 text-sm">
+            <Filter className="h-3.5 w-3.5 text-muted-foreground" />
+            <SelectValue
+              placeholder={
+                filtersDictionary?.categoryPlaceholder ?? "All"
+              }
+            />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">
+              {filtersDictionary?.categoryPlaceholder ?? "All Categories"}
+            </SelectItem>
+            {categories.map((category) => (
+              <SelectItem key={category.id} value={category.slug}>
+                {category.name}
               </SelectItem>
-              {categories.map((category) => (
-                <SelectItem key={category.id} value={category.slug}>
-                  {category.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Results Info */}
@@ -278,9 +263,9 @@ export function OrderProductGrid({
 
       {/* Products Grid */}
       {loading && page === 1 ? (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-80 rounded-lg bg-muted animate-pulse" />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="h-56 rounded-lg bg-muted animate-pulse" />
           ))}
         </div>
       ) : products.length === 0 ? (
@@ -297,143 +282,76 @@ export function OrderProductGrid({
           </div>
         </div>
       ) : (
-        <div className="space-y-6">
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 ">
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
             {products.map((product, index) => {
               const statusConfig = getStockStatus(product)
 
               return (
-                <Card
+                <div
                   key={`${product.id}-${index}`}
-                  className={`transition-all duration-200 hover:shadow-lg hover:-translate-y-1 ${statusConfig.borderColor} border-2`}
+                  className={`group overflow-hidden rounded-lg border-2 bg-card transition-shadow duration-200 hover:shadow-md ${statusConfig.borderColor}`}
                 >
-                  <CardHeader className="pb-3">
-                    {/* Product Image */}
-                    <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-gray-100">
-                      {product.image ? (
-                        <Image
-                          src={product.image}
-                          alt={product.name}
-                          fill
-                          className="object-cover transition-transform duration-300 hover:scale-105"
-                          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
-                          loading="lazy"
-                          decoding="async"
-                          placeholder="blur"
-                          blurDataURL={BLUR_PLACEHOLDER}
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center">
-                          <Package className="h-12 w-12 text-muted-foreground" />
-                        </div>
-                      )}
-
-                      {/* Status Badge Overlay */}
-                      <div className="absolute right-2 top-2">
-                        {statusConfig.badge}
-                      </div>
-                    </div>
-
-                    {/* Product Info */}
-                    <div className="space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <h3
-                            className="font-semibold truncate"
-                            title={product.name}
-                          >
-                            {product.name}
-                          </h3>
-                          <p className="text-sm text-muted-foreground">
-                            {product.code}
-                          </p>
-                        </div>
-                        {statusConfig.icon}
-                      </div>
-
-                      <Badge variant="outline" className="text-xs">
-                        {product.categoryName}
-                      </Badge>
-                    </div>
-                  </CardHeader>
-
-                  <CardContent className="space-y-4">
-                    {/* Stock Summary */}
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <p className="text-muted-foreground">
-                          {metricsDictionary?.totalItems ?? "Total Items"}
-                        </p>
-                        <p className="font-semibold">
-                          {formatNumber(product.totalQuantity)}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-muted-foreground">
-                          {metricsDictionary?.available ?? "Available"}
-                        </p>
-                        <p className="font-semibold text-green-600">
-                          {formatNumber(product.availableQuantity)}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Reserved Items (if any) */}
-                    {product.reservedQuantity > 0 && (
-                      <div className="text-sm">
-                        <p className="text-muted-foreground">
-                          {metricsDictionary?.reserved ?? "Reserved"}
-                        </p>
-                        <p className="font-semibold text-orange-600">
-                          {formatNumber(product.reservedQuantity)}
-                        </p>
+                  {/* Image */}
+                  <div className="relative aspect-[4/5] w-full overflow-hidden bg-gray-100">
+                    {product.image ? (
+                      <Image
+                        src={product.image}
+                        alt={product.name}
+                        fill
+                        className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                        loading="lazy"
+                        decoding="async"
+                        placeholder="blur"
+                        blurDataURL={BLUR_PLACEHOLDER}
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center">
+                        <Package className="h-8 w-8 text-muted-foreground" />
                       </div>
                     )}
+                    <div className="absolute right-1.5 top-1.5">
+                      {statusConfig.badge}
+                    </div>
+                  </div>
 
-                    {/* Variants Info */}
-                    <div className="flex items-center justify-between text-sm">
+                  {/* Info */}
+                  <div className="space-y-1.5 p-2.5">
+                    <div>
+                      <h3
+                        className="truncate text-sm font-semibold leading-tight"
+                        title={product.name}
+                      >
+                        {product.name}
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        {product.code}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">
-                        {metricsDictionary?.variantsLabel ?? "Variants"}
+                        {metricsDictionary?.available ?? "Available"}
                       </span>
-                      <Badge variant="secondary" className="text-xs">
-                        {formatTemplate(
-                          product.variantCount === 1
-                            ? metricsDictionary?.variants?.singular
-                            : metricsDictionary?.variants?.plural,
-                          { count: product.variantCount }
-                        ) ??
-                          `${product.variantCount} ${
-                            product.variantCount === 1 ? "variant" : "variants"
-                          }`}
-                      </Badge>
+                      <span className="font-semibold text-green-600">
+                        {formatNumber(product.availableQuantity)}
+                      </span>
                     </div>
 
-                    {/* Total Value */}
-                    {!hideTotalValue && (
-                      <div className="flex items-center justify-between text-sm border-t pt-3">
-                        <span className="text-muted-foreground flex items-center gap-1">
-                          <TrendingUp className="h-3 w-3" />
-                          {metricsDictionary?.totalValue ?? "Total Value"}
-                        </span>
-                        <span className="font-semibold">
-                          {formatPrice(
-                            product.totalQuantity * product.sellingPrice
-                          )}
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Actions */}
                     <Button
                       onClick={() => onViewProductDetails(product.id)}
                       className="w-full"
                       size="sm"
+                      variant="outline"
                     >
-                      <Eye className="mr-2 h-4 w-4" />
-                      {buttonsDictionary?.viewDetails ?? "View Stock Details"}
+                      <Eye className="mr-1.5 h-3.5 w-3.5" />
+                      <span className="text-xs">
+                        {buttonsDictionary?.viewDetails ?? "View Details"}
+                      </span>
                     </Button>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               )
             })}
           </div>

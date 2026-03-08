@@ -647,6 +647,38 @@
             "addSuccess": "{product} ajouté au panier",
             "addFailed": "Échec de l'ajout du produit au panier"
           }
+        },
+        "cartTable": {
+          "emptyState": {
+            "title": "Aucun article dans le panier",
+            "description": "Ajoutez des produits au panier pour les voir ici"
+          },
+          "mobile": {
+            "code": "Code :",
+            "available": "disponible(s)",
+            "lowStock": "Stock faible",
+            "adminPrice": "Prix admin",
+            "customerPrice": "Prix client",
+            "quantity": "Quantité",
+            "total": "Total"
+          },
+          "table": {
+            "image": "Image",
+            "product": "Produit",
+            "adminPrice": "Prix admin",
+            "customerPrice": "Prix client",
+            "quantity": "Quantité",
+            "total": "Total",
+            "actions": "Actions"
+          },
+          "summary": {
+            "totalItems": "Total articles :",
+            "totalAmount": "Montant total"
+          }
+        },
+        "notesForm": {
+          "label": "Notes (Optionnel)",
+          "placeholder": "Ajoutez des instructions spéciales, notes de livraison ou commentaires sur cette commande..."
         }
       },
       "details": {

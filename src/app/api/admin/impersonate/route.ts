@@ -97,9 +97,10 @@ export async function POST(req: Request) {
       )
     }
 
-    // Get target user ID from request body
+    // Get target user ID and locale from request body
     const body = await req.json()
-    const { userId } = body
+    const { userId, locale: requestLocale } = body
+    const locale = requestLocale || "en"
 
     if (!userId) {
       return NextResponse.json(
@@ -153,13 +154,13 @@ export async function POST(req: Request) {
     }
 
     // Determine the default dashboard for this user
-    let defaultDashboard = "/en/dashboards"
+    let defaultDashboard = `/${locale}/dashboards`
     if (dashboards.seller) {
-      defaultDashboard = "/en/dashboards/seller"
+      defaultDashboard = `/${locale}/dashboards/seller`
     } else if (dashboards.warehouse) {
-      defaultDashboard = "/en/dashboards/warehouse"
+      defaultDashboard = `/${locale}/dashboards/warehouse`
     } else if (dashboards.admin) {
-      defaultDashboard = "/en/dashboards/admin"
+      defaultDashboard = `/${locale}/dashboards/admin`
     }
 
     // Log the impersonation attempt for audit
@@ -193,6 +194,7 @@ export async function GET(req: Request) {
   try {
     const url = new URL(req.url)
     const token = url.searchParams.get("token")
+    const locale = url.searchParams.get("locale") || "en"
 
     if (!token) {
       return NextResponse.json({ error: "Token is required" }, { status: 400 })
@@ -233,13 +235,13 @@ export async function GET(req: Request) {
     }
 
     // Determine the default dashboard for this user
-    let defaultDashboard = "/en/dashboards"
+    let defaultDashboard = `/${locale}/dashboards`
     if (dashboards.seller) {
-      defaultDashboard = "/en/dashboards/seller"
+      defaultDashboard = `/${locale}/dashboards/seller`
     } else if (dashboards.warehouse) {
-      defaultDashboard = "/en/dashboards/warehouse"
+      defaultDashboard = `/${locale}/dashboards/warehouse`
     } else if (dashboards.admin) {
-      defaultDashboard = "/en/dashboards/admin"
+      defaultDashboard = `/${locale}/dashboards/admin`
     }
 
     // Generate a return token so admin can restore their session later

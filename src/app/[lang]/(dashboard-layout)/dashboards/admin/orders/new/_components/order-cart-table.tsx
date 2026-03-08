@@ -20,6 +20,35 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
+interface CartTableDictionary {
+  emptyState?: {
+    title?: string
+    description?: string
+  }
+  mobile?: {
+    code?: string
+    available?: string
+    lowStock?: string
+    adminPrice?: string
+    customerPrice?: string
+    quantity?: string
+    total?: string
+  }
+  table?: {
+    image?: string
+    product?: string
+    adminPrice?: string
+    customerPrice?: string
+    quantity?: string
+    total?: string
+    actions?: string
+  }
+  summary?: {
+    totalItems?: string
+    totalAmount?: string
+  }
+}
+
 interface OrderCartTableProps {
   items: OrderCartItem[]
   deliveryFee?: number
@@ -28,12 +57,14 @@ interface OrderCartTableProps {
     variantAssignmentId: number,
     updates: Partial<OrderCartItem>
   ) => void
+  dictionary?: CartTableDictionary
 }
 
 export function OrderCartTable({
   items,
   onRemoveItem,
   onUpdateItem,
+  dictionary,
 }: OrderCartTableProps) {
   // Calculate totals
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0)
@@ -88,9 +119,9 @@ export function OrderCartTable({
     return (
       <div className="text-center py-8">
         <Package className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-        <h3 className="text-lg font-medium mb-2">No Items in Cart</h3>
+        <h3 className="text-lg font-medium mb-2">{dictionary?.emptyState?.title ?? "No Items in Cart"}</h3>
         <p className="text-muted-foreground">
-          Add some products to the cart to see them here
+          {dictionary?.emptyState?.description ?? "Add some products to the cart to see them here"}
         </p>
       </div>
     )
@@ -132,7 +163,7 @@ export function OrderCartTable({
                       {item.variantDetails}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Code: {item.productCode}
+                      {dictionary?.mobile?.code ?? "Code:"} {item.productCode}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -140,14 +171,14 @@ export function OrderCartTable({
                       variant={isLowStock ? "secondary" : "outline"}
                       className="text-xs"
                     >
-                      {item.availableStock} available
+                      {item.availableStock} {dictionary?.mobile?.available ?? "available"}
                     </Badge>
                     {isLowStock && (
                       <Badge
                         variant="secondary"
                         className="text-xs text-amber-600"
                       >
-                        Low Stock
+                        {dictionary?.mobile?.lowStock ?? "Low Stock"}
                       </Badge>
                     )}
                   </div>
@@ -156,13 +187,13 @@ export function OrderCartTable({
 
               <div className="grid gap-3 border-t p-4 text-sm">
                 <div className="grid gap-1">
-                  <span className="text-muted-foreground">Admin Price</span>
+                  <span className="text-muted-foreground">{dictionary?.mobile?.adminPrice ?? "Admin Price"}</span>
                   <span className="font-medium">
                     {formatPrice(item.sellingPrice)}
                   </span>
                 </div>
                 <div className="grid gap-1">
-                  <span className="text-muted-foreground">Customer Price</span>
+                  <span className="text-muted-foreground">{dictionary?.mobile?.customerPrice ?? "Customer Price"}</span>
                   <Input
                     type="number"
                     step="0.01"
@@ -176,7 +207,7 @@ export function OrderCartTable({
                   />
                 </div>
                 <div className="grid gap-2">
-                  <span className="text-muted-foreground">Quantity</span>
+                  <span className="text-muted-foreground">{dictionary?.mobile?.quantity ?? "Quantity"}</span>
                   <div className="flex items-center gap-2">
                     <Button
                       size="icon"
@@ -215,7 +246,7 @@ export function OrderCartTable({
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="space-y-1">
-                    <span className="text-muted-foreground">Total</span>
+                    <span className="text-muted-foreground">{dictionary?.mobile?.total ?? "Total"}</span>
                     <p className="text-lg font-semibold">
                       {formatPrice(itemTotal)}
                     </p>
@@ -240,13 +271,13 @@ export function OrderCartTable({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="min-w-[80px]">Image</TableHead>
-              <TableHead className="min-w-[200px]">Product</TableHead>
-              <TableHead className="min-w-[120px]">Admin Price</TableHead>
-              <TableHead className="min-w-[140px]">Customer Price</TableHead>
-              <TableHead className="min-w-[140px]">Quantity</TableHead>
-              <TableHead className="min-w-[120px]">Total</TableHead>
-              <TableHead className="min-w-[80px]">Actions</TableHead>
+              <TableHead className="min-w-[80px]">{dictionary?.table?.image ?? "Image"}</TableHead>
+              <TableHead className="min-w-[200px]">{dictionary?.table?.product ?? "Product"}</TableHead>
+              <TableHead className="min-w-[120px]">{dictionary?.table?.adminPrice ?? "Admin Price"}</TableHead>
+              <TableHead className="min-w-[140px]">{dictionary?.table?.customerPrice ?? "Customer Price"}</TableHead>
+              <TableHead className="min-w-[140px]">{dictionary?.table?.quantity ?? "Quantity"}</TableHead>
+              <TableHead className="min-w-[120px]">{dictionary?.table?.total ?? "Total"}</TableHead>
+              <TableHead className="min-w-[80px]">{dictionary?.table?.actions ?? "Actions"}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -283,21 +314,21 @@ export function OrderCartTable({
                         {item.variantDetails}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        Code: {item.productCode}
+                        {dictionary?.table?.product ? (dictionary?.mobile?.code ?? "Code:") : "Code:"} {item.productCode}
                       </p>
                       <div className="flex items-center gap-2">
                         <Badge
                           variant={isLowStock ? "secondary" : "outline"}
                           className="text-xs"
                         >
-                          {item.availableStock} available
+                          {item.availableStock} {dictionary?.mobile?.available ?? "available"}
                         </Badge>
                         {isLowStock && (
                           <Badge
                             variant="secondary"
                             className="text-xs text-amber-600"
                           >
-                            Low Stock
+                            {dictionary?.mobile?.lowStock ?? "Low Stock"}
                           </Badge>
                         )}
                       </div>
@@ -397,13 +428,13 @@ export function OrderCartTable({
         <div className="flex flex-col gap-3 rounded-lg bg-muted/50 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <p className="text-sm text-muted-foreground">
-              Total Items: <span className="font-medium">{totalItems}</span>
+              {dictionary?.summary?.totalItems ?? "Total Items:"} <span className="font-medium">{totalItems}</span>
             </p>
           </div>
 
           <div className="text-left sm:text-right">
             <p className="text-2xl font-bold">{formatPrice(finalTotal)}</p>
-            <p className="text-sm text-muted-foreground">Total Amount</p>
+            <p className="text-sm text-muted-foreground">{dictionary?.summary?.totalAmount ?? "Total Amount"}</p>
           </div>
         </div>
       </div>

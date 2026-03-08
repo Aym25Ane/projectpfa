@@ -27,7 +27,8 @@ export function ImpersonationIndicator() {
   }
 
   const handleReturnToAdmin = () => {
-    window.location.href = "/en/return-to-admin"
+    const currentLocale = window.location.pathname.split("/")[1] || "en"
+    window.location.href = `/${currentLocale}/return-to-admin`
   }
 
   return (

@@ -4,13 +4,14 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { createOrder } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_lib/actions"
 import {
+  Building2,
   CheckCircle2,
-  Eye,
-  EyeOff,
-  Grid3X3,
+  ChevronDown,
+  Loader2,
   Package,
   ShoppingCart,
   User,
+  Warehouse,
 } from "lucide-react"
 
 import type {
@@ -26,14 +27,20 @@ import { cn, formatCurrency } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Separator } from "@/components/ui/separator"
 import { CustomerInfoForm } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/customer-info-form"
 import { OrderCartTable } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/order-cart-table"
 import { OrderNotesForm } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/order-notes-form"
 import { OrderProductDialog } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/order-product-dialog"
 import { OrderProductGrid } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/order-product-grid"
-import { WarehouseSelector } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/warehouse-selector"
 
 type SellerOrderCreateDictionary = SellerDashboardDictionary["orders"]["create"]
 
@@ -49,23 +56,30 @@ export function SellerOrderCreation({
   locale,
 }: SellerOrderCreationProps) {
   const router = useRouter()
-  // State
+
+  // ── Core State ──
   const [selectedWarehouseId, setSelectedWarehouseId] = React.useState<number>()
   const [customerInfo, setCustomerInfo] = React.useState<CustomerInfo | null>(
     null
   )
   const [cartItems, setCartItems] = React.useState<OrderCartItem[]>([])
-  const [isProductsVisible, setIsProductsVisible] = React.useState(false)
   const [orderNotes, setOrderNotes] = React.useState("")
   const [isConfirmed, setIsConfirmed] = React.useState(false)
   const [isCreatingOrder, setIsCreatingOrder] = React.useState(false)
 
-  // Product selection state
+  // ── Product Dialog State ──
   const [selectedProductId, setSelectedProductId] = React.useState<
     number | null
   >(null)
   const [isProductDialogOpen, setIsProductDialogOpen] = React.useState(false)
 
+  // ── Section visibility ──
+  const [isCustomerOpen, setIsCustomerOpen] = React.useState(true)
+
+  // ── Refs ──
+  const productsRef = React.useRef<HTMLDivElement>(null)
+
+  // ── Memos ──
   const localizedOrdersPath = React.useMemo(
     () =>
       ensureLocalizedPathname("/dashboards/seller/orders/new-orders", locale),
@@ -84,20 +98,29 @@ export function SellerOrderCreation({
   )
 
   const formatProfitAmount = React.useCallback(
-    (value: number) =>
-      formatAmount(value, {
-        signDisplay: "always",
-      }),
+    (value: number) => formatAmount(value, { signDisplay: "always" }),
     [formatAmount]
   )
 
+  // ── Dictionary Refs ──
+  const stepsDictionary = dictionary?.steps
+  const summaryDictionary = dictionary?.summary
+  const totalsDictionary = summaryDictionary?.totals
+  const profitDictionary = summaryDictionary?.profit
+  const buttonsDictionary = dictionary?.buttons
+  const customerFormDictionary = dictionary?.customerForm
+  const productSelectionDictionary = dictionary?.productSelection
+  const productDialogDictionary = dictionary?.productDialog
+  const cartTableDictionary = dictionary?.cartTable
+  const notesFormDictionary = dictionary?.notesForm
+
+  // ── Helpers ──
   const formatItemsBadge = (count: number) => {
     const badgeDict = dictionary?.steps?.products?.itemsBadge
     const template =
       count === 1
         ? (badgeDict?.singular ?? badgeDict?.plural)
         : (badgeDict?.plural ?? badgeDict?.singular)
-
     return template?.replace("{count}", count.toString()) ?? `${count} items`
   }
 
@@ -106,40 +129,32 @@ export function SellerOrderCreation({
     values: Record<string, string>
   ) => {
     if (!template) return undefined
-
     return Object.entries(values).reduce(
-      (accumulator, [key, value]) =>
-        accumulator.replace(new RegExp(`{${key}}`, "g"), value),
+      (acc, [key, value]) =>
+        acc.replace(new RegExp(`{${key}}`, "g"), value),
       template
     )
   }
 
-  // Set first warehouse as default
+  // ── Auto-select first warehouse ──
   React.useEffect(() => {
     if (warehouses.length > 0 && !selectedWarehouseId) {
       setSelectedWarehouseId(warehouses[0].id)
     }
   }, [warehouses, selectedWarehouseId])
 
-  // Derived state
-  const selectedWarehouse = selectedWarehouseId
-    ? warehouses.find((w) => w.id === selectedWarehouseId)
-    : undefined
-  const isCustomerInfoComplete =
+  // ── Derived State ──
+  const isCustomerInfoComplete = !!(
     customerInfo &&
     customerInfo.name &&
     customerInfo.phone &&
     customerInfo.address &&
     customerInfo.city
-  const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0)
-  const totalValue = cartItems.reduce(
-    (sum, item) => sum + item.customPrice * item.quantity,
-    0
   )
-  const deliveryFee = customerInfo?.deliveryFee || 0
-  const finalTotal = totalValue
 
-  // Calculate seller profit: SUM(price_perUnit * quantity) - SUM(sellingPrice * quantity) - deliveryFee
+  const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0)
+  const deliveryFee = customerInfo?.deliveryFee || 0
+
   const totalCostPrice = cartItems.reduce(
     (sum, item) => sum + item.sellingPrice * item.quantity,
     0
@@ -150,61 +165,60 @@ export function SellerOrderCreation({
   )
   const sellerProfit = totalSellingPrice - totalCostPrice - deliveryFee
 
-  // Can show products only after warehouse and customer info are complete
-  const canShowProducts = selectedWarehouseId && isCustomerInfoComplete
+  const canShowProducts = !!(selectedWarehouseId && isCustomerInfoComplete)
 
-  // Show products automatically when conditions are met (only once)
-  const [hasAutoShown, setHasAutoShown] = React.useState(false)
+  // ── Auto-collapse customer when products ready ──
+  const [hasAutoCollapsed, setHasAutoCollapsed] = React.useState(false)
   React.useEffect(() => {
-    if (canShowProducts && !isProductsVisible && !hasAutoShown) {
-      setIsProductsVisible(true)
-      setHasAutoShown(true)
+    if (canShowProducts && !hasAutoCollapsed) {
+      setHasAutoCollapsed(true)
+      setIsCustomerOpen(false)
+      setTimeout(() => {
+        productsRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        })
+      }, 150)
     }
-  }, [canShowProducts, isProductsVisible, hasAutoShown])
+  }, [canShowProducts, hasAutoCollapsed])
 
-  // Handle warehouse selection
+  // ── Handlers ──
   const handleWarehouseSelect = (warehouseId: number) => {
     setSelectedWarehouseId(warehouseId)
-    // Clear cart when warehouse changes
     setCartItems([])
   }
 
-  // Handle customer info completion
-  const handleCustomerInfoComplete = React.useCallback((info: CustomerInfo) => {
-    setCustomerInfo(info)
-  }, [])
+  const handleCustomerInfoComplete = React.useCallback(
+    (info: CustomerInfo) => {
+      setCustomerInfo(info)
+    },
+    []
+  )
 
-  // Handle adding item to cart
   const handleAddToCart = (item: OrderCartItem) => {
     setCartItems((prev) => {
-      const existingIndex = prev.findIndex(
-        (cartItem) => cartItem.variantAssignmentId === item.variantAssignmentId
+      const idx = prev.findIndex(
+        (c) => c.variantAssignmentId === item.variantAssignmentId
       )
-
-      if (existingIndex >= 0) {
-        // Update existing item
+      if (idx >= 0) {
         const updated = [...prev]
-        updated[existingIndex] = {
-          ...updated[existingIndex],
-          quantity: updated[existingIndex].quantity + item.quantity,
-          customPrice: item.customPrice, // Update with new price if different
+        updated[idx] = {
+          ...updated[idx],
+          quantity: updated[idx].quantity + item.quantity,
+          customPrice: item.customPrice,
         }
         return updated
-      } else {
-        // Add new item
-        return [...prev, item]
       }
+      return [...prev, item]
     })
   }
 
-  // Handle removing item from cart
   const handleRemoveFromCart = (variantAssignmentId: number) => {
     setCartItems((prev) =>
       prev.filter((item) => item.variantAssignmentId !== variantAssignmentId)
     )
   }
 
-  // Handle updating cart item
   const handleUpdateCartItem = (
     variantAssignmentId: number,
     updates: Partial<OrderCartItem>
@@ -218,7 +232,16 @@ export function SellerOrderCreation({
     )
   }
 
-  // Handle order creation
+  const handleViewProductDetails = (productId: number) => {
+    setSelectedProductId(productId)
+    setIsProductDialogOpen(true)
+  }
+
+  const handleCloseProductDialog = () => {
+    setSelectedProductId(null)
+    setIsProductDialogOpen(false)
+  }
+
   const handleCreateOrder = async () => {
     if (!selectedWarehouseId || !customerInfo || cartItems.length === 0) {
       toast({
@@ -233,10 +256,9 @@ export function SellerOrderCreation({
 
     setIsCreatingOrder(true)
     try {
-      // Create the order data to match the existing action schema
       const orderData = {
         warehouseId: selectedWarehouseId,
-        customerId: customerInfo.id, // If existing customer
+        customerId: customerInfo.id,
         customerInfo: {
           phone: customerInfo.phone,
           name: customerInfo.name,
@@ -249,53 +271,45 @@ export function SellerOrderCreation({
           variantAssignmentId: item.variantAssignmentId,
           warehouseStockId: item.warehouseStockId,
           quantity: item.quantity,
-          sellingPrice: item.customPrice, // Use the custom price set by seller
+          sellingPrice: item.customPrice,
         })),
-        deliveryFeeId: customerInfo.deliveryFeeId || 1, // Use delivery fee ID from customer info
-        deliveryFeeAmount: customerInfo.deliveryFee || 0, // Add the calculated delivery fee amount
-        paymentMethod: "CASH_ON_DELIVERY" as const, // Default for now
+        deliveryFeeId: customerInfo.deliveryFeeId || 1,
+        deliveryFeeAmount: customerInfo.deliveryFee || 0,
+        paymentMethod: "CASH_ON_DELIVERY" as const,
         status: isConfirmed
           ? ("CONFIRMED" as const)
-          : ("NOT_CONFIRMED" as const), // Use the confirmation status
+          : ("NOT_CONFIRMED" as const),
         notes: orderNotes || undefined,
       }
 
-      // Call the server action
       const result = await createOrder(orderData)
 
       if (result.success) {
         const orderNumber = result.orderNumber ?? "#"
         const totalItemsCreated = result.totalItems ?? totalItems
-        const successDescription =
-          formatTemplate(dictionary?.toasts?.success?.description, {
-            orderNumber,
-            itemCount: totalItemsCreated.toString(),
-          }) ??
-          `Order ${orderNumber} has been created with ${totalItemsCreated} items.`
-
         toast({
           title:
             dictionary?.toasts?.success?.title ?? "Order Created Successfully",
-          description: successDescription,
+          description:
+            formatTemplate(dictionary?.toasts?.success?.description, {
+              orderNumber,
+              itemCount: totalItemsCreated.toString(),
+            }) ??
+            `Order ${orderNumber} has been created with ${totalItemsCreated} items.`,
         })
-
         router.push(localizedOrdersPath)
       } else {
         throw new Error(result.error || "Failed to create order")
       }
     } catch (error) {
       console.error("Failed to create order:", error)
-      const fallbackErrorDescription =
-        dictionary?.toasts?.error?.defaultDescription ??
-        "An unexpected error occurred"
-      const resolvedErrorDescription =
-        error instanceof Error && error.message
-          ? error.message
-          : fallbackErrorDescription
-
       toast({
         title: dictionary?.toasts?.error?.title ?? "Order Creation Failed",
-        description: resolvedErrorDescription,
+        description:
+          error instanceof Error && error.message
+            ? error.message
+            : (dictionary?.toasts?.error?.defaultDescription ??
+              "An unexpected error occurred"),
         variant: "destructive",
       })
     } finally {
@@ -303,377 +317,282 @@ export function SellerOrderCreation({
     }
   }
 
-  // Handle viewing product details
-  const handleViewProductDetails = (productId: number) => {
-    setSelectedProductId(productId)
-    setIsProductDialogOpen(true)
-  }
-
-  // Handle closing product dialog
-  const handleCloseProductDialog = () => {
-    setSelectedProductId(null)
-    setIsProductDialogOpen(false)
-  }
-
-  const stepsDictionary = dictionary?.steps
-  const summaryDictionary = dictionary?.summary
-  const detailsDictionary = summaryDictionary?.details
-  const summaryFallbacks = detailsDictionary?.fallbacks ?? {
-    warehouse: undefined,
-    customer: undefined,
-    city: undefined,
-  }
-  const totalsDictionary = summaryDictionary?.totals
-  const profitDictionary = summaryDictionary?.profit
-  const cartPreviewDictionary = summaryDictionary?.cartPreview
-  const buttonsDictionary = dictionary?.buttons
-  const customerFormDictionary = dictionary?.customerForm
-  const productSelectionDictionary = dictionary?.productSelection
-  const productDialogDictionary = dictionary?.productDialog
-  const formattedTotalValue = formatAmount(finalTotal)
+  // ── Computed Labels ──
+  const formattedTotalValue = formatAmount(totalSellingPrice)
   const createButtonLabel =
     buttonsDictionary?.create?.replace("{total}", formattedTotalValue) ??
     `Create Order (${formattedTotalValue})`
-  const creatingButtonLabel = buttonsDictionary?.creating ?? "Creating Order..."
+  const creatingButtonLabel = buttonsDictionary?.creating ?? "Creating Order…"
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-6">
-        {/* Main Content */}
-        <div className="space-y-6">
-          {/* Step 1: Warehouse Selection */}
-          <WarehouseSelector
-            warehouses={warehouses}
-            selectedWarehouseId={selectedWarehouseId}
-            onSelect={handleWarehouseSelect}
-            dictionary={dictionary?.warehouseSelector}
-          />
+    <div className="space-y-3">
+      {/* ── Warehouse — compact inline bar ── */}
+      <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3">
+        <div className="shrink-0 rounded-lg bg-primary/10 p-2">
+          <Warehouse className="h-4 w-4 text-primary" />
+        </div>
+        <Select
+          value={selectedWarehouseId?.toString() || ""}
+          onValueChange={(value) => handleWarehouseSelect(parseInt(value))}
+        >
+          <SelectTrigger className="h-9 w-auto min-w-[180px] border-0 bg-transparent shadow-none focus:ring-0">
+            <SelectValue
+              placeholder={
+                dictionary?.warehouseSelector?.placeholder ?? "Choose warehouse"
+              }
+            />
+          </SelectTrigger>
+          <SelectContent>
+            {warehouses.map((warehouse) => (
+              <SelectItem
+                key={warehouse.id}
+                value={warehouse.id.toString()}
+              >
+                <div className="flex items-center gap-2">
+                  <Building2 className="h-4 w-4" />
+                  <span>{warehouse.name}</span>
+                  <span className="text-muted-foreground">
+                    ({warehouse.city})
+                  </span>
+                </div>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
 
-          {/* Step 2: Customer Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <User className="h-5 w-5" />
-                {stepsDictionary?.customer?.title ?? "2. Customer Information"}
-                {isCustomerInfoComplete && (
-                  <Badge variant="secondary" className="ml-auto">
-                    <CheckCircle2 className="h-3 w-3 mr-1" />
-                    {stepsDictionary?.customer?.completeBadge ?? "Complete"}
-                  </Badge>
-                )}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <CustomerInfoForm
-                warehouseId={selectedWarehouseId}
-                onCustomerInfoComplete={handleCustomerInfoComplete}
-                disabled={!selectedWarehouseId}
-                dictionary={customerFormDictionary}
+      {/* ── Customer — collapsible, keeps form mounted via CSS ── */}
+      <section className="overflow-hidden rounded-xl border bg-card">
+        <button
+          type="button"
+          onClick={() => setIsCustomerOpen((prev) => !prev)}
+          className="flex w-full items-center justify-between p-4 text-left touch-manipulation"
+        >
+          <div className="flex items-center gap-2.5">
+            <div
+              className={cn(
+                "shrink-0 rounded-full p-1.5 transition-colors",
+                isCustomerInfoComplete
+                  ? "bg-green-100 text-green-600 dark:bg-green-500/20 dark:text-green-400"
+                  : "bg-primary/10 text-primary"
+              )}
+            >
+              {isCustomerInfoComplete ? (
+                <CheckCircle2 className="h-4 w-4" />
+              ) : (
+                <User className="h-4 w-4" />
+              )}
+            </div>
+            <span className="text-sm font-semibold">
+              {stepsDictionary?.customer?.title?.replace(/^\d+\.\s*/, "") ??
+                "Customer Information"}
+            </span>
+            {isCustomerInfoComplete && (
+              <Badge
+                variant="secondary"
+                className="gap-1 border-0 bg-green-100 text-xs text-green-700 dark:bg-green-500/20 dark:text-green-400"
+              >
+                <CheckCircle2 className="h-3 w-3" />
+                {customerInfo?.name}
+              </Badge>
+            )}
+          </div>
+          <ChevronDown
+            className={cn(
+              "h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200",
+              isCustomerOpen && "rotate-180"
+            )}
+          />
+        </button>
+        {/* Content stays mounted — hidden via CSS to preserve form state */}
+        <div
+          className={cn(
+            "transition-all duration-200 ease-in-out",
+            isCustomerOpen
+              ? "max-h-[2000px] opacity-100"
+              : "max-h-0 overflow-hidden opacity-0"
+          )}
+        >
+          <div className="border-t px-4 pb-4 pt-3">
+            <CustomerInfoForm
+              warehouseId={selectedWarehouseId}
+              onCustomerInfoComplete={handleCustomerInfoComplete}
+              disabled={!selectedWarehouseId}
+              dictionary={customerFormDictionary}
+              locale={locale}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* ── Products ── */}
+      <section ref={productsRef} className="scroll-mt-4">
+        {canShowProducts ? (
+          <div className="overflow-hidden rounded-xl border bg-card">
+            <div className="flex items-center gap-2.5 p-4">
+              <div className="shrink-0 rounded-full bg-primary/10 p-1.5 text-primary">
+                <Package className="h-4 w-4" />
+              </div>
+              <span className="text-sm font-semibold">
+                {stepsDictionary?.products?.title?.replace(/^\d+\.\s*/, "") ??
+                  "Products"}
+              </span>
+              {totalItems > 0 && (
+                <Badge className="border-0 bg-primary/10 text-xs text-primary hover:bg-primary/20">
+                  {formatItemsBadge(totalItems)}
+                </Badge>
+              )}
+            </div>
+            <div className="border-t px-4 pb-4 pt-3">
+              <OrderProductGrid
+                warehouseId={selectedWarehouseId!}
+                cartItems={cartItems}
+                onViewProductDetails={handleViewProductDetails}
+                hideTotalValue
+                dictionary={productSelectionDictionary}
                 locale={locale}
               />
-            </CardContent>
-          </Card>
-
-          {/* Step 3: Product Selection - MANUAL ONLY */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Package className="h-5 w-5" />
-                {stepsDictionary?.products?.title ?? "3. Select Products"}
-                {cartItems.length > 0 && (
-                  <Badge variant="secondary" className="ml-auto">
-                    {formatItemsBadge(totalItems)}
-                  </Badge>
-                )}
-              </CardTitle>
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-muted-foreground">
-                  {stepsDictionary?.products?.description ??
-                    "Browse products manually to add to the order"}
-                </p>
-                {canShowProducts && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setIsProductsVisible(!isProductsVisible)}
-                    className="flex items-center gap-2"
-                  >
-                    {isProductsVisible ? (
-                      <>
-                        <EyeOff className="h-4 w-4" />
-                        {stepsDictionary?.products?.toggle?.hide ??
-                          "Hide Products"}
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="h-4 w-4" />
-                        {stepsDictionary?.products?.toggle?.show ??
-                          "Show Products"}
-                      </>
-                    )}
-                  </Button>
-                )}
-              </div>
-            </CardHeader>
-            {canShowProducts && isProductsVisible && (
-              <CardContent>
-                {/* Manual Selection Only - No Tabs */}
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg">
-                    <Grid3X3 className="h-4 w-4" />
-                    <span className="text-sm font-medium">
-                      {stepsDictionary?.products?.manualBadge ??
-                        "Manual Product Selection"}
-                    </span>
-                  </div>
-
-                  <OrderProductGrid
-                    warehouseId={selectedWarehouseId!}
-                    cartItems={cartItems}
-                    onViewProductDetails={handleViewProductDetails}
-                    hideTotalValue={true}
-                    dictionary={productSelectionDictionary}
-                    locale={locale}
-                  />
-                </div>
-
-                {/* Product Details Dialog */}
-                <OrderProductDialog
-                  productId={selectedProductId}
-                  warehouseId={selectedWarehouseId!}
-                  isOpen={isProductDialogOpen}
-                  onClose={handleCloseProductDialog}
-                  cartItems={cartItems}
-                  onAddToCart={handleAddToCart}
-                  dictionary={productDialogDictionary}
-                  locale={locale}
-                />
-              </CardContent>
-            )}
-            {!canShowProducts && (
-              <CardContent>
-                <div className="text-center py-8 text-muted-foreground">
-                  <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p>
-                    {stepsDictionary?.products?.requirements ??
-                      "Complete warehouse selection and customer information to enable product selection"}
-                  </p>
-                </div>
-              </CardContent>
-            )}
-          </Card>
-
-          {/* Step 4: Order Cart */}
-          {cartItems.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <ShoppingCart className="h-5 w-5" />
-                  {stepsDictionary?.cart?.title ?? "4. Order Items"}
-                  <Badge variant="secondary" className="ml-auto">
-                    {formatItemsBadge(totalItems)}
-                  </Badge>
-                </CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  {stepsDictionary?.cart?.description ??
-                    "Review and adjust order items, quantities, and prices"}
-                </p>
-              </CardHeader>
-              <CardContent>
-                <OrderCartTable
-                  items={cartItems}
-                  deliveryFee={customerInfo?.deliveryFee || 0}
-                  onRemoveItem={handleRemoveFromCart}
-                  onUpdateItem={handleUpdateCartItem}
-                />
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Step 5: Order Notes & Status */}
-          {cartItems.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  {stepsDictionary?.notes?.title ?? "5. Order Notes & Status"}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <OrderNotesForm value={orderNotes} onChange={setOrderNotes} />
-
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="confirm-order"
-                    checked={isConfirmed}
-                    onCheckedChange={(checked) =>
-                      setIsConfirmed(checked === true)
-                    }
-                  />
-                  <label
-                    htmlFor="confirm-order"
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                  >
-                    {stepsDictionary?.notes?.confirmLabel ??
-                      "Mark as confirmed"}
-                  </label>
-                </div>
-
-                <Button
-                  onClick={handleCreateOrder}
-                  disabled={isCreatingOrder || cartItems.length === 0}
-                  className="w-full"
-                  size="lg"
-                >
-                  {isCreatingOrder ? creatingButtonLabel : createButtonLabel}
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-
-        {/* Order Summary Section - Moved to Bottom */}
-        {cartItems.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ShoppingCart className="h-5 w-5" />
-                {summaryDictionary?.title ?? "Order Summary"}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                {/* Order Info */}
-                <div className="space-y-3">
-                  <h4 className="font-medium text-sm">
-                    {detailsDictionary?.title ?? "Order Details"}
-                  </h4>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        {detailsDictionary?.warehouse ?? "Warehouse:"}
-                      </span>
-                      <span className="font-medium">
-                        {selectedWarehouse?.name ??
-                          summaryFallbacks.warehouse ??
-                          "Not selected"}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        {detailsDictionary?.customer ?? "Customer:"}
-                      </span>
-                      <span className="font-medium">
-                        {customerInfo?.name ??
-                          summaryFallbacks.customer ??
-                          "Not entered"}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        {detailsDictionary?.city ?? "City:"}
-                      </span>
-                      <span className="font-medium">
-                        {customerInfo?.city ??
-                          summaryFallbacks.city ??
-                          "Not selected"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Order Totals - Hide total value for sellers */}
-                <div className="space-y-3">
-                  <h4 className="font-medium text-sm">
-                    {totalsDictionary?.title ?? "Order Totals"}
-                  </h4>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        {totalsDictionary?.items ?? "Items:"}
-                      </span>
-                      <span className="font-medium">{totalItems}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        {totalsDictionary?.deliveryFee ?? "Delivery Fee:"}
-                      </span>
-                      <span className="font-medium">
-                        {formatAmount(deliveryFee)}
-                      </span>
-                    </div>
-                    {/* Total value hidden for sellers - they only see their profit */}
-                  </div>
-                </div>
-
-                {/* Seller Profit Analysis */}
-                <div className="space-y-3">
-                  <h4 className="font-medium text-sm">
-                    {profitDictionary?.title ?? "Your Profit"}
-                  </h4>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        {profitDictionary?.costPrice ?? "Cost Price:"}
-                      </span>
-                      <span className="font-medium">
-                        {formatAmount(totalCostPrice)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        {profitDictionary?.sellingPrice ?? "Selling Price:"}
-                      </span>
-                      <span className="font-medium">
-                        {formatAmount(totalSellingPrice)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        {profitDictionary?.deliveryCost ?? "Delivery Cost:"}
-                      </span>
-                      <span className="font-medium">
-                        {formatAmount(deliveryFee)}
-                      </span>
-                    </div>
-                    <div
-                      className={cn(
-                        "flex justify-between font-medium text-lg",
-                        sellerProfit >= 0 ? "text-green-600" : "text-red-600"
-                      )}
-                    >
-                      <span>{profitDictionary?.profit ?? "Profit:"}</span>
-                      <span>{formatProfitAmount(sellerProfit)}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Cart Items Preview */}
-                <div className="space-y-3">
-                  <h4 className="font-medium text-sm">
-                    {cartPreviewDictionary?.title ?? "Items in Cart"}
-                  </h4>
-                  <div className="grid grid-cols-1 gap-2 max-h-32 overflow-y-auto">
-                    {cartItems.map((item) => (
-                      <div
-                        key={item.variantAssignmentId}
-                        className="flex justify-between items-center p-2 bg-muted/50 rounded text-sm"
-                      >
-                        <div>
-                          <span className="font-medium">{item.quantity}×</span>{" "}
-                          {item.productName}
-                        </div>
-                        <span className="font-medium">
-                          {formatAmount(item.customPrice * item.quantity)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+            </div>
+            <OrderProductDialog
+              productId={selectedProductId}
+              warehouseId={selectedWarehouseId!}
+              isOpen={isProductDialogOpen}
+              onClose={handleCloseProductDialog}
+              cartItems={cartItems}
+              onAddToCart={handleAddToCart}
+              dictionary={productDialogDictionary}
+              locale={locale}
+            />
+          </div>
+        ) : (
+          <div className="rounded-xl border border-dashed bg-muted/30 p-8 text-center">
+            <Package className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" />
+            <p className="text-sm text-muted-foreground">
+              {stepsDictionary?.products?.requirements ??
+                "Complete warehouse and customer info first"}
+            </p>
+          </div>
         )}
-      </div>
+      </section>
+
+      {/* ── Cart ── */}
+      {cartItems.length > 0 && (
+        <section className="overflow-hidden rounded-xl border bg-card">
+          <div className="flex items-center gap-2.5 p-4">
+            <div className="shrink-0 rounded-full bg-orange-100 p-1.5 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400">
+              <ShoppingCart className="h-4 w-4" />
+            </div>
+            <span className="text-sm font-semibold">
+              {stepsDictionary?.cart?.title?.replace(/^\d+\.\s*/, "") ??
+                "Cart"}
+            </span>
+            <Badge className="border-0 bg-orange-100 text-xs text-orange-700 hover:bg-orange-200 dark:bg-orange-500/20 dark:text-orange-400">
+              {formatItemsBadge(totalItems)}
+            </Badge>
+          </div>
+          <div className="border-t px-4 pb-4 pt-3">
+            <OrderCartTable
+              items={cartItems}
+              deliveryFee={deliveryFee}
+              onRemoveItem={handleRemoveFromCart}
+              onUpdateItem={handleUpdateCartItem}
+              dictionary={cartTableDictionary}
+            />
+          </div>
+        </section>
+      )}
+
+      {/* ── Notes + Summary + Create ── */}
+      {cartItems.length > 0 && (
+        <section className="overflow-hidden rounded-xl border bg-card p-4 space-y-4">
+          <OrderNotesForm
+            value={orderNotes}
+            onChange={setOrderNotes}
+            dictionary={notesFormDictionary}
+          />
+
+          <Separator />
+
+          {/* Summary — grid layout prevents horizontal overflow */}
+          <div className="grid grid-cols-2 gap-2.5 text-sm sm:grid-cols-4">
+            <div className="rounded-lg bg-muted/50 p-2.5">
+              <span className="text-xs text-muted-foreground">
+                {totalsDictionary?.items ?? "Items"}
+              </span>
+              <p className="font-semibold tabular-nums">{totalItems}</p>
+            </div>
+            <div className="rounded-lg bg-muted/50 p-2.5">
+              <span className="text-xs text-muted-foreground">
+                {totalsDictionary?.deliveryFee ?? "Delivery"}
+              </span>
+              <p className="font-semibold tabular-nums">
+                {formatAmount(deliveryFee)}
+              </p>
+            </div>
+            <div
+              className={cn(
+                "rounded-lg p-2.5",
+                sellerProfit >= 0
+                  ? "bg-green-50 dark:bg-green-500/10"
+                  : "bg-red-50 dark:bg-red-500/10"
+              )}
+            >
+              <span className="text-xs text-muted-foreground">
+                {profitDictionary?.title ?? "Profit"}
+              </span>
+              <p
+                className={cn(
+                  "font-semibold tabular-nums",
+                  sellerProfit >= 0 ? "text-green-600" : "text-red-600"
+                )}
+              >
+                {formatProfitAmount(sellerProfit)}
+              </p>
+            </div>
+            <div className="rounded-lg bg-primary/5 p-2.5">
+              <span className="text-xs text-muted-foreground">Total</span>
+              <p className="font-bold tabular-nums text-primary">
+                {formattedTotalValue}
+              </p>
+            </div>
+          </div>
+
+          {/* Confirm checkbox */}
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="confirm-order"
+              checked={isConfirmed}
+              onCheckedChange={(checked) => setIsConfirmed(checked === true)}
+            />
+            <label
+              htmlFor="confirm-order"
+              className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+            >
+              {stepsDictionary?.notes?.confirmLabel ?? "Mark as confirmed"}
+            </label>
+          </div>
+
+          {/* Create button */}
+          <Button
+            onClick={handleCreateOrder}
+            disabled={isCreatingOrder || cartItems.length === 0}
+            size="lg"
+            className="w-full touch-manipulation"
+          >
+            {isCreatingOrder ? (
+              <>
+                <Loader2
+                  className="mr-2 h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
+                {creatingButtonLabel}
+              </>
+            ) : (
+              createButtonLabel
+            )}
+          </Button>
+        </section>
+      )}
     </div>
   )
 }

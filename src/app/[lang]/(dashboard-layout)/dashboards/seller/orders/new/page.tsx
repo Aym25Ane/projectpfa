@@ -46,16 +46,10 @@ export default async function SellerCreateOrderPage({
   }
 
   return (
-    <Shell className="gap-6">
-      <div className="flex flex-col space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">
-          {pageDictionary?.pageTitle ?? "Create New Order"}
-        </h1>
-        <p className="text-muted-foreground">
-          {pageDictionary?.pageDescription ??
-            "Create a new order by selecting products and customer information"}
-        </p>
-      </div>
+    <Shell className="gap-4 md:gap-6">
+      <h1 className="text-xl font-bold tracking-tight md:text-2xl">
+        {pageDictionary?.pageTitle ?? "Create New Order"}
+      </h1>
 
       <Suspense fallback={<CreateOrderPageSkeleton />}>
         <SellerOrderCreation
@@ -70,60 +64,18 @@ export default async function SellerCreateOrderPage({
 
 function CreateOrderPageSkeleton() {
   return (
-    <div className="space-y-6">
-      {/* Header skeleton */}
-      <Card>
-        <CardHeader>
-          <div className="h-6 w-48 bg-muted animate-pulse rounded" />
-          <div className="h-4 w-96 bg-muted animate-pulse rounded" />
-        </CardHeader>
-      </Card>
-
-      {/* Content skeleton */}
-      <div className="grid lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          {/* Warehouse selection skeleton */}
-          <Card>
-            <CardHeader>
-              <div className="h-5 w-32 bg-muted animate-pulse rounded" />
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 gap-4">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="h-24 bg-muted animate-pulse rounded-lg"
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Customer info skeleton */}
-          <Card>
-            <CardHeader>
-              <div className="h-5 w-32 bg-muted animate-pulse rounded" />
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-10 bg-muted animate-pulse rounded" />
-              ))}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Cart skeleton */}
-        <div className="lg:col-span-1">
-          <Card>
-            <CardHeader>
-              <div className="h-5 w-24 bg-muted animate-pulse rounded" />
-            </CardHeader>
-            <CardContent>
-              <div className="h-64 bg-muted animate-pulse rounded" />
-            </CardContent>
-          </Card>
-        </div>
+    <div className="space-y-4">
+      {/* Warehouse skeleton */}
+      <div className="h-16 animate-pulse rounded-lg bg-muted" />
+      {/* Customer form skeleton */}
+      <div className="space-y-3 rounded-lg border p-4">
+        <div className="h-5 w-40 animate-pulse rounded bg-muted" />
+        <div className="h-10 animate-pulse rounded bg-muted" />
+        <div className="h-10 animate-pulse rounded bg-muted" />
+        <div className="h-10 animate-pulse rounded bg-muted" />
       </div>
+      {/* Products skeleton */}
+      <div className="h-48 animate-pulse rounded-lg bg-muted" />
     </div>
   )
 }

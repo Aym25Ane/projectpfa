@@ -33,6 +33,12 @@ export default function ImpersonatePage() {
   const searchParams = useSearchParams()
   const token = searchParams.get("token")
 
+  // Get current locale from URL path
+  const currentLocale = React.useMemo(
+    () => (typeof window !== "undefined" ? window.location.pathname.split("/")[1] || "en" : "en"),
+    []
+  )
+
   const [status, setStatus] = React.useState<
     "validating" | "signing-in" | "success" | "error"
   >("validating")
@@ -53,7 +59,7 @@ export default function ImpersonatePage() {
       try {
         // Validate the token and get user info
         const response = await fetch(
-          `/api/admin/impersonate?token=${encodeURIComponent(token!)}`
+          `/api/admin/impersonate?token=${encodeURIComponent(token!)}&locale=${currentLocale}`
         )
 
         if (!response.ok) {

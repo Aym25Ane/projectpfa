@@ -430,12 +430,15 @@ export function getUsersTableColumns({
         const handleLoginAs = async () => {
           setIsImpersonating(true)
           try {
+            // Get current locale from URL path
+            const currentLocale = window.location.pathname.split("/")[1] || "en"
+
             const response = await fetch("/api/admin/impersonate", {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
               },
-              body: JSON.stringify({ userId: row.original.id }),
+              body: JSON.stringify({ userId: row.original.id, locale: currentLocale }),
             })
 
             if (!response.ok) {
@@ -448,7 +451,7 @@ export function getUsersTableColumns({
             const data = await response.json()
 
             // Navigate to impersonation page (same window - replaces current session)
-            const impersonateUrl = `/en/impersonate?token=${encodeURIComponent(data.token)}`
+            const impersonateUrl = `/${currentLocale}/impersonate?token=${encodeURIComponent(data.token)}`
             toast.success(`Logging in as ${data.targetUser.name}...`)
 
             // Use window.location to navigate (this will replace the admin session)

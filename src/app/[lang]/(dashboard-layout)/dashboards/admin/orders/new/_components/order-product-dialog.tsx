@@ -10,7 +10,6 @@ import {
   Package2,
   Plus,
   ShoppingCart,
-  TrendingUp,
 } from "lucide-react"
 
 import type { VariantDisplaySource } from "@/lib/variant-display"
@@ -396,7 +395,7 @@ export function OrderProductDialog({
                   </CardContent>
                 </Card>
 
-                <div className="grid grid-cols-3 gap-3 sm:gap-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4">
                   <Card>
                     <CardHeader className="pb-2">
                       <CardTitle className="text-xs font-medium uppercase tracking-wide sm:text-sm">
@@ -427,26 +426,6 @@ export function OrderProductDialog({
                       <p className="text-xs text-muted-foreground">
                         {summaryDictionary?.available?.caption ??
                           "Ready for sale"}
-                      </p>
-                    </CardContent>
-                  </Card>
-
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide sm:text-sm">
-                        <TrendingUp className="h-4 w-4" />
-                        {summaryDictionary?.totalValue?.label ?? "Total Value"}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="text-lg font-bold sm:text-2xl">
-                        {formatPrice(
-                          productData.totalQuantity * productData.sellingPrice
-                        )}
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        {summaryDictionary?.totalValue?.caption ??
-                          "Inventory valuation"}
                       </p>
                     </CardContent>
                   </Card>

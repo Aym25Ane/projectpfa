@@ -8,18 +8,22 @@ import { FileText } from "lucide-react"
 interface OrderNotesFormProps {
   value: string
   onChange: (value: string) => void
+  dictionary?: {
+    label?: string
+    placeholder?: string
+  }
 }
 
-export function OrderNotesForm({ value, onChange }: OrderNotesFormProps) {
+export function OrderNotesForm({ value, onChange, dictionary }: OrderNotesFormProps) {
   return (
     <div className="space-y-2">
       <Label htmlFor="order-notes" className="flex items-center gap-2">
         <FileText className="h-4 w-4" />
-        Notes (Optional)
+        {dictionary?.label ?? "Notes (Optional)"}
       </Label>
       <Textarea
         id="order-notes"
-        placeholder="Add any special instructions, delivery notes, or comments about this order..."
+        placeholder={dictionary?.placeholder ?? "Add any special instructions, delivery notes, or comments about this order..."}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         rows={3}

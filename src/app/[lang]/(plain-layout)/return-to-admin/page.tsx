@@ -58,8 +58,9 @@ export default function ReturnToAdminPage() {
         setStatus("success")
 
         // Redirect to the users table
+        const currentLocale = window.location.pathname.split("/")[1] || "en"
         setTimeout(() => {
-          window.location.href = "/en/dashboards/admin/users"
+          window.location.href = `/${currentLocale}/dashboards/admin/users`
         }, 1000)
       } catch (err) {
         console.error("Return to admin error:", err)

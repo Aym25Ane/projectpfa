@@ -647,6 +647,38 @@
             "addSuccess": "تمت إضافة {product} إلى السلة",
             "addFailed": "فشل إضافة المنتج إلى السلة"
           }
+        },
+        "cartTable": {
+          "emptyState": {
+            "title": "لا توجد عناصر في السلة",
+            "description": "أضف بعض المنتجات إلى السلة لرؤيتها هنا"
+          },
+          "mobile": {
+            "code": "الرمز:",
+            "available": "متاح",
+            "lowStock": "مخزون منخفض",
+            "adminPrice": "سعر الإدارة",
+            "customerPrice": "سعر العميل",
+            "quantity": "الكمية",
+            "total": "المجموع"
+          },
+          "table": {
+            "image": "الصورة",
+            "product": "المنتج",
+            "adminPrice": "سعر الإدارة",
+            "customerPrice": "سعر العميل",
+            "quantity": "الكمية",
+            "total": "المجموع",
+            "actions": "الإجراءات"
+          },
+          "summary": {
+            "totalItems": "إجمالي العناصر:",
+            "totalAmount": "المبلغ الإجمالي"
+          }
+        },
+        "notesForm": {
+          "label": "ملاحظات (اختياري)",
+          "placeholder": "أضف أي تعليمات خاصة أو ملاحظات التوصيل أو تعليقات حول هذا الطلب..."
         }
       },
       "details": {

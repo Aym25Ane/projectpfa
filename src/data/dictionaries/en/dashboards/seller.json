@@ -660,6 +660,38 @@
             "addSuccess": "Added {product} to cart",
             "addFailed": "Failed to add product to cart"
           }
+        },
+        "cartTable": {
+          "emptyState": {
+            "title": "No Items in Cart",
+            "description": "Add some products to the cart to see them here"
+          },
+          "mobile": {
+            "code": "Code:",
+            "available": "available",
+            "lowStock": "Low Stock",
+            "adminPrice": "Admin Price",
+            "customerPrice": "Customer Price",
+            "quantity": "Quantity",
+            "total": "Total"
+          },
+          "table": {
+            "image": "Image",
+            "product": "Product",
+            "adminPrice": "Admin Price",
+            "customerPrice": "Customer Price",
+            "quantity": "Quantity",
+            "total": "Total",
+            "actions": "Actions"
+          },
+          "summary": {
+            "totalItems": "Total Items:",
+            "totalAmount": "Total Amount"
+          }
+        },
+        "notesForm": {
+          "label": "Notes (Optional)",
+          "placeholder": "Add any special instructions, delivery notes, or comments about this order..."
         }
       },
       "details": {
