@@ -62,6 +62,7 @@ export function SinglePageOrderEdit({
       address: order.address,
       city: order.deliveryFee.city,
       notes: order.notes || "",
+      deliveryFeeId: order.deliveryFee.id,
       deliveryFee: order.deliveryFeeAmount, // Use actual delivery fee amount
     })
   )
@@ -74,6 +75,7 @@ export function SinglePageOrderEdit({
     address: order.address,
     city: order.deliveryFee.city,
     notes: order.notes || "",
+    deliveryFeeId: order.deliveryFee.id,
     deliveryFee: order.deliveryFeeAmount,
   })
 
