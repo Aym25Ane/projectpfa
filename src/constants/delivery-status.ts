@@ -675,12 +675,30 @@ export function normalizeStatusCode(status: string): string {
     .trim()
 }
 
-// Build a normalized lookup map for GLOG status matching
+/**
+ * Aggressively normalize a French status string by:
+ * 1. Stripping accents
+ * 2. Lowercasing
+ * 3. Collapsing doubled consonants (ss→s, ll→l, tt→t, etc.)
+ *
+ * This handles typos like "Ramasée" (one s) vs "Ramassée" (two s's).
+ * e.g. "Ramassée" → "ramasee", "Ramasée" → "ramasee"
+ */
+export function fuzzyNormalizeStatus(status: string): string {
+  return normalizeStatusCode(status).replace(/([bcdfghjklmnpqrstvwxyz])\1+/g, "$1")
+}
+
+// Build normalized lookup maps for GLOG status matching (lazy-initialized)
 const _glogNormalizedMap = new Map<string, InternalDeliveryStatus>()
+const _glogFuzzyMap = new Map<string, InternalDeliveryStatus>()
 
 /**
- * Resolve a G-LOG status to an internal status using accent-insensitive matching.
- * First tries exact match in GLOG_STATUS_MAPPING, then falls back to normalized matching.
+ * Resolve a G-LOG status to an internal status.
+ * Uses a 3-tier matching strategy:
+ * 1. Exact match against GLOG_STATUS_MAPPING
+ * 2. Accent-insensitive match (strips diacritics)
+ * 3. Fuzzy match (also collapses doubled consonants for typo tolerance)
+ *
  * Returns null if no mapping is found.
  */
 export function resolveGlogStatus(
@@ -691,16 +709,22 @@ export function resolveGlogStatus(
     return GLOG_STATUS_MAPPING[externalStatus]!
   }
 
-  // 2. Build normalized map lazily
+  // 2. Build normalized maps lazily
   if (_glogNormalizedMap.size === 0) {
     for (const [key, value] of Object.entries(GLOG_STATUS_MAPPING)) {
       _glogNormalizedMap.set(normalizeStatusCode(key), value)
+      _glogFuzzyMap.set(fuzzyNormalizeStatus(key), value)
     }
   }
 
-  // 3. Normalized (accent-insensitive) match
+  // 3. Accent-insensitive match
   const normalized = normalizeStatusCode(externalStatus)
-  return _glogNormalizedMap.get(normalized) ?? null
+  const accentMatch = _glogNormalizedMap.get(normalized)
+  if (accentMatch) return accentMatch
+
+  // 4. Fuzzy match (collapses doubled consonants)
+  const fuzzy = fuzzyNormalizeStatus(externalStatus)
+  return _glogFuzzyMap.get(fuzzy) ?? null
 }
 
 // Ozone status code mapping (for seeding and webhook handling)
@@ -1148,6 +1172,8 @@ export const GLOG_STATUS_MAPPING: Record<string, InternalDeliveryStatus> = {
   Retournée: "RETURNED", // feminine variation of Retour
   "En retour": "RETURNED", // alternative return status
   Expediée: "SENT", // accent variation (missing accent on first e)
+  Ramasée: "PICKED_UP", // G-LOG typo: single 's' instead of double 'ss'
+  Ramasee: "PICKED_UP", // no accent + single 's'
   "Reportee": "POSTPONED", // no accent variation
   "Reporté": "POSTPONED", // masculine variation
   "Livree": "DELIVERED", // no accent variation
@@ -1479,12 +1505,21 @@ export const GLOG_STATUSES = [
     isSuccess: true,
     isFailure: false,
   },
-  // === Accent variations (G-LOG API may return inconsistent accents) ===
+  // === Accent & spelling variations (G-LOG API may return inconsistent accents/spelling) ===
   {
     code: "Expediée",
-    name: "Shipped (alt)",
+    name: "Shipped (accent variant)",
     nameFr: "Expediée",
     color: "#0000ff",
+    isTerminal: false,
+    isSuccess: false,
+    isFailure: false,
+  },
+  {
+    code: "Ramasée",
+    name: "Picked Up (typo variant)",
+    nameFr: "Ramasée",
+    color: "#ffba57",
     isTerminal: false,
     isSuccess: false,
     isFailure: false,

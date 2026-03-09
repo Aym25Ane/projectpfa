@@ -53,7 +53,7 @@ export function SyncResultsDialog({
 
   return (
     <Dialog open onOpenChange={() => onClose()}>
-      <DialogContent className="w-[600px] max-h-[80vh] flex flex-col">
+      <DialogContent className="w-[600px] max-w-[95vw] max-h-[80vh] flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <RefreshCw className="h-5 w-5" />
@@ -91,7 +91,7 @@ export function SyncResultsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 max-h-[50vh]">
+        <ScrollArea className="flex-1 min-h-0 max-h-[60vh]">
           <div className="space-y-1.5 pr-4">
             {results.results.map((r) => (
               <div
