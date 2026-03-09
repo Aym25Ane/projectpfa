@@ -473,14 +473,30 @@ export async function editOrder(
 
         // Create or update customer
         if (customerId) {
-          // Update existing customer's name and phone
-          await tx.customer.update({
-            where: { id: customerId },
-            data: {
-              name: validatedInput.customerInfo.name,
-              phone: validatedInput.customerInfo.phone,
-            },
+          // Check if phone already belongs to a different customer
+          const existingByPhone = await tx.customer.findUnique({
+            where: { phone: validatedInput.customerInfo.phone },
           })
+
+          if (existingByPhone && existingByPhone.id !== customerId) {
+            // Phone belongs to another customer — switch to that customer
+            customerId = existingByPhone.id
+            await tx.customer.update({
+              where: { id: existingByPhone.id },
+              data: {
+                name: validatedInput.customerInfo.name,
+              },
+            })
+          } else {
+            // Same customer or phone is free — safe to update
+            await tx.customer.update({
+              where: { id: customerId },
+              data: {
+                name: validatedInput.customerInfo.name,
+                phone: validatedInput.customerInfo.phone,
+              },
+            })
+          }
         } else {
           // No customerId — look up by phone or create new
           const existingCustomer = await tx.customer.findUnique({

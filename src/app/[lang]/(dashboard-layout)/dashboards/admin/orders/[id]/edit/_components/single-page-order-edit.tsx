@@ -333,7 +333,7 @@ export function SinglePageOrderEdit({
 
       const editData = {
         id: orderId,
-        customerId: order.customerId,
+        customerId: customerInfo.id ?? order.customerId,
         customerInfo: {
           name: customerInfo.name,
           phone: customerInfo.phone,
