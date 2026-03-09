@@ -16,6 +16,11 @@ import {
   getExternalCityRef,
   supportsDeliveryNotes,
 } from "@/lib/delivery-client"
+import {
+  GLOG_STATUS_MAPPING,
+  GLOG_STATUSES,
+  resolveGlogStatus,
+} from "@/constants/delivery-status"
 import { getLastStatus as glogGetLastStatus } from "@/lib/glog-api"
 import { getParcelInfo as ozoneGetParcelInfo } from "@/lib/ozone-api"
 import { db } from "@/lib/prisma"
@@ -2128,7 +2133,7 @@ export async function syncDeliveryStatusesFromAPI(input: {
         }
 
         // Look up the external status in our database
-        const externalStatus = await db.deliveryCompanyStatus.findFirst({
+        let externalStatus = await db.deliveryCompanyStatus.findFirst({
           where: {
             companyId: company.id,
             code: externalStatusCode,
@@ -2136,6 +2141,45 @@ export async function syncDeliveryStatusesFromAPI(input: {
           },
           include: { statusMapping: true },
         })
+
+        // FALLBACK: If not found in DB and this is G-LOG, try accent-insensitive
+        // matching against the hardcoded mapping and auto-seed the status + mapping
+        if (!externalStatus && code === "GLOG") {
+          const resolvedInternal = resolveGlogStatus(externalStatusCode)
+
+          if (resolvedInternal) {
+            // Find seed data for this status (or build a default)
+            const seedData = GLOG_STATUSES.find(
+              (s) => s.code === externalStatusCode
+            )
+
+            // Auto-create the DeliveryCompanyStatus + DeliveryStatusMapping
+            const created = await db.deliveryCompanyStatus.create({
+              data: {
+                companyId: company.id,
+                code: externalStatusCode,
+                name: seedData?.name ?? externalStatusCode,
+                nameFr: seedData?.nameFr ?? externalStatusCode,
+                color: seedData?.color ?? "#808080",
+                isTerminal: seedData?.isTerminal ?? false,
+                isSuccess: seedData?.isSuccess ?? false,
+                isFailure: seedData?.isFailure ?? false,
+                isActive: true,
+                statusMapping: {
+                  create: {
+                    internalStatus: resolvedInternal,
+                  },
+                },
+              },
+              include: { statusMapping: true },
+            })
+
+            externalStatus = created
+            console.info(
+              `[API Sync] Auto-seeded G-LOG status "${externalStatusCode}" → ${resolvedInternal}`
+            )
+          }
+        }
 
         if (!externalStatus) {
           results.push({

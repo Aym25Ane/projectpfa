@@ -22,6 +22,10 @@ import type {
 } from "./types"
 import { getWebhookConfig } from "./types"
 
+import {
+  GLOG_STATUSES,
+  resolveGlogStatus,
+} from "@/constants/delivery-status"
 import { createOrderBenefit, voidOrderBenefit } from "@/lib/benefits/service"
 import { db } from "@/lib/prisma"
 
@@ -269,7 +273,7 @@ export async function processWebhookStatusUpdate(
     }
 
     // 2. Find the external status in our database
-    const externalStatus = await db.deliveryCompanyStatus.findFirst({
+    let externalStatus = await db.deliveryCompanyStatus.findFirst({
       where: {
         companyId,
         code: statusUpdate.externalStatusCode,
@@ -279,6 +283,52 @@ export async function processWebhookStatusUpdate(
         statusMapping: true,
       },
     })
+
+    // FALLBACK: If not found, check if this is a G-LOG company and try
+    // accent-insensitive matching against the hardcoded mapping, then auto-seed
+    if (!externalStatus) {
+      const company = await db.deliveryCompany.findUnique({
+        where: { id: companyId },
+        select: { code: true },
+      })
+
+      if (company?.code?.toUpperCase() === "GLOG") {
+        const resolvedInternal = resolveGlogStatus(
+          statusUpdate.externalStatusCode
+        )
+
+        if (resolvedInternal) {
+          const seedData = GLOG_STATUSES.find(
+            (s) => s.code === statusUpdate.externalStatusCode
+          )
+
+          const created = await db.deliveryCompanyStatus.create({
+            data: {
+              companyId,
+              code: statusUpdate.externalStatusCode,
+              name: seedData?.name ?? statusUpdate.externalStatusCode,
+              nameFr: seedData?.nameFr ?? statusUpdate.externalStatusCode,
+              color: seedData?.color ?? "#808080",
+              isTerminal: seedData?.isTerminal ?? false,
+              isSuccess: seedData?.isSuccess ?? false,
+              isFailure: seedData?.isFailure ?? false,
+              isActive: true,
+              statusMapping: {
+                create: {
+                  internalStatus: resolvedInternal,
+                },
+              },
+            },
+            include: { statusMapping: true },
+          })
+
+          externalStatus = created
+          console.info(
+            `[Webhook] Auto-seeded G-LOG status "${statusUpdate.externalStatusCode}" → ${resolvedInternal}`
+          )
+        }
+      }
+    }
 
     if (!externalStatus) {
       // Log unmapped status for admin review

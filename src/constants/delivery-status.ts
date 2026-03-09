@@ -658,6 +658,51 @@ export const DELIVERY_STATUS_GROUPS = {
   ] as InternalDeliveryStatus[],
 }
 
+// ============ STATUS NORMALIZATION HELPERS ============
+
+/**
+ * Normalize a French status string by removing diacritics (accents)
+ * and converting to lowercase. Used for fallback matching when
+ * delivery companies return inconsistent accent usage.
+ *
+ * e.g. "Expédiée" → "expediee", "Expediée" → "expediee"
+ */
+export function normalizeStatusCode(status: string): string {
+  return status
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+}
+
+// Build a normalized lookup map for GLOG status matching
+const _glogNormalizedMap = new Map<string, InternalDeliveryStatus>()
+
+/**
+ * Resolve a G-LOG status to an internal status using accent-insensitive matching.
+ * First tries exact match in GLOG_STATUS_MAPPING, then falls back to normalized matching.
+ * Returns null if no mapping is found.
+ */
+export function resolveGlogStatus(
+  externalStatus: string
+): InternalDeliveryStatus | null {
+  // 1. Exact match
+  if (externalStatus in GLOG_STATUS_MAPPING) {
+    return GLOG_STATUS_MAPPING[externalStatus]!
+  }
+
+  // 2. Build normalized map lazily
+  if (_glogNormalizedMap.size === 0) {
+    for (const [key, value] of Object.entries(GLOG_STATUS_MAPPING)) {
+      _glogNormalizedMap.set(normalizeStatusCode(key), value)
+    }
+  }
+
+  // 3. Normalized (accent-insensitive) match
+  const normalized = normalizeStatusCode(externalStatus)
+  return _glogNormalizedMap.get(normalized) ?? null
+}
+
 // Ozone status code mapping (for seeding and webhook handling)
 // This maps Ozone's status codes to our internal statuses
 export const OZONE_STATUS_MAPPING: Record<string, InternalDeliveryStatus> = {
@@ -1102,6 +1147,17 @@ export const GLOG_STATUS_MAPPING: Record<string, InternalDeliveryStatus> = {
   "En cours de livraison": "IN_PROGRESS", // alternative name
   Retournée: "RETURNED", // feminine variation of Retour
   "En retour": "RETURNED", // alternative return status
+  Expediée: "SENT", // accent variation (missing accent on first e)
+  "Reportee": "POSTPONED", // no accent variation
+  "Reporté": "POSTPONED", // masculine variation
+  "Livree": "DELIVERED", // no accent variation
+  "Refusee": "REFUSED", // no accent variation
+  "Annulee": "CANCELLED", // no accent variation
+  "Programmee": "SCHEDULED", // no accent variation
+  "Ramassee": "PICKED_UP", // no accent variation
+  "Remboursee": "REIMBURSED", // no accent variation
+  "Endommagee": "DAMAGED", // no accent variation
+  "Retournee": "RETURNED", // no accent variation
 
   // === Potential lifecycle statuses (not in API statuses list but may appear) ===
   Nouvelle: "NEW_PARCEL",
@@ -1421,6 +1477,16 @@ export const GLOG_STATUSES = [
     color: "#9ccc65",
     isTerminal: true,
     isSuccess: true,
+    isFailure: false,
+  },
+  // === Accent variations (G-LOG API may return inconsistent accents) ===
+  {
+    code: "Expediée",
+    name: "Shipped (alt)",
+    nameFr: "Expediée",
+    color: "#0000ff",
+    isTerminal: false,
+    isSuccess: false,
     isFailure: false,
   },
 ]
