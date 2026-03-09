@@ -17,7 +17,6 @@ import {
   supportsDeliveryNotes,
 } from "@/lib/delivery-client"
 import {
-  GLOG_STATUS_MAPPING,
   GLOG_STATUSES,
   resolveGlogStatus,
 } from "@/constants/delivery-status"
