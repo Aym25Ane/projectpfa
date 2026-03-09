@@ -8,6 +8,7 @@ import { Loader, X } from "lucide-react"
 import type { Table } from "@tanstack/react-table"
 
 import { cn } from "@/lib/utils"
+import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
@@ -134,6 +135,9 @@ interface DataTableActionBarSelectionProps<TData> {
 function DataTableActionBarSelection<TData>({
   table,
 }: DataTableActionBarSelectionProps<TData>) {
+  const labels = useDataTableLabels()
+  const ab = labels?.actionBar
+
   const onClearSelection = React.useCallback(() => {
     table.toggleAllRowsSelected(false)
   }, [table])
@@ -141,7 +145,7 @@ function DataTableActionBarSelection<TData>({
   return (
     <div className="flex h-7 items-center rounded-md border pr-1 pl-2.5">
       <span className="whitespace-nowrap text-xs">
-        {table.getFilteredSelectedRowModel ? table.getFilteredSelectedRowModel().rows.length : 0} selected
+        {(ab?.selected ?? "{count} selected").replace("{count}", String(table.getFilteredSelectedRowModel ? table.getFilteredSelectedRowModel().rows.length : 0))}
       </span>
       <Separator
         orientation="vertical"
@@ -162,9 +166,9 @@ function DataTableActionBarSelection<TData>({
           sideOffset={10}
           className="flex items-center gap-2 border bg-accent px-2 py-1 font-semibold text-foreground dark:bg-zinc-900 [&>span]:hidden"
         >
-          <p>Clear selection</p>
+          <p>{ab?.clearSelection ?? "Clear selection"}</p>
           <kbd className="select-none rounded border bg-background px-1.5 py-px font-mono font-normal text-[0.7rem] text-foreground shadow-xs">
-            <abbr title="Escape" className="no-underline">
+            <abbr title={ab?.escape ?? "Escape"} className="no-underline">
               Esc
             </abbr>
           </kbd>

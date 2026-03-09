@@ -471,15 +471,24 @@ export async function editOrder(
         //   reservation cleared) → adjust quantity directly
         const isReservedState = currentOrder.status === "NOT_CONFIRMED"
 
-        // Create or update customer if needed
-        if (!customerId) {
+        // Create or update customer
+        if (customerId) {
+          // Update existing customer's name and phone
+          await tx.customer.update({
+            where: { id: customerId },
+            data: {
+              name: validatedInput.customerInfo.name,
+              phone: validatedInput.customerInfo.phone,
+            },
+          })
+        } else {
+          // No customerId — look up by phone or create new
           const existingCustomer = await tx.customer.findUnique({
             where: { phone: validatedInput.customerInfo.phone },
           })
 
           if (existingCustomer) {
             customerId = existingCustomer.id
-            // Update existing customer info
             await tx.customer.update({
               where: { id: existingCustomer.id },
               data: {
@@ -487,7 +496,6 @@ export async function editOrder(
               },
             })
           } else {
-            // Create new customer
             const newCustomer = await tx.customer.create({
               data: {
                 phone: validatedInput.customerInfo.phone,

@@ -356,14 +356,19 @@ export function CustomerInfoForm({
                     <FormControl>
                       <Input
                         {...field}
+                        type="tel"
+                        inputMode="tel"
                         placeholder={
-                          placeholders?.phone ?? "Enter phone number"
+                          placeholders?.phone ?? "+212XXXXXXXXX or 0XXXXXXXXX"
                         }
                         disabled={disabled}
                         onChange={(e) => {
-                          field.onChange(e.target.value)
-                          handlePhoneInputChange(e.target.value)
+                          // Only allow digits, +, and spaces
+                          const sanitized = e.target.value.replace(/[^\d+\s]/g, "")
+                          field.onChange(sanitized)
+                          handlePhoneInputChange(sanitized)
                         }}
+                        dir="ltr"
                       />
                     </FormControl>
                     <FormMessage />

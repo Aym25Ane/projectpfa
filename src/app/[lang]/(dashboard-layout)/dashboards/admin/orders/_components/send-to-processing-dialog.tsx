@@ -28,6 +28,7 @@ interface SendToProcessingDialogProps {
   orders: OrderSummary[]
   onConfirm: () => void
   isPending: boolean
+  dictionary?: Record<string, any>
 }
 
 export function SendToProcessingDialog({
@@ -36,6 +37,7 @@ export function SendToProcessingDialog({
   orders,
   onConfirm,
   isPending,
+  dictionary,
 }: SendToProcessingDialogProps) {
   if (orders.length === 0) return null
 
@@ -45,21 +47,20 @@ export function SendToProcessingDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ArrowRight className="size-5 text-blue-600" />
-            Send to Processing
+            {dictionary?.title ?? "Send to Processing"}
           </DialogTitle>
           <DialogDescription>
-            Are you sure you want to send{" "}
+            {dictionary?.descriptionPrefix ?? "Are you sure you want to send"}{" "}
             <span className="font-semibold text-foreground">
-              {orders.length} order{orders.length > 1 ? "s" : ""}
+              {orders.length} {orders.length > 1 ? (dictionary?.orders ?? "orders") : (dictionary?.order ?? "order")}
             </span>{" "}
-            to processing? This action will change their status from Confirmed
-            to Processing.
+            {dictionary?.descriptionSuffix ?? "to processing? This action will change their status from Confirmed to Processing."}
           </DialogDescription>
         </DialogHeader>
 
         {orders.length > 0 && (
           <div className="space-y-2">
-            <span className="text-sm font-medium">Orders to process:</span>
+            <span className="text-sm font-medium">{dictionary?.ordersToProcess ?? "Orders to process:"}</span>
             <ScrollArea className="max-h-[200px] rounded-md border">
               <div className="p-3 space-y-2">
                 {orders.map((order) => (
@@ -72,11 +73,11 @@ export function SendToProcessingDialog({
                         {order.orderNumber}
                       </span>
                       <span className="text-muted-foreground">
-                        - {order.customerName || "Unknown"}
+                        - {order.customerName || (dictionary?.unknown ?? "Unknown")}
                       </span>
                     </div>
                     <Badge variant="secondary" className="text-xs">
-                      {order.itemsCount} item{order.itemsCount > 1 ? "s" : ""}
+                      {dictionary?.itemCount?.replace("{count}", String(order.itemsCount)) ?? `${order.itemsCount} item${order.itemsCount > 1 ? "s" : ""}`}
                     </Badge>
                   </div>
                 ))}
@@ -91,11 +92,11 @@ export function SendToProcessingDialog({
             onClick={() => onOpenChange(false)}
             disabled={isPending}
           >
-            Cancel
+            {dictionary?.cancel ?? "Cancel"}
           </Button>
           <Button onClick={onConfirm} disabled={isPending}>
             {isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
-            Confirm
+            {dictionary?.confirm ?? "Confirm"}
           </Button>
         </DialogFooter>
       </DialogContent>

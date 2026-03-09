@@ -1,9 +1,15 @@
 import { z } from "zod"
 
 // Customer information validation for edit
+// Moroccan phone: +212XXXXXXXXX or 0XXXXXXXXX (9 digits after prefix)
+const moroccanPhoneRegex = /^(?:\+212|0)[5-7]\d{8}$/
+
 export const editCustomerInfoSchema = z.object({
   name: z.string().min(1, "Customer name is required"),
-  phone: z.string().min(10, "Phone number must be at least 10 digits"),
+  phone: z
+    .string()
+    .min(10, "Phone number must be at least 10 digits")
+    .regex(moroccanPhoneRegex, "Phone must be a valid Moroccan number (+212XXXXXXXXX or 0XXXXXXXXX)"),
   address: z.string().min(1, "Address is required"),
   city: z.string().min(1, "City is required"),
   notes: z.string().optional(),
@@ -88,7 +94,10 @@ export const editOrderCartSchema = z.object({
 
 // Customer lookup validation for edit
 export const editCustomerLookupSchema = z.object({
-  phone: z.string().min(10, "Phone number must be at least 10 digits"),
+  phone: z
+    .string()
+    .min(10, "Phone number must be at least 10 digits")
+    .regex(moroccanPhoneRegex, "Phone must be a valid Moroccan number (+212XXXXXXXXX or 0XXXXXXXXX)"),
   excludeOrderId: z.number().int().positive(), // Exclude current order from history
 })
 

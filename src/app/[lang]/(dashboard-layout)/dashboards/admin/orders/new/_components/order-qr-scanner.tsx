@@ -16,6 +16,27 @@ interface OrderQRScannerProps {
   onItemScanned: (item: OrderCartItem, isDuplicate: boolean) => void
   cartItems: OrderCartItem[]
   isProcessing: boolean
+  dictionary?: {
+    title?: string
+    processing?: string
+    status?: {
+      processingScans?: string
+      readyToScan?: string
+    }
+    scanned?: string
+    inCart?: string
+    queue?: string
+    label?: string
+    placeholder?: string
+    lastScan?: string
+    instructions?: string[]
+    toasts?: {
+      updated?: string
+      added?: string
+      invalidCode?: string
+      scanFailed?: string
+    }
+  }
 }
 
 export function OrderQRScanner({
@@ -23,6 +44,7 @@ export function OrderQRScanner({
   onItemScanned,
   cartItems,
   isProcessing,
+  dictionary,
 }: OrderQRScannerProps) {
   const [scannerInput, setScannerInput] = React.useState("")
   const [lastScan, setLastScan] = React.useState<string>("")
@@ -79,16 +101,16 @@ export function OrderQRScanner({
         setScanCount(prev => prev + 1)
         
         if (isDuplicate) {
-          toast.success(`Updated quantity for ${result.item.productName}`)
+          toast.success(dictionary?.toasts?.updated?.replace("{product}", result.item.productName) ?? `Updated quantity for ${result.item.productName}`)
         } else {
-          toast.success(`Added ${result.item.productName} to cart`)
+          toast.success(dictionary?.toasts?.added?.replace("{product}", result.item.productName) ?? `Added ${result.item.productName} to cart`)
         }
       } else {
-        const errorMessage = result.error || "Invalid QR code or product not available"
+        const errorMessage = result.error || (dictionary?.toasts?.invalidCode ?? "Invalid QR code or product not available")
         toast.error(errorMessage)
       }
     } catch (_error) {
-      const errorMessage = "Scanning failed"
+      const errorMessage = dictionary?.toasts?.scanFailed ?? "Scanning failed"
       toast.error(errorMessage)
     }
   }, [warehouseId, cartItems, onItemScanned])
@@ -201,11 +223,11 @@ export function OrderQRScanner({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Scan className="h-5 w-5" />
-          QR Code Scanner
+          {dictionary?.title ?? "QR Code Scanner"}
           {isActivelyScanning && (
             <Badge variant="secondary" className="ml-auto animate-pulse">
               <Zap className="h-3 w-3 mr-1" />
-              Processing
+              {dictionary?.processing ?? "Processing"}
             </Badge>
           )}
         </CardTitle>
@@ -216,16 +238,16 @@ export function OrderQRScanner({
           <div className="flex items-center gap-2">
             <div className={`w-2 h-2 rounded-full ${isActivelyScanning ? 'bg-yellow-500 animate-pulse' : 'bg-green-500'}`} />
             <span className="text-sm text-muted-foreground">
-              {isActivelyScanning ? 'Processing scans...' : 'Ready to scan'}
+              {isActivelyScanning ? (dictionary?.status?.processingScans ?? 'Processing scans...') : (dictionary?.status?.readyToScan ?? 'Ready to scan')}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="outline">
-              {scanCount} scanned
+              {dictionary?.scanned?.replace("{count}", String(scanCount)) ?? `${scanCount} scanned`}
             </Badge>
             <Badge variant="secondary" className="flex items-center gap-1">
               <ShoppingCart className="h-3 w-3" />
-              {cartItems.length} in cart
+              {dictionary?.inCart?.replace("{count}", String(cartItems.length)) ?? `${cartItems.length} in cart`}
             </Badge>
           </div>
         </div>
@@ -235,7 +257,7 @@ export function OrderQRScanner({
           <Alert>
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
-              {processingQueue.length} items in queue
+              {dictionary?.queue?.replace("{count}", String(processingQueue.length)) ?? `${processingQueue.length} items in queue`}
             </AlertDescription>
           </Alert>
         )}
@@ -244,7 +266,7 @@ export function OrderQRScanner({
         <form onSubmit={handleManualSubmit} className="space-y-4">
           <div className="space-y-2">
             <label htmlFor="scanner-input" className="text-sm font-medium">
-              Scan or enter QR code
+              {dictionary?.label ?? "Scan or enter QR code"}
             </label>
             <div className="flex gap-2">
               <Input
@@ -253,7 +275,7 @@ export function OrderQRScanner({
                 type="text"
                 value={scannerInput}
                 onChange={handleInputChange}
-                placeholder="Point scanner here or type QR code..."
+                placeholder={dictionary?.placeholder ?? "Point scanner here or type QR code..."}
                 className="font-mono"
                 disabled={isProcessing}
                 autoComplete="off"
@@ -283,7 +305,7 @@ export function OrderQRScanner({
           <div className="p-3 bg-muted rounded-lg">
             <div className="flex items-center gap-2 text-sm">
               <CheckCircle className="h-4 w-4 text-green-600" />
-              <span className="font-medium">Last scan:</span>
+              <span className="font-medium">{dictionary?.lastScan ?? "Last scan:"}</span>
               <code className="text-xs bg-background px-2 py-1 rounded">
                 {lastScan}
               </code>
@@ -293,10 +315,14 @@ export function OrderQRScanner({
 
         {/* Instructions */}
         <div className="text-xs text-muted-foreground space-y-1">
-          <p>• Point your handheld scanner at a QR code</p>
-          <p>• Only products from this warehouse will be added</p>
-          <p>• Duplicate scans will increase quantity</p>
-          <p>• Stock availability is checked in real-time</p>
+          {(dictionary?.instructions ?? [
+            "Point your handheld scanner at a QR code",
+            "Only products from this warehouse will be added",
+            "Duplicate scans will increase quantity",
+            "Stock availability is checked in real-time"
+          ]).map((instruction, i) => (
+            <p key={i}>• {instruction}</p>
+          ))}
         </div>
       </CardContent>
     </Card>

@@ -3,23 +3,26 @@ import { Suspense } from "react"
 import { notFound, redirect } from "next/navigation"
 import { auth } from "@/auth"
 
-import { getEffectiveSellerId } from "@/lib/data-scope"
+import type { LocaleType } from "@/types"
 
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { getEffectiveSellerId } from "@/lib/data-scope"
+import { getDictionary } from "@/lib/get-dictionary"
+
+import { Skeleton } from "@/components/ui/skeleton"
 import { SinglePageOrderEdit } from "../../../../admin/orders/[id]/edit/_components/single-page-order-edit"
-import { Shell } from "@/components/shell"
 import { getOrderForEdit } from "../../../../admin/orders/[id]/edit/_lib/queries"
 
 interface EditOrderPageProps {
   params: Promise<{
     id: string
-    lang: string
+    lang: LocaleType
   }>
 }
 
 export default async function SellerEditOrderPage(props: EditOrderPageProps) {
   const params = await props.params
   const orderId = parseInt(params.id)
+  const locale = params.lang
 
   // Check seller authorization
   const session = await auth()
@@ -30,8 +33,11 @@ export default async function SellerEditOrderPage(props: EditOrderPageProps) {
   // Get effective seller ID (handles team members)
   const effectiveSellerId = await getEffectiveSellerId(session.user.id)
 
-  // Fetch order data
-  const order = await getOrderForEdit(orderId)
+  // Fetch order data and dictionary in parallel
+  const [order, fullDictionary] = await Promise.all([
+    getOrderForEdit(orderId),
+    getDictionary(locale),
+  ])
 
   if (!order) {
     notFound()
@@ -48,63 +54,67 @@ export default async function SellerEditOrderPage(props: EditOrderPageProps) {
     redirect(`/dashboards/seller/orders/${orderId}`)
   }
 
+  const editDictionary = fullDictionary.sellerDashboard.orders?.edit
+  const createDictionary = fullDictionary.sellerDashboard.orders?.create
+
   return (
-    <Shell className="gap-6">
+    <div className="p-2 sm:p-4">
       <Suspense fallback={<EditOrderPageSkeleton />}>
         <SinglePageOrderEdit
           orderId={orderId}
           order={order}
           isSellerContext={true}
+          dictionary={editDictionary}
+          createDictionary={createDictionary}
         />
       </Suspense>
-    </Shell>
+    </div>
   )
 }
 
 function EditOrderPageSkeleton() {
   return (
-    <div className="space-y-6">
-      {/* Header skeleton */}
-      <Card>
-        <CardHeader>
-          <div className="h-6 w-48 bg-muted animate-pulse rounded" />
-          <div className="h-4 w-96 bg-muted animate-pulse rounded" />
-        </CardHeader>
-      </Card>
+    <div className="space-y-3">
+      {/* Warehouse bar skeleton */}
+      <div className="flex items-center gap-3 rounded-xl border p-3">
+        <Skeleton className="h-8 w-8 rounded-lg" />
+        <div className="flex-1 space-y-1">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-3 w-48" />
+        </div>
+        <Skeleton className="h-5 w-12" />
+      </div>
 
-      {/* Content skeleton */}
-      <div className="space-y-6">
-        {/* Warehouse info skeleton */}
-        <Card>
-          <CardHeader>
-            <div className="h-5 w-32 bg-muted animate-pulse rounded" />
-          </CardHeader>
-          <CardContent>
-            <div className="h-20 bg-muted animate-pulse rounded-lg" />
-          </CardContent>
-        </Card>
+      {/* Customer section skeleton */}
+      <div className="rounded-xl border p-4">
+        <div className="flex items-center gap-2.5">
+          <Skeleton className="h-7 w-7 rounded-full" />
+          <Skeleton className="h-4 w-36" />
+        </div>
+      </div>
 
-        {/* Customer info skeleton */}
-        <Card>
-          <CardHeader>
-            <div className="h-5 w-32 bg-muted animate-pulse rounded" />
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-10 bg-muted animate-pulse rounded" />
-            ))}
-          </CardContent>
-        </Card>
+      {/* Products skeleton */}
+      <div className="rounded-xl border">
+        <div className="p-4 flex items-center gap-2.5">
+          <Skeleton className="h-7 w-7 rounded-full" />
+          <Skeleton className="h-4 w-24" />
+        </div>
+        <div className="border-t p-4">
+          <Skeleton className="h-48 w-full rounded-lg" />
+        </div>
+      </div>
 
-        {/* Products skeleton */}
-        <Card>
-          <CardHeader>
-            <div className="h-5 w-32 bg-muted animate-pulse rounded" />
-          </CardHeader>
-          <CardContent>
-            <div className="h-64 bg-muted animate-pulse rounded" />
-          </CardContent>
-        </Card>
+      {/* Cart skeleton */}
+      <div className="rounded-xl border">
+        <div className="p-4 flex items-center gap-2.5">
+          <Skeleton className="h-7 w-7 rounded-full" />
+          <Skeleton className="h-4 w-28" />
+        </div>
+        <div className="border-t p-4 space-y-3">
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-14 w-full rounded-lg" />
+          ))}
+        </div>
       </div>
     </div>
   )

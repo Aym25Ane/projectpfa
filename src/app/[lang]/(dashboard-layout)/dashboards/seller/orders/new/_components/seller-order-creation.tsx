@@ -517,9 +517,9 @@ export function SellerOrderCreation({
           <div className="grid grid-cols-2 gap-2.5 text-sm sm:grid-cols-4">
             <div className="rounded-lg bg-muted/50 p-2.5">
               <span className="text-xs text-muted-foreground">
-                {totalsDictionary?.items ?? "Items"}
+                {totalsDictionary?.items ?? "Cost"}
               </span>
-              <p className="font-semibold tabular-nums">{totalItems}</p>
+              <p className="font-semibold tabular-nums">{formatAmount(totalCostPrice)}</p>
             </div>
             <div className="rounded-lg bg-muted/50 p-2.5">
               <span className="text-xs text-muted-foreground">

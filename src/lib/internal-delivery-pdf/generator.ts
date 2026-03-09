@@ -743,19 +743,22 @@ function generateSingleLabel(
   const actualRightX = ox + edgeMargin + leftColWidth + gutter
 
   // ========== HEADER BANNER (B&W optimized) ==========
-  doc.setFillColor(COLORS.black.r, COLORS.black.g, COLORS.black.b)
+  doc.setFillColor(COLORS.white.r, COLORS.white.g, COLORS.white.b)
   doc.rect(ox, oy + headerY, width, headerH, "F")
+  doc.setDrawColor(COLORS.black.r, COLORS.black.g, COLORS.black.b)
+  doc.setLineWidth(0.3)
+  doc.rect(ox, oy + headerY, width, headerH)
 
   if (BRAND_LOGO_DATA_URL) {
     doc.addImage(BRAND_LOGO_DATA_URL, "PNG", ox + 3, oy + headerY + 1, 34, 10)
   } else {
     doc.setFontSize(14)
     doc.setFont("helvetica", "bold")
-    doc.setTextColor(COLORS.white.r, COLORS.white.g, COLORS.white.b)
+    doc.setTextColor(COLORS.black.r, COLORS.black.g, COLORS.black.b)
     doc.text("MAROC AFFILIATE", ox + 6, oy + headerY + 8)
   }
 
-  doc.setTextColor(COLORS.white.r, COLORS.white.g, COLORS.white.b)
+  doc.setTextColor(COLORS.black.r, COLORS.black.g, COLORS.black.b)
   doc.setFontSize(7)
   doc.setFont("helvetica", "bold")
   doc.text("Livraison Interne", ox + width - 4, oy + headerY + 5, { align: "right" })

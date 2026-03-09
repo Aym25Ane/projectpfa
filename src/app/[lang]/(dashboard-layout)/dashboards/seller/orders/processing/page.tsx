@@ -9,7 +9,10 @@ import {
 import { getOrdersSchema } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/validations"
 import { auth } from "@/auth"
 
+import type { LocaleType } from "@/types"
+
 import { getEffectiveSellerId } from "@/lib/data-scope"
+import { getDictionary } from "@/lib/get-dictionary"
 import { db } from "@/lib/prisma"
 import { hasPermission } from "@/lib/rbac"
 
@@ -20,14 +23,18 @@ import { Shell } from "@/components/shell"
 type SearchParams = Record<string, string | string[] | undefined>
 
 interface SellerProcessingOrdersPageProps {
+  params: Promise<{ lang: LocaleType }>
   searchParams: Promise<SearchParams>
 }
 
 export default async function SellerProcessingOrdersPage(
   props: SellerProcessingOrdersPageProps
 ) {
-  const searchParams = await props.searchParams
+  const [searchParams, { lang }] = await Promise.all([props.searchParams, props.params])
   const search = getOrdersSchema.parse(searchParams)
+
+  const dictionary = await getDictionary(lang)
+  const listDict = dictionary.sellerDashboard.orders?.list
 
   // Get current session
   const session = await auth()
@@ -68,10 +75,10 @@ export default async function SellerProcessingOrdersPage(
       <div className="flex flex-col space-y-2 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
-            Processing Orders
+            {listDict?.processing?.title ?? "Processing Orders"}
           </h1>
           <p className="text-muted-foreground">
-            Your orders currently being processed (view only)
+            {listDict?.processing?.description ?? "Your orders currently being processed (view only)"}
           </p>
         </div>
       </div>
@@ -98,7 +105,7 @@ export default async function SellerProcessingOrdersPage(
           />
         }
       >
-        <ProcessingOrdersTable promises={promises} isSellerContext />
+        <ProcessingOrdersTable promises={promises} isSellerContext dictionary={listDict} />
       </React.Suspense>
     </Shell>
   )

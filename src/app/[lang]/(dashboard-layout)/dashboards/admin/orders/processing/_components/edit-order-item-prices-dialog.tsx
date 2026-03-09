@@ -27,6 +27,7 @@ interface EditOrderItemPricesDialogProps {
   order: OrderWithRelations | null
   open: boolean
   onOpenChange: (open: boolean) => void
+  dictionary?: Record<string, any>
 }
 
 type EditableItem = {
@@ -42,6 +43,7 @@ export function EditOrderItemPricesDialog({
   order,
   open,
   onOpenChange,
+  dictionary,
 }: EditOrderItemPricesDialogProps) {
   const router = useRouter()
   const [items, setItems] = React.useState<EditableItem[]>([])
@@ -77,14 +79,16 @@ export function EditOrderItemPricesDialog({
 
     startSavingTransition(async () => {
       if (changedItems.length === 0) {
-        toast.info("No price changes to save")
+        toast.info(dictionary?.noChanges ?? "No price changes to save")
         return
       }
 
       for (const item of changedItems) {
         const nextPrice = Number(item.editedPrice)
         if (!Number.isFinite(nextPrice) || nextPrice < 0) {
-          toast.error(`Invalid price for ${item.name}`)
+          toast.error(
+            (dictionary?.invalidPrice ?? "Invalid price for {name}").replace("{name}", item.name)
+          )
           return
         }
       }
@@ -101,7 +105,9 @@ export function EditOrderItemPricesDialog({
         }
       }
 
-      toast.success(`Updated ${changedItems.length} product price(s)`)
+      toast.success(
+        (dictionary?.updated ?? "Updated {count} product price(s)").replace("{count}", String(changedItems.length))
+      )
       router.refresh()
       onOpenChange(false)
     })
@@ -123,9 +129,9 @@ export function EditOrderItemPricesDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Edit Product Prices</DialogTitle>
+          <DialogTitle>{dictionary?.title ?? "Edit Product Prices"}</DialogTitle>
           <DialogDescription>
-            Order #{order.orderNumber} • Update seller prices per product.
+            {(dictionary?.description ?? "Order #{orderNumber} \u2022 Update seller prices per product.").replace("{orderNumber}", String(order.orderNumber))}
           </DialogDescription>
         </DialogHeader>
 
@@ -137,15 +143,15 @@ export function EditOrderItemPricesDialog({
                   <div>
                     <p className="font-medium">{item.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {item.variant} • Qty: {item.quantity}
+                      {item.variant} • {dictionary?.qtyLabel ?? "Qty"}: {item.quantity}
                     </p>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Current: {formatPrice(item.originalPrice)}
+                    {dictionary?.currentLabel ?? "Current"}: {formatPrice(item.originalPrice)}
                   </p>
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor={`price-${item.id}`}>New price</Label>
+                  <Label htmlFor={`price-${item.id}`}>{dictionary?.newPrice ?? "New price"}</Label>
                   <Input
                     id={`price-${item.id}`}
                     type="number"
@@ -171,11 +177,11 @@ export function EditOrderItemPricesDialog({
 
         <DialogFooter className="justify-between gap-2 sm:justify-between">
           <div className="text-sm text-muted-foreground">
-            Updated items total: <span className="font-medium">{formatPrice(currentTotal)}</span>
+            {dictionary?.updatedTotal ?? "Updated items total"}: <span className="font-medium">{formatPrice(currentTotal)}</span>
           </div>
           <Button onClick={handleSave} disabled={isSaving || changedItems.length === 0}>
             {isSaving ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
-            Save Prices
+            {dictionary?.savePrices ?? "Save Prices"}
           </Button>
         </DialogFooter>
       </DialogContent>

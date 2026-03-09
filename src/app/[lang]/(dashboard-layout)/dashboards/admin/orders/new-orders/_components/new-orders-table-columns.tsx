@@ -44,6 +44,7 @@ interface GetNewOrdersTableColumnsProps {
   warehouseOptions?: Array<{ id: number; name: string; city: string }>
   isWarehouseContext?: boolean
   isSellerContext?: boolean
+  dictionary?: Record<string, any>
   setRowAction: React.Dispatch<
     React.SetStateAction<DataTableRowAction<OrderWithRelations> | null>
   >
@@ -55,6 +56,7 @@ export function getNewOrdersTableColumns({
   warehouseOptions = [],
   isWarehouseContext = false,
   isSellerContext = false,
+  dictionary,
   setRowAction,
 }: GetNewOrdersTableColumnsProps): ColumnDef<OrderWithRelations>[] {
   // Filter status counts to only show NOT_CONFIRMED and CONFIRMED
@@ -75,7 +77,7 @@ export function getNewOrdersTableColumns({
             (table.getIsSomePageRowsSelected() && "indeterminate")
           }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
+          aria-label={dictionary?.columns?.selectAll ?? "Select all"}
           className="translate-y-0.5"
         />
       ),
@@ -83,7 +85,7 @@ export function getNewOrdersTableColumns({
         <Checkbox
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
+          aria-label={dictionary?.columns?.selectRow ?? "Select row"}
           className="translate-y-0.5"
         />
       ),
@@ -96,7 +98,7 @@ export function getNewOrdersTableColumns({
       id: "createdAt",
       accessorKey: "createdAt",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Date" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.date ?? "Date"} />
       ),
       cell: ({ cell }) => {
         const date = cell.getValue<Date>()
@@ -105,19 +107,19 @@ export function getNewOrdersTableColumns({
           day: "2-digit",
           year: "numeric",
         })
-        const timeStr = new Date(date).toLocaleTimeString("en-US", {
+        const timeStr = new Date(date).toLocaleTimeString(dictionary?.locale ?? "en-US", {
           hour: "2-digit",
           minute: "2-digit",
           hour12: false,
         })
         return (
           <span className="whitespace-nowrap text-sm">
-            {dateStr} at {timeStr}
+            {dateStr} {dictionary?.at ?? "at"} {timeStr}
           </span>
         )
       },
       meta: {
-        label: "Date",
+        label: dictionary?.columns?.date ?? "Date",
         variant: "dateRange",
         icon: CalendarIcon,
       },
@@ -130,7 +132,7 @@ export function getNewOrdersTableColumns({
       accessorFn: (row) =>
         `${row.orderNumber} ${row.customer.name} ${row.customer.phone}`,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Order" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.order ?? "Order"} />
       ),
       cell: ({ row }) => (
         <Button
@@ -146,8 +148,8 @@ export function getNewOrdersTableColumns({
         </Button>
       ),
       meta: {
-        label: "Search",
-        placeholder: "Search by order, name, or phone...",
+        label: dictionary?.columns?.search ?? "Search",
+        placeholder: dictionary?.columns?.searchPlaceholder ?? "Search by order, name, or phone...",
         variant: "text",
         icon: User,
       },
@@ -159,14 +161,14 @@ export function getNewOrdersTableColumns({
       id: "customerName",
       accessorFn: (row) => row.customer.name,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Client" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.client ?? "Client"} />
       ),
       cell: ({ row }) => (
         <div className="flex items-center gap-2 whitespace-nowrap">
           <span className="text-sm">{row.original.customer.name}</span>
           {row.original.customer.isBlacklisted && (
             <Badge variant="destructive" className="text-xs">
-              Blacklisted
+              {dictionary?.columns?.blacklisted ?? "Blacklisted"}
             </Badge>
           )}
         </div>
@@ -179,7 +181,7 @@ export function getNewOrdersTableColumns({
       id: "phone",
       accessorFn: (row) => row.customer.phone,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Phone" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.phone ?? "Phone"} />
       ),
       cell: ({ row }) => (
         <span className="whitespace-nowrap font-mono text-sm">
@@ -194,7 +196,7 @@ export function getNewOrdersTableColumns({
       id: "address",
       accessorKey: "address",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Address" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.address ?? "Address"} />
       ),
       cell: ({ row }) => (
         <span
@@ -212,11 +214,11 @@ export function getNewOrdersTableColumns({
       id: "totalPrice",
       accessorKey: "totalPrice",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Price" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.price ?? "Price"} />
       ),
       cell: ({ row }) => (
         <span className="whitespace-nowrap font-medium text-green-600">
-          {Math.round(row.getValue<number>("totalPrice"))} DH
+          {Math.round(row.getValue<number>("totalPrice"))} {dictionary?.columns?.currency ?? "DH"}
         </span>
       ),
       enableColumnFilter: false,
@@ -228,7 +230,7 @@ export function getNewOrdersTableColumns({
       accessorFn: (row) =>
         `${row.deliveryFee.city} (${formatPrice(row.deliveryFeeAmount)})`,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="City" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.city ?? "City"} />
       ),
       cell: ({ row }) => (
         <span className="whitespace-nowrap text-sm">
@@ -249,7 +251,7 @@ export function getNewOrdersTableColumns({
           )
           .join(", "),
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Items" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.items ?? "Items"} />
       ),
       cell: ({ row }) => (
         <div className="whitespace-nowrap">
@@ -275,7 +277,7 @@ export function getNewOrdersTableColumns({
       id: "note",
       accessorFn: (row) => row.notes || "",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Note" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.note ?? "Note"} />
       ),
       cell: ({ row }) =>
         row.original.notes ? (
@@ -297,7 +299,7 @@ export function getNewOrdersTableColumns({
       accessorFn: (row) =>
         row.orderItems.reduce((sum, item) => sum + item.quantity, 0),
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Qty" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.qty ?? "Qty"} />
       ),
       cell: ({ row }) => {
         const totalQuantity = row.original.orderItems.reduce(
@@ -316,16 +318,16 @@ export function getNewOrdersTableColumns({
       id: "status",
       accessorKey: "status",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Status" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.status ?? "Status"} />
       ),
       cell: ({ row }) => {
         const status = row.getValue<string>("status")
         const statusConfig: Record<string, { color: string; label: string }> = {
           NOT_CONFIRMED: {
             color: "bg-yellow-100 text-yellow-800",
-            label: "Not Confirmed",
+            label: dictionary?.statusLabels?.NOT_CONFIRMED ?? "Not Confirmed",
           },
-          CONFIRMED: { color: "bg-blue-100 text-blue-800", label: "Confirmed" },
+          CONFIRMED: { color: "bg-blue-100 text-blue-800", label: dictionary?.statusLabels?.CONFIRMED ?? "Confirmed" },
         }
         const config = statusConfig[status] || {
           color: "bg-gray-100 text-gray-800",
@@ -341,14 +343,15 @@ export function getNewOrdersTableColumns({
         )
       },
       meta: {
-        label: "Status",
+        label: dictionary?.columns?.status ?? "Status",
         variant: "multiSelect",
         options: Object.entries(filteredStatusCounts).map(([status, count]) => {
-          const readableStatus =
-            status.charAt(0).toUpperCase() +
-            status.slice(1).toLowerCase().replace(/_/g, " ")
+          const statusLabelMap: Record<string, string> = {
+            NOT_CONFIRMED: dictionary?.statusLabels?.NOT_CONFIRMED ?? "Not Confirmed",
+            CONFIRMED: dictionary?.statusLabels?.CONFIRMED ?? "Confirmed",
+          }
           return {
-            label: readableStatus,
+            label: statusLabelMap[status.toUpperCase()] ?? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase().replace(/_/g, " "),
             value: status.toUpperCase(),
             count,
             icon: Filter,
@@ -365,7 +368,7 @@ export function getNewOrdersTableColumns({
       id: "seller",
       accessorFn: (row) => `${row.seller.firstName} ${row.seller.lastName}`,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Seller" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.seller ?? "Seller"} />
       ),
       cell: ({ row }) => (
         <span className="whitespace-nowrap text-sm">
@@ -380,7 +383,7 @@ export function getNewOrdersTableColumns({
       id: "warehouseId",
       accessorFn: (row) => row.fulfillmentWarehouse.name,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Warehouse" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.warehouse ?? "Warehouse"} />
       ),
       cell: ({ row }) => (
         <span className="whitespace-nowrap text-sm">
@@ -388,7 +391,7 @@ export function getNewOrdersTableColumns({
         </span>
       ),
       meta: {
-        label: "Warehouse",
+        label: dictionary?.columns?.warehouse ?? "Warehouse",
         variant: "multiSelect",
         options: warehouseOptions.map((warehouse) => ({
           label: `${warehouse.name} (${warehouse.city})`,
@@ -406,18 +409,18 @@ export function getNewOrdersTableColumns({
       id: "paymentStatus",
       accessorKey: "paymentStatus",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Payment" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.payment ?? "Payment"} />
       ),
       cell: ({ row }) => {
         const paymentStatus = row.getValue<string>("paymentStatus")
         const paymentMethod = row.original.paymentMethod
 
         const statusConfig = {
-          UNPAID: { color: "bg-red-100 text-red-800", label: "Unpaid" },
-          PAID: { color: "bg-green-100 text-green-800", label: "Paid" },
+          UNPAID: { color: "bg-red-100 text-red-800", label: dictionary?.paymentLabels?.UNPAID ?? "Unpaid" },
+          PAID: { color: "bg-green-100 text-green-800", label: dictionary?.paymentLabels?.PAID ?? "Paid" },
           REFUNDED: {
             color: "bg-orange-100 text-orange-800",
-            label: "Refunded",
+            label: dictionary?.paymentLabels?.REFUNDED ?? "Refunded",
           },
         }
 
@@ -440,13 +443,20 @@ export function getNewOrdersTableColumns({
         )
       },
       meta: {
-        label: "Payment Status",
+        label: dictionary?.columns?.paymentStatus ?? "Payment Status",
         variant: "multiSelect",
-        options: Object.entries(paymentStatusCounts).map(([status]) => ({
-          label: status.charAt(0).toUpperCase() + status.slice(1),
-          value: status.toUpperCase(),
-          icon: CreditCard,
-        })),
+        options: Object.entries(paymentStatusCounts).map(([status]) => {
+          const paymentLabelMap: Record<string, string> = {
+            UNPAID: dictionary?.paymentLabels?.UNPAID ?? "Unpaid",
+            PAID: dictionary?.paymentLabels?.PAID ?? "Paid",
+            REFUNDED: dictionary?.paymentLabels?.REFUNDED ?? "Refunded",
+          }
+          return {
+            label: paymentLabelMap[status.toUpperCase()] ?? status.charAt(0).toUpperCase() + status.slice(1),
+            value: status.toUpperCase(),
+            icon: CreditCard,
+          }
+        }),
         icon: CreditCard,
       },
       enableColumnFilter: true,
@@ -463,7 +473,7 @@ export function getNewOrdersTableColumns({
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button
-                aria-label="Open menu"
+                aria-label={dictionary?.actions?.openMenu ?? "Open menu"}
                 variant="ghost"
                 className="flex size-8 p-0 data-[state=open]:bg-muted"
               >
@@ -475,11 +485,11 @@ export function getNewOrdersTableColumns({
                 <Link
                   href={`/dashboards/${isSellerContext ? "seller" : isWarehouseContext ? "warehouse" : "admin"}/orders/${row.original.id}/edit`}
                 >
-                  Edit Order
+                  {dictionary?.actions?.editOrder ?? "Edit Order"}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSub>
-                <DropdownMenuSubTrigger>Quick Actions</DropdownMenuSubTrigger>
+                <DropdownMenuSubTrigger>{dictionary?.actions?.quickActions ?? "Quick Actions"}</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
                   {status === "NOT_CONFIRMED" && (
                     <DropdownMenuItem
@@ -491,8 +501,8 @@ export function getNewOrdersTableColumns({
                               status: "CONFIRMED",
                             }),
                             {
-                              loading: "Confirming order...",
-                              success: "Order confirmed",
+                              loading: dictionary?.toasts?.confirming ?? "Confirming order...",
+                              success: dictionary?.toasts?.confirmed ?? "Order confirmed",
                               error: (err) => getErrorMessage(err),
                             }
                           )
@@ -500,7 +510,7 @@ export function getNewOrdersTableColumns({
                       }}
                       disabled={isUpdatePending}
                     >
-                      Confirm Order
+                      {dictionary?.actions?.confirmOrder ?? "Confirm Order"}
                     </DropdownMenuItem>
                   )}
                   {status === "CONFIRMED" && !isSellerContext && (
@@ -513,8 +523,8 @@ export function getNewOrdersTableColumns({
                               status: "PROCESSING",
                             }),
                             {
-                              loading: "Sending to processing...",
-                              success: "Order sent to processing",
+                              loading: dictionary?.toasts?.sendingToProcessing ?? "Sending to processing...",
+                              success: dictionary?.toasts?.sentToProcessing ?? "Order sent to processing",
                               error: (err) => getErrorMessage(err),
                             }
                           )
@@ -522,7 +532,7 @@ export function getNewOrdersTableColumns({
                       }}
                       disabled={isUpdatePending}
                     >
-                      Send to Processing
+                      {dictionary?.actions?.sendToProcessing ?? "Send to Processing"}
                     </DropdownMenuItem>
                   )}
                   {status === "CONFIRMED" && (
@@ -535,8 +545,8 @@ export function getNewOrdersTableColumns({
                               status: "NOT_CONFIRMED",
                             }),
                             {
-                              loading: "Returning to not confirmed...",
-                              success: "Order returned to not confirmed",
+                              loading: dictionary?.toasts?.returning ?? "Returning to not confirmed...",
+                              success: dictionary?.toasts?.returned ?? "Order returned to not confirmed",
                               error: (err) => getErrorMessage(err),
                             }
                           )
@@ -544,13 +554,13 @@ export function getNewOrdersTableColumns({
                       }}
                       disabled={isUpdatePending}
                     >
-                      Return to Not Confirmed
+                      {dictionary?.actions?.returnToNotConfirmed ?? "Return to Not Confirmed"}
                     </DropdownMenuItem>
                   )}
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
               <DropdownMenuSub>
-                <DropdownMenuSubTrigger>Payment Status</DropdownMenuSubTrigger>
+                <DropdownMenuSubTrigger>{dictionary?.actions?.paymentStatus ?? "Payment Status"}</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
                   <DropdownMenuRadioGroup
                     value={row.original.paymentStatus}
@@ -565,8 +575,8 @@ export function getNewOrdersTableColumns({
                               | "REFUNDED",
                           }),
                           {
-                            loading: "Updating...",
-                            success: "Payment status updated",
+                            loading: dictionary?.toasts?.updating ?? "Updating...",
+                            success: dictionary?.toasts?.paymentUpdated ?? "Payment status updated",
                             error: (err) => getErrorMessage(err),
                           }
                         )
@@ -577,19 +587,19 @@ export function getNewOrdersTableColumns({
                       value="UNPAID"
                       disabled={isUpdatePending}
                     >
-                      Unpaid
+                      {dictionary?.paymentLabels?.UNPAID ?? "Unpaid"}
                     </DropdownMenuRadioItem>
                     <DropdownMenuRadioItem
                       value="PAID"
                       disabled={isUpdatePending}
                     >
-                      Paid
+                      {dictionary?.paymentLabels?.PAID ?? "Paid"}
                     </DropdownMenuRadioItem>
                     <DropdownMenuRadioItem
                       value="REFUNDED"
                       disabled={isUpdatePending}
                     >
-                      Refunded
+                      {dictionary?.paymentLabels?.REFUNDED ?? "Refunded"}
                     </DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
@@ -598,7 +608,7 @@ export function getNewOrdersTableColumns({
               <DropdownMenuItem
                 onSelect={() => setRowAction({ row, variant: "delete" })}
               >
-                Delete
+                {dictionary?.actions?.delete ?? "Delete"}
                 <DropdownMenuShortcut>⌘⌫</DropdownMenuShortcut>
               </DropdownMenuItem>
             </DropdownMenuContent>

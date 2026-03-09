@@ -15,20 +15,44 @@ interface EditOrderCartTableProps {
   onUpdateQuantity: (itemId: string, quantity: number) => void
   onUpdatePrice: (itemId: string, price: number) => void
   onRemoveItem: (itemId: string) => void
+  dictionary?: {
+    emptyState?: string
+    headers?: {
+      product?: string
+      variant?: string
+      price?: string
+      quantity?: string
+      total?: string
+      status?: string
+      actions?: string
+    }
+    original?: string
+    available?: string
+    badges?: {
+      existing?: string
+      new?: string
+      modified?: string
+    }
+    summary?: {
+      total?: string
+      value?: string
+    }
+  }
 }
 
 export function EditOrderCartTable({ 
   items, 
   onUpdateQuantity, 
   onUpdatePrice,
-  onRemoveItem 
+  onRemoveItem,
+  dictionary,
 }: EditOrderCartTableProps) {
   const activeItems = items.filter(item => !item.isRemoved)
 
   if (activeItems.length === 0) {
     return (
       <div className="text-center py-8 text-muted-foreground">
-        <p>No items in cart. Add products using the scanner or manual selection.</p>
+        <p>{dictionary?.emptyState ?? "No items in cart. Add products using the scanner or manual selection."}</p>
       </div>
     )
   }
@@ -38,13 +62,13 @@ export function EditOrderCartTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Product</TableHead>
-            <TableHead>Variant</TableHead>
-            <TableHead>Price</TableHead>
-            <TableHead>Quantity</TableHead>
-            <TableHead>Total</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="w-[100px]">Actions</TableHead>
+            <TableHead>{dictionary?.headers?.product ?? "Product"}</TableHead>
+            <TableHead>{dictionary?.headers?.variant ?? "Variant"}</TableHead>
+            <TableHead>{dictionary?.headers?.price ?? "Price"}</TableHead>
+            <TableHead>{dictionary?.headers?.quantity ?? "Quantity"}</TableHead>
+            <TableHead>{dictionary?.headers?.total ?? "Total"}</TableHead>
+            <TableHead>{dictionary?.headers?.status ?? "Status"}</TableHead>
+            <TableHead className="w-[100px]">{dictionary?.headers?.actions ?? "Actions"}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -88,7 +112,7 @@ export function EditOrderCartTable({
                   />
                   {item.customPrice !== item.sellingPrice && (
                     <p className="text-xs text-muted-foreground">
-                      Original: {formatPrice(item.sellingPrice)}
+                      {dictionary?.original?.replace("{price}", formatPrice(item.sellingPrice)) ?? `Original: ${formatPrice(item.sellingPrice)}`}
                     </p>
                   )}
                 </div>
@@ -124,7 +148,7 @@ export function EditOrderCartTable({
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Available: {item.availableStock}
+                  {dictionary?.available?.replace("{count}", String(item.availableStock)) ?? `Available: ${item.availableStock}`}
                 </p>
               </TableCell>
               <TableCell>
@@ -138,11 +162,11 @@ export function EditOrderCartTable({
                     variant={item.isExisting ? "secondary" : "default"}
                     className="text-xs"
                   >
-                    {item.isExisting ? "Existing" : "New"}
+                    {item.isExisting ? (dictionary?.badges?.existing ?? "Existing") : (dictionary?.badges?.new ?? "New")}
                   </Badge>
                   {item.isModified && (
                     <Badge variant="outline" className="text-xs text-amber-600">
-                      Modified
+                      {dictionary?.badges?.modified ?? "Modified"}
                     </Badge>
                   )}
                 </div>
@@ -164,8 +188,8 @@ export function EditOrderCartTable({
 
       {/* Summary */}
       <div className="text-right text-sm text-muted-foreground">
-        Total: {activeItems.reduce((sum, item) => sum + item.quantity, 0)} items • 
-        Value: {formatPrice(activeItems.reduce((sum, item) => sum + (item.customPrice * item.quantity), 0))}
+        {dictionary?.summary?.total?.replace("{count}", String(activeItems.reduce((sum, item) => sum + item.quantity, 0))) ?? `Total: ${activeItems.reduce((sum, item) => sum + item.quantity, 0)} items`} • 
+        {dictionary?.summary?.value?.replace("{amount}", formatPrice(activeItems.reduce((sum, item) => sum + (item.customPrice * item.quantity), 0))) ?? `Value: ${formatPrice(activeItems.reduce((sum, item) => sum + (item.customPrice * item.quantity), 0))}`}
       </div>
     </div>
   )

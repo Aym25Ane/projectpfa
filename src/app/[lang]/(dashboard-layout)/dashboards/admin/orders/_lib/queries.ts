@@ -540,6 +540,7 @@ export async function getOrderById(id: number) {
                     id: true,
                     name: true,
                     images: true,
+                    sellingPrice: true,
                   },
                 },
                 productVariant: {

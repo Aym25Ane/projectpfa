@@ -7,6 +7,7 @@ import type { ColumnSort, SortDirection, Table } from "@tanstack/react-table"
 
 import { dataTableConfig } from "@/configs/data-table"
 import { cn } from "@/lib/utils"
+import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -55,6 +56,8 @@ export function DataTableSortList<TData>({
   const descriptionId = React.useId()
   const [open, setOpen] = React.useState(false)
   const addButtonRef = React.useRef<HTMLButtonElement>(null)
+  const labels = useDataTableLabels()
+  const sl = labels?.sortList
 
   const sorting = table.getState().sorting
   const onSortingChange = table.setSorting
@@ -173,7 +176,7 @@ export function DataTableSortList<TData>({
         <PopoverTrigger asChild>
           <Button variant="outline" size="sm" onKeyDown={onTriggerKeyDown}>
             <ArrowDownUp className="size-4" />
-            Sort
+            {sl?.sort ?? "Sort"}
             {sorting.length > 0 && (
               <Badge
                 variant="secondary"
@@ -192,7 +195,7 @@ export function DataTableSortList<TData>({
         >
           <div className="flex flex-col gap-1">
             <h4 id={labelId} className="font-medium leading-none">
-              {sorting.length > 0 ? "Sort by" : "No sorting applied"}
+              {sorting.length > 0 ? (sl?.sortBy ?? "Sort by") : (sl?.noSortingApplied ?? "No sorting applied")}
             </h4>
             <p
               id={descriptionId}
@@ -202,8 +205,8 @@ export function DataTableSortList<TData>({
               )}
             >
               {sorting.length > 0
-                ? "Modify sorting to organize your rows."
-                : "Add sorting to organize your rows."}
+                ? (sl?.modifySorting ?? "Modify sorting to organize your rows.")
+                : (sl?.addSorting ?? "Add sorting to organize your rows.")}
             </p>
           </div>
           {sorting.length > 0 && (
@@ -231,7 +234,7 @@ export function DataTableSortList<TData>({
               onClick={onSortAdd}
               disabled={columns.length === 0}
             >
-              Add sort
+              {sl?.addSort ?? "Add sort"}
             </Button>
             {sorting.length > 0 && (
               <Button
@@ -240,7 +243,7 @@ export function DataTableSortList<TData>({
                 className="rounded"
                 onClick={onSortingReset}
               >
-                Reset sorting
+                {sl?.resetSorting ?? "Reset sorting"}
               </Button>
             )}
           </div>
@@ -278,6 +281,8 @@ function DataTableSortItem({
   const fieldListboxId = `${sortItemId}-field-listbox`
   const fieldTriggerId = `${sortItemId}-field-trigger`
   const directionListboxId = `${sortItemId}-direction-listbox`
+  const labels = useDataTableLabels()
+  const sl = labels?.sortList
 
   const [showFieldSelector, setShowFieldSelector] = React.useState(false)
   const [showDirectionSelector, setShowDirectionSelector] =
@@ -330,9 +335,9 @@ function DataTableSortItem({
             className="w-[var(--radix-popover-trigger-width)] origin-[var(--radix-popover-content-transform-origin)] p-0"
           >
             <Command>
-              <CommandInput placeholder="Search fields..." />
+              <CommandInput placeholder={sl?.searchFields ?? "Search fields..."} />
               <CommandList>
-                <CommandEmpty>No fields found.</CommandEmpty>
+                <CommandEmpty>{sl?.noFieldsFound ?? "No fields found."}</CommandEmpty>
                 <CommandGroup>
                   {columns.map((column) => (
                     <CommandItem

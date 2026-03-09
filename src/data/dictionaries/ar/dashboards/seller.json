@@ -465,7 +465,7 @@
           },
           "totals": {
             "title": "إجماليات الطلب",
-            "items": "العناصر:",
+            "items": "التكلفة:",
             "deliveryFee": "رسوم التوصيل:"
           },
           "profit": {
@@ -762,6 +762,361 @@
           "notes": {
             "title": "ملاحظات"
           }
+        },
+        "editButton": "تعديل الطلب",
+        "total": "الإجمالي",
+        "customerLabels": {
+          "name": "الاسم",
+          "phone": "الهاتف"
+        },
+        "sellingPrice": "سعر البيع"
+      },
+      "edit": {
+        "warehouse": {
+          "fixed": "ثابت"
+        },
+        "customer": {
+          "title": "معلومات العميل"
+        },
+        "products": {
+          "title": "المنتجات",
+          "show": "عرض",
+          "hide": "إخفاء"
+        },
+        "cart": {
+          "title": "عناصر الطلب",
+          "changesPending": "تعديلات معلقة",
+          "itemsBadge": {
+            "singular": "{count} عنصر",
+            "plural": "{count} عناصر"
+          }
+        },
+        "summary": {
+          "cost": "التكلفة",
+          "delivery": "التوصيل",
+          "profit": "الربح",
+          "total": "الإجمالي",
+          "items": "العناصر",
+          "changes": "التعديلات"
+        },
+        "noVariant": "بدون نوع",
+        "buttons": {
+          "save": "حفظ تعديلات الطلب ({total})",
+          "saving": "جاري الحفظ..."
+        },
+        "toasts": {
+          "added": "تمت إضافة {product} إلى السلة",
+          "removed": "تم إزالة العنصر من السلة",
+          "missingInfo": "يرجى إكمال جميع الحقول المطلوبة قبل حفظ الطلب.",
+          "deliveryError": "تعذر حساب رسوم التوصيل لهذه المدينة",
+          "success": "تم تحديث الطلب بنجاح",
+          "error": "فشل تحديث الطلب",
+          "genericError": "حدث خطأ أثناء حفظ التعديلات"
+        },
+        "tabs": {
+          "scanner": "ماسح QR",
+          "manual": "اختيار يدوي"
+        },
+        "editCartTable": {
+          "emptyState": "لا توجد عناصر في السلة. أضف منتجات باستخدام الماسح أو الاختيار اليدوي.",
+          "headers": {
+            "product": "المنتج",
+            "variant": "المتغير",
+            "price": "السعر",
+            "quantity": "الكمية",
+            "total": "المجموع",
+            "status": "الحالة",
+            "actions": "الإجراءات"
+          },
+          "original": "الأصلي: {price}",
+          "available": "المتاح: {count}",
+          "badges": {
+            "existing": "موجود",
+            "new": "جديد",
+            "modified": "معدّل"
+          },
+          "summary": {
+            "total": "المجموع: {count} عناصر",
+            "value": "القيمة: {amount}"
+          }
+        },
+        "qrScanner": {
+          "title": "ماسح رمز QR",
+          "processing": "معالجة",
+          "status": {
+            "processingScans": "جارٍ معالجة المسح...",
+            "readyToScan": "جاهز للمسح"
+          },
+          "scanned": "{count} تم مسحه",
+          "inCart": "{count} في السلة",
+          "queue": "{count} عناصر في قائمة الانتظار",
+          "label": "امسح أو أدخل رمز QR",
+          "placeholder": "وجّه الماسح هنا أو اكتب رمز QR...",
+          "lastScan": "آخر مسح:",
+          "instructions": [
+            "وجّه الماسح المحمول نحو رمز QR",
+            "سيتم إضافة منتجات هذا المستودع فقط",
+            "المسح المكرر سيزيد الكمية",
+            "يتم التحقق من توفر المخزون في الوقت الفعلي"
+          ],
+          "toasts": {
+            "updated": "تم تحديث الكمية لـ {product}",
+            "added": "تمت إضافة {product} إلى السلة",
+            "invalidCode": "رمز QR غير صالح أو المنتج غير متاح",
+            "scanFailed": "فشل المسح"
+          }
+        }
+      },
+      "list": {
+        "newOrders": {
+          "title": "طلبات جديدة",
+          "description": "طلباتك في انتظار التأكيد والمعالجة"
+        },
+        "processing": {
+          "title": "طلبات قيد المعالجة",
+          "description": "طلباتك قيد المعالجة حاليًا (للعرض فقط)"
+        },
+        "table": {
+          "locale": "ar-MA",
+          "columns": {
+            "selectAll": "تحديد الكل",
+            "selectRow": "تحديد الصف",
+            "currency": "درهم",
+            "date": "التاريخ",
+            "order": "الطلب",
+            "client": "العميل",
+            "blacklisted": "محظور",
+            "phone": "الهاتف",
+            "address": "العنوان",
+            "price": "السعر",
+            "city": "المدينة",
+            "items": "العناصر",
+            "note": "ملاحظة",
+            "qty": "الكمية",
+            "status": "الحالة",
+            "seller": "البائع",
+            "warehouse": "المستودع",
+            "payment": "الدفع",
+            "paymentStatus": "حالة الدفع",
+            "search": "بحث",
+            "searchPlaceholder": "البحث بالطلب أو الاسم أو الهاتف..."
+          },
+          "statusLabels": {
+            "NOT_CONFIRMED": "غير مؤكد",
+            "CONFIRMED": "مؤكد"
+          },
+          "paymentLabels": {
+            "UNPAID": "غير مدفوع",
+            "PAID": "مدفوع",
+            "REFUNDED": "مسترد"
+          },
+          "actions": {
+            "openMenu": "فتح القائمة",
+            "editOrder": "تعديل الطلب",
+            "quickActions": "إجراءات سريعة",
+            "confirmOrder": "تأكيد الطلب",
+            "sendToProcessing": "إرسال للمعالجة",
+            "returnToNotConfirmed": "إرجاع إلى غير مؤكد",
+            "paymentStatus": "حالة الدفع",
+            "delete": "حذف"
+          },
+          "toasts": {
+            "confirming": "جارٍ تأكيد الطلب...",
+            "confirmed": "تم تأكيد الطلب",
+            "sendingToProcessing": "جارٍ الإرسال للمعالجة...",
+            "sentToProcessing": "تم إرسال الطلب للمعالجة",
+            "returning": "جارٍ الإرجاع إلى غير مؤكد...",
+            "returned": "تم إرجاع الطلب إلى غير مؤكد",
+            "updating": "جارٍ التحديث...",
+            "paymentUpdated": "تم تحديث حالة الدفع"
+          },
+          "createOrder": "إنشاء طلب",
+          "at": "في"
+        },
+        "actionBar": {
+          "confirmNotConfirmed": "تأكيد الطلبات غير المؤكدة المحددة",
+          "sendToProcessing": "إرسال الطلبات المؤكدة للمعالجة",
+          "returnToNotConfirmed": "إرجاع الطلبات المؤكدة إلى غير مؤكد",
+          "exportOrders": "تصدير الطلبات",
+          "deleteOrders": "حذف الطلبات",
+          "toasts": {
+            "confirmed": "تم تأكيد {count} طلب(ات) بنجاح",
+            "returned": "تم إرجاع {count} طلب(ات) إلى غير مؤكد",
+            "sentToProcessing": "تم إرسال {count} طلب(ات) للمعالجة",
+            "deleted": "تم حذف الطلبات"
+          }
+        },
+        "deleteDialog": {
+          "title": "هل أنت متأكد تمامًا؟",
+          "descriptionConfirmed": "تتضمن هذه الطلبات طلبات مؤكدة لا يمكن حذفها.",
+          "descriptionConfirmedHint": "يمكن حذف الطلبات غير المؤكدة فقط. يجب إرجاع الطلبات المؤكدة إلى حالة غير مؤكد أولاً.",
+          "descriptionPrefix": "هذا الإجراء لا يمكن التراجع عنه. سيؤدي إلى حذف",
+          "descriptionSuffix": "وجميع عناصر الطلب المرتبطة من خوادمنا نهائيًا.",
+          "order": "طلب",
+          "orders": "طلبات",
+          "cannotDeleteConfirmed": "لا يمكن حذف الطلبات المؤكدة: {orders}",
+          "success": "تم حذف الطلبات بنجاح",
+          "cancel": "إلغاء",
+          "delete": "حذف",
+          "deleteCount": "حذف ({count})"
+        },
+        "sendToProcessingDialog": {
+          "title": "إرسال للمعالجة",
+          "descriptionPrefix": "هل أنت متأكد من إرسال",
+          "descriptionSuffix": "للمعالجة؟ سيغير هذا الإجراء حالتها من مؤكد إلى قيد المعالجة.",
+          "order": "طلب",
+          "orders": "طلبات",
+          "ordersToProcess": "الطلبات للمعالجة:",
+          "unknown": "غير معروف",
+          "itemCount": "{count} عنصر(عناصر)",
+          "cancel": "إلغاء",
+          "confirm": "تأكيد"
+        },
+        "dataTable": {
+          "noResults": "لا توجد نتائج.",
+          "pagination": {
+            "showing": "عرض {from} إلى {to} من {total} إدخالات",
+            "showingFiltered": "عرض {from} إلى {to} من {total} إدخالات (مصفاة من {totalAll} إدخال إجمالي)",
+            "selected": "({count} محدد)",
+            "rowsPerPage": "صفوف لكل صفحة",
+            "viewAll": "عرض الكل ({count})",
+            "page": "صفحة",
+            "of": "من",
+            "goToFirstPage": "الذهاب إلى الصفحة الأولى",
+            "goToPreviousPage": "الذهاب إلى الصفحة السابقة",
+            "goToNextPage": "الذهاب إلى الصفحة التالية",
+            "goToLastPage": "الذهاب إلى الصفحة الأخيرة"
+          },
+          "viewOptions": {
+            "toggleColumns": "تبديل الأعمدة",
+            "view": "عرض",
+            "searchColumns": "البحث في الأعمدة...",
+            "noColumnsFound": "لم يتم العثور على أعمدة."
+          },
+          "columnHeader": {
+            "asc": "تصاعدي",
+            "desc": "تنازلي",
+            "reset": "إعادة تعيين",
+            "hide": "إخفاء"
+          },
+          "toolbar": {
+            "resetFilters": "إعادة تعيين الفلاتر",
+            "reset": "إعادة تعيين"
+          },
+          "actionBar": {
+            "selected": "{count} محدد",
+            "clearSelection": "مسح التحديد",
+            "escape": "خروج"
+          },
+          "sortList": {
+            "sort": "ترتيب",
+            "sortBy": "ترتيب حسب",
+            "noSortingApplied": "لم يتم تطبيق ترتيب",
+            "modifySorting": "تعديل الترتيب لتنظيم صفوفك.",
+            "addSorting": "إضافة ترتيب لتنظيم صفوفك.",
+            "addSort": "إضافة ترتيب",
+            "resetSorting": "إعادة تعيين الترتيب",
+            "searchFields": "البحث في الحقول...",
+            "noFieldsFound": "لم يتم العثور على حقول."
+          }
+        },
+        "processingTable": {
+          "locale": "ar-MA",
+          "createOrder": "إنشاء طلب",
+          "columns": {
+            "selectAll": "تحديد الكل",
+            "selectRow": "تحديد الصف",
+            "currency": "درهم",
+            "date": "التاريخ",
+            "order": "الطلب",
+            "client": "العميل",
+            "blacklisted": "محظور",
+            "phone": "الهاتف",
+            "address": "العنوان",
+            "price": "السعر",
+            "city": "المدينة",
+            "items": "المنتجات",
+            "sellerPrice": "سعر البائع",
+            "qtyLabel": "الكمية",
+            "note": "ملاحظة",
+            "qty": "الكمية",
+            "status": "الحالة",
+            "seller": "البائع",
+            "warehouse": "المستودع",
+            "payment": "الدفع",
+            "paymentStatus": "حالة الدفع",
+            "search": "بحث",
+            "searchPlaceholder": "البحث بالطلب أو الاسم أو الهاتف..."
+          },
+          "statusLabels": {
+            "PROCESSING": "قيد المعالجة"
+          },
+          "paymentLabels": {
+            "UNPAID": "غير مدفوع",
+            "PAID": "مدفوع",
+            "REFUNDED": "مسترجع"
+          },
+          "actions": {
+            "openMenu": "فتح القائمة",
+            "viewDetails": "عرض التفاصيل",
+            "editOrder": "تعديل الطلب",
+            "quickActions": "إجراءات سريعة",
+            "editProductPrices": "تعديل أسعار المنتجات",
+            "returnToConfirmed": "إرجاع إلى مؤكد",
+            "paymentStatus": "حالة الدفع"
+          },
+          "toasts": {
+            "returningToConfirmed": "جاري الإرجاع إلى مؤكد...",
+            "returnedToConfirmed": "تم إرجاع الطلب إلى مؤكد",
+            "updating": "جاري التحديث...",
+            "paymentStatusUpdated": "تم تحديث حالة الدفع"
+          },
+          "inlineCity": {
+            "noFeeFound": "لم يتم العثور على رسوم لهذه المدينة",
+            "updated": "تم تحديث المدينة",
+            "selectCity": "اختيار المدينة",
+            "searchCities": "البحث في المدن...",
+            "noCityFound": "لم يتم العثور على مدينة.",
+            "updating": "جاري التحديث...",
+            "cancel": "إلغاء",
+            "clickToEdit": "انقر لتعديل المدينة"
+          },
+          "at": "في"
+        },
+        "processingActionBar": {
+          "sendToDelivery": "إرسال للتوصيل",
+          "returnToConfirmed": "إرجاع إلى مؤكد",
+          "export": "تصدير",
+          "forceStatus": "فرض الحالة",
+          "ordersSelected": "{count} طلب(ات) محدد(ة)",
+          "toasts": {
+            "forcedToDelivery": "تم تعيين {count} طلب(ات) يدوياً إلى حالة قيد التوصيل",
+            "returnedToConfirmed": "تم إرجاع {count} طلب(ات) إلى مؤكد"
+          },
+          "forceDialog": {
+            "title": "تغيير الحالة يدوياً",
+            "description": "أنت على وشك تعيين {count} طلب(ات) يدوياً إلى حالة قيد التوصيل بدون المرور عبر تكامل شركة التوصيل.",
+            "warningTitle": "⚠️ تحذير مهم:",
+            "warning1": "استخدم هذا فقط إذا كان الطلب موجوداً بالفعل في نظام شركة التوصيل (مثل أوزون إكسبريس)",
+            "warning2": "هذا الإجراء لن ينشئ طرداً في شركة التوصيل",
+            "warning3": "يُستخدم هذا عادةً لإصلاح مشاكل المزامنة",
+            "warning4": "سيظهر الطلب في قائمة التوصيل لكن قد تنقصه معلومات التتبع",
+            "confirmQuestion": "هل أنت متأكد تماماً أن هذه الطلبات في التوصيل بالفعل؟",
+            "cancel": "إلغاء",
+            "confirm": "نعم، فرض حالة قيد التوصيل"
+          }
+        },
+        "editPricesDialog": {
+          "title": "تعديل أسعار المنتجات",
+          "description": "الطلب #{orderNumber} • تحديث أسعار البائع لكل منتج.",
+          "qtyLabel": "الكمية",
+          "currentLabel": "الحالي",
+          "newPrice": "السعر الجديد",
+          "updatedTotal": "إجمالي المنتجات المحدثة",
+          "savePrices": "حفظ الأسعار",
+          "noChanges": "لا توجد تغييرات في الأسعار لحفظها",
+          "invalidPrice": "سعر غير صالح لـ {name}",
+          "updated": "تم تحديث {count} سعر(أسعار) منتج"
         }
       }
     },

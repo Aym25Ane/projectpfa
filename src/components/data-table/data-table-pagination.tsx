@@ -10,6 +10,7 @@ import {
 import type { Table } from "@tanstack/react-table"
 
 import { cn } from "@/lib/utils"
+import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -79,13 +80,23 @@ export function DataTablePagination<TData>({
       ? Math.min(startEntry + currentPageRowCount - 1, resolvedFilteredRowCount)
       : 0
 
+  const labels = useDataTableLabels()
+  const pag = labels?.pagination
+
   const numberFormatter = new Intl.NumberFormat()
   const formatNumber = (value: number) => numberFormatter.format(value)
 
   const summaryText =
     resolvedTotalRowCount > resolvedFilteredRowCount
-      ? `Showing ${formatNumber(startEntry)} to ${formatNumber(endEntry)} of ${formatNumber(resolvedFilteredRowCount)} entries (filtered from ${formatNumber(resolvedTotalRowCount)} total entries)`
-      : `Showing ${formatNumber(startEntry)} to ${formatNumber(endEntry)} of ${formatNumber(resolvedFilteredRowCount)} entries`
+      ? (pag?.showingFiltered ?? "Showing {from} to {to} of {total} entries (filtered from {totalAll} total entries)")
+          .replace("{from}", formatNumber(startEntry))
+          .replace("{to}", formatNumber(endEntry))
+          .replace("{total}", formatNumber(resolvedFilteredRowCount))
+          .replace("{totalAll}", formatNumber(resolvedTotalRowCount))
+      : (pag?.showing ?? "Showing {from} to {to} of {total} entries")
+          .replace("{from}", formatNumber(startEntry))
+          .replace("{to}", formatNumber(endEntry))
+          .replace("{total}", formatNumber(resolvedFilteredRowCount))
 
   return (
     <div
@@ -98,12 +109,12 @@ export function DataTablePagination<TData>({
       <div className="flex-1 whitespace-nowrap text-muted-foreground text-sm">
         {summaryText}
         {typeof resolvedSelectedCount === "number" && resolvedSelectedCount > 0
-          ? ` (${formatNumber(resolvedSelectedCount)} selected)`
+          ? ` (${formatNumber(resolvedSelectedCount)} ${pag?.selected ?? "selected"})`
           : ""}
       </div>
       <div className="flex flex-col-reverse items-center gap-4 sm:flex-row sm:gap-6 lg:gap-8">
         <div className="flex items-center space-x-2">
-          <p className="whitespace-nowrap font-medium text-sm">Rows per page</p>
+          <p className="whitespace-nowrap font-medium text-sm">{pag?.rowsPerPage ?? "Rows per page"}</p>
           <Select
             value={`${table.getState().pagination.pageSize}`}
             onValueChange={(value) => {
@@ -117,7 +128,7 @@ export function DataTablePagination<TData>({
               {pageSizeOptions.map((pageSize) => (
                 <SelectItem key={pageSize} value={`${pageSize}`}>
                   {resolvedFilteredRowCount > 0 && pageSize === resolvedFilteredRowCount
-                    ? `View all (${pageSize})`
+                    ? (pag?.viewAll ?? "View all ({count})").replace("{count}", String(pageSize))
                     : pageSize}
                 </SelectItem>
               ))}
@@ -125,12 +136,12 @@ export function DataTablePagination<TData>({
           </Select>
         </div>
         <div className="flex items-center justify-center font-medium text-sm">
-          Page {table.getState().pagination.pageIndex + 1} of{" "}
+          {pag?.page ?? "Page"} {table.getState().pagination.pageIndex + 1} {pag?.of ?? "of"}{" "}
           {table.getPageCount()}
         </div>
         <div className="flex items-center space-x-2">
           <Button
-            aria-label="Go to first page"
+            aria-label={pag?.goToFirstPage ?? "Go to first page"}
             variant="outline"
             size="icon"
             className="hidden size-8 lg:flex"
@@ -140,7 +151,7 @@ export function DataTablePagination<TData>({
             <ChevronsLeft />
           </Button>
           <Button
-            aria-label="Go to previous page"
+            aria-label={pag?.goToPreviousPage ?? "Go to previous page"}
             variant="outline"
             size="icon"
             className="size-8"
@@ -150,7 +161,7 @@ export function DataTablePagination<TData>({
             <ChevronLeft />
           </Button>
           <Button
-            aria-label="Go to next page"
+            aria-label={pag?.goToNextPage ?? "Go to next page"}
             variant="outline"
             size="icon"
             className="size-8"
@@ -160,7 +171,7 @@ export function DataTablePagination<TData>({
             <ChevronRight />
           </Button>
           <Button
-            aria-label="Go to last page"
+            aria-label={pag?.goToLastPage ?? "Go to last page"}
             variant="outline"
             size="icon"
             className="hidden size-8 lg:flex"

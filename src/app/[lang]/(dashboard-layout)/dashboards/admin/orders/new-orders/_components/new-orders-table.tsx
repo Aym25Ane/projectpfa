@@ -35,12 +35,20 @@ interface NewOrdersTableProps {
   >
   isWarehouseContext?: boolean
   isSellerContext?: boolean
+  dictionary?: {
+    table?: Record<string, any>
+    actionBar?: Record<string, any>
+    deleteDialog?: Record<string, any>
+    sendToProcessingDialog?: Record<string, any>
+    dataTable?: Record<string, any>
+  }
 }
 
 export function NewOrdersTable({
   promises,
   isWarehouseContext = false,
   isSellerContext = false,
+  dictionary,
 }: NewOrdersTableProps) {
   const [
     { data, pageCount, totalCount },
@@ -61,6 +69,7 @@ export function NewOrdersTable({
         warehouseOptions,
         isWarehouseContext,
         isSellerContext,
+        dictionary: dictionary?.table,
       }),
     [
       statusCounts,
@@ -68,6 +77,7 @@ export function NewOrdersTable({
       warehouseOptions,
       isWarehouseContext,
       isSellerContext,
+      dictionary,
     ]
   )
 
@@ -100,9 +110,9 @@ export function NewOrdersTable({
 
   return (
     <>
-      <DataTable table={table}>
+      <DataTable table={table} labels={dictionary?.dataTable}>
         <DataTableToolbar table={table}>
-          <DataTableSortList table={table} />
+          {!isSellerContext && <DataTableSortList table={table} />}
           <Button asChild size="sm">
             <Link
               href={localizeHrefForCurrentPathname(
@@ -110,11 +120,11 @@ export function NewOrdersTable({
               )}
             >
               <Plus className="mr-2 size-4" />
-              Create Order
+              {dictionary?.table?.createOrder ?? "Create Order"}
             </Link>
           </Button>
         </DataTableToolbar>
-        <NewOrdersActionBar table={table} isSellerContext={isSellerContext} />
+        <NewOrdersActionBar table={table} isSellerContext={isSellerContext} dictionary={dictionary?.actionBar} sendToProcessingDictionary={dictionary?.sendToProcessingDialog} />
       </DataTable>
       <DeleteOrdersDialog
         open={rowAction?.variant === "delete"}
@@ -122,6 +132,7 @@ export function NewOrdersTable({
         orders={rowAction?.row?.original ? [rowAction.row.original] : []}
         showTrigger={false}
         onSuccess={() => rowAction?.row?.toggleSelected(false)}
+        dictionary={dictionary?.deleteDialog}
       />
     </>
   )

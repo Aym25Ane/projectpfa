@@ -52,12 +52,13 @@ interface GetProcessingOrdersTableColumnsProps {
   isWarehouseContext?: boolean
   isSellerContext?: boolean
   onEditPrices?: (order: OrderWithRelations) => void
+  dictionary?: Record<string, any>
   setRowAction: React.Dispatch<
     React.SetStateAction<DataTableRowAction<OrderWithRelations> | null>
   >
 }
 
-function InlineCityCell({ order }: { order: OrderWithRelations }) {
+function InlineCityCell({ order, dictionary }: { order: OrderWithRelations; dictionary?: Record<string, any> }) {
   const router = useRouter()
   const [isEditing, setIsEditing] = React.useState(false)
   const [selectedCity, setSelectedCity] = React.useState(order.deliveryFee.city)
@@ -78,7 +79,7 @@ function InlineCityCell({ order }: { order: OrderWithRelations }) {
         )
 
         if (!feeResult) {
-          toast.error("No delivery fee found for this city")
+          toast.error(dictionary?.inlineCity?.noFeeFound ?? "No delivery fee found for this city")
           return
         }
 
@@ -92,12 +93,12 @@ function InlineCityCell({ order }: { order: OrderWithRelations }) {
           return
         }
 
-        toast.success("Delivery city updated")
+        toast.success(dictionary?.inlineCity?.updated ?? "Delivery city updated")
         setIsEditing(false)
         router.refresh()
       })
     },
-    [order.fulfillmentWarehouseId, order.id, router]
+    [order.fulfillmentWarehouseId, order.id, router, dictionary]
   )
 
   if (isEditing) {
@@ -108,14 +109,14 @@ function InlineCityCell({ order }: { order: OrderWithRelations }) {
           value={selectedCity}
           onSelect={handleCitySelect}
           disabled={isPending}
-          placeholder="Select city"
-          searchPlaceholder="Search cities..."
-          noResultsText="No city found."
+          placeholder={dictionary?.inlineCity?.selectCity ?? "Select city"}
+          searchPlaceholder={dictionary?.inlineCity?.searchCities ?? "Search cities..."}
+          noResultsText={dictionary?.inlineCity?.noCityFound ?? "No city found."}
         />
         <div className="mt-1 flex items-center gap-2">
           {isPending ? (
             <span className="inline-flex items-center text-xs text-muted-foreground">
-              <Loader2 className="mr-1 size-3 animate-spin" /> Updating...
+              <Loader2 className="mr-1 size-3 animate-spin" /> {dictionary?.inlineCity?.updating ?? "Updating..."}
             </span>
           ) : (
             <button
@@ -126,7 +127,7 @@ function InlineCityCell({ order }: { order: OrderWithRelations }) {
                 setIsEditing(false)
               }}
             >
-              Cancel
+              {dictionary?.inlineCity?.cancel ?? "Cancel"}
             </button>
           )}
         </div>
@@ -139,7 +140,7 @@ function InlineCityCell({ order }: { order: OrderWithRelations }) {
       type="button"
       className="whitespace-nowrap text-sm underline decoration-dotted underline-offset-2"
       onClick={() => setIsEditing(true)}
-      title="Click to edit city"
+      title={dictionary?.inlineCity?.clickToEdit ?? "Click to edit city"}
     >
       {order.deliveryFee.city}
     </button>
@@ -152,6 +153,7 @@ export function getProcessingOrdersTableColumns({
   isWarehouseContext = false,
   isSellerContext = false,
   onEditPrices,
+  dictionary,
   setRowAction: _setRowAction,
 }: GetProcessingOrdersTableColumnsProps): ColumnDef<OrderWithRelations>[] {
   const columns: ColumnDef<OrderWithRelations>[] = [
@@ -164,7 +166,7 @@ export function getProcessingOrdersTableColumns({
             (table.getIsSomePageRowsSelected() && "indeterminate")
           }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
+          aria-label={dictionary?.columns?.selectAll ?? "Select all"}
           className="translate-y-0.5"
         />
       ),
@@ -172,7 +174,7 @@ export function getProcessingOrdersTableColumns({
         <Checkbox
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
+          aria-label={dictionary?.columns?.selectRow ?? "Select row"}
           className="translate-y-0.5"
         />
       ),
@@ -185,7 +187,7 @@ export function getProcessingOrdersTableColumns({
       id: "createdAt",
       accessorKey: "createdAt",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Date" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.date ?? "Date"} />
       ),
       cell: ({ cell }) => {
         const date = cell.getValue<Date>()
@@ -194,19 +196,19 @@ export function getProcessingOrdersTableColumns({
           day: "2-digit",
           year: "numeric",
         })
-        const timeStr = new Date(date).toLocaleTimeString("en-US", {
+        const timeStr = new Date(date).toLocaleTimeString(dictionary?.locale ?? "en-US", {
           hour: "2-digit",
           minute: "2-digit",
           hour12: false,
         })
         return (
           <span className="whitespace-nowrap text-sm">
-            {dateStr} at {timeStr}
+            {dateStr} {dictionary?.at ?? "at"} {timeStr}
           </span>
         )
       },
       meta: {
-        label: "Date",
+        label: dictionary?.columns?.date ?? "Date",
         variant: "dateRange",
         icon: CalendarIcon,
       },
@@ -219,7 +221,7 @@ export function getProcessingOrdersTableColumns({
       accessorFn: (row) =>
         `${row.orderNumber} ${row.customer.name} ${row.customer.phone}`,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Order" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.order ?? "Order"} />
       ),
       cell: ({ row }) => (
         <Button
@@ -235,8 +237,8 @@ export function getProcessingOrdersTableColumns({
         </Button>
       ),
       meta: {
-        label: "Search",
-        placeholder: "Search by order, name, or phone...",
+        label: dictionary?.columns?.search ?? "Search",
+        placeholder: dictionary?.columns?.searchPlaceholder ?? "Search by order, name, or phone...",
         variant: "text",
         icon: User,
       },
@@ -248,14 +250,14 @@ export function getProcessingOrdersTableColumns({
       id: "customerName",
       accessorFn: (row) => row.customer.name,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Client" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.client ?? "Client"} />
       ),
       cell: ({ row }) => (
         <div className="flex items-center gap-2 whitespace-nowrap">
           <span className="text-sm">{row.original.customer.name}</span>
           {row.original.customer.isBlacklisted && (
             <Badge variant="destructive" className="text-xs">
-              Blacklisted
+              {dictionary?.columns?.blacklisted ?? "Blacklisted"}
             </Badge>
           )}
         </div>
@@ -268,7 +270,7 @@ export function getProcessingOrdersTableColumns({
       id: "phone",
       accessorFn: (row) => row.customer.phone,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Phone" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.phone ?? "Phone"} />
       ),
       cell: ({ row }) => (
         <span className="whitespace-nowrap font-mono text-sm">
@@ -283,7 +285,7 @@ export function getProcessingOrdersTableColumns({
       id: "address",
       accessorKey: "address",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Address" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.address ?? "Address"} />
       ),
       cell: ({ row }) => (
         <span
@@ -301,20 +303,15 @@ export function getProcessingOrdersTableColumns({
       id: "totalPrice",
       accessorKey: "totalPrice",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Price" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.price ?? "Price"} />
       ),
       cell: ({ row }) => {
-        const productsTotal = row.getValue<number>("totalPrice")
-        const deliveryFee = row.original.deliveryFeeAmount || 0
-        const grandTotal = productsTotal + deliveryFee
+        const grandTotal = row.getValue<number>("totalPrice")
 
         return (
           <div className="flex flex-col gap-0.5 whitespace-nowrap">
             <span className="font-medium text-green-600">
-              {Math.round(grandTotal)} DH
-            </span>
-            <span className="text-xs text-muted-foreground">
-              Items: {Math.round(productsTotal)} DH • Delivery: {Math.round(deliveryFee)} DH
+              {Math.round(grandTotal)} {dictionary?.columns?.currency ?? "DH"}
             </span>
           </div>
         )
@@ -328,10 +325,10 @@ export function getProcessingOrdersTableColumns({
       accessorFn: (row) =>
         `${row.deliveryFee.city} (${formatPrice(row.deliveryFeeAmount)})`,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="City" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.city ?? "City"} />
       ),
       cell: ({ row }) => (
-        <InlineCityCell order={row.original} />
+        <InlineCityCell order={row.original} dictionary={dictionary} />
       ),
       enableColumnFilter: true,
       enableSorting: true,
@@ -347,7 +344,7 @@ export function getProcessingOrdersTableColumns({
           )
           .join(", "),
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Items" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.items ?? "Items"} />
       ),
       cell: ({ row }) => (
         <div className="whitespace-nowrap">
@@ -360,7 +357,7 @@ export function getProcessingOrdersTableColumns({
                   </span>
                 </TooltipTrigger>
                 <TooltipContent>
-                  Seller price: {formatPrice(item.price)} • Qty: {item.quantity}
+                  {dictionary?.columns?.sellerPrice ?? "Seller price"}: {formatPrice(item.price)} • {dictionary?.columns?.qtyLabel ?? "Qty"}: {item.quantity}
                 </TooltipContent>
               </Tooltip>
               <span className="text-muted-foreground">
@@ -380,7 +377,7 @@ export function getProcessingOrdersTableColumns({
       id: "note",
       accessorFn: (row) => row.notes || "",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Note" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.note ?? "Note"} />
       ),
       cell: ({ row }) =>
         row.original.notes ? (
@@ -402,7 +399,7 @@ export function getProcessingOrdersTableColumns({
       accessorFn: (row) =>
         row.orderItems.reduce((sum, item) => sum + item.quantity, 0),
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Qty" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.qty ?? "Qty"} />
       ),
       cell: ({ row }) => {
         const totalQuantity = row.original.orderItems.reduce(
@@ -421,14 +418,14 @@ export function getProcessingOrdersTableColumns({
       id: "status",
       accessorKey: "status",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Status" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.status ?? "Status"} />
       ),
       cell: () => (
         <Badge
           variant="outline"
           className="bg-orange-100 text-orange-800 whitespace-nowrap"
         >
-          Processing
+          {dictionary?.statusLabels?.PROCESSING ?? "Processing"}
         </Badge>
       ),
       enableColumnFilter: false,
@@ -440,7 +437,7 @@ export function getProcessingOrdersTableColumns({
       id: "seller",
       accessorFn: (row) => `${row.seller.firstName} ${row.seller.lastName}`,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Seller" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.seller ?? "Seller"} />
       ),
       cell: ({ row }) => (
         <span className="whitespace-nowrap text-sm">
@@ -455,7 +452,7 @@ export function getProcessingOrdersTableColumns({
       id: "warehouseId",
       accessorFn: (row) => row.fulfillmentWarehouse.name,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Warehouse" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.warehouse ?? "Warehouse"} />
       ),
       cell: ({ row }) => (
         <span className="whitespace-nowrap text-sm">
@@ -463,7 +460,7 @@ export function getProcessingOrdersTableColumns({
         </span>
       ),
       meta: {
-        label: "Warehouse",
+        label: dictionary?.columns?.warehouse ?? "Warehouse",
         variant: "multiSelect",
         options: warehouseOptions.map((warehouse) => ({
           label: `${warehouse.name} (${warehouse.city})`,
@@ -481,18 +478,18 @@ export function getProcessingOrdersTableColumns({
       id: "paymentStatus",
       accessorKey: "paymentStatus",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Payment" />
+        <DataTableColumnHeader column={column} title={dictionary?.columns?.payment ?? "Payment"} />
       ),
       cell: ({ row }) => {
         const paymentStatus = row.getValue<string>("paymentStatus")
         const paymentMethod = row.original.paymentMethod
 
         const statusConfig = {
-          UNPAID: { color: "bg-red-100 text-red-800", label: "Unpaid" },
-          PAID: { color: "bg-green-100 text-green-800", label: "Paid" },
+          UNPAID: { color: "bg-red-100 text-red-800", label: dictionary?.paymentLabels?.UNPAID ?? "Unpaid" },
+          PAID: { color: "bg-green-100 text-green-800", label: dictionary?.paymentLabels?.PAID ?? "Paid" },
           REFUNDED: {
             color: "bg-orange-100 text-orange-800",
-            label: "Refunded",
+            label: dictionary?.paymentLabels?.REFUNDED ?? "Refunded",
           },
         }
 
@@ -515,13 +512,20 @@ export function getProcessingOrdersTableColumns({
         )
       },
       meta: {
-        label: "Payment Status",
+        label: dictionary?.columns?.paymentStatus ?? "Payment Status",
         variant: "multiSelect",
-        options: Object.entries(paymentStatusCounts).map(([status]) => ({
-          label: status.charAt(0).toUpperCase() + status.slice(1),
-          value: status.toUpperCase(),
-          icon: CreditCard,
-        })),
+        options: Object.entries(paymentStatusCounts).map(([status]) => {
+          const paymentLabelMap: Record<string, string> = {
+            UNPAID: dictionary?.paymentLabels?.UNPAID ?? "Unpaid",
+            PAID: dictionary?.paymentLabels?.PAID ?? "Paid",
+            REFUNDED: dictionary?.paymentLabels?.REFUNDED ?? "Refunded",
+          }
+          return {
+            label: paymentLabelMap[status.toUpperCase()] ?? status.charAt(0).toUpperCase() + status.slice(1),
+            value: status.toUpperCase(),
+            icon: CreditCard,
+          }
+        }),
         icon: CreditCard,
       },
       enableColumnFilter: true,
@@ -542,7 +546,7 @@ export function getProcessingOrdersTableColumns({
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button
-                aria-label="Open menu"
+                aria-label={dictionary?.actions?.openMenu ?? "Open menu"}
                 variant="ghost"
                 className="flex size-8 p-0 data-[state=open]:bg-muted"
               >
@@ -560,7 +564,7 @@ export function getProcessingOrdersTableColumns({
                         : `/dashboards/admin/orders/${row.original.id}`
                   }
                 >
-                  View Details
+                  {dictionary?.actions?.viewDetails ?? "View Details"}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
@@ -571,18 +575,18 @@ export function getProcessingOrdersTableColumns({
                       : `/dashboards/admin/orders/${row.original.id}/edit`
                   }
                 >
-                  Edit Order
+                  {dictionary?.actions?.editOrder ?? "Edit Order"}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSub>
-                <DropdownMenuSubTrigger>Quick Actions</DropdownMenuSubTrigger>
+                <DropdownMenuSubTrigger>{dictionary?.actions?.quickActions ?? "Quick Actions"}</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
                   <DropdownMenuItem
                     onClick={() => onEditPrices?.(row.original)}
                     disabled={isUpdatePending}
                   >
                     <DollarSign className="mr-2 h-4 w-4" />
-                    Edit Product Prices
+                    {dictionary?.actions?.editProductPrices ?? "Edit Product Prices"}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => {
@@ -592,8 +596,8 @@ export function getProcessingOrdersTableColumns({
                             ids: [row.original.id],
                           }),
                           {
-                            loading: "Returning to confirmed...",
-                            success: "Order returned to confirmed",
+                            loading: dictionary?.toasts?.returningToConfirmed ?? "Returning to confirmed...",
+                            success: dictionary?.toasts?.returnedToConfirmed ?? "Order returned to confirmed",
                             error: (err) => getErrorMessage(err),
                           }
                         )
@@ -601,12 +605,12 @@ export function getProcessingOrdersTableColumns({
                     }}
                     disabled={isUpdatePending}
                   >
-                    Return to Confirmed
+                    {dictionary?.actions?.returnToConfirmed ?? "Return to Confirmed"}
                   </DropdownMenuItem>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
               <DropdownMenuSub>
-                <DropdownMenuSubTrigger>Payment Status</DropdownMenuSubTrigger>
+                <DropdownMenuSubTrigger>{dictionary?.actions?.paymentStatus ?? "Payment Status"}</DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
                   <DropdownMenuRadioGroup
                     value={row.original.paymentStatus}
@@ -621,8 +625,8 @@ export function getProcessingOrdersTableColumns({
                               | "REFUNDED",
                           }),
                           {
-                            loading: "Updating...",
-                            success: "Payment status updated",
+                            loading: dictionary?.toasts?.updating ?? "Updating...",
+                            success: dictionary?.toasts?.paymentStatusUpdated ?? "Payment status updated",
                             error: (err) => getErrorMessage(err),
                           }
                         )
@@ -633,19 +637,19 @@ export function getProcessingOrdersTableColumns({
                       value="UNPAID"
                       disabled={isUpdatePending}
                     >
-                      Unpaid
+                      {dictionary?.paymentLabels?.UNPAID ?? "Unpaid"}
                     </DropdownMenuRadioItem>
                     <DropdownMenuRadioItem
                       value="PAID"
                       disabled={isUpdatePending}
                     >
-                      Paid
+                      {dictionary?.paymentLabels?.PAID ?? "Paid"}
                     </DropdownMenuRadioItem>
                     <DropdownMenuRadioItem
                       value="REFUNDED"
                       disabled={isUpdatePending}
                     >
-                      Refunded
+                      {dictionary?.paymentLabels?.REFUNDED ?? "Refunded"}
                     </DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>

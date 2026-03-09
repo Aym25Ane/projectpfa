@@ -33,12 +33,14 @@ interface ProcessingOrdersTableProps {
   >
   isWarehouseContext?: boolean
   isSellerContext?: boolean
+  dictionary?: Record<string, any>
 }
 
 export function ProcessingOrdersTable({
   promises,
   isWarehouseContext = false,
   isSellerContext = false,
+  dictionary,
 }: ProcessingOrdersTableProps) {
   const [
     { data, pageCount, totalCount },
@@ -62,6 +64,7 @@ export function ProcessingOrdersTable({
         isWarehouseContext,
         isSellerContext,
         onEditPrices: (order) => setPriceDialogOrder(order),
+        dictionary: dictionary?.processingTable,
       }),
     [
       statusCounts,
@@ -70,6 +73,7 @@ export function ProcessingOrdersTable({
       isWarehouseContext,
       isSellerContext,
       setPriceDialogOrder,
+      dictionary,
     ]
   )
 
@@ -111,9 +115,10 @@ export function ProcessingOrdersTable({
       <DataTable
         table={table}
         pageSizeOptions={pageSizeOptions}
+        labels={dictionary?.dataTable}
         actionBar={
           !isSellerContext ? (
-            <ProcessingOrdersActionBar table={table} />
+            <ProcessingOrdersActionBar table={table} dictionary={dictionary?.processingActionBar} />
           ) : undefined
         }
       >
@@ -129,10 +134,10 @@ export function ProcessingOrdersTable({
               }
             >
               <Plus className="mr-2 size-4" />
-              Create Order
+              {dictionary?.createOrder ?? "Create Order"}
             </Link>
           </Button>
-          <DataTableSortList table={table} align="end" />
+          {!isSellerContext && <DataTableSortList table={table} align="end" />}
         </DataTableToolbar>
       </DataTable>
 
@@ -144,6 +149,7 @@ export function ProcessingOrdersTable({
             setPriceDialogOrder(null)
           }
         }}
+        dictionary={dictionary?.editPricesDialog}
       />
     </>
   )

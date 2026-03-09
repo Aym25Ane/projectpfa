@@ -6,6 +6,7 @@ import { Check, ChevronsUpDown, Settings2 } from "lucide-react"
 import type { Table } from "@tanstack/react-table"
 
 import { cn } from "@/lib/utils"
+import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -29,6 +30,9 @@ interface DataTableViewOptionsProps<TData> {
 export function DataTableViewOptions<TData>({
   table,
 }: DataTableViewOptionsProps<TData>) {
+  const labels = useDataTableLabels()
+  const vo = labels?.viewOptions
+
   const columns = React.useMemo(
     () =>
       table
@@ -44,22 +48,22 @@ export function DataTableViewOptions<TData>({
     <Popover>
       <PopoverTrigger asChild>
         <Button
-          aria-label="Toggle columns"
+          aria-label={vo?.toggleColumns ?? "Toggle columns"}
           role="combobox"
           variant="outline"
           size="sm"
           className="ml-auto h-8 shrink-0"
         >
           <Settings2 className="size-4" />
-          <span className="hidden sm:inline">View</span>
+          <span className="hidden sm:inline">{vo?.view ?? "View"}</span>
           <ChevronsUpDown className="ml-auto size-4 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-44 p-0">
         <Command>
-          <CommandInput placeholder="Search columns..." />
+          <CommandInput placeholder={vo?.searchColumns ?? "Search columns..."} />
           <CommandList>
-            <CommandEmpty>No columns found.</CommandEmpty>
+            <CommandEmpty>{vo?.noColumnsFound ?? "No columns found."}</CommandEmpty>
             <CommandGroup>
               {columns.map((column) => (
                 <CommandItem

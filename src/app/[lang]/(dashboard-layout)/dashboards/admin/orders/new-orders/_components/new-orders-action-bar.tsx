@@ -42,11 +42,15 @@ type Action = (typeof _actions)[number]
 interface NewOrdersActionBarProps {
   table: Table<OrderWithRelations>
   isSellerContext?: boolean
+  dictionary?: Record<string, any>
+  sendToProcessingDictionary?: Record<string, any>
 }
 
 export function NewOrdersActionBar({
   table,
   isSellerContext = false,
+  dictionary,
+  sendToProcessingDictionary,
 }: NewOrdersActionBarProps) {
   const rows = table.getFilteredSelectedRowModel().rows
   const [isPending, startTransition] = React.useTransition()
@@ -102,7 +106,7 @@ export function NewOrdersActionBar({
       }
       table.toggleAllRowsSelected(false)
       toast.success(
-        `${notConfirmedOrders.length} order(s) confirmed successfully`
+        dictionary?.toasts?.confirmed?.replace("{count}", String(notConfirmedOrders.length)) ?? `${notConfirmedOrders.length} order(s) confirmed successfully`
       )
     })
   }, [rows, table])
@@ -124,7 +128,7 @@ export function NewOrdersActionBar({
       }
       table.toggleAllRowsSelected(false)
       toast.success(
-        `${confirmedOrders.length} order(s) returned to not confirmed`
+        dictionary?.toasts?.returned?.replace("{count}", String(confirmedOrders.length)) ?? `${confirmedOrders.length} order(s) returned to not confirmed`
       )
     })
   }, [rows, table])
@@ -145,7 +149,7 @@ export function NewOrdersActionBar({
       }
       table.toggleAllRowsSelected(false)
       setShowConfirmDialog(false)
-      toast.success(`${confirmedOrders.length} order(s) sent to processing`)
+      toast.success(dictionary?.toasts?.sentToProcessing?.replace("{count}", String(confirmedOrders.length)) ?? `${confirmedOrders.length} order(s) sent to processing`)
     })
   }, [rows, table])
 
@@ -171,7 +175,7 @@ export function NewOrdersActionBar({
         return
       }
       table.toggleAllRowsSelected(false)
-      toast.success("Orders deleted")
+      toast.success(dictionary?.toasts?.deleted ?? "Orders deleted")
     })
   }, [rows, table])
 
@@ -189,7 +193,7 @@ export function NewOrdersActionBar({
             {selectedStatuses.hasNotConfirmed && (
               <DataTableActionBarAction
                 size="icon"
-                tooltip="Confirm selected not confirmed orders"
+                tooltip={dictionary?.confirmNotConfirmed ?? "Confirm selected not confirmed orders"}
                 isPending={getIsActionPending("confirm")}
                 onClick={onConfirmOrders}
               >
@@ -202,7 +206,7 @@ export function NewOrdersActionBar({
             {selectedStatuses.hasConfirmed && !isSellerContext && (
               <DataTableActionBarAction
                 size="icon"
-                tooltip="Send confirmed orders to Processing"
+                tooltip={dictionary?.sendToProcessing ?? "Send confirmed orders to Processing"}
                 isPending={getIsActionPending("send-to-processing")}
                 onClick={() => setShowConfirmDialog(true)}
               >
@@ -215,7 +219,7 @@ export function NewOrdersActionBar({
             {selectedStatuses.hasConfirmed && isSellerContext && (
               <DataTableActionBarAction
                 size="icon"
-                tooltip="Return confirmed orders to Not Confirmed"
+                tooltip={dictionary?.returnToNotConfirmed ?? "Return confirmed orders to Not Confirmed"}
                 isPending={getIsActionPending("return-to-not-confirmed")}
                 onClick={onReturnToNotConfirmed}
               >
@@ -226,7 +230,7 @@ export function NewOrdersActionBar({
           <PermissionGate permission="orders:view">
             <DataTableActionBarAction
               size="icon"
-              tooltip="Export orders"
+              tooltip={dictionary?.exportOrders ?? "Export orders"}
               isPending={getIsActionPending("export")}
               onClick={onOrderExport}
             >
@@ -236,7 +240,7 @@ export function NewOrdersActionBar({
           <PermissionGate permission="orders:cancel">
             <DataTableActionBarAction
               size="icon"
-              tooltip="Delete orders"
+              tooltip={dictionary?.deleteSelected ?? "Delete orders"}
               isPending={getIsActionPending("delete")}
               onClick={onOrderDelete}
             >
@@ -252,6 +256,7 @@ export function NewOrdersActionBar({
         orders={ordersToProcess}
         onConfirm={onSendToProcessingConfirm}
         isPending={getIsActionPending("send-to-processing")}
+        dictionary={sendToProcessingDictionary}
       />
     </>
   )

@@ -7,6 +7,14 @@ import type {
   WarehouseStock,
 } from "@prisma/client"
 
+import type { SellerDashboardDictionary } from "@/types"
+
+// Edit dictionary type — reuses the orders.edit section from seller dictionary
+export type EditOrderDictionary = SellerDashboardDictionary["orders"]["edit"]
+
+// Create dictionary type — reuses the orders.create section for sub-components
+export type CreateOrderDictionary = SellerDashboardDictionary["orders"]["create"]
+
 // Extended order type for editing with all necessary relations
 export type OrderForEdit = Order & {
   finalPrice: number // Calculated field: totalPrice + deliveryFeeAmount
@@ -139,6 +147,8 @@ export interface EditStepProps {
   order: OrderForEdit
   isWarehouseContext?: boolean
   isSellerContext?: boolean
+  dictionary?: EditOrderDictionary
+  createDictionary?: CreateOrderDictionary
 }
 
 // Product selection step props for edit

@@ -35,10 +35,12 @@ import { DeliveryRoutingDialog } from "./delivery-routing-dialog"
 
 interface ProcessingOrdersActionBarProps {
   table: Table<OrderWithRelations>
+  dictionary?: Record<string, any>
 }
 
 export function ProcessingOrdersActionBar({
   table,
+  dictionary,
 }: ProcessingOrdersActionBarProps) {
   const rows = table.getFilteredSelectedRowModel().rows
   const [isPending, startTransition] = React.useTransition()
@@ -63,7 +65,9 @@ export function ProcessingOrdersActionBar({
         return
       }
 
-      toast.success(`${ids.length} order(s) manually set to IN_DELIVERY status`)
+      toast.success(
+        (dictionary?.toasts?.forcedToDelivery ?? "{count} order(s) manually set to IN_DELIVERY status").replace("{count}", String(ids.length))
+      )
       table.toggleAllRowsSelected(false)
       setShowForceDialog(false)
     })
@@ -80,7 +84,7 @@ export function ProcessingOrdersActionBar({
             onClick={() => setShowRoutingDialog(true)}
           >
             <Truck className="mr-2 size-4" />
-            Send to Delivery
+            {dictionary?.sendToDelivery ?? "Send to Delivery"}
           </Button>
         </PermissionGate>
 
@@ -107,7 +111,9 @@ export function ProcessingOrdersActionBar({
                   return
                 }
 
-                toast.success(`${ids.length} order(s) returned to confirmed`)
+                toast.success(
+                  (dictionary?.toasts?.returnedToConfirmed ?? "{count} order(s) returned to confirmed").replace("{count}", String(ids.length))
+                )
                 table.toggleAllRowsSelected(false)
               })
             }}
@@ -117,7 +123,7 @@ export function ProcessingOrdersActionBar({
             ) : (
               <ArrowLeft className="mr-2 size-4" />
             )}
-            Return to Confirmed
+            {dictionary?.returnToConfirmed ?? "Return to Confirmed"}
           </Button>
         </PermissionGate>
 
@@ -133,7 +139,7 @@ export function ProcessingOrdersActionBar({
             }
           >
             <Download className="mr-2 size-4" />
-            Export
+            {dictionary?.export ?? "Export"}
           </Button>
         </PermissionGate>
 
@@ -147,57 +153,39 @@ export function ProcessingOrdersActionBar({
                 ) : (
                   <AlertTriangle className="mr-2 size-4" />
                 )}
-                Force Status
+                {dictionary?.forceStatus ?? "Force Status"}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle className="flex items-center gap-2 text-destructive">
                   <AlertTriangle className="size-5" />
-                  Manual Status Override
+                  {dictionary?.forceDialog?.title ?? "Manual Status Override"}
                 </AlertDialogTitle>
                 <AlertDialogDescription asChild>
                   <div className="space-y-3 text-sm text-muted-foreground">
                     <p>
-                      You are about to{" "}
-                      <strong className="text-foreground">
-                        manually set {rows.length} order(s) to IN_DELIVERY
-                        status
-                      </strong>{" "}
-                      without going through the delivery company integration.
+                      {(dictionary?.forceDialog?.description ?? "You are about to manually set {count} order(s) to IN_DELIVERY status without going through the delivery company integration.").replace("{count}", String(rows.length))}
                     </p>
                     <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm">
                       <p className="font-semibold text-destructive">
-                        ⚠️ Important Warning:
+                        {dictionary?.forceDialog?.warningTitle ?? "⚠️ Important Warning:"}
                       </p>
                       <ul className="mt-2 list-disc space-y-1 pl-4 text-muted-foreground">
-                        <li>
-                          Only use this if the order already exists in the
-                          delivery company system (e.g., Ozone Express)
-                        </li>
-                        <li>
-                          This action will NOT create a parcel in the delivery
-                          company
-                        </li>
-                        <li>
-                          This is typically used to fix sync issues where the
-                          parcel was created but our system wasn&apos;t updated
-                        </li>
-                        <li>
-                          The order will appear in the delivery list but may
-                          lack tracking information
-                        </li>
+                        <li>{dictionary?.forceDialog?.warning1 ?? "Only use this if the order already exists in the delivery company system (e.g., Ozone Express)"}</li>
+                        <li>{dictionary?.forceDialog?.warning2 ?? "This action will NOT create a parcel in the delivery company"}</li>
+                        <li>{dictionary?.forceDialog?.warning3 ?? "This is typically used to fix sync issues where the parcel was created but our system wasn't updated"}</li>
+                        <li>{dictionary?.forceDialog?.warning4 ?? "The order will appear in the delivery list but may lack tracking information"}</li>
                       </ul>
                     </div>
                     <p className="text-sm font-medium text-foreground">
-                      Are you absolutely sure these orders are already in
-                      delivery?
+                      {dictionary?.forceDialog?.confirmQuestion ?? "Are you absolutely sure these orders are already in delivery?"}
                     </p>
                   </div>
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>{dictionary?.forceDialog?.cancel ?? "Cancel"}</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={handleForceToDelivery}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -206,7 +194,7 @@ export function ProcessingOrdersActionBar({
                   {isPending && currentAction === "force-delivery" ? (
                     <Loader2 className="mr-2 size-4 animate-spin" />
                   ) : null}
-                  Yes, Force to IN_DELIVERY
+                  {dictionary?.forceDialog?.confirm ?? "Yes, Force to IN_DELIVERY"}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -215,7 +203,7 @@ export function ProcessingOrdersActionBar({
       </div>
 
       <span className="text-sm text-muted-foreground">
-        {rows.length} order(s) selected
+        {(dictionary?.ordersSelected ?? "{count} order(s) selected").replace("{count}", String(rows.length))}
       </span>
     </DataTableActionBar>
   )

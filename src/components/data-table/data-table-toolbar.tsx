@@ -6,6 +6,7 @@ import { X } from "lucide-react"
 import type { Column, Table } from "@tanstack/react-table"
 
 import { cn } from "@/lib/utils"
+import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -24,6 +25,7 @@ export function DataTableToolbar<TData>({
   className,
   ...props
 }: DataTableToolbarProps<TData>) {
+  const labels = useDataTableLabels()
   const isFiltered = table.getState().columnFilters.length > 0
 
   const columns = React.useMemo(
@@ -51,14 +53,14 @@ export function DataTableToolbar<TData>({
         ))}
         {isFiltered && (
           <Button
-            aria-label="Reset filters"
+            aria-label={labels?.toolbar?.resetFilters ?? "Reset filters"}
             variant="outline"
             size="sm"
             className="border-dashed"
             onClick={onReset}
           >
             <X className="size-4" />
-            Reset
+            {labels?.toolbar?.reset ?? "Reset"}
           </Button>
         )}
       </div>

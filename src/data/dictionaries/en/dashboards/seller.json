@@ -478,7 +478,7 @@
           },
           "totals": {
             "title": "Order Totals",
-            "items": "Items:",
+            "items": "Cost:",
             "deliveryFee": "Delivery Fee:"
           },
           "profit": {
@@ -775,6 +775,361 @@
           "notes": {
             "title": "Notes"
           }
+        },
+        "editButton": "Edit Order",
+        "total": "Total",
+        "customerLabels": {
+          "name": "Name",
+          "phone": "Phone"
+        },
+        "sellingPrice": "Selling Price"
+      },
+      "edit": {
+        "warehouse": {
+          "fixed": "Fixed"
+        },
+        "customer": {
+          "title": "Customer Information"
+        },
+        "products": {
+          "title": "Products",
+          "show": "Show",
+          "hide": "Hide"
+        },
+        "cart": {
+          "title": "Order Items",
+          "changesPending": "Changes Pending",
+          "itemsBadge": {
+            "singular": "{count} item",
+            "plural": "{count} items"
+          }
+        },
+        "summary": {
+          "cost": "Cost",
+          "delivery": "Delivery",
+          "profit": "Profit",
+          "total": "Total",
+          "items": "Items",
+          "changes": "Changes"
+        },
+        "noVariant": "No Variant",
+        "buttons": {
+          "save": "Save Order Changes ({total})",
+          "saving": "Saving Changes..."
+        },
+        "toasts": {
+          "added": "Added {product} to cart",
+          "removed": "Item removed from cart",
+          "missingInfo": "Please complete all required fields before saving the order.",
+          "deliveryError": "Could not calculate delivery fee for selected city",
+          "success": "Order updated successfully",
+          "error": "Failed to update order",
+          "genericError": "An error occurred while saving changes"
+        },
+        "tabs": {
+          "scanner": "QR Scanner",
+          "manual": "Manual Selection"
+        },
+        "editCartTable": {
+          "emptyState": "No items in cart. Add products using the scanner or manual selection.",
+          "headers": {
+            "product": "Product",
+            "variant": "Variant",
+            "price": "Price",
+            "quantity": "Quantity",
+            "total": "Total",
+            "status": "Status",
+            "actions": "Actions"
+          },
+          "original": "Original: {price}",
+          "available": "Available: {count}",
+          "badges": {
+            "existing": "Existing",
+            "new": "New",
+            "modified": "Modified"
+          },
+          "summary": {
+            "total": "Total: {count} items",
+            "value": "Value: {amount}"
+          }
+        },
+        "qrScanner": {
+          "title": "QR Code Scanner",
+          "processing": "Processing",
+          "status": {
+            "processingScans": "Processing scans...",
+            "readyToScan": "Ready to scan"
+          },
+          "scanned": "{count} scanned",
+          "inCart": "{count} in cart",
+          "queue": "{count} items in queue",
+          "label": "Scan or enter QR code",
+          "placeholder": "Point scanner here or type QR code...",
+          "lastScan": "Last scan:",
+          "instructions": [
+            "Point your handheld scanner at a QR code",
+            "Only products from this warehouse will be added",
+            "Duplicate scans will increase quantity",
+            "Stock availability is checked in real-time"
+          ],
+          "toasts": {
+            "updated": "Updated quantity for {product}",
+            "added": "Added {product} to cart",
+            "invalidCode": "Invalid QR code or product not available",
+            "scanFailed": "Scanning failed"
+          }
+        }
+      },
+      "list": {
+        "newOrders": {
+          "title": "New Orders",
+          "description": "Your orders awaiting confirmation and processing"
+        },
+        "processing": {
+          "title": "Processing Orders",
+          "description": "Your orders currently being processed (view only)"
+        },
+        "table": {
+          "locale": "en-US",
+          "columns": {
+            "selectAll": "Select all",
+            "selectRow": "Select row",
+            "currency": "DH",
+            "date": "Date",
+            "order": "Order",
+            "client": "Client",
+            "blacklisted": "Blacklisted",
+            "phone": "Phone",
+            "address": "Address",
+            "price": "Price",
+            "city": "City",
+            "items": "Items",
+            "note": "Note",
+            "qty": "Qty",
+            "status": "Status",
+            "seller": "Seller",
+            "warehouse": "Warehouse",
+            "payment": "Payment",
+            "paymentStatus": "Payment Status",
+            "search": "Search",
+            "searchPlaceholder": "Search by order, name, or phone..."
+          },
+          "statusLabels": {
+            "NOT_CONFIRMED": "Not Confirmed",
+            "CONFIRMED": "Confirmed"
+          },
+          "paymentLabels": {
+            "UNPAID": "Unpaid",
+            "PAID": "Paid",
+            "REFUNDED": "Refunded"
+          },
+          "actions": {
+            "openMenu": "Open menu",
+            "editOrder": "Edit Order",
+            "quickActions": "Quick Actions",
+            "confirmOrder": "Confirm Order",
+            "sendToProcessing": "Send to Processing",
+            "returnToNotConfirmed": "Return to Not Confirmed",
+            "paymentStatus": "Payment Status",
+            "delete": "Delete"
+          },
+          "toasts": {
+            "confirming": "Confirming order...",
+            "confirmed": "Order confirmed",
+            "sendingToProcessing": "Sending to processing...",
+            "sentToProcessing": "Order sent to processing",
+            "returning": "Returning to not confirmed...",
+            "returned": "Order returned to not confirmed",
+            "updating": "Updating...",
+            "paymentUpdated": "Payment status updated"
+          },
+          "createOrder": "Create Order",
+          "at": "at"
+        },
+        "actionBar": {
+          "confirmNotConfirmed": "Confirm selected not confirmed orders",
+          "sendToProcessing": "Send confirmed orders to Processing",
+          "returnToNotConfirmed": "Return confirmed orders to Not Confirmed",
+          "exportOrders": "Export orders",
+          "deleteOrders": "Delete orders",
+          "toasts": {
+            "confirmed": "{count} order(s) confirmed successfully",
+            "returned": "{count} order(s) returned to not confirmed",
+            "sentToProcessing": "{count} order(s) sent to processing",
+            "deleted": "Orders deleted"
+          }
+        },
+        "deleteDialog": {
+          "title": "Are you absolutely sure?",
+          "descriptionConfirmed": "These orders include confirmed orders that cannot be deleted.",
+          "descriptionConfirmedHint": "Only not confirmed orders can be deleted. Confirmed orders must be reverted to not confirmed status first.",
+          "descriptionPrefix": "This action cannot be undone. This will permanently delete",
+          "descriptionSuffix": "and all associated order items from our servers.",
+          "order": "order",
+          "orders": "orders",
+          "cannotDeleteConfirmed": "Cannot delete confirmed orders: {orders}",
+          "success": "Orders deleted successfully",
+          "cancel": "Cancel",
+          "delete": "Delete",
+          "deleteCount": "Delete ({count})"
+        },
+        "sendToProcessingDialog": {
+          "title": "Send to Processing",
+          "descriptionPrefix": "Are you sure you want to send",
+          "descriptionSuffix": "to processing? This action will change their status from Confirmed to Processing.",
+          "order": "order",
+          "orders": "orders",
+          "ordersToProcess": "Orders to process:",
+          "unknown": "Unknown",
+          "itemCount": "{count} item(s)",
+          "cancel": "Cancel",
+          "confirm": "Confirm"
+        },
+        "dataTable": {
+          "noResults": "No results.",
+          "pagination": {
+            "showing": "Showing {from} to {to} of {total} entries",
+            "showingFiltered": "Showing {from} to {to} of {total} entries (filtered from {totalAll} total entries)",
+            "selected": "({count} selected)",
+            "rowsPerPage": "Rows per page",
+            "viewAll": "View all ({count})",
+            "page": "Page",
+            "of": "of",
+            "goToFirstPage": "Go to first page",
+            "goToPreviousPage": "Go to previous page",
+            "goToNextPage": "Go to next page",
+            "goToLastPage": "Go to last page"
+          },
+          "viewOptions": {
+            "toggleColumns": "Toggle columns",
+            "view": "View",
+            "searchColumns": "Search columns...",
+            "noColumnsFound": "No columns found."
+          },
+          "columnHeader": {
+            "asc": "Asc",
+            "desc": "Desc",
+            "reset": "Reset",
+            "hide": "Hide"
+          },
+          "toolbar": {
+            "resetFilters": "Reset filters",
+            "reset": "Reset"
+          },
+          "actionBar": {
+            "selected": "{count} selected",
+            "clearSelection": "Clear selection",
+            "escape": "Escape"
+          },
+          "sortList": {
+            "sort": "Sort",
+            "sortBy": "Sort by",
+            "noSortingApplied": "No sorting applied",
+            "modifySorting": "Modify sorting to organize your rows.",
+            "addSorting": "Add sorting to organize your rows.",
+            "addSort": "Add sort",
+            "resetSorting": "Reset sorting",
+            "searchFields": "Search fields...",
+            "noFieldsFound": "No fields found."
+          }
+        },
+        "processingTable": {
+          "locale": "en-US",
+          "createOrder": "Create Order",
+          "columns": {
+            "selectAll": "Select all",
+            "selectRow": "Select row",
+            "currency": "DH",
+            "date": "Date",
+            "order": "Order",
+            "client": "Client",
+            "blacklisted": "Blacklisted",
+            "phone": "Phone",
+            "address": "Address",
+            "price": "Price",
+            "city": "City",
+            "items": "Items",
+            "sellerPrice": "Seller price",
+            "qtyLabel": "Qty",
+            "note": "Note",
+            "qty": "Qty",
+            "status": "Status",
+            "seller": "Seller",
+            "warehouse": "Warehouse",
+            "payment": "Payment",
+            "paymentStatus": "Payment Status",
+            "search": "Search",
+            "searchPlaceholder": "Search by order, name, or phone..."
+          },
+          "statusLabels": {
+            "PROCESSING": "Processing"
+          },
+          "paymentLabels": {
+            "UNPAID": "Unpaid",
+            "PAID": "Paid",
+            "REFUNDED": "Refunded"
+          },
+          "actions": {
+            "openMenu": "Open menu",
+            "viewDetails": "View Details",
+            "editOrder": "Edit Order",
+            "quickActions": "Quick Actions",
+            "editProductPrices": "Edit Product Prices",
+            "returnToConfirmed": "Return to Confirmed",
+            "paymentStatus": "Payment Status"
+          },
+          "toasts": {
+            "returningToConfirmed": "Returning to confirmed...",
+            "returnedToConfirmed": "Order returned to confirmed",
+            "updating": "Updating...",
+            "paymentStatusUpdated": "Payment status updated"
+          },
+          "inlineCity": {
+            "noFeeFound": "No fee found for this city",
+            "updated": "City updated",
+            "selectCity": "Select city",
+            "searchCities": "Search cities...",
+            "noCityFound": "No city found.",
+            "updating": "Updating...",
+            "cancel": "Cancel",
+            "clickToEdit": "Click to edit city"
+          },
+          "at": "at"
+        },
+        "processingActionBar": {
+          "sendToDelivery": "Send to Delivery",
+          "returnToConfirmed": "Return to Confirmed",
+          "export": "Export",
+          "forceStatus": "Force Status",
+          "ordersSelected": "{count} order(s) selected",
+          "toasts": {
+            "forcedToDelivery": "{count} order(s) manually set to IN_DELIVERY status",
+            "returnedToConfirmed": "{count} order(s) returned to confirmed"
+          },
+          "forceDialog": {
+            "title": "Manual Status Override",
+            "description": "You are about to manually set {count} order(s) to IN_DELIVERY status without going through the delivery company integration.",
+            "warningTitle": "⚠️ Important Warning:",
+            "warning1": "Only use this if the order already exists in the delivery company system (e.g., Ozone Express)",
+            "warning2": "This action will NOT create a parcel in the delivery company",
+            "warning3": "This is typically used to fix sync issues where the parcel was created but our system wasn't updated",
+            "warning4": "The order will appear in the delivery list but may lack tracking information",
+            "confirmQuestion": "Are you absolutely sure these orders are already in delivery?",
+            "cancel": "Cancel",
+            "confirm": "Yes, Force to IN_DELIVERY"
+          }
+        },
+        "editPricesDialog": {
+          "title": "Edit Product Prices",
+          "description": "Order #{orderNumber} • Update seller prices per product.",
+          "qtyLabel": "Qty",
+          "currentLabel": "Current",
+          "newPrice": "New price",
+          "updatedTotal": "Updated items total",
+          "savePrices": "Save Prices",
+          "noChanges": "No price changes to save",
+          "invalidPrice": "Invalid price for {name}",
+          "updated": "Updated {count} product price(s)"
         }
       }
     },

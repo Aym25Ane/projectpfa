@@ -14,23 +14,27 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { DataTableLabelsProvider } from "@/components/data-table/data-table-labels"
 import { DataTablePagination } from "@/components/data-table/data-table-pagination"
 
 interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   table: TanstackTable<TData>
   actionBar?: React.ReactNode
   pageSizeOptions?: number[]
+  labels?: Record<string, any>
 }
 
 export function DataTable<TData>({
   table,
   actionBar,
   pageSizeOptions,
+  labels,
   children,
   className,
   ...props
 }: DataTableProps<TData>) {
   return (
+    <DataTableLabelsProvider value={labels}>
     <div
       className={cn("flex w-full flex-col gap-2.5 overflow-auto", className)}
       {...props}
@@ -88,7 +92,7 @@ export function DataTable<TData>({
                   colSpan={table.getAllColumns().length}
                   className="h-24 text-center"
                 >
-                  No results.
+                  {labels?.noResults ?? "No results."}
                 </TableCell>
               </TableRow>
             )}
@@ -103,5 +107,6 @@ export function DataTable<TData>({
           actionBar}
       </div>
     </div>
+    </DataTableLabelsProvider>
   )
 }

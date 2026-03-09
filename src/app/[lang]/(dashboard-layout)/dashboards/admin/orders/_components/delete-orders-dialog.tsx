@@ -24,12 +24,14 @@ interface DeleteOrdersDialogProps
   orders: OrderWithRelations[]
   showTrigger?: boolean
   onSuccess?: () => void
+  dictionary?: Record<string, any>
 }
 
 export function DeleteOrdersDialog({
   orders,
   showTrigger = true,
   onSuccess,
+  dictionary,
   ...props
 }: DeleteOrdersDialogProps) {
   const [isDeletePending, startDeleteTransition] = React.useTransition()
@@ -49,7 +51,7 @@ export function DeleteOrdersDialog({
 
   function onDelete() {
     if (hasConfirmedOrders) {
-      toast.error(`Cannot delete confirmed orders: ${confirmedOrderNumbers}`)
+      toast.error(dictionary?.cannotDeleteConfirmed?.replace("{orders}", confirmedOrderNumbers) ?? `Cannot delete confirmed orders: ${confirmedOrderNumbers}`)
       return
     }
 
@@ -64,7 +66,7 @@ export function DeleteOrdersDialog({
       }
 
       props.onOpenChange?.(false)
-      toast.success("Orders deleted successfully")
+      toast.success(dictionary?.success ?? "Orders deleted successfully")
       onSuccess?.()
     })
   }
@@ -79,43 +81,41 @@ export function DeleteOrdersDialog({
             disabled={hasConfirmedOrders}
             title={
               hasConfirmedOrders
-                ? `Cannot delete confirmed orders: ${confirmedOrderNumbers}`
+                ? dictionary?.cannotDeleteConfirmed?.replace("{orders}", confirmedOrderNumbers) ?? `Cannot delete confirmed orders: ${confirmedOrderNumbers}`
                 : undefined
             }
           >
             <Trash2 className="mr-2 size-4" aria-hidden="true" />
-            Delete ({orders.length})
+            {dictionary?.deleteCount?.replace("{count}", String(orders.length)) ?? `Delete (${orders.length})`}
           </Button>
         </DialogTrigger>
       ) : null}
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Are you absolutely sure?</DialogTitle>
+          <DialogTitle>{dictionary?.title ?? "Are you absolutely sure?"}</DialogTitle>
           <DialogDescription>
             {hasConfirmedOrders ? (
               <>
-                Cannot delete confirmed orders:{" "}
+                {dictionary?.descriptionConfirmed ?? "These orders include confirmed orders that cannot be deleted."}{" "}
                 <span className="font-medium text-destructive">
                   {confirmedOrderNumbers}
                 </span>
                 .
                 <br />
-                Only not confirmed orders can be deleted. Confirmed orders must
-                be reverted to not confirmed status first.
+                {dictionary?.descriptionConfirmedHint ?? "Only not confirmed orders can be deleted. Confirmed orders must be reverted to not confirmed status first."}
               </>
             ) : (
               <>
-                This action cannot be undone. This will permanently delete{" "}
+                {dictionary?.descriptionPrefix ?? "This action cannot be undone. This will permanently delete"}{" "}
                 <span className="font-medium">{orders.length}</span>
-                {orders.length === 1 ? " order" : " orders"} and all associated
-                order items from our servers.
+                {orders.length === 1 ? ` ${dictionary?.order ?? "order"}` : ` ${dictionary?.orders ?? "orders"}`} {dictionary?.descriptionSuffix ?? "and all associated order items from our servers."}
               </>
             )}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2 sm:space-x-0">
           <DialogClose asChild>
-            <Button variant="outline">Cancel</Button>
+            <Button variant="outline">{dictionary?.cancel ?? "Cancel"}</Button>
           </DialogClose>
           <Button
             aria-label="Delete selected rows"
@@ -126,7 +126,7 @@ export function DeleteOrdersDialog({
             {isDeletePending && (
               <div className="mr-2 size-4 animate-spin rounded-full border-2 border-background border-t-foreground" />
             )}
-            Delete
+            {dictionary?.delete ?? "Delete"}
           </Button>
         </DialogFooter>
       </DialogContent>

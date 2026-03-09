@@ -5,6 +5,7 @@ import { ChevronDown, ChevronUp, ChevronsUpDown, EyeOff, X } from "lucide-react"
 import type { Column } from "@tanstack/react-table"
 
 import { cn } from "@/lib/utils"
+import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 
 import {
   DropdownMenu,
@@ -26,6 +27,9 @@ export function DataTableColumnHeader<TData, TValue>({
   className,
   ...props
 }: DataTableColumnHeaderProps<TData, TValue>) {
+  const labels = useDataTableLabels()
+  const ch = labels?.columnHeader
+
   if (!column.getCanSort() && !column.getCanHide()) {
     return <div className={cn(className)}>{title}</div>
   }
@@ -58,7 +62,7 @@ export function DataTableColumnHeader<TData, TValue>({
               onClick={() => column.toggleSorting(false)}
             >
               <ChevronUp />
-              Asc
+              {ch?.asc ?? "Asc"}
             </DropdownMenuCheckboxItem>
             <DropdownMenuCheckboxItem
               className="relative pr-8 pl-2 [&>span:first-child]:right-2 [&>span:first-child]:left-auto [&_svg]:text-muted-foreground"
@@ -66,7 +70,7 @@ export function DataTableColumnHeader<TData, TValue>({
               onClick={() => column.toggleSorting(true)}
             >
               <ChevronDown />
-              Desc
+              {ch?.desc ?? "Desc"}
             </DropdownMenuCheckboxItem>
             {column.getIsSorted() && (
               <DropdownMenuItem
@@ -74,7 +78,7 @@ export function DataTableColumnHeader<TData, TValue>({
                 onClick={() => column.clearSorting()}
               >
                 <X />
-                Reset
+                {ch?.reset ?? "Reset"}
               </DropdownMenuItem>
             )}
           </>
@@ -86,7 +90,7 @@ export function DataTableColumnHeader<TData, TValue>({
             onClick={() => column.toggleVisibility(false)}
           >
             <EyeOff />
-            Hide
+            {ch?.hide ?? "Hide"}
           </DropdownMenuCheckboxItem>
         )}
       </DropdownMenuContent>
