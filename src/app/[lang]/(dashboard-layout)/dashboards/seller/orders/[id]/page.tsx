@@ -149,7 +149,7 @@ async function OrderDetailsContent({
       order.paymentMethod as keyof typeof paymentMethodLabels
     ] ?? order.paymentMethod.replace(/_/g, " ")
 
-  const canEdit = order.status !== "PROCESSING"
+  const canEdit = order.status === "NOT_CONFIRMED" || order.status === "CONFIRMED"
 
   return (
     <div className="space-y-3 p-2 sm:p-4">

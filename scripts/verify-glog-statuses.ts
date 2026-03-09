@@ -120,7 +120,7 @@ async function main() {
   console.log(`  Mapping entries: ${Object.keys(GLOG_STATUS_MAPPING).length}`)
 
   const missingFromDb = liveStatuses.filter(
-    (ls) => !dbStatuses.find((dbs) => dbs.code === ls.title)
+    (ls) => !dbStatuses.find((dbs: { code: string }) => dbs.code === ls.title)
   )
   if (missingFromDb.length > 0) {
     console.log(`\n  ⚠️ ${missingFromDb.length} API statuses MISSING from DB:`)

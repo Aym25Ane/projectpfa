@@ -58,6 +58,16 @@ export default async function WarehouseEditOrderPage(
     notFound()
   }
 
+  // Orders in IN_DELIVERY, COMPLETED, RETURNED, or CANCELLED status cannot be edited
+  if (
+    order.status === "IN_DELIVERY" ||
+    order.status === "COMPLETED" ||
+    order.status === "RETURNED" ||
+    order.status === "CANCELLED"
+  ) {
+    redirect(`/dashboards/warehouse/orders/${orderId}`)
+  }
+
   return (
     <Shell className="gap-6">
       <Suspense fallback={<EditOrderPageSkeleton />}>

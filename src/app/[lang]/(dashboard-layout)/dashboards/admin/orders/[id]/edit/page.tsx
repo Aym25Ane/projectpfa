@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Suspense } from "react"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { SinglePageOrderEdit } from "./_components/single-page-order-edit"
@@ -23,6 +23,16 @@ export default async function EditOrderPage(props: EditOrderPageProps) {
 
   if (!order) {
     notFound()
+  }
+
+  // Orders in IN_DELIVERY, COMPLETED, RETURNED, or CANCELLED status cannot be edited
+  if (
+    order.status === "IN_DELIVERY" ||
+    order.status === "COMPLETED" ||
+    order.status === "RETURNED" ||
+    order.status === "CANCELLED"
+  ) {
+    redirect(`/dashboards/admin/orders/${orderId}`)
   }
 
   return (

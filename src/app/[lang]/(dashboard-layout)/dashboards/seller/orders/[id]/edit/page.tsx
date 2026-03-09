@@ -48,9 +48,9 @@ export default async function SellerEditOrderPage(props: EditOrderPageProps) {
     redirect("/dashboards/seller/orders")
   }
 
-  // Only allow editing orders in PENDING or CONFIRMED status
-  // PROCESSING orders cannot be edited
-  if (order.status === "PROCESSING") {
+  // Sellers can only edit orders in NOT_CONFIRMED or CONFIRMED status
+  // PROCESSING, IN_DELIVERY, COMPLETED, RETURNED, CANCELLED orders cannot be edited by sellers
+  if (order.status !== "NOT_CONFIRMED" && order.status !== "CONFIRMED") {
     redirect(`/dashboards/seller/orders/${orderId}`)
   }
 
