@@ -307,7 +307,6 @@ export async function processWebhookStatusUpdate(
               companyId,
               code: statusUpdate.externalStatusCode,
               name: seedData?.name ?? statusUpdate.externalStatusCode,
-              nameFr: seedData?.nameFr ?? statusUpdate.externalStatusCode,
               color: seedData?.color ?? "#808080",
               isTerminal: seedData?.isTerminal ?? false,
               isSuccess: seedData?.isSuccess ?? false,

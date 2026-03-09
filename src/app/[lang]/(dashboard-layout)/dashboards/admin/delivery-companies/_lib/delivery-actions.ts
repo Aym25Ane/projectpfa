@@ -2132,7 +2132,9 @@ export async function syncDeliveryStatusesFromAPI(input: {
         }
 
         // Look up the external status in our database
-        let externalStatus = await db.deliveryCompanyStatus.findFirst({
+        let externalStatus: Awaited<
+          ReturnType<typeof db.deliveryCompanyStatus.findFirst<{ include: { statusMapping: true } }>>
+        > = await db.deliveryCompanyStatus.findFirst({
           where: {
             companyId: company.id,
             code: externalStatusCode,
@@ -2158,7 +2160,6 @@ export async function syncDeliveryStatusesFromAPI(input: {
                 companyId: company.id,
                 code: externalStatusCode,
                 name: seedData?.name ?? externalStatusCode,
-                nameFr: seedData?.nameFr ?? externalStatusCode,
                 color: seedData?.color ?? "#808080",
                 isTerminal: seedData?.isTerminal ?? false,
                 isSuccess: seedData?.isSuccess ?? false,
