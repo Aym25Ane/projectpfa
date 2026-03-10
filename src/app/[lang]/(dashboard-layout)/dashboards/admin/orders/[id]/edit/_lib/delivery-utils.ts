@@ -11,8 +11,9 @@ export interface DeliveryFeeResult {
 
 /**
  * Calculate delivery fee based on warehouse and destination city
- * If warehouse city === destination city, use localFee if available, otherwise use fee
- * If warehouse city !== destination city, use inter-city fee
+ * LOCAL delivery is only applied if the warehouse is explicitly linked
+ * to the city's LOCAL delivery fee via isLocalFeeLink=true.
+ * Otherwise, INTER_CITY fee is used.
  */
 export async function calculateDeliveryFee(
   warehouseId: number,
@@ -22,31 +23,37 @@ export async function calculateDeliveryFee(
     // Get warehouse information
     const warehouse = await db.warehouse.findUnique({
       where: { id: warehouseId },
-      select: { city: true },
+      select: { city: true, deliveryCompanyId: true },
     })
 
     if (!warehouse) {
       throw new Error("Warehouse not found")
     }
 
-    const isLocal =
-      warehouse.city.toLowerCase() === destinationCity.toLowerCase()
-
-    // Search for delivery fees with multiple fallback options
-    let deliveryFee = await db.deliveryFee.findFirst({
-      where: {
-        city: {
-          equals: destinationCity,
-          mode: "insensitive",
-        },
-        OR: [
-          { warehouses: { some: { warehouseId: warehouseId } } }, // Specific to this warehouse
-          { warehouses: { none: {} } }, // General delivery fee (no warehouses linked)
-        ],
+    // Build base conditions - filter by delivery company if warehouse has one
+    const baseConditions: any = {
+      city: {
+        equals: destinationCity,
+        mode: "insensitive",
       },
-      orderBy: [
-        { deliveryType: isLocal ? "asc" : "desc" }, // Prefer LOCAL for local deliveries
-      ],
+    }
+
+    if (warehouse.deliveryCompanyId) {
+      baseConditions.companyId = warehouse.deliveryCompanyId
+    }
+
+    // Step 1: Check if this warehouse has an explicit LOCAL fee link (isLocalFeeLink=true) for this city
+    const localFeeLink = await db.deliveryFee.findFirst({
+      where: {
+        ...baseConditions,
+        deliveryType: "LOCAL",
+        warehouses: {
+          some: {
+            warehouseId: warehouseId,
+            isLocalFeeLink: true,
+          },
+        },
+      },
       include: {
         warehouses: {
           include: { warehouse: true },
@@ -54,7 +61,38 @@ export async function calculateDeliveryFee(
       },
     })
 
-    // If still no fee found, try default fee
+    if (localFeeLink) {
+      // This warehouse IS explicitly linked to a local fee for this city
+      const actualFee =
+        localFeeLink.localFee !== null && localFeeLink.localFee !== undefined
+          ? localFeeLink.localFee
+          : localFeeLink.fee
+
+      console.log(
+        `Local delivery detected (warehouse linked via isLocalFeeLink): Using ${localFeeLink.localFee !== null ? `localFee ${localFeeLink.localFee}` : `fee ${localFeeLink.fee}`} DH`
+      )
+
+      return {
+        fee: actualFee,
+        deliveryFeeId: localFeeLink.id,
+        isLocal: true,
+        deliveryType: "LOCAL",
+      }
+    }
+
+    // Step 2: No local fee link → find the delivery fee for this city
+    // Look for ANY delivery fee for this city+company (regardless of deliveryType)
+    // and use its `fee` field for inter-city pricing
+    let deliveryFee = await db.deliveryFee.findFirst({
+      where: baseConditions,
+      include: {
+        warehouses: {
+          include: { warehouse: true },
+        },
+      },
+    })
+
+    // Fallback to default fee
     if (!deliveryFee) {
       deliveryFee = await db.deliveryFee.findFirst({
         where: {
@@ -72,32 +110,15 @@ export async function calculateDeliveryFee(
       return null
     }
 
-    // Determine which fee to use - CRITICAL: Use localFee for local deliveries
-    let actualFee: number
-
-    if (
-      isLocal &&
-      deliveryFee.localFee !== null &&
-      deliveryFee.localFee !== undefined
-    ) {
-      // Use local fee if available and it's a local delivery
-      actualFee = deliveryFee.localFee
-      console.log(
-        `Local delivery detected: Using localFee ${deliveryFee.localFee} DH instead of regular fee ${deliveryFee.fee} DH`
-      )
-    } else {
-      // Use regular fee for inter-city or when local fee is not set
-      actualFee = deliveryFee.fee
-      console.log(
-        `${isLocal ? "Local delivery but no localFee set" : "Inter-city delivery"}: Using regular fee ${deliveryFee.fee} DH`
-      )
-    }
+    console.log(
+      `Inter-city delivery: Using regular fee ${deliveryFee.fee} DH`
+    )
 
     return {
-      fee: actualFee,
+      fee: deliveryFee.fee,
       deliveryFeeId: deliveryFee.id,
-      isLocal,
-      deliveryType: isLocal ? "LOCAL" : "INTER_CITY",
+      isLocal: false,
+      deliveryType: "INTER_CITY",
     }
   } catch (error) {
     console.error("Error calculating delivery fee:", error)
@@ -108,6 +129,7 @@ export async function calculateDeliveryFee(
 /**
  * Get available delivery fees for a destination city
  * Returns both local and inter-city options when applicable
+ * LOCAL option is only included if the warehouse has isLocalFeeLink=true
  */
 export async function getDeliveryFeesForCity(
   warehouseId: number,
@@ -123,29 +145,35 @@ export async function getDeliveryFeesForCity(
       return []
     }
 
-    const isLocal =
-      warehouse.city.toLowerCase() === destinationCity.toLowerCase()
+    // Check if this warehouse has an explicit local fee link for this city
+    const hasLocalFeeLink = await db.deliveryFeeWarehouse.findFirst({
+      where: {
+        warehouseId: warehouseId,
+        isLocalFeeLink: true,
+        deliveryFee: {
+          city: {
+            equals: destinationCity,
+            mode: "insensitive",
+          },
+          deliveryType: "LOCAL",
+        },
+      },
+    })
 
+    const isLocal = !!hasLocalFeeLink
+
+    // Get all delivery fees for this city
     const deliveryFees = await db.deliveryFee.findMany({
       where: {
         OR: [
           {
             city: {
               equals: destinationCity,
-              mode: "insensitive",
+              mode: "insensitive" as const,
             },
-            warehouses: { some: { warehouseId: warehouseId } },
-          },
-          {
-            city: {
-              equals: destinationCity,
-              mode: "insensitive",
-            },
-            warehouses: { none: {} },
           },
           {
             isDefault: true,
-            deliveryType: "INTER_CITY",
           },
         ],
       },
@@ -156,18 +184,25 @@ export async function getDeliveryFeesForCity(
       },
     })
 
-    return deliveryFees.map((fee) => ({
-      id: fee.id,
-      fee: fee.fee,
-      localFee: fee.localFee,
-      deliveryType: fee.deliveryType,
-      isLocal,
-      actualFee: isLocal && fee.localFee !== null ? fee.localFee : fee.fee,
-      description:
-        isLocal && fee.localFee !== null
+    return deliveryFees.map((fee) => {
+      // Only show as LOCAL if warehouse has isLocalFeeLink for this fee
+      const feeIsLocal =
+        fee.deliveryType === "LOCAL" && isLocal
+      const actualFee =
+        feeIsLocal && fee.localFee !== null ? fee.localFee : fee.fee
+
+      return {
+        id: fee.id,
+        fee: fee.fee,
+        localFee: fee.localFee,
+        deliveryType: fee.deliveryType,
+        isLocal: feeIsLocal,
+        actualFee,
+        description: feeIsLocal && fee.localFee !== null
           ? `Local delivery (${fee.localFee} DH)`
           : `Inter-city delivery (${fee.fee} DH)`,
-    }))
+      }
+    })
   } catch (error) {
     console.error("Error getting delivery fees for city:", error)
     return []

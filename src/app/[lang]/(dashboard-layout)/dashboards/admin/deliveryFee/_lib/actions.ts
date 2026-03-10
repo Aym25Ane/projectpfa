@@ -51,18 +51,20 @@ export async function createDeliveryFee(
         returnFee: input.returnFee,
         deliveryType: input.deliveryType,
         isDefault: input.isDefault,
-        // Create warehouse links if provided
+        // Create warehouse links for local fee (isLocalFeeLink=true)
         warehouses:
           input.warehouseIds && input.warehouseIds.length > 0
             ? {
                 create: input.warehouseIds.map((warehouseId) => ({
                   warehouseId,
+                  isLocalFeeLink: true,
                 })),
               }
             : undefined,
       },
       include: {
         warehouses: {
+          where: { isLocalFeeLink: true },
           include: {
             warehouse: true,
           },
@@ -91,6 +93,16 @@ export async function updateDeliveryFee(
   await requirePermission("delivery-fees:manage")
 
   try {
+    // Fetch existing record to get companyId for scoped duplicate checks
+    const currentFee = await db.deliveryFee.findUnique({
+      where: { id: input.id },
+      select: { companyId: true },
+    })
+
+    if (!currentFee) {
+      throw new Error("Delivery fee not found")
+    }
+
     // Check if reference already exists (excluding current record)
     const existingRef = await db.deliveryFee.findFirst({
       where: {
@@ -103,10 +115,12 @@ export async function updateDeliveryFee(
       throw new Error("Reference already exists")
     }
 
-    // Check if city already exists for this delivery type (excluding current record)
+    // Check if city already exists for this delivery type within the SAME company
+    // (DB unique constraint is [city, companyId, deliveryType])
     const existingCombination = await db.deliveryFee.findFirst({
       where: {
         city: input.city,
+        companyId: currentFee.companyId,
         deliveryType: input.deliveryType,
         id: { not: input.id },
       },
@@ -119,7 +133,9 @@ export async function updateDeliveryFee(
     }
 
     // Update delivery fee and manage warehouse relationships
-    const deliveryFee = await db.deliveryFee.update({
+    // Step 1: Update the delivery fee fields (without touching warehouses in nested write
+    // to avoid unique constraint issues with visibility-only rows)
+    await db.deliveryFee.update({
       where: { id: input.id },
       data: {
         reference: input.reference,
@@ -129,19 +145,44 @@ export async function updateDeliveryFee(
         returnFee: input.returnFee,
         deliveryType: input.deliveryType,
         isDefault: input.isDefault,
-        // Delete all existing warehouse links and create new ones
-        warehouses: {
-          deleteMany: {},
-          create:
-            input.warehouseIds && input.warehouseIds.length > 0
-              ? input.warehouseIds.map((warehouseId) => ({
-                  warehouseId,
-                }))
-              : [],
-        },
       },
+    })
+
+    // Step 2: Clear isLocalFeeLink from all existing rows for this delivery fee
+    await db.deliveryFeeWarehouse.updateMany({
+      where: { deliveryFeeId: input.id, isLocalFeeLink: true },
+      data: { isLocalFeeLink: false },
+    })
+
+    // Step 3: Set isLocalFeeLink on the new warehouse selections (upsert to handle
+    // existing visibility-only rows)
+    if (input.warehouseIds && input.warehouseIds.length > 0) {
+      for (const warehouseId of input.warehouseIds) {
+        await db.deliveryFeeWarehouse.upsert({
+          where: {
+            deliveryFeeId_warehouseId: {
+              deliveryFeeId: input.id,
+              warehouseId,
+            },
+          },
+          create: {
+            deliveryFeeId: input.id,
+            warehouseId,
+            isLocalFeeLink: true,
+          },
+          update: {
+            isLocalFeeLink: true,
+          },
+        })
+      }
+    }
+
+    // Step 4: Fetch the updated delivery fee with local-fee-link warehouses
+    const updatedDeliveryFee = await db.deliveryFee.findUnique({
+      where: { id: input.id },
       include: {
         warehouses: {
+          where: { isLocalFeeLink: true },
           include: {
             warehouse: true,
           },
@@ -154,7 +195,7 @@ export async function updateDeliveryFee(
     revalidateTag(`delivery-fee-${input.id}`)
 
     return {
-      data: deliveryFee,
+      data: updatedDeliveryFee,
       error: null,
     }
   } catch (error) {

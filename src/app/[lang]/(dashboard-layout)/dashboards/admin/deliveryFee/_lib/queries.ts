@@ -39,6 +39,7 @@ export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
               {
                 warehouses: {
                   some: {
+                    isLocalFeeLink: true,
                     warehouse: {
                       name: {
                         contains: input.search,
@@ -67,7 +68,7 @@ export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
           if (input.warehouseId === "none") {
             filters.push({
               warehouses: {
-                none: {},
+                none: { isLocalFeeLink: true },
               },
             })
           } else {
@@ -75,6 +76,7 @@ export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
               warehouses: {
                 some: {
                   warehouseId: parseInt(input.warehouseId),
+                  isLocalFeeLink: true,
                 },
               },
             })
@@ -135,6 +137,7 @@ export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
           where,
           include: {
             warehouses: {
+              where: { isLocalFeeLink: true },
               include: {
                 warehouse: true,
               },
@@ -189,6 +192,7 @@ export async function getDeliveryFeeStatistics() {
           }),
           db.deliveryFeeWarehouse.groupBy({
             by: ["warehouseId"],
+            where: { isLocalFeeLink: true },
           }),
         ])
 
@@ -261,6 +265,7 @@ export async function getDeliveryFeeById(id: number) {
           where: { id },
           include: {
             warehouses: {
+              where: { isLocalFeeLink: true },
               include: {
                 warehouse: true,
               },
@@ -298,7 +303,7 @@ export async function getDeliveryFeeFilters() {
               city: true,
               _count: {
                 select: {
-                  deliveryFees: true,
+                  deliveryFees: { where: { isLocalFeeLink: true } },
                 },
               },
             },
@@ -353,6 +358,7 @@ export async function getWarehouseCounts() {
         // Get counts from the junction table
         const warehouseGroups = await db.deliveryFeeWarehouse.groupBy({
           by: ["warehouseId"],
+          where: { isLocalFeeLink: true },
           _count: {
             warehouseId: true,
           },
@@ -372,11 +378,11 @@ export async function getWarehouseCounts() {
           },
         })
 
-        // Also count delivery fees with no warehouse
+        // Also count delivery fees with no local-fee-link warehouse
         const noWarehouseCount = await db.deliveryFee.count({
           where: {
             warehouses: {
-              none: {},
+              none: { isLocalFeeLink: true },
             },
           },
         })

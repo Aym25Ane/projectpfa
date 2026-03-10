@@ -5,7 +5,9 @@ import type { DeliveryType } from "@prisma/client"
 import { db } from "@/lib/prisma"
 
 /**
- * Determines the delivery type based on warehouse city and delivery city
+ * Determines the delivery type based on warehouse-city link
+ * A delivery is LOCAL only if the warehouse has isLocalFeeLink=true to a LOCAL fee for that city
+ * Falls back to geographic comparison if no explicit link exists
  */
 export function determineDeliveryType(
   warehouseCity: string | null,
@@ -22,72 +24,58 @@ export function determineDeliveryType(
 
 /**
  * Gets the appropriate delivery fee for an order
- * This function implements the business logic you described:
- * - If order is fulfilled from a warehouse in the same city as delivery = LOCAL fee
- * - If order is fulfilled from a warehouse in different city = INTER_CITY fee
+ * LOCAL delivery is only applied if the warehouse is explicitly linked
+ * to the city's LOCAL delivery fee via isLocalFeeLink=true.
+ * Otherwise, INTER_CITY fee is used.
  */
 export async function getDeliveryFeeForOrder(
   deliveryCity: string,
   warehouseId?: number
 ) {
   try {
-    // First, try to find a specific delivery fee linked to this warehouse and city
     if (warehouseId) {
-      const warehouse = await db.warehouse.findUnique({
-        where: { id: warehouseId },
-        select: { city: true },
+      // Step 1: Check if this warehouse has an explicit LOCAL fee link (isLocalFeeLink=true)
+      const localFeeLink = await db.deliveryFee.findFirst({
+        where: {
+          city: deliveryCity,
+          deliveryType: "LOCAL",
+          warehouses: {
+            some: {
+              warehouseId: warehouseId,
+              isLocalFeeLink: true,
+            },
+          },
+        },
       })
 
-      if (warehouse) {
-        const deliveryType = determineDeliveryType(warehouse.city, deliveryCity)
-
-        // Try to find specific delivery fee linked to this warehouse and city
-        const specificFee = await db.deliveryFee.findFirst({
-          where: {
-            city: deliveryCity,
-            warehouses: {
-              some: {
-                warehouseId: warehouseId,
-              },
-            },
-            deliveryType: deliveryType,
-          },
-        })
-
-        if (specificFee) {
-          return {
-            deliveryFee: specificFee,
-            type: deliveryType,
-            source: "warehouse-specific" as const,
-          }
+      if (localFeeLink) {
+        return {
+          deliveryFee: localFeeLink,
+          type: "LOCAL" as const,
+          source: "warehouse-specific" as const,
         }
+      }
 
-        // If no specific fee, try to find a general fee (no warehouse links) for this delivery type and city
-        const generalFee = await db.deliveryFee.findFirst({
-          where: {
-            city: deliveryCity,
-            warehouses: {
-              none: {},
-            },
-            deliveryType: deliveryType,
-          },
-        })
+      // Step 2: No local fee link → find ANY delivery fee for this city
+      // and use its `fee` field for inter-city pricing
+      const cityFee = await db.deliveryFee.findFirst({
+        where: {
+          city: deliveryCity,
+        },
+      })
 
-        if (generalFee) {
-          return {
-            deliveryFee: generalFee,
-            type: deliveryType,
-            source: "general" as const,
-          }
+      if (cityFee) {
+        return {
+          deliveryFee: cityFee,
+          type: "INTER_CITY" as const,
+          source: "general" as const,
         }
       }
     }
 
-    // Fallback: Find any inter-city fee for the delivery city
+    // Fallback: Find any default fee
     const fallbackFee = await db.deliveryFee.findFirst({
       where: {
-        city: deliveryCity,
-        deliveryType: "INTER_CITY",
         isDefault: true,
       },
     })

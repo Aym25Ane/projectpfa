@@ -11,6 +11,8 @@ interface DeliveryFeeCalculation {
 
 /**
  * Calculate the appropriate delivery fee for an order
+ * LOCAL delivery is only applied if the warehouse is explicitly linked
+ * to the city's LOCAL delivery fee via isLocalFeeLink=true.
  * @param warehouseId - The warehouse fulfilling the order
  * @param destinationCity - The city where the order will be delivered
  * @returns Promise<DeliveryFeeCalculation | null>
@@ -30,80 +32,52 @@ export async function calculateDeliveryFee(
       throw new Error("Warehouse not found")
     }
 
-    const isLocalDelivery =
-      warehouse.city.toLowerCase() === destinationCity.toLowerCase()
-
-    if (isLocalDelivery) {
-      // Try to find a specific local delivery fee linked to this warehouse and city
-      const localDeliveryFee = await db.deliveryFee.findFirst({
-        where: {
-          city: destinationCity,
-          warehouses: {
-            some: {
-              warehouseId: warehouseId,
-            },
+    // Step 1: Check if this warehouse has an explicit LOCAL fee link (isLocalFeeLink=true)
+    const localDeliveryFee = await db.deliveryFee.findFirst({
+      where: {
+        city: destinationCity,
+        warehouses: {
+          some: {
+            warehouseId: warehouseId,
+            isLocalFeeLink: true,
           },
-          deliveryType: "LOCAL",
         },
-      })
+        deliveryType: "LOCAL",
+      },
+    })
 
-      if (localDeliveryFee && localDeliveryFee.localFee !== null) {
-        return {
-          deliveryFeeId: localDeliveryFee.id,
-          amount: localDeliveryFee.localFee,
-          type: "LOCAL",
-          description: `Local delivery in ${destinationCity} from ${warehouse.name}`,
-        }
-      }
-
-      // Fallback to regular fee if no local fee is set
-      if (localDeliveryFee) {
-        return {
-          deliveryFeeId: localDeliveryFee.id,
-          amount: localDeliveryFee.fee,
-          type: "LOCAL",
-          description: `Local delivery in ${destinationCity} from ${warehouse.name} (using standard rate)`,
-        }
+    if (localDeliveryFee && localDeliveryFee.localFee !== null) {
+      return {
+        deliveryFeeId: localDeliveryFee.id,
+        amount: localDeliveryFee.localFee,
+        type: "LOCAL",
+        description: `Local delivery in ${destinationCity} from ${warehouse.name}`,
       }
     }
 
-    // Look for inter-city delivery fee (either linked to this warehouse or general)
-    const interCityDeliveryFee = await db.deliveryFee.findFirst({
+    // Fallback to regular fee if local fee record exists but localFee is not set
+    if (localDeliveryFee) {
+      return {
+        deliveryFeeId: localDeliveryFee.id,
+        amount: localDeliveryFee.fee,
+        type: "LOCAL",
+        description: `Local delivery in ${destinationCity} from ${warehouse.name} (using standard rate)`,
+      }
+    }
+
+    // Step 2: No local fee link → find ANY delivery fee for this city and use its `fee` field
+    const cityDeliveryFee = await db.deliveryFee.findFirst({
       where: {
         city: destinationCity,
-        OR: [
-          {
-            warehouses: {
-              some: {
-                warehouseId: warehouseId,
-              },
-            },
-          },
-          {
-            warehouses: {
-              none: {},
-            },
-            isDefault: true,
-          },
-        ],
       },
-      include: {
-        warehouses: true,
-      },
-      orderBy: [{ isDefault: "desc" }],
     })
 
-    if (interCityDeliveryFee) {
-      // Prefer warehouse-specific over general
-      const isWarehouseSpecific = interCityDeliveryFee.warehouses.some(
-        (w) => w.warehouseId === warehouseId
-      )
-
+    if (cityDeliveryFee) {
       return {
-        deliveryFeeId: interCityDeliveryFee.id,
-        amount: interCityDeliveryFee.fee,
+        deliveryFeeId: cityDeliveryFee.id,
+        amount: cityDeliveryFee.fee,
         type: "INTER_CITY",
-        description: `Inter-city delivery from ${warehouse.name} to ${destinationCity}${!isWarehouseSpecific ? " (default rate)" : ""}`,
+        description: `Inter-city delivery from ${warehouse.name} to ${destinationCity}`,
       }
     }
 

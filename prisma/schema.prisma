@@ -1187,8 +1187,11 @@ model DeliveryFee {
 }
 
 // Junction table for DeliveryFee and Warehouse (many-to-many)
-// Links cities to warehouses for applying local delivery fees AND
-// controlling per-warehouse city visibility.
+// Links cities to warehouses for TWO independent purposes:
+//   1. Local fee linking (isLocalFeeLink=true) — set from delivery fee form,
+//      means "apply local delivery fee when shipping from this warehouse to this city".
+//   2. City visibility (isVisible) — set from warehouse management page,
+//      controls which cities appear in the order city selector per warehouse.
 model DeliveryFeeWarehouse {
   id            Int @id @default(autoincrement())
   deliveryFeeId Int
@@ -1197,6 +1200,11 @@ model DeliveryFeeWarehouse {
   // Admin can hide/show specific cities per warehouse.
   // When false the city is excluded from order city selector for that warehouse.
   isVisible Boolean @default(true)
+
+  // When true, this row was created from the delivery fee form to link a warehouse
+  // for local fee calculation. When false (default), the row exists only for
+  // city visibility control from the warehouse management page.
+  isLocalFeeLink Boolean @default(false)
 
   createdAt DateTime @default(now())
 
