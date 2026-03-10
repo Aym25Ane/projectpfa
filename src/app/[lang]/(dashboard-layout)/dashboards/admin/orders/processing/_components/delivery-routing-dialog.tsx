@@ -17,7 +17,7 @@ import {
   Loader2,
   MapPin,
   Package,
-  Truck,
+  Search,
   Users,
   XCircle,
 } from "lucide-react"
@@ -30,10 +30,11 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import {
@@ -156,12 +157,15 @@ export function DeliveryRoutingDialog({
   const [expandedCities, setExpandedCities] = React.useState<Set<string>>(
     new Set()
   )
+  const [searchQuery, setSearchQuery] = React.useState("")
+  const [selectedOrders, setSelectedOrders] = React.useState<Set<number>>(
+    new Set()
+  )
   // Track whether we've already initialized for this dialog session
   // to prevent revalidation from resetting results
   const initializedRef = React.useRef(false)
 
   // Categorize orders when dialog first opens
-  // Uses a ref to prevent server action revalidation from resetting state
   React.useEffect(() => {
     if (open && orders.length > 0 && !initializedRef.current) {
       initializedRef.current = true
@@ -169,7 +173,8 @@ export function DeliveryRoutingDialog({
       setCategorizedOrders(categorized)
       setStep("review")
       setResults([])
-      // Auto-expand all cities for visibility
+      setSearchQuery("")
+      setSelectedOrders(new Set())
       const allCities = new Set<string>()
       categorized.forEach((c) => {
         const city = c.order.deliveryFee?.city || "Unknown"
@@ -199,6 +204,58 @@ export function DeliveryRoutingDialog({
     0
   )
 
+  // Filter orders by search
+  const filterOrders = React.useCallback(
+    (items: CategorizedOrder[]) => {
+      if (!searchQuery.trim()) return items
+      const q = searchQuery.toLowerCase()
+      return items.filter(
+        (c) =>
+          c.order.orderNumber.toLowerCase().includes(q) ||
+          c.order.customer?.name?.toLowerCase().includes(q) ||
+          c.order.deliveryFee?.city?.toLowerCase().includes(q) ||
+          c.order.fulfillmentWarehouse?.name?.toLowerCase().includes(q)
+      )
+    },
+    [searchQuery]
+  )
+
+  const filteredInternal = filterOrders(internalOrders)
+  const filteredExternal = filterOrders(externalOrders)
+
+  const toggleSelectOrder = (orderId: number) => {
+    setSelectedOrders((prev) => {
+      const next = new Set(prev)
+      if (next.has(orderId)) next.delete(orderId)
+      else next.add(orderId)
+      return next
+    })
+  }
+
+  const toggleSelectAll = (orderIds: number[]) => {
+    setSelectedOrders((prev) => {
+      const allSelected = orderIds.every((id) => prev.has(id))
+      const next = new Set(prev)
+      if (allSelected) {
+        orderIds.forEach((id) => next.delete(id))
+      } else {
+        orderIds.forEach((id) => next.add(id))
+      }
+      return next
+    })
+  }
+
+  const switchSelectedTo = (toType: DeliveryType) => {
+    setCategorizedOrders((prev) =>
+      prev.map((c) => {
+        if (!selectedOrders.has(c.order.id)) return c
+        if (c.isInternalCompany) return c
+        return { ...c, selectedType: toType }
+      })
+    )
+    setSelectedOrders(new Set())
+  }
+
   const toggleOrderType = (orderId: number) => {
     setCategorizedOrders((prev) =>
       prev.map((c) =>
@@ -221,7 +278,7 @@ export function DeliveryRoutingDialog({
     setCategorizedOrders((prev) =>
       prev.map((c) => {
         if (c.selectedType !== fromType) return c
-        if (c.isInternalCompany) return c // Can't switch internal-only
+        if (c.isInternalCompany) return c
         if (cityFilter && c.order.deliveryFee?.city !== cityFilter) return c
         return { ...c, selectedType: toType }
       })
@@ -242,7 +299,6 @@ export function DeliveryRoutingDialog({
       setStep("processing")
       const processResults: ProcessingResult[] = []
 
-      // Process internal deliveries
       if (internalOrders.length > 0) {
         const internalIds = internalOrders.map((c) => c.order.id)
         const result = await sendToInternalDelivery({ orderIds: internalIds })
@@ -268,7 +324,6 @@ export function DeliveryRoutingDialog({
         }
       }
 
-      // Process external deliveries
       if (externalOrders.length > 0) {
         const externalIds = externalOrders.map((c) => c.order.id)
         const result = await sendOrdersToDelivery({ orderIds: externalIds })
@@ -298,7 +353,6 @@ export function DeliveryRoutingDialog({
       setResults(processResults)
       setStep("results")
 
-      // Summary toast
       const totalProcessed = processResults.reduce(
         (sum, r) => sum + r.processed,
         0
@@ -337,253 +391,207 @@ export function DeliveryRoutingDialog({
     <Dialog
       open={open}
       onOpenChange={(value) => {
-        // Prevent closing during processing; allow only on review or results via button
         if (!value && step === "processing") return
         onOpenChange(value)
       }}
     >
-      <DialogContent className="w-[820px] max-h-[85vh] flex flex-col gap-4">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Truck className="h-5 w-5" />
-            Send to Delivery
-            <Badge variant="secondary" className="ml-2">
-              {categorizedOrders.length} order(s)
-            </Badge>
-          </DialogTitle>
-          <DialogDescription>
-            {step === "review" &&
-              "Review routing decisions before sending orders to delivery."}
-            {step === "processing" && "Processing orders…"}
-            {step === "results" &&
-              "Processing complete — review results below."}
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-[1280px] h-[calc(100vh-4rem)] flex flex-col p-0 gap-0 overflow-hidden">
+        {/* ─── HEADER ──────────────────────────────────────────── */}
+        <div className="shrink-0 px-6 pt-5 pb-3 flex items-center gap-3">
+          <DialogHeader className="flex-1 space-y-0">
+            <DialogTitle className="text-base font-semibold">
+              Send to Delivery · {categorizedOrders.length} orders
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              Route orders to internal or external delivery
+            </DialogDescription>
+          </DialogHeader>
 
-        {/* Step indicator */}
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span
-            className={cn(
-              "flex items-center gap-1 rounded-full px-2.5 py-1",
-              step === "review"
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted"
-            )}
-          >
-            1. Review
-          </span>
-          <ChevronRight className="h-3 w-3" />
-          <span
-            className={cn(
-              "flex items-center gap-1 rounded-full px-2.5 py-1",
-              step === "processing"
-                ? "bg-primary text-primary-foreground"
-                : step === "results"
-                  ? "bg-muted"
-                  : "bg-muted text-muted-foreground/50"
-            )}
-          >
-            2. Send
-          </span>
-          <ChevronRight className="h-3 w-3" />
-          <span
-            className={cn(
-              "flex items-center gap-1 rounded-full px-2.5 py-1",
-              step === "results"
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted text-muted-foreground/50"
-            )}
-          >
-            3. Results
-          </span>
+          {step !== "review" && (
+            <div className="flex items-center gap-1.5">
+              <span
+                className={cn(
+                  "size-2 rounded-full",
+                  "bg-muted-foreground/40"
+                )}
+              />
+              <span
+                className={cn(
+                  "size-2 rounded-full",
+                  step === "processing"
+                    ? "bg-primary animate-pulse"
+                    : "bg-muted-foreground/40"
+                )}
+              />
+              <span
+                className={cn(
+                  "size-2 rounded-full",
+                  step === "results"
+                    ? "bg-primary"
+                    : "bg-muted-foreground/20"
+                )}
+              />
+            </div>
+          )}
         </div>
 
-        <Separator />
+        <Separator className="shrink-0" />
 
         {/* ─── REVIEW STEP ─────────────────────────────────────── */}
         {step === "review" && (
-          <div className="flex-1 min-h-0 space-y-4">
-            {/* Summary cards */}
-            <div className="grid grid-cols-2 gap-3">
-              {/* Internal card */}
-              <div
-                className={cn(
-                  "rounded-lg border-2 p-3 transition-colors",
-                  internalOrders.length > 0
-                    ? "border-green-200 bg-green-50/50 dark:border-green-900 dark:bg-green-950/30"
-                    : "border-dashed border-muted"
-                )}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <Users className="h-4 w-4 text-green-600" />
-                  <span className="font-semibold text-sm">Internal</span>
-                  <Badge
-                    variant="secondary"
-                    className="ml-auto bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
-                  >
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            {/* Toolbar */}
+            <div className="shrink-0 px-6 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b bg-muted/30">
+              {/* Select all + Summary pills */}
+              <div className="flex items-center gap-3">
+                {/* Global select all */}
+                {(() => {
+                  const allSwitchableIds = categorizedOrders
+                    .filter((c) => !c.isInternalCompany)
+                    .map((c) => c.order.id)
+                  const allSelected =
+                    allSwitchableIds.length > 0 &&
+                    allSwitchableIds.every((id) => selectedOrders.has(id))
+                  const someSelected = allSwitchableIds.some((id) =>
+                    selectedOrders.has(id)
+                  )
+                  return (
+                    <div className="flex items-center gap-1.5">
+                      <Checkbox
+                        checked={
+                          allSelected
+                            ? true
+                            : someSelected
+                              ? "indeterminate"
+                              : false
+                        }
+                        onCheckedChange={() =>
+                          toggleSelectAll(allSwitchableIds)
+                        }
+                        aria-label="Select all orders"
+                        className="h-4 w-4"
+                      />
+                      <span className="text-xs text-muted-foreground whitespace-nowrap">
+                        All
+                      </span>
+                    </div>
+                  )
+                })()}
+                <Separator orientation="vertical" className="h-5" />
+                <div
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
+                    internalOrders.length > 0
+                      ? "border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-950/40 dark:text-green-300"
+                      : "border-dashed text-muted-foreground"
+                  )}
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  <span>Internal</span>
+                  <span className="ml-0.5 tabular-nums font-semibold">
                     {internalOrders.length}
-                  </Badge>
+                  </span>
+                  {internalOrders.length > 0 && (
+                    <span className="text-[10px] text-muted-foreground ml-0.5">
+                      · {formatPrice(internalTotal)}
+                    </span>
+                  )}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Our delivery personnel
-                </p>
-                {internalOrders.length > 0 && (
-                  <p className="mt-1 text-sm font-medium">
-                    {formatPrice(internalTotal)} COD
-                  </p>
-                )}
+                <div
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
+                    externalOrders.length > 0
+                      ? "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300"
+                      : "border-dashed text-muted-foreground"
+                  )}
+                >
+                  <Building2 className="h-3.5 w-3.5" />
+                  <span>External</span>
+                  <span className="ml-0.5 tabular-nums font-semibold">
+                    {externalOrders.length}
+                  </span>
+                  {externalOrders.length > 0 && (
+                    <span className="text-[10px] text-muted-foreground ml-0.5">
+                      · {formatPrice(externalTotal)}
+                    </span>
+                  )}
+                </div>
               </div>
 
-              {/* External card */}
-              <div
-                className={cn(
-                  "rounded-lg border-2 p-3 transition-colors",
-                  externalOrders.length > 0
-                    ? "border-blue-200 bg-blue-50/50 dark:border-blue-900 dark:bg-blue-950/30"
-                    : "border-dashed border-muted"
-                )}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <Building2 className="h-4 w-4 text-blue-600" />
-                  <span className="font-semibold text-sm">External</span>
-                  <Badge
-                    variant="secondary"
-                    className="ml-auto bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300"
-                  >
-                    {externalOrders.length}
-                  </Badge>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Delivery company API
-                </p>
-                {externalOrders.length > 0 && (
-                  <p className="mt-1 text-sm font-medium">
-                    {formatPrice(externalTotal)} COD
-                  </p>
-                )}
+              {/* Search */}
+              <div className="relative w-full sm:w-56">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+                <Input
+                  placeholder="Search order, city, customer…"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="h-8 pl-8 text-xs"
+                />
               </div>
             </div>
 
-            {/* Order list grouped by city */}
-            <ScrollArea className="flex-1 max-h-[45vh]">
-              <div className="space-y-2 pr-3">
-                {/* Internal section */}
-                {internalOrders.length > 0 && (
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between sticky top-0 bg-background z-10 py-1">
-                      <h4 className="text-sm font-semibold flex items-center gap-1.5">
-                        <Users className="h-3.5 w-3.5 text-green-600" />
-                        Internal Delivery
-                      </h4>
-                      {internalOrders.some((c) => !c.isInternalCompany) && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 text-xs"
-                          onClick={() => bulkSwitchType("INTERNAL", "EXTERNAL")}
-                        >
-                          <ArrowLeftRight className="mr-1 h-3 w-3" />
-                          Move all to External
-                        </Button>
-                      )}
-                    </div>
-                    {groupByCity(internalOrders).map(
-                      ({ city, orders: cityOrders, totalAmount }) => (
-                        <CityGroup
-                          key={`internal-${city}`}
-                          city={city}
-                          orders={cityOrders}
-                          totalAmount={totalAmount}
-                          type="INTERNAL"
-                          isExpanded={expandedCities.has(`internal-${city}`)}
-                          onToggleExpand={() =>
-                            toggleCityExpanded(`internal-${city}`)
-                          }
-                          onToggleOrder={toggleOrderType}
-                          onBulkSwitch={(toType) =>
-                            bulkSwitchType("INTERNAL", toType, city)
-                          }
-                        />
-                      )
-                    )}
-                  </div>
-                )}
-
-                {internalOrders.length > 0 && externalOrders.length > 0 && (
-                  <Separator className="my-2" />
-                )}
-
-                {/* External section */}
-                {externalOrders.length > 0 && (
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between sticky top-0 bg-background z-10 py-1">
-                      <h4 className="text-sm font-semibold flex items-center gap-1.5">
-                        <Building2 className="h-3.5 w-3.5 text-blue-600" />
-                        External Delivery
-                      </h4>
-                      {externalOrders.some((c) => c.isLocalCity) && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 text-xs"
-                          onClick={() => bulkSwitchType("EXTERNAL", "INTERNAL")}
-                        >
-                          <ArrowLeftRight className="mr-1 h-3 w-3" />
-                          Move locals to Internal
-                        </Button>
-                      )}
-                    </div>
-                    {groupByCity(externalOrders).map(
-                      ({ city, orders: cityOrders, totalAmount }) => (
-                        <CityGroup
-                          key={`external-${city}`}
-                          city={city}
-                          orders={cityOrders}
-                          totalAmount={totalAmount}
-                          type="EXTERNAL"
-                          isExpanded={expandedCities.has(`external-${city}`)}
-                          onToggleExpand={() =>
-                            toggleCityExpanded(`external-${city}`)
-                          }
-                          onToggleOrder={toggleOrderType}
-                          onBulkSwitch={(toType) =>
-                            bulkSwitchType("EXTERNAL", toType, city)
-                          }
-                        />
-                      )
-                    )}
-                  </div>
-                )}
-
-                {categorizedOrders.length === 0 && (
-                  <div className="text-center py-8 text-muted-foreground">
-                    No orders to process
-                  </div>
-                )}
-              </div>
-            </ScrollArea>
-
-            {/* Hint: local-city orders routed externally */}
+            {/* Warning: local orders routed externally */}
             {categorizedOrders.some(
               (c) => c.isLocalCity && c.selectedType === "EXTERNAL"
             ) && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs dark:border-amber-900 dark:bg-amber-950">
-                <div className="flex items-start gap-2">
-                  <Info className="h-3.5 w-3.5 mt-0.5 text-amber-600 shrink-0" />
-                  <p className="text-amber-800 dark:text-amber-200">
-                    Some orders go to cities covered by the warehouse for local
-                    delivery but are routed externally. You can switch them to
-                    internal if needed.
-                  </p>
+              <div className="shrink-0 px-6 py-2 bg-amber-50 dark:bg-amber-950/30 border-b">
+                <div className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300">
+                  <Info className="h-3.5 w-3.5 shrink-0" />
+                  Some local-city orders are routed externally — switch them if
+                  needed.
                 </div>
               </div>
             )}
+
+            {/* Scrollable list */}
+            <ScrollArea className="flex-1 min-h-0">
+              <div className="px-6 py-4 space-y-5">
+                {filteredInternal.length > 0 && (
+                  <OrderSection
+                    type="INTERNAL"
+                    orders={filteredInternal}
+                    allOrders={internalOrders}
+                    expandedCities={expandedCities}
+                    onToggleCityExpanded={toggleCityExpanded}
+                    onToggleOrder={toggleOrderType}
+                    onBulkSwitch={bulkSwitchType}
+                    selectedOrders={selectedOrders}
+                    onToggleSelect={toggleSelectOrder}
+                    onToggleSelectAll={toggleSelectAll}
+                  />
+                )}
+
+                {filteredExternal.length > 0 && (
+                  <OrderSection
+                    type="EXTERNAL"
+                    orders={filteredExternal}
+                    allOrders={externalOrders}
+                    expandedCities={expandedCities}
+                    onToggleCityExpanded={toggleCityExpanded}
+                    onToggleOrder={toggleOrderType}
+                    onBulkSwitch={bulkSwitchType}
+                    selectedOrders={selectedOrders}
+                    onToggleSelect={toggleSelectOrder}
+                    onToggleSelectAll={toggleSelectAll}
+                  />
+                )}
+
+                {filteredInternal.length === 0 &&
+                  filteredExternal.length === 0 && (
+                    <div className="text-center py-16 text-muted-foreground text-sm">
+                      {searchQuery
+                        ? "No orders match your search"
+                        : "No orders to process"}
+                    </div>
+                  )}
+              </div>
+            </ScrollArea>
           </div>
         )}
 
         {/* ─── PROCESSING STEP ─────────────────────────────────── */}
         {step === "processing" && (
-          <div className="flex-1 flex items-center justify-center py-12">
+          <div className="flex-1 flex items-center justify-center">
             <div className="text-center space-y-4">
               <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto" />
               <div>
@@ -606,11 +614,11 @@ export function DeliveryRoutingDialog({
 
         {/* ─── RESULTS STEP ────────────────────────────────────── */}
         {step === "results" && (
-          <div className="flex-1 min-h-0 space-y-4">
-            {/* Results summary banner */}
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            {/* Summary banner */}
             <div
               className={cn(
-                "rounded-lg border-2 p-4",
+                "shrink-0 mx-6 mt-4 rounded-lg border p-4",
                 totalErrors === 0
                   ? "border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950/30"
                   : totalProcessed > 0
@@ -620,16 +628,16 @@ export function DeliveryRoutingDialog({
             >
               <div className="flex items-center gap-3">
                 {totalErrors === 0 ? (
-                  <CheckCircle2 className="h-6 w-6 text-green-600 shrink-0" />
+                  <CheckCircle2 className="h-5 w-5 text-green-600 shrink-0" />
                 ) : totalProcessed > 0 ? (
-                  <AlertTriangle className="h-6 w-6 text-amber-600 shrink-0" />
+                  <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0" />
                 ) : (
-                  <XCircle className="h-6 w-6 text-red-600 shrink-0" />
+                  <XCircle className="h-5 w-5 text-red-600 shrink-0" />
                 )}
                 <div>
-                  <p className="font-semibold">
+                  <p className="font-semibold text-sm">
                     {totalErrors === 0
-                      ? `All ${totalProcessed} order(s) sent successfully!`
+                      ? `All ${totalProcessed} order(s) sent successfully`
                       : totalProcessed > 0
                         ? `${totalProcessed} sent, ${totalErrors} issue(s)`
                         : `Failed to send ${totalErrors} order(s)`}
@@ -647,15 +655,13 @@ export function DeliveryRoutingDialog({
               </div>
             </div>
 
-            {/* Per-type result details */}
-            <ScrollArea className="max-h-[40vh]">
-              <div className="space-y-3 pr-3">
+            <ScrollArea className="flex-1 min-h-0">
+              <div className="px-6 py-4 space-y-3">
                 {results.map((result) => (
                   <div
                     key={result.type}
                     className="rounded-lg border overflow-hidden"
                   >
-                    {/* Header */}
                     <div className="flex items-center gap-2 px-4 py-2.5 bg-muted/50">
                       {result.type === "INTERNAL" ? (
                         <Users className="h-4 w-4 text-green-600" />
@@ -689,36 +695,27 @@ export function DeliveryRoutingDialog({
                       </div>
                     </div>
 
-                    {/* Error details — THE KEY IMPROVEMENT */}
                     {result.errors.length > 0 && (
-                      <div className="border-t">
-                        <div className="px-4 py-2.5 bg-red-50/50 dark:bg-red-950/20">
-                          <p className="text-xs font-medium text-red-700 dark:text-red-400 mb-2">
-                            Failed Orders:
-                          </p>
-                          <div className="space-y-1.5">
-                            {result.errors.map((err, i) => (
-                              <div
-                                key={i}
-                                className="flex items-start gap-2 text-xs"
-                              >
-                                <AlertCircle className="h-3.5 w-3.5 mt-0.5 text-red-500 shrink-0" />
-                                <div>
-                                  <span className="font-mono font-medium text-red-700 dark:text-red-400">
-                                    {err.orderNumber}
-                                  </span>
-                                  <span className="text-red-600 dark:text-red-300 ml-1.5">
-                                    — {err.message}
-                                  </span>
-                                </div>
-                              </div>
-                            ))}
+                      <div className="border-t px-4 py-2.5 bg-red-50/50 dark:bg-red-950/20 space-y-1.5">
+                        {result.errors.map((err, i) => (
+                          <div
+                            key={i}
+                            className="flex items-start gap-2 text-xs"
+                          >
+                            <AlertCircle className="h-3.5 w-3.5 mt-0.5 text-red-500 shrink-0" />
+                            <div>
+                              <span className="font-mono font-medium text-red-700 dark:text-red-400">
+                                {err.orderNumber}
+                              </span>
+                              <span className="text-red-600 dark:text-red-300 ml-1.5">
+                                — {err.message}
+                              </span>
+                            </div>
                           </div>
-                        </div>
+                        ))}
                       </div>
                     )}
 
-                    {/* Tracking numbers */}
                     {result.processed > 0 &&
                       result.trackingNumbers &&
                       result.trackingNumbers.length > 0 && (
@@ -738,38 +735,171 @@ export function DeliveryRoutingDialog({
           </div>
         )}
 
-        <Separator />
-
-        {/* Footer */}
-        <DialogFooter className="gap-2 sm:gap-0">
+        {/* ─── FOOTER ──────────────────────────────────────────── */}
+        <div className="shrink-0 border-t bg-background px-6 py-3 flex items-center gap-2">
           {step === "review" && (
             <>
-              <Button variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
-              </Button>
-              <Button
-                onClick={handleProcess}
-                disabled={isPending || categorizedOrders.length === 0}
-              >
-                <Package className="mr-2 h-4 w-4" />
-                Send {categorizedOrders.length} Order(s)
-              </Button>
+              {/* Selection actions (left side) */}
+              {selectedOrders.size > 0 && (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {selectedOrders.size} selected
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs gap-1.5 border-green-200 text-green-700 hover:bg-green-50 dark:border-green-800 dark:text-green-300 dark:hover:bg-green-950/40"
+                    onClick={() => switchSelectedTo("INTERNAL")}
+                  >
+                    <Users className="h-3 w-3" />
+                    → Internal
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs gap-1.5 border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950/40"
+                    onClick={() => switchSelectedTo("EXTERNAL")}
+                  >
+                    <Building2 className="h-3 w-3" />
+                    → External
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs text-muted-foreground"
+                    onClick={() => setSelectedOrders(new Set())}
+                  >
+                    Clear
+                  </Button>
+                </div>
+              )}
+
+              <div className="ml-auto flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onOpenChange(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={handleProcess}
+                  disabled={isPending || categorizedOrders.length === 0}
+                >
+                  <Package className="mr-2 h-4 w-4" />
+                  Send {categorizedOrders.length} Order(s)
+                </Button>
+              </div>
             </>
           )}
           {step === "processing" && (
-            <Button disabled>
+            <Button size="sm" disabled className="ml-auto">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               Processing…
             </Button>
           )}
           {step === "results" && (
-            <Button onClick={handleClose}>
+            <Button size="sm" onClick={handleClose} className="ml-auto">
               {totalProcessed > 0 ? "Done" : "Close"}
             </Button>
           )}
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
+  )
+}
+
+// ─── Order Section ──────────────────────────────────────────────────────────
+
+interface OrderSectionProps {
+  type: DeliveryType
+  orders: CategorizedOrder[]
+  allOrders: CategorizedOrder[]
+  expandedCities: Set<string>
+  onToggleCityExpanded: (city: string) => void
+  onToggleOrder: (orderId: number) => void
+  onBulkSwitch: (
+    fromType: DeliveryType,
+    toType: DeliveryType,
+    cityFilter?: string
+  ) => void
+  selectedOrders: Set<number>
+  onToggleSelect: (orderId: number) => void
+  onToggleSelectAll: (orderIds: number[]) => void
+}
+
+function OrderSection({
+  type,
+  orders,
+  allOrders,
+  expandedCities,
+  onToggleCityExpanded,
+  onToggleOrder,
+  onBulkSwitch,
+  selectedOrders,
+  onToggleSelect,
+  onToggleSelectAll,
+}: OrderSectionProps) {
+  const prefix = type === "INTERNAL" ? "internal" : "external"
+  const targetType: DeliveryType =
+    type === "INTERNAL" ? "EXTERNAL" : "INTERNAL"
+  const hasSwitchable =
+    type === "INTERNAL"
+      ? allOrders.some((c) => !c.isInternalCompany)
+      : allOrders.some((c) => c.isLocalCity)
+
+  return (
+    <div className="space-y-2">
+      {/* Section header */}
+      <div className="flex items-center justify-between">
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          {type === "INTERNAL" ? (
+            <Users className="h-3.5 w-3.5 text-green-600" />
+          ) : (
+            <Building2 className="h-3.5 w-3.5 text-blue-600" />
+          )}
+          {type === "INTERNAL" ? "Internal" : "External"} Delivery
+        </h4>
+        {hasSwitchable && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-6 text-[11px] px-2 text-muted-foreground"
+            onClick={() => onBulkSwitch(type, targetType)}
+          >
+            <ArrowLeftRight className="mr-1 h-3 w-3" />
+            {type === "INTERNAL"
+              ? "Move all to External"
+              : "Move locals to Internal"}
+          </Button>
+        )}
+      </div>
+
+      {/* City groups */}
+      <div className="space-y-2">
+        {groupByCity(orders).map(
+          ({ city, orders: cityOrders, totalAmount }) => (
+            <CityGroup
+              key={`${prefix}-${city}`}
+              city={city}
+              orders={cityOrders}
+              totalAmount={totalAmount}
+              type={type}
+              isExpanded={expandedCities.has(`${prefix}-${city}`)}
+              onToggleExpand={() =>
+                onToggleCityExpanded(`${prefix}-${city}`)
+              }
+              onToggleOrder={onToggleOrder}
+              onBulkSwitch={(toType) => onBulkSwitch(type, toType, city)}
+              selectedOrders={selectedOrders}
+              onToggleSelect={onToggleSelect}
+              onToggleSelectAll={onToggleSelectAll}
+            />
+          )
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -784,6 +914,9 @@ interface CityGroupProps {
   onToggleExpand: () => void
   onToggleOrder: (orderId: number) => void
   onBulkSwitch: (toType: DeliveryType) => void
+  selectedOrders: Set<number>
+  onToggleSelect: (orderId: number) => void
+  onToggleSelectAll: (orderIds: number[]) => void
 }
 
 function CityGroup({
@@ -795,25 +928,22 @@ function CityGroup({
   onToggleExpand,
   onToggleOrder,
   onBulkSwitch,
+  selectedOrders,
+  onToggleSelect,
+  onToggleSelectAll,
 }: CityGroupProps) {
-  const hasLocalOrders = orders.some((c) => c.isLocalCity)
   const switchableOrders = orders.filter((c) => !c.isInternalCompany)
+  const switchableIds = switchableOrders.map((c) => c.order.id)
   const targetType: DeliveryType =
     type === "INTERNAL" ? "EXTERNAL" : "INTERNAL"
+  const hasLocalOrders = orders.some((c) => c.isLocalCity)
 
   return (
-    <div
-      className={cn(
-        "rounded-lg border transition-colors",
-        type === "INTERNAL"
-          ? "border-green-100 dark:border-green-900/50"
-          : "border-blue-100 dark:border-blue-900/50"
-      )}
-    >
-      {/* City header — collapsible */}
+    <div className="rounded-lg border bg-card overflow-hidden">
+      {/* City header */}
       <button
         type="button"
-        className="flex items-center w-full gap-2 px-3 py-2 text-left hover:bg-muted/50 transition-colors rounded-t-lg"
+        className="flex items-center w-full gap-2 px-3 py-2.5 text-left hover:bg-muted/50 transition-colors"
         onClick={onToggleExpand}
       >
         {isExpanded ? (
@@ -825,127 +955,178 @@ function CityGroup({
         <span className="text-sm font-medium">{city}</span>
 
         {hasLocalOrders && type === "EXTERNAL" && (
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Badge
-                  variant="outline"
-                  className="text-[10px] px-1.5 py-0 border-amber-300 text-amber-700 dark:text-amber-400"
-                >
-                  Local
-                </Badge>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p className="text-xs">
-                  This city is covered by the warehouse for local delivery
-                </p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <Badge
+            variant="outline"
+            className="text-[10px] px-1.5 py-0 border-amber-300 text-amber-700 dark:text-amber-400"
+          >
+            Local
+          </Badge>
         )}
 
-        <span className="ml-auto text-xs text-muted-foreground">
+        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
           {orders.length} order(s) · {formatPrice(totalAmount)}
         </span>
       </button>
 
-      {/* Expanded order list */}
+      {/* Expanded table */}
       {isExpanded && (
         <div className="border-t">
-          {/* Bulk action row for this city */}
-          {switchableOrders.length > 0 && (
-            <div className="px-3 py-1.5 bg-muted/30 border-b flex items-center justify-between">
-              <span className="text-[11px] text-muted-foreground">
-                {switchableOrders.length} switchable order(s)
-              </span>
+          {/* Column header */}
+          <div className="grid grid-cols-[28px_1.5fr_1fr_minmax(70px,110px)_minmax(60px,90px)_32px] gap-3 px-3 py-1.5 bg-muted/40 text-[10px] uppercase tracking-wider text-muted-foreground font-medium select-none items-center">
+            <Checkbox
+              checked={
+                switchableIds.length > 0 &&
+                switchableIds.every((id) => selectedOrders.has(id))
+                  ? true
+                  : switchableIds.some((id) => selectedOrders.has(id))
+                    ? "indeterminate"
+                    : false
+              }
+              onCheckedChange={() =>
+                onToggleSelectAll(switchableIds)
+              }
+              aria-label="Select all switchable orders in this city"
+              className="h-3.5 w-3.5"
+            />
+            <span>Order</span>
+            <span>Warehouse</span>
+            <span className="text-right">Amount</span>
+            <span className="text-center">Type</span>
+            <span />
+          </div>
+
+          {/* Rows */}
+          <div className="divide-y divide-border/50">
+            {orders.map(
+              ({ order, isInternalCompany, isLocalCity, reason }) => (
+                <div
+                  key={order.id}
+                  className={cn(
+                    "grid grid-cols-[28px_1.5fr_1fr_minmax(70px,110px)_minmax(60px,90px)_32px] gap-3 items-center px-3 py-2 text-xs transition-colors",
+                    selectedOrders.has(order.id)
+                      ? "bg-primary/5"
+                      : "hover:bg-muted/20"
+                  )}
+                >
+                  {/* Checkbox */}
+                  <div className="flex justify-center">
+                    {!isInternalCompany ? (
+                      <Checkbox
+                        checked={selectedOrders.has(order.id)}
+                        onCheckedChange={() => onToggleSelect(order.id)}
+                        aria-label={`Select order ${order.orderNumber}`}
+                        className="h-3.5 w-3.5"
+                      />
+                    ) : (
+                      <span />
+                    )}
+                  </div>
+
+                  {/* Order */}
+                  <div className="min-w-0 flex items-center gap-1.5">
+                    <span className="font-mono font-medium shrink-0">
+                      #{order.orderNumber}
+                    </span>
+                    <span className="text-muted-foreground truncate">
+                      {order.customer?.name}
+                    </span>
+                  </div>
+
+                  {/* Warehouse */}
+                  <span className="text-muted-foreground truncate text-[11px]">
+                    {order.fulfillmentWarehouse?.name}
+                  </span>
+
+                  {/* Price */}
+                  <span className="text-right font-medium tabular-nums">
+                    {formatPrice(order.totalPrice)}
+                  </span>
+
+                  {/* Route badge */}
+                  <div className="flex justify-center">
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          {isInternalCompany ? (
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] px-1.5 py-0 border-green-300 text-green-700 dark:text-green-400"
+                            >
+                              Internal
+                            </Badge>
+                          ) : isLocalCity ? (
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] px-1.5 py-0 border-amber-300 text-amber-700 dark:text-amber-400"
+                            >
+                              Same City
+                            </Badge>
+                          ) : (
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] px-1.5 py-0"
+                            >
+                              Inter-city
+                            </Badge>
+                          )}
+                        </TooltipTrigger>
+                        <TooltipContent side="left">
+                          <p className="text-xs">{reason}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
+
+                  {/* Toggle */}
+                  <div className="flex justify-center">
+                    {!isInternalCompany ? (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6"
+                              onClick={() => onToggleOrder(order.id)}
+                            >
+                              <ArrowLeftRight className="h-3 w-3" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent side="left">
+                            <p className="text-xs">
+                              Switch to{" "}
+                              {type === "INTERNAL" ? "External" : "Internal"}
+                            </p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    ) : (
+                      <span />
+                    )}
+                  </div>
+                </div>
+              )
+            )}
+          </div>
+
+          {/* Bulk switch for city */}
+          {switchableOrders.length > 1 && (
+            <div className="border-t px-3 py-1.5 bg-muted/20 flex justify-end">
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-5 text-[11px] px-2"
+                className="h-6 text-[11px] px-2 text-muted-foreground"
                 onClick={(e) => {
                   e.stopPropagation()
                   onBulkSwitch(targetType)
                 }}
               >
                 <ArrowLeftRight className="mr-1 h-2.5 w-2.5" />
-                Switch to {targetType === "INTERNAL" ? "Internal" : "External"}
+                Switch all to{" "}
+                {targetType === "INTERNAL" ? "Internal" : "External"}
               </Button>
             </div>
           )}
-
-          <div className="divide-y">
-            {orders.map(
-              ({ order, isInternalCompany, isLocalCity, reason }) => (
-                <div
-                  key={order.id}
-                  className="flex items-center gap-3 px-3 py-2 text-xs hover:bg-muted/30 transition-colors"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-medium">
-                        #{order.orderNumber}
-                      </span>
-                      <span className="text-muted-foreground truncate">
-                        {order.customer?.name}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 mt-0.5 text-muted-foreground">
-                      <span>{order.fulfillmentWarehouse?.name}</span>
-                      <span>·</span>
-                      <span className="font-medium text-foreground">
-                        {formatPrice(order.totalPrice)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Reason badge */}
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        {isInternalCompany ? (
-                          <Badge
-                            variant="outline"
-                            className="text-[10px] border-green-300 text-green-700 dark:text-green-400 shrink-0"
-                          >
-                            Internal Only
-                          </Badge>
-                        ) : isLocalCity ? (
-                          <Badge
-                            variant="outline"
-                            className="text-[10px] border-amber-300 text-amber-700 dark:text-amber-400 shrink-0"
-                          >
-                            Same City
-                          </Badge>
-                        ) : (
-                          <Badge
-                            variant="outline"
-                            className="text-[10px] shrink-0"
-                          >
-                            Inter-city
-                          </Badge>
-                        )}
-                      </TooltipTrigger>
-                      <TooltipContent side="left">
-                        <p className="text-xs">{reason}</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-
-                  {/* Toggle button */}
-                  {!isInternalCompany && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-6 w-6 p-0 shrink-0"
-                      onClick={() => onToggleOrder(order.id)}
-                    >
-                      <ArrowLeftRight className="h-3 w-3" />
-                    </Button>
-                  )}
-                </div>
-              )
-            )}
-          </div>
         </div>
       )}
     </div>
