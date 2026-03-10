@@ -186,6 +186,7 @@ export async function createSelfGeneratedBLForDeliveryOrders(input: {
                 productVariantAssignment: {
                   include: {
                     product: true,
+                    productVariant: true,
                   },
                 },
               },
@@ -297,10 +298,13 @@ export async function createSelfGeneratedBLForDeliveryOrders(input: {
     const parcels: InternalParcelData[] = deliveryOrders.map(
       (delivery) => {
         const articles = delivery.order.orderItems
-          .map(
-            (item) =>
-              `${item.quantity}x ${item.productVariantAssignment?.product?.name || "Article"}`
-          )
+          .map((item) => {
+            const productName = item.productVariantAssignment?.product?.name || "Article"
+            const variantName = item.productVariantAssignment?.productVariant?.name
+            return variantName
+              ? `${productName} (${item.quantity} / ${variantName})`
+              : `${productName} (${item.quantity})`
+          })
           .join(", ")
 
         return {

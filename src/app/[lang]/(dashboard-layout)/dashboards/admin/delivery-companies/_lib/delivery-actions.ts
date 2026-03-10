@@ -279,6 +279,7 @@ export async function sendOrdersToDelivery(input: {
                 },
                 productVariant: {
                   select: {
+                    name: true,
                     sku: true, // SKU is on ProductVariant
                   },
                 },
@@ -459,12 +460,11 @@ export async function sendOrdersToDelivery(input: {
             .map((item) => {
               const productName =
                 item.productVariantAssignment?.product?.name || "Product"
-              const variantSku =
-                item.productVariantAssignment?.productVariant?.sku
-              const itemDesc = variantSku
-                ? `${productName} (${variantSku})`
-                : productName
-              return `${item.quantity}x ${itemDesc}`
+              const variantName =
+                item.productVariantAssignment?.productVariant?.name
+              return variantName
+                ? `${productName} (${item.quantity} / ${variantName})`
+                : `${productName} (${item.quantity})`
             })
             .join(" | ")
 
