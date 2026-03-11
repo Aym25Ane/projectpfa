@@ -1,5 +1,99 @@
 {
   "sellerDashboard": {
+    "dashboard": {
+      "title": "لوحة التحكم",
+      "description": "تتبع مبيعاتك وطلباتك وأدائك"
+    },
+    "dateRange": {
+      "label": "اختر الفترة",
+      "presets": {
+        "today": "اليوم",
+        "yesterday": "أمس",
+        "this_week": "هذا الأسبوع",
+        "last_week": "الأسبوع الماضي",
+        "this_month": "هذا الشهر",
+        "last_month": "الشهر الماضي",
+        "last_3_months": "آخر 3 أشهر",
+        "last_6_months": "آخر 6 أشهر",
+        "all_time": "كل الوقت"
+      }
+    },
+    "statsCards": {
+      "cards": {
+        "totalOrders": {
+          "title": "إجمالي الطلبات",
+          "description": "جميع الطلبات"
+        },
+        "totalRevenue": {
+          "title": "الإيرادات",
+          "description": "إجمالي قيمة المبيعات"
+        },
+        "inDelivery": {
+          "title": "قيد التوصيل",
+          "description": "جاري الشحن"
+        },
+        "completed": {
+          "title": "مكتملة",
+          "description": "تم التسليم بنجاح"
+        },
+        "returned": {
+          "title": "مرتجعة",
+          "description": "طلبات مرتجعة"
+        },
+        "cancelled": {
+          "title": "ملغاة",
+          "description": "طلبات ملغاة"
+        },
+        "successRate": {
+          "title": "معدل النجاح",
+          "description": "نجاح التوصيل"
+        },
+        "avgOrderValue": {
+          "title": "متوسط الطلب",
+          "description": "متوسط القيمة"
+        },
+        "availableWithdrawal": {
+          "title": "متاح",
+          "description": "جاهز للسحب"
+        },
+        "pendingWithdrawal": {
+          "title": "قيد الانتظار",
+          "description": "قيد المعالجة"
+        },
+        "notConfirmed": {
+          "title": "غير مؤكدة",
+          "description": "في انتظار التأكيد"
+        },
+        "processing": {
+          "title": "قيد المعالجة",
+          "description": "يتم التحضير"
+        }
+      },
+      "vsLastPeriod": "مقارنة بالفترة السابقة"
+    },
+    "charts": {
+      "revenue": {
+        "title": "الإيرادات والأرباح",
+        "empty": "لا توجد بيانات إيرادات لهذه الفترة",
+        "labels": {
+          "revenue": "الإيرادات",
+          "orders": "الطلبات",
+          "benefits": "الأرباح"
+        }
+      },
+      "delivery": {
+        "title": "حالة التوصيل",
+        "empty": "لا توجد بيانات توصيل لهذه الفترة",
+        "labels": {
+          "inProgress": "قيد التنفيذ",
+          "delivered": "تم التسليم",
+          "returned": "مرتجعة",
+          "cancelled": "ملغاة",
+          "noAnswer": "لا يوجد رد",
+          "postponed": "مؤجلة"
+        }
+      }
+    },
     "overviewStats": {
       "title": "نظرة عامة",
       "pendingBadge": "{count} غير مؤكدة",

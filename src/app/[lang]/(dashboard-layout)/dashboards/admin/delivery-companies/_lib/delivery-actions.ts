@@ -1,26 +1,22 @@
 "use server"
 
 import { revalidatePath, revalidateTag } from "next/cache"
-import type { Prisma } from "@prisma/client"
-import {
-  DeliveryStatusSource,
-  InternalDeliveryStatus,
-} from "@prisma/client"
+import { DeliveryStatusSource, InternalDeliveryStatus } from "@prisma/client"
 
+import type { Prisma } from "@prisma/client"
+
+import { GLOG_STATUSES, resolveGlogStatus } from "@/constants/delivery-status"
 import { requirePermission } from "@/lib/authorize"
 import { createOrderBenefit, voidOrderBenefit } from "@/lib/benefits/service"
 import {
-  parseDeliveryCredentials,
-  createDeliveryParcel,
   createDeliveryNoteBatch,
+  createDeliveryParcel,
   getExternalCityRef,
+  parseDeliveryCredentials,
   supportsDeliveryNotes,
 } from "@/lib/delivery-client"
-import {
-  GLOG_STATUSES,
-  resolveGlogStatus,
-} from "@/constants/delivery-status"
 import { getLastStatus as glogGetLastStatus } from "@/lib/glog-api"
+import { restoreStockForReturnedOrder } from "@/lib/orders/restore-stock"
 import { getParcelInfo as ozoneGetParcelInfo } from "@/lib/ozone-api"
 import { db } from "@/lib/prisma"
 
@@ -871,6 +867,13 @@ export async function updateDeliveryStatus(input: {
       } else if (
         ["RETURNED", "REFUSED", "CANCELLED"].includes(input.newInternalStatus)
       ) {
+        // Restore stock to warehouse before marking as RETURNED
+        await restoreStockForReturnedOrder(
+          deliveryOrder.orderId,
+          tx,
+          `Order ${input.newInternalStatus.toLowerCase()}`
+        )
+
         await tx.order.update({
           where: { id: deliveryOrder.orderId },
           data: { status: "RETURNED" },
@@ -1097,6 +1100,13 @@ export async function bulkUpdateDeliveryStatus(input: {
               orderId: internalDelivery.orderId,
             }
           )
+          // Restore stock to warehouse before marking as RETURNED
+          await restoreStockForReturnedOrder(
+            internalDelivery.orderId,
+            tx,
+            `Order ${newInternalStatus.toLowerCase()}`
+          )
+
           await tx.order.update({
             where: { id: internalDelivery.orderId },
             data: { status: "RETURNED" },
@@ -1234,6 +1244,13 @@ export async function bulkUpdateDeliveryStatus(input: {
             data: { status: "COMPLETED" },
           })
         } else if (isTerminalFailure) {
+          // Restore stock to warehouse before marking as RETURNED
+          await restoreStockForReturnedOrder(
+            deliveryOrder.orderId,
+            tx,
+            `Order ${newInternalStatus.toLowerCase()}`
+          )
+
           await tx.order.update({
             where: { id: deliveryOrder.orderId },
             data: { status: "RETURNED" },
@@ -2030,10 +2047,7 @@ export async function syncDeliveryStatusesFromAPI(input: {
     const code = company.code.toUpperCase()
 
     // Parse credentials once per company
-    const credentials = parseDeliveryCredentials(
-      code,
-      company.apiKeyEncrypted
-    )
+    const credentials = parseDeliveryCredentials(code, company.apiKeyEncrypted)
 
     if (!credentials) {
       for (const order of orders) {
@@ -2084,10 +2098,7 @@ export async function syncDeliveryStatusesFromAPI(input: {
             failed++
             continue
           }
-        } else if (
-          (code === "OZN" || code === "OZONE") &&
-          credentials.ozone
-        ) {
+        } else if ((code === "OZN" || code === "OZONE") && credentials.ozone) {
           const apiResult = await ozoneGetParcelInfo(
             credentials.ozone,
             trackingNumber
@@ -2133,7 +2144,11 @@ export async function syncDeliveryStatusesFromAPI(input: {
 
         // Look up the external status in our database
         let externalStatus: Awaited<
-          ReturnType<typeof db.deliveryCompanyStatus.findFirst<{ include: { statusMapping: true } }>>
+          ReturnType<
+            typeof db.deliveryCompanyStatus.findFirst<{
+              include: { statusMapping: true }
+            }>
+          >
         > = await db.deliveryCompanyStatus.findFirst({
           where: {
             companyId: company.id,
@@ -2277,6 +2292,13 @@ export async function syncDeliveryStatusesFromAPI(input: {
               "BAM_SEIZED",
             ].includes(newInternalStatus)
           ) {
+            // Restore stock to warehouse before marking as RETURNED
+            await restoreStockForReturnedOrder(
+              order.orderId,
+              tx,
+              `Order ${newInternalStatus.toLowerCase().replace("_", " ")}`
+            )
+
             await tx.order.update({
               where: { id: order.orderId },
               data: { status: "RETURNED" },
@@ -2299,16 +2321,12 @@ export async function syncDeliveryStatusesFromAPI(input: {
         })
         updated++
       } catch (error) {
-        console.error(
-          `[API Sync] Error processing ${trackingNumber}:`,
-          error
-        )
+        console.error(`[API Sync] Error processing ${trackingNumber}:`, error)
         results.push({
           deliveryOrderId: order.id,
           trackingNumber,
           success: false,
-          error:
-            error instanceof Error ? error.message : "Unexpected error",
+          error: error instanceof Error ? error.message : "Unexpected error",
         })
         failed++
       }

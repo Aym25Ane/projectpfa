@@ -22,11 +22,9 @@ import type {
 } from "./types"
 import { getWebhookConfig } from "./types"
 
-import {
-  GLOG_STATUSES,
-  resolveGlogStatus,
-} from "@/constants/delivery-status"
+import { GLOG_STATUSES, resolveGlogStatus } from "@/constants/delivery-status"
 import { createOrderBenefit, voidOrderBenefit } from "@/lib/benefits/service"
+import { restoreStockForReturnedOrder } from "@/lib/orders/restore-stock"
 import { db } from "@/lib/prisma"
 
 // ============================================================================
@@ -510,6 +508,13 @@ async function updateParentOrderStatus(
     // Create benefit record for successful delivery
     await createOrderBenefit(orderId, tx)
   } else if (returnStatuses.includes(deliveryStatus)) {
+    // Restore stock to warehouse before marking as RETURNED
+    await restoreStockForReturnedOrder(
+      orderId,
+      tx,
+      `Order ${deliveryStatus.toLowerCase().replace("_", " ")}`
+    )
+
     await tx.order.update({
       where: { id: orderId },
       data: { status: "RETURNED" },

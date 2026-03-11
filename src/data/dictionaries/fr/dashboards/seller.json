@@ -1,5 +1,99 @@
 {
   "sellerDashboard": {
+    "dashboard": {
+      "title": "Tableau de bord",
+      "description": "Suivez vos ventes, commandes et performances"
+    },
+    "dateRange": {
+      "label": "Sélectionner la période",
+      "presets": {
+        "today": "Aujourd'hui",
+        "yesterday": "Hier",
+        "this_week": "Cette semaine",
+        "last_week": "Semaine dernière",
+        "this_month": "Ce mois-ci",
+        "last_month": "Mois dernier",
+        "last_3_months": "3 derniers mois",
+        "last_6_months": "6 derniers mois",
+        "all_time": "Tout le temps"
+      }
+    },
+    "statsCards": {
+      "cards": {
+        "totalOrders": {
+          "title": "Commandes totales",
+          "description": "Toutes les commandes"
+        },
+        "totalRevenue": {
+          "title": "Revenus",
+          "description": "Valeur totale des ventes"
+        },
+        "inDelivery": {
+          "title": "En livraison",
+          "description": "En cours d'expédition"
+        },
+        "completed": {
+          "title": "Terminées",
+          "description": "Livrées avec succès"
+        },
+        "returned": {
+          "title": "Retournées",
+          "description": "Commandes retournées"
+        },
+        "cancelled": {
+          "title": "Annulées",
+          "description": "Commandes annulées"
+        },
+        "successRate": {
+          "title": "Taux de succès",
+          "description": "Succès de livraison"
+        },
+        "avgOrderValue": {
+          "title": "Panier moyen",
+          "description": "Valeur moyenne"
+        },
+        "availableWithdrawal": {
+          "title": "Disponible",
+          "description": "Prêt à retirer"
+        },
+        "pendingWithdrawal": {
+          "title": "En attente",
+          "description": "En cours de traitement"
+        },
+        "notConfirmed": {
+          "title": "Non confirmées",
+          "description": "En attente de confirmation"
+        },
+        "processing": {
+          "title": "En traitement",
+          "description": "En préparation"
+        }
+      },
+      "vsLastPeriod": "vs période précédente"
+    },
+    "charts": {
+      "revenue": {
+        "title": "Revenus & Bénéfices",
+        "empty": "Aucune donnée de revenus pour cette période",
+        "labels": {
+          "revenue": "Revenus",
+          "orders": "Commandes",
+          "benefits": "Bénéfices"
+        }
+      },
+      "delivery": {
+        "title": "Statut de livraison",
+        "empty": "Aucune donnée de livraison pour cette période",
+        "labels": {
+          "inProgress": "En cours",
+          "delivered": "Livrées",
+          "returned": "Retournées",
+          "cancelled": "Annulées",
+          "noAnswer": "Sans réponse",
+          "postponed": "Reportées"
+        }
+      }
+    },
     "overviewStats": {
       "title": "Aperçu",
       "pendingBadge": "{count} non confirmées",

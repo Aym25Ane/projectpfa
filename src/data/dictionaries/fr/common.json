@@ -167,6 +167,7 @@
     "suppliers": "Fournisseurs",
     "stock": "Stock",
     "stockMovements": "Mouvements de stock",
+    "stockIntegrity": "Intégrité du stock",
     "stockOverview": "Aperçu du stock",
     "stockTransfer": "Transfert de stock",
     "warehouseStock": "Stock entrepôt",

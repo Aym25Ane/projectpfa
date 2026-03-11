@@ -115,6 +115,11 @@ export const adminNavigationsData: NavigationType[] = [
             href: "/dashboards/admin/stock-requests",
           },
           {
+            title: "Stock Integrity",
+            href: "/dashboards/admin/stock/integrity",
+            label: "New",
+          },
+          {
             title: "Stock Movements",
             href: "/dashboards/admin/stock/movements",
             label: "Soon",

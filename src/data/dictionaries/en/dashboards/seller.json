@@ -1,5 +1,99 @@
 {
   "sellerDashboard": {
+    "dashboard": {
+      "title": "Dashboard",
+      "description": "Track your sales, orders, and performance"
+    },
+    "dateRange": {
+      "label": "Select period",
+      "presets": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "this_week": "This Week",
+        "last_week": "Last Week",
+        "this_month": "This Month",
+        "last_month": "Last Month",
+        "last_3_months": "Last 3 Months",
+        "last_6_months": "Last 6 Months",
+        "all_time": "All Time"
+      }
+    },
+    "statsCards": {
+      "cards": {
+        "totalOrders": {
+          "title": "Total Orders",
+          "description": "All orders in period"
+        },
+        "totalRevenue": {
+          "title": "Revenue",
+          "description": "Total sales value"
+        },
+        "inDelivery": {
+          "title": "In Delivery",
+          "description": "Currently shipping"
+        },
+        "completed": {
+          "title": "Completed",
+          "description": "Successfully delivered"
+        },
+        "returned": {
+          "title": "Returned",
+          "description": "Returned orders"
+        },
+        "cancelled": {
+          "title": "Cancelled",
+          "description": "Cancelled orders"
+        },
+        "successRate": {
+          "title": "Success Rate",
+          "description": "Delivery success"
+        },
+        "avgOrderValue": {
+          "title": "Avg Order",
+          "description": "Average order value"
+        },
+        "availableWithdrawal": {
+          "title": "Available",
+          "description": "Ready to withdraw"
+        },
+        "pendingWithdrawal": {
+          "title": "Pending",
+          "description": "Awaiting processing"
+        },
+        "notConfirmed": {
+          "title": "Not Confirmed",
+          "description": "Awaiting confirmation"
+        },
+        "processing": {
+          "title": "Processing",
+          "description": "Being prepared"
+        }
+      },
+      "vsLastPeriod": "vs last period"
+    },
+    "charts": {
+      "revenue": {
+        "title": "Revenue & Benefits",
+        "empty": "No revenue data for this period",
+        "labels": {
+          "revenue": "Revenue",
+          "orders": "Orders",
+          "benefits": "Benefits"
+        }
+      },
+      "delivery": {
+        "title": "Delivery Status",
+        "empty": "No delivery data for this period",
+        "labels": {
+          "inProgress": "In Progress",
+          "delivered": "Delivered",
+          "returned": "Returned",
+          "cancelled": "Cancelled",
+          "noAnswer": "No Answer",
+          "postponed": "Postponed"
+        }
+      }
+    },
     "overviewStats": {
       "title": "Overview",
       "pendingBadge": "{count} not confirmed",

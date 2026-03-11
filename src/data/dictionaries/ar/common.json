@@ -167,6 +167,7 @@
     "suppliers": "الموردون",
     "stock": "المخزون",
     "stockMovements": "حركات المخزون",
+    "stockIntegrity": "سلامة المخزون",
     "stockOverview": "نظرة عامة على المخزون",
     "stockTransfer": "نقل المخزون",
     "warehouseStock": "مخزون المستودع",
