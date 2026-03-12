@@ -46,11 +46,13 @@ export async function findDeliveryByTrackingNumber(
   const externalDelivery = await db.deliveryOrder.findFirst({
     where: {
       ...(scopeWarehouseId ? { warehouseId: scopeWarehouseId } : {}),
+      currentInternalStatus: { in: RETURN_STATUSES },
       trackingNumber: {
         equals: trackingNumber,
         mode: "insensitive",
       },
     },
+    orderBy: { updatedAt: "desc" },
     include: {
       order: {
         include: {
@@ -111,11 +113,13 @@ export async function findDeliveryByTrackingNumber(
   const internalDelivery = await db.internalDelivery.findFirst({
     where: {
       ...(scopeWarehouseId ? { warehouseId: scopeWarehouseId } : {}),
+      status: { in: RETURN_STATUSES },
       deliveryNumber: {
         equals: trackingNumber,
         mode: "insensitive",
       },
     },
+    orderBy: { updatedAt: "desc" },
     include: {
       order: {
         include: {

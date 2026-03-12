@@ -8,6 +8,7 @@ import type { ProcessRestockInput, ScanTrackingNumberInput } from "./schemas"
 import { requirePermission } from "@/lib/authorize"
 import { getErrorMessage } from "@/lib/handle-error"
 import { db } from "@/lib/prisma"
+import { hasPermission } from "@/lib/rbac"
 
 import {
   findDeliveryByTrackingNumber,
@@ -167,7 +168,28 @@ async function resolveEffectiveScopeWarehouseId(
     select: { managedWarehouseId: true },
   })
 
-  return user?.managedWarehouseId ?? requestedScopeWarehouseId
+  const hasAdminDashboardAccess = await hasPermission(
+    userId,
+    "dashboard:admin:access"
+  )
+
+  if (requestedScopeWarehouseId) {
+    if (
+      user?.managedWarehouseId &&
+      user.managedWarehouseId !== requestedScopeWarehouseId &&
+      !hasAdminDashboardAccess
+    ) {
+      throw new Error("Forbidden warehouse scope")
+    }
+
+    return requestedScopeWarehouseId
+  }
+
+  if (user?.managedWarehouseId && !hasAdminDashboardAccess) {
+    return user.managedWarehouseId
+  }
+
+  return undefined
 }
 
 /**
@@ -189,6 +211,7 @@ export async function scanTrackingNumber(
     }
 
     const { trackingNumber, scopeWarehouseId } = validatedInput.data
+    const normalizedTrackingNumber = trackingNumber.replace(/\s+/g, "")
 
     const effectiveScopeWarehouseId = await resolveEffectiveScopeWarehouseId(
       session.user.id,
@@ -196,14 +219,14 @@ export async function scanTrackingNumber(
     )
 
     const delivery = await findDeliveryByTrackingNumber(
-      trackingNumber,
+      normalizedTrackingNumber,
       effectiveScopeWarehouseId
     )
 
     if (!delivery) {
       return {
         success: false,
-        error: `No delivery found with tracking number: ${trackingNumber}`,
+        error: `No delivery found with tracking number: ${normalizedTrackingNumber}`,
       }
     }
 
