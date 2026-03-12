@@ -58,30 +58,35 @@ const CATEGORY_COLORS: Record<
 interface DeliveryPageHeaderProps {
   category: DeliveryCategory
   className?: string
+  children?: React.ReactNode
 }
 
 export function DeliveryPageHeader({
   category,
   className,
+  children,
 }: DeliveryPageHeaderProps) {
   const config = DELIVERY_CATEGORIES[category]
   const Icon = CATEGORY_ICONS[category]
   const colors = CATEGORY_COLORS[category]
 
   return (
-    <div className={cn("flex items-center gap-4", className)}>
-      <div
-        className={cn(
-          "flex h-12 w-12 items-center justify-center rounded-lg",
-          colors.bg
-        )}
-      >
-        <Icon className={cn("h-6 w-6", colors.icon)} />
+    <div className={cn("flex items-center justify-between gap-4", className)}>
+      <div className="flex items-center gap-4">
+        <div
+          className={cn(
+            "flex h-12 w-12 items-center justify-center rounded-lg",
+            colors.bg
+          )}
+        >
+          <Icon className={cn("h-6 w-6", colors.icon)} />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold">{config.title}</h1>
+          <p className="text-muted-foreground">{config.description}</p>
+        </div>
       </div>
-      <div>
-        <h1 className="text-2xl font-bold">{config.title}</h1>
-        <p className="text-muted-foreground">{config.description}</p>
-      </div>
+      {children}
     </div>
   )
 }

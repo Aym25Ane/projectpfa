@@ -191,6 +191,9 @@ model User {
   withdrawalsReviewed     SellerWithdrawal[] @relation("WithdrawalReviewer")
   withdrawalsApproved     SellerWithdrawal[] @relation("WithdrawalApprover")
   withdrawalsPaid         SellerWithdrawal[] @relation("WithdrawalPayer")
+
+  // Return Item Processing
+  processedReturns OrderItemReturn[] @relation("ProcessedReturns")
 }
 
 model Account {
@@ -589,6 +592,9 @@ model ProductVariantAssignment {
   // POS Sale Items relation
   posSaleItems  POSSaleItem[]     @relation("POSSaleItemVariant")
   cartHoldItems POSCartHoldItem[]
+
+  // Return Item Processing
+  itemReturns OrderItemReturn[] // Return records for this product variant
 
   @@unique([productId, productVariantId])
 }
@@ -1074,6 +1080,7 @@ model DeliveryOrder {
   // Return handling
   returnReason     String?
   returnReceivedAt DateTime? // When warehouse received return
+  stockRestored    Boolean   @default(false) // True when return items have been processed/restocked
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1090,6 +1097,7 @@ model DeliveryOrder {
   @@index([warehouseId, currentInternalStatus])
   @@index([trackingNumber])
   @@index([currentInternalStatus, createdAt])
+  @@index([stockRestored, currentInternalStatus]) // For filtering pending returns
 }
 
 // ============ DELIVERY STATUS HISTORY (AUDIT LOG) ============
@@ -1278,6 +1286,9 @@ model Order {
 
   // Seller Benefits tracking
   orderBenefit OrderBenefit? // Created when order reaches COMPLETED status
+
+  // Return item processing records
+  itemReturns OrderItemReturn[] // Track individual item conditions when processing returns
 }
 
 // Update OrderItem model for warehouse-based order fulfillment
@@ -1299,6 +1310,7 @@ model OrderItem {
   productVariantAssignment ProductVariantAssignment @relation(fields: [productVariantAssignmentId], references: [id])
   warehouseStock           WarehouseStock           @relation(fields: [warehouseStockId], references: [id])
   barcodeScans             BarcodeScans[] // Track which barcodes were scanned for this sale
+  returnRecord             OrderItemReturn? // Return processing record
 
   // Constraint: Ensure all order items come from the same warehouse as the order
   @@index([orderId, warehouseStockId])
@@ -2255,6 +2267,9 @@ model InternalDelivery {
   personnelNotes String? // Notes from delivery person
   adminNotes     String? // Notes from admin
 
+  // Return handling
+  stockRestored Boolean @default(false) // True when return items have been processed/restocked
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -2266,6 +2281,7 @@ model InternalDelivery {
   @@index([deliveryPersonnelId, status])
   @@index([status, createdAt])
   @@index([deliveryNoteRef])
+  @@index([stockRestored, status]) // For filtering pending returns
 }
 
 // Track all status changes for internal deliveries (audit log)
@@ -2453,4 +2469,53 @@ enum WithdrawalStatus {
   PAID // Money has been paid to seller
   REJECTED // Admin rejected the withdrawal
   CANCELLED // Seller cancelled the request
+}
+
+// --------------------------------------- Return Item Processing ---------------------------------------
+// Track individual item conditions when processing returned orders
+
+enum ReturnItemCondition {
+  GOOD // Item is in good condition and can be restocked
+  DAMAGED // Item is damaged and cannot be restocked
+}
+
+// Standard damage reasons for returned items
+enum DamageReason {
+  BROKEN // Item is broken/shattered
+  TORN // Item is torn/ripped
+  STAINED // Item has stains
+  WATER_DAMAGE // Water/liquid damage
+  MISSING_PARTS // Parts are missing
+  WRONG_ITEM // Wrong item returned
+  USED // Item shows signs of use
+  OTHER // Other damage reason
+}
+
+// Track individual item processing when restocking returned orders
+model OrderItemReturn {
+  id                         String              @id @default(cuid())
+  orderItemId                Int                 @unique // One return record per order item
+  orderId                    Int
+  productVariantAssignmentId Int
+  quantity                   Int // Original quantity from order
+
+  // Return details
+  condition         ReturnItemCondition
+  restockedQuantity Int                 @default(0) // How many were restocked
+  damagedQuantity   Int                 @default(0) // How many were damaged
+  damageReason      DamageReason? // If damaged, why
+  damageNotes       String? // Additional notes about damage
+
+  // Audit
+  processedBy String // User ID who processed
+  processedAt DateTime @default(now())
+
+  // Relations
+  orderItem  OrderItem                @relation(fields: [orderItemId], references: [id])
+  order      Order                    @relation(fields: [orderId], references: [id])
+  assignment ProductVariantAssignment @relation(fields: [productVariantAssignmentId], references: [id])
+  user       User                     @relation("ProcessedReturns", fields: [processedBy], references: [id])
+
+  @@index([orderId])
+  @@index([processedBy, processedAt])
 }

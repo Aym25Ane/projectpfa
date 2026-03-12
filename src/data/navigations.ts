@@ -174,6 +174,10 @@ export const adminNavigationsData: NavigationType[] = [
             title: "Returns",
             href: "/dashboards/admin/delivery/returns",
           },
+          {
+            title: "Restock Returns",
+            href: "/dashboards/admin/delivery/returns/restock",
+          },
         ],
       },
       {
@@ -413,6 +417,10 @@ export const warehouseNavigationsData: NavigationType[] = [
           {
             title: "Returns",
             href: "/dashboards/warehouse/delivery/returns",
+          },
+          {
+            title: "Restock Returns",
+            href: "/dashboards/warehouse/delivery/returns/restock",
           },
         ],
       },

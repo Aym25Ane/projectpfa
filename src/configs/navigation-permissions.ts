@@ -67,6 +67,7 @@ export const adminNavigationPermissions: NavigationPermissionMap = {
   "/dashboards/admin/delivery/in-progress": "delivery:view",
   "/dashboards/admin/delivery/delivered": "delivery:view",
   "/dashboards/admin/delivery/returns": "delivery:view",
+  "/dashboards/admin/delivery/returns/restock": "delivery:manage",
   "/dashboards/admin/delivery-companies": "delivery-companies:view",
 
   // Content - Bon de Livraison (BL)
@@ -136,6 +137,7 @@ export const warehouseNavigationPermissions: NavigationPermissionMap = {
   "/dashboards/warehouse/delivery/in-progress": "delivery:view",
   "/dashboards/warehouse/delivery/delivered": "delivery:view",
   "/dashboards/warehouse/delivery/returns": "delivery:view",
+  "/dashboards/warehouse/delivery/returns/restock": "delivery:manage",
 
   // Bon de Livraison (BL)
   "/dashboards/warehouse/bl": "bl:view",

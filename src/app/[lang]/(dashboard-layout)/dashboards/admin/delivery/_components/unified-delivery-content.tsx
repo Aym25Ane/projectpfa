@@ -49,6 +49,10 @@ interface UnifiedDeliveryContentProps {
    * Whether row-level mutate actions (assign/update) are allowed
    */
   allowRowActions?: boolean
+  /**
+   * Exclude deliveries that have already been restocked (stock returned to warehouse)
+   */
+  excludeRestocked?: boolean
 }
 
 export async function UnifiedDeliveryContent({
@@ -58,6 +62,7 @@ export async function UnifiedDeliveryContent({
   scopedSellerId,
   orderBasePath,
   allowRowActions,
+  excludeRestocked,
 }: UnifiedDeliveryContentProps) {
   const page = Number(searchParams.page) || 1
   const pageSize = Number(searchParams.perPage) || 20
@@ -146,6 +151,7 @@ export async function UnifiedDeliveryContent({
       createdAt,
       sortBy,
       sortOrder,
+      excludeRestocked,
     }),
     getUnifiedDeliveryStats(warehouseIds?.[0], scopedSellerId),
     getDeliveryTypeCounts(warehouseIds?.[0], scopedSellerId),

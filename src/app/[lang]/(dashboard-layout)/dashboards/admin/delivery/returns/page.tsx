@@ -1,5 +1,8 @@
 import * as React from "react"
+import Link from "next/link"
+import { PackageCheck } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
 import { DeliveryPageHeader } from "../_components/delivery-page-header"
 import { UnifiedDeliveryContent } from "../_components/unified-delivery-content"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
@@ -9,14 +12,27 @@ type SearchParams = Record<string, string | string[] | undefined>
 
 interface ReturnsPageProps {
   searchParams: Promise<SearchParams>
+  params: Promise<{ lang: string }>
 }
 
 export default async function ReturnsPage(props: ReturnsPageProps) {
-  const searchParams = await props.searchParams
+  const [searchParams, params] = await Promise.all([
+    props.searchParams,
+    props.params,
+  ])
 
   return (
     <Shell className="gap-4">
-      <DeliveryPageHeader category="returns" />
+      <DeliveryPageHeader category="returns">
+        <Button asChild>
+          <Link
+            href={`/${params.lang}/dashboards/admin/delivery/returns/restock`}
+          >
+            <PackageCheck className="mr-2 h-4 w-4" />
+            Restock Items
+          </Link>
+        </Button>
+      </DeliveryPageHeader>
 
       <React.Suspense
         fallback={
@@ -40,6 +56,7 @@ export default async function ReturnsPage(props: ReturnsPageProps) {
         <UnifiedDeliveryContent
           searchParams={searchParams}
           category="returns"
+          excludeRestocked
         />
       </React.Suspense>
     </Shell>

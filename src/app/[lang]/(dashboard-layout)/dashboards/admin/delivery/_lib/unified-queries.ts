@@ -69,6 +69,7 @@ export interface GetUnifiedDeliveriesInput {
   sortBy?: string
   sortOrder?: "asc" | "desc"
   createdAt?: [string?, string?]
+  excludeRestocked?: boolean // Exclude returns that have already been restocked
 }
 
 /**
@@ -90,6 +91,7 @@ export async function getUnifiedDeliveries(
     sortBy = "createdAt",
     sortOrder = "desc",
     createdAt,
+    excludeRestocked,
   } = input
 
   // Date range filter logic (like product page)
@@ -122,6 +124,7 @@ export async function getUnifiedDeliveries(
     ...(status?.length && { status: { in: status } }),
     ...(personnelId && { deliveryPersonnelId: personnelId }),
     ...(createdAtFilter && { createdAt: createdAtFilter }),
+    ...(excludeRestocked && { stockRestored: false }),
     ...(search
       ? {
           OR: [
@@ -157,6 +160,7 @@ export async function getUnifiedDeliveries(
     ...(companyIds?.length && { companyId: { in: companyIds } }),
     ...(status?.length && { currentInternalStatus: { in: status } }),
     ...(createdAtFilter && { createdAt: createdAtFilter }),
+    ...(excludeRestocked && { stockRestored: false }),
     ...(search
       ? {
           OR: [
