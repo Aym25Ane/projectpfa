@@ -10,6 +10,7 @@ import {
   ScanBarcode,
 } from "lucide-react"
 
+import type { RestockCopy } from "../_lib/copy"
 import type { ScannedOrderData } from "../_lib/queries"
 
 import { cn } from "@/lib/utils"
@@ -25,11 +26,15 @@ import { scanTrackingNumber } from "../_lib/actions"
 interface TrackingScannerProps {
   onScanSuccess: (data: ScannedOrderData) => void
   disabled?: boolean
+  scopeWarehouseId?: number
+  copy: RestockCopy
 }
 
 export function TrackingScanner({
   onScanSuccess,
   disabled = false,
+  scopeWarehouseId,
+  copy,
 }: TrackingScannerProps) {
   const [scannerInput, setScannerInput] = React.useState("")
   const [isProcessing, setIsProcessing] = React.useState(false)
@@ -85,7 +90,10 @@ export function TrackingScanner({
       setLastScanResult(null)
 
       try {
-        const result = await scanTrackingNumber({ trackingNumber: value })
+        const result = await scanTrackingNumber({
+          trackingNumber: value,
+          scopeWarehouseId,
+        })
 
         if (result.success && result.data) {
           setScanCount((prev) => prev + 1)
@@ -95,8 +103,10 @@ export function TrackingScanner({
           })
 
           toast({
-            title: "Order Found",
-            description: `Order ${result.data.orderNumber} with ${result.data.items.length} item(s)`,
+            title: copy.scanner.orderFoundTitle,
+            description: copy.scanner.orderFoundDescription
+              .replace("{orderNumber}", result.data.orderNumber)
+              .replace("{count}", String(result.data.items.length)),
           })
 
           onScanSuccess(result.data)
@@ -107,8 +117,8 @@ export function TrackingScanner({
           })
 
           toast({
-            title: "Scan Failed",
-            description: result.error || "Could not find the order",
+            title: copy.scanner.scanFailedTitle,
+            description: result.error || copy.scanner.scanFailedDescription,
             variant: "destructive",
           })
         }
@@ -119,8 +129,8 @@ export function TrackingScanner({
         })
 
         toast({
-          title: "Error",
-          description: "Failed to process tracking number",
+          title: copy.scanner.scanErrorTitle,
+          description: copy.scanner.scanErrorDescription,
           variant: "destructive",
         })
       } finally {
@@ -131,7 +141,7 @@ export function TrackingScanner({
         }
       }
     },
-    [isProcessing, disabled, onScanSuccess]
+    [isProcessing, disabled, onScanSuccess, scopeWarehouseId, copy]
   )
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -220,20 +230,20 @@ export function TrackingScanner({
               <div>
                 <p className="font-medium">
                   {isProcessing
-                    ? "Processing..."
+                    ? copy.scanner.processing
                     : disabled
-                      ? "Scanner Disabled"
-                      : "Ready to Scan"}
+                      ? copy.scanner.disabled
+                      : copy.scanner.ready}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Scan delivery tracking number or enter manually
+                  {copy.scanner.helper}
                 </p>
               </div>
             </div>
 
             <Badge variant="outline" className="h-8 px-3">
               <Package className="mr-1.5 h-3.5 w-3.5" />
-              {scanCount} scanned
+              {copy.scanner.scannedCount.replace("{count}", String(scanCount))}
             </Badge>
           </div>
 
@@ -248,7 +258,7 @@ export function TrackingScanner({
                   value={scannerInput}
                   onChange={handleInputChange}
                   onKeyDown={handleKeyDown}
-                  placeholder="Scan tracking number here..."
+                  placeholder={copy.scanner.placeholder}
                   className="pl-10 h-12 text-lg font-mono"
                   disabled={isProcessing || disabled}
                   autoComplete="off"
@@ -264,7 +274,7 @@ export function TrackingScanner({
                 {isProcessing ? (
                   <Loader2 className="h-5 w-5 animate-spin" />
                 ) : (
-                  "Scan"
+                  copy.scanner.scanButton
                 )}
               </Button>
               <Button
@@ -292,7 +302,9 @@ export function TrackingScanner({
                 <AlertCircle className="h-4 w-4" />
               )}
               <AlertTitle>
-                {lastScanResult.success ? "Success" : "Error"}
+                {lastScanResult.success
+                  ? copy.scanner.successLabel
+                  : copy.scanner.errorLabel}
               </AlertTitle>
               <AlertDescription>{lastScanResult.message}</AlertDescription>
             </Alert>

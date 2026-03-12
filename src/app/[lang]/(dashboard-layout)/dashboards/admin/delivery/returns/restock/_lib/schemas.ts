@@ -6,6 +6,7 @@ export const scanTrackingNumberSchema = z.object({
     .string()
     .min(1, "Tracking number is required")
     .transform((val) => val.trim()),
+  scopeWarehouseId: z.number().int().positive().optional(),
 })
 
 export type ScanTrackingNumberInput = z.infer<typeof scanTrackingNumberSchema>
@@ -41,6 +42,7 @@ export const processRestockSchema = z.object({
   deliveryId: z.string().min(1, "Delivery ID is required"),
   deliveryType: z.enum(["INTERNAL", "EXTERNAL"]),
   orderId: z.number(),
+  scopeWarehouseId: z.number().int().positive().optional(),
   items: z.array(restockItemSchema).min(1, "At least one item is required"),
 })
 

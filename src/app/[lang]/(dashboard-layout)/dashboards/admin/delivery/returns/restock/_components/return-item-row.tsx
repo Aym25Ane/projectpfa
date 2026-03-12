@@ -4,6 +4,7 @@ import * as React from "react"
 import Image from "next/image"
 import { AlertTriangle, Check, Package, X } from "lucide-react"
 
+import type { RestockCopy } from "../_lib/copy"
 import type { ScannedOrderItem } from "../_lib/queries"
 
 import { cn } from "@/lib/utils"
@@ -51,9 +52,15 @@ interface ReturnItemRowProps {
   item: ScannedOrderItem
   state: ReturnItemState
   onChange: (state: ReturnItemState) => void
+  copy: RestockCopy
 }
 
-export function ReturnItemRow({ item, state, onChange }: ReturnItemRowProps) {
+export function ReturnItemRow({
+  item,
+  state,
+  onChange,
+  copy,
+}: ReturnItemRowProps) {
   const handleConditionChange = (condition: ItemCondition) => {
     if (condition === "GOOD") {
       onChange({
@@ -147,10 +154,10 @@ export function ReturnItemRow({ item, state, onChange }: ReturnItemRowProps) {
               <div>
                 <h4 className="font-medium truncate">{item.productName}</h4>
                 <p className="text-sm text-muted-foreground">
-                  {item.variantName} &bull; SKU: {item.sku}
+                  {item.variantName} &bull; {copy.itemRow.sku}: {item.sku}
                 </p>
                 <Badge variant="secondary" className="mt-1">
-                  Qty: {item.quantity}
+                  {copy.itemRow.quantity}: {item.quantity}
                 </Badge>
               </div>
 
@@ -168,7 +175,7 @@ export function ReturnItemRow({ item, state, onChange }: ReturnItemRowProps) {
                   onClick={() => handleConditionChange("GOOD")}
                 >
                   <Check className="h-4 w-4" />
-                  Good
+                  {copy.itemRow.conditionGood}
                 </Button>
                 <Button
                   type="button"
@@ -184,7 +191,7 @@ export function ReturnItemRow({ item, state, onChange }: ReturnItemRowProps) {
                   onClick={() => handleConditionChange("DAMAGED")}
                 >
                   <X className="h-4 w-4" />
-                  Damaged
+                  {copy.itemRow.conditionDamaged}
                 </Button>
                 {item.quantity > 1 && (
                   <Button
@@ -201,7 +208,7 @@ export function ReturnItemRow({ item, state, onChange }: ReturnItemRowProps) {
                     onClick={() => handleConditionChange("SPLIT")}
                   >
                     <AlertTriangle className="h-4 w-4" />
-                    Split
+                    {copy.itemRow.conditionSplit}
                   </Button>
                 )}
               </div>
@@ -212,7 +219,7 @@ export function ReturnItemRow({ item, state, onChange }: ReturnItemRowProps) {
               <div className="mt-4 flex gap-4">
                 <div className="flex-1">
                   <Label className="text-xs text-green-700 dark:text-green-400">
-                    Restock Quantity
+                    {copy.itemRow.restockQuantity}
                   </Label>
                   <Input
                     type="number"
@@ -230,7 +237,7 @@ export function ReturnItemRow({ item, state, onChange }: ReturnItemRowProps) {
                 </div>
                 <div className="flex-1">
                   <Label className="text-xs text-red-700 dark:text-red-400">
-                    Damaged Quantity
+                    {copy.itemRow.damagedQuantity}
                   </Label>
                   <Input
                     type="number"
@@ -254,7 +261,7 @@ export function ReturnItemRow({ item, state, onChange }: ReturnItemRowProps) {
               <div className="mt-4 space-y-3 rounded-lg bg-red-100/50 dark:bg-red-950/30 p-3">
                 <div>
                   <Label className="text-xs text-red-700 dark:text-red-400">
-                    Damage Reason *
+                    {copy.itemRow.damageReason} *
                   </Label>
                   <Select
                     value={state.damageReason || ""}
@@ -266,7 +273,9 @@ export function ReturnItemRow({ item, state, onChange }: ReturnItemRowProps) {
                     }
                   >
                     <SelectTrigger className="mt-1">
-                      <SelectValue placeholder="Select a reason..." />
+                      <SelectValue
+                        placeholder={copy.itemRow.damageReasonPlaceholder}
+                      />
                     </SelectTrigger>
                     <SelectContent>
                       {Object.entries(DAMAGE_REASON_LABELS).map(
@@ -282,7 +291,7 @@ export function ReturnItemRow({ item, state, onChange }: ReturnItemRowProps) {
 
                 <div>
                   <Label className="text-xs text-red-700 dark:text-red-400">
-                    Additional Notes (optional)
+                    {copy.itemRow.damageNotes}
                   </Label>
                   <Textarea
                     value={state.damageNotes}
@@ -292,7 +301,7 @@ export function ReturnItemRow({ item, state, onChange }: ReturnItemRowProps) {
                         damageNotes: e.target.value,
                       })
                     }
-                    placeholder="Describe the damage..."
+                    placeholder={copy.itemRow.damageNotesPlaceholder}
                     className="mt-1 h-20 resize-none"
                   />
                 </div>

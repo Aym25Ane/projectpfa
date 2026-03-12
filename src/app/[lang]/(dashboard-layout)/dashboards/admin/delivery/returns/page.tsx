@@ -2,6 +2,9 @@ import * as React from "react"
 import Link from "next/link"
 import { PackageCheck } from "lucide-react"
 
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
+
 import { Button } from "@/components/ui/button"
 import { DeliveryPageHeader } from "../_components/delivery-page-header"
 import { UnifiedDeliveryContent } from "../_components/unified-delivery-content"
@@ -20,6 +23,8 @@ export default async function ReturnsPage(props: ReturnsPageProps) {
     props.searchParams,
     props.params,
   ])
+  const locale = resolveLocaleParam(params.lang)
+  const dictionary = await getDictionary(locale)
 
   return (
     <Shell className="gap-4">
@@ -29,7 +34,7 @@ export default async function ReturnsPage(props: ReturnsPageProps) {
             href={`/${params.lang}/dashboards/admin/delivery/returns/restock`}
           >
             <PackageCheck className="mr-2 h-4 w-4" />
-            Restock Items
+            {dictionary.navigation.restockReturns}
           </Link>
         </Button>
       </DeliveryPageHeader>

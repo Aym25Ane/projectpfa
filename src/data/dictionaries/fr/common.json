@@ -146,6 +146,7 @@
     "inProgress": "En cours",
     "delivered": "Livrés",
     "deliveryReturns": "Retours",
+    "deliveryReturnsDescription": "Livraisons échouées, retours et commandes annulées",
     "restockReturns": "Réapprovisionner les retours",
     "deliveryFee": "Frais de livraison",
     "deliveryCompanies": "Sociétés de livraison",

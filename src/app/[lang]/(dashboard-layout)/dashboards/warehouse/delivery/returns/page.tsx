@@ -1,9 +1,12 @@
 import * as React from "react"
+import Link from "next/link"
 import { redirect } from "next/navigation"
-import { RotateCcw } from "lucide-react"
+import { PackageCheck, RotateCcw } from "lucide-react"
 
+import { getDictionary } from "@/lib/get-dictionary"
 import { resolveLocaleParam } from "@/lib/locale"
 
+import { Button } from "@/components/ui/button"
 import { UnifiedDeliveryContent } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_components/unified-delivery-content"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
@@ -24,6 +27,7 @@ export default async function WarehouseReturnsPage(
     props.searchParams,
   ])
   const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
 
   const warehouseId = await getCurrentUserWarehouseId()
 
@@ -34,16 +38,28 @@ export default async function WarehouseReturnsPage(
   return (
     <Shell className="gap-4">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-red-100">
-          <RotateCcw className="h-6 w-6 text-red-600" />
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-red-100">
+            <RotateCcw className="h-6 w-6 text-red-600" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold">
+              {dictionary.navigation.deliveryReturns}
+            </h1>
+            <p className="text-muted-foreground">
+              {dictionary.navigation.deliveryReturnsDescription}
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-bold">Returns</h1>
-          <p className="text-muted-foreground">
-            Failed deliveries, returns, and cancelled orders
-          </p>
-        </div>
+        <Button asChild>
+          <Link
+            href={`/${locale}/dashboards/warehouse/delivery/returns/restock`}
+          >
+            <PackageCheck className="mr-2 h-4 w-4" />
+            {dictionary.navigation.restockReturns}
+          </Link>
+        </Button>
       </div>
 
       {/* Delivery List - Filtered to return statuses */}
@@ -71,6 +87,7 @@ export default async function WarehouseReturnsPage(
           searchParams={searchParams}
           category="returns"
           scopedWarehouseId={warehouseId}
+          excludeRestocked
         />
       </React.Suspense>
     </Shell>

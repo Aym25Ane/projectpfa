@@ -217,6 +217,11 @@ const PERMISSIONS = [
     module: "delivery",
     description: "Manage delivery operations",
   },
+  {
+    name: "delivery:returns:restock",
+    module: "delivery",
+    description: "Scan and process returned delivery items for restocking",
+  },
 
   // ========================
   // Delivery Companies
@@ -476,6 +481,7 @@ const ROLE_POLICIES = {
     "delivery:view",
     "delivery:approve-requests",
     "delivery:manage",
+    "delivery:returns:restock",
     // Customers
     "customers:view",
     "customers:manage",

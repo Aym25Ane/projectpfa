@@ -67,7 +67,7 @@ export const adminNavigationPermissions: NavigationPermissionMap = {
   "/dashboards/admin/delivery/in-progress": "delivery:view",
   "/dashboards/admin/delivery/delivered": "delivery:view",
   "/dashboards/admin/delivery/returns": "delivery:view",
-  "/dashboards/admin/delivery/returns/restock": "delivery:manage",
+  "/dashboards/admin/delivery/returns/restock": "delivery:returns:restock",
   "/dashboards/admin/delivery-companies": "delivery-companies:view",
 
   // Content - Bon de Livraison (BL)
@@ -137,7 +137,7 @@ export const warehouseNavigationPermissions: NavigationPermissionMap = {
   "/dashboards/warehouse/delivery/in-progress": "delivery:view",
   "/dashboards/warehouse/delivery/delivered": "delivery:view",
   "/dashboards/warehouse/delivery/returns": "delivery:view",
-  "/dashboards/warehouse/delivery/returns/restock": "delivery:manage",
+  "/dashboards/warehouse/delivery/returns/restock": "delivery:returns:restock",
 
   // Bon de Livraison (BL)
   "/dashboards/warehouse/bl": "bl:view",
@@ -382,6 +382,11 @@ export const ALL_NAVIGATION_PERMISSIONS = [
     name: "delivery:manage",
     module: "delivery",
     description: "Manage delivery orders and status updates",
+  },
+  {
+    name: "delivery:returns:restock",
+    module: "delivery",
+    description: "Scan and process returned delivery items for restocking",
   },
 
   // Delivery Companies

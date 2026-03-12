@@ -13,6 +13,7 @@ import {
   Warehouse,
 } from "lucide-react"
 
+import type { RestockCopy } from "../_lib/copy"
 import type { ScannedOrderData } from "../_lib/queries"
 import type { ReturnItemState } from "./return-item-row"
 
@@ -42,12 +43,16 @@ interface ScannedOrderDisplayProps {
   order: ScannedOrderData
   onBack: () => void
   onProcessed: () => void
+  scopeWarehouseId?: number
+  copy: RestockCopy
 }
 
 export function ScannedOrderDisplay({
   order,
   onBack,
   onProcessed,
+  scopeWarehouseId,
+  copy,
 }: ScannedOrderDisplayProps) {
   // Initialize item states
   const [itemStates, setItemStates] = React.useState<
@@ -128,26 +133,29 @@ export function ScannedOrderDisplay({
         deliveryId: order.deliveryId,
         deliveryType: order.deliveryType,
         orderId: order.orderId,
+        scopeWarehouseId,
         items,
       })
 
       if (result.success && result.data) {
         toast({
-          title: "Return Processed",
-          description: `${result.data.totalQuantityRestocked} item(s) restocked, ${result.data.totalQuantityDamaged} item(s) marked as damaged`,
+          title: copy.order.processedTitle,
+          description: copy.order.processedDescription
+            .replace("{restocked}", String(result.data.totalQuantityRestocked))
+            .replace("{damaged}", String(result.data.totalQuantityDamaged)),
         })
         onProcessed()
       } else {
         toast({
-          title: "Error",
-          description: result.error || "Failed to process return",
+          title: copy.order.processErrorTitle,
+          description: result.error || copy.order.processErrorDescription,
           variant: "destructive",
         })
       }
     } catch (_error) {
       toast({
-        title: "Error",
-        description: "An unexpected error occurred",
+        title: copy.order.processErrorTitle,
+        description: copy.order.unexpectedError,
         variant: "destructive",
       })
     } finally {
@@ -190,7 +198,7 @@ export function ScannedOrderDisplay({
                   Order #{order.orderNumber}
                 </CardTitle>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Process returned items for restocking
+                  {copy.order.processDescription}
                 </p>
               </div>
             </div>
@@ -212,31 +220,35 @@ export function ScannedOrderDisplay({
             <div className="flex items-center gap-2">
               <User className="h-4 w-4 text-muted-foreground" />
               <div>
-                <p className="text-muted-foreground">Customer</p>
+                <p className="text-muted-foreground">{copy.order.customer}</p>
                 <p className="font-medium">{order.customerName}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Warehouse className="h-4 w-4 text-muted-foreground" />
               <div>
-                <p className="text-muted-foreground">Warehouse</p>
+                <p className="text-muted-foreground">{copy.order.warehouse}</p>
                 <p className="font-medium">{order.warehouseName}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Truck className="h-4 w-4 text-muted-foreground" />
               <div>
-                <p className="text-muted-foreground">Delivery Type</p>
+                <p className="text-muted-foreground">
+                  {copy.order.deliveryType}
+                </p>
                 <p className="font-medium">
-                  {order.deliveryType === "EXTERNAL" ? "External" : "Internal"}
+                  {order.deliveryType === "EXTERNAL"
+                    ? copy.order.deliveryTypeExternal
+                    : copy.order.deliveryTypeInternal}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Package className="h-4 w-4 text-muted-foreground" />
               <div>
-                <p className="text-muted-foreground">Items</p>
-                <p className="font-medium">{order.items.length} item(s)</p>
+                <p className="text-muted-foreground">{copy.order.items}</p>
+                <p className="font-medium">{order.items.length}</p>
               </div>
             </div>
           </div>
@@ -244,7 +256,7 @@ export function ScannedOrderDisplay({
           {order.returnReason && (
             <div className="mt-4 rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm">
               <p className="text-amber-800 dark:text-amber-200">
-                <strong>Return Reason:</strong> {order.returnReason}
+                <strong>{copy.order.returnReason}:</strong> {order.returnReason}
               </p>
             </div>
           )}
@@ -254,10 +266,10 @@ export function ScannedOrderDisplay({
       {/* Items Section */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold">Return Items</h3>
+          <h3 className="text-lg font-semibold">{copy.order.returnItems}</h3>
           <Button variant="outline" size="sm" onClick={markAllAsGood}>
             <RotateCcw className="mr-2 h-4 w-4" />
-            Mark All as Good
+            {copy.order.markAllAsGood}
           </Button>
         </div>
 
@@ -268,6 +280,7 @@ export function ScannedOrderDisplay({
               item={item}
               state={itemStates[item.orderItemId]!}
               onChange={handleItemChange}
+              copy={copy}
             />
           ))}
         </div>
@@ -282,20 +295,21 @@ export function ScannedOrderDisplay({
               <div className="flex items-center gap-2">
                 <div className="h-3 w-3 rounded-full bg-green-500" />
                 <span className="text-sm">
-                  <strong>{summary.totalRestocked}</strong> to restock
+                  <strong>{summary.totalRestocked}</strong>{" "}
+                  {copy.order.toRestock}
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="h-3 w-3 rounded-full bg-red-500" />
                 <span className="text-sm">
-                  <strong>{summary.totalDamaged}</strong> damaged
+                  <strong>{summary.totalDamaged}</strong> {copy.order.damaged}
                 </span>
               </div>
               {summary.splitItems > 0 && (
                 <div className="flex items-center gap-2">
                   <div className="h-3 w-3 rounded-full bg-amber-500" />
                   <span className="text-sm">
-                    <strong>{summary.splitItems}</strong> split
+                    <strong>{summary.splitItems}</strong> {copy.order.split}
                   </span>
                 </div>
               )}
@@ -304,7 +318,7 @@ export function ScannedOrderDisplay({
             {/* Actions */}
             <div className="flex gap-2">
               <Button variant="outline" onClick={onBack}>
-                Cancel
+                {copy.order.cancel}
               </Button>
               <Button
                 onClick={() => setShowConfirmDialog(true)}
@@ -314,12 +328,12 @@ export function ScannedOrderDisplay({
                 {isProcessing ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Processing...
+                    {copy.order.processing}
                   </>
                 ) : (
                   <>
                     <CheckCircle2 className="mr-2 h-4 w-4" />
-                    Process Return
+                    {copy.order.processReturn}
                   </>
                 )}
               </Button>
@@ -329,7 +343,7 @@ export function ScannedOrderDisplay({
           {!summary.isValid && (
             <p className="text-sm text-red-600 mt-2 flex items-center gap-1">
               <AlertTriangle className="h-4 w-4" />
-              Please select a damage reason for all damaged items
+              {copy.order.damageReasonRequired}
             </p>
           )}
         </CardContent>
@@ -339,11 +353,11 @@ export function ScannedOrderDisplay({
       <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirm Return Processing</AlertDialogTitle>
+            <AlertDialogTitle>{copy.order.confirmTitle}</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-4">
                 <p>
-                  You are about to process the return for order{" "}
+                  {copy.order.confirmDescription}{" "}
                   <strong>#{order.orderNumber}</strong>.
                 </p>
 
@@ -351,19 +365,19 @@ export function ScannedOrderDisplay({
 
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span>Items to restock:</span>
+                    <span>{copy.order.confirmRestockItems}:</span>
                     <span className="font-medium text-green-600">
                       {summary.totalRestocked}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span>Damaged items:</span>
+                    <span>{copy.order.confirmDamagedItems}:</span>
                     <span className="font-medium text-red-600">
                       {summary.totalDamaged}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span>Destination warehouse:</span>
+                    <span>{copy.order.confirmDestinationWarehouse}:</span>
                     <span className="font-medium">{order.warehouseName}</span>
                   </div>
                 </div>
@@ -373,7 +387,7 @@ export function ScannedOrderDisplay({
                     <Separator />
                     <div className="rounded-lg bg-red-50 dark:bg-red-950/20 p-3">
                       <p className="text-sm font-medium text-red-800 dark:text-red-200 mb-2">
-                        Damaged Items:
+                        {copy.order.damagedItemsTitle}:
                       </p>
                       <ul className="text-sm text-red-700 dark:text-red-300 space-y-1">
                         {Object.values(itemStates)
@@ -387,7 +401,7 @@ export function ScannedOrderDisplay({
                                 {item?.productName}: {s.damagedQuantity}x -{" "}
                                 {s.damageReason
                                   ? DAMAGE_REASON_LABELS[s.damageReason]
-                                  : "No reason"}
+                                  : copy.order.noReason}
                               </li>
                             )
                           })}
@@ -397,14 +411,14 @@ export function ScannedOrderDisplay({
                 )}
 
                 <p className="text-sm text-muted-foreground">
-                  This action cannot be undone.
+                  {copy.order.cannotUndo}
                 </p>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isProcessing}>
-              Cancel
+              {copy.order.confirmCancel}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleProcess}
@@ -414,10 +428,10 @@ export function ScannedOrderDisplay({
               {isProcessing ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Processing...
+                  {copy.order.processing}
                 </>
               ) : (
-                "Confirm & Process"
+                copy.order.confirmAction
               )}
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -39,11 +39,13 @@ export type ScannedOrderData = {
  * or delivery number (for internal deliveries)
  */
 export async function findDeliveryByTrackingNumber(
-  trackingNumber: string
+  trackingNumber: string,
+  scopeWarehouseId?: number
 ): Promise<ScannedOrderData | null> {
   // First, try to find an external delivery by tracking number
   const externalDelivery = await db.deliveryOrder.findFirst({
     where: {
+      ...(scopeWarehouseId ? { warehouseId: scopeWarehouseId } : {}),
       trackingNumber: {
         equals: trackingNumber,
         mode: "insensitive",
@@ -108,6 +110,7 @@ export async function findDeliveryByTrackingNumber(
   // If not found, try internal delivery by delivery number
   const internalDelivery = await db.internalDelivery.findFirst({
     where: {
+      ...(scopeWarehouseId ? { warehouseId: scopeWarehouseId } : {}),
       deliveryNumber: {
         equals: trackingNumber,
         mode: "insensitive",
@@ -243,4 +246,25 @@ export async function getPendingRestockCount(): Promise<number> {
   ])
 
   return externalCount + internalCount
+}
+
+/**
+ * Validate that the scanned delivery belongs to the scoped warehouse (if provided)
+ */
+export function validateDeliveryWarehouseScope(
+  delivery: ScannedOrderData,
+  scopeWarehouseId?: number
+): { valid: boolean; error?: string } {
+  if (!scopeWarehouseId) {
+    return { valid: true }
+  }
+
+  if (delivery.warehouseId !== scopeWarehouseId) {
+    return {
+      valid: false,
+      error: "This return does not belong to your warehouse",
+    }
+  }
+
+  return { valid: true }
 }
