@@ -5,7 +5,7 @@ import { z } from "zod"
 
 import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
-import { bumpUserSessionVersion } from "@/lib/rbac"
+import { bumpUserSessionVersion, bumpUsersSessionVersion } from "@/lib/rbac"
 
 const CreateRoleSchema = z.object({
   name: z.string().min(2).max(50),
@@ -125,9 +125,7 @@ export async function setRolePermissions(
         select: { userId: true },
       })
       const uniqueUserIds = Array.from(new Set(userRoles.map((u) => u.userId)))
-      for (const uid of uniqueUserIds) {
-        await bumpUserSessionVersion(uid, tx)
-      }
+      await bumpUsersSessionVersion(uniqueUserIds, tx)
     },
     { timeout: 30000 }
   )

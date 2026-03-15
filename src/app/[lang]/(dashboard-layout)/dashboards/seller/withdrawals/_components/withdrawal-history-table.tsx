@@ -19,6 +19,8 @@ import {
 
 import type { LocaleType } from "@/types"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
+
 import { formatPrice } from "@/lib/format"
 import { ensureLocalizedPathname } from "@/lib/i18n"
 
@@ -63,24 +65,28 @@ interface Withdrawal {
   sellerNotes: string | null
 }
 
-const statusConfig: Record<
+const statusVariants: Record<
   string,
   {
-    label: string
     variant: "default" | "secondary" | "destructive" | "outline"
     icon: React.ElementType
   }
 > = {
-  PENDING: { label: "Pending", variant: "secondary", icon: Clock },
-  REVIEWING: { label: "Under Review", variant: "secondary", icon: Search },
-  APPROVED: { label: "Approved", variant: "default", icon: CheckCircle2 },
-  PROCESSING: { label: "Processing", variant: "default", icon: Loader2 },
-  PAID: { label: "Paid", variant: "default", icon: Banknote },
-  REJECTED: { label: "Rejected", variant: "destructive", icon: XCircle },
-  CANCELLED: { label: "Cancelled", variant: "outline", icon: Ban },
+  PENDING: { variant: "secondary", icon: Clock },
+  REVIEWING: { variant: "secondary", icon: Search },
+  APPROVED: { variant: "default", icon: CheckCircle2 },
+  PROCESSING: { variant: "default", icon: Loader2 },
+  PAID: { variant: "default", icon: Banknote },
+  REJECTED: { variant: "destructive", icon: XCircle },
+  CANCELLED: { variant: "outline", icon: Ban },
 }
 
-export function WithdrawalHistoryTable() {
+interface WithdrawalHistoryTableProps {
+  dictionary: DictionaryType
+}
+
+export function WithdrawalHistoryTable({ dictionary }: WithdrawalHistoryTableProps) {
+  const t = dictionary.sellerDashboard.withdrawals
   const params = useParams()
   const locale = params.lang as LocaleType
   const router = useRouter()
@@ -104,7 +110,7 @@ export function WithdrawalHistoryTable() {
       }
     } catch (error) {
       console.error("Failed to fetch withdrawals:", error)
-      toast.error("Failed to load withdrawal history")
+      toast.error(t.history.loadError)
     } finally {
       setIsLoading(false)
     }
@@ -124,14 +130,14 @@ export function WithdrawalHistoryTable() {
       })
 
       if (result.success) {
-        toast.success("Withdrawal request cancelled")
+        toast.success(t.detail.cancelSuccess)
         fetchWithdrawals()
       } else {
-        toast.error(result.error || "Failed to cancel withdrawal")
+        toast.error(result.error || t.history.cancelError)
       }
     } catch (error) {
       console.error("Failed to cancel withdrawal:", error)
-      toast.error("Failed to cancel withdrawal")
+      toast.error(t.history.cancelError)
     } finally {
       setCancellingId(null)
       setShowCancelDialog(false)
@@ -161,9 +167,9 @@ export function WithdrawalHistoryTable() {
         <CardContent className="flex flex-col items-center justify-center gap-4 py-12">
           <Banknote className="h-12 w-12 text-muted-foreground" />
           <div className="text-center">
-            <h3 className="text-lg font-semibold">No Withdrawal Requests</h3>
+            <h3 className="text-lg font-semibold">{t.history.empty.noRequests}</h3>
             <p className="text-muted-foreground">
-              You haven&apos;t made any withdrawal requests yet.
+              {t.history.empty.noRequestsDescription}
             </p>
           </div>
           <Button
@@ -176,7 +182,7 @@ export function WithdrawalHistoryTable() {
               )
             }
           >
-            Request Withdrawal
+            {t.requestNew}
           </Button>
         </CardContent>
       </Card>
@@ -186,27 +192,30 @@ export function WithdrawalHistoryTable() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Withdrawal History</CardTitle>
+        <CardTitle>{t.history.title}</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Request #</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Orders</TableHead>
-                <TableHead>Requested</TableHead>
-                <TableHead>Approved</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{t.history.columns.withdrawalNumber}</TableHead>
+                <TableHead>{t.history.columns.status}</TableHead>
+                <TableHead>{t.history.columns.orderCount}</TableHead>
+                <TableHead>{t.history.columns.requestedAmount}</TableHead>
+                <TableHead>{t.history.columns.approvedAmount}</TableHead>
+                <TableHead>{t.history.columns.date}</TableHead>
+                <TableHead className="text-right">{t.history.columns.actions}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {withdrawals.map((withdrawal) => {
                 const config =
-                  statusConfig[withdrawal.status] || statusConfig.PENDING
+                  statusVariants[withdrawal.status] || statusVariants.PENDING
                 const StatusIcon = config.icon
+                const statusLabel =
+                  t.statuses[withdrawal.status as keyof typeof t.statuses] ??
+                  withdrawal.status
 
                 return (
                   <TableRow key={withdrawal.id}>
@@ -216,7 +225,7 @@ export function WithdrawalHistoryTable() {
                     <TableCell>
                       <Badge variant={config.variant} className="gap-1">
                         <StatusIcon className="h-3 w-3" />
-                        {config.label}
+                        {statusLabel}
                       </Badge>
                     </TableCell>
                     <TableCell>{withdrawal.orderCount}</TableCell>
@@ -235,7 +244,7 @@ export function WithdrawalHistoryTable() {
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="sm">
-                            Actions
+                            {t.history.actions}
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
@@ -243,7 +252,7 @@ export function WithdrawalHistoryTable() {
                             onClick={() => handleViewDetails(withdrawal.id)}
                           >
                             <Eye className="mr-2 h-4 w-4" />
-                            View Details
+                            {t.history.viewDetails}
                           </DropdownMenuItem>
                           {["PENDING", "REVIEWING"].includes(
                             withdrawal.status
@@ -256,7 +265,7 @@ export function WithdrawalHistoryTable() {
                               }}
                             >
                               <Ban className="mr-2 h-4 w-4" />
-                              Cancel Request
+                              {t.detail.cancelRequest}
                             </DropdownMenuItem>
                           )}
                         </DropdownMenuContent>
@@ -273,7 +282,9 @@ export function WithdrawalHistoryTable() {
         {totalPages > 1 && (
           <div className="mt-4 flex items-center justify-between">
             <div className="text-sm text-muted-foreground">
-              Page {page} of {totalPages}
+              {t.history.pagination.pageOf
+                .replace("{page}", String(page))
+                .replace("{total}", String(totalPages))}
             </div>
             <div className="flex gap-2">
               <Button
@@ -283,7 +294,7 @@ export function WithdrawalHistoryTable() {
                 onClick={() => setPage((p) => p - 1)}
               >
                 <ChevronLeft className="h-4 w-4" />
-                Previous
+                {t.history.pagination.previous}
               </Button>
               <Button
                 variant="outline"
@@ -291,7 +302,7 @@ export function WithdrawalHistoryTable() {
                 disabled={page === totalPages || isLoading}
                 onClick={() => setPage((p) => p + 1)}
               >
-                Next
+                {t.history.pagination.next}
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
@@ -302,11 +313,12 @@ export function WithdrawalHistoryTable() {
         <Dialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Cancel Withdrawal Request?</DialogTitle>
+              <DialogTitle>{t.history.cancelDialog.title}</DialogTitle>
               <DialogDescription>
-                Are you sure you want to cancel withdrawal request{" "}
-                <strong>{selectedWithdrawal?.withdrawalNumber}</strong>? The
-                benefits will be returned to your available balance.
+                {t.history.cancelDialog.description.replace(
+                  "{number}",
+                  selectedWithdrawal?.withdrawalNumber ?? ""
+                )}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -314,7 +326,7 @@ export function WithdrawalHistoryTable() {
                 variant="outline"
                 onClick={() => setShowCancelDialog(false)}
               >
-                Keep Request
+                {t.history.cancelDialog.keepRequest}
               </Button>
               <Button
                 variant="destructive"
@@ -324,10 +336,10 @@ export function WithdrawalHistoryTable() {
                 {cancellingId ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Cancelling...
+                    {t.detail.cancelling}
                   </>
                 ) : (
-                  "Cancel Request"
+                  t.detail.cancelRequest
                 )}
               </Button>
             </DialogFooter>

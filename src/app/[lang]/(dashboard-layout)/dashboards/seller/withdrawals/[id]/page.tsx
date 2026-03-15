@@ -16,7 +16,9 @@ import {
 
 import { getEffectiveSellerId } from "@/lib/data-scope"
 import { formatPrice } from "@/lib/format"
+import { getDictionary } from "@/lib/get-dictionary"
 import { ensureLocalizedPathname } from "@/lib/i18n"
+import { resolveLocaleParam } from "@/lib/locale"
 import { db } from "@/lib/prisma"
 
 import { Badge } from "@/components/ui/badge"
@@ -36,64 +38,31 @@ interface WithdrawalDetailsPageProps {
   params: Promise<{ id: string; lang: string }>
 }
 
-const statusConfig: Record<
-  string,
-  {
-    label: string
-    variant: "default" | "secondary" | "destructive" | "outline"
-    icon: React.ElementType
-    description: string
-  }
-> = {
-  PENDING: {
-    label: "Pending",
-    variant: "secondary",
-    icon: Clock,
-    description: "Awaiting admin review",
-  },
-  REVIEWING: {
-    label: "Under Review",
-    variant: "secondary",
-    icon: Search,
-    description: "Admin is reviewing your request",
-  },
-  APPROVED: {
-    label: "Approved",
-    variant: "default",
-    icon: CheckCircle2,
-    description: "Your withdrawal has been approved",
-  },
-  PROCESSING: {
-    label: "Processing",
-    variant: "default",
-    icon: Loader2,
-    description: "Payment is being processed",
-  },
-  PAID: {
-    label: "Paid",
-    variant: "default",
-    icon: Banknote,
-    description: "Payment has been completed",
-  },
-  REJECTED: {
-    label: "Rejected",
-    variant: "destructive",
-    icon: XCircle,
-    description: "Your withdrawal request was rejected",
-  },
-  CANCELLED: {
-    label: "Cancelled",
-    variant: "outline",
-    icon: Ban,
-    description: "You cancelled this request",
-  },
-}
-
 export default async function WithdrawalDetailsPage(
   props: WithdrawalDetailsPageProps
 ) {
   const params = await props.params
-  const locale = params.lang
+  const locale = resolveLocaleParam(params.lang)
+  const dictionary = await getDictionary(locale)
+  const t = dictionary.sellerDashboard.withdrawals
+  const td = t.detail
+
+  const statusConfig: Record<
+    string,
+    {
+      variant: "default" | "secondary" | "destructive" | "outline"
+      icon: React.ElementType
+    }
+  > = {
+    PENDING: { variant: "secondary", icon: Clock },
+    REVIEWING: { variant: "secondary", icon: Search },
+    APPROVED: { variant: "default", icon: CheckCircle2 },
+    PROCESSING: { variant: "default", icon: Loader2 },
+    PAID: { variant: "default", icon: Banknote },
+    REJECTED: { variant: "destructive", icon: XCircle },
+    CANCELLED: { variant: "outline", icon: Ban },
+  }
+
   const session = await auth()
   if (!session?.user?.id) {
     redirect(ensureLocalizedPathname("/sign-in", locale))
@@ -143,6 +112,13 @@ export default async function WithdrawalDetailsPage(
 
   const config = statusConfig[withdrawal.status] || statusConfig.PENDING
   const StatusIcon = config.icon
+  const statusLabel =
+    t.statuses[withdrawal.status as keyof typeof t.statuses] ??
+    withdrawal.status
+  const statusDescription =
+    t.statusDescriptions[
+      withdrawal.status as keyof typeof t.statusDescriptions
+    ] ?? ""
 
   return (
     <Shell className="gap-6">
@@ -164,10 +140,10 @@ export default async function WithdrawalDetailsPage(
             </h1>
             <Badge variant={config.variant} className="gap-1">
               <StatusIcon className="h-3 w-3" />
-              {config.label}
+              {statusLabel}
             </Badge>
           </div>
-          <p className="text-muted-foreground">{config.description}</p>
+          <p className="text-muted-foreground">{statusDescription}</p>
         </div>
       </div>
 
@@ -176,7 +152,7 @@ export default async function WithdrawalDetailsPage(
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium">
-              Requested Amount
+              {td.requestedAmountCard}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -184,7 +160,7 @@ export default async function WithdrawalDetailsPage(
               {formatPrice(withdrawal.requestedAmount)}
             </div>
             <p className="text-xs text-muted-foreground">
-              from {withdrawal.orderCount} orders
+              {td.fromOrders.replace("{count}", String(withdrawal.orderCount))}
             </p>
           </CardContent>
         </Card>
@@ -192,7 +168,7 @@ export default async function WithdrawalDetailsPage(
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium">
-              Approved Amount
+              {td.approvedAmountCard}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -204,7 +180,7 @@ export default async function WithdrawalDetailsPage(
             {withdrawal.approvedAmount !== null &&
               withdrawal.approvedAmount !== withdrawal.requestedAmount && (
                 <p className="text-xs text-muted-foreground">
-                  Partial approval
+                  {td.partialApproval}
                 </p>
               )}
           </CardContent>
@@ -212,7 +188,9 @@ export default async function WithdrawalDetailsPage(
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Requested On</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              {td.requestedOn}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -228,7 +206,7 @@ export default async function WithdrawalDetailsPage(
       {/* Timeline */}
       <Card>
         <CardHeader>
-          <CardTitle>Request Timeline</CardTitle>
+          <CardTitle>{td.requestTimeline}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
@@ -237,7 +215,9 @@ export default async function WithdrawalDetailsPage(
                 <Calendar className="h-4 w-4" />
               </div>
               <div>
-                <p className="font-medium">Request Submitted</p>
+                <p className="font-medium">
+                  {td.timelineSteps.requestSubmitted}
+                </p>
                 <p className="text-sm text-muted-foreground">
                   {new Date(withdrawal.requestedAt).toLocaleString()}
                 </p>
@@ -250,11 +230,13 @@ export default async function WithdrawalDetailsPage(
                   <Search className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="font-medium">Under Review</p>
+                  <p className="font-medium">
+                    {td.timelineSteps.underReview}
+                  </p>
                   <p className="text-sm text-muted-foreground">
                     {new Date(withdrawal.reviewedAt).toLocaleString()}
                     {withdrawal.reviewer &&
-                      ` by ${withdrawal.reviewer.firstName} ${withdrawal.reviewer.lastName}`}
+                      ` ${td.byReviewer.replace("{name}", `${withdrawal.reviewer.firstName} ${withdrawal.reviewer.lastName}`)}`}
                   </p>
                 </div>
               </div>
@@ -266,11 +248,11 @@ export default async function WithdrawalDetailsPage(
                   <CheckCircle2 className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="font-medium">Approved</p>
+                  <p className="font-medium">{td.timelineSteps.approved}</p>
                   <p className="text-sm text-muted-foreground">
                     {new Date(withdrawal.approvedAt).toLocaleString()}
                     {withdrawal.approver &&
-                      ` by ${withdrawal.approver.firstName} ${withdrawal.approver.lastName}`}
+                      ` ${td.byReviewer.replace("{name}", `${withdrawal.approver.firstName} ${withdrawal.approver.lastName}`)}`}
                   </p>
                 </div>
               </div>
@@ -282,14 +264,15 @@ export default async function WithdrawalDetailsPage(
                   <Banknote className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="font-medium">Paid</p>
+                  <p className="font-medium">{td.timelineSteps.paid}</p>
                   <p className="text-sm text-muted-foreground">
                     {new Date(withdrawal.paidAt).toLocaleString()}
                   </p>
                   {withdrawal.paymentMethod && (
                     <p className="text-sm text-muted-foreground">
-                      via {withdrawal.paymentMethod}
-                      {withdrawal.paymentRef && ` (${withdrawal.paymentRef})`}
+                      {td.via.replace("{method}", withdrawal.paymentMethod)}
+                      {withdrawal.paymentRef &&
+                        ` (${withdrawal.paymentRef})`}
                     </p>
                   )}
                 </div>
@@ -302,13 +285,16 @@ export default async function WithdrawalDetailsPage(
                   <XCircle className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="font-medium">Rejected</p>
+                  <p className="font-medium">{td.timelineSteps.rejected}</p>
                   <p className="text-sm text-muted-foreground">
                     {new Date(withdrawal.rejectedAt).toLocaleString()}
                   </p>
                   {withdrawal.rejectionReason && (
                     <p className="mt-1 text-sm text-red-600">
-                      Reason: {withdrawal.rejectionReason}
+                      {td.reason.replace(
+                        "{reason}",
+                        withdrawal.rejectionReason
+                      )}
                     </p>
                   )}
                 </div>
@@ -321,7 +307,7 @@ export default async function WithdrawalDetailsPage(
                   <Ban className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="font-medium">Cancelled</p>
+                  <p className="font-medium">{td.timelineSteps.cancelled}</p>
                   <p className="text-sm text-muted-foreground">
                     {new Date(withdrawal.cancelledAt).toLocaleString()}
                   </p>
@@ -336,13 +322,13 @@ export default async function WithdrawalDetailsPage(
       {(withdrawal.sellerNotes || withdrawal.adminNotes) && (
         <Card>
           <CardHeader>
-            <CardTitle>Notes</CardTitle>
+            <CardTitle>{td.notes}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {withdrawal.sellerNotes && (
               <div>
                 <p className="text-sm font-medium text-muted-foreground">
-                  Your Notes
+                  {td.sellerNotes}
                 </p>
                 <p className="mt-1">{withdrawal.sellerNotes}</p>
               </div>
@@ -350,7 +336,7 @@ export default async function WithdrawalDetailsPage(
             {withdrawal.adminNotes && (
               <div>
                 <p className="text-sm font-medium text-muted-foreground">
-                  Admin Notes
+                  {td.adminNotes}
                 </p>
                 <p className="mt-1">{withdrawal.adminNotes}</p>
               </div>
@@ -362,19 +348,26 @@ export default async function WithdrawalDetailsPage(
       {/* Orders table */}
       <Card>
         <CardHeader>
-          <CardTitle>Included Orders ({withdrawal.benefits.length})</CardTitle>
+          <CardTitle>
+            {td.includedOrders.replace(
+              "{count}",
+              String(withdrawal.benefits.length)
+            )}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Order</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Order Total</TableHead>
-                  <TableHead>Delivery Fee</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Your Benefit</TableHead>
+                  <TableHead>{td.columns.order}</TableHead>
+                  <TableHead>{td.columns.customer}</TableHead>
+                  <TableHead>{td.columns.orderTotal}</TableHead>
+                  <TableHead>{td.columns.deliveryFee}</TableHead>
+                  <TableHead>{td.columns.status}</TableHead>
+                  <TableHead className="text-right">
+                    {td.columns.yourBenefit}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -399,7 +392,7 @@ export default async function WithdrawalDetailsPage(
                       <Badge
                         variant={benefit.isVoided ? "destructive" : "outline"}
                       >
-                        {benefit.isVoided ? "Voided" : benefit.order.status}
+                        {benefit.isVoided ? td.voided : benefit.order.status}
                       </Badge>
                     </TableCell>
                     <TableCell
@@ -421,3 +414,6 @@ export default async function WithdrawalDetailsPage(
     </Shell>
   )
 }
+
+
+

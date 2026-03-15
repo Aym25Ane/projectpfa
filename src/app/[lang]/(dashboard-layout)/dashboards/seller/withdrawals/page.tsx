@@ -4,6 +4,8 @@ import { auth } from "@/auth"
 import { Wallet } from "lucide-react"
 
 import { getEffectiveSellerId } from "@/lib/data-scope"
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 import { db } from "@/lib/prisma"
 import { hasPermission } from "@/lib/rbac"
 
@@ -13,7 +15,18 @@ import { WithdrawalHistoryTable } from "./_components/withdrawal-history-table"
 import { WithdrawalStats } from "./_components/withdrawal-stats"
 import { Shell } from "@/components/shell"
 
-export default async function SellerWithdrawalsPage() {
+interface SellerWithdrawalsPageProps {
+  params: Promise<{ lang: string }>
+}
+
+export default async function SellerWithdrawalsPage({
+  params,
+}: SellerWithdrawalsPageProps) {
+  const { lang } = await params
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+  const t = dictionary.sellerDashboard.withdrawals
+
   const session = await auth()
   if (!session?.user?.id) {
     redirect("/sign-in")
@@ -54,27 +67,25 @@ export default async function SellerWithdrawalsPage() {
     <Shell className="gap-6">
       <div className="flex flex-col space-y-2 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            My Benefits & Withdrawals
-          </h1>
-          <p className="text-muted-foreground">
-            Track your earnings and request withdrawals for completed orders
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight">{t.pageTitle}</h1>
+          <p className="text-muted-foreground">{t.pageDescription}</p>
         </div>
         <RequestWithdrawalDialog
           availableAmount={availableAmount}
           availableCount={availableCount}
+          dictionary={dictionary}
         >
           <Button disabled={availableCount === 0}>
             <Wallet className="mr-2 h-4 w-4" />
-            Request Withdrawal
+            {t.requestNew}
           </Button>
         </RequestWithdrawalDialog>
       </div>
 
-      <WithdrawalStats />
+      <WithdrawalStats dictionary={dictionary} />
 
-      <WithdrawalHistoryTable />
+      <WithdrawalHistoryTable dictionary={dictionary} />
     </Shell>
   )
 }
+

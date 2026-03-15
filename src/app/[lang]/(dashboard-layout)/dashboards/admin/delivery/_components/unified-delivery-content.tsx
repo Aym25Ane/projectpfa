@@ -30,6 +30,16 @@ interface UnifiedDeliveryContentProps {
     createdAt?: string | string[]
   }
   /**
+   * Optional dictionary for i18n - when provided by seller page, all UI strings are translated
+   */
+  dictionary?: {
+    table?: { searchPlaceholder?: string }
+    columns?: Record<string, string>
+    types?: Record<string, string>
+    cells?: Record<string, string>
+    actionBar?: Record<string, string>
+  }
+  /**
    * Optional category filter - if provided, will filter by category statuses
    */
   category?: DeliveryCategory
@@ -63,6 +73,7 @@ export async function UnifiedDeliveryContent({
   orderBasePath,
   allowRowActions,
   excludeRestocked,
+  dictionary,
 }: UnifiedDeliveryContentProps) {
   const page = Number(searchParams.page) || 1
   const pageSize = Number(searchParams.perPage) || 20
@@ -166,6 +177,7 @@ export async function UnifiedDeliveryContent({
       categoryStatuses={categoryStatuses}
       orderBasePath={orderBasePath}
       allowRowActions={allowRowActions}
+      dictionary={dictionary}
     />
   )
 }

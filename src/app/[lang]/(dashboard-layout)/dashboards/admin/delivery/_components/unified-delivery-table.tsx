@@ -38,6 +38,14 @@ interface UnifiedDeliveryTableProps {
       Array<{ id: number; name: string; city: string | null }>, // warehouses
     ]
   >
+  /** Optional dictionary for i18n */
+  dictionary?: {
+    table?: { searchPlaceholder?: string }
+    columns?: Record<string, string>
+    types?: Record<string, string>
+    cells?: Record<string, string>
+    actionBar?: Record<string, string>
+  }
   /** Optional category for filtered views */
   category?: DeliveryCategory
   categoryStatuses?: InternalDeliveryStatus[]
@@ -51,6 +59,7 @@ export function UnifiedDeliveryTable({
   categoryStatuses,
   orderBasePath,
   allowRowActions = true,
+  dictionary,
 }: UnifiedDeliveryTableProps) {
   const [
     { data, totalPages },
@@ -83,6 +92,7 @@ export function UnifiedDeliveryTable({
         setRowAction: allowRowActions ? setRowAction : undefined,
         categoryStatuses,
         orderBasePath,
+        dictionary,
       }),
     [
       filteredStatusCounts,
@@ -92,6 +102,7 @@ export function UnifiedDeliveryTable({
       categoryStatuses,
       orderBasePath,
       allowRowActions,
+      dictionary,
     ]
   )
 
@@ -143,14 +154,14 @@ export function UnifiedDeliveryTable({
     <>
       <DataTable
         table={table}
-        actionBar={<UnifiedDeliveryActionBar table={table} />}
+        actionBar={<UnifiedDeliveryActionBar table={table} dictionary={dictionary?.actionBar} />}
       >
         <DataTableToolbar table={table}>
           {/* Unified Search Input */}
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search delivery #, order #, customer..."
+              placeholder={dictionary?.table?.searchPlaceholder ?? "Search delivery #, order #, customer..."}
               value={searchValue}
               onChange={handleSearchChange}
               className="h-9 w-[200px] pl-8 lg:w-[280px]"

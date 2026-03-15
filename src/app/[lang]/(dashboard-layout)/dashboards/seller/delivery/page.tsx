@@ -4,6 +4,8 @@ import { auth } from "@/auth"
 import { Home, Truck } from "lucide-react"
 
 import { getEffectiveSellerId } from "@/lib/data-scope"
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 
 import { Badge } from "@/components/ui/badge"
 import { UnifiedDeliveryContent } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_components/unified-delivery-content"
@@ -13,13 +15,21 @@ import { Shell } from "@/components/shell"
 type SearchParams = Record<string, string | string[] | undefined>
 
 interface SellerDeliveryPageProps {
+  params: Promise<{ lang: string }>
   searchParams: Promise<SearchParams>
 }
 
 export default async function SellerDeliveryPage(
   props: SellerDeliveryPageProps
 ) {
-  const searchParams = await props.searchParams
+  const [{ lang }, searchParams] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ])
+
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+  const t = dictionary.sellerDashboard.deliveryPage
 
   const session = await auth()
   if (!session?.user?.id) {
@@ -36,20 +46,18 @@ export default async function SellerDeliveryPage(
             <Truck className="h-6 w-6 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold">Delivery List</h1>
-            <p className="text-muted-foreground">
-              Track your internal and external deliveries
-            </p>
+            <h1 className="text-2xl font-bold">{t.title}</h1>
+            <p className="text-muted-foreground">{t.description}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="default" className="gap-1">
             <Home className="h-3 w-3" />
-            Internal
+            {t.internal}
           </Badge>
           <Badge variant="secondary" className="gap-1">
             <Truck className="h-3 w-3" />
-            External
+            {t.external}
           </Badge>
         </div>
       </div>
@@ -79,8 +87,16 @@ export default async function SellerDeliveryPage(
           scopedSellerId={effectiveSellerId}
           orderBasePath="/dashboards/seller/orders"
           allowRowActions={false}
+          dictionary={{
+            table: t.table,
+            columns: t.columns,
+            types: t.types,
+            cells: t.cells,
+            actionBar: t.actionBar,
+          }}
         />
       </React.Suspense>
     </Shell>
   )
 }
+

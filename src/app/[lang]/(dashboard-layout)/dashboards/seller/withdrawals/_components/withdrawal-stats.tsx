@@ -14,6 +14,8 @@ import {
   Wallet,
 } from "lucide-react"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
+
 import { formatPrice } from "@/lib/format"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -35,7 +37,12 @@ interface RecentOrder {
   completedAt: Date | null
 }
 
-export function WithdrawalStats() {
+interface WithdrawalStatsProps {
+  dictionary: DictionaryType
+}
+
+export function WithdrawalStats({ dictionary }: WithdrawalStatsProps) {
+  const t = dictionary.sellerDashboard.withdrawals
   const [summary, setSummary] = useState<BenefitsSummary | null>(null)
   const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -88,10 +95,7 @@ export function WithdrawalStats() {
     return (
       <Card>
         <CardContent className="flex items-center justify-center py-8">
-          <p className="text-muted-foreground">
-            No benefits data available yet. Complete some orders to start
-            earning!
-          </p>
+          <p className="text-muted-foreground">{t.stats.noDataMessage}</p>
         </CardContent>
       </Card>
     )
@@ -109,7 +113,7 @@ export function WithdrawalStats() {
         <Card className="border-green-500/20 bg-green-50/50 dark:bg-green-950/20">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Available for Withdrawal
+              {t.stats.availableForWithdrawal}
             </CardTitle>
             <Wallet className="h-4 w-4 text-green-600" />
           </CardHeader>
@@ -118,7 +122,10 @@ export function WithdrawalStats() {
               {formatPrice(summary.availableAmount)}
             </div>
             <p className="text-xs text-muted-foreground">
-              from {summary.availableCount} delivered orders
+              {t.stats.fromDeliveredOrders.replace(
+                "{count}",
+                String(summary.availableCount)
+              )}
             </p>
           </CardContent>
         </Card>
@@ -126,7 +133,7 @@ export function WithdrawalStats() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Pending Withdrawal
+              {t.stats.pendingWithdrawal}
             </CardTitle>
             <Clock className="h-4 w-4 text-yellow-600" />
           </CardHeader>
@@ -135,7 +142,10 @@ export function WithdrawalStats() {
               {formatPrice(summary.pendingAmount)}
             </div>
             <p className="text-xs text-muted-foreground">
-              {summary.pendingCount} orders awaiting approval
+              {t.stats.ordersAwaitingApproval.replace(
+                "{count}",
+                String(summary.pendingCount)
+              )}
             </p>
           </CardContent>
         </Card>
@@ -143,7 +153,7 @@ export function WithdrawalStats() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Total Withdrawn
+              {t.stats.totalWithdrawn}
             </CardTitle>
             <CheckCircle2 className="h-4 w-4 text-blue-600" />
           </CardHeader>
@@ -152,20 +162,25 @@ export function WithdrawalStats() {
               {formatPrice(summary.withdrawnAmount)}
             </div>
             <p className="text-xs text-muted-foreground">
-              {summary.withdrawnCount} orders paid out
+              {t.stats.ordersPaidOut.replace(
+                "{count}",
+                String(summary.withdrawnCount)
+              )}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Earned</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              {t.stats.totalEarned}
+            </CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatPrice(totalEarned)}</div>
             <p className="text-xs text-muted-foreground">
-              lifetime earnings
+              {t.stats.lifetimeEarnings}
             </p>
           </CardContent>
         </Card>
@@ -176,7 +191,7 @@ export function WithdrawalStats() {
         <Card className="border-red-500/20 bg-red-50/50 dark:bg-red-950/20">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Voided Benefits
+              {t.stats.voidedBenefits}
             </CardTitle>
             <XCircle className="h-4 w-4 text-red-500" />
           </CardHeader>
@@ -185,7 +200,10 @@ export function WithdrawalStats() {
               {formatPrice(summary.voidedAmount)}
             </div>
             <p className="text-xs text-muted-foreground">
-              from {summary.voidedCount} returned/cancelled orders
+              {t.stats.fromReturnedOrders.replace(
+                "{count}",
+                String(summary.voidedCount)
+              )}
             </p>
           </CardContent>
         </Card>
@@ -196,7 +214,7 @@ export function WithdrawalStats() {
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium">
-              Recent Earnings
+              {t.stats.recentEarnings}
             </CardTitle>
           </CardHeader>
           <CardContent>

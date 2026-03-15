@@ -6,6 +6,7 @@ import { Loader2, Wallet, AlertTriangle, CheckCircle2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { formatPrice } from "@/lib/format"
+import type { DictionaryType } from "@/lib/get-dictionary"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -31,13 +32,17 @@ interface RequestWithdrawalDialogProps {
   availableAmount: number
   availableCount: number
   children: React.ReactNode
+  dictionary: DictionaryType
 }
 
 export function RequestWithdrawalDialog({
   availableAmount,
   availableCount,
   children,
+  dictionary,
 }: RequestWithdrawalDialogProps) {
+  const t = dictionary.sellerDashboard.withdrawals
+  const td = t.requestWithdrawalDialog
   const router = useRouter()
   const [open, setOpen] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
@@ -58,17 +63,17 @@ export function RequestWithdrawalDialog({
 
       if (result.success) {
         toast.success(
-          `Withdrawal request submitted! ${formatPrice(result.amount!)} from ${result.orderCount} orders.`
+          `${t.requestNew}! ${formatPrice(result.amount!)} from ${result.orderCount} orders.`
         )
         setOpen(false)
         setNotes("")
         router.refresh()
       } else {
-        toast.error(result.error || "Failed to create withdrawal request")
+        toast.error(result.error || td.loadError)
       }
     } catch (error) {
       console.error("Failed to create withdrawal:", error)
-      toast.error("Failed to create withdrawal request")
+      toast.error(td.loadError)
     } finally {
       setIsSubmitting(false)
     }
@@ -81,10 +86,10 @@ export function RequestWithdrawalDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Wallet className="h-5 w-5" />
-            Request Withdrawal
+            {td.title}
           </DialogTitle>
           <DialogDescription>
-            Request a withdrawal for all your available benefits from completed orders.
+            {td.description}
           </DialogDescription>
         </DialogHeader>
 
@@ -93,7 +98,7 @@ export function RequestWithdrawalDialog({
           <div className="rounded-lg border bg-muted/50 p-4">
             <div className="text-center">
               <div className="text-sm text-muted-foreground">
-                Total Available Amount
+                {td.totalAvailableAmount}
               </div>
               <div
                 className={`text-3xl font-bold ${
@@ -107,7 +112,10 @@ export function RequestWithdrawalDialog({
                 {formatPrice(availableAmount)}
               </div>
               <div className="text-sm text-muted-foreground">
-                from {availableCount} delivered orders
+                {td.fromDeliveredOrders.replace(
+                  "{count}",
+                  String(availableCount)
+                )}
               </div>
             </div>
           </div>
@@ -116,11 +124,9 @@ export function RequestWithdrawalDialog({
           {isNegative && (
             <Alert variant="destructive">
               <AlertTriangle className="h-4 w-4" />
-              <AlertTitle>Cannot Request Withdrawal</AlertTitle>
+              <AlertTitle>{td.cannotWithdrawTitle}</AlertTitle>
               <AlertDescription>
-                Your total available amount is negative due to order adjustments
-                (returns, cancellations, or delivery fee deductions). You need a
-                positive balance to request a withdrawal.
+                {td.negativeAmountMessage}
               </AlertDescription>
             </Alert>
           )}
@@ -128,11 +134,14 @@ export function RequestWithdrawalDialog({
           {isBelowMinimum && (
             <Alert>
               <AlertTriangle className="h-4 w-4" />
-              <AlertTitle>Minimum Not Reached</AlertTitle>
+              <AlertTitle>{td.minimumNotReachedTitle}</AlertTitle>
               <AlertDescription>
-                The minimum withdrawal amount is {formatPrice(MINIMUM_WITHDRAWAL_AMOUNT)}.
-                You need {formatPrice(MINIMUM_WITHDRAWAL_AMOUNT - availableAmount)} more
-                to request a withdrawal.
+                {td.belowMinimumMessage
+                  .replace("{minimum}", formatPrice(MINIMUM_WITHDRAWAL_AMOUNT))
+                  .replace(
+                    "{remaining}",
+                    formatPrice(MINIMUM_WITHDRAWAL_AMOUNT - availableAmount)
+                  )}
               </AlertDescription>
             </Alert>
           )}
@@ -142,19 +151,20 @@ export function RequestWithdrawalDialog({
               <Alert className="border-green-500/20 bg-green-50/50 dark:bg-green-950/20">
                 <CheckCircle2 className="h-4 w-4 text-green-600" />
                 <AlertTitle className="text-green-700 dark:text-green-400">
-                  Ready to Withdraw
+                  {td.readyTitle}
                 </AlertTitle>
                 <AlertDescription className="text-green-600 dark:text-green-500">
-                  Your withdrawal request will include all {availableCount} available
-                  orders totaling {formatPrice(availableAmount)}.
+                  {td.readyMessage
+                    .replace("{count}", String(availableCount))
+                    .replace("{amount}", formatPrice(availableAmount))}
                 </AlertDescription>
               </Alert>
 
               <div className="space-y-2">
-                <Label htmlFor="notes">Notes (optional)</Label>
+                <Label htmlFor="notes">{t.requestForm.notes}</Label>
                 <Textarea
                   id="notes"
-                  placeholder="Add any notes for the admin..."
+                  placeholder={t.requestForm.notesPlaceholder}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   rows={3}
@@ -166,7 +176,7 @@ export function RequestWithdrawalDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>
-            Cancel
+            {td.cancelButton}
           </Button>
           <Button
             onClick={handleSubmit}
@@ -175,12 +185,12 @@ export function RequestWithdrawalDialog({
             {isSubmitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Submitting...
+                {td.submitting}
               </>
             ) : (
               <>
                 <Wallet className="mr-2 h-4 w-4" />
-                Request {formatPrice(availableAmount)}
+                {td.requestButton.replace("{amount}", formatPrice(availableAmount))}
               </>
             )}
           </Button>

@@ -8,8 +8,7 @@ import type { QuickActionItem } from "../types"
 import { ensureLocalizedPathname } from "@/lib/i18n"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { DynamicIcon } from "@/components/dynamic-icon"
 
 interface QuickActionsProps {
@@ -30,23 +29,34 @@ const colorMap = {
   blue: {
     bg: "bg-primary/10 hover:bg-primary/20",
     text: "text-primary",
-    border: "border-primary/20",
+    border: "border-primary/20 hover:border-primary/40",
   },
   green: {
-    bg: "bg-primary/10 hover:bg-primary/20",
-    text: "text-primary",
-    border: "border-primary/20",
+    bg: "bg-emerald-500/10 hover:bg-emerald-500/20",
+    text: "text-emerald-700 dark:text-emerald-300",
+    border: "border-emerald-500/20 hover:border-emerald-500/40",
   },
   orange: {
-    bg: "bg-accent/10 hover:bg-accent/20",
-    text: "text-accent-foreground",
-    border: "border-accent/20",
+    bg: "bg-amber-500/10 hover:bg-amber-500/20",
+    text: "text-amber-700 dark:text-amber-300",
+    border: "border-amber-500/20 hover:border-amber-500/40",
+  },
+  red: {
+    bg: "bg-red-500/10 hover:bg-red-500/20",
+    text: "text-red-700 dark:text-red-300",
+    border: "border-red-500/20 hover:border-red-500/40",
   },
   purple: {
-    bg: "bg-secondary/10 hover:bg-secondary/20",
-    text: "text-secondary-foreground",
-    border: "border-secondary/20",
+    bg: "bg-violet-500/10 hover:bg-violet-500/20",
+    text: "text-violet-700 dark:text-violet-300",
+    border: "border-violet-500/20 hover:border-violet-500/40",
   },
+} as const
+
+const fallbackColors = {
+  bg: "bg-muted/50 hover:bg-muted",
+  text: "text-primary",
+  border: "border-border",
 }
 
 export function QuickActions({
@@ -74,112 +84,72 @@ export function QuickActions({
   }
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-lg font-semibold">{dictionary.title}</h2>
+    <Card className="border-border/60 shadow-sm">
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="text-base">{dictionary.title}</CardTitle>
+          <Badge variant="outline" className="text-xs">
+            {actions.length}
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent className="pt-0">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {actions.map((action, index) => {
+            const iconName = iconMap[action.icon as keyof typeof iconMap]
+            const colors =
+              colorMap[action.color as keyof typeof colorMap] ?? fallbackColors
+            const localizedAction =
+              dictionary.items[action.id as keyof typeof dictionary.items]
+            const title = localizedAction?.title ?? action.title
+            const description =
+              localizedAction?.description ?? action.description
+            const href = ensureLocalizedPathname(action.href, locale)
+            const isPrimary = index === 0
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {actions.map((action) => {
-          const iconName = iconMap[action.icon as keyof typeof iconMap]
-          const colors = colorMap[action.color as keyof typeof colorMap]
-          const localizedAction =
-            dictionary.items[action.id as keyof typeof dictionary.items]
-          const title = localizedAction?.title ?? action.title
-          const description = localizedAction?.description ?? action.description
-          const href = ensureLocalizedPathname(action.href, locale)
-
-          return (
-            <Card
-              key={action.id}
-              className={`border-2 ${colors.border} hover:shadow-lg transition-all duration-200 group cursor-pointer`}
-            >
-              <Link href={href}>
-                <CardContent className={`p-4 ${colors.bg}`}>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
-                      <div className="p-2 bg-background rounded-lg shadow-sm group-hover:scale-110 transition-transform border">
-                        {iconName && (
-                          <DynamicIcon
-                            name={iconName as any}
-                            className={`h-5 w-5 ${colors.text}`}
-                          />
-                        )}
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center space-x-2">
-                          <h3 className="font-semibold text-foreground text-sm">
-                            {title}
-                          </h3>
-                          {action.count !== undefined && action.count > 0 && (
-                            <Badge
-                              variant="secondary"
-                              className={`${colors.text} bg-background text-xs px-2 py-1 border`}
-                            >
-                              {action.count}
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {description}
-                        </p>
-                      </div>
-                    </div>
-                    <DynamicIcon
-                      name="ArrowRight"
-                      className="h-4 w-4 text-muted-foreground group-hover:text-foreground group-hover:translate-x-1 transition-all"
-                    />
+            return (
+              <Link
+                key={action.id}
+                href={href}
+                className={`group rounded-lg border px-3 py-2.5 transition-colors ${colors.border} ${colors.bg}`}
+                title={description}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex items-center gap-2.5">
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-md border bg-background/80">
+                      {iconName ? (
+                        <DynamicIcon
+                          name={iconName as any}
+                          className={`h-4 w-4 shrink-0 ${colors.text}`}
+                        />
+                      ) : null}
+                    </span>
+                    <span className="truncate text-sm font-medium text-foreground">
+                      {title}
+                    </span>
                   </div>
-                </CardContent>
+                  <div className="flex items-center gap-1.5">
+                    {action.count !== undefined && action.count > 0 ? (
+                      <Badge
+                        variant="secondary"
+                        className="px-1.5 py-0 text-[10px]"
+                      >
+                        {action.count}
+                      </Badge>
+                    ) : null}
+                    {isPrimary ? (
+                      <DynamicIcon
+                        name="Sparkles"
+                        className="h-3.5 w-3.5 text-amber-500"
+                      />
+                    ) : null}
+                  </div>
+                </div>
               </Link>
-            </Card>
-          )
-        })}
-      </div>
-
-      {/* Additional Mobile-Optimized Actions */}
-      <div className="flex flex-col sm:flex-row gap-2">
-        <Button
-          variant="outline"
-          className="flex-1 h-12 text-left justify-start"
-          asChild
-        >
-          <Link
-            href={ensureLocalizedPathname("/dashboards/seller/reports", locale)}
-          >
-            <div className="flex items-center space-x-2">
-              <div className="p-1 bg-primary/10 rounded">
-                <DynamicIcon
-                  name="TrendingUp"
-                  className="h-4 w-4 text-primary"
-                />
-              </div>
-              <span className="text-sm">{dictionary.buttons.viewReports}</span>
-            </div>
-          </Link>
-        </Button>
-
-        <Button
-          variant="outline"
-          className="flex-1 h-12 text-left justify-start"
-          asChild
-        >
-          <Link
-            href={ensureLocalizedPathname(
-              "/dashboards/seller/settings",
-              locale
-            )}
-          >
-            <div className="flex items-center space-x-2">
-              <div className="p-1 bg-muted rounded">
-                <DynamicIcon
-                  name="Settings"
-                  className="h-4 w-4 text-muted-foreground"
-                />
-              </div>
-              <span className="text-sm">{dictionary.buttons.settings}</span>
-            </div>
-          </Link>
-        </Button>
-      </div>
-    </div>
+            )
+          })}
+        </div>
+      </CardContent>
+    </Card>
   )
 }

@@ -162,6 +162,42 @@
         "settings": "Settings"
       }
     },
+    "insightsPanel": {
+      "title": "Action Center",
+      "subtitle": "Focus on orders that need your attention first.",
+      "rows": {
+        "confirmationBacklog": {
+          "title": "Awaiting confirmation",
+          "hint": "Not confirmed and processing orders"
+        },
+        "deliveryFollowup": {
+          "title": "Delivery follow-up",
+          "hint": "No answer and postponed deliveries"
+        },
+        "riskOrders": {
+          "title": "At-risk outcomes",
+          "hint": "Returned and cancelled orders"
+        }
+      },
+      "actions": {
+        "reviewOrders": "Review orders",
+        "openDelivery": "Open delivery",
+        "viewReports": "View reports"
+      },
+      "meta": {
+        "orders": "orders",
+        "ofTotal": "of total"
+      },
+      "pipelineHealth": {
+        "title": "Pipeline Health",
+        "healthy": "Healthy",
+        "watch": "Watch",
+        "critical": "Critical",
+        "successRate": "Success rate",
+        "stuckRate": "Needs follow-up",
+        "riskRate": "Risk rate"
+      }
+    },
     "stockAlerts": {
       "title": "Stock Alerts",
       "emptyState": {
@@ -1864,8 +1900,51 @@
         }
       }
     },
+    "deliveryPage": {
+      "title": "Delivery List",
+      "description": "Track your internal and external deliveries",
+      "internal": "Internal",
+      "external": "External",
+      "table": {
+        "searchPlaceholder": "Search delivery #, order #, customer..."
+      },
+      "columns": {
+        "type": "Type",
+        "deliveryNumber": "Delivery #",
+        "status": "Status",
+        "recipient": "Recipient",
+        "assignedTo": "Assigned To",
+        "warehouse": "Warehouse",
+        "company": "Company",
+        "cod": "COD",
+        "created": "Created"
+      },
+      "types": {
+        "internal": "Internal",
+        "external": "External",
+        "internalTooltip": "Internal delivery by our personnel",
+        "externalTooltipPrefix": "External delivery via",
+        "externalTooltipDefault": "delivery company"
+      },
+      "cells": {
+        "unassigned": "Unassigned",
+        "assign": "Assign",
+        "orderPrefix": "Order"
+      },
+      "actionBar": {
+        "selected": "selected",
+        "internal": "internal",
+        "external": "external",
+        "updateStatus": "Update Status",
+        "syncStatus": "Sync Status",
+        "createBL": "Create BL (External Only)",
+        "mixedSelection": "Mixed selection: some actions may not apply to all deliveries"
+      }
+    },
     "withdrawals": {
       "title": "Withdrawals",
+      "pageTitle": "My Benefits & Withdrawals",
+      "pageDescription": "Track your earnings and request withdrawals for completed orders",
       "description": "Manage your benefit withdrawals",
       "requestNew": "Request Withdrawal",
       "stats": {
@@ -1876,7 +1955,17 @@
         "totalWithdrawn": "Total Withdrawn",
         "withdrawnOrders": "{count} orders withdrawn",
         "voidedBenefits": "Voided Benefits",
-        "voidedDescription": "From returned orders"
+        "voidedDescription": "From returned orders",
+        "availableForWithdrawal": "Available for Withdrawal",
+        "pendingWithdrawal": "Pending Withdrawal",
+        "totalEarned": "Total Earned",
+        "lifetimeEarnings": "lifetime earnings",
+        "fromDeliveredOrders": "from {count} delivered orders",
+        "ordersAwaitingApproval": "{count} orders awaiting approval",
+        "ordersPaidOut": "{count} orders paid out",
+        "fromReturnedOrders": "from {count} returned/cancelled orders",
+        "recentEarnings": "Recent Earnings",
+        "noDataMessage": "No benefits data available yet. Complete some orders to start earning!"
       },
       "recentOrders": {
         "title": "Recent Completed Orders",
@@ -1887,41 +1976,105 @@
         "title": "Withdrawal History",
         "empty": {
           "title": "No withdrawals yet",
-          "description": "Request a withdrawal when you have available benefits"
+          "description": "Request a withdrawal when you have available benefits",
+          "noRequests": "No Withdrawal Requests",
+          "noRequestsDescription": "You haven't made any withdrawal requests yet."
         },
         "columns": {
           "withdrawalNumber": "Withdrawal #",
           "requestedAt": "Requested",
           "orderCount": "Orders",
-          "requestedAmount": "Amount",
+          "requestedAmount": "Requested",
+          "approvedAmount": "Approved",
+          "date": "Date",
+          "actions": "Actions",
           "status": "Status"
+        },
+        "viewDetails": "View Details",
+        "actions": "Actions",
+        "cancelDialog": {
+          "title": "Cancel Withdrawal Request?",
+          "description": "Are you sure you want to cancel withdrawal request {number}? The benefits will be returned to your available balance.",
+          "keepRequest": "Keep Request"
+        },
+        "loadError": "Failed to load withdrawal history",
+        "cancelError": "Failed to cancel withdrawal",
+        "pagination": {
+          "pageOf": "Page {page} of {total}",
+          "previous": "Previous",
+          "next": "Next"
         }
       },
       "statuses": {
         "PENDING": "Pending",
-        "REVIEWING": "Reviewing",
+        "REVIEWING": "Under Review",
         "APPROVED": "Approved",
         "PROCESSING": "Processing",
         "PAID": "Paid",
         "REJECTED": "Rejected",
         "CANCELLED": "Cancelled"
       },
+      "statusDescriptions": {
+        "PENDING": "Awaiting admin review",
+        "REVIEWING": "Admin is reviewing your request",
+        "APPROVED": "Your withdrawal has been approved",
+        "PROCESSING": "Payment is being processed",
+        "PAID": "Payment has been completed",
+        "REJECTED": "Your withdrawal request was rejected",
+        "CANCELLED": "You cancelled this request"
+      },
+      "requestWithdrawalDialog": {
+        "title": "Request Withdrawal",
+        "description": "Request a withdrawal for all your available benefits from completed orders.",
+        "totalAvailableAmount": "Total Available Amount",
+        "fromDeliveredOrders": "from {count} delivered orders",
+        "cannotWithdrawTitle": "Cannot Request Withdrawal",
+        "negativeAmountMessage": "Your total available amount is negative due to order adjustments (returns, cancellations, or delivery fee deductions). You need a positive balance to request a withdrawal.",
+        "minimumNotReachedTitle": "Minimum Not Reached",
+        "belowMinimumMessage": "The minimum withdrawal amount is {minimum}. You need {remaining} more to request a withdrawal.",
+        "readyTitle": "Ready to Withdraw",
+        "readyMessage": "Your withdrawal request will include all {count} available orders totaling {amount}.",
+        "requestButton": "Request {amount}",
+        "cancelButton": "Cancel",
+        "submitting": "Submitting...",
+        "loadError": "Failed to create withdrawal request"
+      },
       "requestForm": {
         "title": "Request Withdrawal",
         "backToWithdrawals": "Back to Withdrawals",
         "selectOrders": "Select Orders",
+        "selectOrdersTitle": "Select Orders for Withdrawal",
         "selectOrdersDescription": "Choose the orders you want to withdraw benefits from",
         "selectAll": "Select All",
+        "selectAllOnPage": "Select All on Page",
         "deselectAll": "Deselect All",
         "noOrdersAvailable": "No orders available for withdrawal",
         "selectedSummary": "{count} orders selected",
+        "selectedAmount": "Selected Amount",
         "totalAmount": "Total: {amount}",
         "notes": "Notes (optional)",
         "notesPlaceholder": "Add any notes for the admin...",
+        "notesForAdmin": "Notes for Admin",
+        "notesPlaceholderDetailed": "Any special instructions or notes for the admin...",
+        "additionalNotes": "Additional Notes (Optional)",
+        "selectedSummaryWithAmount": "{count} orders selected • {amount}",
+        "cancelButton": "Cancel",
         "submit": "Submit Request",
         "submitting": "Submitting...",
         "success": "Withdrawal request submitted successfully",
-        "error": "Failed to submit withdrawal request"
+        "error": "Failed to submit withdrawal request",
+        "goBack": "Go Back",
+        "noAvailableBenefits": "No Available Benefits",
+        "noAvailableBenefitsMessage": "Complete some orders to start earning benefits that can be withdrawn.",
+        "pleaseSelectOne": "Please select at least one order",
+        "loadError": "Failed to load available benefits",
+        "columns": {
+          "order": "Order",
+          "customer": "Customer",
+          "orderTotal": "Order Total",
+          "completed": "Completed",
+          "yourBenefit": "Your Benefit"
+        }
       },
       "detail": {
         "title": "Withdrawal Details",
@@ -1930,7 +2083,12 @@
         "requestedAt": "Requested At",
         "orderCount": "Order Count",
         "requestedAmount": "Requested Amount",
+        "requestedAmountCard": "Requested Amount",
         "approvedAmount": "Approved Amount",
+        "approvedAmountCard": "Approved Amount",
+        "requestedOn": "Requested On",
+        "fromOrders": "from {count} orders",
+        "partialApproval": "Partial approval",
         "status": "Status",
         "sellerNotes": "Your Notes",
         "adminNotes": "Admin Notes",
@@ -1940,10 +2098,33 @@
         "paymentRef": "Payment Reference",
         "paidAt": "Paid At",
         "orders": "Included Orders",
+        "includedOrders": "Included Orders ({count})",
+        "requestTimeline": "Request Timeline",
+        "notes": "Notes",
+        "voided": "Voided",
+        "reason": "Reason: {reason}",
+        "byReviewer": "by {name}",
+        "via": "via {method}",
         "cancelRequest": "Cancel Request",
         "cancelling": "Cancelling...",
         "cancelSuccess": "Withdrawal request cancelled",
-        "cancelError": "Failed to cancel request"
+        "cancelError": "Failed to cancel request",
+        "timelineSteps": {
+          "requestSubmitted": "Request Submitted",
+          "underReview": "Under Review",
+          "approved": "Approved",
+          "paid": "Paid",
+          "rejected": "Rejected",
+          "cancelled": "Cancelled"
+        },
+        "columns": {
+          "order": "Order",
+          "customer": "Customer",
+          "orderTotal": "Order Total",
+          "deliveryFee": "Delivery Fee",
+          "status": "Status",
+          "yourBenefit": "Your Benefit"
+        }
       }
     }
   }

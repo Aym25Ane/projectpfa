@@ -162,6 +162,42 @@
         "settings": "الإعدادات"
       }
     },
+    "insightsPanel": {
+      "title": "مركز الإجراءات",
+      "subtitle": "ركز أولاً على الطلبات التي تحتاج انتباهك.",
+      "rows": {
+        "confirmationBacklog": {
+          "title": "بانتظار التأكيد",
+          "hint": "الطلبات غير المؤكدة وقيد المعالجة"
+        },
+        "deliveryFollowup": {
+          "title": "متابعة التسليم",
+          "hint": "حالات لا جواب والمؤجلة"
+        },
+        "riskOrders": {
+          "title": "نتائج عالية المخاطر",
+          "hint": "الطلبات المرتجعة والملغاة"
+        }
+      },
+      "actions": {
+        "reviewOrders": "مراجعة الطلبات",
+        "openDelivery": "فتح التسليم",
+        "viewReports": "عرض التقارير"
+      },
+      "meta": {
+        "orders": "طلبات",
+        "ofTotal": "من الإجمالي"
+      },
+      "pipelineHealth": {
+        "title": "صحة خط التنفيذ",
+        "healthy": "جيدة",
+        "watch": "تحتاج متابعة",
+        "critical": "حرجة",
+        "successRate": "نسبة النجاح",
+        "stuckRate": "تحتاج متابعة",
+        "riskRate": "نسبة المخاطر"
+      }
+    },
     "stockAlerts": {
       "title": "تنبيهات المخزون",
       "emptyState": {
@@ -1851,8 +1887,51 @@
         }
       }
     },
+    "deliveryPage": {
+      "title": "قائمة التوصيل",
+      "description": "تتبع عمليات التوصيل الداخلية والخارجية",
+      "internal": "داخلي",
+      "external": "خارجي",
+      "table": {
+        "searchPlaceholder": "ابحث برقم التوصيل، رقم الطلب، العميل..."
+      },
+      "columns": {
+        "type": "النوع",
+        "deliveryNumber": "رقم التوصيل",
+        "status": "الحالة",
+        "recipient": "المستلم",
+        "assignedTo": "معين إلى",
+        "warehouse": "المستودع",
+        "company": "الشركة",
+        "cod": "الدفع عند الاستلام",
+        "created": "تاريخ الإنشاء"
+      },
+      "types": {
+        "internal": "داخلي",
+        "external": "خارجي",
+        "internalTooltip": "توصيل داخلي بواسطة موظفينا",
+        "externalTooltipPrefix": "توصيل خارجي عبر",
+        "externalTooltipDefault": "شركة التوصيل"
+      },
+      "cells": {
+        "unassigned": "غير معين",
+        "assign": "تعيين",
+        "orderPrefix": "الطلب"
+      },
+      "actionBar": {
+        "selected": "محدد",
+        "internal": "داخلي",
+        "external": "خارجي",
+        "updateStatus": "تحديث الحالة",
+        "syncStatus": "مزامنة الحالة",
+        "createBL": "إنشاء وصل توصيل (خارجي فقط)",
+        "mixedSelection": "تحديد مختلط: قد لا تنطبق بعض الإجراءات على جميع عمليات التوصيل"
+      }
+    },
     "withdrawals": {
       "title": "السحوبات",
+      "pageTitle": "أرباحي وسحوباتي",
+      "pageDescription": "تتبع أرباحك وطلب سحوبات للطلبات المكتملة",
       "description": "إدارة سحوبات الأرباح الخاصة بك",
       "requestNew": "طلب سحب",
       "stats": {
@@ -1863,7 +1942,17 @@
         "totalWithdrawn": "إجمالي المسحوب",
         "withdrawnOrders": "{count} طلبات مسحوبة",
         "voidedBenefits": "الأرباح الملغاة",
-        "voidedDescription": "من الطلبات المرتجعة"
+        "voidedDescription": "من الطلبات المرتجعة",
+        "availableForWithdrawal": "متاح للسحب",
+        "pendingWithdrawal": "سحب معلق",
+        "totalEarned": "إجمالي المكتسب",
+        "lifetimeEarnings": "الأرباح الإجمالية",
+        "fromDeliveredOrders": "من {count} طلبات مسلّمة",
+        "ordersAwaitingApproval": "{count} طلبات بانتظار الموافقة",
+        "ordersPaidOut": "{count} طلبات مدفوعة",
+        "fromReturnedOrders": "من {count} طلبات مرتجعة/ملغاة",
+        "recentEarnings": "الأرباح الأخيرة",
+        "noDataMessage": "لا توجد بيانات أرباح بعد. أكمل بعض الطلبات لتبدأ الكسب!"
       },
       "recentOrders": {
         "title": "الطلبات المكتملة الأخيرة",
@@ -1874,14 +1963,33 @@
         "title": "سجل السحوبات",
         "empty": {
           "title": "لا توجد سحوبات بعد",
-          "description": "اطلب سحبًا عندما يكون لديك أرباح متاحة"
+          "description": "اطلب سحبًا عندما يكون لديك أرباح متاحة",
+          "noRequests": "لا توجد طلبات سحب",
+          "noRequestsDescription": "لم تقم بأي طلبات سحب بعد."
         },
         "columns": {
           "withdrawalNumber": "رقم السحب",
           "requestedAt": "تاريخ الطلب",
           "orderCount": "الطلبات",
-          "requestedAmount": "المبلغ",
+          "requestedAmount": "المطلوب",
+          "approvedAmount": "الموافق عليه",
+          "date": "التاريخ",
+          "actions": "الإجراءات",
           "status": "الحالة"
+        },
+        "viewDetails": "عرض التفاصيل",
+        "actions": "الإجراءات",
+        "cancelDialog": {
+          "title": "إلغاء طلب السحب؟",
+          "description": "هل أنت متأكد من إلغاء طلب السحب {number}؟ ستُعاد الأرباح إلى رصيدك المتاح.",
+          "keepRequest": "الاحتفاظ بالطلب"
+        },
+        "loadError": "فشل تحميل سجل السحوبات",
+        "cancelError": "فشل في إلغاء السحب",
+        "pagination": {
+          "pageOf": "صفحة {page} من {total}",
+          "previous": "السابق",
+          "next": "التالي"
         }
       },
       "statuses": {
@@ -1893,22 +2001,67 @@
         "REJECTED": "مرفوض",
         "CANCELLED": "ملغى"
       },
+      "statusDescriptions": {
+        "PENDING": "في انتظار مراجعة المسؤول",
+        "REVIEWING": "المسؤول يراجع طلبك",
+        "APPROVED": "تمت الموافقة على سحبك",
+        "PROCESSING": "جارٍ معالجة الدفع",
+        "PAID": "اكتمل الدفع",
+        "REJECTED": "تم رفض طلب سحبك",
+        "CANCELLED": "لقد ألغيت هذا الطلب"
+      },
+      "requestWithdrawalDialog": {
+        "title": "طلب سحب",
+        "description": "اطلب سحبًا لجميع أرباحك المتاحة من الطلبات المكتملة.",
+        "totalAvailableAmount": "إجمالي المبلغ المتاح",
+        "fromDeliveredOrders": "من {count} طلبات مسلّمة",
+        "cannotWithdrawTitle": "لا يمكن طلب السحب",
+        "negativeAmountMessage": "إجمالي مبلغك المتاح سالب بسبب تعديلات الطلبات (المرتجعات، الإلغاءات، أو خصومات رسوم التوصيل). تحتاج إلى رصيد إيجابي لطلب السحب.",
+        "minimumNotReachedTitle": "لم يتم بلوغ الحد الأدنى",
+        "belowMinimumMessage": "الحد الأدنى للسحب هو {minimum}. تحتاج إلى {remaining} إضافية لطلب السحب.",
+        "readyTitle": "جاهز للسحب",
+        "readyMessage": "سيشمل طلب سحبك جميع الطلبات الـ {count} المتاحة بإجمالي {amount}.",
+        "requestButton": "طلب {amount}",
+        "cancelButton": "إلغاء",
+        "submitting": "جارٍ الإرسال...",
+        "loadError": "فشل في إنشاء طلب السحب"
+      },
       "requestForm": {
         "title": "طلب سحب",
         "backToWithdrawals": "العودة إلى السحوبات",
         "selectOrders": "اختر الطلبات",
+        "selectOrdersTitle": "اختر الطلبات للسحب",
         "selectOrdersDescription": "اختر الطلبات التي تريد سحب الأرباح منها",
         "selectAll": "تحديد الكل",
+        "selectAllOnPage": "تحديد الكل في الصفحة",
         "deselectAll": "إلغاء تحديد الكل",
         "noOrdersAvailable": "لا توجد طلبات متاحة للسحب",
         "selectedSummary": "{count} طلبات محددة",
+        "selectedAmount": "المبلغ المحدد",
         "totalAmount": "الإجمالي: {amount}",
         "notes": "ملاحظات (اختياري)",
         "notesPlaceholder": "أضف ملاحظات للمسؤول...",
+        "notesForAdmin": "ملاحظات للمسؤول",
+        "notesPlaceholderDetailed": "أي تعليمات خاصة أو ملاحظات للمسؤول...",
+        "additionalNotes": "ملاحظات إضافية (اختياري)",
+        "selectedSummaryWithAmount": "{count} طلبات محددة • {amount}",
+        "cancelButton": "إلغاء",
         "submit": "إرسال الطلب",
         "submitting": "جاري الإرسال...",
         "success": "تم إرسال طلب السحب بنجاح",
-        "error": "فشل في إرسال الطلب"
+        "error": "فشل في إرسال الطلب",
+        "goBack": "الرجوع",
+        "noAvailableBenefits": "لا توجد أرباح متاحة",
+        "noAvailableBenefitsMessage": "أكمل بعض الطلبات لتبدأ في كسب الأرباح التي يمكن سحبها.",
+        "pleaseSelectOne": "يرجى اختيار طلب واحد على الأقل",
+        "loadError": "فشل في تحميل الأرباح المتاحة",
+        "columns": {
+          "order": "الطلب",
+          "customer": "العميل",
+          "orderTotal": "إجمالي الطلب",
+          "completed": "مكتمل",
+          "yourBenefit": "ربحك"
+        }
       },
       "detail": {
         "title": "تفاصيل السحب",
@@ -1917,7 +2070,12 @@
         "requestedAt": "تاريخ الطلب",
         "orderCount": "عدد الطلبات",
         "requestedAmount": "المبلغ المطلوب",
+        "requestedAmountCard": "المبلغ المطلوب",
         "approvedAmount": "المبلغ الموافق عليه",
+        "approvedAmountCard": "المبلغ الموافق عليه",
+        "requestedOn": "تاريخ الطلب",
+        "fromOrders": "من {count} طلبات",
+        "partialApproval": "موافقة جزئية",
         "status": "الحالة",
         "sellerNotes": "ملاحظاتك",
         "adminNotes": "ملاحظات المسؤول",
@@ -1927,10 +2085,33 @@
         "paymentRef": "مرجع الدفع",
         "paidAt": "تاريخ الدفع",
         "orders": "الطلبات المشمولة",
+        "includedOrders": "الطلبات المشمولة ({count})",
+        "requestTimeline": "الجدول الزمني للطلب",
+        "notes": "الملاحظات",
+        "voided": "ملغى",
+        "reason": "السبب: {reason}",
+        "byReviewer": "بواسطة {name}",
+        "via": "عبر {method}",
         "cancelRequest": "إلغاء الطلب",
         "cancelling": "جاري الإلغاء...",
         "cancelSuccess": "تم إلغاء طلب السحب",
-        "cancelError": "فشل في الإلغاء"
+        "cancelError": "فشل في الإلغاء",
+        "timelineSteps": {
+          "requestSubmitted": "تم إرسال الطلب",
+          "underReview": "قيد المراجعة",
+          "approved": "موافق عليه",
+          "paid": "مدفوع",
+          "rejected": "مرفوض",
+          "cancelled": "ملغى"
+        },
+        "columns": {
+          "order": "الطلب",
+          "customer": "العميل",
+          "orderTotal": "إجمالي الطلب",
+          "deliveryFee": "رسوم التوصيل",
+          "status": "الحالة",
+          "yourBenefit": "ربحك"
+        }
       }
     }
   }

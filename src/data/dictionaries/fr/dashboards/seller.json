@@ -162,6 +162,42 @@
         "settings": "Paramètres"
       }
     },
+    "insightsPanel": {
+      "title": "Centre d'action",
+      "subtitle": "Concentrez-vous d'abord sur les commandes qui demandent votre attention.",
+      "rows": {
+        "confirmationBacklog": {
+          "title": "En attente de confirmation",
+          "hint": "Commandes non confirmées et en traitement"
+        },
+        "deliveryFollowup": {
+          "title": "Suivi de livraison",
+          "hint": "Livraisons sans réponse et reportées"
+        },
+        "riskOrders": {
+          "title": "Résultats à risque",
+          "hint": "Commandes retournées et annulées"
+        }
+      },
+      "actions": {
+        "reviewOrders": "Voir les commandes",
+        "openDelivery": "Ouvrir la livraison",
+        "viewReports": "Voir les rapports"
+      },
+      "meta": {
+        "orders": "commandes",
+        "ofTotal": "du total"
+      },
+      "pipelineHealth": {
+        "title": "Santé du pipeline",
+        "healthy": "Bonne",
+        "watch": "A surveiller",
+        "critical": "Critique",
+        "successRate": "Taux de réussite",
+        "stuckRate": "A suivre",
+        "riskRate": "Taux de risque"
+      }
+    },
     "stockAlerts": {
       "title": "Alertes de stock",
       "emptyState": {
@@ -1851,8 +1887,51 @@
         }
       }
     },
+    "deliveryPage": {
+      "title": "Liste de livraison",
+      "description": "Suivez vos livraisons internes et externes",
+      "internal": "Interne",
+      "external": "Externe",
+      "table": {
+        "searchPlaceholder": "Rechercher livraison #, commande #, client..."
+      },
+      "columns": {
+        "type": "Type",
+        "deliveryNumber": "Livraison #",
+        "status": "Statut",
+        "recipient": "Destinataire",
+        "assignedTo": "Assigné à",
+        "warehouse": "Entrepôt",
+        "company": "Société",
+        "cod": "Paiement à la livraison",
+        "created": "Créé le"
+      },
+      "types": {
+        "internal": "Interne",
+        "external": "Externe",
+        "internalTooltip": "Livraison interne par notre personnel",
+        "externalTooltipPrefix": "Livraison externe via",
+        "externalTooltipDefault": "société de livraison"
+      },
+      "cells": {
+        "unassigned": "Non assigné",
+        "assign": "Assigner",
+        "orderPrefix": "Commande"
+      },
+      "actionBar": {
+        "selected": "sélectionné(s)",
+        "internal": "interne",
+        "external": "externe",
+        "updateStatus": "Mettre à jour le statut",
+        "syncStatus": "Synchroniser le statut",
+        "createBL": "Créer BL (Externe seulement)",
+        "mixedSelection": "Sélection mixte : certaines actions peuvent ne pas s'appliquer à toutes les livraisons"
+      }
+    },
     "withdrawals": {
       "title": "Retraits",
+      "pageTitle": "Mes bénéfices & retraits",
+      "pageDescription": "Suivez vos gains et demandez des retraits pour les commandes complétées",
       "description": "Gérer vos retraits de bénéfices",
       "requestNew": "Demander un retrait",
       "stats": {
@@ -1863,7 +1942,17 @@
         "totalWithdrawn": "Total retiré",
         "withdrawnOrders": "{count} commandes retirées",
         "voidedBenefits": "Bénéfices annulés",
-        "voidedDescription": "Des commandes retournées"
+        "voidedDescription": "Des commandes retournées",
+        "availableForWithdrawal": "Disponible pour retrait",
+        "pendingWithdrawal": "Retrait en attente",
+        "totalEarned": "Total gagné",
+        "lifetimeEarnings": "gains totaux",
+        "fromDeliveredOrders": "de {count} commandes livrées",
+        "ordersAwaitingApproval": "{count} commandes en attente d'approbation",
+        "ordersPaidOut": "{count} commandes payées",
+        "fromReturnedOrders": "de {count} commandes retournées/annulées",
+        "recentEarnings": "Gains récents",
+        "noDataMessage": "Aucune donnée de bénéfices pour l'instant. Complétez des commandes pour commencer à gagner !"
       },
       "recentOrders": {
         "title": "Commandes récentes terminées",
@@ -1874,14 +1963,33 @@
         "title": "Historique des retraits",
         "empty": {
           "title": "Aucun retrait",
-          "description": "Demandez un retrait lorsque vous avez des bénéfices disponibles"
+          "description": "Demandez un retrait lorsque vous avez des bénéfices disponibles",
+          "noRequests": "Aucune demande de retrait",
+          "noRequestsDescription": "Vous n'avez pas encore fait de demande de retrait."
         },
         "columns": {
           "withdrawalNumber": "N° de retrait",
           "requestedAt": "Demandé le",
           "orderCount": "Commandes",
-          "requestedAmount": "Montant",
+          "requestedAmount": "Demandé",
+          "approvedAmount": "Approuvé",
+          "date": "Date",
+          "actions": "Actions",
           "status": "Statut"
+        },
+        "viewDetails": "Voir les détails",
+        "actions": "Actions",
+        "cancelDialog": {
+          "title": "Annuler la demande de retrait ?",
+          "description": "Êtes-vous sûr de vouloir annuler la demande de retrait {number} ? Les bénéfices seront retournés à votre solde disponible.",
+          "keepRequest": "Garder la demande"
+        },
+        "loadError": "Échec du chargement de l'historique des retraits",
+        "cancelError": "Échec de l'annulation du retrait",
+        "pagination": {
+          "pageOf": "Page {page} sur {total}",
+          "previous": "Précédent",
+          "next": "Suivant"
         }
       },
       "statuses": {
@@ -1893,22 +2001,67 @@
         "REJECTED": "Rejeté",
         "CANCELLED": "Annulé"
       },
+      "statusDescriptions": {
+        "PENDING": "En attente de révision par l'admin",
+        "REVIEWING": "L'admin examine votre demande",
+        "APPROVED": "Votre retrait a été approuvé",
+        "PROCESSING": "Le paiement est en cours de traitement",
+        "PAID": "Le paiement a été effectué",
+        "REJECTED": "Votre demande de retrait a été rejetée",
+        "CANCELLED": "Vous avez annulé cette demande"
+      },
+      "requestWithdrawalDialog": {
+        "title": "Demander un retrait",
+        "description": "Demandez un retrait pour tous vos bénéfices disponibles des commandes terminées.",
+        "totalAvailableAmount": "Montant total disponible",
+        "fromDeliveredOrders": "de {count} commandes livrées",
+        "cannotWithdrawTitle": "Impossible de demander un retrait",
+        "negativeAmountMessage": "Votre montant total disponible est négatif en raison d'ajustements de commandes (retours, annulations ou déductions de frais de livraison). Vous avez besoin d'un solde positif pour demander un retrait.",
+        "minimumNotReachedTitle": "Minimum non atteint",
+        "belowMinimumMessage": "Le montant minimum de retrait est {minimum}. Vous avez besoin de {remaining} de plus pour demander un retrait.",
+        "readyTitle": "Prêt à retirer",
+        "readyMessage": "Votre demande de retrait inclura toutes les {count} commandes disponibles pour un total de {amount}.",
+        "requestButton": "Demander {amount}",
+        "cancelButton": "Annuler",
+        "submitting": "Envoi en cours...",
+        "loadError": "Échec de la création de la demande de retrait"
+      },
       "requestForm": {
         "title": "Demander un retrait",
         "backToWithdrawals": "Retour aux retraits",
         "selectOrders": "Sélectionner les commandes",
+        "selectOrdersTitle": "Sélectionner les commandes pour le retrait",
         "selectOrdersDescription": "Choisissez les commandes dont vous souhaitez retirer les bénéfices",
         "selectAll": "Tout sélectionner",
+        "selectAllOnPage": "Tout sélectionner sur la page",
         "deselectAll": "Tout désélectionner",
         "noOrdersAvailable": "Aucune commande disponible",
         "selectedSummary": "{count} commandes sélectionnées",
+        "selectedAmount": "Montant sélectionné",
         "totalAmount": "Total: {amount}",
         "notes": "Notes (optionnel)",
         "notesPlaceholder": "Ajouter des notes pour l'admin...",
+        "notesForAdmin": "Notes pour l'admin",
+        "notesPlaceholderDetailed": "Toutes instructions spéciales ou notes pour l'admin...",
+        "additionalNotes": "Notes supplémentaires (optionnel)",
+        "selectedSummaryWithAmount": "{count} commandes sélectionnées • {amount}",
+        "cancelButton": "Annuler",
         "submit": "Soumettre la demande",
         "submitting": "Envoi en cours...",
         "success": "Demande de retrait soumise avec succès",
-        "error": "Échec de la soumission"
+        "error": "Échec de la soumission",
+        "goBack": "Retour",
+        "noAvailableBenefits": "Aucun bénéfice disponible",
+        "noAvailableBenefitsMessage": "Complétez des commandes pour commencer à gagner des bénéfices pouvant être retirés.",
+        "pleaseSelectOne": "Veuillez sélectionner au moins une commande",
+        "loadError": "Échec du chargement des bénéfices disponibles",
+        "columns": {
+          "order": "Commande",
+          "customer": "Client",
+          "orderTotal": "Total commande",
+          "completed": "Terminé",
+          "yourBenefit": "Votre bénéfice"
+        }
       },
       "detail": {
         "title": "Détails du retrait",
@@ -1917,7 +2070,12 @@
         "requestedAt": "Demandé le",
         "orderCount": "Nombre de commandes",
         "requestedAmount": "Montant demandé",
+        "requestedAmountCard": "Montant demandé",
         "approvedAmount": "Montant approuvé",
+        "approvedAmountCard": "Montant approuvé",
+        "requestedOn": "Demandé le",
+        "fromOrders": "de {count} commandes",
+        "partialApproval": "Approbation partielle",
         "status": "Statut",
         "sellerNotes": "Vos notes",
         "adminNotes": "Notes de l'admin",
@@ -1927,10 +2085,33 @@
         "paymentRef": "Référence de paiement",
         "paidAt": "Payé le",
         "orders": "Commandes incluses",
+        "includedOrders": "Commandes incluses ({count})",
+        "requestTimeline": "Chronologie de la demande",
+        "notes": "Notes",
+        "voided": "Annulé",
+        "reason": "Raison : {reason}",
+        "byReviewer": "par {name}",
+        "via": "via {method}",
         "cancelRequest": "Annuler la demande",
         "cancelling": "Annulation...",
         "cancelSuccess": "Demande de retrait annulée",
-        "cancelError": "Échec de l'annulation"
+        "cancelError": "Échec de l'annulation",
+        "timelineSteps": {
+          "requestSubmitted": "Demande soumise",
+          "underReview": "En révision",
+          "approved": "Approuvé",
+          "paid": "Payé",
+          "rejected": "Rejeté",
+          "cancelled": "Annulé"
+        },
+        "columns": {
+          "order": "Commande",
+          "customer": "Client",
+          "orderTotal": "Total commande",
+          "deliveryFee": "Frais de livraison",
+          "status": "Statut",
+          "yourBenefit": "Votre bénéfice"
+        }
       }
     }
   }

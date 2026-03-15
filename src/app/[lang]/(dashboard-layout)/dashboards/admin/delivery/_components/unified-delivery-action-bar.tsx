@@ -19,11 +19,15 @@ import type { SyncResultsData } from "./sync-results-dialog"
 
 interface UnifiedDeliveryActionBarProps {
   table: Table<UnifiedDelivery>
+  dictionary?: Record<string, string>
 }
 
 export function UnifiedDeliveryActionBar({
   table,
+  dictionary,
 }: UnifiedDeliveryActionBarProps) {
+  const d = dictionary ?? {}
+
   const rows = table.getFilteredSelectedRowModel().rows
   const [bulkUpdateOpen, setBulkUpdateOpen] = React.useState(false)
   const [isSyncing, startSyncTransition] = React.useTransition()
@@ -95,11 +99,11 @@ export function UnifiedDeliveryActionBar({
         <div className="flex items-center gap-2">
           {/* Show summary of selection */}
           <div className="text-sm text-muted-foreground">
-            {rows.length} selected
+            {rows.length} {d.selected ?? "selected"}
             {hasMixed && (
               <span className="ml-2">
-                ({internalDeliveries.length} internal,{" "}
-                {externalDeliveries.length} external)
+                ({internalDeliveries.length} {d.internal ?? "internal"},{" "}
+                {externalDeliveries.length} {d.external ?? "external"})
               </span>
             )}
           </div>
@@ -112,7 +116,7 @@ export function UnifiedDeliveryActionBar({
               onClick={() => setBulkUpdateOpen(true)}
             >
               <RefreshCw className="mr-2 size-4" />
-              Update Status
+              {d.updateStatus ?? "Update Status"}
             </Button>
           </PermissionGate>
 
@@ -130,7 +134,7 @@ export function UnifiedDeliveryActionBar({
                 ) : (
                   <RefreshCw className="mr-2 size-4" />
                 )}
-                Sync Status ({syncableExternalRows.length})
+                {d.syncStatus ?? "Sync Status"} ({syncableExternalRows.length})
               </Button>
             </PermissionGate>
           )}
@@ -139,13 +143,13 @@ export function UnifiedDeliveryActionBar({
           {hasExternalOnly && (
             <Button variant="outline" size="sm" disabled>
               <FileText className="mr-2 size-4" />
-              Create BL (External Only)
+              {d.createBL ?? "Create BL (External Only)"}
             </Button>
           )}
 
           {hasMixed && (
             <div className="text-xs text-amber-600">
-              Mixed selection: some actions may not apply to all deliveries
+              {d.mixedSelection ?? "Mixed selection: some actions may not apply to all deliveries"}
             </div>
           )}
         </div>

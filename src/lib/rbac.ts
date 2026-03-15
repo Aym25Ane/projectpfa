@@ -348,6 +348,43 @@ export async function bumpUserSessionVersion(
 }
 
 /**
+ * Increment sessionVersion for multiple users in bulk and record UserRoleUpdate rows.
+ * Prefer this when invalidating many users to keep transactions short.
+ */
+export async function bumpUsersSessionVersion(
+  userIds: string[],
+  tx?: Prisma.TransactionClient
+): Promise<void> {
+  const uniqueUserIds = Array.from(new Set(userIds.filter(Boolean)))
+  if (!uniqueUserIds.length) return
+
+  const client = tx ?? db
+
+  await client.user.updateMany({
+    where: { id: { in: uniqueUserIds } },
+    data: { sessionVersion: { increment: 1 } },
+  })
+
+  const updatedUsers = await client.user.findMany({
+    where: { id: { in: uniqueUserIds } },
+    select: { id: true, sessionVersion: true },
+  })
+
+  if (updatedUsers.length) {
+    await client.userRoleUpdate.createMany({
+      data: updatedUsers.map((user) => ({
+        userId: user.id,
+        version: user.sessionVersion,
+      })),
+    })
+  }
+
+  for (const userId of uniqueUserIds) {
+    invalidateUserPermissionCache(userId)
+  }
+}
+
+/**
  * Invalidate sessions for all active team members of a seller
  * Use when seller's permissions change (admin action)
  */
@@ -362,9 +399,10 @@ export async function invalidateSellerTeamMemberSessions(
     select: { userId: true },
   })
 
-  for (const member of teamMembers) {
-    await bumpUserSessionVersion(member.userId, tx)
-  }
+  await bumpUsersSessionVersion(
+    teamMembers.map((member) => member.userId),
+    tx
+  )
 }
 
 /**
@@ -382,9 +420,10 @@ export async function invalidateTeamRoleMemberSessions(
     select: { userId: true },
   })
 
-  for (const member of members) {
-    await bumpUserSessionVersion(member.userId, tx)
-  }
+  await bumpUsersSessionVersion(
+    members.map((member) => member.userId),
+    tx
+  )
 }
 
 /**

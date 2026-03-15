@@ -10,8 +10,8 @@ import { DashboardStatsCards } from "./_components/dashboard-stats-cards"
 import { DateRangeSelector } from "./_components/date-range-selector"
 import { DeliveryBreakdownChart } from "./_components/delivery-breakdown-chart"
 import { QuickActions } from "./_components/quick-actions"
-import { RecentOrders } from "./_components/recent-orders"
 import { RevenueChart } from "./_components/revenue-chart"
+import { SellerInsightsPanel } from "./_components/seller-insights-panel"
 import { TeamMemberBanner } from "./_components/team-member-banner"
 import { WhatsAppStockConsultBanner } from "./_components/whatsapp-stock-consult-banner"
 import { Shell } from "@/components/shell"
@@ -20,11 +20,7 @@ import {
   getDeliveryBreakdown,
   getRevenueChartData,
 } from "./_lib/dashboard-queries"
-import {
-  getAssignedWhatsAppInboundKey,
-  getQuickActions,
-  getRecentOrders,
-} from "./_lib/queries"
+import { getAssignedWhatsAppInboundKey, getQuickActions } from "./_lib/queries"
 
 export const metadata: Metadata = {
   title: "Seller Dashboard",
@@ -66,13 +62,11 @@ export default async function SellerOverviewPage({
     ? period
     : "this_month"
 
-  // Fetch all data in parallel
   const [
     dictionary,
     dashboardStats,
     revenueChartData,
     deliveryBreakdown,
-    recentOrders,
     quickActions,
     assignedInboundKey,
   ] = await Promise.all([
@@ -80,11 +74,9 @@ export default async function SellerOverviewPage({
     getDashboardStats(selectedPeriod),
     getRevenueChartData(selectedPeriod),
     getDeliveryBreakdown(selectedPeriod),
-    getRecentOrders(),
     getQuickActions(),
     getAssignedWhatsAppInboundKey(),
   ])
-
   const sellerDictionary = dictionary.sellerDashboard
 
   return (
@@ -157,10 +149,10 @@ export default async function SellerOverviewPage({
           locale={locale}
         />
 
-        {/* Recent Orders */}
-        <RecentOrders
-          orders={recentOrders}
-          dictionary={sellerDictionary.recentOrders}
+        {/* Operational Insights (replaces recent orders) */}
+        <SellerInsightsPanel
+          stats={dashboardStats}
+          labels={sellerDictionary.insightsPanel}
           locale={locale}
         />
       </div>

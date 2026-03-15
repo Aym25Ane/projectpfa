@@ -51,6 +51,11 @@ interface GetUnifiedDeliveryColumnsProps {
   setRowAction?: React.Dispatch<React.SetStateAction<UnifiedRowAction | null>>
   categoryStatuses?: InternalDeliveryStatus[]
   orderBasePath?: string
+  dictionary?: {
+    columns?: Record<string, string>
+    types?: Record<string, string>
+    cells?: Record<string, string>
+  }
 }
 
 export function getUnifiedDeliveryColumns({
@@ -61,7 +66,13 @@ export function getUnifiedDeliveryColumns({
   setRowAction,
   categoryStatuses,
   orderBasePath = "/dashboards/admin/orders",
+  dictionary,
 }: GetUnifiedDeliveryColumnsProps = {}): ColumnDef<UnifiedDelivery>[] {
+  const d = dictionary ?? {}
+  const col = d.columns ?? {}
+  const typ = d.types ?? {}
+  const cel = d.cells ?? {}
+
   return [
     {
       id: "select",
@@ -92,7 +103,7 @@ export function getUnifiedDeliveryColumns({
       id: "type",
       accessorKey: "type",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Type" />
+        <DataTableColumnHeader column={column} title={col.type ?? "Type"} />
       ),
       cell: ({ row }) => {
         const type = row.original.type
@@ -107,38 +118,38 @@ export function getUnifiedDeliveryColumns({
                   {type === "INTERNAL" ? (
                     <>
                       <Home className="h-3 w-3" />
-                      <span className="hidden sm:inline">Internal</span>
+                      <span className="hidden sm:inline">{typ.internal ?? "Internal"}</span>
                     </>
                   ) : (
                     <>
                       <Truck className="h-3 w-3" />
-                      <span className="hidden sm:inline">External</span>
+                      <span className="hidden sm:inline">{typ.external ?? "External"}</span>
                     </>
                   )}
                 </Badge>
               </TooltipTrigger>
               <TooltipContent>
                 {type === "INTERNAL"
-                  ? "Internal delivery by our personnel"
-                  : `External delivery via ${row.original.companyName || "delivery company"}`}
+                  ? (typ.internalTooltip ?? "Internal delivery by our personnel")
+                  : `${typ.externalTooltipPrefix ?? "External delivery via"} ${row.original.companyName || (typ.externalTooltipDefault ?? "delivery company")}`}
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
         )
       },
       meta: {
-        label: "Type",
+        label: col.type ?? "Type",
         variant: "select",
         icon: Truck,
         options: [
           {
             value: "INTERNAL",
-            label: "Internal",
+            label: typ.internal ?? "Internal",
             count: typeCounts?.internal,
           },
           {
             value: "EXTERNAL",
-            label: "External",
+            label: typ.external ?? "External",
             count: typeCounts?.external,
           },
         ],
@@ -153,7 +164,7 @@ export function getUnifiedDeliveryColumns({
       id: "deliveryNumber",
       accessorKey: "deliveryNumber",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Delivery #" />
+        <DataTableColumnHeader column={column} title={col.deliveryNumber ?? "Delivery #"} />
       ),
       cell: ({ row }) => {
         const deliveryNumber = row.original.deliveryNumber
@@ -174,7 +185,7 @@ export function getUnifiedDeliveryColumns({
               )}
               className="text-xs text-muted-foreground hover:underline"
             >
-              Order: {orderNumber}
+              {cel.orderPrefix ?? "Order"}: {orderNumber}
             </Link>
           </div>
         )
@@ -186,11 +197,11 @@ export function getUnifiedDeliveryColumns({
       id: "status",
       accessorKey: "status",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Status" />
+        <DataTableColumnHeader column={column} title={col.status ?? "Status"} />
       ),
       cell: ({ row }) => <DeliveryStatusBadge status={row.original.status} />,
       meta: {
-        label: "Status",
+        label: col.status ?? "Status",
         variant: "multiSelect",
         options: Object.entries(DELIVERY_STATUS_CONFIG)
           .filter(
@@ -215,7 +226,7 @@ export function getUnifiedDeliveryColumns({
       id: "recipient",
       accessorFn: (row) => `${row.recipientName} ${row.recipientPhone}`,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Recipient" />
+        <DataTableColumnHeader column={column} title={col.recipient ?? "Recipient"} />
       ),
       cell: ({ row }) => {
         const name = row.original.recipientName
@@ -244,7 +255,7 @@ export function getUnifiedDeliveryColumns({
       id: "personnel",
       accessorFn: (row) => row.personnelName || row.companyName || "",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Assigned To" />
+        <DataTableColumnHeader column={column} title={col.assignedTo ?? "Assigned To"} />
       ),
       cell: ({ row }) => {
         const type = row.original.type
@@ -258,7 +269,7 @@ export function getUnifiedDeliveryColumns({
               <div className="flex items-center gap-2">
                 <Badge variant="outline" className="text-amber-600">
                   <Package className="mr-1 h-3 w-3" />
-                  Unassigned
+                  {cel.unassigned ?? "Unassigned"}
                 </Badge>
                 {setRowAction && (
                   <Button
@@ -270,7 +281,7 @@ export function getUnifiedDeliveryColumns({
                     }
                   >
                     <UserPlus className="h-3 w-3 mr-1" />
-                    Assign
+                    {cel.assign ?? "Assign"}
                   </Button>
                 )}
               </div>
@@ -317,7 +328,7 @@ export function getUnifiedDeliveryColumns({
       id: "warehouseId",
       accessorKey: "warehouseId",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Warehouse" />
+        <DataTableColumnHeader column={column} title={col.warehouse ?? "Warehouse"} />
       ),
       cell: ({ row }) => {
         const warehouseName = row.original.warehouseName
@@ -337,7 +348,7 @@ export function getUnifiedDeliveryColumns({
         )
       },
       meta: {
-        label: "Warehouse",
+        label: col.warehouse ?? "Warehouse",
         variant: "multiSelect",
         icon: Warehouse,
         options:
@@ -356,7 +367,7 @@ export function getUnifiedDeliveryColumns({
       id: "companyId",
       accessorKey: "companyId",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Company" />
+        <DataTableColumnHeader column={column} title={col.company ?? "Company"} />
       ),
       cell: ({ row }) => {
         const companyName = row.original.companyName
@@ -379,7 +390,7 @@ export function getUnifiedDeliveryColumns({
         )
       },
       meta: {
-        label: "Company",
+        label: col.company ?? "Company",
         variant: "multiSelect",
         icon: Building2,
         options:
@@ -400,7 +411,7 @@ export function getUnifiedDeliveryColumns({
       id: "codAmount",
       accessorKey: "codAmount",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="COD" />
+        <DataTableColumnHeader column={column} title={col.cod ?? "COD"} />
       ),
       cell: ({ row }) => {
         const amount = row.original.codAmount
@@ -420,7 +431,7 @@ export function getUnifiedDeliveryColumns({
       id: "createdAt",
       accessorKey: "createdAt",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Created" />
+        <DataTableColumnHeader column={column} title={col.created ?? "Created"} />
       ),
       cell: ({ row }) => {
         const date = row.original.createdAt
@@ -432,7 +443,7 @@ export function getUnifiedDeliveryColumns({
         )
       },
       meta: {
-        label: "Created",
+        label: col.created ?? "Created",
         variant: "dateRange",
         icon: CalendarIcon,
       },
