@@ -248,6 +248,16 @@ export const adminNavigationsData: NavigationType[] = [
     ],
   },
   {
+    title: "Content Hub",
+    items: [
+      {
+        title: "All Content",
+        href: "/dashboards/admin/content",
+        iconName: "Newspaper",
+      },
+    ],
+  },
+  {
     title: "Support",
     items: [
       {
@@ -578,6 +588,16 @@ export const sellerNavigationsData: NavigationType[] = [
         title: "Withdrawals",
         href: "/dashboards/seller/withdrawals",
         iconName: "Wallet",
+      },
+    ],
+  },
+  {
+    title: "Resources",
+    items: [
+      {
+        title: "Content Hub",
+        href: "/dashboards/seller/content",
+        iconName: "Newspaper",
       },
     ],
   },

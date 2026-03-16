@@ -232,6 +232,10 @@
     "teamManagement": "Team Management",
     "teamOverview": "Team Overview",
     "members": "Members",
+    "contentHub": "Content Hub",
+    "allContent": "All Content",
+    "createContent": "Create Content",
+    "resources": "Resources",
     "language": {
       "language": "Language",
       "english": "English",

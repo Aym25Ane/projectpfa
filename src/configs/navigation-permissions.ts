@@ -100,6 +100,10 @@ export const adminNavigationPermissions: NavigationPermissionMap = {
   // Account - Profile and Settings are accessible to all authenticated users
   "/dashboards/admin/profile": "profile:view",
   "/dashboards/admin/settings": "settings:view",
+
+  // Content Hub
+  "/dashboards/admin/content": "content:view",
+  "/dashboards/admin/content/new": "content:create",
 }
 
 /**
@@ -198,6 +202,9 @@ export const sellerNavigationPermissions: NavigationPermissionMap = {
   // Account
   "/dashboards/seller/profile": "profile:view",
   "/dashboards/seller/settings": "settings:view",
+
+  // Content Hub
+  "/dashboards/seller/content": "content:view",
 }
 
 /**
@@ -545,6 +552,28 @@ export const ALL_NAVIGATION_PERMISSIONS = [
     module: "account",
     description: "Manage operational settings",
   },
+
+  // Content Hub
+  {
+    name: "content:view",
+    module: "content",
+    description: "View content hub items (announcements, tutorials)",
+  },
+  {
+    name: "content:create",
+    module: "content",
+    description: "Create content hub items",
+  },
+  {
+    name: "content:update",
+    module: "content",
+    description: "Update content hub items",
+  },
+  {
+    name: "content:delete",
+    module: "content",
+    description: "Delete content hub items",
+  },
 ] as const
 
 /**
@@ -607,6 +636,7 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, string[] | "ALL"> = {
     "notifications:view",
     "support:view",
     "team:manage",
+    "content:view",
     "profile:view",
     "settings:view",
   ],

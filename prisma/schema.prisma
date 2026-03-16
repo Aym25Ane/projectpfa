@@ -194,6 +194,10 @@ model User {
 
   // Return Item Processing
   processedReturns OrderItemReturn[] @relation("ProcessedReturns")
+
+  // Content Hub
+  authoredContent     Content[]            @relation("ContentAuthor")
+  contentReadReceipts ContentReadReceipt[] @relation("ContentReads")
 }
 
 model Account {
@@ -2518,4 +2522,54 @@ model OrderItemReturn {
 
   @@index([orderId])
   @@index([processedBy, processedAt])
+}
+
+// --------------------------------------- Content Hub -------------------------------------------
+// Announcements, educational posts, and video tutorials managed by admin for sellers
+
+enum ContentType {
+  ANNOUNCEMENT
+  EDUCATIONAL_POST
+  VIDEO_TUTORIAL
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Content {
+  id         String        @id @default(cuid())
+  type       ContentType
+  status     ContentStatus @default(DRAFT)
+  title      String
+  summary    String?       // Short excerpt for feed cards
+  body       String?       @db.Text // Rich HTML content for announcements/educational posts
+  videoUrl   String?       // YouTube/Vimeo embed URL (for VIDEO_TUTORIAL type)
+  coverImage String?       // Optional thumbnail/cover image URL
+  isPinned   Boolean       @default(false)
+
+  authorId String
+  author   User   @relation("ContentAuthor", fields: [authorId], references: [id])
+
+  readReceipts ContentReadReceipt[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, type, isPinned, createdAt])
+  @@index([authorId])
+}
+
+model ContentReadReceipt {
+  id        String   @id @default(cuid())
+  contentId String
+  content   Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation("ContentReads", fields: [userId], references: [id], onDelete: Cascade)
+  readAt    DateTime @default(now())
+
+  @@unique([contentId, userId])
+  @@index([userId])
 }

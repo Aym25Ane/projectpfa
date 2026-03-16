@@ -14,7 +14,6 @@ import {
 
 import type { LocaleType } from "@/types"
 
-import type { DictionaryType } from "@/lib/get-dictionary"
 
 import { formatPrice } from "@/lib/format"
 import { ensureLocalizedPathname } from "@/lib/i18n"

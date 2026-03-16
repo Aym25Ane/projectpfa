@@ -431,6 +431,30 @@ const PERMISSIONS = [
     module: "account",
     description: "Manage operational settings",
   },
+
+  // ========================
+  // Content Hub
+  // ========================
+  {
+    name: "content:view",
+    module: "content",
+    description: "View content hub items (announcements, tutorials)",
+  },
+  {
+    name: "content:create",
+    module: "content",
+    description: "Create content hub items",
+  },
+  {
+    name: "content:update",
+    module: "content",
+    description: "Update content hub items",
+  },
+  {
+    name: "content:delete",
+    module: "content",
+    description: "Delete content hub items",
+  },
 ]
 
 const ROLES = [
@@ -524,6 +548,8 @@ const ROLE_POLICIES = {
     "withdrawals:view",
     "withdrawals:create",
     "withdrawals:cancel",
+    // Content Hub
+    "content:view",
     // Support
     "support:view",
     // Account
