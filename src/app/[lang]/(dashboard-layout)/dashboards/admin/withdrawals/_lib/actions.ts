@@ -3,13 +3,21 @@
 import { revalidatePath, revalidateTag } from "next/cache"
 import { auth } from "@/auth"
 
-import type { ProcessPaymentSchema, ReviewWithdrawalSchema } from "./schemas"
+import type {
+  BulkUpdateWithdrawalsSchema,
+  ProcessPaymentSchema,
+  ReviewWithdrawalSchema,
+} from "./schemas"
 
 import { requirePermission } from "@/lib/authorize"
 import { getErrorMessage } from "@/lib/handle-error"
 import { db } from "@/lib/prisma"
 
-import { processPaymentSchema, reviewWithdrawalSchema } from "./schemas"
+import {
+  bulkUpdateWithdrawalsSchema,
+  processPaymentSchema,
+  reviewWithdrawalSchema,
+} from "./schemas"
 
 // ============================================================================
 // Admin Actions
@@ -435,6 +443,20 @@ export async function getAdminWithdrawalDetails(withdrawalId: string) {
                     city: true,
                   },
                 },
+                orderItems: {
+                  select: {
+                    id: true,
+                    quantity: true,
+                    price: true,
+                    totalPrice: true,
+                    productVariantAssignment: {
+                      select: {
+                        product: { select: { name: true } },
+                        productVariant: { select: { name: true, sku: true } },
+                      },
+                    },
+                  },
+                },
               },
             },
           },
@@ -457,6 +479,205 @@ export async function getAdminWithdrawalDetails(withdrawalId: string) {
       success: false,
       error: getErrorMessage(error),
       data: null,
+    }
+  }
+}
+
+/**
+ * Bulk update withdrawal statuses (approve, reject, or mark as paid)
+ */
+export async function bulkUpdateWithdrawals(
+  input: BulkUpdateWithdrawalsSchema
+) {
+  await requirePermission("withdrawals:manage")
+
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { data: null, error: "Unauthorized" }
+    }
+
+    const validatedInput = bulkUpdateWithdrawalsSchema.parse(input)
+    const { withdrawalIds, action } = validatedInput
+
+    // Fetch all target withdrawals
+    const withdrawals = await db.sellerWithdrawal.findMany({
+      where: { id: { in: withdrawalIds } },
+      include: {
+        benefits: {
+          where: { isVoided: false },
+        },
+      },
+    })
+
+    if (withdrawals.length === 0) {
+      return { data: null, error: "No withdrawals found" }
+    }
+
+    // Validate status transitions
+    const errors: string[] = []
+
+    switch (action) {
+      case "approve": {
+        const invalid = withdrawals.filter(
+          (w) => !["PENDING", "REVIEWING"].includes(w.status)
+        )
+        if (invalid.length > 0) {
+          errors.push(
+            `${invalid.length} withdrawal(s) cannot be approved (not in PENDING/REVIEWING status)`
+          )
+        }
+
+        const validWithdrawals = withdrawals.filter((w) =>
+          ["PENDING", "REVIEWING"].includes(w.status)
+        )
+
+        if (validWithdrawals.length === 0) {
+          return { data: null, error: errors.join(". ") }
+        }
+
+        await db.$transaction(async (tx) => {
+          for (const withdrawal of validWithdrawals) {
+            const approvedAmount = withdrawal.benefits.reduce(
+              (sum, b) => sum + b.benefitAmount,
+              0
+            )
+
+            await tx.sellerWithdrawal.update({
+              where: { id: withdrawal.id },
+              data: {
+                status: "APPROVED",
+                approvedAmount,
+                orderCount: withdrawal.benefits.length,
+                approvedById: session.user.id,
+                approvedAt: new Date(),
+                adminNotes: validatedInput.adminNotes || undefined,
+              },
+            })
+
+            if (withdrawal.benefits.length > 0) {
+              await tx.orderBenefit.updateMany({
+                where: {
+                  id: { in: withdrawal.benefits.map((b) => b.id) },
+                },
+                data: { withdrawalStatus: "APPROVED" },
+              })
+            }
+          }
+        })
+        break
+      }
+
+      case "reject": {
+        const invalid = withdrawals.filter(
+          (w) => !["PENDING", "REVIEWING"].includes(w.status)
+        )
+        if (invalid.length > 0) {
+          errors.push(
+            `${invalid.length} withdrawal(s) cannot be rejected (not in PENDING/REVIEWING status)`
+          )
+        }
+
+        const validWithdrawals = withdrawals.filter((w) =>
+          ["PENDING", "REVIEWING"].includes(w.status)
+        )
+
+        if (validWithdrawals.length === 0) {
+          return { data: null, error: errors.join(". ") }
+        }
+
+        await db.$transaction(async (tx) => {
+          for (const withdrawal of validWithdrawals) {
+            await tx.sellerWithdrawal.update({
+              where: { id: withdrawal.id },
+              data: {
+                status: "REJECTED",
+                rejectedAt: new Date(),
+                rejectionReason:
+                  validatedInput.rejectionReason || "Bulk rejected by admin",
+                adminNotes: validatedInput.adminNotes || undefined,
+              },
+            })
+
+            await tx.orderBenefit.updateMany({
+              where: {
+                withdrawalId: withdrawal.id,
+                isVoided: false,
+              },
+              data: {
+                withdrawalStatus: "AVAILABLE",
+                withdrawalId: null,
+              },
+            })
+          }
+        })
+        break
+      }
+
+      case "mark_paid": {
+        const invalid = withdrawals.filter((w) => w.status !== "APPROVED")
+        if (invalid.length > 0) {
+          errors.push(
+            `${invalid.length} withdrawal(s) cannot be marked as paid (not in APPROVED status)`
+          )
+        }
+
+        const validWithdrawals = withdrawals.filter(
+          (w) => w.status === "APPROVED"
+        )
+
+        if (validWithdrawals.length === 0) {
+          return { data: null, error: errors.join(". ") }
+        }
+
+        await db.$transaction(async (tx) => {
+          for (const withdrawal of validWithdrawals) {
+            await tx.sellerWithdrawal.update({
+              where: { id: withdrawal.id },
+              data: {
+                status: "PAID",
+                paidAt: new Date(),
+                paidById: session.user.id,
+                paymentMethod: validatedInput.paymentMethod || "bulk_payment",
+                paymentRef: validatedInput.paymentRef || undefined,
+                adminNotes: validatedInput.adminNotes
+                  ? `${withdrawal.adminNotes ?? ""}\n${validatedInput.adminNotes}`.trim()
+                  : withdrawal.adminNotes,
+              },
+            })
+
+            await tx.orderBenefit.updateMany({
+              where: {
+                withdrawalId: withdrawal.id,
+                isVoided: false,
+              },
+              data: {
+                withdrawalStatus: "WITHDRAWN",
+                withdrawnAt: new Date(),
+              },
+            })
+          }
+        })
+        break
+      }
+    }
+
+    revalidateTag("withdrawals")
+    revalidateTag("seller-benefits")
+    revalidatePath("/[lang]/dashboards/admin/withdrawals", "layout")
+    revalidatePath("/[lang]/dashboards/seller/withdrawals", "layout")
+
+    const processed =
+      withdrawals.length - (errors.length > 0 ? errors.length : 0)
+    return {
+      data: { processed },
+      error: errors.length > 0 ? errors.join(". ") : null,
+    }
+  } catch (error) {
+    console.error("[Admin Withdrawals] Error bulk updating withdrawals:", error)
+    return {
+      data: null,
+      error: getErrorMessage(error),
     }
   }
 }

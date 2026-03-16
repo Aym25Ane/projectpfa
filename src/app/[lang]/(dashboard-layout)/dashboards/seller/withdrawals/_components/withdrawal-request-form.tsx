@@ -14,7 +14,6 @@ import {
 
 import type { LocaleType } from "@/types"
 
-
 import { formatPrice } from "@/lib/format"
 import { ensureLocalizedPathname } from "@/lib/i18n"
 
@@ -278,7 +277,13 @@ export function WithdrawalRequestForm() {
                         ? new Date(benefit.completedAt).toLocaleDateString()
                         : "-"}
                     </TableCell>
-                    <TableCell className="text-right font-semibold text-green-600">
+                    <TableCell
+                      className={`text-right font-semibold ${
+                        benefit.benefitAmount < 0
+                          ? "text-red-600"
+                          : "text-green-600"
+                      }`}
+                    >
                       {formatPrice(benefit.benefitAmount)}
                     </TableCell>
                   </TableRow>

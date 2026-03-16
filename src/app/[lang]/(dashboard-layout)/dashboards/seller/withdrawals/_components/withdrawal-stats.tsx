@@ -2,23 +2,18 @@
 
 import * as React from "react"
 import { useEffect, useState } from "react"
-import {
-  getSellerBenefitsSummary,
-  getRecentCompletedOrdersPreview,
-} from "../_lib/queries"
-import {
-  CheckCircle2,
-  Clock,
-  TrendingUp,
-  XCircle,
-  Wallet,
-} from "lucide-react"
+import { CheckCircle2, Clock, TrendingUp, Wallet, XCircle } from "lucide-react"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
 
 import { formatPrice } from "@/lib/format"
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import {
+  getRecentCompletedOrdersPreview,
+  getSellerBenefitsSummary,
+} from "../_lib/queries"
 
 interface BenefitsSummary {
   availableAmount: number
@@ -74,14 +69,14 @@ export function WithdrawalStats({ dictionary }: WithdrawalStatsProps) {
 
   if (isLoading) {
     return (
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {[1, 2, 3, 4].map((i) => (
           <Card key={i}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-2 sm:p-6 sm:pb-2">
               <Skeleton className="h-4 w-24" />
               <Skeleton className="h-4 w-4" />
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
               <Skeleton className="h-8 w-24" />
               <Skeleton className="mt-1 h-3 w-32" />
             </CardContent>
@@ -102,23 +97,21 @@ export function WithdrawalStats({ dictionary }: WithdrawalStatsProps) {
   }
 
   const totalEarned =
-    summary.availableAmount +
-    summary.withdrawnAmount +
-    summary.pendingAmount
+    summary.availableAmount + summary.withdrawnAmount + summary.pendingAmount
 
   return (
     <div className="space-y-6">
       {/* Main stats grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         <Card className="border-green-500/20 bg-green-50/50 dark:bg-green-950/20">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-2 sm:p-6 sm:pb-2">
+            <CardTitle className="text-xs font-medium sm:text-sm">
               {t.stats.availableForWithdrawal}
             </CardTitle>
-            <Wallet className="h-4 w-4 text-green-600" />
+            <Wallet className="h-3 w-3 text-green-600 sm:h-4 sm:w-4" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+          <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+            <div className="truncate text-lg font-bold text-green-600 sm:text-2xl">
               {formatPrice(summary.availableAmount)}
             </div>
             <p className="text-xs text-muted-foreground">
@@ -131,14 +124,14 @@ export function WithdrawalStats({ dictionary }: WithdrawalStatsProps) {
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-2 sm:p-6 sm:pb-2">
+            <CardTitle className="text-xs font-medium sm:text-sm">
               {t.stats.pendingWithdrawal}
             </CardTitle>
-            <Clock className="h-4 w-4 text-yellow-600" />
+            <Clock className="h-3 w-3 text-yellow-600 sm:h-4 sm:w-4" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">
+          <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+            <div className="truncate text-lg font-bold text-yellow-600 sm:text-2xl">
               {formatPrice(summary.pendingAmount)}
             </div>
             <p className="text-xs text-muted-foreground">
@@ -151,14 +144,14 @@ export function WithdrawalStats({ dictionary }: WithdrawalStatsProps) {
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-2 sm:p-6 sm:pb-2">
+            <CardTitle className="text-xs font-medium sm:text-sm">
               {t.stats.totalWithdrawn}
             </CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-blue-600" />
+            <CheckCircle2 className="h-3 w-3 text-blue-600 sm:h-4 sm:w-4" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-600">
+          <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+            <div className="truncate text-lg font-bold text-blue-600 sm:text-2xl">
               {formatPrice(summary.withdrawnAmount)}
             </div>
             <p className="text-xs text-muted-foreground">
@@ -171,14 +164,16 @@ export function WithdrawalStats({ dictionary }: WithdrawalStatsProps) {
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-2 sm:p-6 sm:pb-2">
+            <CardTitle className="text-xs font-medium sm:text-sm">
               {t.stats.totalEarned}
             </CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+            <TrendingUp className="h-3 w-3 text-muted-foreground sm:h-4 sm:w-4" />
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{formatPrice(totalEarned)}</div>
+          <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+            <div className="truncate text-lg font-bold sm:text-2xl">
+              {formatPrice(totalEarned)}
+            </div>
             <p className="text-xs text-muted-foreground">
               {t.stats.lifetimeEarnings}
             </p>
@@ -232,8 +227,15 @@ export function WithdrawalStats({ dictionary }: WithdrawalStatsProps) {
                         : ""}
                     </p>
                   </div>
-                  <div className="text-sm font-semibold text-green-600">
-                    +{formatPrice(order.benefitAmount)}
+                  <div
+                    className={`text-sm font-semibold ${
+                      order.benefitAmount < 0
+                        ? "text-red-600"
+                        : "text-green-600"
+                    }`}
+                  >
+                    {order.benefitAmount < 0 ? "" : "+"}
+                    {formatPrice(order.benefitAmount)}
                   </div>
                 </div>
               ))}

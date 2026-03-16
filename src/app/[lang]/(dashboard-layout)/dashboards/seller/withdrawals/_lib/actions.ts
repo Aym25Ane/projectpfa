@@ -390,6 +390,26 @@ export async function getWithdrawalDetails(withdrawalId: string) {
                     phone: true,
                   },
                 },
+                fulfillmentWarehouse: {
+                  select: {
+                    name: true,
+                    city: true,
+                  },
+                },
+                orderItems: {
+                  select: {
+                    id: true,
+                    quantity: true,
+                    price: true,
+                    totalPrice: true,
+                    productVariantAssignment: {
+                      select: {
+                        product: { select: { name: true } },
+                        productVariant: { select: { name: true, sku: true } },
+                      },
+                    },
+                  },
+                },
               },
             },
           },

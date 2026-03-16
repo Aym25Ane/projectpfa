@@ -87,6 +87,16 @@ interface Benefit {
       name: string
       city: string | null
     } | null
+    orderItems?: {
+      id: number
+      quantity: number
+      price: number
+      totalPrice: number
+      productVariantAssignment: {
+        product: { name: string }
+        productVariant: { name: string; sku: string | null } | null
+      }
+    }[]
   }
 }
 
@@ -373,9 +383,9 @@ export function AdminWithdrawalReview({
   const voidedBenefits = withdrawal.benefits.filter((b) => b.isVoided)
 
   return (
-    <Shell className="gap-6">
+    <Shell className="gap-3 sm:gap-6">
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Button variant="ghost" size="icon" asChild>
           <Link
             href={ensureLocalizedPathname(
@@ -387,8 +397,8 @@ export function AdminWithdrawalReview({
           </Link>
         </Button>
         <div className="flex-1">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <h1 className="text-lg font-bold tracking-tight sm:text-2xl">
               {withdrawal.withdrawalNumber}
             </h1>
             <Badge variant={config.variant} className="gap-1">
@@ -403,7 +413,7 @@ export function AdminWithdrawalReview({
 
         {/* Action buttons */}
         {canReview && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {withdrawal.status === "PENDING" && (
               <Button
                 variant="outline"
@@ -445,7 +455,7 @@ export function AdminWithdrawalReview({
         )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
         {/* Seller info */}
         <Card>
           <CardHeader>
@@ -521,7 +531,7 @@ export function AdminWithdrawalReview({
           <CardContent className="space-y-3">
             <div>
               <p className="text-sm text-muted-foreground">Requested</p>
-              <p className="text-2xl font-bold">
+              <p className="truncate text-lg font-bold sm:text-2xl">
                 {formatPrice(withdrawal.requestedAmount)}
               </p>
             </div>
@@ -530,7 +540,7 @@ export function AdminWithdrawalReview({
                 <p className="text-sm text-muted-foreground">
                   Selected for Approval
                 </p>
-                <p className="text-xl font-semibold text-green-600">
+                <p className="truncate text-lg font-semibold text-green-600 sm:text-xl">
                   {formatPrice(selectedAmount)}
                 </p>
                 <p className="text-xs text-muted-foreground">
@@ -541,7 +551,7 @@ export function AdminWithdrawalReview({
             {withdrawal.approvedAmount !== null && (
               <div className="border-t pt-3">
                 <p className="text-sm text-muted-foreground">Approved</p>
-                <p className="text-xl font-semibold text-green-600">
+                <p className="truncate text-lg font-semibold text-green-600 sm:text-xl">
                   {formatPrice(withdrawal.approvedAmount)}
                 </p>
               </div>
@@ -572,7 +582,7 @@ export function AdminWithdrawalReview({
       )}
 
       {/* Orders table */}
-      <Card>
+      <Card className="w-full">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Orders ({nonVoidedBenefits.length})</CardTitle>
           {canReview && (
@@ -584,8 +594,8 @@ export function AdminWithdrawalReview({
           )}
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
-            <Table>
+          <div className="overflow-x-auto rounded-md border">
+            <Table className="min-w-[1000px]">
               <TableHeader>
                 <TableRow>
                   {canReview && (
@@ -599,13 +609,16 @@ export function AdminWithdrawalReview({
                       />
                     </TableHead>
                   )}
-                  <TableHead>Order</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Warehouse</TableHead>
-                  <TableHead>Revenue</TableHead>
-                  <TableHead>Cost</TableHead>
-                  <TableHead>Delivery</TableHead>
-                  <TableHead className="text-right">Benefit</TableHead>
+                  <TableHead className="min-w-[120px]">Order</TableHead>
+                  <TableHead className="min-w-[130px]">Customer</TableHead>
+                  <TableHead className="min-w-[180px]">Items</TableHead>
+                  <TableHead className="min-w-[120px]">Warehouse</TableHead>
+                  <TableHead className="min-w-[100px]">Revenue</TableHead>
+                  <TableHead className="min-w-[100px]">Cost</TableHead>
+                  <TableHead className="min-w-[100px]">Delivery</TableHead>
+                  <TableHead className="min-w-[100px] text-right">
+                    Benefit
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -630,9 +643,21 @@ export function AdminWithdrawalReview({
                     )}
                     <TableCell>
                       <div>
-                        <p className="font-medium">
+                        <Button
+                          variant="link"
+                          size="sm"
+                          className="h-auto p-0 font-medium"
+                          onClick={() =>
+                            router.push(
+                              ensureLocalizedPathname(
+                                `/dashboards/admin/orders/${benefit.order.id}`,
+                                locale
+                              )
+                            )
+                          }
+                        >
                           {benefit.order.orderNumber}
-                        </p>
+                        </Button>
                         <p className="text-xs text-muted-foreground">
                           {new Date(
                             benefit.order.createdAt
@@ -649,6 +674,28 @@ export function AdminWithdrawalReview({
                       </div>
                     </TableCell>
                     <TableCell>
+                      <div className="whitespace-nowrap">
+                        {benefit.order.orderItems?.map((item) => (
+                          <div key={item.id} className="text-sm">
+                            <span className="font-medium">
+                              ● {item.productVariantAssignment?.product?.name}
+                            </span>
+                            <span className="text-muted-foreground">
+                              {" "}
+                              ({item.quantity} /{" "}
+                              {item.productVariantAssignment?.productVariant
+                                ?.name ?? "-"}
+                              )
+                            </span>
+                          </div>
+                        )) ?? (
+                          <span className="text-xs text-muted-foreground">
+                            -
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
                       <div>
                         <p>
                           {benefit.order.fulfillmentWarehouse?.name || "N/A"}
@@ -661,7 +708,13 @@ export function AdminWithdrawalReview({
                     <TableCell>{formatPrice(benefit.totalRevenue)}</TableCell>
                     <TableCell>{formatPrice(benefit.totalCostPrice)}</TableCell>
                     <TableCell>{formatPrice(benefit.deliveryFee)}</TableCell>
-                    <TableCell className="text-right font-semibold text-green-600">
+                    <TableCell
+                      className={`text-right font-semibold ${
+                        benefit.benefitAmount < 0
+                          ? "text-red-600"
+                          : "text-green-600"
+                      }`}
+                    >
                       {formatPrice(benefit.benefitAmount)}
                     </TableCell>
                   </TableRow>
@@ -684,6 +737,7 @@ export function AdminWithdrawalReview({
                     <TableCell>
                       {benefit.order.customer?.name || "N/A"}
                     </TableCell>
+                    <TableCell>-</TableCell>
                     <TableCell>
                       {benefit.order.fulfillmentWarehouse?.name || "N/A"}
                     </TableCell>
@@ -695,6 +749,44 @@ export function AdminWithdrawalReview({
                     </TableCell>
                   </TableRow>
                 ))}
+
+                {/* Sum totals row */}
+                {(() => {
+                  const sumRevenue = nonVoidedBenefits.reduce(
+                    (s, b) => s + b.totalRevenue,
+                    0
+                  )
+                  const sumCost = nonVoidedBenefits.reduce(
+                    (s, b) => s + b.totalCostPrice,
+                    0
+                  )
+                  const sumDelivery = nonVoidedBenefits.reduce(
+                    (s, b) => s + b.deliveryFee,
+                    0
+                  )
+                  const sumBenefit = nonVoidedBenefits.reduce(
+                    (s, b) => s + b.benefitAmount,
+                    0
+                  )
+                  const colSpan = canReview ? 5 : 4
+                  return (
+                    <TableRow className="bg-muted/50 font-semibold">
+                      <TableCell colSpan={colSpan}>
+                        Total ({nonVoidedBenefits.length} orders)
+                      </TableCell>
+                      <TableCell>{formatPrice(sumRevenue)}</TableCell>
+                      <TableCell>{formatPrice(sumCost)}</TableCell>
+                      <TableCell>{formatPrice(sumDelivery)}</TableCell>
+                      <TableCell
+                        className={`text-right ${
+                          sumBenefit < 0 ? "text-red-600" : "text-green-600"
+                        }`}
+                      >
+                        {formatPrice(sumBenefit)}
+                      </TableCell>
+                    </TableRow>
+                  )
+                })()}
               </TableBody>
             </Table>
           </div>

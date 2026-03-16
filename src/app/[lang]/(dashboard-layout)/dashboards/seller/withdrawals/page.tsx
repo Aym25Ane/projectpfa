@@ -64,28 +64,37 @@ export default async function SellerWithdrawalsPage({
   const availableCount = availableSummary._count
 
   return (
-    <Shell className="gap-6">
-      <div className="flex flex-col space-y-2 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t.pageTitle}</h1>
-          <p className="text-muted-foreground">{t.pageDescription}</p>
+    <Shell className="gap-3 sm:gap-6">
+      <div className="flex w-full flex-col space-y-2 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
+        <div className="min-w-0">
+          <h1 className="text-lg font-bold tracking-tight sm:text-2xl">
+            {t.pageTitle}
+          </h1>
+          <p className="text-sm text-muted-foreground sm:text-base">
+            {t.pageDescription}
+          </p>
         </div>
-        <RequestWithdrawalDialog
-          availableAmount={availableAmount}
-          availableCount={availableCount}
-          dictionary={dictionary}
-        >
-          <Button disabled={availableCount === 0}>
-            <Wallet className="mr-2 h-4 w-4" />
-            {t.requestNew}
-          </Button>
-        </RequestWithdrawalDialog>
+        <div className="shrink-0">
+          <RequestWithdrawalDialog
+            availableAmount={availableAmount}
+            availableCount={availableCount}
+            dictionary={dictionary}
+          >
+            <Button disabled={availableCount === 0}>
+              <Wallet className="mr-2 h-4 w-4" />
+              {t.requestNew}
+            </Button>
+          </RequestWithdrawalDialog>
+        </div>
       </div>
 
       <WithdrawalStats dictionary={dictionary} />
 
-      <WithdrawalHistoryTable dictionary={dictionary} />
+      <WithdrawalHistoryTable
+        dictionary={dictionary}
+        availableAmount={availableAmount}
+        availableCount={availableCount}
+      />
     </Shell>
   )
 }
-

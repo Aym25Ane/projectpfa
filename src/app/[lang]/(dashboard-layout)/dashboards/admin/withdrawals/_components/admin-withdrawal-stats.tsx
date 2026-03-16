@@ -2,17 +2,13 @@
 
 import * as React from "react"
 import { useEffect, useState } from "react"
-import { getWithdrawalSummary } from "../_lib/queries"
-import {
-  Clock,
-  CheckCircle2,
-  Banknote,
-  Search,
-} from "lucide-react"
+import { Banknote, CheckCircle2, Clock, Search } from "lucide-react"
 
 import { formatPrice } from "@/lib/format"
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { getWithdrawalSummary } from "../_lib/queries"
 
 interface SummaryData {
   counts: Record<string, number>
@@ -44,14 +40,14 @@ export function AdminWithdrawalStats() {
 
   if (isLoading) {
     return (
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {[1, 2, 3, 4].map((i) => (
           <Card key={i}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-2 sm:p-6 sm:pb-2">
               <Skeleton className="h-4 w-24" />
               <Skeleton className="h-4 w-4" />
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
               <Skeleton className="h-8 w-24" />
               <Skeleton className="mt-1 h-3 w-32" />
             </CardContent>
@@ -72,16 +68,16 @@ export function AdminWithdrawalStats() {
   const _rejectedCount = summary.counts.rejected || 0
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
       <Card className="border-yellow-500/20 bg-yellow-50/50 dark:bg-yellow-950/20">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-2 sm:p-6 sm:pb-2">
+          <CardTitle className="text-xs font-medium sm:text-sm">
             Pending Review
           </CardTitle>
-          <Clock className="h-4 w-4 text-yellow-600" />
+          <Clock className="h-3 w-3 text-yellow-600 sm:h-4 sm:w-4" />
         </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold text-yellow-600">
+        <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+          <div className="text-lg font-bold text-yellow-600 sm:text-2xl">
             {pendingCount}
           </div>
           <p className="text-xs text-muted-foreground">
@@ -91,14 +87,14 @@ export function AdminWithdrawalStats() {
       </Card>
 
       <Card className="border-blue-500/20 bg-blue-50/50 dark:bg-blue-950/20">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-2 sm:p-6 sm:pb-2">
+          <CardTitle className="text-xs font-medium sm:text-sm">
             Being Reviewed
           </CardTitle>
-          <Search className="h-4 w-4 text-blue-600" />
+          <Search className="h-3 w-3 text-blue-600 sm:h-4 sm:w-4" />
         </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold text-blue-600">
+        <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+          <div className="text-lg font-bold text-blue-600 sm:text-2xl">
             {reviewingCount}
           </div>
           <p className="text-xs text-muted-foreground">
@@ -108,14 +104,14 @@ export function AdminWithdrawalStats() {
       </Card>
 
       <Card className="border-green-500/20 bg-green-50/50 dark:bg-green-950/20">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-2 sm:p-6 sm:pb-2">
+          <CardTitle className="text-xs font-medium sm:text-sm">
             Approved (Awaiting Payment)
           </CardTitle>
-          <CheckCircle2 className="h-4 w-4 text-green-600" />
+          <CheckCircle2 className="h-3 w-3 text-green-600 sm:h-4 sm:w-4" />
         </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold text-green-600">
+        <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+          <div className="text-lg font-bold text-green-600 sm:text-2xl">
             {approvedCount}
           </div>
           <p className="text-xs text-muted-foreground">
@@ -125,14 +121,14 @@ export function AdminWithdrawalStats() {
       </Card>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-2 sm:p-6 sm:pb-2">
+          <CardTitle className="text-xs font-medium sm:text-sm">
             Total Paid Out
           </CardTitle>
-          <Banknote className="h-4 w-4 text-muted-foreground" />
+          <Banknote className="h-3 w-3 text-muted-foreground sm:h-4 sm:w-4" />
         </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold">
+        <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+          <div className="truncate text-lg font-bold sm:text-2xl">
             {formatPrice(summary.totalPaidAmount)}
           </div>
           <p className="text-xs text-muted-foreground">

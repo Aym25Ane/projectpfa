@@ -85,7 +85,24 @@ export default async function WithdrawalDetailsPage(
               status: true,
               createdAt: true,
               customer: {
-                select: { name: true },
+                select: { name: true, phone: true },
+              },
+              fulfillmentWarehouse: {
+                select: { name: true, city: true },
+              },
+              orderItems: {
+                select: {
+                  id: true,
+                  quantity: true,
+                  price: true,
+                  totalPrice: true,
+                  productVariantAssignment: {
+                    select: {
+                      product: { select: { name: true } },
+                      productVariant: { select: { name: true, sku: true } },
+                    },
+                  },
+                },
               },
             },
           },
@@ -121,8 +138,8 @@ export default async function WithdrawalDetailsPage(
     ] ?? ""
 
   return (
-    <Shell className="gap-6">
-      <div className="flex items-center gap-4">
+    <Shell className="gap-3 sm:gap-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Button variant="ghost" size="icon" asChild>
           <Link
             href={ensureLocalizedPathname(
@@ -134,8 +151,8 @@ export default async function WithdrawalDetailsPage(
           </Link>
         </Button>
         <div className="flex-1">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <h1 className="text-lg font-bold tracking-tight sm:text-2xl">
               {withdrawal.withdrawalNumber}
             </h1>
             <Badge variant={config.variant} className="gap-1">
@@ -147,16 +164,16 @@ export default async function WithdrawalDetailsPage(
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
         {/* Summary cards */}
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">
+          <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2">
+            <CardTitle className="text-xs font-medium sm:text-sm">
               {td.requestedAmountCard}
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
+          <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+            <div className="text-lg font-bold sm:text-2xl">
               {formatPrice(withdrawal.requestedAmount)}
             </div>
             <p className="text-xs text-muted-foreground">
@@ -166,13 +183,13 @@ export default async function WithdrawalDetailsPage(
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">
+          <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2">
+            <CardTitle className="text-xs font-medium sm:text-sm">
               {td.approvedAmountCard}
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
+          <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+            <div className="text-lg font-bold sm:text-2xl">
               {withdrawal.approvedAmount !== null
                 ? formatPrice(withdrawal.approvedAmount)
                 : "-"}
@@ -186,14 +203,14 @@ export default async function WithdrawalDetailsPage(
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">
+        <Card className="col-span-2 md:col-span-1">
+          <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2">
+            <CardTitle className="text-xs font-medium sm:text-sm">
               {td.requestedOn}
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
+          <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+            <div className="text-lg font-bold sm:text-2xl">
               {new Date(withdrawal.requestedAt).toLocaleDateString()}
             </div>
             <p className="text-xs text-muted-foreground">
@@ -204,7 +221,7 @@ export default async function WithdrawalDetailsPage(
       </div>
 
       {/* Timeline */}
-      <Card>
+      <Card className="w-full">
         <CardHeader>
           <CardTitle>{td.requestTimeline}</CardTitle>
         </CardHeader>
@@ -230,9 +247,7 @@ export default async function WithdrawalDetailsPage(
                   <Search className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="font-medium">
-                    {td.timelineSteps.underReview}
-                  </p>
+                  <p className="font-medium">{td.timelineSteps.underReview}</p>
                   <p className="text-sm text-muted-foreground">
                     {new Date(withdrawal.reviewedAt).toLocaleString()}
                     {withdrawal.reviewer &&
@@ -271,8 +286,7 @@ export default async function WithdrawalDetailsPage(
                   {withdrawal.paymentMethod && (
                     <p className="text-sm text-muted-foreground">
                       {td.via.replace("{method}", withdrawal.paymentMethod)}
-                      {withdrawal.paymentRef &&
-                        ` (${withdrawal.paymentRef})`}
+                      {withdrawal.paymentRef && ` (${withdrawal.paymentRef})`}
                     </p>
                   )}
                 </div>
@@ -356,56 +370,166 @@ export default async function WithdrawalDetailsPage(
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
-            <Table>
+          <div className="overflow-x-auto rounded-md border">
+            <Table className="min-w-[900px]">
               <TableHeader>
                 <TableRow>
-                  <TableHead>{td.columns.order}</TableHead>
-                  <TableHead>{td.columns.customer}</TableHead>
-                  <TableHead>{td.columns.orderTotal}</TableHead>
-                  <TableHead>{td.columns.deliveryFee}</TableHead>
-                  <TableHead>{td.columns.status}</TableHead>
-                  <TableHead className="text-right">
+                  <TableHead className="min-w-[120px]">
+                    {td.columns.order}
+                  </TableHead>
+                  <TableHead className="min-w-[130px]">
+                    {td.columns.customer}
+                  </TableHead>
+                  <TableHead className="min-w-[180px]">Items</TableHead>
+                  <TableHead className="min-w-[100px]">
+                    {td.columns.orderTotal}
+                  </TableHead>
+                  <TableHead className="min-w-[110px]">
+                    Original Price
+                  </TableHead>
+                  <TableHead className="min-w-[100px]">
+                    {td.columns.deliveryFee}
+                  </TableHead>
+                  <TableHead className="min-w-[100px] text-right">
                     {td.columns.yourBenefit}
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {withdrawal.benefits.map((benefit) => (
-                  <TableRow
-                    key={benefit.id}
-                    className={benefit.isVoided ? "opacity-50" : ""}
-                  >
-                    <TableCell className="font-medium">
-                      {benefit.order.orderNumber}
-                    </TableCell>
-                    <TableCell>
-                      {benefit.order.customer?.name || "N/A"}
-                    </TableCell>
-                    <TableCell>
-                      {formatPrice(benefit.order.totalPrice)}
-                    </TableCell>
-                    <TableCell>
-                      {formatPrice(benefit.order.deliveryFeeAmount)}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={benefit.isVoided ? "destructive" : "outline"}
+                {withdrawal.benefits
+                  .filter((b) => !b.isVoided)
+                  .map((benefit) => (
+                    <TableRow key={benefit.id}>
+                      <TableCell>
+                        <Link
+                          href={ensureLocalizedPathname(
+                            `/dashboards/seller/orders/${benefit.order.id}`,
+                            locale
+                          )}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          {benefit.order.orderNumber}
+                        </Link>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(
+                            benefit.order.createdAt
+                          ).toLocaleDateString()}
+                        </p>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <p className="text-sm">
+                            {benefit.order.customer?.name || "N/A"}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {benefit.order.customer?.phone || ""}
+                          </p>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="whitespace-nowrap">
+                          {benefit.order.orderItems?.map((item) => (
+                            <div key={item.id} className="text-sm">
+                              <span className="font-medium">
+                                ● {item.productVariantAssignment?.product?.name}
+                              </span>
+                              <span className="text-muted-foreground">
+                                {" "}
+                                ({item.quantity} /{" "}
+                                {item.productVariantAssignment?.productVariant
+                                  ?.name ?? "-"}
+                                )
+                              </span>
+                            </div>
+                          )) ?? (
+                            <span className="text-xs text-muted-foreground">
+                              -
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>{formatPrice(benefit.totalRevenue)}</TableCell>
+                      <TableCell>
+                        {formatPrice(benefit.totalCostPrice)}
+                      </TableCell>
+                      <TableCell>{formatPrice(benefit.deliveryFee)}</TableCell>
+                      <TableCell
+                        className={`text-right font-semibold ${
+                          benefit.benefitAmount < 0
+                            ? "text-red-600"
+                            : "text-green-600"
+                        }`}
                       >
-                        {benefit.isVoided ? td.voided : benefit.order.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell
-                      className={`text-right font-semibold ${
-                        benefit.isVoided
-                          ? "text-red-500 line-through"
-                          : "text-green-600"
-                      }`}
-                    >
-                      {formatPrice(benefit.benefitAmount)}
-                    </TableCell>
-                  </TableRow>
-                ))}
+                        {formatPrice(benefit.benefitAmount)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+
+                {/* Voided benefits */}
+                {withdrawal.benefits
+                  .filter((b) => b.isVoided)
+                  .map((benefit) => (
+                    <TableRow key={benefit.id} className="opacity-50">
+                      <TableCell>
+                        <p className="font-medium line-through">
+                          {benefit.order.orderNumber}
+                        </p>
+                        <Badge variant="destructive" className="text-xs">
+                          {td.voided}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        {benefit.order.customer?.name || "N/A"}
+                      </TableCell>
+                      <TableCell>-</TableCell>
+                      <TableCell>-</TableCell>
+                      <TableCell>-</TableCell>
+                      <TableCell>-</TableCell>
+                      <TableCell className="text-right text-red-500 line-through">
+                        {formatPrice(benefit.benefitAmount)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+
+                {/* Sum totals row */}
+                {(() => {
+                  const nonVoided = withdrawal.benefits.filter(
+                    (b) => !b.isVoided
+                  )
+                  const sumRevenue = nonVoided.reduce(
+                    (s, b) => s + b.totalRevenue,
+                    0
+                  )
+                  const sumCost = nonVoided.reduce(
+                    (s, b) => s + b.totalCostPrice,
+                    0
+                  )
+                  const sumDelivery = nonVoided.reduce(
+                    (s, b) => s + b.deliveryFee,
+                    0
+                  )
+                  const sumBenefit = nonVoided.reduce(
+                    (s, b) => s + b.benefitAmount,
+                    0
+                  )
+                  return (
+                    <TableRow className="bg-muted/50 font-semibold">
+                      <TableCell colSpan={3}>
+                        Total ({nonVoided.length} orders)
+                      </TableCell>
+                      <TableCell>{formatPrice(sumRevenue)}</TableCell>
+                      <TableCell>{formatPrice(sumCost)}</TableCell>
+                      <TableCell>{formatPrice(sumDelivery)}</TableCell>
+                      <TableCell
+                        className={`text-right ${
+                          sumBenefit < 0 ? "text-red-600" : "text-green-600"
+                        }`}
+                      >
+                        {formatPrice(sumBenefit)}
+                      </TableCell>
+                    </TableRow>
+                  )
+                })()}
               </TableBody>
             </Table>
           </div>
@@ -414,6 +538,3 @@ export default async function WithdrawalDetailsPage(
     </Shell>
   )
 }
-
-
-
