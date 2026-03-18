@@ -2,11 +2,15 @@
 
 import { revalidatePath, revalidateTag } from "next/cache"
 import { auth } from "@/auth"
+import { Prisma } from "@prisma/client"
 
 import type {
   BulkUpdateWithdrawalsSchema,
+  GetPendingDeliveryFeeMismatchesSchema,
   ProcessPaymentSchema,
   ReviewWithdrawalSchema,
+  SyncDeliveryFeeMismatchSchema,
+  UpdateWithdrawalBenefitDeliveryFeeSchema,
 } from "./schemas"
 
 import { requirePermission } from "@/lib/authorize"
@@ -15,8 +19,11 @@ import { db } from "@/lib/prisma"
 
 import {
   bulkUpdateWithdrawalsSchema,
+  getPendingDeliveryFeeMismatchesSchema,
   processPaymentSchema,
   reviewWithdrawalSchema,
+  syncDeliveryFeeMismatchSchema,
+  updateWithdrawalBenefitDeliveryFeeSchema,
 } from "./schemas"
 
 // ============================================================================
@@ -179,6 +186,127 @@ export async function reviewWithdrawal(input: ReviewWithdrawalSchema) {
     return { success: true }
   } catch (error) {
     console.error("[Admin Withdrawals] Error reviewing withdrawal:", error)
+    return {
+      success: false,
+      error: getErrorMessage(error),
+    }
+  }
+}
+
+/**
+ * Update a delivery fee for an order benefit inside a withdrawal
+ */
+export async function updateWithdrawalBenefitDeliveryFee(
+  input: UpdateWithdrawalBenefitDeliveryFeeSchema
+) {
+  await requirePermission("withdrawals:manage")
+
+  try {
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, error: "Unauthorized" }
+    }
+
+    const validatedInput = updateWithdrawalBenefitDeliveryFeeSchema.parse(input)
+
+    const withdrawal = await db.sellerWithdrawal.findUnique({
+      where: { id: validatedInput.withdrawalId },
+      select: {
+        id: true,
+        status: true,
+      },
+    })
+
+    if (!withdrawal) {
+      return { success: false, error: "Withdrawal not found" }
+    }
+
+    if (!["PENDING", "REVIEWING", "APPROVED"].includes(withdrawal.status)) {
+      return {
+        success: false,
+        error:
+          "Delivery fee can only be edited while withdrawal is pending, reviewing, or approved",
+      }
+    }
+
+    const benefit = await db.orderBenefit.findFirst({
+      where: {
+        id: validatedInput.benefitId,
+        withdrawalId: validatedInput.withdrawalId,
+        isVoided: false,
+      },
+      select: {
+        id: true,
+        orderId: true,
+        totalRevenue: true,
+        totalCostPrice: true,
+        deliveryFee: true,
+        benefitAmount: true,
+      },
+    })
+
+    if (!benefit) {
+      return {
+        success: false,
+        error: "Order benefit not found in this withdrawal",
+      }
+    }
+
+    const newBenefitAmount =
+      benefit.totalRevenue - benefit.totalCostPrice - validatedInput.deliveryFee
+    const delta = newBenefitAmount - benefit.benefitAmount
+
+    await db.$transaction(async (tx) => {
+      await tx.orderBenefit.update({
+        where: { id: benefit.id },
+        data: {
+          deliveryFee: validatedInput.deliveryFee,
+          benefitAmount: newBenefitAmount,
+        },
+      })
+
+      await tx.order.update({
+        where: { id: benefit.orderId },
+        data: {
+          deliveryFeeAmount: validatedInput.deliveryFee,
+          updatedAt: new Date(),
+        },
+      })
+
+      const shouldUpdateApprovedAmount = withdrawal.status === "APPROVED"
+
+      await tx.sellerWithdrawal.update({
+        where: { id: validatedInput.withdrawalId },
+        data: {
+          requestedAmount: { increment: delta },
+          ...(shouldUpdateApprovedAmount
+            ? { approvedAmount: { increment: delta } }
+            : {}),
+          reviewedById: session.user.id,
+          reviewedAt: new Date(),
+        },
+      })
+    })
+
+    revalidateTag("withdrawals")
+    revalidateTag("seller-benefits")
+    revalidatePath("/[lang]/dashboards/admin/withdrawals", "layout")
+    revalidatePath("/[lang]/dashboards/seller/withdrawals", "layout")
+
+    return {
+      success: true,
+      data: {
+        benefitId: benefit.id,
+        orderId: benefit.orderId,
+        deliveryFee: validatedInput.deliveryFee,
+        benefitAmount: newBenefitAmount,
+      },
+    }
+  } catch (error) {
+    console.error(
+      "[Admin Withdrawals] Error updating withdrawal benefit delivery fee:",
+      error
+    )
     return {
       success: false,
       error: getErrorMessage(error),
@@ -677,6 +805,310 @@ export async function bulkUpdateWithdrawals(
     console.error("[Admin Withdrawals] Error bulk updating withdrawals:", error)
     return {
       data: null,
+      error: getErrorMessage(error),
+    }
+  }
+}
+
+/**
+ * Get actionable delivery-fee mismatches for benefits that are not withdrawn yet
+ */
+export async function getPendingDeliveryFeeMismatches(
+  input?: GetPendingDeliveryFeeMismatchesSchema
+) {
+  await requirePermission("withdrawals:view")
+
+  try {
+    const validatedInput = getPendingDeliveryFeeMismatchesSchema.parse(
+      input ?? {}
+    )
+    const page = validatedInput.page
+    const limit = validatedInput.limit
+    const search = validatedInput.search
+
+    const searchPattern = search ? `%${search}%` : null
+    const searchClause = searchPattern
+      ? Prisma.sql`
+          AND (
+            o."orderNumber" ILIKE ${searchPattern}
+            OR COALESCE(u."firstName", '') ILIKE ${searchPattern}
+            OR COALESCE(u."lastName", '') ILIKE ${searchPattern}
+            OR COALESCE(u."storeName", '') ILIKE ${searchPattern}
+            OR COALESCE(u."phone", '') ILIKE ${searchPattern}
+          )
+        `
+      : Prisma.empty
+
+    const offset = (page - 1) * limit
+
+    type MismatchRow = {
+      benefitId: string
+      benefitAmount: number
+      benefitDeliveryFee: number
+      withdrawalStatus: "AVAILABLE" | "REQUESTED" | "APPROVED"
+      withdrawalId: string | null
+      orderId: number
+      orderNumber: string
+      orderDeliveryFeeAmount: number
+      orderCreatedAt: Date
+      sellerId: string
+      sellerFirstName: string | null
+      sellerLastName: string | null
+      sellerStoreName: string | null
+      sellerPhone: string | null
+      linkedWithdrawalId: string | null
+      linkedWithdrawalNumber: string | null
+      linkedWithdrawalStatus: string | null
+    }
+
+    type CountRow = {
+      count: number
+    }
+
+    type StatusCountRow = {
+      withdrawalStatus: "AVAILABLE" | "REQUESTED" | "APPROVED"
+      count: number
+    }
+
+    const [mismatchRows, totalRows, statusCountRows] = await Promise.all([
+      db.$queryRaw<MismatchRow[]>(Prisma.sql`
+        SELECT
+          ob."id" AS "benefitId",
+          ob."benefitAmount" AS "benefitAmount",
+          ob."deliveryFee" AS "benefitDeliveryFee",
+          ob."withdrawalStatus" AS "withdrawalStatus",
+          ob."withdrawalId" AS "withdrawalId",
+          o."id" AS "orderId",
+          o."orderNumber" AS "orderNumber",
+          o."deliveryFeeAmount" AS "orderDeliveryFeeAmount",
+          o."createdAt" AS "orderCreatedAt",
+          u."id" AS "sellerId",
+          u."firstName" AS "sellerFirstName",
+          u."lastName" AS "sellerLastName",
+          u."storeName" AS "sellerStoreName",
+          u."phone" AS "sellerPhone",
+          sw."id" AS "linkedWithdrawalId",
+          sw."withdrawalNumber" AS "linkedWithdrawalNumber",
+          sw."status" AS "linkedWithdrawalStatus"
+        FROM "OrderBenefit" ob
+        INNER JOIN "Order" o ON o."id" = ob."orderId"
+        INNER JOIN "User" u ON u."id" = ob."sellerId"
+        LEFT JOIN "SellerWithdrawal" sw ON sw."id" = ob."withdrawalId"
+        WHERE ob."isVoided" = false
+          AND ob."withdrawalStatus" IN ('AVAILABLE', 'REQUESTED', 'APPROVED')
+          AND o."deliveryFeeAmount" <> ob."deliveryFee"
+          ${searchClause}
+        ORDER BY ob."completedAt" DESC
+        LIMIT ${limit}
+        OFFSET ${offset}
+      `),
+      db.$queryRaw<CountRow[]>(Prisma.sql`
+        SELECT COUNT(*)::int AS "count"
+        FROM "OrderBenefit" ob
+        INNER JOIN "Order" o ON o."id" = ob."orderId"
+        INNER JOIN "User" u ON u."id" = ob."sellerId"
+        WHERE ob."isVoided" = false
+          AND ob."withdrawalStatus" IN ('AVAILABLE', 'REQUESTED', 'APPROVED')
+          AND o."deliveryFeeAmount" <> ob."deliveryFee"
+          ${searchClause}
+      `),
+      db.$queryRaw<StatusCountRow[]>(Prisma.sql`
+        SELECT
+          ob."withdrawalStatus" AS "withdrawalStatus",
+          COUNT(*)::int AS "count"
+        FROM "OrderBenefit" ob
+        INNER JOIN "Order" o ON o."id" = ob."orderId"
+        INNER JOIN "User" u ON u."id" = ob."sellerId"
+        WHERE ob."isVoided" = false
+          AND ob."withdrawalStatus" IN ('AVAILABLE', 'REQUESTED', 'APPROVED')
+          AND o."deliveryFeeAmount" <> ob."deliveryFee"
+          ${searchClause}
+        GROUP BY ob."withdrawalStatus"
+      `),
+    ])
+
+    const total = totalRows[0]?.count ?? 0
+    const statusCounts = statusCountRows.reduce(
+      (acc, row) => {
+        acc[row.withdrawalStatus] = row.count
+        return acc
+      },
+      {
+        AVAILABLE: 0,
+        REQUESTED: 0,
+        APPROVED: 0,
+      } as Record<string, number>
+    )
+
+    const mismatches = mismatchRows.map((row) => ({
+      id: row.benefitId,
+      benefitAmount: row.benefitAmount,
+      deliveryFee: row.benefitDeliveryFee,
+      withdrawalStatus: row.withdrawalStatus,
+      withdrawalId: row.withdrawalId,
+      order: {
+        id: row.orderId,
+        orderNumber: row.orderNumber,
+        deliveryFeeAmount: row.orderDeliveryFeeAmount,
+        createdAt: row.orderCreatedAt,
+      },
+      seller: {
+        id: row.sellerId,
+        firstName: row.sellerFirstName,
+        lastName: row.sellerLastName,
+        storeName: row.sellerStoreName,
+        phone: row.sellerPhone,
+      },
+      withdrawal: row.linkedWithdrawalId
+        ? {
+            id: row.linkedWithdrawalId,
+            withdrawalNumber: row.linkedWithdrawalNumber,
+            status: row.linkedWithdrawalStatus,
+          }
+        : null,
+    }))
+
+    return {
+      success: true,
+      data: {
+        mismatches,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
+        statusCounts,
+      },
+    }
+  } catch (error) {
+    console.error(
+      "[Admin Withdrawals] Error fetching pending delivery fee mismatches:",
+      error
+    )
+    return {
+      success: false,
+      error: getErrorMessage(error),
+      data: null,
+    }
+  }
+}
+
+/**
+ * Sync a mismatch by enforcing order snapshot as source of truth
+ */
+export async function syncDeliveryFeeMismatch(
+  input: SyncDeliveryFeeMismatchSchema
+) {
+  await requirePermission("withdrawals:manage")
+
+  try {
+    const validatedInput = syncDeliveryFeeMismatchSchema.parse(input)
+    const session = await auth()
+    if (!session?.user?.id) {
+      return { success: false, error: "Unauthorized" }
+    }
+
+    const benefit = await db.orderBenefit.findUnique({
+      where: { id: validatedInput.benefitId },
+      select: {
+        id: true,
+        orderId: true,
+        totalRevenue: true,
+        totalCostPrice: true,
+        deliveryFee: true,
+        benefitAmount: true,
+        withdrawalStatus: true,
+        withdrawalId: true,
+        isVoided: true,
+        order: {
+          select: {
+            deliveryFeeAmount: true,
+          },
+        },
+      },
+    })
+
+    if (!benefit || benefit.isVoided) {
+      return { success: false, error: "Benefit not found" }
+    }
+
+    if (
+      !["AVAILABLE", "REQUESTED", "APPROVED"].includes(benefit.withdrawalStatus)
+    ) {
+      return {
+        success: false,
+        error: "Only non-withdrawn benefits can be synced",
+      }
+    }
+
+    const targetDeliveryFee = benefit.order.deliveryFeeAmount
+    if (Math.abs(targetDeliveryFee - benefit.deliveryFee) < 0.0001) {
+      return { success: true, data: { updated: false } }
+    }
+
+    const newBenefitAmount =
+      benefit.totalRevenue - benefit.totalCostPrice - targetDeliveryFee
+    const delta = newBenefitAmount - benefit.benefitAmount
+
+    await db.$transaction(async (tx) => {
+      await tx.orderBenefit.update({
+        where: { id: benefit.id },
+        data: {
+          deliveryFee: targetDeliveryFee,
+          benefitAmount: newBenefitAmount,
+        },
+      })
+
+      if (benefit.withdrawalId) {
+        const withdrawal = await tx.sellerWithdrawal.findUnique({
+          where: { id: benefit.withdrawalId },
+          select: { status: true },
+        })
+
+        const shouldAdjustApprovedAmount =
+          benefit.withdrawalStatus === "APPROVED" &&
+          withdrawal?.status === "APPROVED"
+
+        await tx.sellerWithdrawal.update({
+          where: { id: benefit.withdrawalId },
+          data: {
+            requestedAmount: { increment: delta },
+            ...(shouldAdjustApprovedAmount
+              ? { approvedAmount: { increment: delta } }
+              : {}),
+            reviewedById: session.user.id,
+            reviewedAt: new Date(),
+          },
+        })
+      }
+    })
+
+    revalidateTag("withdrawals")
+    revalidateTag("seller-benefits")
+    revalidateTag(`order-${benefit.orderId}`)
+    revalidateTag("orders")
+    revalidatePath("/[lang]/dashboards/admin/withdrawals", "layout")
+    revalidatePath("/[lang]/dashboards/seller/withdrawals", "layout")
+    revalidatePath("/[lang]/dashboards/seller/orders", "layout")
+
+    return {
+      success: true,
+      data: {
+        updated: true,
+        benefitId: benefit.id,
+        orderId: benefit.orderId,
+        deliveryFee: targetDeliveryFee,
+        benefitAmount: newBenefitAmount,
+      },
+    }
+  } catch (error) {
+    console.error(
+      "[Admin Withdrawals] Error syncing delivery fee mismatch:",
+      error
+    )
+    return {
+      success: false,
       error: getErrorMessage(error),
     }
   }

@@ -10,8 +10,8 @@ import type {
   RemoveOrderItemSchema,
   ReturnToConfirmedSchema,
   SendToProcessingSchema,
-  UpdateOrderItemPriceSchema,
   UpdateOrderDeliveryCitySchema,
+  UpdateOrderItemPriceSchema,
   UpdateOrderItemQuantitySchema,
   UpdateOrderSchema,
   UpdateOrderWithItemsSchema,
@@ -22,14 +22,15 @@ import { requirePermission } from "@/lib/authorize"
 import { getErrorMessage } from "@/lib/handle-error"
 import { db } from "@/lib/prisma"
 
+import { calculateDeliveryFee } from "../new/_lib/delivery-utils"
 import {
   addOrderItemSchema,
   deleteOrdersSchema,
   removeOrderItemSchema,
   returnToConfirmedSchema,
   sendToProcessingSchema,
-  updateOrderItemPriceSchema,
   updateOrderDeliveryCitySchema,
+  updateOrderItemPriceSchema,
   updateOrderItemQuantitySchema,
   updateOrderSchema,
   updateOrderWithItemsSchema,
@@ -1477,7 +1478,6 @@ export async function updateOrderDeliveryCity(
       const warehouse = await tx.warehouse.findUnique({
         where: { id: order.fulfillmentWarehouseId },
         select: {
-          city: true,
           deliveryCompanyId: true,
         },
       })
@@ -1510,18 +1510,20 @@ export async function updateOrderDeliveryCity(
         )
       }
 
-      const isLocal =
-        warehouse.city.toLowerCase() === deliveryFee.city.toLowerCase()
-      const deliveryFeeAmount =
-        isLocal && deliveryFee.localFee !== null
-          ? deliveryFee.localFee
-          : deliveryFee.fee
+      const deliveryResult = await calculateDeliveryFee(
+        order.fulfillmentWarehouseId,
+        deliveryFee.city
+      )
+
+      if (!deliveryResult) {
+        throw new Error("No delivery fee found for selected city")
+      }
 
       const updatedOrder = await tx.order.update({
         where: { id: order.id },
         data: {
-          deliveryFeeId: deliveryFee.id,
-          deliveryFeeAmount,
+          deliveryFeeId: deliveryResult.deliveryFeeId,
+          deliveryFeeAmount: deliveryResult.fee,
           updatedAt: new Date(),
         },
         include: {

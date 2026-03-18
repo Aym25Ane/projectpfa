@@ -388,11 +388,11 @@ export function AdminWithdrawalsTable() {
   const totalColumns = 9 // checkbox + expand + request# + seller + status + orders + amount + requested + actions
 
   return (
-    <Card className="w-full">
-      <CardHeader>
+    <Card className="w-full border-0 bg-transparent shadow-none">
+      <CardHeader className="px-0 pt-0">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle>Withdrawal Requests</CardTitle>
-          <form onSubmit={handleSearch} className="flex gap-2">
+          <form onSubmit={handleSearch} className="flex w-full gap-2 sm:w-auto">
             <Input
               placeholder="Search by number or seller..."
               value={search}
@@ -405,71 +405,73 @@ export function AdminWithdrawalsTable() {
           </form>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="min-w-0 px-0 pb-0">
         {/* Status tabs */}
         <Tabs
           value={status}
           onValueChange={handleStatusChange}
-          className="mb-4"
+          className="mb-4 min-w-0"
         >
-          <TabsList className="h-auto flex-wrap">
-            <TabsTrigger value="all">
-              All
-              {Object.values(statusCounts).reduce((a, b) => a + b, 0) > 0 && (
-                <Badge variant="secondary" className="ml-1">
-                  {Object.values(statusCounts).reduce((a, b) => a + b, 0)}
-                </Badge>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="pending">
-              Pending
-              {statusCounts.pending > 0 && (
-                <Badge variant="secondary" className="ml-1">
-                  {statusCounts.pending}
-                </Badge>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="reviewing">
-              Reviewing
-              {statusCounts.reviewing > 0 && (
-                <Badge variant="secondary" className="ml-1">
-                  {statusCounts.reviewing}
-                </Badge>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="approved">
-              Approved
-              {statusCounts.approved > 0 && (
-                <Badge variant="secondary" className="ml-1">
-                  {statusCounts.approved}
-                </Badge>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="paid">
-              Paid
-              {statusCounts.paid > 0 && (
-                <Badge variant="secondary" className="ml-1">
-                  {statusCounts.paid}
-                </Badge>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="rejected">
-              Rejected
-              {statusCounts.rejected > 0 && (
-                <Badge variant="secondary" className="ml-1">
-                  {statusCounts.rejected}
-                </Badge>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="cancelled">
-              Cancelled
-              {statusCounts.cancelled > 0 && (
-                <Badge variant="secondary" className="ml-1">
-                  {statusCounts.cancelled}
-                </Badge>
-              )}
-            </TabsTrigger>
-          </TabsList>
+          <div className="w-full overflow-x-auto">
+            <TabsList className="flex h-auto w-max min-w-full flex-nowrap whitespace-nowrap">
+              <TabsTrigger value="all">
+                All
+                {Object.values(statusCounts).reduce((a, b) => a + b, 0) > 0 && (
+                  <Badge variant="secondary" className="ml-1">
+                    {Object.values(statusCounts).reduce((a, b) => a + b, 0)}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="pending">
+                Pending
+                {statusCounts.pending > 0 && (
+                  <Badge variant="secondary" className="ml-1">
+                    {statusCounts.pending}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="reviewing">
+                Reviewing
+                {statusCounts.reviewing > 0 && (
+                  <Badge variant="secondary" className="ml-1">
+                    {statusCounts.reviewing}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="approved">
+                Approved
+                {statusCounts.approved > 0 && (
+                  <Badge variant="secondary" className="ml-1">
+                    {statusCounts.approved}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="paid">
+                Paid
+                {statusCounts.paid > 0 && (
+                  <Badge variant="secondary" className="ml-1">
+                    {statusCounts.paid}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="rejected">
+                Rejected
+                {statusCounts.rejected > 0 && (
+                  <Badge variant="secondary" className="ml-1">
+                    {statusCounts.rejected}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="cancelled">
+                Cancelled
+                {statusCounts.cancelled > 0 && (
+                  <Badge variant="secondary" className="ml-1">
+                    {statusCounts.cancelled}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            </TabsList>
+          </div>
         </Tabs>
 
         {isLoading && withdrawals.length === 0 ? (
@@ -922,7 +924,7 @@ export function AdminWithdrawalsTable() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
             transition={{ duration: 0.2, ease: "easeInOut" }}
-            className="fixed inset-x-0 bottom-6 z-50 mx-auto flex w-fit flex-wrap items-center justify-center gap-2 rounded-md border bg-background p-2 text-foreground shadow-sm"
+            className="fixed inset-x-2 bottom-4 z-50 mx-auto flex max-w-[calc(100vw-1rem)] flex-wrap items-center justify-center gap-2 overflow-x-auto rounded-md border bg-background p-2 text-foreground shadow-sm"
           >
             {/* Selection count */}
             <div className="flex h-7 items-center rounded-md border pr-1 pl-2.5">

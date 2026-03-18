@@ -278,12 +278,12 @@ export function WithdrawalHistoryTable({
   }
 
   return (
-    <Card className="w-full">
-      <CardHeader>
+    <Card className="w-full border-0 bg-transparent shadow-none">
+      <CardHeader className="px-0 pt-0">
         <CardTitle>{t.history.title}</CardTitle>
       </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto rounded-md border">
+      <CardContent className="min-w-0 px-0 pb-0">
+        <div className="w-full overflow-x-auto rounded-md border">
           <Table className="min-w-[750px]">
             <TableHeader>
               <TableRow>
@@ -415,7 +415,7 @@ export function WithdrawalHistoryTable({
                                   String(benefits.length)
                                 )}
                               </h4>
-                              <div className="overflow-x-auto rounded-md border bg-background">
+                              <div className="w-full overflow-x-auto rounded-md border bg-background">
                                 <Table className="min-w-[900px]">
                                   <TableHeader>
                                     <TableRow>

@@ -64,7 +64,7 @@ export default async function SellerWithdrawalsPage({
   const availableCount = availableSummary._count
 
   return (
-    <Shell className="gap-3 sm:gap-6">
+    <Shell className="w-full min-w-0 gap-3 overflow-x-hidden !items-stretch sm:gap-6">
       <div className="flex w-full flex-col space-y-2 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
         <div className="min-w-0">
           <h1 className="text-lg font-bold tracking-tight sm:text-2xl">
@@ -88,13 +88,17 @@ export default async function SellerWithdrawalsPage({
         </div>
       </div>
 
-      <WithdrawalStats dictionary={dictionary} />
+      <div className="w-full min-w-0">
+        <WithdrawalStats dictionary={dictionary} />
+      </div>
 
-      <WithdrawalHistoryTable
-        dictionary={dictionary}
-        availableAmount={availableAmount}
-        availableCount={availableCount}
-      />
+      <div className="w-full min-w-0">
+        <WithdrawalHistoryTable
+          dictionary={dictionary}
+          availableAmount={availableAmount}
+          availableCount={availableCount}
+        />
+      </div>
     </Shell>
   )
 }

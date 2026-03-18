@@ -138,8 +138,8 @@ export default async function WithdrawalDetailsPage(
     ] ?? ""
 
   return (
-    <Shell className="gap-3 sm:gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+    <Shell className="w-full min-w-0 gap-3 overflow-x-hidden !items-stretch sm:gap-6">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
         <Button variant="ghost" size="icon" asChild>
           <Link
             href={ensureLocalizedPathname(
@@ -150,9 +150,9 @@ export default async function WithdrawalDetailsPage(
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <h1 className="text-lg font-bold tracking-tight sm:text-2xl">
+            <h1 className="max-w-full break-words text-lg font-bold tracking-tight sm:text-2xl">
               {withdrawal.withdrawalNumber}
             </h1>
             <Badge variant={config.variant} className="gap-1">
@@ -164,7 +164,7 @@ export default async function WithdrawalDetailsPage(
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
+      <div className="grid w-full min-w-0 grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
         {/* Summary cards */}
         <Card>
           <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-2">
@@ -360,8 +360,8 @@ export default async function WithdrawalDetailsPage(
       )}
 
       {/* Orders table */}
-      <Card>
-        <CardHeader>
+      <Card className="w-full min-w-0 border-0 bg-transparent shadow-none">
+        <CardHeader className="px-0 pt-0">
           <CardTitle>
             {td.includedOrders.replace(
               "{count}",
@@ -369,8 +369,8 @@ export default async function WithdrawalDetailsPage(
             )}
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto rounded-md border">
+        <CardContent className="min-w-0 px-0 pb-0">
+          <div className="w-full overflow-x-auto rounded-md border">
             <Table className="min-w-[900px]">
               <TableHeader>
                 <TableRow>

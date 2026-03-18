@@ -10,12 +10,15 @@ import {
   ArrowLeft,
   Ban,
   Banknote,
+  Check,
   CheckCircle2,
   Clock,
   CreditCard,
   Loader2,
+  Pencil,
   Search,
   User,
+  X,
   XCircle,
 } from "lucide-react"
 
@@ -60,6 +63,7 @@ import {
   getAdminWithdrawalDetails,
   processWithdrawalPayment,
   reviewWithdrawal,
+  updateWithdrawalBenefitDeliveryFee,
 } from "../_lib/actions"
 
 interface Benefit {
@@ -169,6 +173,14 @@ export function AdminWithdrawalReview({
   )
   const [adminNotes, setAdminNotes] = useState("")
   const [rejectionReason, setRejectionReason] = useState("")
+  const [editingDeliveryFeeFor, setEditingDeliveryFeeFor] = useState<
+    string | null
+  >(null)
+  const [deliveryFeeDrafts, setDeliveryFeeDrafts] = useState<
+    Record<string, string>
+  >({})
+  const [updatingDeliveryFeeBenefitId, setUpdatingDeliveryFeeBenefitId] =
+    useState<string | null>(null)
 
   // Payment dialog
   const [showPaymentDialog, setShowPaymentDialog] = useState(false)
@@ -351,6 +363,78 @@ export function AdminWithdrawalReview({
     }
   }
 
+  const handleStartEditDeliveryFee = (benefit: Benefit) => {
+    setEditingDeliveryFeeFor(benefit.id)
+    setDeliveryFeeDrafts((prev) => ({
+      ...prev,
+      [benefit.id]: String(benefit.deliveryFee),
+    }))
+  }
+
+  const handleCancelEditDeliveryFee = () => {
+    setEditingDeliveryFeeFor(null)
+  }
+
+  const handleSaveDeliveryFee = async (benefit: Benefit) => {
+    const rawValue = deliveryFeeDrafts[benefit.id]
+    const parsedDeliveryFee = Number(rawValue)
+
+    if (!rawValue || Number.isNaN(parsedDeliveryFee) || parsedDeliveryFee < 0) {
+      toast.error("Please enter a valid delivery fee")
+      return
+    }
+
+    setUpdatingDeliveryFeeBenefitId(benefit.id)
+    try {
+      const result = await updateWithdrawalBenefitDeliveryFee({
+        withdrawalId,
+        benefitId: benefit.id,
+        deliveryFee: parsedDeliveryFee,
+      })
+
+      if (!result.success || !result.data) {
+        toast.error(result.error || "Failed to update delivery fee")
+        return
+      }
+
+      const updatedData = result.data
+
+      setWithdrawal((prev) => {
+        if (!prev) return prev
+
+        let requestedAmountDelta = 0
+        const updatedBenefits = prev.benefits.map((b) => {
+          if (b.id !== benefit.id) return b
+
+          requestedAmountDelta = updatedData.benefitAmount - b.benefitAmount
+          return {
+            ...b,
+            deliveryFee: updatedData.deliveryFee,
+            benefitAmount: updatedData.benefitAmount,
+          }
+        })
+
+        return {
+          ...prev,
+          requestedAmount: prev.requestedAmount + requestedAmountDelta,
+          approvedAmount:
+            prev.status === "APPROVED" && prev.approvedAmount !== null
+              ? prev.approvedAmount + requestedAmountDelta
+              : prev.approvedAmount,
+          benefits: updatedBenefits,
+        }
+      })
+
+      toast.success("Delivery fee updated")
+      setEditingDeliveryFeeFor(null)
+      router.refresh()
+    } catch (_error) {
+      toast.error("Failed to update delivery fee")
+    } finally {
+      setUpdatingDeliveryFeeBenefitId(null)
+    }
+  }
+
   if (isLoading) {
     return (
       <Shell>
@@ -378,14 +462,17 @@ export function AdminWithdrawalReview({
   const config = statusConfig[withdrawal.status] || statusConfig.PENDING
   const StatusIcon = config.icon
   const canReview = ["PENDING", "REVIEWING"].includes(withdrawal.status)
+  const canEditDeliveryFees = ["REVIEWING", "APPROVED"].includes(
+    withdrawal.status
+  )
   const canPay = withdrawal.status === "APPROVED"
   const nonVoidedBenefits = withdrawal.benefits.filter((b) => !b.isVoided)
   const voidedBenefits = withdrawal.benefits.filter((b) => b.isVoided)
 
   return (
-    <Shell className="gap-3 sm:gap-6">
+    <Shell className="w-full min-w-0 gap-3 overflow-x-hidden !items-stretch sm:gap-6">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
         <Button variant="ghost" size="icon" asChild>
           <Link
             href={ensureLocalizedPathname(
@@ -398,7 +485,7 @@ export function AdminWithdrawalReview({
         </Button>
         <div className="flex-1">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <h1 className="text-lg font-bold tracking-tight sm:text-2xl">
+            <h1 className="max-w-full break-words text-lg font-bold tracking-tight sm:text-2xl">
               {withdrawal.withdrawalNumber}
             </h1>
             <Badge variant={config.variant} className="gap-1">
@@ -413,12 +500,13 @@ export function AdminWithdrawalReview({
 
         {/* Action buttons */}
         {canReview && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
             {withdrawal.status === "PENDING" && (
               <Button
                 variant="outline"
                 onClick={handleStartReview}
                 disabled={isSubmitting}
+                className="w-full sm:w-auto"
               >
                 {isSubmitting ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -432,11 +520,16 @@ export function AdminWithdrawalReview({
               variant="destructive"
               onClick={() => setShowRejectDialog(true)}
               disabled={isSubmitting}
+              className="w-full sm:w-auto"
             >
               <XCircle className="mr-2 h-4 w-4" />
               Reject
             </Button>
-            <Button onClick={handleApprove} disabled={isSubmitting}>
+            <Button
+              onClick={handleApprove}
+              disabled={isSubmitting}
+              className="w-full sm:w-auto"
+            >
               {isSubmitting ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
@@ -448,14 +541,17 @@ export function AdminWithdrawalReview({
         )}
 
         {canPay && (
-          <Button onClick={() => setShowPaymentDialog(true)}>
+          <Button
+            onClick={() => setShowPaymentDialog(true)}
+            className="w-full sm:w-auto"
+          >
             <Banknote className="mr-2 h-4 w-4" />
             Mark as Paid
           </Button>
         )}
       </div>
 
-      <div className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid w-full min-w-0 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
         {/* Seller info */}
         <Card>
           <CardHeader>
@@ -495,26 +591,28 @@ export function AdminWithdrawalReview({
           <CardContent className="space-y-3">
             <div>
               <p className="text-sm text-muted-foreground">Bank</p>
-              <p className="font-medium">
+              <p className="font-medium break-words">
                 {withdrawal.seller.bankName || "Not provided"}
               </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Account Holder</p>
-              <p className="font-medium">
+              <p className="font-medium break-words">
                 {withdrawal.seller.bankAccountHolderName || "Not provided"}
               </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Account Number</p>
-              <p className="font-medium">
+              <p className="font-medium break-all">
                 {withdrawal.seller.bankAccountNumber || "Not provided"}
               </p>
             </div>
             {withdrawal.seller.iban && (
               <div>
                 <p className="text-sm text-muted-foreground">IBAN</p>
-                <p className="font-medium">{withdrawal.seller.iban}</p>
+                <p className="font-medium break-all">
+                  {withdrawal.seller.iban}
+                </p>
               </div>
             )}
           </CardContent>
@@ -582,8 +680,8 @@ export function AdminWithdrawalReview({
       )}
 
       {/* Orders table */}
-      <Card className="w-full">
-        <CardHeader className="flex flex-row items-center justify-between">
+      <Card className="w-full min-w-0 border-0 bg-transparent shadow-none">
+        <CardHeader className="flex flex-row items-center justify-between px-0 pt-0">
           <CardTitle>Orders ({nonVoidedBenefits.length})</CardTitle>
           {canReview && (
             <Button variant="outline" size="sm" onClick={handleSelectAll}>
@@ -593,7 +691,7 @@ export function AdminWithdrawalReview({
             </Button>
           )}
         </CardHeader>
-        <CardContent>
+        <CardContent className="min-w-0 px-0 pb-0">
           <div className="overflow-x-auto rounded-md border">
             <Table className="min-w-[1000px]">
               <TableHeader>
@@ -707,7 +805,73 @@ export function AdminWithdrawalReview({
                     </TableCell>
                     <TableCell>{formatPrice(benefit.totalRevenue)}</TableCell>
                     <TableCell>{formatPrice(benefit.totalCostPrice)}</TableCell>
-                    <TableCell>{formatPrice(benefit.deliveryFee)}</TableCell>
+                    <TableCell>
+                      {canEditDeliveryFees ? (
+                        editingDeliveryFeeFor === benefit.id ? (
+                          <div className="flex min-w-[180px] items-center gap-2">
+                            <Input
+                              value={deliveryFeeDrafts[benefit.id] ?? ""}
+                              onChange={(e) =>
+                                setDeliveryFeeDrafts((prev) => ({
+                                  ...prev,
+                                  [benefit.id]: e.target.value,
+                                }))
+                              }
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              className="h-8"
+                              disabled={
+                                updatingDeliveryFeeBenefitId === benefit.id
+                              }
+                            />
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8"
+                              onClick={() => handleSaveDeliveryFee(benefit)}
+                              disabled={
+                                updatingDeliveryFeeBenefitId === benefit.id
+                              }
+                            >
+                              {updatingDeliveryFeeBenefitId === benefit.id ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <Check className="h-4 w-4" />
+                              )}
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8"
+                              onClick={handleCancelEditDeliveryFee}
+                              disabled={
+                                updatingDeliveryFeeBenefitId === benefit.id
+                              }
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1">
+                            <span>{formatPrice(benefit.deliveryFee)}</span>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-7 w-7"
+                              onClick={() =>
+                                handleStartEditDeliveryFee(benefit)
+                              }
+                              disabled={isSubmitting}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        )
+                      ) : (
+                        formatPrice(benefit.deliveryFee)
+                      )}
+                    </TableCell>
                     <TableCell
                       className={`text-right font-semibold ${
                         benefit.benefitAmount < 0
@@ -795,7 +959,7 @@ export function AdminWithdrawalReview({
 
       {/* Admin notes */}
       {canReview && (
-        <Card>
+        <Card className="w-full min-w-0">
           <CardHeader>
             <CardTitle>Admin Notes</CardTitle>
           </CardHeader>
@@ -812,7 +976,7 @@ export function AdminWithdrawalReview({
 
       {/* Reject dialog */}
       <Dialog open={showRejectDialog} onOpenChange={setShowRejectDialog}>
-        <DialogContent>
+        <DialogContent className="max-w-[calc(100vw-1rem)] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Reject Withdrawal Request</DialogTitle>
             <DialogDescription>
@@ -857,7 +1021,7 @@ export function AdminWithdrawalReview({
 
       {/* Payment dialog */}
       <Dialog open={showPaymentDialog} onOpenChange={setShowPaymentDialog}>
-        <DialogContent>
+        <DialogContent className="max-w-[calc(100vw-1rem)] sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Mark as Paid</DialogTitle>
             <DialogDescription>

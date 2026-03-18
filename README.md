@@ -104,6 +104,27 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ---
 
+## Database Debugging via Scripts
+
+For local debugging, prefer the existing `scripts/` setup (it uses the same Prisma adapter pattern as the app).
+
+1. Ensure env is loaded in `.env.local` (at least `DATABASE_URL`).
+2. Use `scripts/utils/create-prisma-client.js` in ad-hoc debug commands.
+
+Example:
+
+```bash
+node -e 'require("dotenv").config(); const { createPrismaClient } = require("./scripts/utils/create-prisma-client"); const prisma = createPrismaClient(); (async () => { const order = await prisma.order.findUnique({ where: { id: 626 }, include: { deliveryFee: true, fulfillmentWarehouse: true, orderBenefit: true } }); console.log(JSON.stringify(order, null, 2)); await prisma.$disconnect(); })().catch(async (e) => { console.error(e); await prisma.$disconnect(); process.exit(1); });'
+```
+
+Useful references:
+
+- `scripts/utils/create-prisma-client.js` - shared Prisma client for scripts
+- `scripts/debug-delivery-orders.js` - example end-to-end debugging script
+- `scripts/switch-db.sh` - helper to switch configured DB target
+
+---
+
 ## Project Structure
 
 ```
