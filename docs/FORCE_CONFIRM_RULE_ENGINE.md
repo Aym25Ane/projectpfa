@@ -164,3 +164,5 @@ When a user asks "why was this order forced?":
 ---
 
 If you want, we can add phase 2 where score threshold is configurable and weight becomes a true decision gate.
+
+_Deployment note: migration metadata has been reconciled for production to avoid duplicate enum/type creation errors during `prisma migrate deploy`._
