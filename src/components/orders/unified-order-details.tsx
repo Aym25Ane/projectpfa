@@ -31,6 +31,7 @@ type SellerOrderDetailsDictionary =
 
 type TimelineOrderStatus =
   | "NOT_CONFIRMED"
+  | "FORCE_CONFIRMED"
   | "CONFIRMED"
   | "PROCESSING"
   | "IN_DELIVERY"
@@ -112,6 +113,7 @@ const formatTemplate = (
 
 const MAIN_TIMELINE: TimelineOrderStatus[] = [
   "NOT_CONFIRMED",
+  "FORCE_CONFIRMED",
   "CONFIRMED",
   "PROCESSING",
   "IN_DELIVERY",
@@ -120,6 +122,7 @@ const MAIN_TIMELINE: TimelineOrderStatus[] = [
 
 const RETURNED_TIMELINE: TimelineOrderStatus[] = [
   "NOT_CONFIRMED",
+  "FORCE_CONFIRMED",
   "CONFIRMED",
   "PROCESSING",
   "IN_DELIVERY",

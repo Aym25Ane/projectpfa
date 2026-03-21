@@ -526,8 +526,94 @@ async function updateParentOrderStatus(
       `Order ${deliveryStatus.toLowerCase().replace("_", " ")}`,
       tx
     )
+
+    // Seller is liable for return fee when a force-confirmed order hits a
+    // policy-configured chargeable return status.
+    await applyForceConfirmedReturnLiability(tx, orderId, deliveryStatus)
   }
   // For non-terminal statuses, keep order in IN_DELIVERY status
+}
+
+async function applyForceConfirmedReturnLiability(
+  tx: Prisma.TransactionClient,
+  orderId: number,
+  deliveryStatus: InternalDeliveryStatus
+) {
+  const latestForceConfirmAssessment = await tx.orderRiskAssessment.findFirst({
+    where: {
+      orderId,
+      decision: "FORCE_CONFIRMED",
+    },
+    select: {
+      id: true,
+      policyId: true,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  })
+
+  if (!latestForceConfirmAssessment) {
+    return
+  }
+
+  if (latestForceConfirmAssessment.policyId) {
+    const policy = await (tx as any).forceConfirmPolicy.findUnique({
+      where: { id: latestForceConfirmAssessment.policyId },
+      select: {
+        rules: {
+          where: {
+            enabled: true,
+            ruleType: "RETURNED_ORDERS",
+          },
+        },
+      },
+    })
+
+    const hasChargeableReturnedStatus =
+      policy?.rules.some((rule: any) =>
+        (rule.returnedStatuses ?? []).includes(deliveryStatus)
+      ) ?? false
+
+    if (!hasChargeableReturnedStatus) {
+      return
+    }
+  }
+
+  const order = await tx.order.findUnique({
+    where: { id: orderId },
+    select: {
+      sellerId: true,
+      deliveryFee: {
+        select: {
+          returnFee: true,
+        },
+      },
+    },
+  })
+
+  if (!order) {
+    return
+  }
+
+  const liabilityAmount = order.deliveryFee.returnFee
+  if (!(liabilityAmount > 0)) {
+    return
+  }
+
+  await tx.sellerLiabilityCharge.upsert({
+    where: {
+      idempotencyKey: `force-confirm-return:${orderId}`,
+    },
+    update: {},
+    create: {
+      orderId,
+      sellerId: order.sellerId,
+      amount: liabilityAmount,
+      reason: `Force-confirmed order return liability (${deliveryStatus})`,
+      idempotencyKey: `force-confirm-return:${orderId}`,
+    },
+  })
 }
 
 // ============================================================================

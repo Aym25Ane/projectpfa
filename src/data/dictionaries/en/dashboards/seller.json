@@ -638,7 +638,17 @@
           "error": {
             "title": "Order Creation Failed",
             "defaultDescription": "An unexpected error occurred"
+          },
+          "forceConfirmAckRequired": {
+            "title": "Acknowledgement required",
+            "description": "Please acknowledge Force Confirmed liability before creating this order."
           }
+        },
+        "forceConfirm": {
+          "alertTitle": "Force Confirmed order detected",
+          "liabilityNote": "If this client refuses delivery (رفض), the return fee will be charged to you.",
+          "ackLabel": "I understand and accept seller liability for refusal returns.",
+          "statusForcedLabel": "Status set to Force Confirmed by risk policy"
         },
         "customerForm": {
           "labels": {
@@ -658,7 +668,18 @@
             "blacklisted": "Blacklisted Customer:",
             "ordersBadge": "{count} orders",
             "spentBadge": "{amount} spent",
-            "noReason": "No reason provided"
+            "noReason": "No reason provided",
+            "counts": {
+              "pending": "Pending",
+              "confirmed": "Confirmed",
+              "inDelivery": "In delivery",
+              "delivered": "Delivered",
+              "returned": "Returned"
+            },
+            "returnReasonsLabel": "Return reasons",
+            "risk": {
+              "suggestedTitle": "Risk Flag: Force Confirmed suggested"
+            }
           },
           "citySelector": {
             "searchPlaceholder": "Search cities...",
@@ -1110,6 +1131,18 @@
           "order": "order",
           "orders": "orders",
           "ordersToProcess": "Orders to process:",
+          "unknown": "Unknown",
+          "itemCount": "{count} item(s)",
+          "cancel": "Cancel",
+          "confirm": "Confirm"
+        },
+        "confirmOrdersDialog": {
+          "title": "Confirm Orders",
+          "descriptionPrefix": "Are you sure you want to confirm",
+          "descriptionSuffix": "This will move them from Not Confirmed to Confirmed.",
+          "order": "order",
+          "orders": "orders",
+          "ordersToConfirm": "Orders to confirm:",
           "unknown": "Unknown",
           "itemCount": "{count} item(s)",
           "cancel": "Cancel",
@@ -1961,6 +1994,7 @@
         "totalEarned": "Total Earned",
         "lifetimeEarnings": "lifetime earnings",
         "fromDeliveredOrders": "from {count} delivered orders",
+        "liabilityDeduction": "Liability deduction ({count}): -{amount}",
         "ordersAwaitingApproval": "{count} orders awaiting approval",
         "ordersPaidOut": "{count} orders paid out",
         "fromReturnedOrders": "from {count} returned/cancelled orders",
@@ -2028,6 +2062,8 @@
         "description": "Request a withdrawal for all your available benefits from completed orders.",
         "totalAvailableAmount": "Total Available Amount",
         "fromDeliveredOrders": "from {count} delivered orders",
+        "grossBeforeLiability": "Gross before liability: {amount}",
+        "liabilityDeduction": "Liability deduction ({count}): -{amount}",
         "cannotWithdrawTitle": "Cannot Request Withdrawal",
         "negativeAmountMessage": "Your total available amount is negative due to order adjustments (returns, cancellations, or delivery fee deductions). You need a positive balance to request a withdrawal.",
         "minimumNotReachedTitle": "Minimum Not Reached",

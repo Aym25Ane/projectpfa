@@ -625,7 +625,17 @@
           "error": {
             "title": "فشل إنشاء الطلب",
             "defaultDescription": "حدث خطأ غير متوقع"
+          },
+          "forceConfirmAckRequired": {
+            "title": "مطلوب الإقرار",
+            "description": "يرجى الإقرار بمسؤولية Force Confirmed قبل إنشاء هذا الطلب."
           }
+        },
+        "forceConfirm": {
+          "alertTitle": "تم اكتشاف طلب Force Confirmed",
+          "liabilityNote": "إذا رفض هذا العميل الاستلام (رفض)، سيتم تحميلك رسوم الإرجاع.",
+          "ackLabel": "أفهم وأوافق على تحمل مسؤولية رسوم الإرجاع عند الرفض.",
+          "statusForcedLabel": "تم تعيين الحالة إلى Force Confirmed حسب سياسة المخاطر"
         },
         "customerForm": {
           "labels": {
@@ -645,7 +655,18 @@
             "blacklisted": "عميل على القائمة السوداء:",
             "ordersBadge": "{count} طلب",
             "spentBadge": "تم إنفاق {amount}",
-            "noReason": "لا يوجد سبب مذكور"
+            "noReason": "لا يوجد سبب مذكور",
+            "counts": {
+              "pending": "معلّق",
+              "confirmed": "مؤكد",
+              "inDelivery": "قيد التوصيل",
+              "delivered": "تم التسليم",
+              "returned": "مرتجع"
+            },
+            "returnReasonsLabel": "أسباب الإرجاع",
+            "risk": {
+              "suggestedTitle": "إشارة مخاطر: يُقترح Force Confirmed"
+            }
           },
           "citySelector": {
             "searchPlaceholder": "ابحث عن المدن...",
@@ -1097,6 +1118,18 @@
           "order": "طلب",
           "orders": "طلبات",
           "ordersToProcess": "الطلبات للمعالجة:",
+          "unknown": "غير معروف",
+          "itemCount": "{count} عنصر(عناصر)",
+          "cancel": "إلغاء",
+          "confirm": "تأكيد"
+        },
+        "confirmOrdersDialog": {
+          "title": "تأكيد الطلبات",
+          "descriptionPrefix": "هل أنت متأكد من تأكيد",
+          "descriptionSuffix": "سيؤدي هذا إلى نقلها من غير مؤكد إلى مؤكد.",
+          "order": "طلب",
+          "orders": "طلبات",
+          "ordersToConfirm": "الطلبات المراد تأكيدها:",
           "unknown": "غير معروف",
           "itemCount": "{count} عنصر(عناصر)",
           "cancel": "إلغاء",
@@ -1948,6 +1981,7 @@
         "totalEarned": "إجمالي المكتسب",
         "lifetimeEarnings": "الأرباح الإجمالية",
         "fromDeliveredOrders": "من {count} طلبات مسلّمة",
+        "liabilityDeduction": "خصم المسؤولية ({count}): -{amount}",
         "ordersAwaitingApproval": "{count} طلبات بانتظار الموافقة",
         "ordersPaidOut": "{count} طلبات مدفوعة",
         "fromReturnedOrders": "من {count} طلبات مرتجعة/ملغاة",
@@ -2015,6 +2049,8 @@
         "description": "اطلب سحبًا لجميع أرباحك المتاحة من الطلبات المكتملة.",
         "totalAvailableAmount": "إجمالي المبلغ المتاح",
         "fromDeliveredOrders": "من {count} طلبات مسلّمة",
+        "grossBeforeLiability": "الإجمالي قبل خصم المسؤولية: {amount}",
+        "liabilityDeduction": "خصم المسؤولية ({count}): -{amount}",
         "cannotWithdrawTitle": "لا يمكن طلب السحب",
         "negativeAmountMessage": "إجمالي مبلغك المتاح سالب بسبب تعديلات الطلبات (المرتجعات، الإلغاءات، أو خصومات رسوم التوصيل). تحتاج إلى رصيد إيجابي لطلب السحب.",
         "minimumNotReachedTitle": "لم يتم بلوغ الحد الأدنى",

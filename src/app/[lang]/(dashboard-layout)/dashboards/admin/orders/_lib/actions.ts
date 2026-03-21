@@ -57,7 +57,8 @@ export async function updateOrder(input: UpdateOrderSchema) {
 
     // Check if status is changing from NOT_CONFIRMED to CONFIRMED or CONFIRMED back to NOT_CONFIRMED
     const isConfirming =
-      currentOrder.status === "NOT_CONFIRMED" &&
+      (currentOrder.status === "NOT_CONFIRMED" ||
+        (currentOrder.status as string) === "FORCE_CONFIRMED") &&
       validatedInput.status === "CONFIRMED"
     const isRevertingToNotConfirmed =
       currentOrder.status === "CONFIRMED" &&
@@ -68,7 +69,12 @@ export async function updateOrder(input: UpdateOrderSchema) {
       await tx.order.update({
         where: { id: validatedInput.id },
         data: {
-          ...(validatedInput.status && { status: validatedInput.status }),
+          ...(validatedInput.status && {
+            status:
+              validatedInput.status === "FORCE_CONFIRMED"
+                ? ("NOT_CONFIRMED" as any)
+                : validatedInput.status,
+          }),
           ...(validatedInput.paymentStatus && {
             paymentStatus: validatedInput.paymentStatus,
           }),
@@ -79,7 +85,7 @@ export async function updateOrder(input: UpdateOrderSchema) {
             deliveryPersonId: validatedInput.deliveryPersonId,
           }),
           updatedAt: new Date(),
-        },
+        } as any,
       })
 
       // If confirming the order, update inventory (reserved → sold)
@@ -249,7 +255,7 @@ export async function updateOrders(input: UpdateOrdersSchema) {
       const ordersToConfirm = await db.order.findMany({
         where: {
           id: { in: validatedInput.ids },
-          status: "NOT_CONFIRMED",
+          status: { in: ["NOT_CONFIRMED", "FORCE_CONFIRMED"] as any },
         },
         include: {
           orderItems: true,
@@ -265,12 +271,15 @@ export async function updateOrders(input: UpdateOrdersSchema) {
             },
           },
           data: {
-            status: validatedInput.status,
+            status:
+              validatedInput.status === "FORCE_CONFIRMED"
+                ? ("NOT_CONFIRMED" as any)
+                : validatedInput.status,
             ...(validatedInput.paymentStatus && {
               paymentStatus: validatedInput.paymentStatus,
             }),
             updatedAt: new Date(),
-          },
+          } as any,
         })
 
         // Update inventory for orders being confirmed (reserved → sold)
@@ -350,7 +359,7 @@ export async function updateOrders(input: UpdateOrdersSchema) {
       const ordersToRevert = await db.order.findMany({
         where: {
           id: { in: validatedInput.ids },
-          status: "CONFIRMED",
+          status: { in: ["CONFIRMED", "FORCE_CONFIRMED"] as any },
         },
         include: {
           orderItems: true,
@@ -366,12 +375,15 @@ export async function updateOrders(input: UpdateOrdersSchema) {
             },
           },
           data: {
-            status: validatedInput.status,
+            status:
+              validatedInput.status === "FORCE_CONFIRMED"
+                ? ("NOT_CONFIRMED" as any)
+                : validatedInput.status,
             ...(validatedInput.paymentStatus && {
               paymentStatus: validatedInput.paymentStatus,
             }),
             updatedAt: new Date(),
-          },
+          } as any,
         })
 
         // Update inventory for orders being reverted (sold → reserved)
@@ -434,12 +446,15 @@ export async function updateOrders(input: UpdateOrdersSchema) {
           },
         },
         data: {
-          status: validatedInput.status,
+          status:
+            validatedInput.status === "FORCE_CONFIRMED"
+              ? ("NOT_CONFIRMED" as any)
+              : validatedInput.status,
           ...(validatedInput.paymentStatus && {
             paymentStatus: validatedInput.paymentStatus,
           }),
           updatedAt: new Date(),
-        },
+        } as any,
       })
     }
 
@@ -756,13 +771,18 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
     }
 
     // Check if order can be edited (only NOT_CONFIRMED orders can have items modified)
-    if (validatedInput.orderItems && currentOrder.status === "CONFIRMED") {
+    if (
+      validatedInput.orderItems &&
+      (currentOrder.status === "CONFIRMED" ||
+        (currentOrder.status as string) === "FORCE_CONFIRMED")
+    ) {
       throw new Error("Cannot edit items for confirmed orders")
     }
 
     // Check if status is changing from NOT_CONFIRMED to CONFIRMED
     const isConfirming =
-      currentOrder.status === "NOT_CONFIRMED" &&
+      (currentOrder.status === "NOT_CONFIRMED" ||
+        (currentOrder.status as string) === "FORCE_CONFIRMED") &&
       validatedInput.status === "CONFIRMED"
 
     await db.$transaction(async (tx) => {
@@ -770,7 +790,12 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
       await tx.order.update({
         where: { id: validatedInput.id },
         data: {
-          ...(validatedInput.status && { status: validatedInput.status }),
+          ...(validatedInput.status && {
+            status:
+              validatedInput.status === "FORCE_CONFIRMED"
+                ? ("NOT_CONFIRMED" as any)
+                : validatedInput.status,
+          }),
           ...(validatedInput.paymentStatus && {
             paymentStatus: validatedInput.paymentStatus,
           }),
@@ -781,7 +806,7 @@ export async function updateOrderWithItems(input: UpdateOrderWithItemsSchema) {
             deliveryPersonId: validatedInput.deliveryPersonId,
           }),
           updatedAt: new Date(),
-        },
+        } as any,
       })
 
       // Handle order items updates if provided and order is NOT_CONFIRMED
@@ -977,7 +1002,10 @@ export async function addOrderItem(data: AddOrderItemSchema) {
         throw new Error("Order not found")
       }
 
-      if (order.status === "CONFIRMED") {
+      if (
+        order.status === "CONFIRMED" ||
+        (order.status as string) === "FORCE_CONFIRMED"
+      ) {
         throw new Error("Cannot add items to confirmed orders")
       }
 
@@ -1133,7 +1161,10 @@ export async function removeOrderItem(data: RemoveOrderItemSchema) {
         throw new Error("Order item not found")
       }
 
-      if (orderItem.order.status === "CONFIRMED") {
+      if (
+        orderItem.order.status === "CONFIRMED" ||
+        (orderItem.order.status as string) === "FORCE_CONFIRMED"
+      ) {
         throw new Error("Cannot remove items from confirmed orders")
       }
 
@@ -1241,7 +1272,10 @@ export async function updateOrderItemQuantity(
         throw new Error("Order item not found")
       }
 
-      if (currentOrderItem.order.status === "CONFIRMED") {
+      if (
+        currentOrderItem.order.status === "CONFIRMED" ||
+        (currentOrderItem.order.status as string) === "FORCE_CONFIRMED"
+      ) {
         throw new Error("Cannot modify items in confirmed orders")
       }
 
@@ -1383,7 +1417,10 @@ export async function updateOrderItemPrice(data: UpdateOrderItemPriceSchema) {
         throw new Error("Order item not found")
       }
 
-      if (currentOrderItem.order.status === "CONFIRMED") {
+      if (
+        currentOrderItem.order.status === "CONFIRMED" ||
+        (currentOrderItem.order.status as string) === "FORCE_CONFIRMED"
+      ) {
         throw new Error("Cannot modify items in confirmed orders")
       }
 
@@ -1471,7 +1508,10 @@ export async function updateOrderDeliveryCity(
         throw new Error("Order not found")
       }
 
-      if (order.status === "CONFIRMED") {
+      if (
+        order.status === "CONFIRMED" ||
+        (order.status as string) === "FORCE_CONFIRMED"
+      ) {
         throw new Error("Cannot edit delivery city for confirmed orders")
       }
 

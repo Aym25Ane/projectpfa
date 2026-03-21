@@ -17,6 +17,9 @@ import {
 
 interface BenefitsSummary {
   availableAmount: number
+  grossAvailableAmount: number
+  liabilityDeductionAmount: number
+  liabilityCount: number
   availableCount: number
   withdrawnAmount: number
   withdrawnCount: number
@@ -97,7 +100,9 @@ export function WithdrawalStats({ dictionary }: WithdrawalStatsProps) {
   }
 
   const totalEarned =
-    summary.availableAmount + summary.withdrawnAmount + summary.pendingAmount
+    summary.grossAvailableAmount +
+    summary.withdrawnAmount +
+    summary.pendingAmount
 
   return (
     <div className="space-y-6">
@@ -120,6 +125,19 @@ export function WithdrawalStats({ dictionary }: WithdrawalStatsProps) {
                 String(summary.availableCount)
               )}
             </p>
+            {summary.liabilityDeductionAmount > 0 ? (
+              <p className="text-xs text-red-600">
+                {(
+                  t.stats.liabilityDeduction ??
+                  "Liability deduction ({count}): -{amount}"
+                )
+                  .replace("{count}", String(summary.liabilityCount))
+                  .replace(
+                    "{amount}",
+                    formatPrice(summary.liabilityDeductionAmount)
+                  )}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
 

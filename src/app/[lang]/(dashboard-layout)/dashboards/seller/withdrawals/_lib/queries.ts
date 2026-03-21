@@ -4,6 +4,7 @@ import { auth } from "@/auth"
 
 import { requirePermission } from "@/lib/authorize"
 import { getEffectiveSellerId } from "@/lib/data-scope"
+import { getSellerPendingLiabilitySummary } from "@/lib/liability/service"
 import { db } from "@/lib/prisma"
 
 // ============================================================================
@@ -23,50 +24,59 @@ export async function getSellerBenefitsSummary() {
 
   const effectiveSellerId = await getEffectiveSellerId(session.user.id)
 
-  const [available, withdrawn, pending, voided] = await Promise.all([
-    // Available for withdrawal
-    db.orderBenefit.aggregate({
-      where: {
-        sellerId: effectiveSellerId,
-        withdrawalStatus: "AVAILABLE",
-        isVoided: false,
-      },
-      _sum: { benefitAmount: true },
-      _count: true,
-    }),
-    // Already withdrawn
-    db.orderBenefit.aggregate({
-      where: {
-        sellerId: effectiveSellerId,
-        withdrawalStatus: "WITHDRAWN",
-        isVoided: false,
-      },
-      _sum: { benefitAmount: true },
-      _count: true,
-    }),
-    // In pending withdrawals (requested/approved but not yet paid)
-    db.orderBenefit.aggregate({
-      where: {
-        sellerId: effectiveSellerId,
-        withdrawalStatus: { in: ["REQUESTED", "APPROVED"] },
-        isVoided: false,
-      },
-      _sum: { benefitAmount: true },
-      _count: true,
-    }),
-    // Voided benefits (returned orders)
-    db.orderBenefit.aggregate({
-      where: {
-        sellerId: effectiveSellerId,
-        isVoided: true,
-      },
-      _sum: { benefitAmount: true },
-      _count: true,
-    }),
-  ])
+  const [available, withdrawn, pending, voided, pendingLiability] =
+    await Promise.all([
+      // Available for withdrawal
+      db.orderBenefit.aggregate({
+        where: {
+          sellerId: effectiveSellerId,
+          withdrawalStatus: "AVAILABLE",
+          isVoided: false,
+        },
+        _sum: { benefitAmount: true },
+        _count: true,
+      }),
+      // Already withdrawn
+      db.orderBenefit.aggregate({
+        where: {
+          sellerId: effectiveSellerId,
+          withdrawalStatus: "WITHDRAWN",
+          isVoided: false,
+        },
+        _sum: { benefitAmount: true },
+        _count: true,
+      }),
+      // In pending withdrawals (requested/approved but not yet paid)
+      db.orderBenefit.aggregate({
+        where: {
+          sellerId: effectiveSellerId,
+          withdrawalStatus: { in: ["REQUESTED", "APPROVED"] },
+          isVoided: false,
+        },
+        _sum: { benefitAmount: true },
+        _count: true,
+      }),
+      // Voided benefits (returned orders)
+      db.orderBenefit.aggregate({
+        where: {
+          sellerId: effectiveSellerId,
+          isVoided: true,
+        },
+        _sum: { benefitAmount: true },
+        _count: true,
+      }),
+      getSellerPendingLiabilitySummary(effectiveSellerId),
+    ])
+
+  const grossAvailableAmount = available._sum.benefitAmount ?? 0
+  const liabilityAmount = pendingLiability.amount
+  const netAvailableAmount = grossAvailableAmount - liabilityAmount
 
   return {
-    availableAmount: available._sum.benefitAmount ?? 0,
+    availableAmount: netAvailableAmount,
+    grossAvailableAmount,
+    liabilityDeductionAmount: liabilityAmount,
+    liabilityCount: pendingLiability.count,
     availableCount: available._count,
     withdrawnAmount: withdrawn._sum.benefitAmount ?? 0,
     withdrawnCount: withdrawn._count,
@@ -191,6 +201,19 @@ export async function getSellerWithdrawalHistory(options?: {
       include: {
         _count: {
           select: { benefits: true },
+        },
+        liabilityCharges: {
+          select: {
+            id: true,
+            amount: true,
+            status: true,
+            reason: true,
+            order: {
+              select: {
+                orderNumber: true,
+              },
+            },
+          },
         },
       },
       orderBy: { requestedAt: "desc" },

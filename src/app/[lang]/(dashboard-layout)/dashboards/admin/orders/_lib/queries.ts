@@ -14,8 +14,9 @@ export async function getOrders(
   filterSellerId?: string,
   options?: {
     statusFilter?:
-      | ("NOT_CONFIRMED" | "CONFIRMED" | "PROCESSING")[]
+      | ("NOT_CONFIRMED" | "FORCE_CONFIRMED" | "CONFIRMED" | "PROCESSING")[]
       | "NOT_CONFIRMED"
+      | "FORCE_CONFIRMED"
       | "CONFIRMED"
       | "PROCESSING"
   }

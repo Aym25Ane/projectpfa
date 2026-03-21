@@ -16,6 +16,7 @@ import type { OrderWithRelations } from "../../_components/orders-table-columns"
 import { exportTableToCSV } from "@/lib/export"
 
 import { Separator } from "@/components/ui/separator"
+import { ConfirmOrdersDialog } from "../../_components/confirm-orders-dialog"
 import { SendToProcessingDialog } from "../../_components/send-to-processing-dialog"
 import { PermissionGate } from "@/components/auth/permission-gate"
 import {
@@ -44,6 +45,7 @@ interface NewOrdersActionBarProps {
   isSellerContext?: boolean
   dictionary?: Record<string, any>
   sendToProcessingDictionary?: Record<string, any>
+  confirmOrdersDictionary?: Record<string, any>
 }
 
 export function NewOrdersActionBar({
@@ -51,11 +53,14 @@ export function NewOrdersActionBar({
   isSellerContext = false,
   dictionary,
   sendToProcessingDictionary,
+  confirmOrdersDictionary,
 }: NewOrdersActionBarProps) {
   const rows = table.getFilteredSelectedRowModel().rows
   const [isPending, startTransition] = React.useTransition()
   const [currentAction, setCurrentAction] = React.useState<Action | null>(null)
   const [showConfirmDialog, setShowConfirmDialog] = React.useState(false)
+  const [showConfirmOrdersDialog, setShowConfirmOrdersDialog] =
+    React.useState(false)
 
   const getIsActionPending = React.useCallback(
     (action: Action) => isPending && currentAction === action,
@@ -64,11 +69,14 @@ export function NewOrdersActionBar({
 
   // Check if selected orders are all not confirmed or all confirmed
   const selectedStatuses = React.useMemo(() => {
-    const statuses = new Set(rows.map((row) => row.original.status))
+    const statuses = new Set(rows.map((row) => row.original.status as string))
     return {
-      hasNotConfirmed: statuses.has("NOT_CONFIRMED"),
+      hasNotConfirmed:
+        statuses.has("NOT_CONFIRMED") || statuses.has("FORCE_CONFIRMED"),
       hasConfirmed: statuses.has("CONFIRMED"),
-      allNotConfirmed: statuses.size === 1 && statuses.has("NOT_CONFIRMED"),
+      allNotConfirmed:
+        statuses.size === 1 &&
+        (statuses.has("NOT_CONFIRMED") || statuses.has("FORCE_CONFIRMED")),
       allConfirmed: statuses.size === 1 && statuses.has("CONFIRMED"),
     }
   }, [rows])
@@ -89,11 +97,31 @@ export function NewOrdersActionBar({
     [rows]
   )
 
+  const ordersToConfirm = React.useMemo(
+    () =>
+      rows
+        .filter((row) => {
+          const status = row.original.status as string
+          return status === "NOT_CONFIRMED" || status === "FORCE_CONFIRMED"
+        })
+        .map((row) => ({
+          id: row.original.id,
+          orderNumber: row.original.orderNumber,
+          customerName: row.original.customer.name,
+          itemsCount: row.original.orderItems.reduce(
+            (sum, item) => sum + item.quantity,
+            0
+          ),
+        })),
+    [rows]
+  )
+
   const onConfirmOrders = React.useCallback(() => {
     setCurrentAction("confirm")
-    const notConfirmedOrders = rows.filter(
-      (row) => row.original.status === "NOT_CONFIRMED"
-    )
+    const notConfirmedOrders = rows.filter((row) => {
+      const status = row.original.status as string
+      return status === "NOT_CONFIRMED" || status === "FORCE_CONFIRMED"
+    })
     startTransition(async () => {
       const { error } = await updateOrders({
         ids: notConfirmedOrders.map((row) => row.original.id),
@@ -105,11 +133,15 @@ export function NewOrdersActionBar({
         return
       }
       table.toggleAllRowsSelected(false)
+      setShowConfirmOrdersDialog(false)
       toast.success(
-        dictionary?.toasts?.confirmed?.replace("{count}", String(notConfirmedOrders.length)) ?? `${notConfirmedOrders.length} order(s) confirmed successfully`
+        dictionary?.toasts?.confirmed?.replace(
+          "{count}",
+          String(notConfirmedOrders.length)
+        ) ?? `${notConfirmedOrders.length} order(s) confirmed successfully`
       )
     })
-  }, [rows, table])
+  }, [rows, table, dictionary])
 
   const onReturnToNotConfirmed = React.useCallback(() => {
     setCurrentAction("return-to-not-confirmed")
@@ -128,7 +160,10 @@ export function NewOrdersActionBar({
       }
       table.toggleAllRowsSelected(false)
       toast.success(
-        dictionary?.toasts?.returned?.replace("{count}", String(confirmedOrders.length)) ?? `${confirmedOrders.length} order(s) returned to not confirmed`
+        dictionary?.toasts?.returned?.replace(
+          "{count}",
+          String(confirmedOrders.length)
+        ) ?? `${confirmedOrders.length} order(s) returned to not confirmed`
       )
     })
   }, [rows, table])
@@ -149,7 +184,12 @@ export function NewOrdersActionBar({
       }
       table.toggleAllRowsSelected(false)
       setShowConfirmDialog(false)
-      toast.success(dictionary?.toasts?.sentToProcessing?.replace("{count}", String(confirmedOrders.length)) ?? `${confirmedOrders.length} order(s) sent to processing`)
+      toast.success(
+        dictionary?.toasts?.sentToProcessing?.replace(
+          "{count}",
+          String(confirmedOrders.length)
+        ) ?? `${confirmedOrders.length} order(s) sent to processing`
+      )
     })
   }, [rows, table])
 
@@ -193,9 +233,12 @@ export function NewOrdersActionBar({
             {selectedStatuses.hasNotConfirmed && (
               <DataTableActionBarAction
                 size="icon"
-                tooltip={dictionary?.confirmNotConfirmed ?? "Confirm selected not confirmed orders"}
+                tooltip={
+                  dictionary?.confirmNotConfirmed ??
+                  "Confirm selected not confirmed orders"
+                }
                 isPending={getIsActionPending("confirm")}
-                onClick={onConfirmOrders}
+                onClick={() => setShowConfirmOrdersDialog(true)}
               >
                 <CheckCircle />
               </DataTableActionBarAction>
@@ -206,7 +249,10 @@ export function NewOrdersActionBar({
             {selectedStatuses.hasConfirmed && !isSellerContext && (
               <DataTableActionBarAction
                 size="icon"
-                tooltip={dictionary?.sendToProcessing ?? "Send confirmed orders to Processing"}
+                tooltip={
+                  dictionary?.sendToProcessing ??
+                  "Send confirmed orders to Processing"
+                }
                 isPending={getIsActionPending("send-to-processing")}
                 onClick={() => setShowConfirmDialog(true)}
               >
@@ -219,7 +265,10 @@ export function NewOrdersActionBar({
             {selectedStatuses.hasConfirmed && isSellerContext && (
               <DataTableActionBarAction
                 size="icon"
-                tooltip={dictionary?.returnToNotConfirmed ?? "Return confirmed orders to Not Confirmed"}
+                tooltip={
+                  dictionary?.returnToNotConfirmed ??
+                  "Return confirmed orders to Not Confirmed"
+                }
                 isPending={getIsActionPending("return-to-not-confirmed")}
                 onClick={onReturnToNotConfirmed}
               >
@@ -257,6 +306,15 @@ export function NewOrdersActionBar({
         onConfirm={onSendToProcessingConfirm}
         isPending={getIsActionPending("send-to-processing")}
         dictionary={sendToProcessingDictionary}
+      />
+
+      <ConfirmOrdersDialog
+        open={showConfirmOrdersDialog}
+        onOpenChange={setShowConfirmOrdersDialog}
+        orders={ordersToConfirm}
+        onConfirm={onConfirmOrders}
+        isPending={getIsActionPending("confirm")}
+        dictionary={confirmOrdersDictionary}
       />
     </>
   )

@@ -184,6 +184,11 @@ const PERMISSIONS = [
   { name: "orders:create", module: "orders", description: "Create orders" },
   { name: "orders:update", module: "orders", description: "Update orders" },
   { name: "orders:cancel", module: "orders", description: "Cancel orders" },
+  {
+    name: "orders:force-confirm:manage",
+    module: "orders",
+    description: "Manage force confirm risk policies",
+  },
 
   // ========================
   // Delivery Fees
@@ -501,6 +506,7 @@ const ROLE_POLICIES = {
     "orders:create",
     "orders:update",
     "orders:cancel",
+    "orders:force-confirm:manage",
     // Delivery
     "delivery:view",
     "delivery:approve-requests",
@@ -879,22 +885,41 @@ async function main() {
     })
 
     // Local delivery from warehouse
-    await prisma.deliveryFee.upsert({
+    const localDeliveryFee = await prisma.deliveryFee.upsert({
       where: { reference: "warehouse-local-ny" },
       update: {
         city: "New York",
-        warehouseId: warehouse.id,
         fee: 5.0,
         returnFee: 2.5,
         isDefault: false,
+        deliveryType: "LOCAL",
       },
       create: {
         reference: "warehouse-local-ny",
         city: "New York",
-        warehouseId: warehouse.id,
         fee: 5.0,
         returnFee: 2.5,
         isDefault: false,
+        deliveryType: "LOCAL",
+      },
+    })
+
+    await prisma.deliveryFeeWarehouse.upsert({
+      where: {
+        deliveryFeeId_warehouseId: {
+          deliveryFeeId: localDeliveryFee.id,
+          warehouseId: warehouse.id,
+        },
+      },
+      update: {
+        isVisible: true,
+        isLocalFeeLink: true,
+      },
+      create: {
+        deliveryFeeId: localDeliveryFee.id,
+        warehouseId: warehouse.id,
+        isVisible: true,
+        isLocalFeeLink: true,
       },
     })
   }

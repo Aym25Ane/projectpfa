@@ -1,0 +1,1 @@
+-- Placeholder migration restored from applied history.

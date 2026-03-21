@@ -16,7 +16,7 @@ export interface OrderCartItem {
   availableStock: number
   imageUrl?: string
   addedAt: Date
-  addMethod: 'SCANNER' | 'MANUAL'
+  addMethod: "SCANNER" | "MANUAL"
 }
 
 // Order cart state
@@ -46,6 +46,8 @@ export interface CustomerInfo {
   notes?: string
   deliveryFeeId?: number
   deliveryFee?: number
+  riskDecision?: "NORMAL" | "FORCE_CONFIRMED"
+  riskReasons?: string[]
 }
 
 // Customer with order history
@@ -57,6 +59,21 @@ export interface CustomerWithHistory {
   blacklistReason?: string | null
   totalOrders: number
   totalSpent: number
+  orderCountsByStatus?: {
+    NOT_CONFIRMED: number
+    FORCE_CONFIRMED: number
+    CONFIRMED: number
+    IN_DELIVERY: number
+    COMPLETED: number
+    RETURNED: number
+    CANCELLED: number
+  }
+  returnedBreakdown?: Array<{
+    status: string
+    count: number
+  }>
+  riskDecision?: "NORMAL" | "FORCE_CONFIRMED"
+  riskReasons?: string[]
   lastOrderAt?: Date
   recentOrders: Array<{
     id: number
@@ -117,13 +134,13 @@ export interface ProductStockForOrder {
 // Search params for order creation
 export interface OrderCreationSearchParams {
   warehouseId?: string
-  step?: '1' | '2' | '3' // warehouse -> products -> customer-info
-  mode?: 'scanner' | 'manual'
+  step?: "1" | "2" | "3" // warehouse -> products -> customer-info
+  mode?: "scanner" | "manual"
 }
 
 // Order creation mode
 export interface OrderCreationMode {
-  mode: 'SCANNER' | 'MANUAL'
+  mode: "SCANNER" | "MANUAL"
 }
 
 // Manual product selection for orders
@@ -142,6 +159,9 @@ export interface OrderCreationResult {
   totalItems?: number
   totalValue?: number
   deliveryFeeAmount?: number
+  status?: "NOT_CONFIRMED" | "FORCE_CONFIRMED" | "CONFIRMED"
+  riskDecision?: "NORMAL" | "FORCE_CONFIRMED"
+  riskReasons?: string[]
   error?: string
   message?: string
 }
@@ -150,7 +170,13 @@ export interface OrderCreationResult {
 export interface OrderActivityLogEntry {
   id: string
   timestamp: Date
-  type: 'SCAN' | 'MANUAL_ADD' | 'REMOVE' | 'UPDATE' | 'ERROR' | 'CUSTOMER_LOOKUP'
+  type:
+    | "SCAN"
+    | "MANUAL_ADD"
+    | "REMOVE"
+    | "UPDATE"
+    | "ERROR"
+    | "CUSTOMER_LOOKUP"
   message: string
   productName?: string
   variantDetails?: string
@@ -165,7 +191,7 @@ export interface WarehouseSelectionStep {
   warehouses: WarehouseForOrder[]
 }
 
-// Product selection step  
+// Product selection step
 export interface ProductSelectionStep {
   selectedWarehouseId: number
   cart: OrderCart

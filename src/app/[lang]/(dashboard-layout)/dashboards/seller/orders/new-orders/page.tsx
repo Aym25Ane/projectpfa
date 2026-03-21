@@ -30,7 +30,10 @@ interface SellerNewOrdersPageProps {
 export default async function SellerNewOrdersPage(
   props: SellerNewOrdersPageProps
 ) {
-  const [searchParams, { lang }] = await Promise.all([props.searchParams, props.params])
+  const [searchParams, { lang }] = await Promise.all([
+    props.searchParams,
+    props.params,
+  ])
   const search = getOrdersSchema.parse(searchParams)
 
   const dictionary = await getDictionary(lang)
@@ -62,7 +65,7 @@ export default async function SellerNewOrdersPage(
   // Get new orders (pending + confirmed) for effective seller
   const promises = Promise.all([
     getOrders(search, undefined, effectiveSellerId, {
-      statusFilter: ["NOT_CONFIRMED", "CONFIRMED"],
+      statusFilter: ["NOT_CONFIRMED", "FORCE_CONFIRMED", "CONFIRMED"],
     }),
     getOrderStatusCounts(undefined, effectiveSellerId),
     getOrderPaymentStatusCounts(undefined, effectiveSellerId),
@@ -73,9 +76,12 @@ export default async function SellerNewOrdersPage(
     <Shell className="gap-2">
       <div className="flex flex-col space-y-2 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{listDict?.newOrders?.title ?? "New Orders"}</h1>
+          <h1 className="text-2xl font-bold tracking-tight">
+            {listDict?.newOrders?.title ?? "New Orders"}
+          </h1>
           <p className="text-muted-foreground">
-            {listDict?.newOrders?.description ?? "Your orders awaiting confirmation and processing"}
+            {listDict?.newOrders?.description ??
+              "Your orders awaiting confirmation and processing"}
           </p>
         </div>
       </div>
@@ -102,7 +108,11 @@ export default async function SellerNewOrdersPage(
           />
         }
       >
-        <NewOrdersTable promises={promises} isSellerContext dictionary={listDict} />
+        <NewOrdersTable
+          promises={promises}
+          isSellerContext
+          dictionary={listDict}
+        />
       </React.Suspense>
     </Shell>
   )

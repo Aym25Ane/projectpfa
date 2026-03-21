@@ -25,6 +25,7 @@ import { ensureLocalizedPathname } from "@/lib/i18n"
 import { cn, formatCurrency } from "@/lib/utils"
 
 import { toast } from "@/hooks/use-toast"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -65,6 +66,9 @@ export function SellerOrderCreation({
   const [cartItems, setCartItems] = React.useState<OrderCartItem[]>([])
   const [orderNotes, setOrderNotes] = React.useState("")
   const [isConfirmed, setIsConfirmed] = React.useState(false)
+  const [forceConfirmed, setForceConfirmed] = React.useState(false)
+  const [forceReasons, setForceReasons] = React.useState<string[]>([])
+  const [ackForceConfirmed, setAckForceConfirmed] = React.useState(false)
   const [isCreatingOrder, setIsCreatingOrder] = React.useState(false)
 
   // ── Product Dialog State ──
@@ -113,6 +117,7 @@ export function SellerOrderCreation({
   const productDialogDictionary = dictionary?.productDialog
   const cartTableDictionary = dictionary?.cartTable
   const notesFormDictionary = dictionary?.notesForm
+  const forceConfirmDictionary = dictionary?.forceConfirm
 
   // ── Helpers ──
   const formatItemsBadge = (count: number) => {
@@ -130,8 +135,7 @@ export function SellerOrderCreation({
   ) => {
     if (!template) return undefined
     return Object.entries(values).reduce(
-      (acc, [key, value]) =>
-        acc.replace(new RegExp(`{${key}}`, "g"), value),
+      (acc, [key, value]) => acc.replace(new RegExp(`{${key}}`, "g"), value),
       template
     )
   }
@@ -188,12 +192,17 @@ export function SellerOrderCreation({
     setCartItems([])
   }
 
-  const handleCustomerInfoComplete = React.useCallback(
-    (info: CustomerInfo) => {
-      setCustomerInfo(info)
-    },
-    []
-  )
+  const handleCustomerInfoComplete = React.useCallback((info: CustomerInfo) => {
+    setCustomerInfo(info)
+    const isForce = info.riskDecision === "FORCE_CONFIRMED"
+    setForceConfirmed(isForce)
+    setForceReasons(info.riskReasons ?? [])
+    if (isForce) {
+      setIsConfirmed(false)
+    } else {
+      setAckForceConfirmed(false)
+    }
+  }, [])
 
   const handleAddToCart = (item: OrderCartItem) => {
     setCartItems((prev) => {
@@ -254,6 +263,19 @@ export function SellerOrderCreation({
       return
     }
 
+    if (forceConfirmed && !ackForceConfirmed) {
+      toast({
+        title:
+          dictionary?.toasts?.forceConfirmAckRequired?.title ??
+          "Acknowledgement required",
+        description:
+          dictionary?.toasts?.forceConfirmAckRequired?.description ??
+          "Please acknowledge Force Confirmed liability before creating this order.",
+        variant: "destructive",
+      })
+      return
+    }
+
     setIsCreatingOrder(true)
     try {
       const orderData = {
@@ -276,9 +298,11 @@ export function SellerOrderCreation({
         deliveryFeeId: customerInfo.deliveryFeeId || 1,
         deliveryFeeAmount: customerInfo.deliveryFee || 0,
         paymentMethod: "CASH_ON_DELIVERY" as const,
-        status: isConfirmed
-          ? ("CONFIRMED" as const)
-          : ("NOT_CONFIRMED" as const),
+        status: forceConfirmed
+          ? ("FORCE_CONFIRMED" as const)
+          : isConfirmed
+            ? ("CONFIRMED" as const)
+            : ("NOT_CONFIRMED" as const),
         notes: orderNotes || undefined,
       }
 
@@ -344,10 +368,7 @@ export function SellerOrderCreation({
           </SelectTrigger>
           <SelectContent>
             {warehouses.map((warehouse) => (
-              <SelectItem
-                key={warehouse.id}
-                value={warehouse.id.toString()}
-              >
+              <SelectItem key={warehouse.id} value={warehouse.id.toString()}>
                 <div className="flex items-center gap-2">
                   <Building2 className="h-4 w-4" />
                   <span>{warehouse.name}</span>
@@ -483,8 +504,7 @@ export function SellerOrderCreation({
               <ShoppingCart className="h-4 w-4" />
             </div>
             <span className="text-sm font-semibold">
-              {stepsDictionary?.cart?.title?.replace(/^\d+\.\s*/, "") ??
-                "Cart"}
+              {stepsDictionary?.cart?.title?.replace(/^\d+\.\s*/, "") ?? "Cart"}
             </span>
             <Badge className="border-0 bg-orange-100 text-xs text-orange-700 hover:bg-orange-200 dark:bg-orange-500/20 dark:text-orange-400">
               {formatItemsBadge(totalItems)}
@@ -519,7 +539,9 @@ export function SellerOrderCreation({
               <span className="text-xs text-muted-foreground">
                 {totalsDictionary?.items ?? "Cost"}
               </span>
-              <p className="font-semibold tabular-nums">{formatAmount(totalCostPrice)}</p>
+              <p className="font-semibold tabular-nums">
+                {formatAmount(totalCostPrice)}
+              </p>
             </div>
             <div className="rounded-lg bg-muted/50 p-2.5">
               <span className="text-xs text-muted-foreground">
@@ -558,24 +580,66 @@ export function SellerOrderCreation({
           </div>
 
           {/* Confirm checkbox */}
+          {forceConfirmed && (
+            <Alert className="border-amber-300 bg-amber-50 text-amber-900">
+              <AlertDescription className="space-y-2">
+                <p className="font-medium">
+                  {forceConfirmDictionary?.alertTitle ??
+                    "Force Confirmed order detected"}
+                </p>
+                {forceReasons.length > 0 ? (
+                  <p className="text-xs">{forceReasons.join(" • ")}</p>
+                ) : null}
+                <p className="text-xs">
+                  {forceConfirmDictionary?.liabilityNote ??
+                    "If this client refuses delivery (رفض), the return fee will be charged to you."}
+                </p>
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="ack-force-confirmed"
+                    checked={ackForceConfirmed}
+                    onCheckedChange={(checked) =>
+                      setAckForceConfirmed(checked === true)
+                    }
+                  />
+                  <label
+                    htmlFor="ack-force-confirmed"
+                    className="text-xs font-medium"
+                  >
+                    {forceConfirmDictionary?.ackLabel ??
+                      "I understand and accept seller liability for refusal returns."}
+                  </label>
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
+
           <div className="flex items-center gap-2">
             <Checkbox
               id="confirm-order"
               checked={isConfirmed}
+              disabled={forceConfirmed}
               onCheckedChange={(checked) => setIsConfirmed(checked === true)}
             />
             <label
               htmlFor="confirm-order"
               className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
             >
-              {stepsDictionary?.notes?.confirmLabel ?? "Mark as confirmed"}
+              {forceConfirmed
+                ? (forceConfirmDictionary?.statusForcedLabel ??
+                  "Status set to Force Confirmed by risk policy")
+                : (stepsDictionary?.notes?.confirmLabel ?? "Mark as confirmed")}
             </label>
           </div>
 
           {/* Create button */}
           <Button
             onClick={handleCreateOrder}
-            disabled={isCreatingOrder || cartItems.length === 0}
+            disabled={
+              isCreatingOrder ||
+              cartItems.length === 0 ||
+              (forceConfirmed && !ackForceConfirmed)
+            }
             size="lg"
             className="w-full touch-manipulation"
           >

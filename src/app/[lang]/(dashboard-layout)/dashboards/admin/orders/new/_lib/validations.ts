@@ -47,7 +47,10 @@ export const customerInfoSchema = z.object({
   phone: z
     .string()
     .min(10, "Phone number must be at least 10 digits")
-    .regex(moroccanPhoneRegex, "Phone must be a valid Moroccan number (+212XXXXXXXXX or 0XXXXXXXXX)"),
+    .regex(
+      moroccanPhoneRegex,
+      "Phone must be a valid Moroccan number (+212XXXXXXXXX or 0XXXXXXXXX)"
+    ),
   address: z.string().min(1, "Address is required"),
   city: z.string().min(1, "City is required"),
   notes: z.string().optional(),
@@ -58,7 +61,10 @@ export const customerLookupSchema = z.object({
   phone: z
     .string()
     .min(10, "Phone number must be at least 10 digits")
-    .regex(moroccanPhoneRegex, "Phone must be a valid Moroccan number (+212XXXXXXXXX or 0XXXXXXXXX)"),
+    .regex(
+      moroccanPhoneRegex,
+      "Phone must be a valid Moroccan number (+212XXXXXXXXX or 0XXXXXXXXX)"
+    ),
 })
 
 // Order creation validation
@@ -80,7 +86,9 @@ export const createOrderSchema = z.object({
   deliveryFeeId: z.number().int().positive(),
   deliveryFeeAmount: z.number().positive(), // Actual delivery fee amount for stats
   paymentMethod: z.enum(["CASH_ON_DELIVERY", "CREDIT_CARD", "BANK_TRANSFER"]),
-  status: z.enum(["NOT_CONFIRMED", "CONFIRMED"]).default("NOT_CONFIRMED"),
+  status: z
+    .enum(["NOT_CONFIRMED", "FORCE_CONFIRMED", "CONFIRMED"])
+    .default("NOT_CONFIRMED"),
   notes: z.string().optional(),
 })
 

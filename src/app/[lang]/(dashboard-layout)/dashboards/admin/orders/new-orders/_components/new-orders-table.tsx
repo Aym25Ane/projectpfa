@@ -40,6 +40,7 @@ interface NewOrdersTableProps {
     actionBar?: Record<string, any>
     deleteDialog?: Record<string, any>
     sendToProcessingDialog?: Record<string, any>
+    confirmOrdersDialog?: Record<string, any>
     dataTable?: Record<string, any>
   }
 }
@@ -124,7 +125,13 @@ export function NewOrdersTable({
             </Link>
           </Button>
         </DataTableToolbar>
-        <NewOrdersActionBar table={table} isSellerContext={isSellerContext} dictionary={dictionary?.actionBar} sendToProcessingDictionary={dictionary?.sendToProcessingDialog} />
+        <NewOrdersActionBar
+          table={table}
+          isSellerContext={isSellerContext}
+          dictionary={dictionary?.actionBar}
+          sendToProcessingDictionary={dictionary?.sendToProcessingDialog}
+          confirmOrdersDictionary={dictionary?.confirmOrdersDialog}
+        />
       </DataTable>
       <DeleteOrdersDialog
         open={rowAction?.variant === "delete"}

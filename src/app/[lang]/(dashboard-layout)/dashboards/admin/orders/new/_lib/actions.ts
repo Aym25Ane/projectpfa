@@ -15,6 +15,8 @@ import type {
 import { requirePermission } from "@/lib/authorize"
 import { getEffectiveSellerId } from "@/lib/data-scope"
 import { notifyNewOrder } from "@/lib/notifications"
+import { evaluateForceConfirmRisk } from "@/lib/order-risk/engine"
+import { resolveOrderStatusFromRisk } from "@/lib/order-risk/order-status"
 import { db } from "@/lib/prisma"
 
 import {
@@ -206,7 +208,11 @@ export async function lookupCustomerByPhone(phone: string) {
 
     const validatedInput = customerLookupSchema.parse({ phone })
 
-    const customer = await getCustomerByPhone(validatedInput.phone)
+    const effectiveSellerId = await getEffectiveSellerId(session.user.id)
+    const customer = await getCustomerByPhone(
+      validatedInput.phone,
+      effectiveSellerId
+    )
 
     return {
       success: true,
@@ -346,20 +352,53 @@ export async function createOrder(
         // Note: totalPrice now only includes products, no delivery fee
         // deliveryFeeAmount is stored separately for stats/benefits calculation
 
-        // Create order
-        const order = await tx.order.create({
-          data: {
-            orderNumber,
-            sellerId: effectiveSellerId, // Use effective seller (parent for team members)
+        const risk = await evaluateForceConfirmRisk(
+          {
             customerId,
-            address: validatedInput.customerInfo.address,
-            deliveryFeeId: validatedInput.deliveryFeeId,
-            deliveryFeeAmount: validatedInput.deliveryFeeAmount, // Store actual delivery fee
-            totalPrice, // Only product prices, no delivery fee
-            paymentMethod: validatedInput.paymentMethod,
-            status: validatedInput.status, // Use the status from input
-            notes: validatedInput.notes,
-            fulfillmentWarehouseId: validatedInput.warehouseId,
+            sellerId: effectiveSellerId,
+          },
+          tx
+        )
+
+        const effectiveStatus = resolveOrderStatusFromRisk(
+          validatedInput.status,
+          risk.decision
+        )
+
+        // Create order
+        const orderCreateData: any = {
+          orderNumber,
+          sellerId: effectiveSellerId, // Use effective seller (parent for team members)
+          customerId,
+          address: validatedInput.customerInfo.address,
+          deliveryFeeId: validatedInput.deliveryFeeId,
+          deliveryFeeAmount: validatedInput.deliveryFeeAmount, // Store actual delivery fee
+          totalPrice, // Only product prices, no delivery fee
+          paymentMethod: validatedInput.paymentMethod,
+          status: effectiveStatus,
+          notes: validatedInput.notes,
+          fulfillmentWarehouseId: validatedInput.warehouseId,
+        }
+
+        const order = await tx.order.create({
+          data: orderCreateData,
+        })
+
+        await (
+          tx as unknown as {
+            orderRiskAssessment: { create: (args: any) => Promise<any> }
+          }
+        ).orderRiskAssessment.create({
+          data: {
+            orderId: order.id,
+            customerId,
+            sellerId: effectiveSellerId,
+            policyId: risk.policyId,
+            policyVersion: risk.policyVersion,
+            decision: risk.decision,
+            score: risk.score,
+            triggeredRules: risk.triggeredRules,
+            metricsSnapshot: risk.metricsSnapshot,
           },
         })
 
@@ -382,7 +421,10 @@ export async function createOrder(
             },
           })
 
-          if (validatedInput.status === "NOT_CONFIRMED") {
+          if (
+            effectiveStatus === "NOT_CONFIRMED" ||
+            effectiveStatus === "FORCE_CONFIRMED"
+          ) {
             // For PENDING orders: only reserve the quantity in warehouse stock
             await tx.warehouseStock.update({
               where: { id: item.warehouseStockId },
@@ -406,7 +448,7 @@ export async function createOrder(
                 notes: `Order created as not confirmed - reserved quantity - ${orderNumber}`,
               },
             })
-          } else if (validatedInput.status === "CONFIRMED") {
+          } else if (effectiveStatus === "CONFIRMED") {
             // For CONFIRMED orders: follow the same lifecycle as NOT_CONFIRMED → CONFIRMED
             // Step 1: Reserve the stock (same as NOT_CONFIRMED path)
             // Step 2: Confirm the reservation (decrement both quantity and reserved)
@@ -437,7 +479,11 @@ export async function createOrder(
           }
         }
 
-        return order
+        return {
+          order,
+          effectiveStatus,
+          risk,
+        }
       },
       {
         timeout: 60000, // 60 seconds timeout
@@ -464,23 +510,24 @@ export async function createOrder(
     await logTeamMemberActivity({
       action: ActivityTypes.ORDER_CREATED,
       resourceType: "order",
-      resourceId: String(result.id),
+      resourceId: String(result.order.id),
       metadata: {
-        orderNumber: result.orderNumber,
+        orderNumber: result.order.orderNumber,
         totalItems,
-        totalValue: result.totalPrice,
-        status: validatedInput.status,
+        totalValue: result.order.totalPrice,
+        status: result.effectiveStatus,
+        riskDecision: result.risk.decision,
       },
     })
 
     // Send notification to warehouse manager and admins
     // This is non-blocking - we don't wait for the notification to be sent
     notifyNewOrder({
-      orderId: result.id,
-      orderNumber: result.orderNumber,
+      orderId: result.order.id,
+      orderNumber: result.order.orderNumber,
       sellerId: effectiveSellerId,
       warehouseId: validatedInput.warehouseId,
-      totalPrice: result.totalPrice,
+      totalPrice: result.order.totalPrice,
       totalItems,
       sellerStoreName: seller.storeName || seller.firstName || undefined,
     }).catch((err) => {
@@ -493,12 +540,18 @@ export async function createOrder(
 
     return {
       success: true,
-      orderId: result.id,
-      orderNumber: result.orderNumber,
+      orderId: result.order.id,
+      orderNumber: result.order.orderNumber,
       totalItems,
-      totalValue: result.totalPrice,
-      deliveryFeeAmount: result.deliveryFeeAmount,
-      message: `Successfully created order ${result.orderNumber} with ${totalItems} items`,
+      totalValue: result.order.totalPrice,
+      deliveryFeeAmount: result.order.deliveryFeeAmount,
+      message: `Successfully created order ${result.order.orderNumber} with ${totalItems} items`,
+      status: result.effectiveStatus as
+        | "NOT_CONFIRMED"
+        | "FORCE_CONFIRMED"
+        | "CONFIRMED",
+      riskDecision: result.risk.decision,
+      riskReasons: result.risk.reasons,
     }
   } catch (error) {
     console.error("Error creating order:", error)

@@ -52,7 +52,9 @@ async function OrderDetailsContent({
   }
 
   const canEdit =
-    order.status === "NOT_CONFIRMED" || order.status === "CONFIRMED"
+    order.status === "NOT_CONFIRMED" ||
+    order.status === "FORCE_CONFIRMED" ||
+    order.status === "CONFIRMED"
 
   return (
     <UnifiedOrderDetails

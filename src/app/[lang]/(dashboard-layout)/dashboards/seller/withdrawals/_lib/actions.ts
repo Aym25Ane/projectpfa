@@ -8,6 +8,11 @@ import type { CancelWithdrawalSchema, CreateWithdrawalSchema } from "./schemas"
 import { requirePermission } from "@/lib/authorize"
 import { getEffectiveSellerId } from "@/lib/data-scope"
 import { getErrorMessage } from "@/lib/handle-error"
+import {
+  attachPendingLiabilitiesToWithdrawal,
+  detachLiabilitiesFromWithdrawal,
+  getSellerPendingLiabilitySummary,
+} from "@/lib/liability/service"
 import { db } from "@/lib/prisma"
 
 import { cancelWithdrawalSchema, createWithdrawalSchema } from "./schemas"
@@ -131,18 +136,21 @@ export async function createWithdrawalRequestForAll(input?: {
 
     const effectiveSellerId = await getEffectiveSellerId(session.user.id)
 
-    // Get ALL available benefits for this seller
-    const benefits = await db.orderBenefit.findMany({
-      where: {
-        sellerId: effectiveSellerId,
-        withdrawalStatus: "AVAILABLE",
-        isVoided: false,
-      },
-      select: {
-        id: true,
-        benefitAmount: true,
-      },
-    })
+    const [benefits, pendingLiability] = await Promise.all([
+      // Get ALL available benefits for this seller
+      db.orderBenefit.findMany({
+        where: {
+          sellerId: effectiveSellerId,
+          withdrawalStatus: "AVAILABLE",
+          isVoided: false,
+        },
+        select: {
+          id: true,
+          benefitAmount: true,
+        },
+      }),
+      getSellerPendingLiabilitySummary(effectiveSellerId),
+    ])
 
     if (benefits.length === 0) {
       return {
@@ -152,7 +160,8 @@ export async function createWithdrawalRequestForAll(input?: {
     }
 
     // Calculate total amount (can include negative benefits)
-    const totalAmount = benefits.reduce((sum, b) => sum + b.benefitAmount, 0)
+    const grossAmount = benefits.reduce((sum, b) => sum + b.benefitAmount, 0)
+    const totalAmount = grossAmount - pendingLiability.amount
 
     // Validation: Total must be positive
     if (totalAmount <= 0) {
@@ -201,7 +210,25 @@ export async function createWithdrawalRequestForAll(input?: {
         },
       })
 
-      return newWithdrawal
+      await attachPendingLiabilitiesToWithdrawal(
+        effectiveSellerId,
+        newWithdrawal.id,
+        tx
+      )
+
+      const attachedLiability = await tx.sellerLiabilityCharge.aggregate({
+        where: {
+          sellerId: effectiveSellerId,
+          status: "PENDING",
+          withdrawalId: newWithdrawal.id,
+        },
+        _sum: { amount: true },
+      })
+
+      return {
+        ...newWithdrawal,
+        liabilityDeductionAmount: attachedLiability._sum.amount ?? 0,
+      }
     })
 
     revalidateTag("withdrawals")
@@ -213,6 +240,9 @@ export async function createWithdrawalRequestForAll(input?: {
       withdrawalId: withdrawal.id,
       withdrawalNumber: withdrawal.withdrawalNumber,
       amount: totalAmount,
+      grossAmount,
+      liabilityDeductionAmount: withdrawal.liabilityDeductionAmount,
+      liabilityCount: pendingLiability.count,
       orderCount: benefits.length,
     }
   } catch (error) {
@@ -282,6 +312,8 @@ export async function cancelWithdrawalRequest(input: CancelWithdrawalSchema) {
           withdrawalId: null,
         },
       })
+
+      await detachLiabilitiesFromWithdrawal(withdrawal.id, tx)
     })
 
     revalidateTag("withdrawals")

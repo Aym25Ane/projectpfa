@@ -2,11 +2,14 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { Loader2, Wallet, AlertTriangle, CheckCircle2 } from "lucide-react"
 import { toast } from "sonner"
+import { AlertTriangle, CheckCircle2, Loader2, Wallet } from "lucide-react"
+
+import type { DictionaryType } from "@/lib/get-dictionary"
 
 import { formatPrice } from "@/lib/format"
-import type { DictionaryType } from "@/lib/get-dictionary"
+
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -17,19 +20,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/components/ui/alert"
-import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import { createWithdrawalRequestForAll } from "../_lib/actions"
 
 const MINIMUM_WITHDRAWAL_AMOUNT = 100
 
 interface RequestWithdrawalDialogProps {
   availableAmount: number
+  grossAvailableAmount: number
+  liabilityDeductionAmount: number
+  liabilityCount: number
   availableCount: number
   children: React.ReactNode
   dictionary: DictionaryType
@@ -37,6 +38,9 @@ interface RequestWithdrawalDialogProps {
 
 export function RequestWithdrawalDialog({
   availableAmount,
+  grossAvailableAmount,
+  liabilityDeductionAmount,
+  liabilityCount,
   availableCount,
   children,
   dictionary,
@@ -50,7 +54,8 @@ export function RequestWithdrawalDialog({
 
   const canWithdraw = availableAmount >= MINIMUM_WITHDRAWAL_AMOUNT
   const isNegative = availableAmount < 0
-  const isBelowMinimum = availableAmount > 0 && availableAmount < MINIMUM_WITHDRAWAL_AMOUNT
+  const isBelowMinimum =
+    availableAmount > 0 && availableAmount < MINIMUM_WITHDRAWAL_AMOUNT
 
   const handleSubmit = async () => {
     if (!canWithdraw) return
@@ -88,9 +93,7 @@ export function RequestWithdrawalDialog({
             <Wallet className="h-5 w-5" />
             {td.title}
           </DialogTitle>
-          <DialogDescription>
-            {td.description}
-          </DialogDescription>
+          <DialogDescription>{td.description}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
@@ -117,6 +120,27 @@ export function RequestWithdrawalDialog({
                   String(availableCount)
                 )}
               </div>
+              {liabilityDeductionAmount > 0 ? (
+                <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+                  <div>
+                    {(
+                      td.grossBeforeLiability ??
+                      "Gross before liability: {amount}"
+                    ).replace("{amount}", formatPrice(grossAvailableAmount))}
+                  </div>
+                  <div className="text-red-600">
+                    {(
+                      td.liabilityDeduction ??
+                      "Liability deduction ({count}): -{amount}"
+                    )
+                      .replace("{count}", String(liabilityCount))
+                      .replace(
+                        "{amount}",
+                        formatPrice(liabilityDeductionAmount)
+                      )}
+                  </div>
+                </div>
+              ) : null}
             </div>
           </div>
 
@@ -125,9 +149,7 @@ export function RequestWithdrawalDialog({
             <Alert variant="destructive">
               <AlertTriangle className="h-4 w-4" />
               <AlertTitle>{td.cannotWithdrawTitle}</AlertTitle>
-              <AlertDescription>
-                {td.negativeAmountMessage}
-              </AlertDescription>
+              <AlertDescription>{td.negativeAmountMessage}</AlertDescription>
             </Alert>
           )}
 
@@ -190,7 +212,10 @@ export function RequestWithdrawalDialog({
             ) : (
               <>
                 <Wallet className="mr-2 h-4 w-4" />
-                {td.requestButton.replace("{amount}", formatPrice(availableAmount))}
+                {td.requestButton.replace(
+                  "{amount}",
+                  formatPrice(availableAmount)
+                )}
               </>
             )}
           </Button>

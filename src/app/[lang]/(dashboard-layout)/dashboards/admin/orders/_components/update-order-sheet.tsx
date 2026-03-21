@@ -142,6 +142,9 @@ export function UpdateOrderSheet({
                         <SelectItem value="NOT_CONFIRMED">
                           Not Confirmed
                         </SelectItem>
+                        <SelectItem value="FORCE_CONFIRMED">
+                          Force Confirmed
+                        </SelectItem>
                         <SelectItem value="CONFIRMED">Confirmed</SelectItem>
                       </SelectContent>
                     </Select>

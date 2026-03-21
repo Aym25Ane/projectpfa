@@ -60,6 +60,8 @@ export const adminNavigationPermissions: NavigationPermissionMap = {
   "/dashboards/admin/orders/confirmed": "orders:view",
   "/dashboards/admin/orders/processing": "orders:view",
   "/dashboards/admin/orders/new": "orders:create",
+  "/dashboards/admin/orders/force-confirm-policies":
+    "orders:force-confirm:manage",
 
   // Content - Delivery
   "/dashboards/admin/delivery": "delivery:view",
@@ -361,6 +363,11 @@ export const ALL_NAVIGATION_PERMISSIONS = [
   { name: "orders:create", module: "orders", description: "Create orders" },
   { name: "orders:update", module: "orders", description: "Update orders" },
   { name: "orders:cancel", module: "orders", description: "Cancel orders" },
+  {
+    name: "orders:force-confirm:manage",
+    module: "orders",
+    description: "Manage force confirm risk policies",
+  },
 
   // Delivery Fees
   {
@@ -607,6 +614,7 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<string, string[] | "ALL"> = {
     "orders:create",
     "orders:update",
     "orders:cancel",
+    "orders:force-confirm:manage",
     "customers:view",
     "customers:manage",
     "delivery:approve-requests",

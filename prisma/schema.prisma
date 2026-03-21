@@ -178,6 +178,12 @@ model User {
   // Seller Team Management - If this user IS a team member
   teamMembership SellerTeamMember? @relation("TeamMemberUser")
 
+  // Force confirm risk system
+  forceConfirmPolicies        ForceConfirmPolicy[]   @relation("SellerForceConfirmPolicies")
+  forceConfirmPoliciesCreated ForceConfirmPolicy[]   @relation("ForceConfirmPolicyCreator")
+  orderRiskAssessments        OrderRiskAssessment[]  @relation("SellerOrderRiskAssessments")
+  sellerLiabilityCharges      SellerLiabilityCharge[] @relation("SellerLiabilityCharges")
+
   // Delivery Status Management
   statusMappingsConfigured DeliveryStatusMapping[] @relation("StatusMappingConfigurer")
   deliveryStatusChanges    DeliveryStatusHistory[] @relation("DeliveryStatusChanger")
@@ -1246,6 +1252,7 @@ model Customer {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   orders          Order[]
+  riskAssessments OrderRiskAssessment[]
 
   // POS relations
   posSales    POSSale[]
@@ -1293,6 +1300,13 @@ model Order {
 
   // Return item processing records
   itemReturns OrderItemReturn[] // Track individual item conditions when processing returns
+
+  // Risk & accountability
+  riskAssessments OrderRiskAssessment[]
+  liabilityCharges SellerLiabilityCharge[]
+
+  @@index([customerId, status, createdAt])
+  @@index([sellerId, status, createdAt])
 }
 
 // Update OrderItem model for warehouse-based order fulfillment
@@ -1322,12 +1336,134 @@ model OrderItem {
 
 enum OrderStatus {
   NOT_CONFIRMED
+  FORCE_CONFIRMED // Auto-flagged high-risk order; behaves like reserved stock until manually confirmed
   CONFIRMED
   PROCESSING // Orders in the operations stage - being actively worked on by admin/warehouse
   IN_DELIVERY // Order is with delivery company
   COMPLETED // Successfully delivered
   RETURNED // Returned after delivery attempt
   CANCELLED // Order cancelled at any stage
+}
+
+// ============ FORCE CONFIRM RISK SYSTEM ============
+
+enum ForceConfirmScope {
+  GLOBAL
+  SELLER
+}
+
+enum ForceConfirmDecision {
+  NORMAL
+  FORCE_CONFIRMED
+}
+
+enum ForceConfirmRuleType {
+  PENDING_ORDERS
+  IN_DELIVERY_ORDERS
+  RETURNED_ORDERS
+  REFUSED_DELIVERIES
+}
+
+enum ForceConfirmOperator {
+  GTE
+  GT
+  LTE
+  LT
+  EQ
+}
+
+model ForceConfirmPolicy {
+  id          String            @id @default(cuid())
+  name        String
+  scope       ForceConfirmScope @default(GLOBAL)
+  sellerId    String? // Required when scope = SELLER
+  isActive    Boolean           @default(false)
+  version     Int               @default(1)
+  notes       String?
+  createdById String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  seller    User?                @relation("SellerForceConfirmPolicies", fields: [sellerId], references: [id], onDelete: Cascade)
+  createdBy User?                @relation("ForceConfirmPolicyCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  rules     ForceConfirmRule[]
+  logs      OrderRiskAssessment[]
+
+  @@index([isActive, scope])
+  @@index([sellerId, isActive])
+}
+
+model ForceConfirmRule {
+  id            String               @id @default(cuid())
+  policyId      String
+  ruleType      ForceConfirmRuleType
+  operator      ForceConfirmOperator @default(GTE)
+  threshold     Int
+  windowDays    Int? // Optional rolling window in days; null means all-time
+  // Used only by RETURNED_ORDERS rule type to define which failed delivery statuses count as "returned"
+  returnedStatuses InternalDeliveryStatus[] @default([RETURNED, REFUSED, CANCELLED, NOT_PAID])
+  isHardTrigger Boolean              @default(true)
+  weight        Int                  @default(0)
+  enabled       Boolean              @default(true)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  policy ForceConfirmPolicy @relation(fields: [policyId], references: [id], onDelete: Cascade)
+
+  @@index([policyId, enabled])
+}
+
+model OrderRiskAssessment {
+  id              String               @id @default(cuid())
+  orderId         Int? // Null for pre-order lookup evaluations
+  customerId      Int
+  sellerId        String
+  policyId        String?
+  policyVersion   Int?
+  decision        ForceConfirmDecision
+  score           Int                  @default(0)
+  triggeredRules  Json                 @default("[]")
+  metricsSnapshot Json                 @default("{}")
+  createdAt       DateTime             @default(now())
+
+  order    Order?               @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  customer Customer             @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  seller   User                 @relation("SellerOrderRiskAssessments", fields: [sellerId], references: [id], onDelete: Cascade)
+  policy   ForceConfirmPolicy?  @relation(fields: [policyId], references: [id], onDelete: SetNull)
+
+  @@index([customerId, createdAt])
+  @@index([sellerId, createdAt])
+  @@index([decision, createdAt])
+  @@index([orderId])
+}
+
+enum SellerLiabilityChargeStatus {
+  PENDING
+  APPLIED
+  WAIVED
+}
+
+model SellerLiabilityCharge {
+  id             String                     @id @default(cuid())
+  orderId        Int
+  sellerId       String
+  amount         Float
+  reason         String
+  status         SellerLiabilityChargeStatus @default(PENDING)
+  withdrawalId   String?
+  appliedAt      DateTime?
+  idempotencyKey String                     @unique
+  notes          String?
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
+
+  order  Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  seller User  @relation("SellerLiabilityCharges", fields: [sellerId], references: [id], onDelete: Cascade)
+  withdrawal SellerWithdrawal? @relation(fields: [withdrawalId], references: [id], onDelete: SetNull)
+
+  @@index([sellerId, status, createdAt])
+  @@index([orderId])
+  @@index([withdrawalId])
 }
 
 // ============ INTERNAL DELIVERY STATUSES (OUR PLATFORM) ============
@@ -2459,6 +2595,7 @@ model SellerWithdrawal {
   approver User?          @relation("WithdrawalApprover", fields: [approvedById], references: [id])
   payer    User?          @relation("WithdrawalPayer", fields: [paidById], references: [id])
   benefits OrderBenefit[] // Orders included in this withdrawal
+  liabilityCharges SellerLiabilityCharge[]
 
   @@index([sellerId, status])
   @@index([status, requestedAt])

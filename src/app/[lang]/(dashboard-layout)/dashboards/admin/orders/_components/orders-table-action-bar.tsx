@@ -53,6 +53,12 @@ export function OrdersTableActionBar({
     return rows.some((row) => row.original.status === "CONFIRMED")
   }, [rows])
 
+  const hasForceConfirmedOrders = React.useMemo(() => {
+    return rows.some(
+      (row) => (row.original.status as string) === "FORCE_CONFIRMED"
+    )
+  }, [rows])
+
   // Check if all selected orders are confirmed (to enable ship)
   const allConfirmedOrders = React.useMemo(() => {
     return (
@@ -188,6 +194,9 @@ export function OrdersTableActionBar({
                 <SelectItem value="NOT_CONFIRMED">
                   Set to Not Confirmed
                 </SelectItem>
+                <SelectItem value="FORCE_CONFIRMED">
+                  Set to Force Confirmed
+                </SelectItem>
                 <SelectItem value="CONFIRMED">Set to Confirmed</SelectItem>
               </SelectGroup>
             </SelectContent>
@@ -246,11 +255,13 @@ export function OrdersTableActionBar({
             tooltip={
               hasConfirmedOrders
                 ? "Cannot delete confirmed orders"
-                : "Delete orders"
+                : hasForceConfirmedOrders
+                  ? "Cannot delete force confirmed orders"
+                  : "Delete orders"
             }
             isPending={getIsActionPending("delete")}
             onClick={onOrderDelete}
-            disabled={hasConfirmedOrders}
+            disabled={hasConfirmedOrders || hasForceConfirmedOrders}
           >
             <Trash2 />
           </DataTableActionBarAction>

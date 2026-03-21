@@ -10,6 +10,7 @@ import type {
 } from "../types"
 
 import { requirePermission } from "@/lib/authorize"
+import { evaluateForceConfirmRisk } from "@/lib/order-risk/engine"
 import { db } from "@/lib/prisma"
 
 // Get warehouses available for order creation
@@ -571,7 +572,8 @@ export async function validateProductVariantAssignmentForOrder(
 
 // Get customer by phone number - simplified for better performance
 export async function getCustomerByPhone(
-  phone: string
+  phone: string,
+  sellerId?: string
 ): Promise<CustomerWithHistory | null> {
   await requirePermission("orders:view")
 
@@ -597,6 +599,56 @@ export async function getCustomerByPhone(
         return null
       }
 
+      const [statusRows, returnedBreakdownRows] = await Promise.all([
+        db.order.groupBy({
+          by: ["status"],
+          where: { customerId: customer.id },
+          _count: { status: true },
+        }),
+        db.deliveryOrder.groupBy({
+          by: ["currentInternalStatus"],
+          where: {
+            order: {
+              customerId: customer.id,
+              status: "RETURNED",
+            },
+            currentInternalStatus: {
+              in: ["RETURNED", "REFUSED", "CANCELLED", "DAMAGED", "BAM_SEIZED"],
+            },
+          },
+          _count: { currentInternalStatus: true },
+        }),
+      ])
+
+      const countsByStatus = {
+        NOT_CONFIRMED: 0,
+        FORCE_CONFIRMED: 0,
+        CONFIRMED: 0,
+        IN_DELIVERY: 0,
+        COMPLETED: 0,
+        RETURNED: 0,
+        CANCELLED: 0,
+      }
+
+      for (const row of statusRows) {
+        if (row.status in countsByStatus) {
+          countsByStatus[row.status as keyof typeof countsByStatus] =
+            row._count.status
+        }
+      }
+
+      const returnedBreakdown = returnedBreakdownRows.map((row) => ({
+        status: row.currentInternalStatus,
+        count: row._count.currentInternalStatus,
+      }))
+
+      const risk = sellerId
+        ? await evaluateForceConfirmRisk({
+            customerId: customer.id,
+            sellerId,
+          })
+        : null
+
       return {
         id: customer.id,
         name: customer.name || "Unknown Customer",
@@ -605,11 +657,15 @@ export async function getCustomerByPhone(
         blacklistReason: customer.blacklistReason,
         totalOrders: customer._count.orders,
         totalSpent: 0, // We don't need this for basic lookup
+        orderCountsByStatus: countsByStatus,
+        returnedBreakdown,
+        riskDecision: risk?.decision,
+        riskReasons: risk?.reasons,
         lastOrderAt: undefined,
         recentOrders: [], // We don't need order history for basic lookup
       }
     },
-    [`customer-phone-${phone}`],
+    [`customer-phone-${phone}-${sellerId ?? "none"}`],
     {
       revalidate: 300, // 5 minutes - longer cache since this is basic data
       tags: ["customers", `customer-phone-${phone}`],

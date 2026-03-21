@@ -625,7 +625,17 @@
           "error": {
             "title": "Échec de la création de la commande",
             "defaultDescription": "Une erreur inattendue s'est produite"
+          },
+          "forceConfirmAckRequired": {
+            "title": "Accusé requis",
+            "description": "Veuillez accuser la responsabilité Force Confirmed avant de créer cette commande."
           }
+        },
+        "forceConfirm": {
+          "alertTitle": "Commande Force Confirmed détectée",
+          "liabilityNote": "Si ce client refuse la livraison (رفض), les frais de retour vous seront facturés.",
+          "ackLabel": "Je comprends et j'accepte la responsabilité vendeur pour les retours refusés.",
+          "statusForcedLabel": "Statut défini sur Force Confirmed par la politique de risque"
         },
         "customerForm": {
           "labels": {
@@ -645,7 +655,18 @@
             "blacklisted": "Client sur liste noire :",
             "ordersBadge": "{count} commandes",
             "spentBadge": "{amount} dépensés",
-            "noReason": "Aucune raison fournie"
+            "noReason": "Aucune raison fournie",
+            "counts": {
+              "pending": "En attente",
+              "confirmed": "Confirmée",
+              "inDelivery": "En livraison",
+              "delivered": "Livrée",
+              "returned": "Retournée"
+            },
+            "returnReasonsLabel": "Motifs de retour",
+            "risk": {
+              "suggestedTitle": "Alerte risque : Force Confirmed suggéré"
+            }
           },
           "citySelector": {
             "searchPlaceholder": "Rechercher des villes...",
@@ -1097,6 +1118,18 @@
           "order": "commande",
           "orders": "commandes",
           "ordersToProcess": "Commandes à traiter :",
+          "unknown": "Inconnu",
+          "itemCount": "{count} article(s)",
+          "cancel": "Annuler",
+          "confirm": "Confirmer"
+        },
+        "confirmOrdersDialog": {
+          "title": "Confirmer les commandes",
+          "descriptionPrefix": "Êtes-vous sûr de vouloir confirmer",
+          "descriptionSuffix": "Cela les fera passer de Non confirmé à Confirmé.",
+          "order": "commande",
+          "orders": "commandes",
+          "ordersToConfirm": "Commandes à confirmer :",
           "unknown": "Inconnu",
           "itemCount": "{count} article(s)",
           "cancel": "Annuler",
@@ -1948,6 +1981,7 @@
         "totalEarned": "Total gagné",
         "lifetimeEarnings": "gains totaux",
         "fromDeliveredOrders": "de {count} commandes livrées",
+        "liabilityDeduction": "Déduction de responsabilité ({count}) : -{amount}",
         "ordersAwaitingApproval": "{count} commandes en attente d'approbation",
         "ordersPaidOut": "{count} commandes payées",
         "fromReturnedOrders": "de {count} commandes retournées/annulées",
@@ -2015,6 +2049,8 @@
         "description": "Demandez un retrait pour tous vos bénéfices disponibles des commandes terminées.",
         "totalAvailableAmount": "Montant total disponible",
         "fromDeliveredOrders": "de {count} commandes livrées",
+        "grossBeforeLiability": "Brut avant responsabilité : {amount}",
+        "liabilityDeduction": "Déduction de responsabilité ({count}) : -{amount}",
         "cannotWithdrawTitle": "Impossible de demander un retrait",
         "negativeAmountMessage": "Votre montant total disponible est négatif en raison d'ajustements de commandes (retours, annulations ou déductions de frais de livraison). Vous avez besoin d'un solde positif pour demander un retrait.",
         "minimumNotReachedTitle": "Minimum non atteint",

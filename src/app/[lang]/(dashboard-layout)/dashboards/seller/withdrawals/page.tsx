@@ -50,17 +50,30 @@ export default async function SellerWithdrawalsPage({
   }
 
   // Get available benefits summary for the dialog
-  const availableSummary = await db.orderBenefit.aggregate({
-    where: {
-      sellerId: effectiveSellerId,
-      withdrawalStatus: "AVAILABLE",
-      isVoided: false,
-    },
-    _sum: { benefitAmount: true },
-    _count: true,
-  })
+  const [availableSummary, pendingLiability] = await Promise.all([
+    db.orderBenefit.aggregate({
+      where: {
+        sellerId: effectiveSellerId,
+        withdrawalStatus: "AVAILABLE",
+        isVoided: false,
+      },
+      _sum: { benefitAmount: true },
+      _count: true,
+    }),
+    db.sellerLiabilityCharge.aggregate({
+      where: {
+        sellerId: effectiveSellerId,
+        status: "PENDING",
+        withdrawalId: null,
+      },
+      _sum: { amount: true },
+      _count: true,
+    }),
+  ])
 
-  const availableAmount = availableSummary._sum.benefitAmount ?? 0
+  const grossAvailableAmount = availableSummary._sum.benefitAmount ?? 0
+  const liabilityDeductionAmount = pendingLiability._sum.amount ?? 0
+  const availableAmount = grossAvailableAmount - liabilityDeductionAmount
   const availableCount = availableSummary._count
 
   return (
@@ -77,6 +90,9 @@ export default async function SellerWithdrawalsPage({
         <div className="shrink-0">
           <RequestWithdrawalDialog
             availableAmount={availableAmount}
+            grossAvailableAmount={grossAvailableAmount}
+            liabilityDeductionAmount={liabilityDeductionAmount}
+            liabilityCount={pendingLiability._count}
             availableCount={availableCount}
             dictionary={dictionary}
           >
@@ -96,6 +112,9 @@ export default async function SellerWithdrawalsPage({
         <WithdrawalHistoryTable
           dictionary={dictionary}
           availableAmount={availableAmount}
+          grossAvailableAmount={grossAvailableAmount}
+          liabilityDeductionAmount={liabilityDeductionAmount}
+          liabilityCount={pendingLiability._count}
           availableCount={availableCount}
         />
       </div>

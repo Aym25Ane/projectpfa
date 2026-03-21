@@ -136,6 +136,17 @@ interface Withdrawal {
   approver: { firstName: string | null; lastName: string | null } | null
   payer: { firstName: string | null; lastName: string | null } | null
   benefits: Benefit[]
+  liabilityCharges: Array<{
+    id: string
+    amount: number
+    reason: string
+    status: string
+    createdAt: Date
+    order: {
+      id: number
+      orderNumber: string
+    }
+  }>
 }
 
 const statusConfig: Record<
@@ -196,11 +207,12 @@ export function AdminWithdrawalReview({
       try {
         const result = await getAdminWithdrawalDetails(withdrawalId)
         if (result.success && result.data) {
-          setWithdrawal(result.data as Withdrawal)
+          const data = result.data as unknown as Withdrawal
+          setWithdrawal(data)
           // Select all non-voided benefits by default
           setSelectedBenefits(
             new Set(
-              (result.data.benefits as Benefit[])
+              (data.benefits as Benefit[])
                 .filter((b: Benefit) => !b.isVoided)
                 .map((b: Benefit) => b.id)
             )
@@ -256,7 +268,7 @@ export function AdminWithdrawalReview({
         // Refetch
         const newResult = await getAdminWithdrawalDetails(withdrawalId)
         if (newResult.success && newResult.data) {
-          setWithdrawal(newResult.data)
+          setWithdrawal(newResult.data as unknown as Withdrawal)
         }
       } else {
         toast.error(result.error || "Failed to start review")
@@ -289,7 +301,7 @@ export function AdminWithdrawalReview({
         // Refetch
         const newResult = await getAdminWithdrawalDetails(withdrawalId)
         if (newResult.success && newResult.data) {
-          setWithdrawal(newResult.data)
+          setWithdrawal(newResult.data as unknown as Withdrawal)
         }
       } else {
         toast.error(result.error || "Failed to approve withdrawal")
@@ -468,6 +480,11 @@ export function AdminWithdrawalReview({
   const canPay = withdrawal.status === "APPROVED"
   const nonVoidedBenefits = withdrawal.benefits.filter((b) => !b.isVoided)
   const voidedBenefits = withdrawal.benefits.filter((b) => b.isVoided)
+  const liabilityCharges = withdrawal.liabilityCharges ?? []
+  const totalLiabilityDeduction = liabilityCharges.reduce(
+    (sum, charge) => sum + charge.amount,
+    0
+  )
 
   return (
     <Shell className="w-full min-w-0 gap-3 overflow-x-hidden !items-stretch sm:gap-6">
@@ -654,9 +671,102 @@ export function AdminWithdrawalReview({
                 </p>
               </div>
             )}
+            {totalLiabilityDeduction > 0 ? (
+              <div className="border-t pt-3">
+                <p className="text-sm text-muted-foreground">
+                  Liability Deductions
+                </p>
+                <p className="truncate text-lg font-semibold text-red-600 sm:text-xl">
+                  -{formatPrice(totalLiabilityDeduction)}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {liabilityCharges.length} charge(s) attached to this
+                  withdrawal
+                </p>
+              </div>
+            ) : null}
           </CardContent>
         </Card>
       </div>
+
+      {liabilityCharges.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{"Liability Charges"}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto rounded-md border">
+              <Table className="min-w-[700px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{"Order"}</TableHead>
+                    <TableHead>{"Reason"}</TableHead>
+                    <TableHead>{"Status"}</TableHead>
+                    <TableHead>{"Created"}</TableHead>
+                    <TableHead className="text-right">{"Amount"}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {liabilityCharges.map((charge) => (
+                    <TableRow key={charge.id}>
+                      <TableCell>
+                        <Button
+                          variant="link"
+                          size="sm"
+                          className="h-auto p-0"
+                          onClick={() =>
+                            router.push(
+                              ensureLocalizedPathname(
+                                `/dashboards/admin/orders/${charge.order.id}`,
+                                locale
+                              )
+                            )
+                          }
+                        >
+                          {charge.order.orderNumber}
+                        </Button>
+                      </TableCell>
+                      <TableCell
+                        className="max-w-[320px] truncate"
+                        title={charge.reason}
+                      >
+                        {charge.reason}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            charge.status === "APPLIED"
+                              ? "default"
+                              : charge.status === "WAIVED"
+                                ? "outline"
+                                : "secondary"
+                          }
+                        >
+                          {charge.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        {new Date(charge.createdAt).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell className="text-right font-semibold text-red-600">
+                        -{formatPrice(charge.amount)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  <TableRow className="bg-muted/50">
+                    <TableCell colSpan={4} className="font-semibold">
+                      {"Total Liability Deduction"}
+                    </TableCell>
+                    <TableCell className="text-right font-semibold text-red-600">
+                      -{formatPrice(totalLiabilityDeduction)}
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {/* Seller notes */}
       {withdrawal.sellerNotes && (

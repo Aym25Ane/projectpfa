@@ -7,6 +7,7 @@ import type { LocaleType } from "@/types"
 
 import { getEffectiveSellerId } from "@/lib/data-scope"
 import { getDictionary } from "@/lib/get-dictionary"
+import { isSellerEditableOrderStatus } from "@/lib/order-risk/order-status"
 
 import { Skeleton } from "@/components/ui/skeleton"
 import { SinglePageOrderEdit } from "../../../../admin/orders/[id]/edit/_components/single-page-order-edit"
@@ -48,9 +49,9 @@ export default async function SellerEditOrderPage(props: EditOrderPageProps) {
     redirect("/dashboards/seller/orders")
   }
 
-  // Sellers can only edit orders in NOT_CONFIRMED or CONFIRMED status
+  // Sellers can only edit orders in NOT_CONFIRMED, FORCE_CONFIRMED, or CONFIRMED status
   // PROCESSING, IN_DELIVERY, COMPLETED, RETURNED, CANCELLED orders cannot be edited by sellers
-  if (order.status !== "NOT_CONFIRMED" && order.status !== "CONFIRMED") {
+  if (!isSellerEditableOrderStatus(order.status)) {
     redirect(`/dashboards/seller/orders/${orderId}`)
   }
 

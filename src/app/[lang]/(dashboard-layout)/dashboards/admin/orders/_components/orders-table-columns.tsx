@@ -372,6 +372,10 @@ export function getOrdersTableColumns({
             color: "bg-yellow-100 text-yellow-800",
             label: "Not Confirmed",
           },
+          FORCE_CONFIRMED: {
+            color: "bg-amber-100 text-amber-800",
+            label: "Force Confirmed",
+          },
           CONFIRMED: { color: "bg-blue-100 text-blue-800", label: "Confirmed" },
           PROCESSING: {
             color: "bg-purple-100 text-purple-800",
@@ -477,6 +481,9 @@ export function getOrdersTableColumns({
         const [isUpdatePending, startUpdateTransition] = React.useTransition()
         const canShip = !isSellerContext // Only admin and warehouse can ship
         const isConfirmed = row.original.status === "CONFIRMED"
+        const isPendingLike =
+          row.original.status === "NOT_CONFIRMED" ||
+          (row.original.status as string) === "FORCE_CONFIRMED"
 
         return (
           <DropdownMenu modal={false}>
@@ -539,6 +546,12 @@ export function getOrdersTableColumns({
                       Not Confirmed
                     </DropdownMenuRadioItem>
                     <DropdownMenuRadioItem
+                      value="FORCE_CONFIRMED"
+                      disabled={isUpdatePending}
+                    >
+                      Force Confirmed
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem
                       value="CONFIRMED"
                       disabled={isUpdatePending}
                     >
@@ -547,9 +560,11 @@ export function getOrdersTableColumns({
                     {canShip && (
                       <DropdownMenuRadioItem
                         value="PROCESSING"
-                        disabled={isUpdatePending || !isConfirmed}
+                        disabled={
+                          isUpdatePending || !(isConfirmed || isPendingLike)
+                        }
                       >
-                        Processing {!isConfirmed && "(Confirm first)"}
+                        Processing
                       </DropdownMenuRadioItem>
                     )}
                   </DropdownMenuRadioGroup>

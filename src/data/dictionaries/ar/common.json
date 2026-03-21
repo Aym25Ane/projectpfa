@@ -207,6 +207,7 @@
     "orderManagement": "إدارة الطلبات",
     "allOrders": "جميع الطلبات",
     "newOrders": "طلبات جديدة",
+    "forceConfirmPolicies": "سياسات التأكيد الإجباري",
     "pending": "قيد الانتظار",
     "confirmed": "مؤكد",
     "allRequests": "جميع الطلبات",

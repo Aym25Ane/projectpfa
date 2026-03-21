@@ -35,6 +35,7 @@ async function OrderDetailsContent({
 
   const canEdit =
     order.status === OrderStatus.NOT_CONFIRMED ||
+    (order.status as string) === "FORCE_CONFIRMED" ||
     order.status === OrderStatus.CONFIRMED ||
     order.status === OrderStatus.PROCESSING
 

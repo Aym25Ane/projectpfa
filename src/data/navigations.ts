@@ -152,6 +152,10 @@ export const adminNavigationsData: NavigationType[] = [
             href: "/dashboards/admin/orders/in_delivery",
             label: "New",
           },
+          {
+            title: "Force Confirm Policies",
+            href: "/dashboards/admin/orders/force-confirm-policies",
+          },
         ],
       },
       {

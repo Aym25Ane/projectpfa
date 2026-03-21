@@ -15,6 +15,10 @@ import type {
 
 import { requirePermission } from "@/lib/authorize"
 import { getErrorMessage } from "@/lib/handle-error"
+import {
+  detachLiabilitiesFromWithdrawal,
+  markWithdrawalLiabilitiesApplied,
+} from "@/lib/liability/service"
 import { db } from "@/lib/prisma"
 
 import {
@@ -173,6 +177,8 @@ export async function reviewWithdrawal(input: ReviewWithdrawalSchema) {
               withdrawalId: null,
             },
           })
+
+          await detachLiabilitiesFromWithdrawal(withdrawal.id, tx)
         })
         break
       }
@@ -370,6 +376,8 @@ export async function processWithdrawalPayment(input: ProcessPaymentSchema) {
           withdrawnAt: new Date(),
         },
       })
+
+      await markWithdrawalLiabilitiesApplied(withdrawal.id, tx)
     })
 
     revalidateTag("withdrawals")
@@ -590,6 +598,22 @@ export async function getAdminWithdrawalDetails(withdrawalId: string) {
           },
           orderBy: { completedAt: "desc" },
         },
+        liabilityCharges: {
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            amount: true,
+            reason: true,
+            status: true,
+            createdAt: true,
+            order: {
+              select: {
+                id: true,
+                orderNumber: true,
+              },
+            },
+          },
+        },
       },
     })
 
@@ -737,6 +761,8 @@ export async function bulkUpdateWithdrawals(
                 withdrawalId: null,
               },
             })
+
+            await detachLiabilitiesFromWithdrawal(withdrawal.id, tx)
           }
         })
         break
@@ -784,6 +810,8 @@ export async function bulkUpdateWithdrawals(
                 withdrawnAt: new Date(),
               },
             })
+
+            await markWithdrawalLiabilitiesApplied(withdrawal.id, tx)
           }
         })
         break

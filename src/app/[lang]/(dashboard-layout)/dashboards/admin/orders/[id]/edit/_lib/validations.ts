@@ -9,7 +9,10 @@ export const editCustomerInfoSchema = z.object({
   phone: z
     .string()
     .min(10, "Phone number must be at least 10 digits")
-    .regex(moroccanPhoneRegex, "Phone must be a valid Moroccan number (+212XXXXXXXXX or 0XXXXXXXXX)"),
+    .regex(
+      moroccanPhoneRegex,
+      "Phone must be a valid Moroccan number (+212XXXXXXXXX or 0XXXXXXXXX)"
+    ),
   address: z.string().min(1, "Address is required"),
   city: z.string().min(1, "City is required"),
   notes: z.string().optional(),
@@ -56,7 +59,12 @@ export const editOrderSchema = z.object({
     "MOBILE_PAYMENT",
     "CHEQUE",
   ]),
-  status: z.enum(["NOT_CONFIRMED", "CONFIRMED", "PROCESSING"]),
+  status: z.enum([
+    "NOT_CONFIRMED",
+    "FORCE_CONFIRMED",
+    "CONFIRMED",
+    "PROCESSING",
+  ]),
   paymentStatus: z.enum(["UNPAID", "PAID", "REFUNDED"]),
   notes: z.string().optional(),
 })
@@ -97,7 +105,10 @@ export const editCustomerLookupSchema = z.object({
   phone: z
     .string()
     .min(10, "Phone number must be at least 10 digits")
-    .regex(moroccanPhoneRegex, "Phone must be a valid Moroccan number (+212XXXXXXXXX or 0XXXXXXXXX)"),
+    .regex(
+      moroccanPhoneRegex,
+      "Phone must be a valid Moroccan number (+212XXXXXXXXX or 0XXXXXXXXX)"
+    ),
   excludeOrderId: z.number().int().positive(), // Exclude current order from history
 })
 

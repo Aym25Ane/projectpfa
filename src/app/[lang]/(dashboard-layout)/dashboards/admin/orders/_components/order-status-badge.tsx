@@ -10,6 +10,7 @@ interface OrderStatusBadgeProps {
 
 const DEFAULT_LABELS: StatusLabels = {
   NOT_CONFIRMED: "Not Confirmed",
+  FORCE_CONFIRMED: "Force Confirmed",
   CONFIRMED: "Confirmed",
 }
 
@@ -20,6 +21,7 @@ export function OrderStatusBadge({
 }: OrderStatusBadgeProps) {
   const statusConfig = {
     NOT_CONFIRMED: { color: "bg-yellow-100 text-yellow-800" },
+    FORCE_CONFIRMED: { color: "bg-amber-100 text-amber-800" },
     CONFIRMED: { color: "bg-green-100 text-green-800" },
   }
 

@@ -979,6 +979,111 @@
           "error": "An error occurred"
         }
       }
+    },
+    "forceConfirmPolicies": {
+      "pageTitle": "Force Confirm Policies",
+      "pageDescription": "Manage risk rules that automatically classify orders as Force Confirmed.",
+      "tabs": {
+        "manage": "Manage Policies",
+        "documentation": "Documentation"
+      },
+      "list": {
+        "title": "Existing Policies",
+        "description": "Global and seller-scoped rules used to auto-flag Force Confirmed.",
+        "empty": "No policies yet."
+      },
+      "form": {
+        "createTitle": "Create Policy",
+        "editTitle": "Edit Policy",
+        "cancelEdit": "Cancel edit",
+        "policyName": "Policy name",
+        "scope": "Scope",
+        "sellerScope": "Seller (for SELLER scope)",
+        "selectSeller": "Select seller",
+        "none": "None",
+        "notes": "Notes",
+        "activePolicyTitle": "Active policy",
+        "activePolicyDescription": "Only one active policy per scope target should be enabled.",
+        "rulesTitle": "Rules",
+        "addRule": "Add rule",
+        "metric": "Metric",
+        "operator": "Operator",
+        "threshold": "Threshold",
+        "windowDays": "Window days (optional)",
+        "weight": "Weight",
+        "returnedStatuses": "Count these return statuses",
+        "returnedStatusLabels": {
+          "RETURNED": "Returned",
+          "REFUSED": "Refused",
+          "CANCELLED": "Cancelled",
+          "NOT_PAID": "Not Paid",
+          "REIMBURSED": "Reimbursed",
+          "CANCELLED_TEAM": "Cancelled (Team)",
+          "DAMAGED": "Damaged",
+          "BAM_SEIZED": "BAM Seized"
+        },
+        "ruleEnabled": "Rule enabled",
+        "hardTrigger": "Hard trigger",
+        "help": {
+          "policyName": "Readable policy name for your team, e.g. 'Refusal guard - 30d'.",
+          "scope": "GLOBAL applies platform-wide. SELLER applies only to one seller.",
+          "sellerScope": "Pick the seller only when scope is SELLER.",
+          "notes": "Internal context about why this policy exists and when it was changed.",
+          "rulesTitle": "Rules are evaluated against customer history. Hard triggers can force confirmation immediately.",
+          "metric": "Customer behavior metric used for evaluation.",
+          "operator": "Comparison operator used with threshold, e.g. >= 2.",
+          "threshold": "Minimum/maximum count that activates the rule based on operator.",
+          "windowDays": "Optional rolling window in days. Leave empty to use full available history.",
+          "weight": "Scoring weight for non-hard rules. Higher means stronger impact.",
+          "ruleEnabled": "Disabled rules are ignored during evaluation.",
+          "hardTrigger": "If enabled, this single rule can directly produce FORCE_CONFIRMED."
+        },
+        "removeRule": "Remove",
+        "createButton": "Create policy",
+        "updateButton": "Update policy",
+        "saving": "Saving..."
+      },
+      "actions": {
+        "edit": "Edit",
+        "delete": "Delete"
+      },
+      "docs": {
+        "title": "How to create a Force Confirm policy",
+        "intro": "Use this checklist to create reliable risk rules and avoid over-blocking orders.",
+        "steps": {
+          "step1Title": "Choose scope",
+          "step1Body": "Use GLOBAL for platform-wide behavior or SELLER for a specific seller profile.",
+          "step2Title": "Name and notes",
+          "step2Body": "Use clear names like 'High returns - 30d' and record why this policy exists.",
+          "step3Title": "Add rules",
+          "step3Body": "Pick metric, operator, threshold, and optional window days. Start with one hard trigger rule.",
+          "step4Title": "Activate carefully",
+          "step4Body": "Enable the policy only after verifying thresholds against recent real orders.",
+          "step5Title": "Monitor outcomes",
+          "step5Body": "Review forced confirmations and refusal rates weekly, then tune thresholds."
+        },
+        "metrics": {
+          "title": "Metric definitions",
+          "pending": "Pending orders: NOT_CONFIRMED and FORCE_CONFIRMED orders.",
+          "inDelivery": "In delivery orders: currently in IN_DELIVERY status.",
+          "returned": "Returned orders: parent orders in RETURNED status.",
+          "refused": "Refused deliveries: delivery orders with internal status REFUSED."
+        },
+        "weight": {
+          "title": "How Weight works",
+          "intro": "Weight affects score-based rules only. It does not override hard-trigger rules.",
+          "point1": "When a non-hard rule matches, its weight is added to the risk score.",
+          "point2": "Higher weight means that rule contributes more to force-confirm decisions.",
+          "point3": "If hard trigger is enabled, that rule can force confirm immediately regardless of weight.",
+          "example": "Example: Rule A (Returned Orders) has weight 3 and Rule B (In Delivery Orders) has weight 5. If both match, total added score is 8."
+        },
+        "tips": {
+          "title": "Best practices",
+          "one": "Avoid very low thresholds in GLOBAL scope.",
+          "two": "Prefer windows (7/30/90 days) for consistent behavior.",
+          "three": "Document every policy change in notes for auditability."
+        }
+      }
     }
   }
 }

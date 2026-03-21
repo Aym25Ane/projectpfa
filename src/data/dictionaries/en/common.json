@@ -207,6 +207,7 @@
     "orderManagement": "Order Management",
     "allOrders": "All Orders",
     "newOrders": "New Orders",
+    "forceConfirmPolicies": "Force Confirm Policies",
     "pending": "Pending",
     "confirmed": "Confirmed",
     "allRequests": "All Requests",

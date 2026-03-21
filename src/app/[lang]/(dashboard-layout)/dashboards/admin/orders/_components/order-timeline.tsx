@@ -28,6 +28,11 @@ const DEFAULT_STEPS: Record<string, TimelineStepDictionary> = {
     label: "Order Placed",
     description: "Order has been placed and is awaiting confirmation",
   },
+  FORCE_CONFIRMED: {
+    label: "Force Confirmed",
+    description:
+      "Order has been flagged by risk policy and awaits manual confirmation",
+  },
   CONFIRMED: {
     label: "Order Confirmed",
     description: "Order has been confirmed and inventory has been updated",
@@ -46,6 +51,11 @@ export function OrderTimeline({
       date: order.createdAt,
     },
     {
+      key: "FORCE_CONFIRMED",
+      icon: CheckCircle,
+      date: order.status === "FORCE_CONFIRMED" ? order.updatedAt : null,
+    },
+    {
       key: "CONFIRMED",
       icon: CheckCircle,
       date: order.status === "CONFIRMED" ? order.updatedAt : null,
@@ -53,7 +63,7 @@ export function OrderTimeline({
   ]
 
   const getStepStatus = (stepKey: string) => {
-    const statusOrder = ["NOT_CONFIRMED", "CONFIRMED"]
+    const statusOrder = ["NOT_CONFIRMED", "FORCE_CONFIRMED", "CONFIRMED"]
     const currentIndex = statusOrder.indexOf(order.status)
     const stepIndex = statusOrder.indexOf(stepKey)
 

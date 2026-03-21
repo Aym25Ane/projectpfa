@@ -61,7 +61,23 @@ export function CustomerInfoForm({
   const resolvedLocale = locale ?? "en"
   const labels = dictionary?.labels
   const placeholders = dictionary?.placeholders
-  const statusDictionary = dictionary?.status
+  const statusDictionary = dictionary?.status as
+    | (NonNullable<typeof dictionary>["status"] & {
+        counts?: {
+          pending?: string
+          confirmed?: string
+          inDelivery?: string
+          delivered?: string
+          returned?: string
+        }
+        returnReasonsLabel?: string
+        risk?: {
+          suggestedTitle?: string
+        }
+      })
+    | undefined
+  const statusCountsDictionary = statusDictionary?.counts
+  const riskDictionary = statusDictionary?.risk
   const citySelectorDictionary = dictionary?.citySelector
   const deliveryDictionary = dictionary?.delivery
   const messagesDictionary = dictionary?.messages
@@ -177,6 +193,8 @@ export function CustomerInfoForm({
                 notes: "",
                 deliveryFeeId: deliveryFeeResult.deliveryFeeId,
                 deliveryFee: deliveryFeeResult.fee,
+                riskDecision: customer?.riskDecision,
+                riskReasons: customer?.riskReasons,
               }
               onCustomerInfoCompleteRef.current(customerData)
             }
@@ -199,6 +217,8 @@ export function CustomerInfoForm({
     [
       warehouseId,
       customer?.id,
+      customer?.riskDecision,
+      customer?.riskReasons,
       form,
       messagesDictionary?.noDeliveryFee,
       messagesDictionary?.calculateDeliveryFailed,
@@ -310,6 +330,8 @@ export function CustomerInfoForm({
         notes: "",
         deliveryFeeId: currentDeliveryFee.deliveryFeeId,
         deliveryFee: currentDeliveryFee.fee,
+        riskDecision: customer?.riskDecision,
+        riskReasons: customer?.riskReasons,
       })
     }
   }, [
@@ -319,6 +341,8 @@ export function CustomerInfoForm({
     watchedCity,
     currentDeliveryFee,
     customer?.id,
+    customer?.riskDecision,
+    customer?.riskReasons,
     disabled,
   ])
 
@@ -364,7 +388,10 @@ export function CustomerInfoForm({
                         disabled={disabled}
                         onChange={(e) => {
                           // Only allow digits, +, and spaces
-                          const sanitized = e.target.value.replace(/[^\d+\s]/g, "")
+                          const sanitized = e.target.value.replace(
+                            /[^\d+\s]/g,
+                            ""
+                          )
                           field.onChange(sanitized)
                           handlePhoneInputChange(sanitized)
                         }}
@@ -382,7 +409,7 @@ export function CustomerInfoForm({
                   variant={customer.isBlacklisted ? "destructive" : "default"}
                 >
                   <AlertDescription>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {customer.isBlacklisted ? (
                         <>
                           <span className="font-medium">
@@ -399,6 +426,34 @@ export function CustomerInfoForm({
                               count: customer.totalOrders,
                             }) ?? `${customer.totalOrders} orders`}
                           </Badge>
+                          {customer.orderCountsByStatus && (
+                            <>
+                              <Badge variant="outline" className="text-xs">
+                                {statusCountsDictionary?.pending ?? "Pending"}:{" "}
+                                {customer.orderCountsByStatus.NOT_CONFIRMED +
+                                  customer.orderCountsByStatus.FORCE_CONFIRMED}
+                              </Badge>
+                              <Badge variant="outline" className="text-xs">
+                                {statusCountsDictionary?.confirmed ??
+                                  "Confirmed"}
+                                : {customer.orderCountsByStatus.CONFIRMED}
+                              </Badge>
+                              <Badge variant="outline" className="text-xs">
+                                {statusCountsDictionary?.inDelivery ??
+                                  "In delivery"}
+                                : {customer.orderCountsByStatus.IN_DELIVERY}
+                              </Badge>
+                              <Badge variant="outline" className="text-xs">
+                                {statusCountsDictionary?.delivered ??
+                                  "Delivered"}
+                                : {customer.orderCountsByStatus.COMPLETED}
+                              </Badge>
+                              <Badge variant="outline" className="text-xs">
+                                {statusCountsDictionary?.returned ?? "Returned"}
+                                : {customer.orderCountsByStatus.RETURNED}
+                              </Badge>
+                            </>
+                          )}
                           <Badge variant="outline" className="text-xs">
                             {formatTemplate(statusDictionary?.spentBadge, {
                               amount: formatCurrency(customer.totalSpent, {
@@ -411,6 +466,34 @@ export function CustomerInfoForm({
                         </>
                       )}
                     </div>
+
+                    {customer.returnedBreakdown &&
+                      customer.returnedBreakdown.length > 0 && (
+                        <div className="mt-2 text-xs text-muted-foreground">
+                          {statusDictionary?.returnReasonsLabel ??
+                            "Return reasons"}
+                          :{" "}
+                          {customer.returnedBreakdown
+                            .map((entry) => `${entry.status} (${entry.count})`)
+                            .join(", ")}
+                        </div>
+                      )}
+
+                    {customer.riskDecision === "FORCE_CONFIRMED" && (
+                      <div className="mt-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-800">
+                        <p className="font-medium">
+                          {riskDictionary?.suggestedTitle ??
+                            "Risk Flag: Force Confirmed suggested"}
+                        </p>
+                        {customer.riskReasons &&
+                        customer.riskReasons.length > 0 ? (
+                          <p className="mt-1">
+                            {customer.riskReasons.join(" • ")}
+                          </p>
+                        ) : null}
+                      </div>
+                    )}
+
                     {customer.isBlacklisted && (
                       <div className="text-sm mt-1">
                         {labels?.reason ?? "Reason:"}{" "}

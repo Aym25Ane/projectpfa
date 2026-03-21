@@ -102,6 +102,13 @@ const NEW_PERMISSIONS = [
     description: "Manage delivery fees",
   },
 
+  // Force confirm policies
+  {
+    name: "orders:force-confirm:manage",
+    module: "orders",
+    description: "Manage force confirm risk policies",
+  },
+
   // Delivery List
   {
     name: "delivery:view",

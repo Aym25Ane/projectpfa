@@ -979,6 +979,111 @@
           "error": "Une erreur s'est produite"
         }
       }
+    },
+    "forceConfirmPolicies": {
+      "pageTitle": "Politiques de confirmation forcée",
+      "pageDescription": "Gérez les règles de risque qui classent automatiquement les commandes en Force Confirmed.",
+      "tabs": {
+        "manage": "Gérer les politiques",
+        "documentation": "Documentation"
+      },
+      "list": {
+        "title": "Politiques existantes",
+        "description": "Règles globales et par vendeur pour activer automatiquement Force Confirmed.",
+        "empty": "Aucune politique pour le moment."
+      },
+      "form": {
+        "createTitle": "Créer une politique",
+        "editTitle": "Modifier la politique",
+        "cancelEdit": "Annuler la modification",
+        "policyName": "Nom de la politique",
+        "scope": "Portée",
+        "sellerScope": "Vendeur (pour la portée SELLER)",
+        "selectSeller": "Sélectionner un vendeur",
+        "none": "Aucun",
+        "notes": "Notes",
+        "activePolicyTitle": "Politique active",
+        "activePolicyDescription": "Une seule politique active doit être définie par cible de portée.",
+        "rulesTitle": "Règles",
+        "addRule": "Ajouter une règle",
+        "metric": "Métrique",
+        "operator": "Opérateur",
+        "threshold": "Seuil",
+        "windowDays": "Fenêtre en jours (optionnel)",
+        "weight": "Poids",
+        "returnedStatuses": "Compter ces statuts de retour",
+        "returnedStatusLabels": {
+          "RETURNED": "Retourné",
+          "REFUSED": "Refusé",
+          "CANCELLED": "Annulé",
+          "NOT_PAID": "Non payé",
+          "REIMBURSED": "Remboursé",
+          "CANCELLED_TEAM": "Annulé (équipe)",
+          "DAMAGED": "Endommagé",
+          "BAM_SEIZED": "Saisi BAM"
+        },
+        "ruleEnabled": "Règle activée",
+        "hardTrigger": "Déclencheur strict",
+        "help": {
+          "policyName": "Nom clair pour votre équipe, ex: 'Garde refus - 30j'.",
+          "scope": "GLOBAL s'applique à toute la plateforme. SELLER s'applique à un seul vendeur.",
+          "sellerScope": "Sélectionnez le vendeur uniquement si la portée est SELLER.",
+          "notes": "Contexte interne expliquant pourquoi cette politique existe et quand elle a été modifiée.",
+          "rulesTitle": "Les règles sont évaluées sur l'historique client. Un déclencheur strict peut forcer la confirmation immédiatement.",
+          "metric": "Métrique du comportement client utilisée pour l'évaluation.",
+          "operator": "Opérateur de comparaison avec le seuil, ex: >= 2.",
+          "threshold": "Nombre minimum/maximum qui active la règle selon l'opérateur.",
+          "windowDays": "Fenêtre glissante optionnelle en jours. Laissez vide pour utiliser tout l'historique disponible.",
+          "weight": "Poids de score pour les règles non strictes. Plus élevé = impact plus fort.",
+          "ruleEnabled": "Les règles désactivées sont ignorées pendant l'évaluation.",
+          "hardTrigger": "Si activé, cette règle seule peut produire FORCE_CONFIRMED."
+        },
+        "removeRule": "Supprimer",
+        "createButton": "Créer la politique",
+        "updateButton": "Mettre à jour la politique",
+        "saving": "Enregistrement..."
+      },
+      "actions": {
+        "edit": "Modifier",
+        "delete": "Supprimer"
+      },
+      "docs": {
+        "title": "Comment créer une politique Force Confirm",
+        "intro": "Suivez cette checklist pour créer des règles fiables sans bloquer trop de commandes.",
+        "steps": {
+          "step1Title": "Choisir la portée",
+          "step1Body": "Utilisez GLOBAL pour tout le système ou SELLER pour un vendeur précis.",
+          "step2Title": "Nom et notes",
+          "step2Body": "Utilisez un nom clair comme 'Retours élevés - 30j' et documentez l'objectif.",
+          "step3Title": "Ajouter des règles",
+          "step3Body": "Choisissez la métrique, l'opérateur, le seuil et éventuellement une fenêtre en jours. Commencez par une règle stricte.",
+          "step4Title": "Activer avec prudence",
+          "step4Body": "Activez la politique uniquement après vérification des seuils sur des commandes réelles récentes.",
+          "step5Title": "Suivre les résultats",
+          "step5Body": "Vérifiez chaque semaine les commandes forcées et le taux de refus, puis ajustez les seuils."
+        },
+        "metrics": {
+          "title": "Définitions des métriques",
+          "pending": "Commandes en attente : NOT_CONFIRMED et FORCE_CONFIRMED.",
+          "inDelivery": "Commandes en livraison : statut actuel IN_DELIVERY.",
+          "returned": "Commandes retournées : commandes parent en statut RETURNED.",
+          "refused": "Livraisons refusées : commandes de livraison en statut interne REFUSED."
+        },
+        "weight": {
+          "title": "Comment fonctionne le poids",
+          "intro": "Le poids agit uniquement sur les règles basées sur un score. Il ne remplace pas les déclencheurs stricts.",
+          "point1": "Quand une règle non stricte est satisfaite, son poids est ajouté au score de risque.",
+          "point2": "Un poids plus élevé signifie que cette règle influence davantage la décision Force Confirmed.",
+          "point3": "Si le déclencheur strict est activé, cette règle peut forcer Force Confirmed immédiatement, quel que soit le poids.",
+          "example": "Exemple : la règle A (commandes retournées) a un poids de 3 et la règle B (commandes en livraison) un poids de 5. Si les deux correspondent, le score ajouté total est de 8."
+        },
+        "tips": {
+          "title": "Bonnes pratiques",
+          "one": "Évitez des seuils trop bas en portée GLOBAL.",
+          "two": "Privilégiez des fenêtres (7/30/90 jours) pour un comportement stable.",
+          "three": "Documentez chaque changement de politique dans les notes pour l'audit."
+        }
+      }
     }
   }
 }

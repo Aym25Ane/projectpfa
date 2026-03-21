@@ -104,6 +104,13 @@ interface Withdrawal {
   paidAt: Date | null
   rejectionReason: string | null
   sellerNotes: string | null
+  liabilityCharges?: Array<{
+    id: string
+    amount: number
+    status: string
+    reason: string
+    order: { orderNumber: string }
+  }>
 }
 
 const statusVariants: Record<
@@ -125,12 +132,18 @@ const statusVariants: Record<
 interface WithdrawalHistoryTableProps {
   dictionary: DictionaryType
   availableAmount: number
+  grossAvailableAmount: number
+  liabilityDeductionAmount: number
+  liabilityCount: number
   availableCount: number
 }
 
 export function WithdrawalHistoryTable({
   dictionary,
   availableAmount,
+  grossAvailableAmount,
+  liabilityDeductionAmount,
+  liabilityCount,
   availableCount,
 }: WithdrawalHistoryTableProps) {
   const t = dictionary.sellerDashboard.withdrawals
@@ -264,6 +277,9 @@ export function WithdrawalHistoryTable({
           </div>
           <RequestWithdrawalDialog
             availableAmount={availableAmount}
+            grossAvailableAmount={grossAvailableAmount}
+            liabilityDeductionAmount={liabilityDeductionAmount}
+            liabilityCount={liabilityCount}
             availableCount={availableCount}
             dictionary={dictionary}
           >
