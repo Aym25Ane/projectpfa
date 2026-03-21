@@ -166,3 +166,13 @@ When a user asks "why was this order forced?":
 If you want, we can add phase 2 where score threshold is configurable and weight becomes a true decision gate.
 
 _Deployment note: migration metadata has been reconciled for production to avoid duplicate enum/type creation errors during `prisma migrate deploy`._
+
+## Vercel + Neon migration lock note
+
+If `prisma migrate deploy` fails in Vercel with `P1002` and `pg_advisory_lock(...)` timeout, this usually means a transient lock/contention issue while another process is still holding Prisma's advisory lock.
+
+This repository now uses a Vercel build wrapper (`scripts/vercel-build.js`) that:
+
+- maps Vercel Neon env vars to `DATABASE_URL` / `DATABASE_URL_UNPOOLED` when needed,
+- retries `prisma migrate deploy` when the failure is specifically advisory-lock timeout,
+- runs the app build only after migrations succeed.

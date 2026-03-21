@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "pnpm exec prisma migrate deploy && pnpm run build",
+  "buildCommand": "node scripts/vercel-build.js",
   "crons": [
     {
       "path": "/api/cron/compute-trending-scores",
