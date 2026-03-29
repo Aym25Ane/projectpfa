@@ -140,3 +140,76 @@ feature/
 - **Team members**: Remember they inherit from parent seller permissions
 - **Warehouse fulfillment**: Orders cannot span multiple warehouses
 - **Session management**: When modifying roles/permissions, increment user's `sessionVersion`
+
+---
+
+## SYSTEM REMINDER: PENDING MIGRATION TASK
+
+### Task Description
+Migrate **Permissions**, **System Roles**, and create **Admin Account** from source database to target database.
+
+### Source Database (Original Project)
+```
+postgresql://neondb_owner:npg_7wdEBCVukQ2o@ep-billowing-block-agpx2e5u-pooler.c-2.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+```
+
+### Target Database (marocAffiliate Project)
+```
+Uses DATABASE_URL from .env file
+```
+
+### What to Migrate
+1. **Permissions** - All permission records from source
+   - Fields: id, name, description, module, createdAt, updatedAt
+   - Preserve IDs exactly
+
+2. **System Roles** - Only roles where isSystem=true
+   - Fields: id, name, description, isSystem, createdAt, updatedAt
+   - Preserve IDs exactly
+
+3. **Role-Permission Links** - Links between system roles and permissions
+   - Fields: roleId, permissionId, createdAt
+   - Only for system roles (where role.isSystem=true)
+
+4. **Admin Account**
+   - Email: admin@marocaffiliate.com
+   - Password: Admin123! (hashed with SHA-256)
+   - Role: ADMIN (should be created or found)
+   - First name: System
+   - Last name: Administrator
+   - Phone: +212600000000
+   - sellerType: ADMIN
+   - isVerifiedByAdmin: true
+   - profileCompleteness: 100
+   - Language: en
+
+### Important Notes
+- **Skip existing users** - Do NOT migrate users, only create admin
+- **Prisma Adapter**: Use @prisma/adapter-pg with Pool for both databases
+- **Connection Pattern**: Use same pattern as scripts/utils/create-prisma-client.js
+- **Handle duplicates**: Check if admin exists before creating
+- **Handle role existence**: If ADMIN role exists in target, use it; if not, create it
+
+### Steps
+1. Connect to source database
+2. Fetch all permissions
+3. Fetch all system roles (isSystem=true)
+4. Fetch all role-permission links (join with roles, filter where isSystem=true)
+5. Connect to target database
+6. Insert permissions (preserve IDs)
+7. Insert system roles (preserve IDs)
+8. Insert role-permission links
+9. Check/create ADMIN role
+10. Create admin user account
+11. Assign admin user to ADMIN role
+12. Verify the migration
+
+### Testing
+- After migration, verify counts match
+- Test admin login (credentials provided above)
+- Check that system roles have correct permissions
+
+### DO NOT
+- Do NOT run prisma/seed.js (it doesn't have all permissions from source)
+- Do NOT migrate regular users
+- Do NOT modify product data (already migrated)
