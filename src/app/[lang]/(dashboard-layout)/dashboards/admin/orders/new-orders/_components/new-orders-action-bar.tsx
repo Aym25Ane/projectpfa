@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { confirmSellerOrdersWithRisk } from "@/app/[lang]/(dashboard-layout)/dashboards/seller/orders/_lib/actions"
 import { toast } from "sonner"
 import {
   ArrowLeft,
@@ -123,17 +124,56 @@ export function NewOrdersActionBar({
       return status === "NOT_CONFIRMED" || status === "FORCE_CONFIRMED"
     })
     startTransition(async () => {
-      const { error } = await updateOrders({
-        ids: notConfirmedOrders.map((row) => row.original.id),
-        status: "CONFIRMED",
-      })
+      const response = isSellerContext
+        ? await confirmSellerOrdersWithRisk({
+            ids: notConfirmedOrders.map((row) => row.original.id),
+          })
+        : await updateOrders({
+            ids: notConfirmedOrders.map((row) => row.original.id),
+            status: "CONFIRMED",
+          })
+
+      const { error } = response
 
       if (error) {
         toast.error(error)
         return
       }
+
       table.toggleAllRowsSelected(false)
       setShowConfirmOrdersDialog(false)
+
+      if (isSellerContext) {
+        const result = response.data as
+          | { confirmedCount?: number; forceConfirmedCount?: number }
+          | null
+          | undefined
+
+        const confirmedCount = result?.confirmedCount ?? 0
+        const forceConfirmedCount = result?.forceConfirmedCount ?? 0
+
+        if (confirmedCount > 0) {
+          toast.success(
+            dictionary?.toasts?.confirmed?.replace(
+              "{count}",
+              String(confirmedCount)
+            ) ?? `${confirmedCount} order(s) confirmed successfully`
+          )
+        }
+
+        if (forceConfirmedCount > 0) {
+          toast.warning(
+            dictionary?.toasts?.forceConfirmedBlockedBulk?.replace(
+              "{count}",
+              String(forceConfirmedCount)
+            ) ??
+              `${forceConfirmedCount} order(s) remain Force Confirmed by policy`
+          )
+        }
+
+        return
+      }
+
       toast.success(
         dictionary?.toasts?.confirmed?.replace(
           "{count}",
@@ -141,7 +181,7 @@ export function NewOrdersActionBar({
         ) ?? `${notConfirmedOrders.length} order(s) confirmed successfully`
       )
     })
-  }, [rows, table, dictionary])
+  }, [rows, table, dictionary, isSellerContext])
 
   const onReturnToNotConfirmed = React.useCallback(() => {
     setCurrentAction("return-to-not-confirmed")

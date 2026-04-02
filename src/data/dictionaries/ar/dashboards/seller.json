@@ -635,7 +635,8 @@
           "alertTitle": "تم اكتشاف طلب Force Confirmed",
           "liabilityNote": "إذا رفض هذا العميل الاستلام (رفض)، سيتم تحميلك رسوم الإرجاع.",
           "ackLabel": "أفهم وأوافق على تحمل مسؤولية رسوم الإرجاع عند الرفض.",
-          "statusForcedLabel": "تم تعيين الحالة إلى Force Confirmed حسب سياسة المخاطر"
+          "statusForcedLabel": "تم تعيين الحالة إلى Force Confirmed حسب سياسة المخاطر",
+          "selectForcedLabel": "إنشاء كـ Force Confirmed"
         },
         "customerForm": {
           "labels": {
@@ -1066,6 +1067,7 @@
             "editOrder": "تعديل الطلب",
             "quickActions": "إجراءات سريعة",
             "confirmOrder": "تأكيد الطلب",
+            "markAsPending": "تعيين كغير مؤكد",
             "sendToProcessing": "إرسال للمعالجة",
             "returnToNotConfirmed": "إرجاع إلى غير مؤكد",
             "paymentStatus": "حالة الدفع",
@@ -1074,6 +1076,7 @@
           "toasts": {
             "confirming": "جارٍ تأكيد الطلب...",
             "confirmed": "تم تأكيد الطلب",
+            "forceConfirmedBlocked": "يبقى الطلب Force Confirmed حسب السياسة",
             "sendingToProcessing": "جارٍ الإرسال للمعالجة...",
             "sentToProcessing": "تم إرسال الطلب للمعالجة",
             "returning": "جارٍ الإرجاع إلى غير مؤكد...",
@@ -1092,6 +1095,7 @@
           "deleteOrders": "حذف الطلبات",
           "toasts": {
             "confirmed": "تم تأكيد {count} طلب(ات) بنجاح",
+            "forceConfirmedBlockedBulk": "يبقى {count} طلب(ات) Force Confirmed حسب السياسة",
             "returned": "تم إرجاع {count} طلب(ات) إلى غير مؤكد",
             "sentToProcessing": "تم إرسال {count} طلب(ات) للمعالجة",
             "deleted": "تم حذف الطلبات"

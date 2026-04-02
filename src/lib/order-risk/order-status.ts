@@ -4,7 +4,7 @@ export type RiskDecision = "NORMAL" | "FORCE_CONFIRMED"
 
 export function resolveOrderStatusFromRisk(
   inputStatus: "NOT_CONFIRMED" | "FORCE_CONFIRMED" | "CONFIRMED",
-  riskDecision: RiskDecision
+  _riskDecision: RiskDecision
 ): "NOT_CONFIRMED" | "FORCE_CONFIRMED" | "CONFIRMED" {
   if (inputStatus === "CONFIRMED") {
     return "CONFIRMED"
@@ -14,9 +14,7 @@ export function resolveOrderStatusFromRisk(
     return "FORCE_CONFIRMED"
   }
 
-  return riskDecision === "FORCE_CONFIRMED"
-    ? "FORCE_CONFIRMED"
-    : "NOT_CONFIRMED"
+  return "NOT_CONFIRMED"
 }
 
 export function isSellerEditableOrderStatus(status: OrderStatus): boolean {

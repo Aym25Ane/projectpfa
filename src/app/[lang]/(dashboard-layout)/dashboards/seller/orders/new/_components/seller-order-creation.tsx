@@ -66,9 +66,9 @@ export function SellerOrderCreation({
   const [cartItems, setCartItems] = React.useState<OrderCartItem[]>([])
   const [orderNotes, setOrderNotes] = React.useState("")
   const [isConfirmed, setIsConfirmed] = React.useState(false)
-  const [forceConfirmed, setForceConfirmed] = React.useState(false)
+  const [hasForceConfirmRisk, setHasForceConfirmRisk] = React.useState(false)
+  const [useForceConfirmed, setUseForceConfirmed] = React.useState(false)
   const [forceReasons, setForceReasons] = React.useState<string[]>([])
-  const [ackForceConfirmed, setAckForceConfirmed] = React.useState(false)
   const [isCreatingOrder, setIsCreatingOrder] = React.useState(false)
 
   // ── Product Dialog State ──
@@ -195,13 +195,10 @@ export function SellerOrderCreation({
   const handleCustomerInfoComplete = React.useCallback((info: CustomerInfo) => {
     setCustomerInfo(info)
     const isForce = info.riskDecision === "FORCE_CONFIRMED"
-    setForceConfirmed(isForce)
+    setHasForceConfirmRisk(isForce)
     setForceReasons(info.riskReasons ?? [])
-    if (isForce) {
-      setIsConfirmed(false)
-    } else {
-      setAckForceConfirmed(false)
-    }
+    setUseForceConfirmed(isForce)
+    setIsConfirmed(false)
   }, [])
 
   const handleAddToCart = (item: OrderCartItem) => {
@@ -263,19 +260,6 @@ export function SellerOrderCreation({
       return
     }
 
-    if (forceConfirmed && !ackForceConfirmed) {
-      toast({
-        title:
-          dictionary?.toasts?.forceConfirmAckRequired?.title ??
-          "Acknowledgement required",
-        description:
-          dictionary?.toasts?.forceConfirmAckRequired?.description ??
-          "Please acknowledge Force Confirmed liability before creating this order.",
-        variant: "destructive",
-      })
-      return
-    }
-
     setIsCreatingOrder(true)
     try {
       const orderData = {
@@ -298,7 +282,7 @@ export function SellerOrderCreation({
         deliveryFeeId: customerInfo.deliveryFeeId || 1,
         deliveryFeeAmount: customerInfo.deliveryFee || 0,
         paymentMethod: "CASH_ON_DELIVERY" as const,
-        status: forceConfirmed
+        status: useForceConfirmed
           ? ("FORCE_CONFIRMED" as const)
           : isConfirmed
             ? ("CONFIRMED" as const)
@@ -579,8 +563,7 @@ export function SellerOrderCreation({
             </div>
           </div>
 
-          {/* Confirm checkbox */}
-          {forceConfirmed && (
+          {hasForceConfirmRisk && (
             <Alert className="border-amber-300 bg-amber-50 text-amber-900">
               <AlertDescription className="space-y-2">
                 <p className="font-medium">
@@ -594,52 +577,49 @@ export function SellerOrderCreation({
                   {forceConfirmDictionary?.liabilityNote ??
                     "If this client refuses delivery (رفض), the return fee will be charged to you."}
                 </p>
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id="ack-force-confirmed"
-                    checked={ackForceConfirmed}
-                    onCheckedChange={(checked) =>
-                      setAckForceConfirmed(checked === true)
-                    }
-                  />
-                  <label
-                    htmlFor="ack-force-confirmed"
-                    className="text-xs font-medium"
-                  >
-                    {forceConfirmDictionary?.ackLabel ??
-                      "I understand and accept seller liability for refusal returns."}
-                  </label>
-                </div>
               </AlertDescription>
             </Alert>
           )}
 
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="confirm-order"
-              checked={isConfirmed}
-              disabled={forceConfirmed}
-              onCheckedChange={(checked) => setIsConfirmed(checked === true)}
-            />
-            <label
-              htmlFor="confirm-order"
-              className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-            >
-              {forceConfirmed
-                ? (forceConfirmDictionary?.statusForcedLabel ??
-                  "Status set to Force Confirmed by risk policy")
-                : (stepsDictionary?.notes?.confirmLabel ?? "Mark as confirmed")}
-            </label>
-          </div>
+          {!hasForceConfirmRisk && (
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="confirm-order"
+                checked={isConfirmed}
+                onCheckedChange={(checked) => setIsConfirmed(checked === true)}
+              />
+              <label
+                htmlFor="confirm-order"
+                className="text-sm font-medium leading-none"
+              >
+                {stepsDictionary?.notes?.confirmLabel ?? "Mark as confirmed"}
+              </label>
+            </div>
+          )}
+
+          {hasForceConfirmRisk && (
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="force-confirm-order"
+                checked={useForceConfirmed}
+                onCheckedChange={(checked) =>
+                  setUseForceConfirmed(checked === true)
+                }
+              />
+              <label
+                htmlFor="force-confirm-order"
+                className="text-sm font-medium leading-none"
+              >
+                {forceConfirmDictionary?.selectForcedLabel ??
+                  "Create as Force Confirmed"}
+              </label>
+            </div>
+          )}
 
           {/* Create button */}
           <Button
             onClick={handleCreateOrder}
-            disabled={
-              isCreatingOrder ||
-              cartItems.length === 0 ||
-              (forceConfirmed && !ackForceConfirmed)
-            }
+            disabled={isCreatingOrder || cartItems.length === 0}
             size="lg"
             className="w-full touch-manipulation"
           >

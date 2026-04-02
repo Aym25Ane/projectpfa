@@ -635,7 +635,8 @@
           "alertTitle": "Commande Force Confirmed détectée",
           "liabilityNote": "Si ce client refuse la livraison (رفض), les frais de retour vous seront facturés.",
           "ackLabel": "Je comprends et j'accepte la responsabilité vendeur pour les retours refusés.",
-          "statusForcedLabel": "Statut défini sur Force Confirmed par la politique de risque"
+          "statusForcedLabel": "Statut défini sur Force Confirmed par la politique de risque",
+          "selectForcedLabel": "Créer en Force Confirmed"
         },
         "customerForm": {
           "labels": {
@@ -1066,6 +1067,7 @@
             "editOrder": "Modifier la commande",
             "quickActions": "Actions rapides",
             "confirmOrder": "Confirmer la commande",
+            "markAsPending": "Marquer comme non confirmée",
             "sendToProcessing": "Envoyer en traitement",
             "returnToNotConfirmed": "Retourner à non confirmé",
             "paymentStatus": "Statut de paiement",
@@ -1074,6 +1076,7 @@
           "toasts": {
             "confirming": "Confirmation en cours...",
             "confirmed": "Commande confirmée",
+            "forceConfirmedBlocked": "La commande reste Force Confirmed selon la politique",
             "sendingToProcessing": "Envoi en traitement...",
             "sentToProcessing": "Commande envoyée en traitement",
             "returning": "Retour à non confirmé...",
@@ -1092,6 +1095,7 @@
           "deleteOrders": "Supprimer les commandes",
           "toasts": {
             "confirmed": "{count} commande(s) confirmée(s) avec succès",
+            "forceConfirmedBlockedBulk": "{count} commande(s) restent Force Confirmed selon la politique",
             "returned": "{count} commande(s) retournée(s) à non confirmé",
             "sentToProcessing": "{count} commande(s) envoyée(s) en traitement",
             "deleted": "Commandes supprimées"

@@ -648,7 +648,8 @@
           "alertTitle": "Force Confirmed order detected",
           "liabilityNote": "If this client refuses delivery (رفض), the return fee will be charged to you.",
           "ackLabel": "I understand and accept seller liability for refusal returns.",
-          "statusForcedLabel": "Status set to Force Confirmed by risk policy"
+          "statusForcedLabel": "Status set to Force Confirmed by risk policy",
+          "selectForcedLabel": "Create as Force Confirmed"
         },
         "customerForm": {
           "labels": {
@@ -1079,6 +1080,7 @@
             "editOrder": "Edit Order",
             "quickActions": "Quick Actions",
             "confirmOrder": "Confirm Order",
+            "markAsPending": "Mark as Not Confirmed",
             "sendToProcessing": "Send to Processing",
             "returnToNotConfirmed": "Return to Not Confirmed",
             "paymentStatus": "Payment Status",
@@ -1087,6 +1089,7 @@
           "toasts": {
             "confirming": "Confirming order...",
             "confirmed": "Order confirmed",
+            "forceConfirmedBlocked": "Order remains Force Confirmed by policy",
             "sendingToProcessing": "Sending to processing...",
             "sentToProcessing": "Order sent to processing",
             "returning": "Returning to not confirmed...",
@@ -1105,6 +1108,7 @@
           "deleteOrders": "Delete orders",
           "toasts": {
             "confirmed": "{count} order(s) confirmed successfully",
+            "forceConfirmedBlockedBulk": "{count} order(s) remain Force Confirmed by policy",
             "returned": "{count} order(s) returned to not confirmed",
             "sentToProcessing": "{count} order(s) sent to processing",
             "deleted": "Orders deleted"

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { updateSellerOrderStatusWithRisk } from "@/app/[lang]/(dashboard-layout)/dashboards/seller/orders/_lib/actions"
 import { toast } from "sonner"
 import {
   CalendarIcon,
@@ -565,32 +566,96 @@ export function getNewOrdersTableColumns({
                   {dictionary?.actions?.quickActions ?? "Quick Actions"}
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
-                  {(["NOT_CONFIRMED", "FORCE_CONFIRMED"] as string[]).includes(
-                    status
-                  ) && (
+                  {(status === "NOT_CONFIRMED" ||
+                    (status === "FORCE_CONFIRMED" && !isSellerContext)) && (
                     <DropdownMenuItem
                       onClick={() => {
                         startUpdateTransition(() => {
-                          toast.promise(
-                            updateOrder({
-                              id: row.original.id,
-                              status: "CONFIRMED",
-                            }),
-                            {
-                              loading:
-                                dictionary?.toasts?.confirming ??
-                                "Confirming order...",
-                              success:
-                                dictionary?.toasts?.confirmed ??
-                                "Order confirmed",
-                              error: (err) => getErrorMessage(err),
+                          const runUpdate = async () => {
+                            toast.loading(
+                              dictionary?.toasts?.confirming ??
+                                "Confirming order..."
+                            )
+
+                            const response = isSellerContext
+                              ? await updateSellerOrderStatusWithRisk({
+                                  id: row.original.id,
+                                  status: "CONFIRMED",
+                                })
+                              : await updateOrder({
+                                  id: row.original.id,
+                                  status: "CONFIRMED",
+                                })
+
+                            toast.dismiss()
+
+                            if (response.error) {
+                              toast.error(response.error)
+                              return
                             }
-                          )
+
+                            const forceResult = response.data as
+                              | { status?: string }
+                              | null
+                              | undefined
+
+                            if (forceResult?.status === "FORCE_CONFIRMED") {
+                              toast.warning(
+                                dictionary?.toasts?.forceConfirmedBlocked ??
+                                  "Order remains Force Confirmed by policy"
+                              )
+                              return
+                            }
+
+                            toast.success(
+                              dictionary?.toasts?.confirmed ?? "Order confirmed"
+                            )
+                          }
+
+                          void runUpdate()
                         })
                       }}
                       disabled={isUpdatePending}
                     >
                       {dictionary?.actions?.confirmOrder ?? "Confirm Order"}
+                    </DropdownMenuItem>
+                  )}
+                  {status === "FORCE_CONFIRMED" && isSellerContext && (
+                    <DropdownMenuItem
+                      onClick={() => {
+                        startUpdateTransition(() => {
+                          const runUpdate = async () => {
+                            toast.loading(
+                              dictionary?.toasts?.returning ??
+                                "Returning to not confirmed..."
+                            )
+
+                            const response =
+                              await updateSellerOrderStatusWithRisk({
+                                id: row.original.id,
+                                status: "NOT_CONFIRMED",
+                              })
+
+                            toast.dismiss()
+
+                            if (response.error) {
+                              toast.error(response.error)
+                              return
+                            }
+
+                            toast.success(
+                              dictionary?.toasts?.returned ??
+                                "Order returned to not confirmed"
+                            )
+                          }
+
+                          void runUpdate()
+                        })
+                      }}
+                      disabled={isUpdatePending}
+                    >
+                      {dictionary?.actions?.markAsPending ??
+                        "Mark as Not Confirmed"}
                     </DropdownMenuItem>
                   )}
                   {status === "CONFIRMED" && !isSellerContext && (
