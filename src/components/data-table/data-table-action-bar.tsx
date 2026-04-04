@@ -8,7 +8,6 @@ import { Loader, X } from "lucide-react"
 import type { Table } from "@tanstack/react-table"
 
 import { cn } from "@/lib/utils"
-import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
@@ -17,6 +16,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 
 interface DataTableActionBarProps<TData>
   extends React.ComponentProps<typeof motion.div> {
@@ -56,7 +56,10 @@ function DataTableActionBar<TData>({
   if (!container) return null
 
   const visible =
-    visibleProp ?? (table.getFilteredSelectedRowModel ? table.getFilteredSelectedRowModel().rows.length > 0 : false)
+    visibleProp ??
+    (table.getFilteredSelectedRowModel
+      ? table.getFilteredSelectedRowModel().rows.length > 0
+      : false)
 
   return ReactDOM.createPortal(
     <AnimatePresence>
@@ -69,7 +72,7 @@ function DataTableActionBar<TData>({
           exit={{ opacity: 0, y: 20 }}
           transition={{ duration: 0.2, ease: "easeInOut" }}
           className={cn(
-            "fixed inset-x-0 bottom-6 z-50 mx-auto flex w-fit flex-wrap items-center justify-center gap-2 rounded-md border bg-background p-2 text-foreground shadow-sm",
+            "fixed inset-x-0 bottom-6 z-50 mx-auto flex w-fit max-w-[calc(100vw-2rem)] flex-wrap items-center justify-center gap-2 rounded-md border bg-background p-2 text-foreground shadow-sm",
             className
           )}
           {...props}
@@ -145,7 +148,14 @@ function DataTableActionBarSelection<TData>({
   return (
     <div className="flex h-7 items-center rounded-md border pr-1 pl-2.5">
       <span className="whitespace-nowrap text-xs">
-        {(ab?.selected ?? "{count} selected").replace("{count}", String(table.getFilteredSelectedRowModel ? table.getFilteredSelectedRowModel().rows.length : 0))}
+        {(ab?.selected ?? "{count} selected").replace(
+          "{count}",
+          String(
+            table.getFilteredSelectedRowModel
+              ? table.getFilteredSelectedRowModel().rows.length
+              : 0
+          )
+        )}
       </span>
       <Separator
         orientation="vertical"

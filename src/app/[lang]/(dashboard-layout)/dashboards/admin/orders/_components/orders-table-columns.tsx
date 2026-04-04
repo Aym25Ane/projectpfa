@@ -54,7 +54,7 @@ export type OrderWithRelations = Order & {
     deliveryCompany?: { isInternal: boolean } | null
   }
   deliveryFee: Pick<DeliveryFee, "id" | "city" | "fee"> & {
-    warehouses?: { warehouseId: number }[]
+    warehouses?: { warehouseId: number; isLocalFeeLink: boolean }[]
   }
   orderItems: (Pick<OrderItem, "id" | "quantity" | "price" | "totalPrice"> & {
     productVariantAssignment: {

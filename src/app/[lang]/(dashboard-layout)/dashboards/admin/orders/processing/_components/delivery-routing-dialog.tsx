@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  ClipboardCheck,
   Info,
   Loader2,
   MapPin,
@@ -24,8 +25,12 @@ import {
 
 import type { OrderWithRelations } from "../../_components/orders-table-columns"
 
+import { formatPrice } from "@/lib/format"
+import { cn } from "@/lib/utils"
+
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -33,7 +38,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
@@ -43,8 +47,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { cn } from "@/lib/utils"
-import { formatPrice } from "@/lib/format"
 
 interface DeliveryRoutingDialogProps {
   open: boolean
@@ -80,7 +82,9 @@ function categorizeOrders(orders: OrderWithRelations[]): CategorizedOrder[] {
 
     const isLocalCity =
       order.deliveryFee?.warehouses?.some(
-        (w) => w.warehouseId === order.fulfillmentWarehouseId
+        (w) =>
+          w.warehouseId === order.fulfillmentWarehouseId &&
+          w.isLocalFeeLink === true
       ) ?? false
 
     const suggestedType: DeliveryType =
@@ -109,7 +113,6 @@ function categorizeOrders(orders: OrderWithRelations[]): CategorizedOrder[] {
   })
 }
 
-/** Group orders by city for display */
 function groupByCity(orders: CategorizedOrder[]) {
   const groups = new Map<
     string,
@@ -129,7 +132,6 @@ function groupByCity(orders: CategorizedOrder[]) {
   )
 }
 
-/** Parse error messages – actions format: "Order <number>: <message>" */
 function parseErrors(
   errorMessages: string[]
 ): { orderNumber: string; message: string }[] {
@@ -161,11 +163,8 @@ export function DeliveryRoutingDialog({
   const [selectedOrders, setSelectedOrders] = React.useState<Set<number>>(
     new Set()
   )
-  // Track whether we've already initialized for this dialog session
-  // to prevent revalidation from resetting results
   const initializedRef = React.useRef(false)
 
-  // Categorize orders when dialog first opens
   React.useEffect(() => {
     if (open && orders.length > 0 && !initializedRef.current) {
       initializedRef.current = true
@@ -204,7 +203,6 @@ export function DeliveryRoutingDialog({
     0
   )
 
-  // Filter orders by search
   const filterOrders = React.useCallback(
     (items: CategorizedOrder[]) => {
       if (!searchQuery.trim()) return items
@@ -395,56 +393,97 @@ export function DeliveryRoutingDialog({
         onOpenChange(value)
       }}
     >
-      <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-[1280px] h-[calc(100vh-4rem)] flex flex-col p-0 gap-0 overflow-hidden">
-        {/* ─── HEADER ──────────────────────────────────────────── */}
-        <div className="shrink-0 px-6 pt-5 pb-3 flex items-center gap-3">
-          <DialogHeader className="flex-1 space-y-0">
-            <DialogTitle className="text-base font-semibold">
-              Send to Delivery · {categorizedOrders.length} orders
-            </DialogTitle>
-            <DialogDescription className="sr-only">
-              Route orders to internal or external delivery
-            </DialogDescription>
-          </DialogHeader>
+      <DialogContent className="flex flex-col p-0 gap-0 overflow-hidden w-full h-[100dvh] sm:h-[calc(100vh-4rem)] sm:max-w-[1280px] sm:w-[calc(100vw-2rem)] rounded-none sm:rounded-lg">
+        <div className="shrink-0 px-4 sm:px-6 pt-4 sm:pt-5 pb-2 sm:pb-3 flex flex-col gap-2">
+          <div className="flex items-center gap-3">
+            <DialogHeader className="flex-1 space-y-0">
+              <DialogTitle className="text-base sm:text-lg font-semibold">
+                Send to Delivery
+                <span className="text-muted-foreground font-normal ml-1.5 text-sm sm:text-base">
+                  {categorizedOrders.length} orders
+                </span>
+              </DialogTitle>
+              <DialogDescription className="sr-only">
+                Route orders to internal or external delivery
+              </DialogDescription>
+            </DialogHeader>
+          </div>
 
-          {step !== "review" && (
-            <div className="flex items-center gap-1.5">
-              <span
-                className={cn(
-                  "size-2 rounded-full",
-                  "bg-muted-foreground/40"
-                )}
-              />
-              <span
-                className={cn(
-                  "size-2 rounded-full",
-                  step === "processing"
-                    ? "bg-primary animate-pulse"
-                    : "bg-muted-foreground/40"
-                )}
-              />
-              <span
-                className={cn(
-                  "size-2 rounded-full",
-                  step === "results"
-                    ? "bg-primary"
-                    : "bg-muted-foreground/20"
-                )}
-              />
-            </div>
-          )}
+          <div className="flex items-center gap-1" aria-label="Progress steps">
+            {[
+              {
+                key: "review",
+                label: "Review",
+                icon: ClipboardCheck,
+                active: step === "review",
+              },
+              {
+                key: "processing",
+                label: "Sending",
+                icon: Loader2,
+                active: step === "processing",
+              },
+              {
+                key: "results",
+                label: "Results",
+                icon: CheckCircle2,
+                active: step === "results",
+              },
+            ].map((s, i) => {
+              const isCompleted =
+                (s.key === "review" && step !== "review") ||
+                (s.key === "processing" && step === "results")
+              const isCurrent = s.active
+              const isProcessingActive =
+                s.key === "processing" && step === "processing"
+              return (
+                <React.Fragment key={s.key}>
+                  {i > 0 && (
+                    <div
+                      className={cn(
+                        "h-px flex-1",
+                        isCompleted || isCurrent ? "bg-primary/40" : "bg-muted"
+                      )}
+                    />
+                  )}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <div
+                      className={cn(
+                        "flex items-center justify-center rounded-full size-5 sm:size-6 transition-colors",
+                        isCurrent
+                          ? "bg-primary text-primary-foreground"
+                          : isCompleted
+                            ? "bg-primary/20 text-primary"
+                            : "bg-muted text-muted-foreground"
+                      )}
+                    >
+                      {isProcessingActive ? (
+                        <Loader2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 animate-spin" />
+                      ) : (
+                        <s.icon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                      )}
+                    </div>
+                    <span
+                      className={cn(
+                        "text-[10px] sm:text-xs font-medium hidden sm:inline",
+                        isCurrent ? "text-foreground" : "text-muted-foreground"
+                      )}
+                    >
+                      {s.label}
+                    </span>
+                  </div>
+                </React.Fragment>
+              )
+            })}
+          </div>
         </div>
 
         <Separator className="shrink-0" />
 
-        {/* ─── REVIEW STEP ─────────────────────────────────────── */}
         {step === "review" && (
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-            {/* Toolbar */}
-            <div className="shrink-0 px-6 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b bg-muted/30">
-              {/* Select all + Summary pills */}
-              <div className="flex items-center gap-3">
-                {/* Global select all */}
+            <div className="shrink-0 px-4 sm:px-6 py-2.5 sm:py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b bg-muted/30">
+              <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
                 {(() => {
                   const allSwitchableIds = categorizedOrders
                     .filter((c) => !c.isInternalCompany)
@@ -480,61 +519,59 @@ export function DeliveryRoutingDialog({
                 <Separator orientation="vertical" className="h-5" />
                 <div
                   className={cn(
-                    "flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
+                    "flex items-center gap-1.5 rounded-md border px-2.5 sm:px-3 py-1.5 text-xs font-medium transition-colors",
                     internalOrders.length > 0
                       ? "border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-950/40 dark:text-green-300"
                       : "border-dashed text-muted-foreground"
                   )}
                 >
                   <Users className="h-3.5 w-3.5" />
-                  <span>Internal</span>
+                  <span className="hidden xs:inline">Internal</span>
                   <span className="ml-0.5 tabular-nums font-semibold">
                     {internalOrders.length}
                   </span>
                   {internalOrders.length > 0 && (
-                    <span className="text-[10px] text-muted-foreground ml-0.5">
+                    <span className="text-[10px] text-muted-foreground ml-0.5 hidden sm:inline">
                       · {formatPrice(internalTotal)}
                     </span>
                   )}
                 </div>
                 <div
                   className={cn(
-                    "flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
+                    "flex items-center gap-1.5 rounded-md border px-2.5 sm:px-3 py-1.5 text-xs font-medium transition-colors",
                     externalOrders.length > 0
                       ? "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300"
                       : "border-dashed text-muted-foreground"
                   )}
                 >
                   <Building2 className="h-3.5 w-3.5" />
-                  <span>External</span>
+                  <span className="hidden xs:inline">External</span>
                   <span className="ml-0.5 tabular-nums font-semibold">
                     {externalOrders.length}
                   </span>
                   {externalOrders.length > 0 && (
-                    <span className="text-[10px] text-muted-foreground ml-0.5">
+                    <span className="text-[10px] text-muted-foreground ml-0.5 hidden sm:inline">
                       · {formatPrice(externalTotal)}
                     </span>
                   )}
                 </div>
               </div>
 
-              {/* Search */}
               <div className="relative w-full sm:w-56">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
                 <Input
                   placeholder="Search order, city, customer…"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-8 pl-8 text-xs"
+                  className="h-9 sm:h-8 pl-8 text-xs"
                 />
               </div>
             </div>
 
-            {/* Warning: local orders routed externally */}
             {categorizedOrders.some(
               (c) => c.isLocalCity && c.selectedType === "EXTERNAL"
             ) && (
-              <div className="shrink-0 px-6 py-2 bg-amber-50 dark:bg-amber-950/30 border-b">
+              <div className="shrink-0 px-4 sm:px-6 py-2 bg-amber-50 dark:bg-amber-950/30 border-b">
                 <div className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300">
                   <Info className="h-3.5 w-3.5 shrink-0" />
                   Some local-city orders are routed externally — switch them if
@@ -543,9 +580,8 @@ export function DeliveryRoutingDialog({
               </div>
             )}
 
-            {/* Scrollable list */}
             <ScrollArea className="flex-1 min-h-0">
-              <div className="px-6 py-4 space-y-5">
+              <div className="px-4 sm:px-6 py-3 sm:py-4 space-y-4 sm:space-y-5">
                 {filteredInternal.length > 0 && (
                   <OrderSection
                     type="INTERNAL"
@@ -589,10 +625,13 @@ export function DeliveryRoutingDialog({
           </div>
         )}
 
-        {/* ─── PROCESSING STEP ─────────────────────────────────── */}
         {step === "processing" && (
-          <div className="flex-1 flex items-center justify-center">
-            <div className="text-center space-y-4">
+          <div
+            className="flex-1 flex items-center justify-center"
+            role="status"
+            aria-live="polite"
+          >
+            <div className="text-center space-y-4 px-4">
               <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto" />
               <div>
                 <p className="font-medium">Sending orders to delivery…</p>
@@ -612,13 +651,14 @@ export function DeliveryRoutingDialog({
           </div>
         )}
 
-        {/* ─── RESULTS STEP ────────────────────────────────────── */}
         {step === "results" && (
-          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-            {/* Summary banner */}
+          <div
+            className="flex-1 min-h-0 flex flex-col overflow-hidden"
+            aria-live="polite"
+          >
             <div
               className={cn(
-                "shrink-0 mx-6 mt-4 rounded-lg border p-4",
+                "shrink-0 mx-4 sm:mx-6 mt-3 sm:mt-4 rounded-lg border p-3 sm:p-4",
                 totalErrors === 0
                   ? "border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950/30"
                   : totalProcessed > 0
@@ -656,24 +696,24 @@ export function DeliveryRoutingDialog({
             </div>
 
             <ScrollArea className="flex-1 min-h-0">
-              <div className="px-6 py-4 space-y-3">
+              <div className="px-4 sm:px-6 py-3 sm:py-4 space-y-3">
                 {results.map((result) => (
                   <div
                     key={result.type}
                     className="rounded-lg border overflow-hidden"
                   >
-                    <div className="flex items-center gap-2 px-4 py-2.5 bg-muted/50">
+                    <div className="flex items-center gap-2 px-3 sm:px-4 py-2.5 bg-muted/50">
                       {result.type === "INTERNAL" ? (
-                        <Users className="h-4 w-4 text-green-600" />
+                        <Users className="h-4 w-4 text-green-600 shrink-0" />
                       ) : (
-                        <Building2 className="h-4 w-4 text-blue-600" />
+                        <Building2 className="h-4 w-4 text-blue-600 shrink-0" />
                       )}
                       <span className="font-medium text-sm">
                         {result.type === "INTERNAL"
                           ? "Internal Delivery"
                           : "External Delivery"}
                       </span>
-                      <div className="ml-auto flex items-center gap-2">
+                      <div className="ml-auto flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
                         {result.processed > 0 && (
                           <Badge
                             variant="secondary"
@@ -696,14 +736,14 @@ export function DeliveryRoutingDialog({
                     </div>
 
                     {result.errors.length > 0 && (
-                      <div className="border-t px-4 py-2.5 bg-red-50/50 dark:bg-red-950/20 space-y-1.5">
+                      <div className="border-t px-3 sm:px-4 py-2.5 bg-red-50/50 dark:bg-red-950/20 space-y-1.5">
                         {result.errors.map((err, i) => (
                           <div
                             key={i}
                             className="flex items-start gap-2 text-xs"
                           >
                             <AlertCircle className="h-3.5 w-3.5 mt-0.5 text-red-500 shrink-0" />
-                            <div>
+                            <div className="min-w-0">
                               <span className="font-mono font-medium text-red-700 dark:text-red-400">
                                 {err.orderNumber}
                               </span>
@@ -719,7 +759,7 @@ export function DeliveryRoutingDialog({
                     {result.processed > 0 &&
                       result.trackingNumbers &&
                       result.trackingNumbers.length > 0 && (
-                        <div className="border-t px-4 py-2">
+                        <div className="border-t px-3 sm:px-4 py-2">
                           <p className="text-xs text-muted-foreground">
                             Tracking:{" "}
                             {result.trackingNumbers.slice(0, 5).join(", ")}
@@ -735,38 +775,38 @@ export function DeliveryRoutingDialog({
           </div>
         )}
 
-        {/* ─── FOOTER ──────────────────────────────────────────── */}
-        <div className="shrink-0 border-t bg-background px-6 py-3 flex items-center gap-2">
+        <div className="shrink-0 border-t bg-background px-4 sm:px-6 py-2.5 sm:py-3">
           {step === "review" && (
-            <>
-              {/* Selection actions (left side) */}
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
               {selectedOrders.size > 0 && (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                   <span className="text-xs text-muted-foreground tabular-nums">
                     {selectedOrders.size} selected
                   </span>
                   <Button
                     variant="outline"
                     size="sm"
-                    className="h-7 text-xs gap-1.5 border-green-200 text-green-700 hover:bg-green-50 dark:border-green-800 dark:text-green-300 dark:hover:bg-green-950/40"
+                    className="h-8 sm:h-7 text-xs gap-1.5 border-green-200 text-green-700 hover:bg-green-50 dark:border-green-800 dark:text-green-300 dark:hover:bg-green-950/40"
                     onClick={() => switchSelectedTo("INTERNAL")}
                   >
                     <Users className="h-3 w-3" />
-                    → Internal
+                    <span className="sm:hidden">Internal</span>
+                    <span className="hidden sm:inline">→ Internal</span>
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
-                    className="h-7 text-xs gap-1.5 border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950/40"
+                    className="h-8 sm:h-7 text-xs gap-1.5 border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950/40"
                     onClick={() => switchSelectedTo("EXTERNAL")}
                   >
                     <Building2 className="h-3 w-3" />
-                    → External
+                    <span className="sm:hidden">External</span>
+                    <span className="hidden sm:inline">→ External</span>
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 text-xs text-muted-foreground"
+                    className="h-8 sm:h-7 text-xs text-muted-foreground"
                     onClick={() => setSelectedOrders(new Set())}
                   >
                     Clear
@@ -774,16 +814,18 @@ export function DeliveryRoutingDialog({
                 </div>
               )}
 
-              <div className="ml-auto flex items-center gap-2">
+              <div className="flex items-center gap-2 sm:ml-auto">
                 <Button
                   variant="outline"
                   size="sm"
+                  className="h-9 sm:h-8"
                   onClick={() => onOpenChange(false)}
                 >
                   Cancel
                 </Button>
                 <Button
                   size="sm"
+                  className="h-9 sm:h-8 flex-1 sm:flex-none"
                   onClick={handleProcess}
                   disabled={isPending || categorizedOrders.length === 0}
                 >
@@ -791,26 +833,32 @@ export function DeliveryRoutingDialog({
                   Send {categorizedOrders.length} Order(s)
                 </Button>
               </div>
-            </>
+            </div>
           )}
           {step === "processing" && (
-            <Button size="sm" disabled className="ml-auto">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Processing…
-            </Button>
+            <div className="flex justify-end">
+              <Button size="sm" disabled className="h-9 sm:h-8">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Processing…
+              </Button>
+            </div>
           )}
           {step === "results" && (
-            <Button size="sm" onClick={handleClose} className="ml-auto">
-              {totalProcessed > 0 ? "Done" : "Close"}
-            </Button>
+            <div className="flex justify-end">
+              <Button
+                size="sm"
+                onClick={handleClose}
+                className="h-9 sm:h-8 w-full sm:w-auto"
+              >
+                {totalProcessed > 0 ? "Done" : "Close"}
+              </Button>
+            </div>
           )}
         </div>
       </DialogContent>
     </Dialog>
   )
 }
-
-// ─── Order Section ──────────────────────────────────────────────────────────
 
 interface OrderSectionProps {
   type: DeliveryType
@@ -842,8 +890,7 @@ function OrderSection({
   onToggleSelectAll,
 }: OrderSectionProps) {
   const prefix = type === "INTERNAL" ? "internal" : "external"
-  const targetType: DeliveryType =
-    type === "INTERNAL" ? "EXTERNAL" : "INTERNAL"
+  const targetType: DeliveryType = type === "INTERNAL" ? "EXTERNAL" : "INTERNAL"
   const hasSwitchable =
     type === "INTERNAL"
       ? allOrders.some((c) => !c.isInternalCompany)
@@ -851,8 +898,7 @@ function OrderSection({
 
   return (
     <div className="space-y-2">
-      {/* Section header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
           {type === "INTERNAL" ? (
             <Users className="h-3.5 w-3.5 text-green-600" />
@@ -865,18 +911,22 @@ function OrderSection({
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 text-[11px] px-2 text-muted-foreground"
+            className="h-7 text-[11px] px-2 text-muted-foreground"
             onClick={() => onBulkSwitch(type, targetType)}
           >
             <ArrowLeftRight className="mr-1 h-3 w-3" />
-            {type === "INTERNAL"
-              ? "Move all to External"
-              : "Move locals to Internal"}
+            <span className="hidden sm:inline">
+              {type === "INTERNAL"
+                ? "Move all to External"
+                : "Move locals to Internal"}
+            </span>
+            <span className="sm:hidden">
+              {type === "INTERNAL" ? "All → Ext" : "Locals → Int"}
+            </span>
           </Button>
         )}
       </div>
 
-      {/* City groups */}
       <div className="space-y-2">
         {groupByCity(orders).map(
           ({ city, orders: cityOrders, totalAmount }) => (
@@ -887,9 +937,7 @@ function OrderSection({
               totalAmount={totalAmount}
               type={type}
               isExpanded={expandedCities.has(`${prefix}-${city}`)}
-              onToggleExpand={() =>
-                onToggleCityExpanded(`${prefix}-${city}`)
-              }
+              onToggleExpand={() => onToggleCityExpanded(`${prefix}-${city}`)}
               onToggleOrder={onToggleOrder}
               onBulkSwitch={(toType) => onBulkSwitch(type, toType, city)}
               selectedOrders={selectedOrders}
@@ -902,8 +950,6 @@ function OrderSection({
     </div>
   )
 }
-
-// ─── City Group Sub-Component ───────────────────────────────────────────────
 
 interface CityGroupProps {
   city: string
@@ -934,17 +980,17 @@ function CityGroup({
 }: CityGroupProps) {
   const switchableOrders = orders.filter((c) => !c.isInternalCompany)
   const switchableIds = switchableOrders.map((c) => c.order.id)
-  const targetType: DeliveryType =
-    type === "INTERNAL" ? "EXTERNAL" : "INTERNAL"
+  const targetType: DeliveryType = type === "INTERNAL" ? "EXTERNAL" : "INTERNAL"
   const hasLocalOrders = orders.some((c) => c.isLocalCity)
 
   return (
     <div className="rounded-lg border bg-card overflow-hidden">
-      {/* City header */}
       <button
         type="button"
-        className="flex items-center w-full gap-2 px-3 py-2.5 text-left hover:bg-muted/50 transition-colors"
+        className="flex items-center w-full gap-2 px-3 sm:px-3 py-2.5 sm:py-2.5 text-left hover:bg-muted/50 transition-colors min-h-[44px]"
         onClick={onToggleExpand}
+        aria-expanded={isExpanded}
+        aria-label={`${city} — ${orders.length} orders`}
       >
         {isExpanded ? (
           <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
@@ -963,16 +1009,14 @@ function CityGroup({
           </Badge>
         )}
 
-        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-          {orders.length} order(s) · {formatPrice(totalAmount)}
+        <span className="ml-auto text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+          {orders.length} · {formatPrice(totalAmount)}
         </span>
       </button>
 
-      {/* Expanded table */}
       {isExpanded && (
         <div className="border-t">
-          {/* Column header */}
-          <div className="grid grid-cols-[28px_1.5fr_1fr_minmax(70px,110px)_minmax(60px,90px)_32px] gap-3 px-3 py-1.5 bg-muted/40 text-[10px] uppercase tracking-wider text-muted-foreground font-medium select-none items-center">
+          <div className="hidden sm:grid grid-cols-[32px_1.5fr_1fr_minmax(70px,110px)_minmax(60px,90px)_36px] gap-3 px-3 py-1.5 bg-muted/40 text-[10px] uppercase tracking-wider text-muted-foreground font-medium select-none items-center">
             <Checkbox
               checked={
                 switchableIds.length > 0 &&
@@ -982,9 +1026,7 @@ function CityGroup({
                     ? "indeterminate"
                     : false
               }
-              onCheckedChange={() =>
-                onToggleSelectAll(switchableIds)
-              }
+              onCheckedChange={() => onToggleSelectAll(switchableIds)}
               aria-label="Select all switchable orders in this city"
               className="h-3.5 w-3.5"
             />
@@ -995,127 +1037,203 @@ function CityGroup({
             <span />
           </div>
 
-          {/* Rows */}
-          <div className="divide-y divide-border/50">
-            {orders.map(
-              ({ order, isInternalCompany, isLocalCity, reason }) => (
-                <div
-                  key={order.id}
-                  className={cn(
-                    "grid grid-cols-[28px_1.5fr_1fr_minmax(70px,110px)_minmax(60px,90px)_32px] gap-3 items-center px-3 py-2 text-xs transition-colors",
-                    selectedOrders.has(order.id)
-                      ? "bg-primary/5"
-                      : "hover:bg-muted/20"
+          <div className="hidden sm:block divide-y divide-border/50">
+            {orders.map(({ order, isInternalCompany, isLocalCity, reason }) => (
+              <div
+                key={order.id}
+                className={cn(
+                  "grid grid-cols-[32px_1.5fr_1fr_minmax(70px,110px)_minmax(60px,90px)_36px] gap-3 items-center px-3 py-2 text-xs transition-colors",
+                  selectedOrders.has(order.id)
+                    ? "bg-primary/5"
+                    : "hover:bg-muted/20"
+                )}
+              >
+                <div className="flex justify-center">
+                  {!isInternalCompany ? (
+                    <Checkbox
+                      checked={selectedOrders.has(order.id)}
+                      onCheckedChange={() => onToggleSelect(order.id)}
+                      aria-label={`Select order ${order.orderNumber}`}
+                      className="h-4 w-4"
+                    />
+                  ) : (
+                    <span />
                   )}
-                >
-                  {/* Checkbox */}
-                  <div className="flex justify-center">
-                    {!isInternalCompany ? (
-                      <Checkbox
-                        checked={selectedOrders.has(order.id)}
-                        onCheckedChange={() => onToggleSelect(order.id)}
-                        aria-label={`Select order ${order.orderNumber}`}
-                        className="h-3.5 w-3.5"
-                      />
-                    ) : (
-                      <span />
-                    )}
-                  </div>
+                </div>
 
-                  {/* Order */}
-                  <div className="min-w-0 flex items-center gap-1.5">
-                    <span className="font-mono font-medium shrink-0">
-                      #{order.orderNumber}
-                    </span>
-                    <span className="text-muted-foreground truncate">
-                      {order.customer?.name}
-                    </span>
-                  </div>
-
-                  {/* Warehouse */}
-                  <span className="text-muted-foreground truncate text-[11px]">
-                    {order.fulfillmentWarehouse?.name}
+                <div className="min-w-0 flex items-center gap-1.5">
+                  <span className="font-mono font-medium shrink-0">
+                    #{order.orderNumber}
                   </span>
-
-                  {/* Price */}
-                  <span className="text-right font-medium tabular-nums">
-                    {formatPrice(order.totalPrice)}
+                  <span className="text-muted-foreground truncate">
+                    {order.customer?.name}
                   </span>
+                </div>
 
-                  {/* Route badge */}
-                  <div className="flex justify-center">
+                <span className="text-muted-foreground truncate text-[11px]">
+                  {order.fulfillmentWarehouse?.name}
+                </span>
+
+                <span className="text-right font-medium tabular-nums">
+                  {formatPrice(order.totalPrice)}
+                </span>
+
+                <div className="flex justify-center">
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        {isInternalCompany ? (
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] px-1.5 py-0 border-green-300 text-green-700 dark:text-green-400"
+                          >
+                            Internal
+                          </Badge>
+                        ) : isLocalCity ? (
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] px-1.5 py-0 border-amber-300 text-amber-700 dark:text-amber-400"
+                          >
+                            Same City
+                          </Badge>
+                        ) : (
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] px-1.5 py-0"
+                          >
+                            Inter-city
+                          </Badge>
+                        )}
+                      </TooltipTrigger>
+                      <TooltipContent side="left">
+                        <p className="text-xs">{reason}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+
+                <div className="flex justify-center">
+                  {!isInternalCompany ? (
                     <TooltipProvider>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          {isInternalCompany ? (
-                            <Badge
-                              variant="outline"
-                              className="text-[10px] px-1.5 py-0 border-green-300 text-green-700 dark:text-green-400"
-                            >
-                              Internal
-                            </Badge>
-                          ) : isLocalCity ? (
-                            <Badge
-                              variant="outline"
-                              className="text-[10px] px-1.5 py-0 border-amber-300 text-amber-700 dark:text-amber-400"
-                            >
-                              Same City
-                            </Badge>
-                          ) : (
-                            <Badge
-                              variant="outline"
-                              className="text-[10px] px-1.5 py-0"
-                            >
-                              Inter-city
-                            </Badge>
-                          )}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => onToggleOrder(order.id)}
+                            aria-label={`Switch order ${order.orderNumber} to ${type === "INTERNAL" ? "External" : "Internal"}`}
+                          >
+                            <ArrowLeftRight className="h-3 w-3" />
+                          </Button>
                         </TooltipTrigger>
                         <TooltipContent side="left">
-                          <p className="text-xs">{reason}</p>
+                          <p className="text-xs">
+                            Switch to{" "}
+                            {type === "INTERNAL" ? "External" : "Internal"}
+                          </p>
                         </TooltipContent>
                       </Tooltip>
                     </TooltipProvider>
-                  </div>
-
-                  {/* Toggle */}
-                  <div className="flex justify-center">
-                    {!isInternalCompany ? (
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-6 w-6"
-                              onClick={() => onToggleOrder(order.id)}
-                            >
-                              <ArrowLeftRight className="h-3 w-3" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent side="left">
-                            <p className="text-xs">
-                              Switch to{" "}
-                              {type === "INTERNAL" ? "External" : "Internal"}
-                            </p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    ) : (
-                      <span />
-                    )}
-                  </div>
+                  ) : (
+                    <span />
+                  )}
                 </div>
-              )
-            )}
+              </div>
+            ))}
           </div>
 
-          {/* Bulk switch for city */}
+          <div className="sm:hidden divide-y divide-border/50">
+            {orders.map(({ order, isInternalCompany, isLocalCity, reason }) => (
+              <div
+                key={order.id}
+                className={cn(
+                  "flex flex-col px-3 py-2.5 transition-colors",
+                  selectedOrders.has(order.id)
+                    ? "bg-primary/5"
+                    : "hover:bg-muted/20"
+                )}
+              >
+                <div className="flex items-center gap-2">
+                  {!isInternalCompany && (
+                    <Checkbox
+                      checked={selectedOrders.has(order.id)}
+                      onCheckedChange={() => onToggleSelect(order.id)}
+                      aria-label={`Select order ${order.orderNumber}`}
+                      className="h-4 w-4 shrink-0"
+                    />
+                  )}
+                  <span className="font-mono font-medium text-xs">
+                    #{order.orderNumber}
+                  </span>
+                  <span className="text-xs text-muted-foreground truncate min-w-0">
+                    {order.customer?.name}
+                  </span>
+                  <span className="ml-auto text-xs font-medium tabular-nums shrink-0">
+                    {formatPrice(order.totalPrice)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 mt-1.5 pl-6">
+                  <MapPin className="h-3 w-3 text-muted-foreground shrink-0" />
+                  <span className="text-[11px] text-muted-foreground truncate">
+                    {order.fulfillmentWarehouse?.name}
+                  </span>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        {isInternalCompany ? (
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] px-1.5 py-0 border-green-300 text-green-700 dark:text-green-400 shrink-0"
+                          >
+                            Internal
+                          </Badge>
+                        ) : isLocalCity ? (
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] px-1.5 py-0 border-amber-300 text-amber-700 dark:text-amber-400 shrink-0"
+                          >
+                            Local
+                          </Badge>
+                        ) : (
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] px-1.5 py-0 shrink-0"
+                          >
+                            Inter-city
+                          </Badge>
+                        )}
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p className="text-xs">{reason}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                  {!isInternalCompany && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="ml-auto h-8 px-2 text-[11px] gap-1 text-muted-foreground shrink-0"
+                      onClick={() => onToggleOrder(order.id)}
+                      aria-label={`Switch order ${order.orderNumber} to ${type === "INTERNAL" ? "External" : "Internal"}`}
+                    >
+                      <ArrowLeftRight className="h-3 w-3" />
+                      <span>
+                        {type === "INTERNAL" ? "External" : "Internal"}
+                      </span>
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
           {switchableOrders.length > 1 && (
             <div className="border-t px-3 py-1.5 bg-muted/20 flex justify-end">
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-6 text-[11px] px-2 text-muted-foreground"
+                className="h-8 text-[11px] px-2 text-muted-foreground"
                 onClick={(e) => {
                   e.stopPropagation()
                   onBulkSwitch(targetType)

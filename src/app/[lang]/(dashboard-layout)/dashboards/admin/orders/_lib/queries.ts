@@ -322,6 +322,7 @@ export async function getOrders(
               warehouses: {
                 select: {
                   warehouseId: true,
+                  isLocalFeeLink: true,
                 },
               },
             },
@@ -900,6 +901,7 @@ export async function getInDeliveryOrdersWithoutDelivery(
               warehouses: {
                 select: {
                   warehouseId: true,
+                  isLocalFeeLink: true,
                 },
               },
             },

@@ -453,7 +453,9 @@ export async function sendToInternalDelivery(input: {
 
         // Verify this is a local delivery (fulfillment warehouse is linked to the delivery fee)
         const isLinkedToWarehouse = order.deliveryFee.warehouses.some(
-          (w) => w.warehouseId === order.fulfillmentWarehouseId
+          (w) =>
+            w.warehouseId === order.fulfillmentWarehouseId &&
+            w.isLocalFeeLink === true
         )
         if (!isLinkedToWarehouse) {
           errors.push(
