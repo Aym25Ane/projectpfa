@@ -271,7 +271,7 @@
         },
         "noProducts": {
           "title": "No Products Found",
-          "description": "No products match your current filters. Try adjusting your search criteria or selecting a different warehouse.",
+          "description": "No products match your current filters. Try adjusting your search criteria.",
           "cta": "Refresh"
         }
       },
@@ -448,6 +448,11 @@
         "quickStats": {
           "totalUnits": "Total Units",
           "available": "Available"
+        },
+        "scope": {
+          "selectorLabel": "Scope",
+          "allWarehouses": "All Warehouses",
+          "warehousePrefix": "Warehouse"
         },
         "feedback": {
           "title": "Seller feedback",

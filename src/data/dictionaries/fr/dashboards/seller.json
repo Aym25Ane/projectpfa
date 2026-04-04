@@ -271,7 +271,7 @@
         },
         "noProducts": {
           "title": "Aucun produit trouvé",
-          "description": "Aucun produit ne correspond à vos filtres. Essayez d'ajuster vos critères ou choisissez un autre entrepôt.",
+          "description": "Aucun produit ne correspond à vos filtres. Essayez d'ajuster vos critères.",
           "cta": "Actualiser"
         }
       },
@@ -435,6 +435,11 @@
         "quickStats": {
           "totalUnits": "Unités totales",
           "available": "Disponible"
+        },
+        "scope": {
+          "selectorLabel": "Portée",
+          "allWarehouses": "Tous les entrepôts",
+          "warehousePrefix": "Entrepôt"
         },
         "feedback": {
           "title": "Retour des vendeurs",

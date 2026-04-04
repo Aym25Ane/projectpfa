@@ -59,7 +59,6 @@ export interface WarehouseForSeller {
 }
 
 export interface SellerInventorySearchParams {
-  warehouseId?: string
   search?: string
   category?: string
   stockLevel?: "all" | "in-stock" | "low-stock" | "out-of-stock"

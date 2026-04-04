@@ -10,7 +10,6 @@ import {
   buildProductVisibilityWhere,
   loadSellerVisibilityContext,
 } from "@/lib/seller-visibility"
-import { validateWarehouse } from "@/lib/warehouse-validation"
 
 export async function getProductDetails(
   productId: number,
@@ -22,16 +21,39 @@ export async function getProductDetails(
     redirect("/sign-in")
   }
 
-  // Validate warehouse if warehouseId is provided
-  if (warehouseId !== undefined) {
-    const validWarehouse = await validateWarehouse(warehouseId)
-    if (!validWarehouse) {
-      // Warehouse doesn't exist or is not active, return null to trigger 404
-      return null
-    }
+  const sellerContext = await loadSellerVisibilityContext(session.user.id)
+  const visibleWarehouses = await db.warehouse.findMany({
+    where: {
+      isActive: true,
+      isVisibleToSeller: true,
+    },
+    select: {
+      id: true,
+      name: true,
+      city: true,
+    },
+    orderBy: { name: "asc" },
+  })
+
+  const visibleWarehouseIds = visibleWarehouses.map((warehouse) => warehouse.id)
+
+  if (visibleWarehouseIds.length === 0) {
+    return null
   }
 
-  const sellerContext = await loadSellerVisibilityContext(session.user.id)
+  if (warehouseId !== undefined && !visibleWarehouseIds.includes(warehouseId)) {
+    return null
+  }
+
+  const selectedWarehouseId =
+    warehouseId !== undefined && visibleWarehouseIds.includes(warehouseId)
+      ? warehouseId
+      : undefined
+  const selectedWarehouseName = selectedWarehouseId
+    ? (visibleWarehouses.find(
+        (warehouse) => warehouse.id === selectedWarehouseId
+      )?.name ?? null)
+    : null
 
   return await unstable_cache(
     async () => {
@@ -65,10 +87,10 @@ export async function getProductDetails(
                   customType: true,
                 },
               },
-              warehouseStocks: warehouseId
+              warehouseStocks: selectedWarehouseId
                 ? {
                     where: {
-                      warehouseId: warehouseId,
+                      warehouseId: selectedWarehouseId,
                     },
                     include: {
                       warehouse: {
@@ -81,6 +103,11 @@ export async function getProductDetails(
                     },
                   }
                 : {
+                    where: {
+                      warehouseId: {
+                        in: visibleWarehouseIds,
+                      },
+                    },
                     include: {
                       warehouse: {
                         select: {
@@ -171,19 +198,16 @@ export async function getProductDetails(
             })),
           })
         ),
+        warehouseScopes: visibleWarehouses,
+        selectedWarehouseId,
+        selectedWarehouseName,
         // Calculate totals
         totalStock: productWithRelations.productVariantAssignments.reduce(
           (total: number, assignment: any) => {
             return (
               total +
               assignment.warehouseStocks.reduce(
-                (stockTotal: number, stock: any) => {
-                  return warehouseId
-                    ? stock.warehouseId === warehouseId
-                      ? stockTotal + stock.quantity
-                      : stockTotal
-                    : stockTotal + stock.quantity
-                },
+                (stockTotal: number, stock: any) => stockTotal + stock.quantity,
                 0
               )
             )
@@ -195,13 +219,8 @@ export async function getProductDetails(
             return (
               total +
               assignment.warehouseStocks.reduce(
-                (stockTotal: number, stock: any) => {
-                  return warehouseId
-                    ? stock.warehouseId === warehouseId
-                      ? stockTotal + (stock.quantity - stock.reservedQuantity)
-                      : stockTotal
-                    : stockTotal + (stock.quantity - stock.reservedQuantity)
-                },
+                (stockTotal: number, stock: any) =>
+                  stockTotal + (stock.quantity - stock.reservedQuantity),
                 0
               )
             )
@@ -236,10 +255,17 @@ export async function getProductDetails(
       }
     },
     [
-      `product-details-${productId}-${warehouseId}-${session.user.id}-${sellerContext.sellerType}`,
+      `product-details-${productId}-${selectedWarehouseId ?? "all"}-${session.user.id}-${sellerContext.sellerType}-${visibleWarehouseIds.join(",")}`,
     ],
     {
-      tags: [`product-${productId}`, `user-${session.user.id}`],
+      tags: [
+        `product-${productId}`,
+        `user-${session.user.id}`,
+        `seller-${sellerContext.sellerId}`,
+        ...visibleWarehouseIds.map(
+          (warehouseEntryId) => `warehouse-${warehouseEntryId}`
+        ),
+      ],
       revalidate: 300, // 5 minutes
     }
   )()
@@ -255,16 +281,23 @@ export async function getProductVariantStock(
     redirect("/sign-in")
   }
 
-  // Validate warehouse if warehouseId is provided
-  if (warehouseId !== undefined) {
-    const validWarehouse = await validateWarehouse(warehouseId)
-    if (!validWarehouse) {
-      // Warehouse doesn't exist or is not active, return empty array
-      return []
-    }
+  const sellerContext = await loadSellerVisibilityContext(session.user.id)
+  const visibleWarehouses = await db.warehouse.findMany({
+    where: {
+      isActive: true,
+      isVisibleToSeller: true,
+    },
+    select: { id: true },
+  })
+  const visibleWarehouseIds = visibleWarehouses.map((warehouse) => warehouse.id)
+
+  if (visibleWarehouseIds.length === 0) {
+    return []
   }
 
-  const sellerContext = await loadSellerVisibilityContext(session.user.id)
+  if (warehouseId !== undefined && !visibleWarehouseIds.includes(warehouseId)) {
+    return []
+  }
 
   return await unstable_cache(
     async () => {
@@ -283,7 +316,12 @@ export async function getProductVariantStock(
       const stocks = await db.warehouseStock.findMany({
         where: {
           productVariantAssignmentId: variantAssignmentId,
-          ...(warehouseId && { warehouseId }),
+          warehouseId:
+            warehouseId !== undefined
+              ? warehouseId
+              : {
+                  in: visibleWarehouseIds,
+                },
         },
         include: {
           warehouse: {

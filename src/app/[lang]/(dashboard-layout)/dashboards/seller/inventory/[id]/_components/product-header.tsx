@@ -87,6 +87,12 @@ export function ProductHeader({
     return ratingNotSetTemplate ?? ""
   })()
 
+  const allWarehousesLabel = dictionary.scope.allWarehouses
+  const warehousePrefix = dictionary.scope.warehousePrefix
+  const scopeLabel = product.selectedWarehouseId
+    ? `${warehousePrefix}: ${product.selectedWarehouseName ?? "Selected"}`
+    : allWarehousesLabel
+
   // Seller actions
   const shareProductUrl = async () => {
     try {
@@ -426,6 +432,9 @@ export function ProductHeader({
               styles.stockOverview
             )}
           >
+            <div className="mb-2 text-xs text-muted-foreground">
+              {scopeLabel}
+            </div>
             <div className="grid grid-cols-3 gap-3">
               <div className={cn("flex items-center gap-2", styles.stockItem)}>
                 <div className="w-8 h-8 bg-primary/10 rounded-md flex items-center justify-center">

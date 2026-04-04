@@ -17,13 +17,11 @@ import { InventoryFilters } from "./inventory-filters"
 import { InventoryGrid } from "./inventory-grid"
 
 interface InventoryContentProps {
-  warehouseId: number
   dictionary: SellerDashboardDictionary["inventory"]
   locale: LocaleType
 }
 
 export function InventoryContent({
-  warehouseId,
   dictionary,
   locale,
 }: InventoryContentProps) {
@@ -74,15 +72,12 @@ export function InventoryContent({
     loadCategories()
   }, [])
 
-  // Load products when warehouse or filters change
+  // Load products when filters change
   React.useEffect(() => {
     const loadProducts = async () => {
-      if (!warehouseId) return
-
       setIsLoading(true)
       try {
         const data = await getSellerInventoryProducts({
-          warehouseId,
           search: currentFilters.search,
           category: currentFilters.category,
           stockLevel: currentFilters.stockLevel as any,
@@ -107,24 +102,19 @@ export function InventoryContent({
     }
 
     loadProducts()
-  }, [
-    warehouseId,
-    currentFilters,
-    loadProductsErrorDescription,
-    loadProductsErrorTitle,
-  ])
+  }, [currentFilters, loadProductsErrorDescription, loadProductsErrorTitle])
 
   // Handle view details
   const handleViewDetails = React.useCallback(
     (productId: number) => {
       // Navigate to product detail page
       const targetPath = ensureLocalizedPathname(
-        `/dashboards/seller/inventory/${productId}?warehouseId=${warehouseId}`,
+        `/dashboards/seller/inventory/${productId}`,
         locale
       )
       window.location.href = targetPath
     },
-    [warehouseId, locale]
+    [locale]
   )
 
   const loadMore = React.useCallback(async () => {
@@ -135,7 +125,6 @@ export function InventoryContent({
     setIsLoadingMore(true)
     try {
       const data = await getSellerInventoryProducts({
-        warehouseId,
         search: currentFilters.search,
         category: currentFilters.category,
         stockLevel: currentFilters.stockLevel as any,
@@ -165,7 +154,6 @@ export function InventoryContent({
     loadProductsErrorDescription,
     loadProductsErrorTitle,
     pagination.page,
-    warehouseId,
   ])
 
   React.useEffect(() => {
