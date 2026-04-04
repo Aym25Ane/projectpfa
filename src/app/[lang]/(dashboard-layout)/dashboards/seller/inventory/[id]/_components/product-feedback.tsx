@@ -2,19 +2,17 @@
 
 import * as React from "react"
 import { useSession } from "next-auth/react"
-import {
-  Loader2,
-  MessageCircle,
-  Send,
-  ThumbsUp,
-  Trash2,
-  Users,
-} from "lucide-react"
+import { Loader2, MessageCircle, ThumbsUp, Users } from "lucide-react"
 
 import type { SellerDashboardDictionary } from "@/types"
-import type { ProductCommentDetail, ProductFeedbackSummary } from "../types"
+import type {
+  CommentEntry,
+  CommentSortOrder,
+  LikeViewer,
+} from "../../_components/engagement/engagement-ui"
+import type { ProductFeedbackSummary } from "../types"
 
-import { cn, formatDistance } from "@/lib/utils"
+import { cn } from "@/lib/utils"
 
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { useToast } from "@/hooks/use-toast"
@@ -22,20 +20,17 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-} from "@/components/ui/drawer"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { Separator } from "@/components/ui/separator"
-import { Textarea } from "@/components/ui/textarea"
+  COMMENT_LIMIT,
+  DeleteCommentDialog,
+  EngagementCommentComposer,
+  EngagementCommentsList,
+  EngagementLikesList,
+  EngagementOverlayShell,
+  EngagementSortToggle,
+  getInitials,
+  mergeCommentEntries,
+  mergeLikeViewers,
+} from "../../_components/engagement/engagement-ui"
 import {
   fetchProductComments,
   fetchProductLikes,
@@ -52,52 +47,64 @@ interface ProductFeedbackProps {
   initialState: ProductFeedbackSummary
 }
 
-interface LikeViewer {
-  id: string
-  name: string
-  avatar: string | null
-  createdAt: Date
-  isViewer: boolean
+interface FeedbackDictionaryCopy {
+  title: string
+  subtitle: string
+  empty: string
+  likes: {
+    like: string
+    unlike: string
+    countSingular: string
+    countPlural: string
+  }
+  comments: {
+    countSingular: string
+    countPlural: string
+  }
+  commentForm: {
+    placeholder: string
+    submit: string
+    submitting: string
+    remaining: string
+  }
+  comment: {
+    you: string
+    unknown: string
+  }
+  overlay: {
+    likesTitle: string
+    commentsTitle: string
+    emptyLikes: string
+    emptyComments: string
+    loadMore: string
+    viewAllComments: string
+  }
+  toasts: {
+    likeError: string
+    commentError: string
+    commentSuccess: string
+    deleteSuccess: string
+    deleteError: string
+    loadLikesError: string
+    loadCommentsError: string
+  }
+  likesSubtitle: string
+  commentsSubtitle: string
+  sortedBy: string
+  sortNewest: string
+  sortOldest: string
+  emptyLikesTitle: string
+  emptyLikesDescription: string
+  emptyCommentsTitle: string
+  emptyCommentsDescription: string
+  deleteCommentLabel: string
+  deleteCommentConfirmTitle: string
+  deleteCommentConfirmDescription: string
+  confirmAction: string
+  cancelAction: string
 }
 
-const COMMENT_LIMIT = 500
 const INLINE_COMMENT_LIMIT = 4
-
-function getInitials(value: string) {
-  return (
-    value
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("") || "?"
-  )
-}
-
-function mergeLikes(existing: LikeViewer[], incoming: LikeViewer[]) {
-  const map = new Map<string, LikeViewer>()
-  for (const entry of [...incoming, ...existing]) {
-    map.set(entry.id, entry)
-  }
-
-  return Array.from(map.values()).sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  )
-}
-
-function mergeComments(
-  existing: ProductCommentDetail[],
-  incoming: ProductCommentDetail[]
-) {
-  const map = new Map<number, ProductCommentDetail>()
-  for (const comment of [...incoming, ...existing]) {
-    map.set(comment.id, comment)
-  }
-
-  return Array.from(map.values()).sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  )
-}
 
 function formatCount(
   singularTemplate: string,
@@ -120,11 +127,45 @@ export function ProductFeedback({
   const { data: session } = useSession()
   const isDesktop = useMediaQuery("(min-width: 768px)")
 
+  const copy = React.useMemo<FeedbackDictionaryCopy>(
+    () => ({
+      ...dictionary,
+      likesSubtitle: dictionary.likesSubtitle ?? "Team reactions",
+      commentsSubtitle: dictionary.commentsSubtitle ?? "Team discussion",
+      sortedBy: dictionary.sortedBy ?? "Sorted by",
+      sortNewest: dictionary.sortNewest ?? "Newest",
+      sortOldest: dictionary.sortOldest ?? "Oldest",
+      emptyLikesTitle: dictionary.emptyLikesTitle ?? "No likes yet",
+      emptyLikesDescription:
+        dictionary.emptyLikesDescription ??
+        "When sellers react, you will see them here.",
+      emptyCommentsTitle: dictionary.emptyCommentsTitle ?? "No comments yet",
+      emptyCommentsDescription:
+        dictionary.emptyCommentsDescription ??
+        "Add the first comment to kick off team collaboration.",
+      deleteCommentLabel: dictionary.deleteCommentLabel ?? "Delete comment",
+      deleteCommentConfirmTitle:
+        dictionary.deleteCommentConfirmTitle ?? "Delete this comment?",
+      deleteCommentConfirmDescription:
+        dictionary.deleteCommentConfirmDescription ??
+        "This action cannot be undone.",
+      confirmAction: dictionary.confirmAction ?? "Delete",
+      cancelAction: dictionary.cancelAction ?? "Cancel",
+    }),
+    [dictionary]
+  )
+
   const [state, setState] = React.useState<ProductFeedbackSummary>(initialState)
   const [commentValue, setCommentValue] = React.useState("")
   const [isLikePending, startLikeTransition] = React.useTransition()
   const [isCommentPending, startCommentTransition] = React.useTransition()
+  const [isDeletePending, startDeleteTransition] = React.useTransition()
   const [deletingId, setDeletingId] = React.useState<number | null>(null)
+  const [pendingDeleteComment, setPendingDeleteComment] =
+    React.useState<CommentEntry | null>(null)
+  const [commentsSortOrder, setCommentsSortOrder] =
+    React.useState<CommentSortOrder>("newest")
+  const [likeBurst, setLikeBurst] = React.useState(false)
 
   const [likesOpen, setLikesOpen] = React.useState(false)
   const [likesLoading, setLikesLoading] = React.useState(false)
@@ -132,10 +173,11 @@ export function ProductFeedback({
   const [likesCursor, setLikesCursor] = React.useState<number | null>(null)
 
   const [commentsOpen, setCommentsOpen] = React.useState(false)
-  const [commentFeed, setCommentFeed] = React.useState<ProductCommentDetail[]>(
+  const [commentFeed, setCommentFeed] = React.useState<CommentEntry[]>(
     initialState.comments
   )
   const [commentsLoading, setCommentsLoading] = React.useState(false)
+  const [commentCursor, setCommentCursor] = React.useState<number | null>(null)
 
   const viewerId = session?.user?.id ?? ""
   const viewerName = session?.user?.name ?? ""
@@ -143,27 +185,31 @@ export function ProductFeedback({
     (session?.user && "image" in session.user
       ? (session.user as { image?: string | null }).image
       : null) ?? null
-  const viewerInitials = React.useMemo(
-    () => getInitials(viewerName || dictionary.comment.you),
-    [dictionary.comment.you, viewerName]
-  )
-
-  const remainingCharacters = COMMENT_LIMIT - commentValue.length
-  const inlineComments = state.comments.slice(0, INLINE_COMMENT_LIMIT)
-  const hasHiddenInlineComments = state.comments.length > INLINE_COMMENT_LIMIT
-  const hasMoreComments = commentFeed.length < state.commentCount
 
   const likeLabel = formatCount(
-    dictionary.likes.countSingular,
-    dictionary.likes.countPlural,
+    copy.likes.countSingular,
+    copy.likes.countPlural,
     state.likeCount
   )
-
   const commentLabel = formatCount(
-    dictionary.comments.countSingular,
-    dictionary.comments.countPlural,
+    copy.comments.countSingular,
+    copy.comments.countPlural,
     state.commentCount
   )
+
+  const inlineComments = React.useMemo(() => {
+    if (commentsSortOrder === "newest") {
+      return state.comments.slice(0, INLINE_COMMENT_LIMIT)
+    }
+
+    return [...state.comments]
+      .reverse()
+      .slice(0, INLINE_COMMENT_LIMIT)
+      .reverse()
+  }, [commentsSortOrder, state.comments])
+
+  const hasHiddenInlineComments = state.commentCount > inlineComments.length
+  const hasMoreComments = commentFeed.length < state.commentCount
 
   const topParticipants = React.useMemo(() => {
     const seen = new Set<string>()
@@ -172,7 +218,7 @@ export function ProductFeedback({
     if (state.likedByViewer && viewerId) {
       list.push({
         id: viewerId,
-        name: viewerName || dictionary.comment.you,
+        name: viewerName || copy.comment.you,
         avatar: viewerAvatar,
       })
       seen.add(viewerId)
@@ -182,7 +228,7 @@ export function ProductFeedback({
       if (seen.has(comment.author.id)) return
       list.push({
         id: comment.author.id,
-        name: comment.author.name,
+        name: comment.author.name || copy.comment.unknown,
         avatar: comment.author.avatar,
       })
       seen.add(comment.author.id)
@@ -190,7 +236,8 @@ export function ProductFeedback({
 
     return list.slice(0, 4)
   }, [
-    dictionary.comment.you,
+    copy.comment.unknown,
+    copy.comment.you,
     state.comments,
     state.likedByViewer,
     viewerAvatar,
@@ -199,8 +246,18 @@ export function ProductFeedback({
   ])
 
   React.useEffect(() => {
-    setCommentFeed((prev) => mergeComments(prev, state.comments))
+    setCommentFeed((prev) => mergeCommentEntries(prev, state.comments))
   }, [state.comments])
+
+  React.useEffect(() => {
+    if (!likeBurst) return
+
+    const timeout = window.setTimeout(() => {
+      setLikeBurst(false)
+    }, 260)
+
+    return () => window.clearTimeout(timeout)
+  }, [likeBurst])
 
   const loadLikes = React.useCallback(
     async (cursor?: number) => {
@@ -210,26 +267,28 @@ export function ProductFeedback({
         if (!result.success) {
           toast({
             variant: "destructive",
-            description: dictionary.toasts.loadLikesError,
+            description: copy.toasts.loadLikesError,
           })
           return
         }
 
         setLikes((prev) =>
-          cursor ? mergeLikes(prev, result.users) : mergeLikes([], result.users)
+          cursor
+            ? mergeLikeViewers(prev, result.users)
+            : mergeLikeViewers([], result.users)
         )
         setLikesCursor(result.nextCursor ?? null)
       } catch (error) {
         console.error("fetchProductLikes failed", error)
         toast({
           variant: "destructive",
-          description: dictionary.toasts.loadLikesError,
+          description: copy.toasts.loadLikesError,
         })
       } finally {
         setLikesLoading(false)
       }
     },
-    [dictionary.toasts.loadLikesError, productId, toast]
+    [copy.toasts.loadLikesError, productId, toast]
   )
 
   const loadComments = React.useCallback(
@@ -240,23 +299,24 @@ export function ProductFeedback({
         if (!result.success) {
           toast({
             variant: "destructive",
-            description: dictionary.toasts.loadCommentsError,
+            description: copy.toasts.loadCommentsError,
           })
           return
         }
 
-        setCommentFeed((prev) => mergeComments(prev, result.comments))
+        setCommentFeed((prev) => mergeCommentEntries(prev, result.comments))
+        setCommentCursor(result.nextCursor ?? null)
       } catch (error) {
         console.error("fetchProductComments failed", error)
         toast({
           variant: "destructive",
-          description: dictionary.toasts.loadCommentsError,
+          description: copy.toasts.loadCommentsError,
         })
       } finally {
         setCommentsLoading(false)
       }
     },
-    [dictionary.toasts.loadCommentsError, productId, toast]
+    [copy.toasts.loadCommentsError, productId, toast]
   )
 
   React.useEffect(() => {
@@ -282,16 +342,52 @@ export function ProductFeedback({
     state.commentCount,
   ])
 
-  const handleToggleLike = () => {
+  const handleToggleLike = React.useCallback(() => {
     if (isLikePending) return
+
+    const previousState = state
+    const previousLikes = likes
+    const shouldUpdateLikesList = likesOpen || likes.length > 0
+    const liked = !previousState.likedByViewer
+    const optimisticLikeCount = Math.max(
+      0,
+      previousState.likeCount + (liked ? 1 : -1)
+    )
+
+    setState((prev) => ({
+      ...prev,
+      likedByViewer: liked,
+      likeCount: optimisticLikeCount,
+    }))
+    setLikeBurst(true)
+
+    if (shouldUpdateLikesList && session?.user?.id) {
+      if (liked) {
+        const entry: LikeViewer = {
+          id: session.user.id,
+          name: session.user.name ?? copy.comment.you,
+          avatar: viewerAvatar,
+          createdAt: new Date(),
+          isViewer: true,
+        }
+
+        setLikes((prev) => mergeLikeViewers(prev, [entry]))
+      } else {
+        setLikes((prev) => prev.filter((like) => like.id !== session.user?.id))
+      }
+    }
 
     startLikeTransition(async () => {
       const result = await toggleProductLike(productId)
 
       if (!result.success) {
+        setState(previousState)
+        if (shouldUpdateLikesList) {
+          setLikes(previousLikes)
+        }
         toast({
           variant: "destructive",
-          description: dictionary.toasts.likeError,
+          description: copy.toasts.likeError,
         })
         return
       }
@@ -302,278 +398,159 @@ export function ProductFeedback({
         likedByViewer: result.liked,
       }))
 
-      if (!session?.user?.id || !likesOpen) {
+      if (!shouldUpdateLikesList || !session?.user?.id) {
         return
       }
 
       if (result.liked) {
         const entry: LikeViewer = {
           id: session.user.id,
-          name: session.user.name ?? dictionary.comment.you,
+          name: session.user.name ?? copy.comment.you,
           avatar: viewerAvatar,
           createdAt: new Date(),
           isViewer: true,
         }
 
-        setLikes((prev) => mergeLikes(prev, [entry]))
+        setLikes((prev) => mergeLikeViewers(prev, [entry]))
         return
       }
 
       setLikes((prev) => prev.filter((like) => like.id !== session.user?.id))
     })
-  }
+  }, [
+    copy.comment.you,
+    copy.toasts.likeError,
+    isLikePending,
+    likes,
+    likesOpen,
+    productId,
+    session?.user?.id,
+    session?.user?.name,
+    startLikeTransition,
+    state,
+    toast,
+    viewerAvatar,
+  ])
 
-  const handleSubmitComment = () => {
-    if (isCommentPending || !commentValue.trim()) {
-      return
-    }
+  const handleSubmitComment = React.useCallback(
+    (event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault()
 
-    const content = commentValue.trim()
-
-    startCommentTransition(async () => {
-      const result = await addProductComment({
-        productId,
-        content,
-      })
-
-      if (!result.success || !result.comment) {
-        toast({
-          variant: "destructive",
-          description: dictionary.toasts.commentError,
-        })
+      if (isCommentPending || !commentValue.trim()) {
         return
       }
 
-      setState((prev) => ({
-        ...prev,
-        commentCount: result.commentCount,
-        comments: [result.comment, ...prev.comments].slice(0, 20),
-      }))
+      const content = commentValue.trim()
 
-      setCommentFeed((prev) => mergeComments(prev, [result.comment]))
-      setCommentValue("")
-
-      toast({
-        description: dictionary.toasts.commentSuccess,
-      })
-    })
-  }
-
-  const handleDeleteComment = (commentId: number) => {
-    if (deletingId !== null) return
-
-    setDeletingId(commentId)
-    ;(async () => {
-      const result = await deleteProductComment({
-        productId,
-        commentId,
-      })
-
-      if (!result.success) {
-        toast({
-          variant: "destructive",
-          description: dictionary.toasts.deleteError,
+      startCommentTransition(async () => {
+        const result = await addProductComment({
+          productId,
+          content,
         })
-        setDeletingId(null)
-        return
-      }
 
-      setState((prev) => ({
-        ...prev,
-        commentCount: result.commentCount,
-        comments: prev.comments.filter((comment) => comment.id !== commentId),
-      }))
-      setCommentFeed((prev) =>
-        prev.filter((comment) => comment.id !== commentId)
-      )
-      setDeletingId(null)
+        if (!result.success || !result.comment) {
+          toast({
+            variant: "destructive",
+            description: copy.toasts.commentError,
+          })
+          return
+        }
 
-      toast({
-        description: dictionary.toasts.deleteSuccess,
+        setState((prev) => ({
+          ...prev,
+          commentCount: result.commentCount,
+          comments: mergeCommentEntries(prev.comments, [result.comment]).slice(
+            0,
+            20
+          ),
+        }))
+
+        setCommentFeed((prev) => mergeCommentEntries(prev, [result.comment]))
+        setCommentValue("")
+
+        toast({
+          description: copy.toasts.commentSuccess,
+        })
       })
-    })().catch((error) => {
-      console.error("deleteProductComment failed", error)
-      setDeletingId(null)
-      toast({
-        variant: "destructive",
-        description: dictionary.toasts.deleteError,
-      })
-    })
-  }
-
-  const handleLoadMoreComments = React.useCallback(async () => {
-    if (commentsLoading) return
-    if (!hasMoreComments) return
-
-    const cursor = commentFeed[commentFeed.length - 1]?.id
-    if (!cursor) return
-
-    await loadComments(cursor)
-  }, [commentFeed, commentsLoading, hasMoreComments, loadComments])
-
-  const likesOverlayContent = (
-    <div className="space-y-4">
-      {likes.length === 0 && !likesLoading ? (
-        <div className="flex flex-col items-center gap-3 py-8 text-center text-sm text-muted-foreground">
-          <Users className="h-6 w-6" />
-          <p>{dictionary.overlay.emptyLikes}</p>
-        </div>
-      ) : (
-        <ScrollArea className="max-h-[60vh] pr-3">
-          <div className="space-y-3">
-            {likes.map((entry) => {
-              const displayName = entry.isViewer
-                ? dictionary.comment.you
-                : entry.name
-
-              return (
-                <div
-                  key={`${entry.id}-${entry.createdAt.toString()}`}
-                  className="flex items-center gap-3 rounded-lg border border-border/60 bg-muted/30 px-3 py-2"
-                >
-                  <Avatar className="h-9 w-9">
-                    {entry.avatar ? (
-                      <AvatarImage src={entry.avatar} alt={displayName} />
-                    ) : (
-                      <AvatarFallback>
-                        {getInitials(displayName)}
-                      </AvatarFallback>
-                    )}
-                  </Avatar>
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold">{displayName}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDistance(new Date(entry.createdAt))}
-                    </p>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </ScrollArea>
-      )}
-
-      {likesCursor && (
-        <Button
-          variant="outline"
-          className="w-full"
-          onClick={() => loadLikes(likesCursor)}
-          disabled={likesLoading}
-        >
-          {likesLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            dictionary.overlay.loadMore
-          )}
-        </Button>
-      )}
-    </div>
+    },
+    [
+      commentValue,
+      copy.toasts.commentError,
+      copy.toasts.commentSuccess,
+      isCommentPending,
+      productId,
+      startCommentTransition,
+      toast,
+    ]
   )
 
-  const commentsOverlayContent = (
-    <div className="space-y-4">
-      {commentFeed.length === 0 && !commentsLoading ? (
-        <div className="flex flex-col items-center gap-3 py-8 text-center text-sm text-muted-foreground">
-          <MessageCircle className="h-6 w-6" />
-          <p>{dictionary.overlay.emptyComments}</p>
-        </div>
-      ) : (
-        <ScrollArea className="max-h-[60vh] pr-3">
-          <div className="space-y-4">
-            {commentFeed.map((comment) => {
-              const displayName =
-                comment.author.id === viewerId
-                  ? dictionary.comment.you
-                  : comment.author.name || dictionary.comment.unknown
-              return (
-                <div
-                  key={comment.id}
-                  className="flex gap-3 rounded-xl border border-border/60 bg-muted/30 p-3"
-                >
-                  <Avatar className="h-9 w-9 flex-none">
-                    {comment.author.avatar ? (
-                      <AvatarImage
-                        src={comment.author.avatar}
-                        alt={displayName}
-                      />
-                    ) : (
-                      <AvatarFallback>
-                        {getInitials(displayName)}
-                      </AvatarFallback>
-                    )}
-                  </Avatar>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-semibold">{displayName}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatDistance(new Date(comment.createdAt))}
-                        </p>
-                      </div>
-                      {comment.viewerCanDelete && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-muted-foreground"
-                          onClick={() => handleDeleteComment(comment.id)}
-                          disabled={deletingId === comment.id}
-                        >
-                          {deletingId === comment.id ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <Trash2 className="h-4 w-4" />
-                          )}
-                        </Button>
-                      )}
-                    </div>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                      {comment.content}
-                    </p>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </ScrollArea>
-      )}
+  const handleDeleteComment = React.useCallback(
+    (commentId: number) => {
+      if (isDeletePending) return
 
-      {hasMoreComments && (
-        <Button
-          variant="outline"
-          className="w-full"
-          onClick={handleLoadMoreComments}
-          disabled={commentsLoading}
-        >
-          {commentsLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            dictionary.overlay.loadMore
-          )}
-        </Button>
-      )}
-    </div>
+      setDeletingId(commentId)
+      startDeleteTransition(async () => {
+        const result = await deleteProductComment({
+          productId,
+          commentId,
+        })
+
+        if (!result.success) {
+          toast({
+            variant: "destructive",
+            description: copy.toasts.deleteError,
+          })
+          setDeletingId(null)
+          return
+        }
+
+        setState((prev) => ({
+          ...prev,
+          commentCount: result.commentCount,
+          comments: prev.comments.filter((comment) => comment.id !== commentId),
+        }))
+        setCommentFeed((prev) =>
+          prev.filter((comment) => comment.id !== commentId)
+        )
+
+        setDeletingId(null)
+        toast({
+          description: copy.toasts.deleteSuccess,
+        })
+      })
+    },
+    [
+      copy.toasts.deleteError,
+      copy.toasts.deleteSuccess,
+      isDeletePending,
+      productId,
+      startDeleteTransition,
+      toast,
+    ]
   )
 
   return (
     <>
       <Card className="overflow-hidden border border-border/60 bg-card shadow-sm product-info-card">
-        <div className="space-y-4 bg-gradient-to-br from-primary/95 via-primary to-primary/70 px-5 py-6 text-primary-foreground">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-xs uppercase tracking-wide opacity-80">
-                {dictionary.title}
+        <div className="space-y-4 border-b border-border/60 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-700 px-5 py-6 text-slate-100">
+          <div className="flex items-center justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-200/70">
+                {copy.title}
               </p>
-              <h3 className="mt-1 text-lg font-semibold">
-                {dictionary.subtitle}
+              <h3 className="text-lg font-semibold leading-tight">
+                {copy.subtitle}
               </h3>
             </div>
+
             <Button
               size="sm"
               onClick={handleToggleLike}
               disabled={isLikePending}
               className={cn(
-                "gap-2 rounded-full bg-white/15 px-4 text-white shadow-sm backdrop-blur hover:bg-white/20",
-                state.likedByViewer && "bg-white text-primary hover:bg-white/90"
+                "h-9 gap-2 rounded-full border border-white/20 bg-white/10 px-4 text-white shadow-sm backdrop-blur hover:bg-white/20",
+                state.likedByViewer &&
+                  "border-emerald-300/30 bg-emerald-400/20 text-emerald-100 hover:bg-emerald-400/25"
               )}
             >
               {isLikePending ? (
@@ -581,27 +558,26 @@ export function ProductFeedback({
               ) : (
                 <ThumbsUp
                   className={cn(
-                    "h-4 w-4",
-                    state.likedByViewer ? "text-primary" : "text-white"
+                    "h-4 w-4 transition-transform",
+                    likeBurst ? "scale-125" : "scale-100",
+                    state.likedByViewer ? "fill-current" : ""
                   )}
                 />
               )}
               <span>
-                {state.likedByViewer
-                  ? dictionary.likes.unlike
-                  : dictionary.likes.like}
+                {state.likedByViewer ? copy.likes.unlike : copy.likes.like}
               </span>
             </Button>
           </div>
 
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex -space-x-2">
-                {topParticipants.length > 0 ? (
-                  topParticipants.map((participant) => (
+              {topParticipants.length > 0 ? (
+                <div className="flex -space-x-2 rtl:space-x-reverse">
+                  {topParticipants.map((participant) => (
                     <Avatar
                       key={participant.id}
-                      className="h-9 w-9 border-2 border-primary/40 bg-white/10 text-white"
+                      className="h-9 w-9 border-2 border-slate-700 bg-slate-900 text-slate-100"
                     >
                       {participant.avatar ? (
                         <AvatarImage
@@ -614,157 +590,100 @@ export function ProductFeedback({
                         </AvatarFallback>
                       )}
                     </Avatar>
-                  ))
-                ) : (
-                  <Avatar className="h-9 w-9 border-2 border-primary/40 bg-white/20 text-white">
-                    <AvatarFallback>
-                      <Users className="h-4 w-4" />
-                    </AvatarFallback>
-                  </Avatar>
-                )}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs text-slate-200">
+                  <Users className="h-3.5 w-3.5" />
+                  <span>{copy.emptyLikesTitle}</span>
+                </div>
+              )}
+            </div>
 
-              <div className="flex flex-wrap items-center gap-3 text-xs font-medium uppercase tracking-wide text-white/80">
-                <button
-                  type="button"
-                  className="flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 transition hover:bg-white/25"
-                  onClick={() => setLikesOpen(true)}
-                >
-                  <ThumbsUp className="h-3.5 w-3.5" />
-                  <span>{likeLabel}</span>
-                </button>
-                <button
-                  type="button"
-                  className="flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 transition hover:bg-white/25"
-                  onClick={() => setCommentsOpen(true)}
-                >
-                  <MessageCircle className="h-3.5 w-3.5" />
-                  <span>{commentLabel}</span>
-                </button>
-              </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                className="h-9 rounded-full bg-white/10 px-3 text-xs text-slate-100 hover:bg-white/20"
+                onClick={() => setLikesOpen(true)}
+              >
+                <ThumbsUp className="h-3.5 w-3.5" />
+                <span>{likeLabel}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                className="h-9 rounded-full bg-white/10 px-3 text-xs text-slate-100 hover:bg-white/20"
+                onClick={() => setCommentsOpen(true)}
+              >
+                <MessageCircle className="h-3.5 w-3.5" />
+                <span>{commentLabel}</span>
+              </Button>
             </div>
           </div>
         </div>
 
-        <CardContent className="space-y-6 p-5">
-          <div className="flex gap-3 rounded-2xl border border-border/60 bg-muted/30 p-4">
-            <Avatar className="h-10 w-10">
-              {viewerAvatar ? (
-                <AvatarImage src={viewerAvatar} alt={viewerName} />
-              ) : (
-                <AvatarFallback>{viewerInitials}</AvatarFallback>
-              )}
-            </Avatar>
-            <div className="flex-1 space-y-3">
-              <Textarea
-                placeholder={dictionary.commentForm.placeholder}
-                value={commentValue}
-                onChange={(event) => {
-                  if (event.target.value.length <= COMMENT_LIMIT) {
-                    setCommentValue(event.target.value)
-                  }
-                }}
-                disabled={isCommentPending}
-                className="min-h-[110px] resize-none border-none bg-transparent p-0 shadow-none focus-visible:ring-0"
-              />
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>
-                  {dictionary.commentForm.remaining.replace(
-                    "{count}",
-                    remainingCharacters.toString()
-                  )}
-                </span>
-                <Button
-                  size="sm"
-                  onClick={handleSubmitComment}
-                  disabled={isCommentPending || !commentValue.trim()}
-                  className="gap-2 rounded-full"
-                >
-                  {isCommentPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4" />
-                  )}
-                  <span>
-                    {isCommentPending
-                      ? dictionary.commentForm.submitting
-                      : dictionary.commentForm.submit}
-                  </span>
-                </Button>
+        <CardContent className="space-y-5 p-5">
+          <EngagementCommentComposer
+            value={commentValue}
+            onChange={setCommentValue}
+            onSubmit={handleSubmitComment}
+            isSubmitting={isCommentPending}
+            placeholder={copy.commentForm.placeholder}
+            submitLabel={copy.commentForm.submit}
+            submittingLabel={copy.commentForm.submitting}
+            remainingLabel={copy.commentForm.remaining}
+            avatarName={viewerName || copy.comment.you}
+            avatarImage={viewerAvatar}
+            maxLength={COMMENT_LIMIT}
+          />
+
+          <EngagementSortToggle
+            value={commentsSortOrder}
+            onValueChange={setCommentsSortOrder}
+            sortedByLabel={copy.sortedBy}
+            newestLabel={copy.sortNewest}
+            oldestLabel={copy.sortOldest}
+          />
+
+          {inlineComments.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border/70 bg-muted/20 px-6 py-10 text-center">
+              <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <MessageCircle className="h-5 w-5" />
               </div>
-            </div>
-          </div>
-
-          <Separator />
-
-          {state.comments.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-8 text-center text-sm text-muted-foreground">
-              <MessageCircle className="h-5 w-5" />
-              <p>{dictionary.empty}</p>
+              <p className="text-sm font-semibold text-foreground">
+                {copy.empty}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {copy.emptyCommentsDescription}
+              </p>
             </div>
           ) : (
             <div className="space-y-4">
-              {inlineComments.map((comment) => {
-                const displayName =
-                  comment.author.id === viewerId
-                    ? dictionary.comment.you
-                    : comment.author.name || dictionary.comment.unknown
-                return (
-                  <div
-                    key={comment.id}
-                    className="flex gap-3 rounded-2xl border border-border/50 bg-muted/40 p-4"
-                  >
-                    <Avatar className="h-9 w-9 flex-none">
-                      {comment.author.avatar ? (
-                        <AvatarImage
-                          src={comment.author.avatar}
-                          alt={displayName}
-                        />
-                      ) : (
-                        <AvatarFallback>
-                          {getInitials(displayName)}
-                        </AvatarFallback>
-                      )}
-                    </Avatar>
-                    <div className="flex-1 space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="text-sm font-semibold">{displayName}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {formatDistance(new Date(comment.createdAt))}
-                          </p>
-                        </div>
-                        {comment.viewerCanDelete && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 text-muted-foreground"
-                            onClick={() => handleDeleteComment(comment.id)}
-                            disabled={deletingId === comment.id}
-                          >
-                            {deletingId === comment.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <Trash2 className="h-4 w-4" />
-                            )}
-                          </Button>
-                        )}
-                      </div>
-                      <p className="text-sm leading-relaxed text-muted-foreground">
-                        {comment.content}
-                      </p>
-                    </div>
-                  </div>
-                )
-              })}
+              <EngagementCommentsList
+                comments={inlineComments}
+                sortOrder={"newest"}
+                viewerId={viewerId}
+                youLabel={copy.comment.you}
+                unknownLabel={copy.comment.unknown}
+                isLoading={false}
+                loadingLabel={copy.overlay.commentsTitle}
+                emptyTitle={copy.emptyCommentsTitle}
+                emptyDescription={copy.emptyCommentsDescription}
+                deleteLabel={copy.deleteCommentLabel}
+                deletingId={deletingId}
+                onDeleteRequest={(comment) => {
+                  setPendingDeleteComment(comment)
+                }}
+              />
 
               {(hasHiddenInlineComments || state.commentCount > 0) && (
                 <Button
-                  variant="ghost"
-                  className="w-full rounded-full border border-dashed border-border/60 text-sm text-muted-foreground hover:border-primary/40 hover:text-primary"
+                  variant="outline"
+                  className="h-11 w-full rounded-xl border-border/70 text-sm font-semibold"
                   onClick={() => setCommentsOpen(true)}
                 >
-                  {dictionary.overlay.viewAllComments.replace(
+                  {copy.overlay.viewAllComments.replace(
                     "{count}",
                     state.commentCount.toString()
                   )}
@@ -775,47 +694,130 @@ export function ProductFeedback({
         </CardContent>
       </Card>
 
-      {isDesktop ? (
-        <>
-          <Dialog open={likesOpen} onOpenChange={setLikesOpen}>
-            <DialogContent className="max-w-md">
-              <DialogHeader>
-                <DialogTitle>{dictionary.overlay.likesTitle}</DialogTitle>
-              </DialogHeader>
-              {likesOverlayContent}
-            </DialogContent>
-          </Dialog>
+      <EngagementOverlayShell
+        open={likesOpen}
+        onOpenChange={setLikesOpen}
+        isDesktop={isDesktop}
+        title={copy.overlay.likesTitle}
+        subtitle={copy.likesSubtitle}
+        countLabel={likeLabel}
+        icon={<ThumbsUp className="h-3.5 w-3.5" />}
+        footer={
+          likesCursor ? (
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => loadLikes(likesCursor)}
+              disabled={likesLoading}
+            >
+              {likesLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                copy.overlay.loadMore
+              )}
+            </Button>
+          ) : null
+        }
+        dialogClassName="sm:max-w-xl"
+      >
+        <EngagementLikesList
+          likes={likes}
+          isLoading={likesLoading}
+          totalCount={state.likeCount}
+          loadingLabel={copy.overlay.likesTitle}
+          emptyTitle={copy.emptyLikesTitle}
+          emptyDescription={copy.emptyLikesDescription}
+          viewerLabel={copy.comment.you}
+        />
+      </EngagementOverlayShell>
 
-          <Dialog open={commentsOpen} onOpenChange={setCommentsOpen}>
-            <DialogContent className="max-w-2xl">
-              <DialogHeader>
-                <DialogTitle>{dictionary.overlay.commentsTitle}</DialogTitle>
-              </DialogHeader>
-              {commentsOverlayContent}
-            </DialogContent>
-          </Dialog>
-        </>
-      ) : (
-        <>
-          <Drawer open={likesOpen} onOpenChange={setLikesOpen}>
-            <DrawerContent>
-              <DrawerHeader className="border-b px-6 py-4">
-                <DrawerTitle>{dictionary.overlay.likesTitle}</DrawerTitle>
-              </DrawerHeader>
-              <div className="px-6 py-4">{likesOverlayContent}</div>
-            </DrawerContent>
-          </Drawer>
+      <EngagementOverlayShell
+        open={commentsOpen}
+        onOpenChange={setCommentsOpen}
+        isDesktop={isDesktop}
+        title={copy.overlay.commentsTitle}
+        subtitle={copy.commentsSubtitle}
+        countLabel={commentLabel}
+        icon={<MessageCircle className="h-3.5 w-3.5" />}
+        toolbar={
+          <EngagementSortToggle
+            value={commentsSortOrder}
+            onValueChange={setCommentsSortOrder}
+            sortedByLabel={copy.sortedBy}
+            newestLabel={copy.sortNewest}
+            oldestLabel={copy.sortOldest}
+          />
+        }
+        footer={
+          hasMoreComments ? (
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => {
+                const cursor =
+                  commentCursor ?? commentFeed[commentFeed.length - 1]?.id
+                if (!cursor) {
+                  return
+                }
 
-          <Drawer open={commentsOpen} onOpenChange={setCommentsOpen}>
-            <DrawerContent>
-              <DrawerHeader className="border-b px-6 py-4">
-                <DrawerTitle>{dictionary.overlay.commentsTitle}</DrawerTitle>
-              </DrawerHeader>
-              <div className="px-6 py-4">{commentsOverlayContent}</div>
-            </DrawerContent>
-          </Drawer>
-        </>
-      )}
+                void loadComments(cursor)
+              }}
+              disabled={
+                commentsLoading ||
+                (!commentCursor && !commentFeed[commentFeed.length - 1]?.id)
+              }
+            >
+              {commentsLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                copy.overlay.loadMore
+              )}
+            </Button>
+          ) : null
+        }
+        dialogClassName="sm:max-w-3xl"
+      >
+        <EngagementCommentsList
+          comments={commentFeed}
+          sortOrder={commentsSortOrder}
+          totalCount={state.commentCount}
+          viewerId={viewerId}
+          youLabel={copy.comment.you}
+          unknownLabel={copy.comment.unknown}
+          isLoading={commentsLoading}
+          loadingLabel={copy.overlay.commentsTitle}
+          emptyTitle={copy.emptyCommentsTitle}
+          emptyDescription={copy.emptyCommentsDescription}
+          deleteLabel={copy.deleteCommentLabel}
+          deletingId={deletingId}
+          onDeleteRequest={(comment) => {
+            setPendingDeleteComment(comment)
+          }}
+        />
+      </EngagementOverlayShell>
+
+      <DeleteCommentDialog
+        open={Boolean(pendingDeleteComment)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingDeleteComment(null)
+          }
+        }}
+        title={copy.deleteCommentConfirmTitle}
+        description={copy.deleteCommentConfirmDescription}
+        cancelLabel={copy.cancelAction}
+        confirmLabel={copy.confirmAction}
+        isPending={isDeletePending}
+        onConfirm={() => {
+          if (!pendingDeleteComment) {
+            return
+          }
+
+          const commentId = pendingDeleteComment.id
+          setPendingDeleteComment(null)
+          handleDeleteComment(commentId)
+        }}
+      />
     </>
   )
 }
