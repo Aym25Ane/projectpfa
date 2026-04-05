@@ -47,10 +47,10 @@ pnpm install
 Copy the example environment file and configure your variables:
 
 ```bash
-cp .env.example .env.local
+cp .env
 ```
 
-Edit `.env.local` with your actual values:
+Edit `.env` with your actual values:
 
 ```ini
 # Required - Database
@@ -72,12 +72,6 @@ Generate Prisma client and run migrations:
 ```bash
 # Generate Prisma client
 pnpm exec prisma generate
-
-# Run database migrations
-pnpm exec prisma migrate dev
-
-# (Optional) Seed the database
-pnpm exec prisma db seed
 ```
 
 ### 5. Run Development Server
