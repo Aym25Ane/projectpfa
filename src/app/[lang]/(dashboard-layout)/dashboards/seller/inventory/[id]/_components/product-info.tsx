@@ -152,10 +152,6 @@ export function ProductInfo({
           product={product}
           dictionary={dictionary.variants}
           locale={locale}
-          scopeLabel={scopeLabel}
-          allWarehousesLabel={allWarehousesLabel}
-          warehousePrefix={warehousePrefix}
-          selectorLabel={selectorLabel}
         />
       )}
 

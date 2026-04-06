@@ -6,6 +6,10 @@ import { z } from "zod"
 
 import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
+import {
+  buildProductVisibilityWhere,
+  loadSellerVisibilityContext,
+} from "@/lib/seller-visibility"
 
 import { ensureSellerProductAccess } from "../../_lib/access"
 
@@ -263,4 +267,98 @@ export async function deleteProductComment(
     console.error("deleteProductComment error", error)
     return { success: false, error: "unknown" } as const
   }
+}
+
+export async function getProductVariantsByWarehouse(
+  productId: number,
+  warehouseId?: number
+) {
+  await requirePermission("inventory:view")
+  const session = await auth()
+  if (!session?.user?.id) {
+    return { success: false, error: "unauthorized" } as const
+  }
+
+  const sellerContext = await loadSellerVisibilityContext(session.user.id)
+  const visibleWarehouses = await db.warehouse.findMany({
+    where: { isActive: true, isVisibleToSeller: true },
+    select: { id: true },
+  })
+  const visibleWarehouseIds = visibleWarehouses.map((w) => w.id)
+
+  if (visibleWarehouseIds.length === 0) {
+    return { success: false, error: "no_warehouses" } as const
+  }
+
+  if (warehouseId !== undefined && !visibleWarehouseIds.includes(warehouseId)) {
+    return { success: false, error: "invalid_warehouse" } as const
+  }
+
+  const product = await db.product.findFirst({
+    where: {
+      id: productId,
+      ...buildProductVisibilityWhere(sellerContext),
+    },
+    select: {
+      id: true,
+      variantType: true,
+      productVariantAssignments: {
+        include: {
+          productVariant: {
+            include: {
+              color: true,
+              size: true,
+              customType: true,
+            },
+          },
+          warehouseStocks:
+            warehouseId !== undefined
+              ? {
+                  where: { warehouseId },
+                  include: {
+                    warehouse: {
+                      select: { id: true, name: true, city: true },
+                    },
+                  },
+                }
+              : {
+                  where: {
+                    warehouseId: { in: visibleWarehouseIds },
+                  },
+                  include: {
+                    warehouse: {
+                      select: { id: true, name: true, city: true },
+                    },
+                  },
+                },
+        },
+      },
+    },
+  })
+
+  if (!product) {
+    return { success: false, error: "not_found" } as const
+  }
+
+  const variants = product.productVariantAssignments.map((assignment: any) => ({
+    variantAssignmentId: assignment.id,
+    variantId: assignment.productVariantId,
+    sku: null,
+    barcode: null,
+    variant: assignment.productVariant,
+    stocks: assignment.warehouseStocks.map((stock: any) => ({
+      warehouseId: stock.warehouseId,
+      quantity: stock.quantity,
+      reservedQuantity: stock.reservedQuantity,
+      availableQuantity: stock.quantity - stock.reservedQuantity,
+      lastMovementAt: stock.updatedAt,
+      warehouse: stock.warehouse,
+    })),
+  }))
+
+  return {
+    success: true,
+    variantType: product.variantType,
+    variants,
+  } as const
 }

@@ -104,14 +104,6 @@ export interface ProductInfoProps {
   product: ProductDetail
 }
 
-export interface ProductVariantsProps {
-  product: ProductDetail
-  scopeLabel?: string
-  allWarehousesLabel?: string
-  warehousePrefix?: string
-  selectorLabel?: string
-}
-
 export interface ProductStockProps {
   product: ProductDetail
   warehouseId?: number
