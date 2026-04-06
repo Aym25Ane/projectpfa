@@ -5,7 +5,6 @@ import { useSession } from "next-auth/react"
 import { Loader2, MessageCircle, ThumbsUp, Trash2 } from "lucide-react"
 
 import type { SellerDashboardDictionary } from "@/types"
-import type { CommentEntry } from "../../_components/engagement/engagement-ui"
 import type { ProductFeedbackSummary } from "../types"
 
 import { cn, formatDistance } from "@/lib/utils"

@@ -78,13 +78,6 @@ export function ProductInfo({
     return ratingNotSetTemplate ?? ""
   })()
 
-  const allWarehousesLabel = dictionary.scope.allWarehouses
-  const warehousePrefix = dictionary.scope.warehousePrefix
-  const selectorLabel = dictionary.scope.selectorLabel
-  const scopeLabel = product.selectedWarehouseId
-    ? `${warehousePrefix}: ${product.selectedWarehouseName ?? "Selected"}`
-    : allWarehousesLabel
-
   return (
     <div className="space-y-4">
       {/* Pricing Card - Mobile First */}
@@ -280,9 +273,6 @@ export function ProductInfo({
                 >
                   {product.availableStock}/{product.totalStock}
                 </Badge>
-                <Badge variant="secondary" className="text-xs">
-                  {scopeLabel}
-                </Badge>
               </div>
             </div>
           </div>
@@ -326,7 +316,6 @@ export function ProductInfo({
       {/* Quick Stats - Mobile Optimized */}
       <Card className="product-info-card">
         <CardContent className="p-4">
-          <p className="mb-3 text-xs text-muted-foreground">{scopeLabel}</p>
           <div className={cn("grid grid-cols-2 gap-4", styles.statsGrid)}>
             <div className={cn("text-center", styles.statsItem)}>
               <div className="text-lg font-semibold text-primary">
