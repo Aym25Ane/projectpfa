@@ -49,7 +49,16 @@ export interface ProductDetail {
   variants: ProductVariantDetail[]
   totalStock: number
   availableStock: number
+  warehouseScopes: WarehouseScopeOption[]
+  selectedWarehouseId?: number
+  selectedWarehouseName?: string | null
   feedback: ProductFeedbackSummary
+}
+
+export interface WarehouseScopeOption {
+  id: number
+  name: string
+  city: string
 }
 
 // Product variant with stock information
@@ -93,12 +102,14 @@ export interface ProductImageGalleryProps {
 
 export interface ProductInfoProps {
   product: ProductDetail
-  warehouseId?: number
 }
 
 export interface ProductVariantsProps {
   product: ProductDetail
-  warehouseId?: number
+  scopeLabel?: string
+  allWarehousesLabel?: string
+  warehousePrefix?: string
+  selectorLabel?: string
 }
 
 export interface ProductStockProps {

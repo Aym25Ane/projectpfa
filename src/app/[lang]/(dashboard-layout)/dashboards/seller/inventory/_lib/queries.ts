@@ -13,7 +13,6 @@ import {
   buildProductVisibilityWhere,
   loadSellerVisibilityContext,
 } from "@/lib/seller-visibility"
-import { validateWarehouse } from "@/lib/warehouse-validation"
 
 // Get warehouses optimized for seller view (showing selling price as their cost)
 export async function getWarehousesForSeller(): Promise<WarehouseForSeller[]> {
@@ -120,9 +119,8 @@ export async function getWarehousesForSeller(): Promise<WarehouseForSeller[]> {
   )()
 }
 
-// Get warehouse inventory products for seller with filtering and pagination
+// Get seller inventory products aggregated across all visible warehouses
 export async function getSellerInventoryProducts(params: {
-  warehouseId: number
   search?: string
   category?: string
   stockLevel?: "all" | "in-stock" | "low-stock" | "out-of-stock"
@@ -134,7 +132,6 @@ export async function getSellerInventoryProducts(params: {
   await requirePermission("inventory:view")
 
   const {
-    warehouseId,
     search,
     category,
     stockLevel,
@@ -144,36 +141,67 @@ export async function getSellerInventoryProducts(params: {
     order = "asc",
   } = params
 
+  const normalizedSort =
+    sort === "recommended" ||
+    sort === "name" ||
+    sort === "price" ||
+    sort === "quantity" ||
+    sort === "code"
+      ? sort
+      : "name"
+
+  const normalizedOrder = order === "desc" ? "desc" : "asc"
+
+  const parsedPage = Number.parseInt(page, 10)
+  const pageNum = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1
+  const parsedLimit = Number.parseInt(limit, 10)
+  const limitNum =
+    Number.isFinite(parsedLimit) && parsedLimit > 0
+      ? Math.min(parsedLimit, 100)
+      : 10
+
   const session = await auth()
   if (!session?.user?.id) {
     throw new Error("Unauthorized")
   }
 
-  // Validate warehouse
-  const validWarehouse = await validateWarehouse(warehouseId)
-  if (!validWarehouse) {
-    throw new Error("Invalid or inactive warehouse")
-  }
-
   const sellerContext = await loadSellerVisibilityContext(session.user.id)
+
+  const visibleWarehouses = await db.warehouse.findMany({
+    where: { isActive: true, isVisibleToSeller: true },
+    select: { id: true },
+    orderBy: { id: "asc" },
+  })
+
+  const visibleWarehouseIds = visibleWarehouses.map((warehouse) => warehouse.id)
+
+  if (visibleWarehouseIds.length === 0) {
+    return {
+      products: [],
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        total: 0,
+        totalPages: 0,
+      },
+    }
+  }
 
   const cacheDescriptor = {
     search,
     category,
     stockLevel,
-    page,
-    limit,
-    sort,
-    order,
+    page: pageNum,
+    limit: limitNum,
+    sort: normalizedSort,
+    order: normalizedOrder,
+    warehouses: visibleWarehouseIds,
     sellerId: sellerContext.sellerId,
     sellerType: sellerContext.sellerType,
   }
 
   return await unstable_cache(
     async () => {
-      const pageNum = Number.parseInt(page, 10)
-      const limitNum = Number.parseInt(limit, 10)
-
       const trimmedSearch = search?.trim()
       const categorySlug = category?.trim()
 
@@ -204,60 +232,79 @@ export async function getSellerInventoryProducts(params: {
           : { AND: productFilters }
 
       const warehouseStockWhere: Prisma.WarehouseStockWhereInput = {
-        warehouseId,
+        warehouseId: {
+          in: visibleWarehouseIds,
+        },
         productVariantAssignment: {
           product: combinedProductWhere,
         },
       }
 
-      if (stockLevel && stockLevel !== "all") {
-        switch (stockLevel) {
-          case "out-of-stock":
-            warehouseStockWhere.quantity = 0
-            break
-          case "low-stock":
-            {
-              const existing = warehouseStockWhere.AND
-              const asArray = Array.isArray(existing)
-                ? existing
-                : existing
-                  ? [existing]
-                  : []
-
-              warehouseStockWhere.AND = [
-                ...asArray,
-                { quantity: { gt: 0 } },
-                { quantity: { lte: 5 } },
-              ]
-            }
-            break
-          case "in-stock":
-            warehouseStockWhere.quantity = { gt: 5 }
-            break
-        }
-      }
-
       const productsQuery = await db.warehouseStock.findMany({
         where: warehouseStockWhere,
         select: {
+          quantity: true,
+          reservedQuantity: true,
           productVariantAssignment: {
             select: {
               productId: true,
             },
           },
         },
-        distinct: ["productVariantAssignmentId"],
       })
 
-      const uniqueProductIds = Array.from(
-        new Set(
-          productsQuery.map(
-            (product) => product.productVariantAssignment.productId
-          )
-        )
-      )
+      const productStockTotals = new Map<
+        number,
+        {
+          totalQuantity: number
+          availableQuantity: number
+          reservedQuantity: number
+        }
+      >()
 
-      const totalCount = uniqueProductIds.length
+      productsQuery.forEach((product) => {
+        const productId = product.productVariantAssignment.productId
+        const existing = productStockTotals.get(productId) ?? {
+          totalQuantity: 0,
+          availableQuantity: 0,
+          reservedQuantity: 0,
+        }
+
+        existing.totalQuantity += product.quantity
+        existing.reservedQuantity += product.reservedQuantity
+        existing.availableQuantity +=
+          product.quantity - product.reservedQuantity
+
+        productStockTotals.set(productId, existing)
+      })
+
+      const uniqueProductIds = Array.from(productStockTotals.keys())
+
+      const filteredProductIds =
+        stockLevel && stockLevel !== "all"
+          ? uniqueProductIds.filter((productId) => {
+              const totals = productStockTotals.get(productId)
+              if (!totals) {
+                return false
+              }
+
+              switch (stockLevel) {
+                case "out-of-stock":
+                  return totals.availableQuantity === 0
+                case "low-stock":
+                  return (
+                    totals.availableQuantity > 0 &&
+                    totals.availableQuantity <= 5
+                  )
+                case "in-stock":
+                  return totals.availableQuantity > 5
+                default:
+                  return true
+              }
+            })
+          : uniqueProductIds
+
+      const totalCount = filteredProductIds.length
 
       if (totalCount === 0) {
         return {
@@ -271,26 +318,14 @@ export async function getSellerInventoryProducts(params: {
         }
       }
 
-      // For "recommended" sort, fetch recommendation scores and sort by them
-      let sortedProductIds = uniqueProductIds
-      console.log(
-        "[Inventory] Sort option:",
-        sort,
-        "| Products:",
-        uniqueProductIds.length
-      )
-      if (sort === "recommended") {
+      let sortedProductIds = [...filteredProductIds]
+
+      if (normalizedSort === "recommended") {
         try {
-          console.log(
-            "[Inventory] Fetching recommendations for sellerId:",
-            sellerContext.sellerId,
-            "warehouseId:",
-            warehouseId
-          )
           const recommendations = await getRecommendedProducts(
             {
               sellerId: sellerContext.sellerId,
-              warehouseId,
+              warehouseId: visibleWarehouseIds[0],
               sellerType: sellerContext.sellerType,
             },
             {
@@ -302,52 +337,91 @@ export async function getSellerInventoryProducts(params: {
                 stockAvailability: 0.1,
                 newness: 0.05,
               },
-              maxResults: uniqueProductIds.length,
+              maxResults: filteredProductIds.length,
             }
           )
 
-          console.log(
-            "[Inventory] Got",
-            recommendations.length,
-            "recommendations"
-          )
-          if (recommendations.length > 0) {
-            console.log(
-              "[Inventory] Top recommendations:",
-              recommendations.slice(0, 5).map((r) => ({
-                id: r.productId,
-                score: r.score,
-                sources: r.sources,
-              }))
-            )
-          }
-
-          // Create a score map for sorting
           const scoreMap = new Map(
-            recommendations.map((r) => [r.productId, r.score])
+            recommendations.map((recommendation) => [
+              recommendation.productId,
+              recommendation.score,
+            ])
           )
 
-          // Sort by recommendation score (descending)
-          // Products without scores get -1 to push them to the end
-          sortedProductIds = [...uniqueProductIds].sort((a, b) => {
+          sortedProductIds = [...filteredProductIds].sort((a, b) => {
             const scoreA = scoreMap.get(a) ?? -1
             const scoreB = scoreMap.get(b) ?? -1
-            return scoreB - scoreA
+            return normalizedOrder === "asc" ? scoreA - scoreB : scoreB - scoreA
           })
-
-          console.log(
-            "[Inventory] Sorted order (first 5):",
-            sortedProductIds.slice(0, 5)
-          )
         } catch (error) {
           console.warn(
-            "[Inventory] Failed to get recommendations, using default sort:",
+            "[Inventory] Failed to get recommendations, using fallback sort:",
             error
           )
-          sortedProductIds = [...uniqueProductIds].sort((a, b) => a - b)
+          sortedProductIds = [...filteredProductIds].sort((a, b) => a - b)
         }
+      } else if (normalizedSort === "quantity") {
+        sortedProductIds = [...filteredProductIds].sort((a, b) => {
+          const quantityA = productStockTotals.get(a)?.availableQuantity ?? 0
+          const quantityB = productStockTotals.get(b)?.availableQuantity ?? 0
+          return normalizedOrder === "asc"
+            ? quantityA - quantityB
+            : quantityB - quantityA
+        })
       } else {
-        sortedProductIds = [...uniqueProductIds].sort((a, b) => a - b)
+        const productMeta = await db.product.findMany({
+          where: {
+            id: {
+              in: filteredProductIds,
+            },
+          },
+          select: {
+            id: true,
+            name: true,
+            code: true,
+            sellingPrice: true,
+            specialSellerPrices: {
+              where: {
+                sellerId: sellerContext.sellerId,
+              },
+              select: {
+                price: true,
+              },
+            },
+          },
+        })
+
+        const productMetaMap = new Map(
+          productMeta.map((product) => [product.id, product])
+        )
+
+        sortedProductIds = [...filteredProductIds].sort((a, b) => {
+          const productA = productMetaMap.get(a)
+          const productB = productMetaMap.get(b)
+
+          if (!productA || !productB) {
+            return normalizedOrder === "asc" ? a - b : b - a
+          }
+
+          if (normalizedSort === "price") {
+            const priceA =
+              productA.specialSellerPrices?.[0]?.price ?? productA.sellingPrice
+            const priceB =
+              productB.specialSellerPrices?.[0]?.price ?? productB.sellingPrice
+            return normalizedOrder === "asc" ? priceA - priceB : priceB - priceA
+          }
+
+          const valueA =
+            normalizedSort === "code" ? productA.code : productA.name
+          const valueB =
+            normalizedSort === "code" ? productB.code : productB.name
+          const comparison = valueA.localeCompare(valueB, undefined, {
+            sensitivity: "base",
+            numeric: true,
+          })
+
+          return normalizedOrder === "asc" ? comparison : -comparison
+        })
       }
 
       const offset = (pageNum - 1) * limitNum
@@ -355,6 +429,18 @@ export async function getSellerInventoryProducts(params: {
         offset,
         offset + limitNum
       )
+
+      if (paginatedProductIds.length === 0) {
+        return {
+          products: [],
+          pagination: {
+            page: pageNum,
+            limit: limitNum,
+            total: totalCount,
+            totalPages: Math.ceil(totalCount / limitNum),
+          },
+        }
+      }
 
       const baseProductVariantAssignmentWhere: Prisma.ProductVariantAssignmentWhereInput =
         warehouseStockWhere.productVariantAssignment ?? {}
@@ -395,25 +481,17 @@ export async function getSellerInventoryProducts(params: {
             },
           },
         },
-        // For "recommended" sort, we've already sorted productIds in JS by recommendation score
-        // For other sorts, use Prisma's orderBy
-        orderBy:
-          sort === "recommended"
-            ? undefined // Already sorted by recommendation score
-            : sort === "quantity"
-              ? { quantity: order }
-              : sort === "price"
-                ? {
-                    productVariantAssignment: {
-                      product: { sellingPrice: order },
-                    },
-                  }
-                : { productVariantAssignment: { product: { [sort]: order } } },
+        orderBy: { id: "asc" },
       })
 
-      const productMap = new Map<number, any>()
+      const productMap = new Map<
+        number,
+        Omit<SellerInventoryProduct, "variants"> & {
+          variantMap: Map<number, SellerInventoryProduct["variants"][number]>
+        }
+      >()
 
-      stocks.forEach((stock: any) => {
+      stocks.forEach((stock) => {
         const { productVariantAssignment } = stock
         const { product, productVariant } = productVariantAssignment
 
@@ -441,7 +519,7 @@ export async function getSellerInventoryProducts(params: {
             availableQuantity: 0,
             reservedQuantity: 0,
             variantCount: 0,
-            variants: [],
+            variantMap: new Map(),
             engagement: {
               likeCount: 0,
               commentCount: 0,
@@ -451,28 +529,68 @@ export async function getSellerInventoryProducts(params: {
         }
 
         const productData = productMap.get(product.id)
+        if (!productData) {
+          return
+        }
+
         productData.totalQuantity += stock.quantity
         productData.availableQuantity += stock.quantity - stock.reservedQuantity
         productData.reservedQuantity += stock.reservedQuantity
-        productData.variantCount += 1
 
-        productData.variants.push({
-          variantAssignmentId: productVariantAssignment.id,
-          variantId: productVariant.id,
-          variantName: productVariant.name,
-          sku: productVariant.sku,
-          colorName: productVariant.color?.name,
-          sizeName: productVariant.size?.name,
-          customType: productVariant.customType?.name,
-          customValue: productVariant.customValue,
-          quantity: stock.quantity,
-          reservedQuantity: stock.reservedQuantity,
-          availableQuantity: stock.quantity - stock.reservedQuantity,
-          lastMovementAt: stock.updatedAt,
-        })
+        const existingVariant = productData.variantMap.get(
+          productVariantAssignment.id
+        )
+        if (existingVariant) {
+          existingVariant.quantity += stock.quantity
+          existingVariant.reservedQuantity += stock.reservedQuantity
+          existingVariant.availableQuantity +=
+            stock.quantity - stock.reservedQuantity
+
+          if (
+            stock.updatedAt &&
+            (!existingVariant.lastMovementAt ||
+              stock.updatedAt > existingVariant.lastMovementAt)
+          ) {
+            existingVariant.lastMovementAt = stock.updatedAt
+          }
+        } else {
+          productData.variantMap.set(productVariantAssignment.id, {
+            variantAssignmentId: productVariantAssignment.id,
+            variantId: productVariant.id,
+            variantName: productVariant.name,
+            sku: productVariant.sku ?? "",
+            colorName: productVariant.color?.name,
+            sizeName: productVariant.size?.name,
+            customType: productVariant.customType?.name,
+            customValue: productVariant.customValue ?? undefined,
+            quantity: stock.quantity,
+            reservedQuantity: stock.reservedQuantity,
+            availableQuantity: stock.quantity - stock.reservedQuantity,
+            lastMovementAt: stock.updatedAt,
+          })
+          productData.variantCount += 1
+        }
       })
 
-      const productIds = Array.from(productMap.keys())
+      const products = paginatedProductIds
+        .map((id) => {
+          const productData = productMap.get(id)
+          if (!productData) {
+            return null
+          }
+
+          const { variantMap, ...rest } = productData
+
+          return {
+            ...rest,
+            variants: Array.from(variantMap.values()),
+          }
+        })
+        .filter(
+          (product): product is SellerInventoryProduct => product !== null
+        )
+
+      const productIds = products.map((product) => product.id)
 
       if (productIds.length > 0) {
         const [likeGroups, commentGroups, viewerReactions] = await Promise.all([
@@ -514,22 +632,11 @@ export async function getSellerInventoryProducts(params: {
           viewerLikedSet.add(reaction.productId)
         })
 
-        productMap.forEach((productData, id) => {
-          productData.engagement.likeCount = likeCountMap.get(id) ?? 0
-          productData.engagement.commentCount = commentCountMap.get(id) ?? 0
-          productData.engagement.viewerLiked = viewerLikedSet.has(id)
+        products.forEach((product) => {
+          product.engagement.likeCount = likeCountMap.get(product.id) ?? 0
+          product.engagement.commentCount = commentCountMap.get(product.id) ?? 0
+          product.engagement.viewerLiked = viewerLikedSet.has(product.id)
         })
-      }
-
-      // Convert map to array, maintaining order for recommended sort
-      let products: SellerInventoryProduct[]
-      if (sort === "recommended") {
-        // Maintain the order from paginatedProductIds (which is sorted by recommendation score)
-        products = paginatedProductIds
-          .map((id) => productMap.get(id))
-          .filter((p): p is SellerInventoryProduct => p !== undefined)
-      } else {
-        products = Array.from(productMap.values())
       }
 
       return {
@@ -542,13 +649,13 @@ export async function getSellerInventoryProducts(params: {
         },
       }
     },
-    [`seller-inventory-${warehouseId}-${JSON.stringify(cacheDescriptor)}`],
+    [`seller-inventory-all-${JSON.stringify(cacheDescriptor)}`],
     {
       revalidate: 60,
       tags: [
         "seller-inventory",
-        `warehouse-${warehouseId}`,
         `seller-${sellerContext.sellerId}`,
+        ...visibleWarehouseIds.map((warehouseId) => `warehouse-${warehouseId}`),
       ],
     }
   )()

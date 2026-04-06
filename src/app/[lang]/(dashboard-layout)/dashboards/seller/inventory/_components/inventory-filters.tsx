@@ -136,14 +136,10 @@ export function InventoryFilters({
   }, [currentFilters.search, debouncedSearch, updateFilters])
 
   const clearAllFilters = React.useCallback(() => {
-    const warehouseId = searchParams.get("warehouseId")
     const params = new URLSearchParams()
-    if (warehouseId) {
-      params.set("warehouseId", warehouseId)
-    }
     setSearchValue("")
     router.push(`${pathname}?${params.toString()}`)
-  }, [pathname, router, searchParams])
+  }, [pathname, router])
 
   const activeFiltersCount = [
     currentFilters.search,
