@@ -12,7 +12,6 @@ import {
   Sparkles,
   Star,
   ThumbsUp,
-  Users,
   XCircle,
 } from "lucide-react"
 
@@ -42,7 +41,7 @@ import {
 } from "../_lib/engagement-actions"
 import {
   COMMENT_LIMIT,
-  DeleteCommentDialog,
+  CommentOverlay,
   EngagementCommentComposer,
   EngagementCommentsList,
   EngagementLikesList,
@@ -71,9 +70,6 @@ type ExtendedEngagementDictionary = NonNullable<
   deleteCommentLabel?: string
   deleteCommentError?: string
   addCommentSubmitting?: string
-  likesSubtitle?: string
-  commentsSubtitle?: string
-  viewLikesCta?: string
   sortedBy?: string
   sortNewest?: string
   sortOldest?: string
@@ -81,12 +77,8 @@ type ExtendedEngagementDictionary = NonNullable<
   emptyLikesDescription?: string
   emptyCommentsTitle?: string
   emptyCommentsDescription?: string
-  deleteCommentConfirmTitle?: string
-  deleteCommentConfirmDescription?: string
   commentCharactersLabel?: string
   unknownAuthor?: string
-  confirmAction?: string
-  cancelAction?: string
   you?: string
 }
 
@@ -152,7 +144,6 @@ export function InventoryProductCard({
       likesSubtitle: engagementDictionary?.likesSubtitle ?? "Team reactions",
       commentsSubtitle:
         engagementDictionary?.commentsSubtitle ?? "Team conversation",
-      viewLikesCta: engagementDictionary?.viewLikesCta ?? "View likes",
       sortedBy: engagementDictionary?.sortedBy ?? "Sorted by",
       sortNewest: engagementDictionary?.sortNewest ?? "Newest",
       sortOldest: engagementDictionary?.sortOldest ?? "Oldest",
@@ -165,17 +156,9 @@ export function InventoryProductCard({
       emptyCommentsDescription:
         engagementDictionary?.emptyCommentsDescription ??
         "Start the conversation with a quick update.",
-      deleteCommentConfirmTitle:
-        engagementDictionary?.deleteCommentConfirmTitle ??
-        "Delete this comment?",
-      deleteCommentConfirmDescription:
-        engagementDictionary?.deleteCommentConfirmDescription ??
-        "This action cannot be undone.",
       commentCharactersLabel:
         engagementDictionary?.commentCharactersLabel ?? "{count} / 500",
       unknownAuthor: engagementDictionary?.unknownAuthor ?? "Seller",
-      confirmAction: engagementDictionary?.confirmAction ?? "Delete",
-      cancelAction: engagementDictionary?.cancelAction ?? "Cancel",
       you: engagementDictionary?.you ?? "You",
       toggleLikeError: "Unable to update your like. Please try again.",
     }),
@@ -340,8 +323,6 @@ export function InventoryProductCard({
   const [commentCursor, setCommentCursor] = React.useState<number | null>(null)
   const [commentsSortOrder, setCommentsSortOrder] =
     React.useState<CommentSortOrder>("newest")
-  const [pendingDeleteComment, setPendingDeleteComment] =
-    React.useState<CommentEntry | null>(null)
   const [likeBurst, setLikeBurst] = React.useState(false)
 
   const viewerId = session?.user?.id ?? ""
@@ -714,7 +695,7 @@ export function InventoryProductCard({
           )}
         </div>
 
-        <CardContent className="flex flex-1 flex-col justify-between gap-5 bg-gradient-to-b from-background/95 via-background to-background p-5">
+        <CardContent className="flex flex-1 flex-col justify-between gap-4 bg-gradient-to-b from-background/95 via-background to-background px-5 pt-5 pb-3">
           <div className="space-y-4">
             <div className="space-y-2">
               <h3
@@ -785,68 +766,40 @@ export function InventoryProductCard({
             </div>
           </div>
 
-          <div className="space-y-3 border-t border-border/70 pt-4">
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Button
-                type="button"
-                variant="outline"
-                className={`h-11 justify-start gap-2 rounded-xl border-border/70 bg-background px-3 text-sm shadow-sm transition-all ${engagementState.viewerLiked ? "border-primary/40 bg-primary/5 text-primary" : "text-muted-foreground hover:text-foreground"}`}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  handleToggleLike()
-                }}
-                onKeyDown={stopPropagationOnKeyDown}
-                aria-pressed={engagementState.viewerLiked}
-                disabled={isLikePending}
+          <div className="flex items-center justify-between border-t border-border/50 px-1 py-2">
+            <button
+              type="button"
+              className={`inline-flex items-center gap-1.5 rounded-lg px-1 py-0.5 text-sm transition-all duration-200 ${engagementState.viewerLiked ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}
+              onClick={(event) => {
+                event.stopPropagation()
+                handleToggleLike()
+              }}
+              onKeyDown={stopPropagationOnKeyDown}
+              aria-pressed={engagementState.viewerLiked}
+              disabled={isLikePending}
+            >
+              <ThumbsUp
+                className={`h-[18px] w-[18px] transition-all duration-300 ${engagementState.viewerLiked ? "fill-primary stroke-primary scale-110" : "scale-100"} ${likeBurst ? "scale-125" : ""}`}
+              />
+              <span
+                className={`font-medium tabular-nums ${engagementState.viewerLiked ? "font-semibold" : ""}`}
               >
-                <span
-                  className={`inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors ${engagementState.viewerLiked ? "bg-primary/20" : "bg-muted"}`}
-                >
-                  <ThumbsUp
-                    className={`h-3.5 w-3.5 transition-transform ${engagementState.viewerLiked ? "fill-current" : ""} ${likeBurst ? "scale-125" : "scale-100"}`}
-                  />
-                </span>
-                <span className="font-semibold">{likeLabel}</span>
-              </Button>
+                {likeLabel}
+              </span>
+            </button>
 
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11 justify-start gap-2 rounded-xl border-border/70 bg-background px-3 text-sm text-muted-foreground shadow-sm hover:text-foreground"
-                onClick={(event) => {
-                  event.stopPropagation()
-                  setCommentsOpen(true)
-                }}
-                onKeyDown={stopPropagationOnKeyDown}
-              >
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-muted">
-                  <MessageCircle className="h-3.5 w-3.5" />
-                </span>
-                <span className="font-semibold">{commentLabel}</span>
-              </Button>
-            </div>
-
-            <div className="flex items-center justify-between gap-3">
-              <Button
-                type="button"
-                variant="link"
-                className="h-auto px-0 text-xs text-muted-foreground"
-                onClick={(event) => {
-                  event.stopPropagation()
-                  setLikesOpen(true)
-                }}
-                onKeyDown={stopPropagationOnKeyDown}
-              >
-                <Users className="me-1 h-3.5 w-3.5" />
-                {engagementCopy.viewLikesCta}
-              </Button>
-
-              {engagementState.viewerLiked && engagementCopy.viewerLiked ? (
-                <p className="text-xs text-primary/90">
-                  {engagementCopy.viewerLiked}
-                </p>
-              ) : null}
-            </div>
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 rounded-lg px-1 py-0.5 text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground"
+              onClick={(event) => {
+                event.stopPropagation()
+                setCommentsOpen(true)
+              }}
+              onKeyDown={stopPropagationOnKeyDown}
+            >
+              <MessageCircle className="h-[18px] w-[18px]" />
+              <span className="font-medium tabular-nums">{commentLabel}</span>
+            </button>
           </div>
         </CardContent>
       </Card>
@@ -888,15 +841,13 @@ export function InventoryProductCard({
         />
       </EngagementOverlayShell>
 
-      <EngagementOverlayShell
+      <CommentOverlay
         open={commentsOpen}
         onOpenChange={setCommentsOpen}
         isDesktop={isDesktop}
-        title={engagementCopy.commentsTitle}
-        subtitle={engagementCopy.commentsSubtitle}
-        countLabel={commentLabel}
-        icon={<MessageCircle className="h-3.5 w-3.5" />}
-        toolbar={
+        productName={product.name}
+        productImage={product.image ?? null}
+        sortToolbar={
           <EngagementSortToggle
             value={commentsSortOrder}
             onValueChange={setCommentsSortOrder}
@@ -906,20 +857,20 @@ export function InventoryProductCard({
           />
         }
         footer={
-          <div className="space-y-3">
+          <div className="space-y-2">
             {commentCursor ? (
-              <Button
-                variant="outline"
-                className="w-full"
+              <button
+                type="button"
+                className="w-full py-1.5 text-center text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                 onClick={() => loadComments(commentCursor)}
                 disabled={commentsLoading}
               >
                 {commentsLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="mx-auto h-4 w-4 animate-spin" />
                 ) : (
                   engagementCopy.loadMore
                 )}
-              </Button>
+              </button>
             ) : null}
 
             <EngagementCommentComposer
@@ -937,48 +888,25 @@ export function InventoryProductCard({
             />
           </div>
         }
-        dialogClassName="sm:max-w-3xl"
-      >
-        <EngagementCommentsList
-          comments={commentsForOverlay}
-          sortOrder={commentsSortOrder}
-          totalCount={engagementState.commentCount}
-          viewerId="viewer"
-          youLabel={engagementCopy.you}
-          unknownLabel={engagementCopy.unknownAuthor}
-          isLoading={commentsLoading}
-          loadingLabel={engagementCopy.loadingCommentsLabel}
-          emptyTitle={engagementCopy.emptyCommentsTitle}
-          emptyDescription={engagementCopy.emptyCommentsDescription}
-          deleteLabel={engagementCopy.deleteCommentLabel}
-          deletingId={deletingCommentId}
-          onDeleteRequest={(comment) => {
-            setPendingDeleteComment(comment)
-          }}
-        />
-      </EngagementOverlayShell>
-
-      <DeleteCommentDialog
-        open={Boolean(pendingDeleteComment)}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPendingDeleteComment(null)
-          }
-        }}
-        title={engagementCopy.deleteCommentConfirmTitle}
-        description={engagementCopy.deleteCommentConfirmDescription}
-        cancelLabel={engagementCopy.cancelAction}
-        confirmLabel={engagementCopy.confirmAction}
-        isPending={isDeletePending}
-        onConfirm={() => {
-          if (!pendingDeleteComment) {
-            return
-          }
-
-          const commentId = pendingDeleteComment.id
-          setPendingDeleteComment(null)
-          handleDeleteComment(commentId)
-        }}
+        commentsNode={
+          <EngagementCommentsList
+            comments={commentsForOverlay}
+            sortOrder={commentsSortOrder}
+            totalCount={engagementState.commentCount}
+            viewerId="viewer"
+            youLabel={engagementCopy.you}
+            unknownLabel={engagementCopy.unknownAuthor}
+            isLoading={commentsLoading}
+            loadingLabel={engagementCopy.loadingCommentsLabel}
+            emptyTitle={engagementCopy.emptyCommentsTitle}
+            emptyDescription={engagementCopy.emptyCommentsDescription}
+            deleteLabel={engagementCopy.deleteCommentLabel}
+            deletingId={deletingCommentId}
+            onDeleteRequest={(comment) => {
+              handleDeleteComment(comment.id)
+            }}
+          />
+        }
       />
     </>
   )

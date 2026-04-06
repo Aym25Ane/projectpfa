@@ -1,11 +1,11 @@
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
 import {
   Loader2,
   MessageCircle,
   Send,
-  Sparkles,
   ThumbsUp,
   Trash2,
   Users,
@@ -30,7 +30,6 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer"
-import { Textarea } from "@/components/ui/textarea"
 
 export interface LikeViewer {
   id: string
@@ -363,34 +362,30 @@ export function EngagementCommentsList({
 
   if (typeof totalCount === "number" && totalCount <= 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-border/70 bg-muted/20 px-6 py-10 text-center">
-        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <MessageCircle className="h-5 w-5" />
-        </div>
-        <p className="text-sm font-semibold text-foreground">{emptyTitle}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{emptyDescription}</p>
+      <div className="py-8 text-center">
+        <MessageCircle className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
+        <p className="text-sm font-medium text-muted-foreground">
+          {emptyTitle}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground/70">
+          {emptyDescription}
+        </p>
       </div>
     )
   }
 
   if (isLoading && comments.length === 0) {
     return (
-      <div className="space-y-3" aria-label={loadingLabel}>
+      <div className="space-y-4" aria-label={loadingLabel}>
         {Array.from({ length: 4 }).map((_, index) => (
-          <div
-            key={`comments-skeleton-${index}`}
-            className="rounded-2xl border border-border/60 bg-muted/30 p-4"
-          >
-            <div className="flex items-center gap-3">
-              <div className="h-9 w-9 animate-pulse rounded-full bg-muted" />
-              <div className="space-y-2">
-                <div className="h-3.5 w-24 animate-pulse rounded-full bg-muted" />
-                <div className="h-3 w-20 animate-pulse rounded-full bg-muted" />
+          <div key={`comments-skeleton-${index}`} className="flex gap-2.5">
+            <div className="h-8 w-8 flex-none animate-pulse rounded-full bg-muted" />
+            <div className="flex-1 space-y-2 pt-1">
+              <div className="h-3 w-20 animate-pulse rounded bg-muted" />
+              <div className="rounded-xl bg-muted/60">
+                <div className="h-3 w-full animate-pulse rounded bg-muted" />
+                <div className="h-3 w-2/3 animate-pulse rounded bg-muted" />
               </div>
-            </div>
-            <div className="mt-3 space-y-2">
-              <div className="h-3 w-full animate-pulse rounded-full bg-muted" />
-              <div className="h-3 w-2/3 animate-pulse rounded-full bg-muted" />
             </div>
           </div>
         ))}
@@ -400,18 +395,20 @@ export function EngagementCommentsList({
 
   if (comments.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-border/70 bg-muted/20 px-6 py-10 text-center">
-        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <MessageCircle className="h-5 w-5" />
-        </div>
-        <p className="text-sm font-semibold text-foreground">{emptyTitle}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{emptyDescription}</p>
+      <div className="py-8 text-center">
+        <MessageCircle className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
+        <p className="text-sm font-medium text-muted-foreground">
+          {emptyTitle}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground/70">
+          {emptyDescription}
+        </p>
       </div>
     )
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {orderedComments.map((comment) => {
         const displayName =
           comment.author.id === viewerId
@@ -419,57 +416,51 @@ export function EngagementCommentsList({
             : comment.author.name || unknownLabel
 
         return (
-          <article
-            key={comment.id}
-            className="group relative rounded-2xl border border-border/60 bg-card/80 p-4 ps-5 transition-all hover:border-primary/35 hover:bg-muted/30"
-          >
-            <span className="absolute inset-y-5 start-0 w-0.5 rounded-full bg-primary/35" />
-            <div className="flex gap-3 rtl:flex-row-reverse">
-              <Avatar className="h-9 w-9 flex-none">
-                {comment.author.avatar ? (
-                  <AvatarImage src={comment.author.avatar} alt={displayName} />
-                ) : (
-                  <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
-                )}
-              </Avatar>
+          <div key={comment.id} className="group flex gap-2.5">
+            <Avatar className="h-8 w-8 flex-none">
+              {comment.author.avatar ? (
+                <AvatarImage src={comment.author.avatar} alt={displayName} />
+              ) : (
+                <AvatarFallback className="text-xs">
+                  {getInitials(displayName)}
+                </AvatarFallback>
+              )}
+            </Avatar>
 
-              <div className="min-w-0 flex-1 space-y-2 text-start">
-                <div className="flex items-start justify-between gap-3 rtl:flex-row-reverse">
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">
-                      {displayName}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDistance(new Date(comment.createdAt))}
-                    </p>
-                  </div>
-
-                  {comment.viewerCanDelete ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                      onClick={() => onDeleteRequest(comment)}
-                      disabled={deletingId === comment.id}
-                      aria-label={deleteLabel}
-                      title={deleteLabel}
-                    >
-                      {deletingId === comment.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="h-4 w-4" />
-                      )}
-                    </Button>
-                  ) : null}
-                </div>
-
-                <p className="text-sm leading-relaxed text-muted-foreground">
+            <div className="min-w-0 flex-1">
+              <div className="relative rounded-2xl bg-muted/60 px-3 py-2">
+                <p className="text-[13px] font-semibold leading-tight text-foreground pe-6">
+                  {displayName}
+                </p>
+                <p className="mt-0.5 text-[13px] leading-relaxed text-foreground/85 whitespace-pre-wrap break-words">
                   {comment.content}
                 </p>
+
+                {comment.viewerCanDelete && (
+                  <button
+                    type="button"
+                    className="absolute end-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground/50 transition-colors hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => onDeleteRequest(comment)}
+                    disabled={deletingId === comment.id}
+                    aria-label={deleteLabel}
+                    title={deleteLabel}
+                  >
+                    {deletingId === comment.id ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-3 w-3" />
+                    )}
+                  </button>
+                )}
+              </div>
+
+              <div className="mt-0.5 px-1">
+                <span className="text-[11px] text-muted-foreground/60">
+                  {formatDistance(new Date(comment.createdAt))}
+                </span>
               </div>
             </div>
-          </article>
+          </div>
         )
       })}
     </div>
@@ -498,82 +489,50 @@ export function EngagementCommentComposer({
   placeholder,
   submitLabel,
   submittingLabel,
-  remainingLabel,
   avatarName,
   avatarImage,
   maxLength = COMMENT_LIMIT,
 }: EngagementCommentComposerProps) {
-  const remaining = Math.max(0, maxLength - value.length)
-  const percent = Math.min(100, (value.length / maxLength) * 100)
-  const isNearLimit = remaining <= 50
-
   return (
-    <form
-      onSubmit={onSubmit}
-      className="rounded-2xl border border-border/70 bg-gradient-to-b from-muted/30 to-background p-4"
-    >
-      <div className="flex gap-3 rtl:flex-row-reverse">
-        <Avatar className="h-10 w-10 flex-none">
-          {avatarImage ? (
-            <AvatarImage src={avatarImage} alt={avatarName} />
-          ) : (
-            <AvatarFallback>{getInitials(avatarName)}</AvatarFallback>
-          )}
-        </Avatar>
-
-        <div className="relative min-w-0 flex-1">
-          <Textarea
-            placeholder={placeholder}
-            value={value}
-            onChange={(event) => {
-              if (event.target.value.length <= maxLength) {
-                onChange(event.target.value)
-              }
-            }}
-            maxLength={maxLength}
-            rows={4}
-            className="min-h-[124px] resize-none rounded-xl border-border/70 bg-background/90 pb-14 pe-28"
-            aria-label={placeholder}
-          />
-
-          <Button
-            type="submit"
-            size="sm"
-            disabled={isSubmitting || value.trim().length === 0}
-            className="absolute bottom-3 end-3 h-8 rounded-full px-3 shadow-sm"
-          >
-            {isSubmitting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Send className="h-4 w-4" />
-            )}
-            <span className="ms-1 hidden sm:inline">
-              {isSubmitting ? submittingLabel : submitLabel}
-            </span>
-          </Button>
-
-          <div className="pointer-events-none absolute inset-x-3 bottom-3">
-            <div className="h-1.5 rounded-full bg-muted/70">
-              <div
-                className={cn(
-                  "h-1.5 rounded-full transition-all",
-                  isNearLimit ? "bg-destructive" : "bg-primary/75"
-                )}
-                style={{ width: `${percent}%` }}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <p
-        className={cn(
-          "mt-2 text-xs text-muted-foreground",
-          isNearLimit && "text-destructive"
+    <form onSubmit={onSubmit} className="flex items-center gap-2">
+      <Avatar className="h-8 w-8 flex-none">
+        {avatarImage ? (
+          <AvatarImage src={avatarImage} alt={avatarName} />
+        ) : (
+          <AvatarFallback className="text-xs">
+            {getInitials(avatarName)}
+          </AvatarFallback>
         )}
-      >
-        {remainingLabel.replace("{count}", remaining.toString())}
-      </p>
+      </Avatar>
+
+      <div className="relative min-w-0 flex-1">
+        <input
+          type="text"
+          placeholder={placeholder}
+          value={value}
+          onChange={(event) => {
+            if (event.target.value.length <= maxLength) {
+              onChange(event.target.value)
+            }
+          }}
+          maxLength={maxLength}
+          className="h-9 w-full rounded-full border border-border/60 bg-muted/50 px-4 pr-10 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-primary/40 focus:outline-none focus:ring-1 focus:ring-primary/30"
+          aria-label={placeholder}
+          disabled={isSubmitting}
+        />
+        <button
+          type="submit"
+          disabled={isSubmitting || value.trim().length === 0}
+          className="absolute end-1.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-primary disabled:opacity-40 disabled:hover:text-muted-foreground"
+          aria-label={isSubmitting ? submittingLabel : submitLabel}
+        >
+          {isSubmitting ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Send className="h-3.5 w-3.5" />
+          )}
+        </button>
+      </div>
     </form>
   )
 }
@@ -594,31 +553,25 @@ export function EngagementSortToggle({
   oldestLabel,
 }: EngagementSortToggleProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 bg-muted/20 px-3 py-2">
-      <p className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        <Sparkles className="h-3.5 w-3.5" />
+    <div className="flex items-center gap-2">
+      <span className="text-[11px] text-muted-foreground/60">
         {sortedByLabel}
-      </p>
-      <div className="inline-flex items-center gap-1 rounded-lg bg-background p-1 shadow-xs">
-        <Button
-          type="button"
-          size="sm"
-          variant={value === "newest" ? "secondary" : "ghost"}
-          className="h-7 rounded-md px-2.5 text-xs"
-          onClick={() => onValueChange("newest")}
-        >
-          {newestLabel}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={value === "oldest" ? "secondary" : "ghost"}
-          className="h-7 rounded-md px-2.5 text-xs"
-          onClick={() => onValueChange("oldest")}
-        >
-          {oldestLabel}
-        </Button>
-      </div>
+      </span>
+      <button
+        type="button"
+        className={`text-[11px] font-medium transition-colors ${value === "newest" ? "text-foreground" : "text-muted-foreground/60 hover:text-foreground"}`}
+        onClick={() => onValueChange("newest")}
+      >
+        {newestLabel}
+      </button>
+      <span className="text-[11px] text-muted-foreground/30">·</span>
+      <button
+        type="button"
+        className={`text-[11px] font-medium transition-colors ${value === "oldest" ? "text-foreground" : "text-muted-foreground/60 hover:text-foreground"}`}
+        onClick={() => onValueChange("oldest")}
+      >
+        {oldestLabel}
+      </button>
     </div>
   )
 }
@@ -674,5 +627,170 @@ export function DeleteCommentDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+interface CommentOverlayProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  isDesktop: boolean
+  productName: string
+  productImage: string | null
+  commentsNode: React.ReactNode
+  footer: React.ReactNode
+  sortToolbar?: React.ReactNode
+  dialogClassName?: string
+  drawerClassName?: string
+}
+
+export function CommentOverlay({
+  open,
+  onOpenChange,
+  isDesktop,
+  productName,
+  productImage,
+  commentsNode,
+  footer,
+  sortToolbar,
+  dialogClassName,
+  drawerClassName,
+}: CommentOverlayProps) {
+  const scrollRef = React.useRef<HTMLDivElement | null>(null)
+  const scrollTopRef = React.useRef(0)
+
+  React.useEffect(() => {
+    if (!open) return
+    const frame = window.requestAnimationFrame(() => {
+      if (scrollRef.current) {
+        scrollRef.current.scrollTop = scrollTopRef.current
+      }
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [open])
+
+  const imageNode = productImage ? (
+    <div className="relative h-full w-full">
+      <Image
+        src={productImage}
+        alt={productName}
+        fill
+        className="object-cover"
+        sizes="(max-width: 768px) 100vw, 400px"
+      />
+    </div>
+  ) : (
+    <div className="flex h-full items-center justify-center bg-muted">
+      <MessageCircle className="h-10 w-10 text-muted-foreground/30" />
+    </div>
+  )
+
+  const desktopPanelHeader = (
+    <div className="shrink-0 border-b border-border/40 px-4 py-2.5">
+      <p className="truncate text-sm font-semibold text-foreground">
+        {productName}
+      </p>
+      {sortToolbar}
+    </div>
+  )
+
+  const mobilePanelHeader = sortToolbar ? (
+    <div className="shrink-0 px-4 py-2">{sortToolbar}</div>
+  ) : null
+
+  const scrollArea = (
+    <div
+      ref={scrollRef}
+      onScroll={(e) => {
+        scrollTopRef.current = e.currentTarget.scrollTop
+      }}
+      className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-3"
+    >
+      {commentsNode}
+    </div>
+  )
+
+  const footerArea = (
+    <div
+      className="shrink-0 border-t border-border/40 bg-background px-4 py-2.5"
+      style={{
+        paddingBottom: "calc(env(safe-area-inset-bottom) + 0.625rem)",
+      }}
+    >
+      {footer}
+    </div>
+  )
+
+  const mobileHeader = productImage ? (
+    <div className="relative h-52 w-full shrink-0">
+      <Image
+        src={productImage}
+        alt={productName}
+        fill
+        className="object-cover"
+        sizes="100vw"
+        priority
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 px-4 pb-3">
+        <p className="truncate text-sm font-semibold text-white/95">
+          {productName}
+        </p>
+      </div>
+    </div>
+  ) : (
+    <div className="flex h-20 w-full shrink-0 items-center bg-muted px-4">
+      <MessageCircle className="h-5 w-5 text-muted-foreground/30 me-2" />
+      <p className="truncate text-sm font-semibold text-foreground">
+        {productName}
+      </p>
+    </div>
+  )
+
+  if (isDesktop) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent
+          className={cn(
+            "flex h-[80vh] max-h-[80vh] overflow-hidden p-0 sm:max-w-4xl",
+            dialogClassName
+          )}
+        >
+          <DialogHeader className="sr-only">
+            <DialogTitle>{productName} - Comments</DialogTitle>
+          </DialogHeader>
+          <div className="flex min-h-0 w-full flex-1">
+            <div className="h-full w-[360px] shrink-0">{imageNode}</div>
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+              {desktopPanelHeader}
+              {scrollArea}
+              {footerArea}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    )
+  }
+
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent
+        className={cn(
+          "flex h-[92dvh] max-h-[92dvh] flex-col overflow-hidden",
+          drawerClassName
+        )}
+      >
+        <DrawerHeader className="sr-only">
+          <DrawerTitle>{productName} - Comments</DrawerTitle>
+        </DrawerHeader>
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {mobileHeader}
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            {mobilePanelHeader}
+            {scrollArea}
+            {footerArea}
+          </div>
+        </div>
+      </DrawerContent>
+    </Drawer>
   )
 }
