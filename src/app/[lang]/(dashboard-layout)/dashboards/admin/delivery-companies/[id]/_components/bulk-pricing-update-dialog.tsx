@@ -4,8 +4,8 @@ import * as React from "react"
 import { toast } from "sonner"
 import { DollarSign } from "lucide-react"
 
-import { bulkUpdateDeliveryFeePricing } from "../../../deliveryFee/_lib/actions"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Checkbox } from "@/components/ui/checkbox"
+import { bulkUpdateDeliveryFeePricing } from "../../../deliveryFee/_lib/actions"
 
 interface BulkPricingUpdateDialogProps {
   open: boolean

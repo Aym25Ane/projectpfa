@@ -228,13 +228,18 @@ export function TransferLiveCart({ onCheckout }: TransferLiveCartProps) {
         <Separator />
         <div className="flex items-center justify-between text-sm">
           <span className="text-muted-foreground">
-            {formatNumber(getTotalQuantity())} units •{" "}
-            {getTotalItems()} products
+            {formatNumber(getTotalQuantity())} units • {getTotalItems()}{" "}
+            products
           </span>
           <span className="font-semibold">{formatPrice(totalValue)}</span>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={clearCart} className="flex-1">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={clearCart}
+            className="flex-1"
+          >
             <Trash2 className="h-3.5 w-3.5 mr-1.5" />
             Clear
           </Button>

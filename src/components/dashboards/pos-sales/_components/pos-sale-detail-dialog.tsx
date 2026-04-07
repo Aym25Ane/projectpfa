@@ -288,8 +288,12 @@ export function POSSaleDetailDialog({
                 <div className="bg-muted/50 px-4 py-2 grid grid-cols-12 gap-2 text-xs font-medium text-muted-foreground">
                   <div className="col-span-5">{dictionary.productLabel}</div>
                   <div className="col-span-3">{dictionary.variantLabel}</div>
-                  <div className="col-span-2 text-center">{dictionary.qtyLabel}</div>
-                  <div className="col-span-2 text-right">{dictionary.priceLabel}</div>
+                  <div className="col-span-2 text-center">
+                    {dictionary.qtyLabel}
+                  </div>
+                  <div className="col-span-2 text-right">
+                    {dictionary.priceLabel}
+                  </div>
                 </div>
                 <div className="divide-y">
                   {sale.items.map((item) => (
@@ -301,7 +305,8 @@ export function POSSaleDetailDialog({
                         {item.productName}
                       </div>
                       <div className="col-span-3 text-muted-foreground">
-                        {formatVariant(item.variantName) || dictionary.emptyValue}
+                        {formatVariant(item.variantName) ||
+                          dictionary.emptyValue}
                       </div>
                       <div className="col-span-2 text-center">
                         <Badge variant="secondary" className="font-mono">
@@ -404,7 +409,8 @@ export function POSSaleDetailDialog({
                   </span>
                   <div className="text-sm text-red-700 dark:text-red-300 space-y-1">
                     <p>
-                      {dictionary.returnedOnLabel}: {formatDate(sale.returnedAt)}
+                      {dictionary.returnedOnLabel}:{" "}
+                      {formatDate(sale.returnedAt)}
                     </p>
                     {sale.returnReason && (
                       <p>

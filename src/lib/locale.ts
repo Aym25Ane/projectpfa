@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation"
 
-import { i18n } from "@/configs/i18n"
 import type { LocaleType } from "@/types"
+
+import { i18n } from "@/configs/i18n"
 
 export function resolveLocaleParam(lang: string | undefined): LocaleType {
   if (!lang) {

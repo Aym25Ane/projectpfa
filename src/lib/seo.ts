@@ -1,6 +1,6 @@
-import { i18n } from "@/configs/i18n"
-
 import type { Metadata } from "next"
+
+import { i18n } from "@/configs/i18n"
 
 const DEFAULT_SITE_URL = "https://marocaffiliate.com"
 

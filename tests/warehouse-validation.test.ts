@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+
 import { validateWarehouse } from "@/lib/warehouse-validation"
 
 type TestCase = {
@@ -48,4 +49,6 @@ runSuite("validateWarehouse", [
   },
 ])
 
-console.log("\nNote: Additional tests for active warehouses require database setup with test data")
+console.log(
+  "\nNote: Additional tests for active warehouses require database setup with test data"
+)

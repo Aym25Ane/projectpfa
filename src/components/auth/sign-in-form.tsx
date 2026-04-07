@@ -4,9 +4,9 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Eye, EyeOff } from "lucide-react"
 import { getSession, signIn } from "next-auth/react"
 import { useForm } from "react-hook-form"
+import { Eye, EyeOff } from "lucide-react"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
 import type { LocaleType, SignInFormType } from "@/types"
@@ -397,7 +397,9 @@ export function SignInForm({ dictionary }: { dictionary: AuthDictionary }) {
                         tabIndex={-1}
                         onClick={() => setShowPassword((v) => !v)}
                         className="absolute inset-y-0 end-0 flex w-10 items-center justify-center text-slate-400 transition-colors hover:text-slate-600"
-                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-label={
+                          showPassword ? "Hide password" : "Show password"
+                        }
                       >
                         {showPassword ? (
                           <EyeOff className="h-4 w-4" />

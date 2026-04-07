@@ -2198,6 +2198,22 @@
           "yourBenefit": "Votre bénéfice"
         }
       }
+    },
+    "marketingAssets": {
+      "header": {
+        "title": "Marketing Board",
+        "description": "Browse and save marketing materials."
+      },
+      "filters": {
+        "search": "Search assets...",
+        "type": "All Types",
+        "status": "All Statuses"
+      },
+      "board": {
+        "empty": {
+          "title": "No assets found"
+        }
+      }
     }
   }
 }

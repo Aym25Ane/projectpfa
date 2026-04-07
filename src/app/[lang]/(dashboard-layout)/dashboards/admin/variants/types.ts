@@ -1,4 +1,8 @@
-import type { ColorVariant, SizeVariant, CustomVariantType } from "@prisma/client"
+import type {
+  ColorVariant,
+  CustomVariantType,
+  SizeVariant,
+} from "@prisma/client"
 
 // Base variant types from Prisma
 export type ColorVariantType = ColorVariant
@@ -8,12 +12,15 @@ export type CustomVariantTypeType = CustomVariantType
 // Variant category enum
 export enum VariantCategory {
   COLOR = "COLOR",
-  SIZE = "SIZE", 
-  CUSTOM = "CUSTOM"
+  SIZE = "SIZE",
+  CUSTOM = "CUSTOM",
 }
 
 // Union type for all variant types
-export type VariantType = ColorVariantType | SizeVariantType | CustomVariantTypeType
+export type VariantType =
+  | ColorVariantType
+  | SizeVariantType
+  | CustomVariantTypeType
 
 // Extended variant with category info for display
 export interface VariantWithCategory {
@@ -63,8 +70,14 @@ export interface UpdateCustomVariantTypeData {
 }
 
 // Union types for forms
-export type CreateVariantData = CreateColorVariantData | CreateSizeVariantData | CreateCustomVariantTypeData
-export type UpdateVariantData = UpdateColorVariantData | UpdateSizeVariantData | UpdateCustomVariantTypeData
+export type CreateVariantData =
+  | CreateColorVariantData
+  | CreateSizeVariantData
+  | CreateCustomVariantTypeData
+export type UpdateVariantData =
+  | UpdateColorVariantData
+  | UpdateSizeVariantData
+  | UpdateCustomVariantTypeData
 
 // For data table filters
 export interface VariantFilters {

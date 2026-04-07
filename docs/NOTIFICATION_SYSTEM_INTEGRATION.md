@@ -12,14 +12,14 @@ This document describes the **General-Purpose Notification Service** for the aff
 
 The standalone Go notification service is **fully implemented and tested**:
 
-| Component | Status | Description |
-|-----------|--------|-------------|
-| REST API | ✅ Running | chi-based HTTP server on port 8080 |
-| PostgreSQL | ✅ Running | Stores subscriptions, notifications, attempts |
-| Redis | ✅ Running | Asynq job queue for async delivery |
-| Worker | ✅ Running | Background job processor for Web Push |
-| HMAC Auth | ✅ Tested | Service-to-service authentication |
-| Docker | ✅ Deployed | All services containerized |
+| Component  | Status      | Description                                   |
+| ---------- | ----------- | --------------------------------------------- |
+| REST API   | ✅ Running  | chi-based HTTP server on port 8080            |
+| PostgreSQL | ✅ Running  | Stores subscriptions, notifications, attempts |
+| Redis      | ✅ Running  | Asynq job queue for async delivery            |
+| Worker     | ✅ Running  | Background job processor for Web Push         |
+| HMAC Auth  | ✅ Tested   | Service-to-service authentication             |
+| Docker     | ✅ Deployed | All services containerized                    |
 
 ## Service Architecture
 
@@ -49,51 +49,51 @@ The notification service is **general-purpose** and supports any notification ty
 
 ### Implemented Types
 
-| Category | Event Type | Trigger | Recipients |
-|----------|------------|---------|------------|
-| Orders | `ORDER.NEW_ORDER` | New order created | Warehouse manager + Admins |
-| Orders | `ORDER.ORDER_CONFIRMED` | Order confirmed | Warehouse manager |
-| Orders | `ORDER.ORDER_PROCESSING` | Order moves to processing | Admins |
+| Category | Event Type               | Trigger                   | Recipients                 |
+| -------- | ------------------------ | ------------------------- | -------------------------- |
+| Orders   | `ORDER.NEW_ORDER`        | New order created         | Warehouse manager + Admins |
+| Orders   | `ORDER.ORDER_CONFIRMED`  | Order confirmed           | Warehouse manager          |
+| Orders   | `ORDER.ORDER_PROCESSING` | Order moves to processing | Admins                     |
 
 ### Planned Types
 
-| Category | Event Type | Use Case |
-|----------|------------|----------|
-| Stock | `STOCK.LOW_STOCK` | Stock below threshold |
-| Stock | `STOCK.OUT_OF_STOCK` | Stock depleted |
-| Stock | `STOCK.STOCK_REQUEST_CREATED` | New stock request |
-| Delivery | `DELIVERY.PARCEL_DELIVERED` | Delivery completed |
-| System | `SYSTEM.ANNOUNCEMENT` | System announcement |
+| Category | Event Type                    | Use Case              |
+| -------- | ----------------------------- | --------------------- |
+| Stock    | `STOCK.LOW_STOCK`             | Stock below threshold |
+| Stock    | `STOCK.OUT_OF_STOCK`          | Stock depleted        |
+| Stock    | `STOCK.STOCK_REQUEST_CREATED` | New stock request     |
+| Delivery | `DELIVERY.PARCEL_DELIVERED`   | Delivery completed    |
+| System   | `SYSTEM.ANNOUNCEMENT`         | System announcement   |
 
 ---
 
 ## API Reference
 
-| Endpoint | Method | Auth | Description |
-|----------|--------|------|-------------|
-| `/healthz` | GET | Public | Health check with DB status |
-| `/metrics` | GET | Public | Prometheus metrics |
-| `/v1/push/public-key` | GET | Public | Get VAPID public key |
-| `/v1/subscriptions` | POST | HMAC | Register device for push |
-| `/v1/subscriptions/:id` | DELETE | HMAC | Unregister device |
-| `/v1/notifications` | POST | HMAC | Send notification |
-| `/v1/notifications/:id` | GET | HMAC | Get notification status |
-| `/v1/notifications/:id/attempts` | GET | HMAC | List delivery attempts |
+| Endpoint                         | Method | Auth   | Description                 |
+| -------------------------------- | ------ | ------ | --------------------------- |
+| `/healthz`                       | GET    | Public | Health check with DB status |
+| `/metrics`                       | GET    | Public | Prometheus metrics          |
+| `/v1/push/public-key`            | GET    | Public | Get VAPID public key        |
+| `/v1/subscriptions`              | POST   | HMAC   | Register device for push    |
+| `/v1/subscriptions/:id`          | DELETE | HMAC   | Unregister device           |
+| `/v1/notifications`              | POST   | HMAC   | Send notification           |
+| `/v1/notifications/:id`          | GET    | HMAC   | Get notification status     |
+| `/v1/notifications/:id/attempts` | GET    | HMAC   | List delivery attempts      |
 
 #### Database Schema (Notification Service)
 
 ```sql
 -- Device subscriptions (Web Push)
 device_subscriptions (
-  id, user_id, endpoint, p256dh, auth, 
+  id, user_id, endpoint, p256dh, auth,
   device_id, user_agent, locale, timezone,
   is_active, created_at, updated_at
 )
 
 -- Notification records
 notifications (
-  id, idempotency_key, type, title, body, 
-  icon, url, locale, data, status, 
+  id, idempotency_key, type, title, body,
+  icon, url, locale, data, status,
   dedupe_key, ttl_seconds, priority, created_at
 )
 
@@ -112,12 +112,12 @@ notification_attempts (
 
 The platform is now integrated with the notification service:
 
-| Component | Status | Location |
-|-----------|--------|----------|
-| TypeScript SDK | ✅ Complete | `src/lib/notifications/` |
+| Component           | Status         | Location                                     |
+| ------------------- | -------------- | -------------------------------------------- |
+| TypeScript SDK      | ✅ Complete    | `src/lib/notifications/`                     |
 | Order Notifications | ✅ Implemented | `notifyNewOrder()`, `notifyOrderConfirmed()` |
-| HMAC Authentication | ✅ Working | Auto-generated from env vars |
-| Email Notifications | ✅ Working | Using Resend via `src/lib/mail.ts` |
+| HMAC Authentication | ✅ Working     | Auto-generated from env vars                 |
+| Email Notifications | ✅ Working     | Using Resend via `src/lib/mail.ts`           |
 
 #### Using the Notification SDK
 
@@ -175,11 +175,11 @@ curl http://localhost:8080/healthz
 
 ### Service URLs
 
-| Service | URL | Description |
-|---------|-----|-------------|
-| API | http://localhost:8080 | Notification REST API |
-| Postgres | localhost:5434 | Database |
-| Redis | localhost:6381 | Job queue |
+| Service  | URL                   | Description           |
+| -------- | --------------------- | --------------------- |
+| API      | http://localhost:8080 | Notification REST API |
+| Postgres | localhost:5434        | Database              |
+| Redis    | localhost:6381        | Job queue             |
 
 ---
 
@@ -218,12 +218,12 @@ curl http://localhost:8080/healthz
 
 The TypeScript SDK is now implemented in `src/lib/notifications/`:
 
-| File | Purpose |
-|------|---------|
-| `client.ts` | Core HTTP client with HMAC auth |
-| `types.ts` | Notification categories and event types |
-| `order-events.ts` | Order-specific notification functions |
-| `index.ts` | Re-exports all public APIs |
+| File              | Purpose                                 |
+| ----------------- | --------------------------------------- |
+| `client.ts`       | Core HTTP client with HMAC auth         |
+| `types.ts`        | Notification categories and event types |
+| `order-events.ts` | Order-specific notification functions   |
+| `index.ts`        | Re-exports all public APIs              |
 
 #### Integrated Actions
 
@@ -239,23 +239,23 @@ Implement browser-side Web Push subscription:
 Update `public/sw.js` to handle push events:
 
 ```javascript
-self.addEventListener('push', function(event) {
-  const data = event.data?.json() || {};
+self.addEventListener("push", function (event) {
+  const data = event.data?.json() || {}
   const options = {
     body: data.body,
-    icon: data.icon || '/icons/icon-192x192.png',
-    badge: '/icons/icon-72x72.png',
+    icon: data.icon || "/icons/icon-192x192.png",
+    badge: "/icons/icon-72x72.png",
     data: { url: data.url, notification_id: data.notification_id },
     tag: data.notification_id,
-  };
-  event.waitUntil(self.registration.showNotification(data.title, options));
-});
+  }
+  event.waitUntil(self.registration.showNotification(data.title, options))
+})
 
-self.addEventListener('notificationclick', function(event) {
-  event.notification.close();
-  const url = event.notification.data?.url || '/';
-  event.waitUntil(clients.openWindow(url));
-});
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close()
+  const url = event.notification.data?.url || "/"
+  event.waitUntil(clients.openWindow(url))
+})
 ```
 
 #### 7.2 Create Push Registration Component
@@ -269,40 +269,40 @@ import { useSession } from "next-auth/react"
 
 export function PushNotificationManager() {
   const { data: session } = useSession()
-  
+
   useEffect(() => {
     if (!session?.user?.id) return
-    
+
     async function registerPush() {
-      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
         return
       }
-      
+
       // Get VAPID public key from notification service
-      const response = await fetch('/api/notifications/vapid-key')
+      const response = await fetch("/api/notifications/vapid-key")
       const { publicKey } = await response.json()
-      
+
       // Subscribe to push
       const registration = await navigator.serviceWorker.ready
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: publicKey,
       })
-      
+
       // Send subscription to notification service
-      await fetch('/api/notifications/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      await fetch("/api/notifications/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           userId: session.user.id,
           subscription,
         }),
       })
     }
-    
+
     registerPush()
   }, [session?.user?.id])
-  
+
   return null
 }
 ```
@@ -311,13 +311,13 @@ export function PushNotificationManager() {
 
 Add more notification triggers:
 
-| Action | Notification |
-|--------|--------------|
-| `updateOrder()` when confirming | `notifyOrderConfirmed()` |
-| `sendToProcessing()` | `notifyOrderProcessing()` |
-| Low stock detected | `notifyLowStock()` |
-| Stock request created | `notifyStockRequestCreated()` |
-| `STOCK_UNAVAILABLE` | `STOCK_REQUEST.UNAVAILABLE` | Requester + Admins |
+| Action                          | Notification                  |
+| ------------------------------- | ----------------------------- | ------------------ |
+| `updateOrder()` when confirming | `notifyOrderConfirmed()`      |
+| `sendToProcessing()`            | `notifyOrderProcessing()`     |
+| Low stock detected              | `notifyLowStock()`            |
+| Stock request created           | `notifyStockRequestCreated()` |
+| `STOCK_UNAVAILABLE`             | `STOCK_REQUEST.UNAVAILABLE`   | Requester + Admins |
 
 ---
 
@@ -361,13 +361,13 @@ Add notification preferences to user settings:
 // src/app/(dashboard)/settings/notifications/page.tsx
 
 interface NotificationPreferences {
-  pushEnabled: boolean;
-  emailEnabled: boolean;
+  pushEnabled: boolean
+  emailEnabled: boolean
   categories: {
-    stockRequests: boolean;
-    orders: boolean;
-    system: boolean;
-  };
+    stockRequests: boolean
+    orders: boolean
+    system: boolean
+  }
 }
 ```
 
@@ -400,7 +400,7 @@ For real-time in-app notification updates:
 export function NotificationBell() {
   const { data: unreadCount } = useUnreadNotificationCount();
   const { data: notifications } = useRecentNotifications();
-  
+
   return (
     <Popover>
       <PopoverTrigger>
@@ -457,10 +457,10 @@ NEXT_PUBLIC_VAPID_PUBLIC_KEY=BEl62iUY...
 ### Docker Compose (Development)
 
 ```yaml
-version: '3.8'
+version: "3.8"
 services:
   # Existing affiliate platform services...
-  
+
   notification-api:
     build: ../notification-service
     ports:
@@ -471,7 +471,7 @@ services:
     depends_on:
       - notification-postgres
       - redis
-  
+
   notification-worker:
     build: ../notification-service
     command: ["/app/worker"]
@@ -481,12 +481,12 @@ services:
     depends_on:
       - notification-postgres
       - redis
-  
+
   notification-postgres:
     image: postgres:15
     volumes:
       - notification_data:/var/lib/postgresql/data
-  
+
   redis:
     image: redis:7-alpine
 ```
@@ -524,15 +524,15 @@ services:
 
 ## Implementation Priority
 
-| Priority | Task | Effort | Impact |
-|----------|------|--------|--------|
-| 🔴 High | TypeScript SDK | 2-3 days | Foundation |
-| 🔴 High | Service Worker | 1 day | Enable push |
-| 🔴 High | Stock Request integration | 2-3 days | First use case |
-| 🟡 Medium | User preferences UI | 2 days | User control |
-| 🟡 Medium | i18n templates | 2-3 days | Localization |
-| 🟢 Low | Notification bell UI | 1-2 days | UX polish |
-| 🟢 Low | Real-time updates | 2-3 days | Enhanced UX |
+| Priority  | Task                      | Effort   | Impact         |
+| --------- | ------------------------- | -------- | -------------- |
+| 🔴 High   | TypeScript SDK            | 2-3 days | Foundation     |
+| 🔴 High   | Service Worker            | 1 day    | Enable push    |
+| 🔴 High   | Stock Request integration | 2-3 days | First use case |
+| 🟡 Medium | User preferences UI       | 2 days   | User control   |
+| 🟡 Medium | i18n templates            | 2-3 days | Localization   |
+| 🟢 Low    | Notification bell UI      | 1-2 days | UX polish      |
+| 🟢 Low    | Real-time updates         | 2-3 days | Enhanced UX    |
 
 ---
 

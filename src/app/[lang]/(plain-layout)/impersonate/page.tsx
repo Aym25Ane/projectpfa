@@ -35,7 +35,10 @@ export default function ImpersonatePage() {
 
   // Get current locale from URL path
   const currentLocale = React.useMemo(
-    () => (typeof window !== "undefined" ? window.location.pathname.split("/")[1] || "en" : "en"),
+    () =>
+      typeof window !== "undefined"
+        ? window.location.pathname.split("/")[1] || "en"
+        : "en",
     []
   )
 

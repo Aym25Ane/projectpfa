@@ -207,6 +207,7 @@ export const sellerNavigationPermissions: NavigationPermissionMap = {
 
   // Content Hub
   "/dashboards/seller/content": "content:view",
+  "/dashboards/seller/marketing-assets": "content:view",
 }
 
 /**

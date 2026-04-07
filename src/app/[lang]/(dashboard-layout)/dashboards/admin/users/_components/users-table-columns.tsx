@@ -438,7 +438,10 @@ export function getUsersTableColumns({
               headers: {
                 "Content-Type": "application/json",
               },
-              body: JSON.stringify({ userId: row.original.id, locale: currentLocale }),
+              body: JSON.stringify({
+                userId: row.original.id,
+                locale: currentLocale,
+              }),
             })
 
             if (!response.ok) {

@@ -1,5 +1,6 @@
-import { Unauthorized401 } from "@/components/pages/unauthorized-401"
 import { resolveLocaleParam } from "@/lib/locale"
+
+import { Unauthorized401 } from "@/components/pages/unauthorized-401"
 
 export default async function Unauthorized401Page({
   params,

@@ -1,17 +1,19 @@
 import * as dotenv from "dotenv"
+
+import { db } from "../src/lib/prisma"
+
 // Load .env.local explicitly — this has the production DB where test orders were created
 dotenv.config({ path: ".env.local" })
-import { db } from "../src/lib/prisma"
 
 /**
  * Rollback script to safely delete test orders from the production database.
- * 
+ *
  * Orders to delete (created during testing on 2026-03-07):
  * - Admin_2026-03-07_267402 (External, GLOG, tracking: 2603GL07RASHSZRANY)
  * - Admin_2026-03-07_178912 (External, GLOG, tracking: 2603GL07RAS83THVA4)
  * - Admin_2026-03-07_191486 (Internal, INT-8-20260307-0002)
  * - Admin_2026-03-07_653912 (Internal, INT-8-20260307-0001)
- * 
+ *
  * This script will:
  * 1. Identify all related records
  * 2. Restore stock (reverse stock movements)
@@ -63,7 +65,9 @@ async function main() {
   const orderIds = orders.map((o) => o.id)
 
   for (const order of orders) {
-    console.log(`\n  📦 ${order.orderNumber} (id: ${order.id}, status: ${order.status})`)
+    console.log(
+      `\n  📦 ${order.orderNumber} (id: ${order.id}, status: ${order.status})`
+    )
     console.log(`     Items: ${order.orderItems.length}`)
     for (const item of order.orderItems) {
       console.log(
@@ -155,13 +159,17 @@ async function main() {
             console.error(
               `❌ ABORT: Order ${order.orderNumber} benefit is linked to withdrawal ${order.orderBenefit.withdrawalId}!`
             )
-            throw new Error("Benefit linked to withdrawal - manual review needed")
+            throw new Error(
+              "Benefit linked to withdrawal - manual review needed"
+            )
           }
         }
         const deletedBenefits = await tx.orderBenefit.deleteMany({
           where: { id: { in: benefitIds } },
         })
-        console.log(`  ✅ Deleted ${deletedBenefits.count} OrderBenefit records`)
+        console.log(
+          `  ✅ Deleted ${deletedBenefits.count} OrderBenefit records`
+        )
       } else {
         console.log("  ⏭️  No OrderBenefit records to delete")
       }
@@ -261,13 +269,17 @@ async function main() {
       // Only if the order was still in a pre-shipment state where stock is reserved but not yet deducted
       // For IN_DELIVERY orders, the reservation was already cleared when the SALE movement happened
       for (const order of orders) {
-        if (
-          order.status === "CONFIRMED" ||
-          order.status === "PROCESSING"
-        ) {
+        if (order.status === "CONFIRMED" || order.status === "PROCESSING") {
           for (const item of order.orderItems) {
-            if (item.warehouseStockId && item.warehouseStock && item.warehouseStock.reservedQuantity > 0) {
-              const decrementBy = Math.min(item.quantity, item.warehouseStock.reservedQuantity)
+            if (
+              item.warehouseStockId &&
+              item.warehouseStock &&
+              item.warehouseStock.reservedQuantity > 0
+            ) {
+              const decrementBy = Math.min(
+                item.quantity,
+                item.warehouseStock.reservedQuantity
+              )
               await tx.warehouseStock.update({
                 where: { id: item.warehouseStockId },
                 data: {
@@ -283,7 +295,9 @@ async function main() {
       }
 
       // Step 6: Delete BarcodeScans linked to OrderItems
-      const allOrderItemIds = orders.flatMap((o) => o.orderItems.map((i) => i.id))
+      const allOrderItemIds = orders.flatMap((o) =>
+        o.orderItems.map((i) => i.id)
+      )
       if (allOrderItemIds.length > 0) {
         const deletedScans = await tx.barcodeScans.deleteMany({
           where: { orderItemId: { in: allOrderItemIds } },

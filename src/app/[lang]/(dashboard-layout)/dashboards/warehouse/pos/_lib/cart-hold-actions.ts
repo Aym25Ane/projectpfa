@@ -88,7 +88,10 @@ async function resolveWarehouseContext() {
     throw new Error("Not authenticated")
   }
 
-  const canManagePOS = await hasPermission(session.user.id, "dashboard:warehouse:access")
+  const canManagePOS = await hasPermission(
+    session.user.id,
+    "dashboard:warehouse:access"
+  )
   if (!canManagePOS) {
     throw new Error("Insufficient permissions")
   }

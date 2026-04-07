@@ -220,7 +220,10 @@ export function POSSalesStatsDashboard({
         <div className="min-w-0">
           <HourlyTrendChart
             data={hourlyTrend}
-            title={dictionary.salesActivityTitle.replace("{period}", periodLabel)}
+            title={dictionary.salesActivityTitle.replace(
+              "{period}",
+              periodLabel
+            )}
             salesLabel={dictionary.chartSalesMetricLabel}
             revenueLabel={dictionary.chartRevenueMetricLabel}
             locale={locale}

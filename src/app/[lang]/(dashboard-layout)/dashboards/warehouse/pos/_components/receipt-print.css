@@ -8,7 +8,7 @@
 }
 
 body {
-  font-family: 'Courier New', 'Liberation Mono', 'DejaVu Sans Mono', monospace;
+  font-family: "Courier New", "Liberation Mono", "DejaVu Sans Mono", monospace;
   font-size: 11px;
   line-height: 1.2;
   color: #000;
@@ -28,14 +28,31 @@ body {
 }
 
 /* Typography Classes */
-.center { text-align: center; }
-.left { text-align: left; }
-.right { text-align: right; }
-.bold { font-weight: bold; }
-.large { font-size: 14px; font-weight: bold; }
-.medium { font-size: 12px; }
-.small { font-size: 10px; }
-.tiny { font-size: 9px; }
+.center {
+  text-align: center;
+}
+.left {
+  text-align: left;
+}
+.right {
+  text-align: right;
+}
+.bold {
+  font-weight: bold;
+}
+.large {
+  font-size: 14px;
+  font-weight: bold;
+}
+.medium {
+  font-size: 12px;
+}
+.small {
+  font-size: 10px;
+}
+.tiny {
+  font-size: 9px;
+}
 
 /* Separators */
 .separator {
@@ -180,14 +197,22 @@ body {
   /* Force monospace font */
   body,
   .receipt {
-    font-family: 'Courier New', monospace !important;
+    font-family: "Courier New", monospace !important;
   }
 
   /* Optimize spacing for thermal printers */
-  .large { font-size: 13px !important; }
-  .medium { font-size: 11px !important; }
-  .small { font-size: 10px !important; }
-  .tiny { font-size: 9px !important; }
+  .large {
+    font-size: 13px !important;
+  }
+  .medium {
+    font-size: 11px !important;
+  }
+  .small {
+    font-size: 10px !important;
+  }
+  .tiny {
+    font-size: 9px !important;
+  }
 }
 
 /* Line breaks and text wrapping */
@@ -228,10 +253,16 @@ body {
     max-width: 58mm !important;
     font-size: 10px !important;
   }
-  
-  .large { font-size: 12px !important; }
-  .medium { font-size: 10px !important; }
-  .small { font-size: 9px !important; }
+
+  .large {
+    font-size: 12px !important;
+  }
+  .medium {
+    font-size: 10px !important;
+  }
+  .small {
+    font-size: 9px !important;
+  }
 }
 
 @media print and (min-width: 110mm) {

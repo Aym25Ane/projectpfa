@@ -4,9 +4,9 @@ import { notFound } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Shell } from "@/components/shell"
 import { ReturnBatchInfo } from "./_components/return-batch-info"
 import { ReturnItemsTable } from "./_components/return-items-table"
+import { Shell } from "@/components/shell"
 import { getReturnBatchById } from "./_lib/queries"
 
 interface ReturnBatchDetailPageProps {

@@ -1,16 +1,15 @@
 "use client"
 
 import * as React from "react"
-import { Loader2, RefreshCw } from "lucide-react"
-import { toast } from "sonner"
-
 import { syncAllActiveDeliveryStatuses } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/_lib/delivery-actions"
+import { toast } from "sonner"
+import { Loader2, RefreshCw } from "lucide-react"
+
+import type { SyncResultsData } from "./sync-results-dialog"
+
 import { Button } from "@/components/ui/button"
 import { PermissionGate } from "@/components/auth/permission-gate"
-import {
-  SyncResultsDialog,
-} from "./sync-results-dialog"
-import type { SyncResultsData } from "./sync-results-dialog"
+import { SyncResultsDialog } from "./sync-results-dialog"
 
 export function SyncAllActiveButton() {
   const [isSyncing, startSyncTransition] = React.useTransition()

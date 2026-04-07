@@ -2,13 +2,7 @@
 
 import Image from "next/image"
 import { useParams } from "next/navigation"
-import {
-  MapPin,
-  Shield,
-  TrendingUp,
-  Truck,
-  Warehouse,
-} from "lucide-react"
+import { MapPin, Shield, TrendingUp, Truck, Warehouse } from "lucide-react"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
 import type { LocaleType } from "@/types"
@@ -212,9 +206,7 @@ function AuthShowcase({
    Sub‑components used by SignIn / Register
    ───────────────────────────────────────────── */
 export function AuthHeader({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div className={cn("space-y-2 text-center", className)} {...props} />
-  )
+  return <div className={cn("space-y-2 text-center", className)} {...props} />
 }
 
 export function AuthTitle({ className, ...props }: ComponentProps<"h1">) {
@@ -230,12 +222,7 @@ export function AuthTitle({ className, ...props }: ComponentProps<"h1">) {
 }
 
 export function AuthDescription({ className, ...props }: ComponentProps<"p">) {
-  return (
-    <p
-      className={cn("text-sm text-slate-500", className)}
-      {...props}
-    />
-  )
+  return <p className={cn("text-sm text-slate-500", className)} {...props} />
 }
 
 export function AuthForm({ className, ...props }: ComponentProps<"div">) {

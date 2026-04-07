@@ -74,7 +74,9 @@ async function main() {
   if (existingPermission) {
     console.log(`✅ Permission exists: ${existingPermission.name}`)
   } else {
-    console.log(`➕ Permission missing and will be created: ${TARGET_PERMISSION.name}`)
+    console.log(
+      `➕ Permission missing and will be created: ${TARGET_PERMISSION.name}`
+    )
   }
 
   const targetRoles = await getTargetRoles(explicitRoles)

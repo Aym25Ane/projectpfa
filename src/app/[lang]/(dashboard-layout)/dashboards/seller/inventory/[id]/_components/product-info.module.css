@@ -55,7 +55,7 @@
 }
 
 .pricing-card::before {
-  content: '';
+  content: "";
   position: absolute;
   top: 0;
   left: -100%;
@@ -76,7 +76,8 @@
 }
 
 @keyframes pulse {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 1;
     transform: scale(1);
   }
@@ -119,16 +120,16 @@
   .product-info-card {
     animation-duration: 0.3s;
   }
-  
+
   .pricing-card {
     animation-duration: 0.3s;
   }
-  
+
   /* Reduce motion for mobile */
   .stats-item:hover {
     transform: none;
   }
-  
+
   .info-badge:hover {
     transform: scale(1.02);
   }

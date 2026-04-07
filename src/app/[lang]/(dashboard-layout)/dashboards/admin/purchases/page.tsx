@@ -1,9 +1,9 @@
 import * as React from "react"
 
+import { PurchaseBatchesTable } from "./_components/purchase-batches-table"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
-import { PurchaseBatchesTable } from "./_components/purchase-batches-table"
-import { getPurchaseBatches, getPurchaseBatchAdminCounts } from "./_lib/queries"
+import { getPurchaseBatchAdminCounts, getPurchaseBatches } from "./_lib/queries"
 import { getPurchaseBatchesSchema } from "./_lib/validations"
 
 type SearchParams = Record<string, string | string[] | undefined>
@@ -30,7 +30,16 @@ export default async function PurchasesPage(props: PurchasesPageProps) {
           <DataTableSkeleton
             columnCount={8}
             filterCount={1}
-            cellWidths={["6rem","16rem","12rem","10rem","16rem","12rem","8rem","8rem"]}
+            cellWidths={[
+              "6rem",
+              "16rem",
+              "12rem",
+              "10rem",
+              "16rem",
+              "12rem",
+              "8rem",
+              "8rem",
+            ]}
             shrinkZero
           />
         }

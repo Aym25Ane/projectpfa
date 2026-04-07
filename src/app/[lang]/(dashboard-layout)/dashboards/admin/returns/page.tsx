@@ -1,11 +1,10 @@
 import * as React from "react"
 
+import { ReturnBatchesTable } from "./_components/return-batches-table"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
-import { getReturnBatchesSchema } from "./_lib/validations"
 import { getReturnBatchAdminCounts, getReturnBatches } from "./_lib/queries"
-import { ReturnBatchesTable } from "./_components/return-batches-table"
-
+import { getReturnBatchesSchema } from "./_lib/validations"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
@@ -31,7 +30,16 @@ export default async function ReturnsPage(props: ReturnsPageProps) {
           <DataTableSkeleton
             columnCount={8}
             filterCount={1}
-            cellWidths={["6rem","16rem","12rem","10rem","16rem","12rem","8rem","8rem"]}
+            cellWidths={[
+              "6rem",
+              "16rem",
+              "12rem",
+              "10rem",
+              "16rem",
+              "12rem",
+              "8rem",
+              "8rem",
+            ]}
             shrinkZero
           />
         }

@@ -1,5 +1,5 @@
-import { z } from "zod"
 import { StockRequestStatus } from "@prisma/client"
+import { z } from "zod"
 
 // Base search params schema
 const searchParamsSchema = z.object({
@@ -98,7 +98,9 @@ export const deleteStockRequestsSchema = z.object({
   ids: z.array(z.string()),
 })
 
-export type DeleteStockRequestsSchema = z.infer<typeof deleteStockRequestsSchema>
+export type DeleteStockRequestsSchema = z.infer<
+  typeof deleteStockRequestsSchema
+>
 
 // Schema for updating stock request status
 export const updateStockRequestStatusSchema = z.object({
@@ -106,7 +108,9 @@ export const updateStockRequestStatusSchema = z.object({
   status: z.nativeEnum(StockRequestStatus),
 })
 
-export type UpdateStockRequestStatusSchema = z.infer<typeof updateStockRequestStatusSchema>
+export type UpdateStockRequestStatusSchema = z.infer<
+  typeof updateStockRequestStatusSchema
+>
 
 // Schema for cancelling a stock request
 export const cancelStockRequestSchema = z.object({

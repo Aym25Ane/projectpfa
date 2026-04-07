@@ -1,26 +1,28 @@
 "use client"
 
 import * as React from "react"
-import { Card, CardContent } from "@/components/ui/card"
+import Image from "next/image"
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Eye,
+  Package,
+  TrendingDown,
+} from "lucide-react"
+
+import type { AlertProduct } from "../types"
+
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
-import { 
-  AlertTriangle, 
-  Package, 
-  Clock, 
-  TrendingDown,
-  Eye,
-  ChevronDown,
-  ChevronUp
-} from "lucide-react"
+import { Card, CardContent } from "@/components/ui/card"
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
-import type { AlertProduct } from "../types"
-import Image from "next/image"
+import { Separator } from "@/components/ui/separator"
 
 interface AlertsListProps {
   products: AlertProduct[]
@@ -38,9 +40,12 @@ export function AlertsList({ products, pagination }: AlertsListProps) {
       <Card>
         <CardContent className="flex flex-col items-center justify-center py-12 sm:py-16">
           <Package className="h-10 w-10 sm:h-12 sm:w-12 text-muted-foreground mb-3 sm:mb-4" />
-          <h3 className="text-base sm:text-lg font-semibold mb-2">No Stock Alerts</h3>
+          <h3 className="text-base sm:text-lg font-semibold mb-2">
+            No Stock Alerts
+          </h3>
           <p className="text-sm sm:text-base text-muted-foreground text-center max-w-md px-4">
-            Great! All your products have adequate stock levels. Keep monitoring to maintain optimal inventory.
+            Great! All your products have adequate stock levels. Keep monitoring
+            to maintain optimal inventory.
           </p>
         </CardContent>
       </Card>
@@ -52,7 +57,7 @@ export function AlertsList({ products, pagination }: AlertsListProps) {
       {products.map((product) => (
         <AlertProductCard key={product.id} product={product} />
       ))}
-      
+
       {/* Pagination */}
       {pagination.totalPages > 1 && (
         <div className="flex items-center justify-center gap-2 mt-6 sm:mt-8">
@@ -63,18 +68,22 @@ export function AlertsList({ products, pagination }: AlertsListProps) {
             onClick={() => {
               const params = new URLSearchParams(window.location.search)
               params.set("page", String(pagination.page - 1))
-              window.history.pushState(null, "", `${window.location.pathname}?${params.toString()}`)
+              window.history.pushState(
+                null,
+                "",
+                `${window.location.pathname}?${params.toString()}`
+              )
               window.location.reload()
             }}
             className="text-xs sm:text-sm"
           >
             Previous
           </Button>
-          
+
           <span className="text-xs sm:text-sm text-muted-foreground px-2">
             Page {pagination.page} of {pagination.totalPages}
           </span>
-          
+
           <Button
             variant="outline"
             size="sm"
@@ -82,7 +91,11 @@ export function AlertsList({ products, pagination }: AlertsListProps) {
             onClick={() => {
               const params = new URLSearchParams(window.location.search)
               params.set("page", String(pagination.page + 1))
-              window.history.pushState(null, "", `${window.location.pathname}?${params.toString()}`)
+              window.history.pushState(
+                null,
+                "",
+                `${window.location.pathname}?${params.toString()}`
+              )
               window.location.reload()
             }}
             className="text-xs sm:text-sm"
@@ -104,16 +117,19 @@ function AlertProductCard({ product }: AlertProductCardProps) {
 
   const getAlertBadge = (alertLevel: string) => {
     switch (alertLevel) {
-      case 'out-of-stock':
+      case "out-of-stock":
         return (
           <Badge variant="destructive" className="gap-1">
             <AlertTriangle className="h-3 w-3" />
             Out of Stock
           </Badge>
         )
-      case 'low-stock':
+      case "low-stock":
         return (
-          <Badge variant="secondary" className="gap-1 bg-yellow-100 text-yellow-800">
+          <Badge
+            variant="secondary"
+            className="gap-1 bg-yellow-100 text-yellow-800"
+          >
             <TrendingDown className="h-3 w-3" />
             Low Stock
           </Badge>
@@ -124,15 +140,18 @@ function AlertProductCard({ product }: AlertProductCardProps) {
   }
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'DH',
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "DH",
     }).format(amount)
   }
 
-
-  const criticalVariants = product.variants.filter(v => v.alertLevel === 'out-of-stock')
-  const lowStockVariants = product.variants.filter(v => v.alertLevel === 'low-stock')
+  const criticalVariants = product.variants.filter(
+    (v) => v.alertLevel === "out-of-stock"
+  )
+  const lowStockVariants = product.variants.filter(
+    (v) => v.alertLevel === "low-stock"
+  )
 
   return (
     <Card className="overflow-hidden">
@@ -162,16 +181,26 @@ function AlertProductCard({ product }: AlertProductCardProps) {
               <div className="flex-1 min-w-0">
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-sm sm:text-lg leading-tight line-clamp-2">{product.name}</h3>
+                    <h3 className="font-semibold text-sm sm:text-lg leading-tight line-clamp-2">
+                      {product.name}
+                    </h3>
                     <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mt-1 text-xs sm:text-sm text-muted-foreground">
                       <span className="truncate">Code: {product.code}</span>
-                      <Separator orientation="vertical" className="h-4 hidden sm:block" />
+                      <Separator
+                        orientation="vertical"
+                        className="h-4 hidden sm:block"
+                      />
                       <span className="truncate">{product.categoryName}</span>
-                      <Separator orientation="vertical" className="h-4 hidden sm:block" />
-                      <span className="truncate">{formatCurrency(product.wareHousePrice)}</span>
+                      <Separator
+                        orientation="vertical"
+                        className="h-4 hidden sm:block"
+                      />
+                      <span className="truncate">
+                        {formatCurrency(product.wareHousePrice)}
+                      </span>
                     </div>
                   </div>
-                  
+
                   <div className="flex items-center gap-2">
                     {getAlertBadge(product.alertLevel)}
                   </div>
@@ -182,43 +211,61 @@ function AlertProductCard({ product }: AlertProductCardProps) {
                   <div className="flex items-center gap-1 sm:gap-2">
                     <Package className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
                     <span>
-                      <span className="font-medium">{product.totalQuantity}</span> total
+                      <span className="font-medium">
+                        {product.totalQuantity}
+                      </span>{" "}
+                      total
                     </span>
                   </div>
-                  
+
                   <div className="flex items-center gap-1 sm:gap-2">
                     <div className="h-2 w-2 rounded-full bg-green-500" />
                     <span>
-                      <span className="font-medium">{product.availableQuantity}</span> available
+                      <span className="font-medium">
+                        {product.availableQuantity}
+                      </span>{" "}
+                      available
                     </span>
                   </div>
-                  
+
                   {product.reservedQuantity > 0 && (
                     <div className="flex items-center gap-1 sm:gap-2">
                       <Clock className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
                       <span>
-                        <span className="font-medium">{product.reservedQuantity}</span> reserved
+                        <span className="font-medium">
+                          {product.reservedQuantity}
+                        </span>{" "}
+                        reserved
                       </span>
                     </div>
                   )}
 
                   <div className="text-muted-foreground">
-                    {product.variants.length} variant{product.variants.length !== 1 ? 's' : ''}
+                    {product.variants.length} variant
+                    {product.variants.length !== 1 ? "s" : ""}
                   </div>
                 </div>
               </div>
 
               {/* Expand Button */}
               <CollapsibleTrigger asChild>
-                <Button variant="ghost" size="sm" className="gap-1 sm:gap-2 flex-shrink-0">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1 sm:gap-2 flex-shrink-0"
+                >
                   <Eye className="h-3 w-3 sm:h-4 sm:w-4" />
                   <span className="hidden sm:inline">Details</span>
-                  {isOpen ? <ChevronUp className="h-3 w-3 sm:h-4 sm:w-4" /> : <ChevronDown className="h-3 w-3 sm:h-4 sm:w-4" />}
+                  {isOpen ? (
+                    <ChevronUp className="h-3 w-3 sm:h-4 sm:w-4" />
+                  ) : (
+                    <ChevronDown className="h-3 w-3 sm:h-4 sm:w-4" />
+                  )}
                 </Button>
               </CollapsibleTrigger>
             </div>
           </div>
-          
+
           {/* Collapsible Details Content */}
           <CollapsibleContent>
             <div className="border-t">
@@ -233,7 +280,10 @@ function AlertProductCard({ product }: AlertProductCardProps) {
                       </h4>
                       <div className="grid gap-2">
                         {criticalVariants.map((variant) => (
-                          <VariantRow key={variant.variantAssignmentId} variant={variant} />
+                          <VariantRow
+                            key={variant.variantAssignmentId}
+                            variant={variant}
+                          />
                         ))}
                       </div>
                     </div>
@@ -247,7 +297,10 @@ function AlertProductCard({ product }: AlertProductCardProps) {
                       </h4>
                       <div className="grid gap-2">
                         {lowStockVariants.map((variant) => (
-                          <VariantRow key={variant.variantAssignmentId} variant={variant} />
+                          <VariantRow
+                            key={variant.variantAssignmentId}
+                            variant={variant}
+                          />
                         ))}
                       </div>
                     </div>
@@ -268,11 +321,11 @@ interface VariantRowProps {
 
 function VariantRow({ variant }: VariantRowProps) {
   const formatDate = (date: Date) => {
-    return new Intl.DateTimeFormat('en-US', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
+    return new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
     }).format(new Date(date))
   }
 
@@ -283,7 +336,7 @@ function VariantRow({ variant }: VariantRowProps) {
     if (variant.customType && variant.customValue) {
       parts.push(`${variant.customType}: ${variant.customValue}`)
     }
-    return parts.length > 0 ? parts.join(' • ') : variant.variantName
+    return parts.length > 0 ? parts.join(" • ") : variant.variantName
   }
 
   return (
@@ -298,23 +351,21 @@ function VariantRow({ variant }: VariantRowProps) {
             </Badge>
           </div>
         </div>
-        
+
         {/* Stock Numbers - Mobile: Grid, Desktop: Flex */}
         <div className="grid grid-cols-2 sm:flex sm:items-center gap-4 sm:gap-6 text-xs sm:text-sm">
           <div className="text-center">
-            <div className="font-medium">
-              {variant.quantity}
-            </div>
+            <div className="font-medium">{variant.quantity}</div>
             <div className="text-xs text-muted-foreground">Total</div>
           </div>
-          
+
           <div className="text-center">
             <div className="font-medium text-green-600">
               {variant.availableQuantity}
             </div>
             <div className="text-xs text-muted-foreground">Available</div>
           </div>
-          
+
           {variant.reservedQuantity > 0 && (
             <div className="text-center">
               <div className="font-medium text-yellow-600">
@@ -323,11 +374,9 @@ function VariantRow({ variant }: VariantRowProps) {
               <div className="text-xs text-muted-foreground">Reserved</div>
             </div>
           )}
-          
+
           <div className="text-center col-span-2 sm:col-span-1 sm:min-w-[80px]">
-            <div className="text-xs text-muted-foreground">
-              Last updated
-            </div>
+            <div className="text-xs text-muted-foreground">Last updated</div>
             <div className="text-xs font-medium">
               {formatDate(variant.lastMovementAt)}
             </div>

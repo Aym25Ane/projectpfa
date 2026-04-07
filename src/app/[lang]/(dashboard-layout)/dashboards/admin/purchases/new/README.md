@@ -3,6 +3,7 @@
 ## Overview
 
 The New Purchase page allows administrators to purchase products through two methods:
+
 1. **QR Code Scanning**: Using handheld barcode scanners to scan QR codes generated for product variants
 2. **Manual Selection**: Browsing and manually selecting products with their variants from the database
 
@@ -30,6 +31,7 @@ This page implements a flexible purchasing system where each scan or manual sele
 ## Page Layout and Functionality
 
 ### 1. Header Section
+
 - **Page Title**: "New Purchase"
 - **Breadcrumb Navigation**: Dashboard → Purchases → New Purchase
 - **Purchase Mode Toggle**: Switch between "Scanner Mode" and "Manual Mode"
@@ -40,7 +42,9 @@ This page implements a flexible purchasing system where each scan or manual sele
 #### Left Column: Input Methods Section
 
 ##### Scanner Mode:
+
 - **QR Scanner Input Component**:
+
   - Text input field for handheld scanner input
   - Auto-focus and auto-submit on complete scan
   - Visual feedback for successful/failed scans
@@ -55,7 +59,9 @@ This page implements a flexible purchasing system where each scan or manual sele
   - Recent scans quick access
 
 ##### Manual Mode:
+
 - **Product Search and Filter**:
+
   - Product name search input
   - Category filter dropdown
   - Provider filter dropdown
@@ -63,6 +69,7 @@ This page implements a flexible purchasing system where each scan or manual sele
   - Variant type filter (Color/Size, Custom, None)
 
 - **Product List Display**:
+
   - Paginated product grid/list
   - Product cards with images
   - Product name, code, and basic info
@@ -78,13 +85,16 @@ This page implements a flexible purchasing system where each scan or manual sele
   - Current stock status indicator
 
 #### Right Column: Purchase Cart Section
+
 - **Cart Header**:
+
   - Total items count
   - Total value calculation
   - Clear all button
   - Provider filter/grouping options
 
 - **Cart Items Table**:
+
   - Product image thumbnail
   - Product name and variant details (color/size)
   - SKU/Product code
@@ -100,6 +110,7 @@ This page implements a flexible purchasing system where each scan or manual sele
   - Save as draft option
 
 ### 3. Bottom Section: Activity Feed
+
 - **Recent Activity History**:
   - Timestamp of each scan/selection
   - Product details and method used (Scanner/Manual)
@@ -113,6 +124,7 @@ This page implements a flexible purchasing system where each scan or manual sele
 ### 1. Handheld Scanner Integration
 
 #### Scanner Input Flow:
+
 1. **Scanner Connection**: Handheld scanner acts as keyboard input device
 2. **Code Reception**: Scanner input captured in focused text field
 3. **Auto-Processing**: Automatic submission when complete code detected
@@ -123,6 +135,7 @@ This page implements a flexible purchasing system where each scan or manual sele
 8. **Audio Feedback**: Success/error sound notifications
 
 #### QR Code Format:
+
 - Format: `{productCode}-{variantId}-{assignmentId}`
 - Example: `SHIRT001-123-456`
 - Contains: Product code, variant ID, and assignment ID
@@ -130,6 +143,7 @@ This page implements a flexible purchasing system where each scan or manual sele
 ### 2. Manual Product Selection
 
 #### Manual Selection Flow:
+
 1. **Product Search**: Search/filter products by various criteria
 2. **Product Browsing**: Navigate through paginated product list
 3. **Variant Selection**: Open modal to select specific variants
@@ -139,6 +153,7 @@ This page implements a flexible purchasing system where each scan or manual sele
 7. **Confirmation**: Visual feedback for successful addition
 
 #### Search and Filter Options:
+
 - **Text Search**: Product name, code, description
 - **Category Filter**: Filter by product categories
 - **Provider Filter**: Filter by specific providers
@@ -150,6 +165,7 @@ This page implements a flexible purchasing system where each scan or manual sele
 ### 3. Cart Management
 
 #### Cart Operations:
+
 - **Add Item**: From QR scan or manual selection
 - **Update Quantity**: Increment/decrement item quantities
 - **Remove Item**: Delete individual items from cart
@@ -159,6 +175,7 @@ This page implements a flexible purchasing system where each scan or manual sele
 - **Bulk Operations**: Select multiple items for bulk actions
 
 #### Cart State Management:
+
 - **Local State**: Temporary cart storage before purchase
 - **Persistence**: Save cart state in sessionStorage
 - **Validation**: Ensure all items are valid before purchase
@@ -168,24 +185,29 @@ This page implements a flexible purchasing system where each scan or manual sele
 ### 4. Purchase Processing
 
 #### Purchase Flow:
+
 1. **Pre-Purchase Validation**:
+
    - Verify all cart items are valid
    - Check for any stock conflicts
    - Validate provider relationships
    - Confirm pricing accuracy
 
 2. **Batch Creation**:
+
    - Create `PurchaseBatch` record
    - Link to current admin user
    - Set batch status and metadata
 
 3. **Individual Purchases**:
+
    - Create `Purchase` record for each cart item
    - Link to product variant assignment
    - Set purchase price and quantities
    - Record provider information
 
 4. **Stock Updates**:
+
    - Create `StockMovement` records (type: PURCHASE)
    - Update `MainStock` quantities
    - Update `Barcode` current location to MAIN_STOCK
@@ -214,7 +236,7 @@ interface ScannedItem {
   provider: string
   imageUrl?: string
   addedAt: Date
-  addMethod: 'SCANNER' | 'MANUAL'
+  addMethod: "SCANNER" | "MANUAL"
 }
 
 interface PurchaseCart {
@@ -253,6 +275,7 @@ interface ManualSelectionItem {
 ### 2. Key Components
 
 #### QRScannerInput Component
+
 - **Handheld Scanner Integration**: Text input field for scanner devices
 - **Auto-Submit**: Automatic processing when complete code detected
 - **Manual Input**: Option to manually type QR codes
@@ -260,13 +283,15 @@ interface ManualSelectionItem {
 - **Scanner Status**: Connection and ready status indicators
 
 #### ManualProductSelector Component
+
 - **Product Search**: Advanced search and filtering capabilities
 - **Product Grid**: Responsive product display with images
 - **Variant Modal**: Detailed variant selection interface
 - **Quantity Controls**: Input controls for each variant
 - **Bulk Selection**: Multi-select capabilities for efficiency
 
-#### PurchaseCart Component  
+#### PurchaseCart Component
+
 - **Data Table**: Sortable, filterable cart items
 - **Quantity Controls**: Inline editing with validation
 - **Price Calculations**: Real-time total updates
@@ -274,6 +299,7 @@ interface ManualSelectionItem {
 - **Actions**: Remove, clear, quantity adjustments
 
 #### PurchaseSummary Component
+
 - **Provider Breakdown**: Group items by provider
 - **Method Analysis**: Summary by addition method
 - **Cost Analysis**: Detailed price breakdown
@@ -283,31 +309,37 @@ interface ManualSelectionItem {
 ### 3. Server Actions
 
 #### scanQRCode Action
+
 - **Input**: QR code string
 - **Process**: Decode → Validate → Lookup product
 - **Output**: Product details or error message
 
 #### searchProducts Action
+
 - **Input**: Search filters and pagination
 - **Process**: Query products with filters → Format results
 - **Output**: Paginated product list with variants
 
 #### getProductVariants Action
+
 - **Input**: Product ID
 - **Process**: Fetch all available variants for product
 - **Output**: Product details with variant assignments
 
 #### addManualItems Action
+
 - **Input**: Array of manual selection items
 - **Process**: Validate → Lookup details → Format for cart
 - **Output**: Formatted cart items
 
 #### processPurchase Action
+
 - **Input**: Cart items array
 - **Process**: Validate → Create records → Update stock
 - **Output**: Purchase batch ID and summary
 
 #### validateCartItems Action
+
 - **Input**: Cart items
 - **Process**: Check validity, pricing, stock conflicts
 - **Output**: Validation results and warnings
@@ -315,6 +347,7 @@ interface ManualSelectionItem {
 ### 4. Database Operations
 
 #### Purchase Creation Flow:
+
 1. Create `PurchaseBatch` with admin user
 2. Create individual `Purchase` records
 3. Create `StockMovement` records (PURCHASE type)
@@ -325,12 +358,14 @@ interface ManualSelectionItem {
 ## User Experience Features
 
 ### 1. Real-time Feedback
+
 - **Visual Indicators**: Success/error states for scans
 - **Audio Feedback**: Different sounds for success/error/duplicate
 - **Progress Indicators**: Loading states during processing
 - **Toast Notifications**: Non-intrusive status messages
 
 ### 2. Error Handling
+
 - **Invalid QR Codes**: Clear error messages and suggestions
 - **Duplicate Scans**: Option to increment quantity or ignore
 - **Scanner Issues**: Input field fallback and troubleshooting
@@ -339,12 +374,14 @@ interface ManualSelectionItem {
 - **Network Errors**: Retry mechanisms and offline indication
 
 ### 3. Accessibility
+
 - **Keyboard Navigation**: Full keyboard support
 - **Screen Reader**: Proper ARIA labels and descriptions
 - **High Contrast**: Support for high contrast themes
 - **Focus Management**: Logical tab order and focus indicators
 
 ### 4. Performance Optimizations
+
 - **Debounced Scanning**: Prevent multiple rapid scans
 - **Debounced Search**: Optimize search input performance
 - **Lazy Loading**: Load product images and data on demand
@@ -356,12 +393,14 @@ interface ManualSelectionItem {
 ## Security Considerations
 
 ### 1. Input Validation
+
 - **QR Code Sanitization**: Prevent injection attacks
 - **Quantity Limits**: Reasonable quantity constraints
 - **Price Validation**: Verify pricing integrity
 - **User Authorization**: Admin-only access control
 
 ### 2. Audit Trail
+
 - **Scan Logging**: Record all scan attempts
 - **User Tracking**: Log which admin performed actions
 - **Timestamp Accuracy**: Precise timing for all operations
@@ -370,6 +409,7 @@ interface ManualSelectionItem {
 ## Future Enhancements
 
 ### 1. Advanced Features
+
 - **Bulk Import**: CSV/Excel import for large purchases
 - **Mobile App**: Dedicated mobile scanner app
 - **Barcode Support**: Support for traditional barcodes
@@ -378,12 +418,14 @@ interface ManualSelectionItem {
 - **Batch Processing**: Process multiple purchases simultaneously
 
 ### 2. Analytics and Reporting
+
 - **Purchase Analytics**: Trends and patterns
 - **Provider Performance**: Track provider reliability
 - **Inventory Insights**: Stock level predictions
 - **Cost Analysis**: Purchase cost optimization
 
 ### 3. Integration Capabilities
+
 - **External Systems**: ERP/WMS integration
 - **API Access**: REST API for external tools
 - **Webhook Notifications**: Real-time purchase notifications
@@ -392,6 +434,7 @@ interface ManualSelectionItem {
 ## Testing Strategy
 
 ### 1. Unit Tests
+
 - QR code parsing and validation
 - Product search and filtering
 - Manual selection validation
@@ -400,6 +443,7 @@ interface ManualSelectionItem {
 - Database operations
 
 ### 2. Integration Tests
+
 - End-to-end purchase flow (both methods)
 - Scanner integration testing
 - Stock update accuracy
@@ -407,6 +451,7 @@ interface ManualSelectionItem {
 - Error handling paths
 
 ### 3. User Testing
+
 - Scanner usability and reliability
 - Manual selection efficiency
 - Cart management user experience

@@ -34,11 +34,11 @@ export function BarcodeRenderer({
       const canvas = canvasRef.current
       if (!canvas) return
 
-      const ctx = canvas.getContext('2d')
+      const ctx = canvas.getContext("2d")
       if (!ctx) return
 
       try {
-        const qr = qrcode(0, 'L')
+        const qr = qrcode(0, "L")
         qr.addData(code)
         qr.make()
 
@@ -49,10 +49,10 @@ export function BarcodeRenderer({
         canvas.width = cellSize * moduleCount + margin * 2
         canvas.height = cellSize * moduleCount + margin * 2
 
-        ctx.fillStyle = '#FFFFFF'
+        ctx.fillStyle = "#FFFFFF"
         ctx.fillRect(0, 0, canvas.width, canvas.height)
 
-        ctx.fillStyle = '#000000'
+        ctx.fillStyle = "#000000"
         for (let row = 0; row < moduleCount; row++) {
           for (let col = 0; col < moduleCount; col++) {
             if (qr.isDark(row, col)) {
@@ -68,24 +68,20 @@ export function BarcodeRenderer({
 
         // Add text below QR code if displayValue is true
         if (displayValue) {
-          ctx.fillStyle = '#000000'
+          ctx.fillStyle = "#000000"
           ctx.font = `${fontSize}px monospace`
-          ctx.textAlign = 'center'
-          ctx.fillText(
-            code,
-            canvas.width / 2,
-            canvas.height + fontSize + 5
-          )
+          ctx.textAlign = "center"
+          ctx.fillText(code, canvas.width / 2, canvas.height + fontSize + 5)
         }
       } catch (error) {
-        console.error('Error generating QR code:', error)
+        console.error("Error generating QR code:", error)
         // Fallback for QR code
-        ctx.fillStyle = '#FFFFFF'
+        ctx.fillStyle = "#FFFFFF"
         ctx.fillRect(0, 0, width, height)
-        ctx.fillStyle = '#000000'
+        ctx.fillStyle = "#000000"
         ctx.font = `${fontSize}px monospace`
-        ctx.textAlign = 'center'
-        ctx.fillText('QR Error', width / 2, height / 2)
+        ctx.textAlign = "center"
+        ctx.fillText("QR Error", width / 2, height / 2)
       }
     } else {
       // Generate linear barcode using JsBarcode
@@ -107,9 +103,9 @@ export function BarcodeRenderer({
             Using fallback display
           </text>
         `
-        svg.setAttribute('width', width.toString())
-        svg.setAttribute('height', height.toString())
-        svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
+        svg.setAttribute("width", width.toString())
+        svg.setAttribute("height", height.toString())
+        svg.setAttribute("viewBox", `0 0 ${width} ${height}`)
         return
       }
 
@@ -157,7 +153,9 @@ export function BarcodeRenderer({
           // Ensure the code is valid for CODE39
           if (!/^[A-Z0-9\-. $\/+%]+$/.test(code)) {
             // Convert to uppercase and replace invalid characters
-            const cleanCode = code.toUpperCase().replace(/[^A-Z0-9\-. $\/+%]/g, '')
+            const cleanCode = code
+              .toUpperCase()
+              .replace(/[^A-Z0-9\-. $\/+%]/g, "")
             if (cleanCode.length > 0) {
               JsBarcode(svg, cleanCode, { ...options, format })
             } else {
@@ -176,12 +174,12 @@ export function BarcodeRenderer({
         }
 
         // Set SVG dimensions
-        svg.setAttribute('width', width.toString())
-        svg.setAttribute('height', height.toString())
-        svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
+        svg.setAttribute("width", width.toString())
+        svg.setAttribute("height", height.toString())
+        svg.setAttribute("viewBox", `0 0 ${width} ${height}`)
       } catch (error) {
-        console.error('Error generating barcode:', error)
-        
+        console.error("Error generating barcode:", error)
+
         // Fallback: create a simple text representation
         svg.innerHTML = `
           <rect width="100%" height="100%" fill="white"/>
@@ -195,9 +193,9 @@ export function BarcodeRenderer({
             Using text fallback
           </text>
         `
-        svg.setAttribute('width', width.toString())
-        svg.setAttribute('height', height.toString())
-        svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
+        svg.setAttribute("width", width.toString())
+        svg.setAttribute("height", height.toString())
+        svg.setAttribute("viewBox", `0 0 ${width} ${height}`)
       }
     }
   }, [code, type, width, height, displayValue, fontSize])
@@ -205,10 +203,10 @@ export function BarcodeRenderer({
   if (type === "QR_CODE") {
     return (
       <div className={`flex flex-col items-center bg-white ${className}`}>
-        <canvas 
+        <canvas
           ref={canvasRef}
           className="bg-white"
-          style={{ maxWidth: '100%', height: 'auto' }}
+          style={{ maxWidth: "100%", height: "auto" }}
         />
       </div>
     )
@@ -216,17 +214,20 @@ export function BarcodeRenderer({
 
   return (
     <div className={`flex justify-center bg-white ${className}`}>
-      <svg 
+      <svg
         ref={svgRef}
         className="bg-white"
-        style={{ maxWidth: '100%', height: 'auto' }}
+        style={{ maxWidth: "100%", height: "auto" }}
       />
     </div>
   )
 }
 
 // Utility function to validate barcode format
-export function validateBarcodeFormat(code: string, type: BarcodeType): boolean {
+export function validateBarcodeFormat(
+  code: string,
+  type: BarcodeType
+): boolean {
   switch (type) {
     case "EAN13":
       return /^\d{13}$/.test(code)
@@ -237,7 +238,10 @@ export function validateBarcodeFormat(code: string, type: BarcodeType): boolean 
       return code.length > 0 && code.length <= 80
     case "CODE39":
       // Allow simple numeric codes (like our 7-digit codes) and traditional CODE39 format
-      return (/^[A-Z0-9\-. $\/+%]*$/.test(code) && code.length <= 43) || /^\d{1,10}$/.test(code)
+      return (
+        (/^[A-Z0-9\-. $\/+%]*$/.test(code) && code.length <= 43) ||
+        /^\d{1,10}$/.test(code)
+      )
     case "QR_CODE":
       return code.length > 0 && code.length <= 4296
     default:
@@ -246,55 +250,63 @@ export function validateBarcodeFormat(code: string, type: BarcodeType): boolean 
 }
 
 // Utility function to generate valid barcode codes
-export function generateBarcodeCode(type: BarcodeType, productId: number, variantId: number, index: number = 0): string {
+export function generateBarcodeCode(
+  type: BarcodeType,
+  productId: number,
+  variantId: number,
+  index: number = 0
+): string {
   const timestamp = Date.now().toString().slice(-6) // Last 6 digits of timestamp
-  
+
   switch (type) {
     case "EAN13": {
       // Generate 13-digit EAN code using only numbers
       // Format: Country(2) + Company(5) + Product(4) + Check(1)
       const countryCode = "01" // Fixed country code
-      const companyCode = productId.toString().padStart(5, '0').slice(-5) // Last 5 digits of product ID
-      const productCode = `${variantId.toString().padStart(2, '0')}${index.toString().padStart(2, '0')}` // 4 digits
-      
+      const companyCode = productId.toString().padStart(5, "0").slice(-5) // Last 5 digits of product ID
+      const productCode = `${variantId.toString().padStart(2, "0")}${index.toString().padStart(2, "0")}` // 4 digits
+
       const base12 = countryCode + companyCode + productCode
-      
+
       // Calculate EAN-13 check digit
       let sum = 0
       for (let i = 0; i < 12; i++) {
         const digit = parseInt(base12[i])
-        sum += (i % 2 === 0) ? digit : digit * 3
+        sum += i % 2 === 0 ? digit : digit * 3
       }
       const checkDigit = (10 - (sum % 10)) % 10
-      
+
       return base12 + checkDigit.toString()
     }
-    
+
     case "UPC_A": {
       // Generate 12-digit UPC-A code
-      const manufacturerCode = productId.toString().padStart(5, '0').slice(-5) // 5 digits
-      const productCode = `${variantId.toString().padStart(3, '0')}${index.toString().padStart(3, '0')}`.slice(-5) // 5 digits
+      const manufacturerCode = productId.toString().padStart(5, "0").slice(-5) // 5 digits
+      const productCode =
+        `${variantId.toString().padStart(3, "0")}${index.toString().padStart(3, "0")}`.slice(
+          -5
+        ) // 5 digits
       const systemDigit = "0" // Usually 0 for standard UPC
-      
+
       const base11 = systemDigit + manufacturerCode + productCode
-      
+
       // Calculate UPC-A check digit
       let sum = 0
       for (let i = 0; i < 11; i++) {
         const digit = parseInt(base11[i])
-        sum += (i % 2 === 0) ? digit * 3 : digit
+        sum += i % 2 === 0 ? digit * 3 : digit
       }
       const checkDigit = (10 - (sum % 10)) % 10
-      
+
       return base11 + checkDigit.toString()
     }
-    
+
     case "CODE128":
       return `P${productId}V${variantId}I${index}T${timestamp}`
-    
+
     case "CODE39":
       return `P${productId}-V${variantId}-${index}`
-    
+
     case "QR_CODE":
       return JSON.stringify({
         productId,
@@ -303,9 +315,9 @@ export function generateBarcodeCode(type: BarcodeType, productId: number, varian
         timestamp,
         type: "product_variant",
         // Include more useful data for scanning
-        code: `P${productId}-V${variantId}-${index}`
+        code: `P${productId}-V${variantId}-${index}`,
       })
-    
+
     default:
       return `${productId}${variantId}${index}${timestamp}`
   }

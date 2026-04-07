@@ -1,6 +1,13 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { InlineVariantCreator } from "./inline-variant-creator-improved"
 import type { AdminDashboardDictionary, LocaleType } from "@/types"
+
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { InlineVariantCreator } from "./inline-variant-creator-improved"
 
 interface StandaloneVariantCreatorProps {
   variantOptions: {
@@ -13,19 +20,17 @@ interface StandaloneVariantCreatorProps {
   locale: LocaleType
 }
 
-export function StandaloneVariantCreator({ 
-  variantOptions, 
-  onVariantCreated, 
+export function StandaloneVariantCreator({
+  variantOptions,
+  onVariantCreated,
   dictionary,
-  locale 
+  locale,
 }: StandaloneVariantCreatorProps) {
   return (
     <Card>
       <CardHeader>
         <CardTitle>{dictionary.title}</CardTitle>
-        <CardDescription>
-          {dictionary.description}
-        </CardDescription>
+        <CardDescription>{dictionary.description}</CardDescription>
       </CardHeader>
       <CardContent>
         <InlineVariantCreator

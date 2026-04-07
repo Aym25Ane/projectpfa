@@ -1,13 +1,24 @@
 "use client"
 
 import * as React from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  AlertCircle,
+  CheckCircle,
+  Edit,
+  History,
+  RotateCcw,
+  Scan,
+  Trash2,
+  User,
+} from "lucide-react"
+
+import type { ActivityLogEntry } from "../types"
+
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
-import { Button } from "@/components/ui/button"
-import { History, Scan, User, Trash2, Edit, AlertCircle, CheckCircle, RotateCcw } from "lucide-react"
-import type { ActivityLogEntry } from "../types"
 
 interface ScanHistoryProps {
   activities: ActivityLogEntry[]
@@ -15,45 +26,45 @@ interface ScanHistoryProps {
 }
 
 export function ScanHistory({ activities, onClearHistory }: ScanHistoryProps) {
-  const getActivityIcon = (type: ActivityLogEntry['type']) => {
+  const getActivityIcon = (type: ActivityLogEntry["type"]) => {
     switch (type) {
-      case 'SCAN':
+      case "SCAN":
         return <Scan className="h-4 w-4" />
-      case 'MANUAL_ADD':
+      case "MANUAL_ADD":
         return <User className="h-4 w-4" />
-      case 'REMOVE':
+      case "REMOVE":
         return <Trash2 className="h-4 w-4" />
-      case 'UPDATE':
+      case "UPDATE":
         return <Edit className="h-4 w-4" />
-      case 'ERROR':
+      case "ERROR":
         return <AlertCircle className="h-4 w-4" />
       default:
         return <CheckCircle className="h-4 w-4" />
     }
   }
 
-  const getActivityColor = (type: ActivityLogEntry['type']) => {
+  const getActivityColor = (type: ActivityLogEntry["type"]) => {
     switch (type) {
-      case 'SCAN':
-        return 'default'
-      case 'MANUAL_ADD':
-        return 'secondary'
-      case 'REMOVE':
-        return 'destructive'
-      case 'UPDATE':
-        return 'outline'
-      case 'ERROR':
-        return 'destructive'
+      case "SCAN":
+        return "default"
+      case "MANUAL_ADD":
+        return "secondary"
+      case "REMOVE":
+        return "destructive"
+      case "UPDATE":
+        return "outline"
+      case "ERROR":
+        return "destructive"
       default:
-        return 'default'
+        return "default"
     }
   }
 
   const formatTime = (timestamp: Date) => {
-    return new Intl.DateTimeFormat('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
+    return new Intl.DateTimeFormat("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
       hour12: false,
     }).format(timestamp)
   }
@@ -62,7 +73,7 @@ export function ScanHistory({ activities, onClearHistory }: ScanHistoryProps) {
     const now = new Date()
     const diff = now.getTime() - timestamp.getTime()
     const seconds = Math.floor(diff / 1000)
-    
+
     if (seconds < 60) {
       return `${seconds}s ago`
     } else if (seconds < 3600) {
@@ -74,11 +85,14 @@ export function ScanHistory({ activities, onClearHistory }: ScanHistoryProps) {
 
   // Group activities by type for summary
   const activitySummary = React.useMemo(() => {
-    const summary = activities.reduce((acc, activity) => {
-      acc[activity.type] = (acc[activity.type] || 0) + 1
-      return acc
-    }, {} as Record<string, number>)
-    
+    const summary = activities.reduce(
+      (acc, activity) => {
+        acc[activity.type] = (acc[activity.type] || 0) + 1
+        return acc
+      },
+      {} as Record<string, number>
+    )
+
     return summary
   }, [activities])
 
@@ -91,22 +105,16 @@ export function ScanHistory({ activities, onClearHistory }: ScanHistoryProps) {
             Activity History
           </CardTitle>
           <div className="flex items-center gap-2">
-            <Badge variant="outline">
-              {activities.length} events
-            </Badge>
+            <Badge variant="outline">{activities.length} events</Badge>
             {onClearHistory && activities.length > 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onClearHistory}
-              >
+              <Button variant="ghost" size="sm" onClick={onClearHistory}>
                 <RotateCcw className="h-4 w-4" />
               </Button>
             )}
           </div>
         </div>
       </CardHeader>
-      
+
       <CardContent className="space-y-4">
         {/* Activity Summary */}
         {Object.keys(activitySummary).length > 0 && (
@@ -115,11 +123,11 @@ export function ScanHistory({ activities, onClearHistory }: ScanHistoryProps) {
               {Object.entries(activitySummary).map(([type, count]) => (
                 <Badge
                   key={type}
-                  variant={getActivityColor(type as ActivityLogEntry['type'])}
+                  variant={getActivityColor(type as ActivityLogEntry["type"])}
                   className="text-xs"
                 >
                   <span className="mr-1">
-                    {getActivityIcon(type as ActivityLogEntry['type'])}
+                    {getActivityIcon(type as ActivityLogEntry["type"])}
                   </span>
                   {type}: {count}
                 </Badge>
@@ -152,39 +160,39 @@ export function ScanHistory({ activities, onClearHistory }: ScanHistoryProps) {
                       {getActivityIcon(activity.type)}
                     </Badge>
                   </div>
-                  
+
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex-1">
                         <p className="text-sm font-medium">
                           {activity.message}
                         </p>
-                        
+
                         {activity.productName && (
                           <p className="text-xs text-muted-foreground mt-1">
                             Product: {activity.productName}
                           </p>
                         )}
-                        
+
                         {activity.variantDetails && (
                           <p className="text-xs text-muted-foreground">
                             Variant: {activity.variantDetails}
                           </p>
                         )}
-                        
+
                         {activity.quantity && (
                           <p className="text-xs text-muted-foreground">
                             Quantity: {activity.quantity}
                           </p>
                         )}
-                        
+
                         {activity.error && (
                           <p className="text-xs text-destructive mt-1 bg-destructive/10 p-1 rounded">
                             Error: {activity.error}
                           </p>
                         )}
                       </div>
-                      
+
                       <div className="text-right flex-shrink-0">
                         <p className="text-xs text-muted-foreground">
                           {formatTime(activity.timestamp)}

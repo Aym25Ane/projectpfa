@@ -1,11 +1,13 @@
 # Stock Requests Reusable Components Implementation
 
 ## Overview
+
 Successfully refactored the admin stock requests code into reusable components that can be used by both admin and warehouse dashboards, following senior development practices.
 
 ## Key Changes Made
 
 ### 1. Shared Components Structure
+
 ```
 src/components/dashboards/stock-requests/
 ├── _components/
@@ -24,13 +26,16 @@ src/components/dashboards/stock-requests/
 ```
 
 ### 2. New Types for Reusability
+
 - `StockRequestTableContext`: "admin" | "warehouse"
 - `StockRequestTableConfig`: Configuration object for different contexts
 - `StockRequestRowAction`: Generic row action type
 - `StockRequestTableData`: Shared data structure
 
 ### 3. Context-Aware Queries
+
 Updated all query functions to accept context parameters:
+
 - `getStockRequests(input, context, warehouseId?)`
 - `getStockRequestStatusCounts(context, warehouseId?)`
 - `getStockRequestPriorityCounts(context, warehouseId?)`
@@ -39,6 +44,7 @@ Updated all query functions to accept context parameters:
 - `getSourceWarehouses(context, warehouseId?)`
 
 ### 4. Context-Aware Table Components
+
 - **Columns**: Actions now conditional based on `config.showAdminActions` and `config.showWarehouseActions`
 - **Table**: Dialogs rendered conditionally based on context
 - **Links**: Dynamic base URLs using `config.baseUrl`
@@ -46,7 +52,9 @@ Updated all query functions to accept context parameters:
 ### 5. New Warehouse Functionality
 
 #### Navigation Update
+
 Added "Incoming Requests" to warehouse navigation:
+
 ```typescript
 {
   title: "Stock Requests",
@@ -59,16 +67,19 @@ Added "Incoming Requests" to warehouse navigation:
 ```
 
 #### New Pages Created
-1. **Warehouse Incoming Requests List**: 
+
+1. **Warehouse Incoming Requests List**:
+
    - `/dashboards/warehouse/stock-requests/incoming/page.tsx`
    - Shows requests TO the current warehouse (receiving)
    - Uses warehouse context with limited actions
 
-2. **Warehouse Incoming Request Details**: 
+2. **Warehouse Incoming Request Details**:
    - `/dashboards/warehouse/stock-requests/incoming/[id]/page.tsx`
    - Detailed view for individual requests
 
 ### 6. Updated Admin Page
+
 - Modified to use new reusable components
 - Maintains all existing functionality
 - Uses admin context configuration
@@ -76,6 +87,7 @@ Added "Incoming Requests" to warehouse navigation:
 ## Configuration Examples
 
 ### Admin Configuration
+
 ```typescript
 const config: StockRequestTableConfig = {
   context: "admin",
@@ -88,6 +100,7 @@ const config: StockRequestTableConfig = {
 ```
 
 ### Warehouse Configuration
+
 ```typescript
 const config: StockRequestTableConfig = {
   context: "warehouse",
@@ -103,10 +116,12 @@ const config: StockRequestTableConfig = {
 ## Data Filtering Logic
 
 ### Admin Context
+
 - Shows ALL stock requests from all warehouses
 - Full administrative privileges (approve, reject, fulfill, delete)
 
 ### Warehouse Context
+
 - Shows ONLY requests TO the current warehouse (`requestingWarehouseId = currentWarehouseId`)
 - Limited actions (view details, warehouse-specific actions)
 - Filtered counts and statistics
@@ -123,6 +138,7 @@ const config: StockRequestTableConfig = {
 ## Usage
 
 ### Admin Dashboard
+
 ```typescript
 import { StockRequestsTable } from "@/components/dashboards/stock-requests/_components"
 
@@ -136,6 +152,7 @@ const promises = Promise.all([
 ```
 
 ### Warehouse Dashboard
+
 ```typescript
 import { StockRequestsTable } from "@/components/dashboards/stock-requests/_components"
 

@@ -86,7 +86,9 @@ export function PaymentMethodChart({
                     className="h-3 w-3 rounded-full"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="min-w-0 truncate font-medium">{item.name}</span>
+                  <span className="min-w-0 truncate font-medium">
+                    {item.name}
+                  </span>
                 </div>
                 <div className="flex items-center gap-3 text-muted-foreground">
                   <span>{item.value}</span>

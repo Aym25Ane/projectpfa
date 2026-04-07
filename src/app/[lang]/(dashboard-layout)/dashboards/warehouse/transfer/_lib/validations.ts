@@ -104,4 +104,6 @@ export const transferHistorySearchParamsSchema = z.object({
     .transform((val) => val === "true"),
 })
 
-export type TransferHistorySearchParams = z.infer<typeof transferHistorySearchParamsSchema>
+export type TransferHistorySearchParams = z.infer<
+  typeof transferHistorySearchParamsSchema
+>

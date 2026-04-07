@@ -30,7 +30,10 @@ interface SellerProcessingOrdersPageProps {
 export default async function SellerProcessingOrdersPage(
   props: SellerProcessingOrdersPageProps
 ) {
-  const [searchParams, { lang }] = await Promise.all([props.searchParams, props.params])
+  const [searchParams, { lang }] = await Promise.all([
+    props.searchParams,
+    props.params,
+  ])
   const search = getOrdersSchema.parse(searchParams)
 
   const dictionary = await getDictionary(lang)
@@ -78,7 +81,8 @@ export default async function SellerProcessingOrdersPage(
             {listDict?.processing?.title ?? "Processing Orders"}
           </h1>
           <p className="text-muted-foreground">
-            {listDict?.processing?.description ?? "Your orders currently being processed (view only)"}
+            {listDict?.processing?.description ??
+              "Your orders currently being processed (view only)"}
           </p>
         </div>
       </div>
@@ -105,7 +109,11 @@ export default async function SellerProcessingOrdersPage(
           />
         }
       >
-        <ProcessingOrdersTable promises={promises} isSellerContext dictionary={listDict} />
+        <ProcessingOrdersTable
+          promises={promises}
+          isSellerContext
+          dictionary={listDict}
+        />
       </React.Suspense>
     </Shell>
   )

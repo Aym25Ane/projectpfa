@@ -1,9 +1,12 @@
 "use client"
 
+import { Calendar, DollarSign, Package, User } from "lucide-react"
+
 import type { PurchaseBatchDetailWithRelations } from "../types"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+
 import { formatCurrency, formatDate } from "@/lib/utils"
-import { User, Calendar, DollarSign, Package } from "lucide-react"
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 interface PurchaseBatchInfoProps {
   batch: PurchaseBatchDetailWithRelations

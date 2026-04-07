@@ -3,6 +3,7 @@
 ## Design Philosophy
 
 The stock overview system is designed with performance and usability in mind:
+
 - **Card-based layout** for quick scanning of products
 - **Dialog-based details** for on-demand information loading
 - **Separate pages** for different stock types (Main vs Warehouse)
@@ -11,6 +12,7 @@ The stock overview system is designed with performance and usability in mind:
 ## Page 1: Main Stock Overview
 
 ### Layout Structure
+
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │ Main Stock Dashboard                                         │
@@ -40,6 +42,7 @@ The stock overview system is designed with performance and usability in mind:
 ```
 
 ### Product Stock Dialog
+
 ```
 ┌─────────────────────────────────────────┐
 │ Product A - Main Stock Details          │
@@ -70,6 +73,7 @@ The stock overview system is designed with performance and usability in mind:
 ## Page 2: Warehouse Stock Overview
 
 ### Layout Structure
+
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │ Warehouse Stock Dashboard                                    │
@@ -105,6 +109,7 @@ The stock overview system is designed with performance and usability in mind:
 ```
 
 ### Warehouse Product Stock Dialog
+
 ```
 ┌─────────────────────────────────────────┐
 │ Product A - Casablanca Warehouse        │
@@ -142,6 +147,7 @@ The stock overview system is designed with performance and usability in mind:
 ### Data Loading Strategy
 
 #### 1. Initial Page Load (Fast)
+
 ```typescript
 // Main Stock Page
 const getMainStockOverview = async () => {
@@ -151,7 +157,7 @@ const getMainStockOverview = async () => {
       totalItems: number,
       lowStockProducts: number,
       outOfStockProducts: number,
-      totalValue: number
+      totalValue: number,
     },
     products: [
       {
@@ -160,14 +166,15 @@ const getMainStockOverview = async () => {
         image: string,
         variantCount: number,
         totalQuantity: number,
-        stockStatus: 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK'
-      }
-    ] // Only basic product info
+        stockStatus: "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK",
+      },
+    ], // Only basic product info
   }
 }
 ```
 
 #### 2. Dialog Load (On Demand)
+
 ```typescript
 // When user clicks "View Stock" on a product card
 const getProductStockDetails = async (productId: number) => {
@@ -176,12 +183,12 @@ const getProductStockDetails = async (productId: number) => {
       id: number,
       name: string,
       image: string,
-      description: string
+      description: string,
     },
     mainStock: {
       totalQuantity: number,
       reservedQuantity: number,
-      availableQuantity: number
+      availableQuantity: number,
     },
     variants: [
       {
@@ -190,9 +197,9 @@ const getProductStockDetails = async (productId: number) => {
         sku: string,
         quantity: number,
         reservedQuantity: number,
-        availableQuantity: number
-      }
-    ]
+        availableQuantity: number,
+      },
+    ],
   }
 }
 ```
@@ -200,6 +207,7 @@ const getProductStockDetails = async (productId: number) => {
 ### Component Structure
 
 #### Main Stock Page Components
+
 ```
 MainStockPage/
 ├── StockStatistics.tsx        // Statistics cards
@@ -211,6 +219,7 @@ MainStockPage/
 ```
 
 #### Warehouse Stock Page Components
+
 ```
 WarehouseStockPage/
 ├── WarehouseSelector.tsx     // Warehouse dropdown
@@ -225,24 +234,28 @@ WarehouseStockPage/
 ## User Experience Enhancements
 
 ### 1. Smart Stock Status Indicators
+
 ```typescript
 const getStockStatus = (quantity: number, threshold: number) => {
-  if (quantity === 0) return 'OUT_OF_STOCK'     // ❌ Red
-  if (quantity <= threshold) return 'LOW_STOCK'  // ⚠️ Orange
-  return 'IN_STOCK'                              // ✅ Green
+  if (quantity === 0) return "OUT_OF_STOCK" // ❌ Red
+  if (quantity <= threshold) return "LOW_STOCK" // ⚠️ Orange
+  return "IN_STOCK" // ✅ Green
 }
 ```
 
 ### 2. Quick Actions
+
 - **Main Stock**: Transfer to warehouse, adjust stock, view history
 - **Warehouse Stock**: Fulfill orders, request more stock, view transfers
 
 ### 3. Visual Cues
+
 - **Color coding**: Red (out), Orange (low), Green (good)
 - **Icons**: 📦 (stock), ⚠️ (warning), ❌ (empty), 🚚 (shipping)
 - **Progress bars**: For stock levels relative to ideal quantity
 
 ### 4. Smart Loading
+
 - **Skeleton screens** while loading
 - **Progressive enhancement** - show basic info first, details later
 - **Caching** for frequently accessed product details
@@ -250,6 +263,7 @@ const getStockStatus = (quantity: number, threshold: number) => {
 ## Navigation & Flow
 
 ### Main Stock → Warehouse Transfer Flow
+
 ```
 1. Main Stock Page
 2. Click product card → Stock Dialog opens
@@ -260,6 +274,7 @@ const getStockStatus = (quantity: number, threshold: number) => {
 ```
 
 ### Warehouse Management Flow
+
 ```
 1. Warehouse Stock Page
 2. Select warehouse from dropdown
@@ -272,17 +287,20 @@ const getStockStatus = (quantity: number, threshold: number) => {
 ## Performance Considerations
 
 ### 1. API Optimization
+
 - **Pagination**: Load 20-50 products per page
 - **Search debouncing**: 300ms delay
 - **Image optimization**: Thumbnail sizes for cards
 - **Caching**: Product data, statistics
 
 ### 2. State Management
+
 - **Local state**: Dialog open/close, selected warehouse
 - **Global state**: Current user, permissions
 - **Server state**: Product data, stock levels (with React Query)
 
 ### 3. Real-time Updates
+
 - **WebSocket**: For stock level changes
 - **Optimistic updates**: For immediate UI feedback
 - **Background sync**: Refresh data periodically

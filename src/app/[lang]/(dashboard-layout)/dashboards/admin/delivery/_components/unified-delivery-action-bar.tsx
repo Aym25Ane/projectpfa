@@ -1,21 +1,19 @@
 "use client"
 
 import * as React from "react"
-import { FileText, Loader2, RefreshCw } from "lucide-react"
+import { syncDeliveryStatusesFromAPI } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/_lib/delivery-actions"
 import { toast } from "sonner"
+import { FileText, Loader2, RefreshCw } from "lucide-react"
 
 import type { Table } from "@tanstack/react-table"
 import type { UnifiedDelivery } from "../_lib/unified-queries"
+import type { SyncResultsData } from "./sync-results-dialog"
 
-import { syncDeliveryStatusesFromAPI } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/_lib/delivery-actions"
 import { Button } from "@/components/ui/button"
 import { PermissionGate } from "@/components/auth/permission-gate"
 import { DataTableActionBar } from "@/components/data-table/data-table-action-bar"
 import { BulkStatusUpdateDialog } from "./bulk-status-update-dialog"
-import {
-  SyncResultsDialog,
-} from "./sync-results-dialog"
-import type { SyncResultsData } from "./sync-results-dialog"
+import { SyncResultsDialog } from "./sync-results-dialog"
 
 interface UnifiedDeliveryActionBarProps {
   table: Table<UnifiedDelivery>
@@ -82,9 +80,7 @@ export function UnifiedDeliveryActionBar({
           `${updated} status(es) updated${unchanged > 0 ? `, ${unchanged} unchanged` : ""}`
         )
       } else if (updated > 0 && failed > 0) {
-        toast.warning(
-          `${updated} updated, ${failed} failed — check details`
-        )
+        toast.warning(`${updated} updated, ${failed} failed — check details`)
       } else if (updated === 0 && unchanged > 0) {
         toast.info(`All ${unchanged} status(es) already up to date`)
       } else {
@@ -149,7 +145,8 @@ export function UnifiedDeliveryActionBar({
 
           {hasMixed && (
             <div className="text-xs text-amber-600">
-              {d.mixedSelection ?? "Mixed selection: some actions may not apply to all deliveries"}
+              {d.mixedSelection ??
+                "Mixed selection: some actions may not apply to all deliveries"}
             </div>
           )}
         </div>

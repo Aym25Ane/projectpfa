@@ -1,9 +1,11 @@
 "use client"
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { AlertTriangle, Package, TrendingDown, AlertCircle } from "lucide-react"
+import { AlertCircle, AlertTriangle, Package, TrendingDown } from "lucide-react"
+
 import type { AlertsSummary } from "../types"
+
+import { Badge } from "@/components/ui/badge"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 interface AlertsSummaryCardsProps {
   summary: AlertsSummary
@@ -11,9 +13,9 @@ interface AlertsSummaryCardsProps {
 
 export function AlertsSummaryCards({ summary }: AlertsSummaryCardsProps) {
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'DH',
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "DH",
     }).format(amount)
   }
 
@@ -59,11 +61,29 @@ export function AlertsSummaryCards({ summary }: AlertsSummaryCardsProps) {
   const getTrendBadge = (trend: string) => {
     switch (trend) {
       case "critical":
-        return <Badge variant="destructive" className="text-xs">Critical</Badge>
+        return (
+          <Badge variant="destructive" className="text-xs">
+            Critical
+          </Badge>
+        )
       case "warning":
-        return <Badge variant="secondary" className="text-xs bg-yellow-100 text-yellow-800">Warning</Badge>
+        return (
+          <Badge
+            variant="secondary"
+            className="text-xs bg-yellow-100 text-yellow-800"
+          >
+            Warning
+          </Badge>
+        )
       case "good":
-        return <Badge variant="secondary" className="text-xs bg-green-100 text-green-800">Good</Badge>
+        return (
+          <Badge
+            variant="secondary"
+            className="text-xs bg-green-100 text-green-800"
+          >
+            Good
+          </Badge>
+        )
       default:
         return null
     }
@@ -79,7 +99,9 @@ export function AlertsSummaryCards({ summary }: AlertsSummaryCardsProps) {
               <CardTitle className="text-xs sm:text-sm font-medium truncate">
                 {card.title}
               </CardTitle>
-              <div className={`p-1.5 sm:p-2 rounded-full ${card.bgColor} flex-shrink-0`}>
+              <div
+                className={`p-1.5 sm:p-2 rounded-full ${card.bgColor} flex-shrink-0`}
+              >
                 <Icon className={`h-3 w-3 sm:h-4 sm:w-4 ${card.color}`} />
               </div>
             </CardHeader>
@@ -87,7 +109,9 @@ export function AlertsSummaryCards({ summary }: AlertsSummaryCardsProps) {
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex-1 min-w-0">
                   <div className="text-lg sm:text-2xl font-bold truncate">
-                    {typeof card.value === 'string' ? card.value : card.value.toLocaleString()}
+                    {typeof card.value === "string"
+                      ? card.value
+                      : card.value.toLocaleString()}
                   </div>
                   <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
                     {card.description}

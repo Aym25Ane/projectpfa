@@ -1,14 +1,23 @@
 import * as React from "react"
-import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { auth } from "@/auth"
-import { hasPermission } from "@/lib/rbac"
+
+import type { Metadata } from "next"
+
 import { getDictionary } from "@/lib/get-dictionary"
-import { resolveLocaleParam } from "@/lib/locale"
 import { ensureLocalizedPathname } from "@/lib/i18n"
+import { resolveLocaleParam } from "@/lib/locale"
+import { hasPermission } from "@/lib/rbac"
+
+import {
+  ProfileOverview,
+  ProfileSections,
+} from "@/components/dashboards/profile"
+import {
+  getProfileStats,
+  getUserProfile,
+} from "@/components/dashboards/profile/_lib/queries"
 import { Shell } from "@/components/shell"
-import { ProfileOverview, ProfileSections } from "@/components/dashboards/profile"
-import { getUserProfile, getProfileStats } from "@/components/dashboards/profile/_lib/queries"
 
 export const metadata: Metadata = {
   title: "My Profile",
@@ -19,17 +28,22 @@ interface WarehouseProfilePageProps {
   params: Promise<{ lang: string }>
 }
 
-export default async function WarehouseProfilePage({ params }: WarehouseProfilePageProps) {
+export default async function WarehouseProfilePage({
+  params,
+}: WarehouseProfilePageProps) {
   const { lang } = await params
   const locale = resolveLocaleParam(lang)
   const session = await auth()
-  
+
   if (!session?.user?.id) {
     redirect(ensureLocalizedPathname("/sign-in", locale))
   }
 
   // Check warehouse permissions
-  const hasWarehouseAccess = await hasPermission(session.user.id, "dashboard:warehouse:access")
+  const hasWarehouseAccess = await hasPermission(
+    session.user.id,
+    "dashboard:warehouse:access"
+  )
   if (!hasWarehouseAccess) {
     redirect(ensureLocalizedPathname("/pages/unauthorized-401", locale))
   }
@@ -38,7 +52,7 @@ export default async function WarehouseProfilePage({ params }: WarehouseProfileP
   const [dictionary, user, stats] = await Promise.all([
     getDictionary(locale),
     getUserProfile(session.user.id),
-    getProfileStats(session.user.id)
+    getProfileStats(session.user.id),
   ])
 
   if (!user) {
@@ -52,7 +66,9 @@ export default async function WarehouseProfilePage({ params }: WarehouseProfileP
       <div className="space-y-8">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">{profileDict.pageTitle}</h1>
+            <h1 className="text-2xl font-bold tracking-tight">
+              {profileDict.pageTitle}
+            </h1>
             <p className="text-muted-foreground">
               {profileDict.warehousePageDescription}
             </p>
@@ -60,8 +76,8 @@ export default async function WarehouseProfilePage({ params }: WarehouseProfileP
         </div>
 
         {/* Profile Overview */}
-        <ProfileOverview 
-          user={user} 
+        <ProfileOverview
+          user={user}
           stats={stats}
           dictionary={profileDict}
           locale={locale}
@@ -69,11 +85,7 @@ export default async function WarehouseProfilePage({ params }: WarehouseProfileP
         />
 
         {/* Detailed Sections */}
-        <ProfileSections 
-          user={user}
-          dictionary={profileDict}
-          locale={locale}
-        />
+        <ProfileSections user={user} dictionary={profileDict} locale={locale} />
       </div>
     </Shell>
   )

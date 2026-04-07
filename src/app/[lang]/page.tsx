@@ -1,10 +1,10 @@
 import { auth } from "@/auth"
 
+import type { Metadata } from "next"
+
 import { getDictionary } from "@/lib/get-dictionary"
 import { resolveLocaleParam } from "@/lib/locale"
 import { createCanonicalMetadata } from "@/lib/seo"
-
-import type { Metadata } from "next"
 
 import LandingPageClient from "./_components/landing-page-client"
 

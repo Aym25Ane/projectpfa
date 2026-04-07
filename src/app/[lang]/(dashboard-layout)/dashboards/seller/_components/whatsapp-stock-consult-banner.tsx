@@ -46,7 +46,10 @@ export function WhatsAppStockConsultBanner({
                 <p className="text-sm font-semibold leading-none">
                   WhatsApp stock consultation enabled
                 </p>
-                <Badge variant="secondary" className="hidden text-[10px] sm:inline-flex">
+                <Badge
+                  variant="secondary"
+                  className="hidden text-[10px] sm:inline-flex"
+                >
                   Assigned
                 </Badge>
               </div>
@@ -78,7 +81,11 @@ export function WhatsAppStockConsultBanner({
             </Button>
 
             {canOpenWhatsApp ? (
-              <Button asChild size="sm" className="h-8 bg-emerald-600 hover:bg-emerald-700">
+              <Button
+                asChild
+                size="sm"
+                className="h-8 bg-emerald-600 hover:bg-emerald-700"
+              >
                 <a href={whatsappUrl} target="_blank" rel="noreferrer">
                   Open WhatsApp
                 </a>

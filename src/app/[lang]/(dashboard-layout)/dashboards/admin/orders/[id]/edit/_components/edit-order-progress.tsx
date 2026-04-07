@@ -2,7 +2,8 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { Check, Package, User, FileCheck, AlertCircle } from "lucide-react"
+import { AlertCircle, Check, FileCheck, Package, User } from "lucide-react"
+
 import { cn } from "@/lib/utils"
 
 interface EditOrderProgressProps {
@@ -11,7 +12,11 @@ interface EditOrderProgressProps {
   hasChanges: boolean
 }
 
-export function EditOrderProgress({ currentStep, orderId, hasChanges }: EditOrderProgressProps) {
+export function EditOrderProgress({
+  currentStep,
+  orderId,
+  hasChanges,
+}: EditOrderProgressProps) {
   const steps = [
     {
       number: 1,
@@ -58,8 +63,8 @@ export function EditOrderProgress({ currentStep, orderId, hasChanges }: EditOrde
                         isCompleted
                           ? "border-green-500 bg-green-500 text-white"
                           : isActive
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-muted-foreground bg-background text-muted-foreground hover:border-primary hover:text-primary"
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-muted-foreground bg-background text-muted-foreground hover:border-primary hover:text-primary"
                       )}
                     >
                       {isCompleted ? (
@@ -78,7 +83,7 @@ export function EditOrderProgress({ currentStep, orderId, hasChanges }: EditOrde
                       <Icon className="h-5 w-5" />
                     </div>
                   )}
-                  
+
                   {/* Changes indicator */}
                   {hasChanges && isActive && (
                     <div className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-amber-500 flex items-center justify-center">
@@ -86,7 +91,7 @@ export function EditOrderProgress({ currentStep, orderId, hasChanges }: EditOrde
                     </div>
                   )}
                 </div>
-                
+
                 <div className="mt-3 text-center">
                   <p
                     className={cn(
@@ -94,8 +99,8 @@ export function EditOrderProgress({ currentStep, orderId, hasChanges }: EditOrde
                       isActive
                         ? "text-primary"
                         : isCompleted
-                        ? "text-green-600"
-                        : "text-muted-foreground"
+                          ? "text-green-600"
+                          : "text-muted-foreground"
                     )}
                   >
                     {step.title}
@@ -123,7 +128,7 @@ export function EditOrderProgress({ currentStep, orderId, hasChanges }: EditOrde
           )
         })}
       </div>
-      
+
       {/* Additional info */}
       {hasChanges && (
         <div className="mt-4 text-center">

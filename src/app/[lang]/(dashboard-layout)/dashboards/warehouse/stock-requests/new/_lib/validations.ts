@@ -11,10 +11,16 @@ export const createStockRequestSchema = z.object({
   sourceType: z.enum(["MAIN_STOCK", "WAREHOUSE"]),
   sourceWarehouseId: z.coerce.number().optional(),
   priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]).default("NORMAL"),
-  items: z.array(z.object({
-    productVariantAssignmentId: z.coerce.number(),
-    requestedQuantity: z.coerce.number().min(1, "Quantity must be at least 1"),
-  })).min(1, "At least one item is required"),
+  items: z
+    .array(
+      z.object({
+        productVariantAssignmentId: z.coerce.number(),
+        requestedQuantity: z.coerce
+          .number()
+          .min(1, "Quantity must be at least 1"),
+      })
+    )
+    .min(1, "At least one item is required"),
   notes: z.string().optional(),
 })
 
@@ -55,6 +61,8 @@ export const stockRequestItemSchema = z.object({
 export type SourceSelectionSchema = z.infer<typeof sourceSelectionSchema>
 export type CreateStockRequestSchema = z.infer<typeof createStockRequestSchema>
 export type GetStockForRequestSchema = z.infer<typeof getStockForRequestSchema>
-export type GetProductVariantsForRequestSchema = z.infer<typeof getProductVariantsForRequestSchema>
+export type GetProductVariantsForRequestSchema = z.infer<
+  typeof getProductVariantsForRequestSchema
+>
 export type QRCodeStockRequestSchema = z.infer<typeof qrCodeStockRequestSchema>
 export type StockRequestItemSchema = z.infer<typeof stockRequestItemSchema>

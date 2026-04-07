@@ -1,19 +1,20 @@
 import * as React from "react"
 
-import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
-import { Shell } from "@/components/shell"
+import type { StockRequestTableConfig } from "@/components/dashboards/stock-requests/_lib/types"
+
+import { StockRequestsTable } from "@/components/dashboards/stock-requests/_components"
 import {
-  getStockRequests,
-  getStockRequestStatusCounts,
-  getStockRequestPriorityCounts,
-  getStockRequestSourceTypeCounts,
   getRequestingWarehouses,
   getSourceWarehouses,
+  getStockRequestPriorityCounts,
+  getStockRequestSourceTypeCounts,
+  getStockRequestStatusCounts,
+  getStockRequests,
 } from "@/components/dashboards/stock-requests/_lib/queries"
 import { getStockRequestsSchema } from "@/components/dashboards/stock-requests/_lib/validations"
-import { StockRequestsTable } from "@/components/dashboards/stock-requests/_components"
 import { getCurrentWarehouseId } from "@/components/dashboards/stock-requests/_lib/warehouse-utils"
-import type { StockRequestTableConfig } from "@/components/dashboards/stock-requests/_lib/types"
+import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
+import { Shell } from "@/components/shell"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
@@ -37,7 +38,8 @@ export default async function WarehouseIncomingStockRequestsPage(
     showWarehouseActions: true,
     filterByWarehouse: currentWarehouseId,
     title: "Incoming Stock Requests",
-    description: "Manage stock requests sent to your warehouse from other warehouses and main stock",
+    description:
+      "Manage stock requests sent to your warehouse from other warehouses and main stock",
   }
 
   const promises = Promise.all([

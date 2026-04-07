@@ -58,12 +58,10 @@ export function WhatsAppAdminPage({
   const [activeTab, setActiveTab] = useState("overview")
 
   const isConfigured = config !== null
- 
 
   return (
     <div className="space-y-6">
       {/* Header */}
-        
 
       {/* Not configured warning */}
       {!isConfigured && (

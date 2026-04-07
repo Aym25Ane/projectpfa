@@ -111,9 +111,7 @@ export function DeliveryListActionBar({ table }: DeliveryListActionBarProps) {
           `${updated} status(es) updated${unchanged > 0 ? `, ${unchanged} unchanged` : ""}`
         )
       } else if (updated > 0 && failed > 0) {
-        toast.warning(
-          `${updated} updated, ${failed} failed — check details`
-        )
+        toast.warning(`${updated} updated, ${failed} failed — check details`)
       } else if (updated === 0 && unchanged > 0) {
         toast.info(`All ${unchanged} status(es) already up to date`)
       } else {
@@ -152,8 +150,7 @@ export function DeliveryListActionBar({ table }: DeliveryListActionBarProps) {
                     {
                       action: {
                         label: "Download PDF",
-                        onClick: () =>
-                          window.open(pdfUrls.standard, "_blank"),
+                        onClick: () => window.open(pdfUrls.standard, "_blank"),
                       },
                       duration: 15000,
                     }

@@ -1,10 +1,17 @@
 import { z } from "zod"
+
 import { VariantCategory } from "../types"
 
 // Color variant schemas
 export const createColorVariantSchema = z.object({
-  name: z.string().min(1, "Name is required").max(50, "Name must be less than 50 characters"),
-  hexCode: z.string().regex(/^#[0-9A-F]{6}$/i, "Invalid hex color code").optional(),
+  name: z
+    .string()
+    .min(1, "Name is required")
+    .max(50, "Name must be less than 50 characters"),
+  hexCode: z
+    .string()
+    .regex(/^#[0-9A-F]{6}$/i, "Invalid hex color code")
+    .optional(),
 })
 
 export const updateColorVariantSchema = createColorVariantSchema.extend({
@@ -13,7 +20,10 @@ export const updateColorVariantSchema = createColorVariantSchema.extend({
 
 // Size variant schemas
 export const createSizeVariantSchema = z.object({
-  name: z.string().min(1, "Name is required").max(10, "Name must be less than 10 characters"),
+  name: z
+    .string()
+    .min(1, "Name is required")
+    .max(10, "Name must be less than 10 characters"),
   sortOrder: z.number().int().min(0, "Sort order must be a positive number"),
 })
 
@@ -23,12 +33,16 @@ export const updateSizeVariantSchema = createSizeVariantSchema.extend({
 
 // Custom variant type schemas
 export const createCustomVariantTypeSchema = z.object({
-  name: z.string().min(1, "Name is required").max(50, "Name must be less than 50 characters"),
+  name: z
+    .string()
+    .min(1, "Name is required")
+    .max(50, "Name must be less than 50 characters"),
 })
 
-export const updateCustomVariantTypeSchema = createCustomVariantTypeSchema.extend({
-  id: z.number().int().positive("Invalid variant ID"),
-})
+export const updateCustomVariantTypeSchema =
+  createCustomVariantTypeSchema.extend({
+    id: z.number().int().positive("Invalid variant ID"),
+  })
 
 // Delete schema
 export const deleteVariantSchema = z.object({
@@ -40,17 +54,29 @@ export const deleteVariantSchema = z.object({
 export const variantFormSchema = z.discriminatedUnion("category", [
   z.object({
     category: z.literal(VariantCategory.COLOR),
-    name: z.string().min(1, "Name is required").max(50, "Name must be less than 50 characters"),
-    hexCode: z.string().regex(/^#[0-9A-F]{6}$/i, "Invalid hex color code").optional(),
+    name: z
+      .string()
+      .min(1, "Name is required")
+      .max(50, "Name must be less than 50 characters"),
+    hexCode: z
+      .string()
+      .regex(/^#[0-9A-F]{6}$/i, "Invalid hex color code")
+      .optional(),
   }),
   z.object({
     category: z.literal(VariantCategory.SIZE),
-    name: z.string().min(1, "Name is required").max(10, "Name must be less than 10 characters"),
+    name: z
+      .string()
+      .min(1, "Name is required")
+      .max(10, "Name must be less than 10 characters"),
     sortOrder: z.number().int().min(0, "Sort order must be a positive number"),
   }),
   z.object({
     category: z.literal(VariantCategory.CUSTOM),
-    name: z.string().min(1, "Name is required").max(50, "Name must be less than 50 characters"),
+    name: z
+      .string()
+      .min(1, "Name is required")
+      .max(50, "Name must be less than 50 characters"),
   }),
 ])
 
@@ -127,10 +153,12 @@ export type GetVariantsSchema = z.infer<typeof getVariantsSchema>
 
 // Schema for deleting variants
 export const deleteVariantsSchema = z.object({
-  ids: z.array(z.object({
-    id: z.number(),
-    category: z.enum(["COLOR", "SIZE", "CUSTOM"]),
-  })),
+  ids: z.array(
+    z.object({
+      id: z.number(),
+      category: z.enum(["COLOR", "SIZE", "CUSTOM"]),
+    })
+  ),
 })
 
 export type DeleteVariantsSchema = z.infer<typeof deleteVariantsSchema>
@@ -140,7 +168,11 @@ export type CreateColorVariantInput = z.infer<typeof createColorVariantSchema>
 export type UpdateColorVariantInput = z.infer<typeof updateColorVariantSchema>
 export type CreateSizeVariantInput = z.infer<typeof createSizeVariantSchema>
 export type UpdateSizeVariantInput = z.infer<typeof updateSizeVariantSchema>
-export type CreateCustomVariantTypeInput = z.infer<typeof createCustomVariantTypeSchema>
-export type UpdateCustomVariantTypeInput = z.infer<typeof updateCustomVariantTypeSchema>
+export type CreateCustomVariantTypeInput = z.infer<
+  typeof createCustomVariantTypeSchema
+>
+export type UpdateCustomVariantTypeInput = z.infer<
+  typeof updateCustomVariantTypeSchema
+>
 export type DeleteVariantInput = z.infer<typeof deleteVariantSchema>
 export type VariantFormInput = z.infer<typeof variantFormSchema>

@@ -2,26 +2,28 @@
 
 import * as React from "react"
 import Link from "next/link"
-import type { ColumnDef } from "@tanstack/react-table"
-import { 
-  MoreHorizontal, 
-  Eye, 
-  Trash2, 
-  FileText, 
-  Flag, 
-  Building, 
+import {
+  Building,
+  Calculator,
   CalendarIcon,
   Check,
-  X,
+  Eye,
+  FileText,
+  Flag,
+  MoreHorizontal,
   Package,
-  Calculator,
+  Trash2,
+  X,
 } from "lucide-react"
 
-import type { 
-  StockRequestTableData, 
-  StockRequestRowAction, 
-  StockRequestTableConfig 
+import type { ColumnDef } from "@tanstack/react-table"
+import type {
+  StockRequestRowAction,
+  StockRequestTableConfig,
+  StockRequestTableData,
 } from "../_lib/types"
+
+import { formatDate } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -34,7 +36,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
-import { formatDate } from "@/lib/utils"
 
 // Status badge component
 function StockRequestStatusBadge({ status }: { status: string }) {
@@ -81,13 +82,11 @@ function StockRequestStatusBadge({ status }: { status: string }) {
     },
   }
 
-  const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.PENDING
+  const config =
+    statusConfig[status as keyof typeof statusConfig] || statusConfig.PENDING
 
   return (
-    <Badge 
-      variant={config.variant}
-      className={config.className}
-    >
+    <Badge variant={config.variant} className={config.className}>
       {config.label}
     </Badge>
   )
@@ -114,20 +113,21 @@ function StockRequestPriorityBadge({ priority }: { priority: string }) {
     },
   }
 
-  const config = priorityConfig[priority as keyof typeof priorityConfig] || priorityConfig.NORMAL
+  const config =
+    priorityConfig[priority as keyof typeof priorityConfig] ||
+    priorityConfig.NORMAL
 
   return (
-    <Badge 
-      variant="outline"
-      className={config.className}
-    >
+    <Badge variant="outline" className={config.className}>
       {config.label}
     </Badge>
   )
 }
 
 interface GetStockRequestsTableColumnsProps {
-  setRowAction: React.Dispatch<React.SetStateAction<StockRequestRowAction | null>>
+  setRowAction: React.Dispatch<
+    React.SetStateAction<StockRequestRowAction | null>
+  >
   statusCounts: Record<string, number>
   priorityCounts: Record<string, number>
   sourceTypeCounts: Record<string, number>
@@ -145,7 +145,6 @@ export function getStockRequestsTableColumns({
   sourceWarehouses,
   config,
 }: GetStockRequestsTableColumnsProps): ColumnDef<StockRequestTableData>[] {
-  
   // Define all possible columns
   const allColumns: ColumnDef<StockRequestTableData>[] = [
     {
@@ -174,13 +173,14 @@ export function getStockRequestsTableColumns({
     },
     {
       id: "search",
-      accessorFn: (row) => `${row.requestNumber} ${row.requestNotes || ""} ${row.adminNotes || ""}`,
+      accessorFn: (row) =>
+        `${row.requestNumber} ${row.requestNotes || ""} ${row.adminNotes || ""}`,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Request" />
       ),
       cell: ({ row }) => {
         return (
-          <Link 
+          <Link
             href={`/dashboards/admin/stock-requests/${row.original.id}`}
             className="flex items-center space-x-3 hover:bg-muted/50 rounded-md p-1 -m-1 transition-colors"
           >
@@ -215,7 +215,7 @@ export function getStockRequestsTableColumns({
       ),
       cell: ({ row }) => {
         return (
-          <Link 
+          <Link
             href={`${config.baseUrl}/${row.original.id}`}
             className="flex space-x-2 hover:text-primary transition-colors"
           >
@@ -283,7 +283,9 @@ export function getStockRequestsTableColumns({
         return (
           <div className="flex flex-col gap-1">
             <span className="font-medium">{warehouse.name}</span>
-            <span className="text-xs text-muted-foreground">{warehouse.city}</span>
+            <span className="text-xs text-muted-foreground">
+              {warehouse.city}
+            </span>
           </div>
         )
       },
@@ -309,10 +311,12 @@ export function getStockRequestsTableColumns({
       cell: ({ row }) => {
         const sourceType = row.getValue("sourceType") as string
         const sourceWarehouse = row.original.sourceWarehouse
-        
+
         return (
           <div className="flex flex-col gap-1">
-            <Badge variant={sourceType === "MAIN_STOCK" ? "default" : "secondary"}>
+            <Badge
+              variant={sourceType === "MAIN_STOCK" ? "default" : "secondary"}
+            >
               {sourceType === "MAIN_STOCK" ? "Main Stock" : "Warehouse"}
             </Badge>
             {sourceWarehouse && (
@@ -326,12 +330,14 @@ export function getStockRequestsTableColumns({
       meta: {
         label: "Source Type",
         variant: "multiSelect",
-        options: Object.entries(sourceTypeCounts).map(([sourceType, count]) => ({
-          label: sourceType === "MAIN_STOCK" ? "Main Stock" : "Warehouse",
-          value: sourceType,
-          count,
-          icon: Building,
-        })),
+        options: Object.entries(sourceTypeCounts).map(
+          ([sourceType, count]) => ({
+            label: sourceType === "MAIN_STOCK" ? "Main Stock" : "Warehouse",
+            value: sourceType,
+            count,
+            icon: Building,
+          })
+        ),
         icon: Building,
       },
       enableColumnFilter: true,
@@ -345,17 +351,15 @@ export function getStockRequestsTableColumns({
       cell: ({ row }) => {
         const sourceWarehouse = row.original.sourceWarehouse
         if (!sourceWarehouse) {
-          return (
-            <Badge variant="default">
-              Main Stock
-            </Badge>
-          )
+          return <Badge variant="default">Main Stock</Badge>
         }
-        
+
         return (
           <div className="flex flex-col gap-1">
             <span className="font-medium">{sourceWarehouse.name}</span>
-            <span className="text-xs text-muted-foreground">{sourceWarehouse.city}</span>
+            <span className="text-xs text-muted-foreground">
+              {sourceWarehouse.city}
+            </span>
           </div>
         )
       },
@@ -363,13 +367,18 @@ export function getStockRequestsTableColumns({
         label: "Source Warehouse",
         variant: "multiSelect",
         options: [
-          { label: "Main Stock", value: "Main Stock", count: 0, icon: Building },
+          {
+            label: "Main Stock",
+            value: "Main Stock",
+            count: 0,
+            icon: Building,
+          },
           ...sourceWarehouses.map((warehouse) => ({
             label: warehouse.name,
             value: warehouse.name,
             count: 0, // TODO: Calculate counts
             icon: Building,
-          }))
+          })),
         ],
         icon: Building,
       },
@@ -377,7 +386,8 @@ export function getStockRequestsTableColumns({
     },
     {
       id: "requester",
-      accessorFn: (row) => `${row.requester.firstName} ${row.requester.lastName}`,
+      accessorFn: (row) =>
+        `${row.requester.firstName} ${row.requester.lastName}`,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Requester" />
       ),
@@ -403,13 +413,19 @@ export function getStockRequestsTableColumns({
       ),
       cell: ({ row }) => {
         const items = row.original.items
-        const totalRequested = items.reduce((sum, item) => sum + item.requestedQuantity, 0)
-        const totalApproved = items.reduce((sum, item) => sum + (item.approvedQuantity || 0), 0)
-        
+        const totalRequested = items.reduce(
+          (sum, item) => sum + item.requestedQuantity,
+          0
+        )
+        const totalApproved = items.reduce(
+          (sum, item) => sum + (item.approvedQuantity || 0),
+          0
+        )
+
         return (
           <div className="flex flex-col gap-1">
             <span className="font-medium">
-              {items.length} item{items.length !== 1 ? 's' : ''}
+              {items.length} item{items.length !== 1 ? "s" : ""}
             </span>
             <span className="text-xs text-muted-foreground">
               {totalRequested} requested
@@ -460,7 +476,7 @@ export function getStockRequestsTableColumns({
                   View Details
                 </Link>
               </DropdownMenuItem>
-              
+
               {/* Admin-only actions */}
               {config.showAdminActions && status === "PENDING" && (
                 <>
@@ -484,7 +500,7 @@ export function getStockRequestsTableColumns({
                   </DropdownMenuItem>
                 </>
               )}
-              
+
               {config.showAdminActions && status === "APPROVED" && (
                 <DropdownMenuItem
                   onSelect={() => {
@@ -496,7 +512,7 @@ export function getStockRequestsTableColumns({
                   Mark as Fulfilled
                 </DropdownMenuItem>
               )}
-              
+
               {/* All actions for both admin and warehouse contexts */}
               {(config.showWarehouseActions || config.showAdminActions) && (
                 <>
@@ -530,7 +546,10 @@ export function getStockRequestsTableColumns({
                           setShowDropdown(false)
                         }}
                       >
-                        <Calculator className="mr-2 size-4" aria-hidden="true" />
+                        <Calculator
+                          className="mr-2 size-4"
+                          aria-hidden="true"
+                        />
                         Partial Approval
                       </DropdownMenuItem>
                       <DropdownMenuItem
@@ -545,7 +564,8 @@ export function getStockRequestsTableColumns({
                     </>
                   )}
                   {/* Start fulfillment for approved requests */}
-                  {(status === "APPROVED" || status === "PARTIALLY_APPROVED") && (
+                  {(status === "APPROVED" ||
+                    status === "PARTIALLY_APPROVED") && (
                     <DropdownMenuItem
                       onSelect={() => {
                         setRowAction({ row, variant: "fulfill" })
@@ -570,7 +590,7 @@ export function getStockRequestsTableColumns({
                   )}
                 </>
               )}
-              
+
               {/* Common actions */}
               {config.showAdminActions && (
                 <>
@@ -599,7 +619,7 @@ export function getStockRequestsTableColumns({
   return allColumns.filter((column) => {
     const columnId = column.id
 
-    // For warehouse context, hide the "requestingWarehouse" column 
+    // For warehouse context, hide the "requestingWarehouse" column
     // since all requests are TO the current warehouse
     if (config.context === "warehouse" && columnId === "requestingWarehouse") {
       return false

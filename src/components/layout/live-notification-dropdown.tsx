@@ -4,6 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { useParams, usePathname, useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
+import { toast } from "sonner"
 import {
   Bell,
   BellOff,
@@ -18,8 +19,8 @@ import {
 import type { DictionaryType } from "@/lib/get-dictionary"
 
 import { cn, formatDistance } from "@/lib/utils"
-import { useMediaQuery } from "@/hooks/use-media-query"
 
+import { useMediaQuery } from "@/hooks/use-media-query"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -30,7 +31,6 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
-import { toast } from "sonner"
 
 interface Notification {
   id: string
@@ -197,8 +197,8 @@ export function LiveNotificationDropdown({
           if (registration?.active) {
             setServiceWorkerActive(true)
           } else {
-            navigator.serviceWorker
-              .ready.then((reg) => {
+            navigator.serviceWorker.ready
+              .then((reg) => {
                 if (reg.active) {
                   setServiceWorkerActive(true)
                 }
@@ -257,8 +257,7 @@ export function LiveNotificationDropdown({
 
   // Listen for push messages from Service Worker
   React.useEffect(() => {
-    if (typeof window === "undefined" || !("serviceWorker" in navigator))
-      return
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return
 
     const handleMessage = (event: MessageEvent) => {
       if (event.data?.type === "PUSH_NOTIFICATION") {
@@ -436,7 +435,7 @@ export function LiveNotificationDropdown({
       </PopoverTrigger>
 
       <PopoverContent
-        className="w-[360px] p-0 rounded-xl shadow-xl border-border/50 " 
+        className="w-[360px] p-0 rounded-xl shadow-xl border-border/50 "
         align="start"
         sideOffset={8}
       >
@@ -444,7 +443,11 @@ export function LiveNotificationDropdown({
         <div className="px-4 py-3">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-bold">Notifications</h2>
-            <Button variant="ghost" size="icon" className="rounded-full h-8 w-8">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="rounded-full h-8 w-8"
+            >
               <Settings className="h-4 w-4" />
             </Button>
           </div>
@@ -519,7 +522,9 @@ export function LiveNotificationDropdown({
                 <Bell className="h-8 w-8 opacity-50" />
               </div>
               <p className="text-base font-medium">
-                {filter === "unread" ? "No unread notifications" : "No notifications yet"}
+                {filter === "unread"
+                  ? "No unread notifications"
+                  : "No notifications yet"}
               </p>
               <p className="text-sm mt-1 opacity-70">
                 {filter === "unread"

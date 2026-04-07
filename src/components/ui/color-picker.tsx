@@ -1,8 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { Input } from "@/components/ui/input"
+
 import { cn } from "@/lib/utils"
+
+import { Input } from "@/components/ui/input"
 
 interface ColorPickerProps {
   value?: string
@@ -11,7 +13,12 @@ interface ColorPickerProps {
   disabled?: boolean
 }
 
-export function ColorPicker({ value = "#000000", onChange, className, disabled }: ColorPickerProps) {
+export function ColorPicker({
+  value = "#000000",
+  onChange,
+  className,
+  disabled,
+}: ColorPickerProps) {
   const handleColorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newColor = e.target.value
     onChange?.(newColor)

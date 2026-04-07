@@ -209,9 +209,7 @@ export function OrderProductGrid({
         <div className="relative min-w-0 flex-1">
           <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder={
-              searchDictionary?.placeholder ?? "Search products..."
-            }
+            placeholder={searchDictionary?.placeholder ?? "Search products..."}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="h-9 pl-8 text-sm"
@@ -226,9 +224,7 @@ export function OrderProductGrid({
           <SelectTrigger className="h-9 w-auto shrink-0 gap-1.5 text-sm">
             <Filter className="h-3.5 w-3.5 text-muted-foreground" />
             <SelectValue
-              placeholder={
-                filtersDictionary?.categoryPlaceholder ?? "All"
-              }
+              placeholder={filtersDictionary?.categoryPlaceholder ?? "All"}
             />
           </SelectTrigger>
           <SelectContent>

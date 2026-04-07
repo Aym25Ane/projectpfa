@@ -1,9 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { Trash } from "lucide-react"
 import { toast } from "sonner"
+import { Trash } from "lucide-react"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type { ProductTableData } from "./products-table-columns"
 
 import { Button } from "@/components/ui/button"
@@ -19,7 +20,6 @@ import {
 } from "@/components/ui/dialog"
 import { Icons } from "@/components/icons"
 import { deleteProducts } from "../_lib/actions"
-import type { DictionaryType } from "@/lib/get-dictionary"
 
 interface DeleteProductsDialogProps {
   products: ProductTableData[]
@@ -65,7 +65,10 @@ export function DeleteProductsDialog({
         <DialogTrigger asChild>
           <Button variant="outline" size="sm">
             <Trash className="mr-2 size-4" aria-hidden="true" />
-            {dictionary.deleteDialog.deleteButtonWithCount.replace("{count}", String(products.length))}
+            {dictionary.deleteDialog.deleteButtonWithCount.replace(
+              "{count}",
+              String(products.length)
+            )}
           </Button>
         </DialogTrigger>
       ) : null}
@@ -75,12 +78,17 @@ export function DeleteProductsDialog({
           <DialogDescription>
             {dictionary.deleteDialog.description
               .replace("{count}", String(products.length))
-              .replace("{count, plural, one {product} other {products}}", products.length === 1 ? "product" : "products")}
+              .replace(
+                "{count, plural, one {product} other {products}}",
+                products.length === 1 ? "product" : "products"
+              )}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2 sm:space-x-0">
           <DialogClose asChild>
-            <Button variant="outline">{dictionary.deleteDialog.cancelButton}</Button>
+            <Button variant="outline">
+              {dictionary.deleteDialog.cancelButton}
+            </Button>
           </DialogClose>
           <Button
             aria-label={dictionary.actions.delete}
@@ -94,7 +102,10 @@ export function DeleteProductsDialog({
                 aria-hidden="true"
               />
             )}
-            {dictionary.deleteDialog.deleteButton.replace("{count}", String(products.length))}
+            {dictionary.deleteDialog.deleteButton.replace(
+              "{count}",
+              String(products.length)
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>

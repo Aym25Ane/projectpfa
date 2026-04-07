@@ -27,13 +27,14 @@ import {
   X,
 } from "lucide-react"
 
+import styles from "./landing-page-client.module.css"
+
 import type { LocaleType } from "@/types"
 import type { Session } from "next-auth"
 
 import { getUserDashboardUrl } from "@/lib/dashboard-redirect"
 import { ensureLocalizedPathname } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
-import styles from "./landing-page-client.module.css"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -71,7 +72,11 @@ const scaleIn = {
 function SectionBg() {
   return (
     <div className={styles.sectionBg}>
-      <svg viewBox="0 0 1440 900" preserveAspectRatio="none" className={styles.sectionBgSvg}>
+      <svg
+        viewBox="0 0 1440 900"
+        preserveAspectRatio="none"
+        className={styles.sectionBgSvg}
+      >
         <defs>
           <radialGradient id="redTint" cx="0%" cy="30%" r="80%">
             <stop offset="0%" stopColor="#E63946" stopOpacity="0.06" />
@@ -253,9 +258,7 @@ function Navbar({
 
                 {dashboardUrl ? (
                   <Link href={dashboardUrl} className={styles.mobilePrimaryBtn}>
-                    <span>
-                      {t.dashboard || "Dashboard"}
-                    </span>
+                    <span>{t.dashboard || "Dashboard"}</span>
                   </Link>
                 ) : (
                   <div className={styles.mobileAuthList}>
@@ -330,10 +333,7 @@ function HeroSection({
             variants={staggerContainer}
             className={cn(styles.heroLeft, isRtl && "lg:order-2")}
           >
-            <motion.h1
-              variants={fadeInUp}
-              className={styles.heroTitle}
-            >
+            <motion.h1 variants={fadeInUp} className={styles.heroTitle}>
               <span className={styles.heroTitleRed}>
                 {t.title || "Sell More,"}
               </span>{" "}
@@ -342,10 +342,7 @@ function HeroSection({
               </span>
             </motion.h1>
 
-            <motion.p
-              variants={fadeInUp}
-              className={styles.heroSubtitleStrong}
-            >
+            <motion.p variants={fadeInUp} className={styles.heroSubtitleStrong}>
               {subtitleText || subtitleRaw}
             </motion.p>
 
@@ -375,13 +372,11 @@ function HeroSection({
               )}
             </motion.div>
 
-            <motion.div
-              variants={fadeInUp}
-              className={styles.statsRow}
-            >
+            <motion.div variants={fadeInUp} className={styles.statsRow}>
               <div className={styles.statCard}>
                 <div className={styles.statValue}>
-                  <Warehouse className="w-5 h-5" /> {statsT?.warehouses?.value || "3+"}
+                  <Warehouse className="w-5 h-5" />{" "}
+                  {statsT?.warehouses?.value || "3+"}
                 </div>
                 <div className={styles.statLabel}>
                   {statsT?.warehouses?.label || "Warehouses"}
@@ -389,7 +384,8 @@ function HeroSection({
               </div>
               <div className={styles.statCard}>
                 <div className={styles.statValue}>
-                  <Check className="w-5 h-5" /> {statsT?.sellers?.value || "500+"}
+                  <Check className="w-5 h-5" />{" "}
+                  {statsT?.sellers?.value || "500+"}
                 </div>
                 <div className={styles.statLabel}>
                   {statsT?.sellers?.label || "Active Sellers"}
@@ -397,7 +393,8 @@ function HeroSection({
               </div>
               <div className={styles.statCard}>
                 <div className={styles.statValue}>
-                  <TrendingUp className="w-5 h-5" /> {statsT?.cities?.value || "50+"}
+                  <TrendingUp className="w-5 h-5" />{" "}
+                  {statsT?.cities?.value || "50+"}
                 </div>
                 <div className={styles.statLabel}>
                   {statsT?.cities?.label || "Cities Covered"}
@@ -414,7 +411,11 @@ function HeroSection({
           >
             <motion.div
               animate={{ y: [0, -6, 0] }}
-              transition={{ repeat: Infinity, duration: 3.5, ease: "easeInOut" }}
+              transition={{
+                repeat: Infinity,
+                duration: 3.5,
+                ease: "easeInOut",
+              }}
               className={styles.savingBadge}
             >
               <span className={styles.savingBadgeIcon}>
@@ -445,10 +446,7 @@ function HowItWorksSection({
   const stepIcons = [Users, Package, TrendingUp]
 
   return (
-    <section
-      id="how-it-works"
-      className={styles.section}
-    >
+    <section id="how-it-works" className={styles.section}>
       <SectionBg />
       <div className={styles.sectionInner}>
         <motion.div
@@ -458,16 +456,10 @@ function HowItWorksSection({
           variants={staggerContainer}
           className="text-center mb-16"
         >
-          <motion.h2
-            variants={fadeInUp}
-            className={styles.sectionTitle}
-          >
+          <motion.h2 variants={fadeInUp} className={styles.sectionTitle}>
             {t.title || "How It Works"}
           </motion.h2>
-          <motion.p
-            variants={fadeInUp}
-            className={styles.sectionSubtitle}
-          >
+          <motion.p variants={fadeInUp} className={styles.sectionSubtitle}>
             {t.subtitle || "Start selling in three simple steps"}
           </motion.p>
         </motion.div>
@@ -482,14 +474,32 @@ function HowItWorksSection({
           {steps.map((step: any, index: number) => {
             const Icon = stepIcons[index] || Package
             const accentColors = [
-              { num: "text-red-600/15", icon: "text-red-600", hover: "hover:border-red-200" },
-              { num: "text-green-600/15", icon: "text-green-700", hover: "hover:border-green-200" },
-              { num: "text-red-600/15", icon: "text-red-600", hover: "hover:border-red-200" },
+              {
+                num: "text-red-600/15",
+                icon: "text-red-600",
+                hover: "hover:border-red-200",
+              },
+              {
+                num: "text-green-600/15",
+                icon: "text-green-700",
+                hover: "hover:border-green-200",
+              },
+              {
+                num: "text-red-600/15",
+                icon: "text-red-600",
+                hover: "hover:border-red-200",
+              },
             ]
             const accent = accentColors[index] || accentColors[0]
             return (
               <motion.div key={index} variants={scaleIn}>
-                <div className={cn("group relative h-full bg-white rounded-3xl p-8 border border-slate-200/80", accent.hover, "transition-all duration-300 hover:shadow-xl hover:shadow-slate-900/5")}>
+                <div
+                  className={cn(
+                    "group relative h-full bg-white rounded-3xl p-8 border border-slate-200/80",
+                    accent.hover,
+                    "transition-all duration-300 hover:shadow-xl hover:shadow-slate-900/5"
+                  )}
+                >
                   <div className="absolute top-0 right-0 p-6 opacity-100 group-hover:opacity-100 transition-opacity">
                     <span className={cn("text-8xl font-bold", accent.num)}>
                       {index + 1}
@@ -547,16 +557,10 @@ function BenefitsSection({
           variants={staggerContainer}
           className="text-center mb-16"
         >
-          <motion.h2
-            variants={fadeInUp}
-            className={styles.sectionTitle}
-          >
+          <motion.h2 variants={fadeInUp} className={styles.sectionTitle}>
             {t.title || "Why Choose Us"}
           </motion.h2>
-          <motion.p
-            variants={fadeInUp}
-            className={styles.sectionSubtitle}
-          >
+          <motion.p variants={fadeInUp} className={styles.sectionSubtitle}>
             {t.subtitle || "Everything you need to grow your business"}
           </motion.p>
         </motion.div>
@@ -575,8 +579,20 @@ function BenefitsSection({
               <motion.div key={index} variants={fadeInUp}>
                 <Card className="h-full bg-white border-slate-200/80 hover:border-red-200 transition-all duration-300 group hover:shadow-lg hover:shadow-slate-900/5">
                   <CardContent className="p-8">
-                    <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center mb-6 transition-colors duration-300", isEven ? "bg-red-50 group-hover:bg-red-600" : "bg-green-50 group-hover:bg-green-700")}>
-                      <Icon className={cn("w-6 h-6 group-hover:text-white transition-colors duration-300", isEven ? "text-red-600" : "text-green-700")} />
+                    <div
+                      className={cn(
+                        "w-12 h-12 rounded-xl flex items-center justify-center mb-6 transition-colors duration-300",
+                        isEven
+                          ? "bg-red-50 group-hover:bg-red-600"
+                          : "bg-green-50 group-hover:bg-green-700"
+                      )}
+                    >
+                      <Icon
+                        className={cn(
+                          "w-6 h-6 group-hover:text-white transition-colors duration-300",
+                          isEven ? "text-red-600" : "text-green-700"
+                        )}
+                      />
                     </div>
                     <h3 className="text-lg font-bold mb-3 text-slate-900">
                       {item.title || "Benefit " + (index + 1)}
@@ -621,16 +637,10 @@ function WarehouseSection({
           variants={staggerContainer}
           className="text-center mb-16"
         >
-          <motion.h2
-            variants={fadeInUp}
-            className={styles.sectionTitle}
-          >
+          <motion.h2 variants={fadeInUp} className={styles.sectionTitle}>
             {t.title || "Our Warehouses"}
           </motion.h2>
-          <motion.p
-            variants={fadeInUp}
-            className={styles.sectionSubtitle}
-          >
+          <motion.p variants={fadeInUp} className={styles.sectionSubtitle}>
             {t.subtitle || "Strategic locations across Morocco"}
           </motion.p>
         </motion.div>
@@ -746,9 +756,7 @@ function TestimonialSection({
                 <div className="font-bold text-xl text-slate-900">
                   {t.author || "Souad M."}
                 </div>
-                <div className="text-slate-600 mt-1">
-                  {t.role || "Seller"}
-                </div>
+                <div className="text-slate-600 mt-1">{t.role || "Seller"}</div>
                 <div className="flex items-center justify-center gap-1 text-sm text-red-600 mt-2">
                   <MapPin className="w-3 h-3" />
                   {t.city || "Fès"}
@@ -785,16 +793,10 @@ function FAQSection({
           variants={staggerContainer}
           className="text-center mb-16"
         >
-          <motion.h2
-            variants={fadeInUp}
-            className={styles.sectionTitle}
-          >
+          <motion.h2 variants={fadeInUp} className={styles.sectionTitle}>
             {t.title || "Frequently Asked Questions"}
           </motion.h2>
-          <motion.p
-            variants={fadeInUp}
-            className={styles.sectionSubtitle}
-          >
+          <motion.p variants={fadeInUp} className={styles.sectionSubtitle}>
             {t.subtitle || "Got questions? We have answers."}
           </motion.p>
         </motion.div>
@@ -991,10 +993,7 @@ export default function LandingPageClient({
   return (
     <div
       dir={lang === "ar" ? "rtl" : "ltr"}
-      className={cn(
-        styles.pageRoot,
-        lang === "ar" && styles.rtl
-      )}
+      className={cn(styles.pageRoot, lang === "ar" && styles.rtl)}
     >
       <Navbar dictionary={dictionary} lang={lang} dashboardUrl={dashboardUrl} />
       <HeroSection

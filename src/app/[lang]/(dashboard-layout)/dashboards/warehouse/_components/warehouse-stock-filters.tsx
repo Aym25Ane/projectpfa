@@ -2,6 +2,9 @@
 
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { Filter, Package, Search, X } from "lucide-react"
+
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -11,8 +14,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
-import { X, Search, Package, Filter } from "lucide-react"
 
 interface Category {
   id: number
@@ -24,11 +25,15 @@ interface WarehouseStockFiltersProps {
   categories: Category[]
 }
 
-export function WarehouseStockFilters({ categories }: WarehouseStockFiltersProps) {
+export function WarehouseStockFilters({
+  categories,
+}: WarehouseStockFiltersProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  
-  const [searchValue, setSearchValue] = React.useState(searchParams.get("search") || "")
+
+  const [searchValue, setSearchValue] = React.useState(
+    searchParams.get("search") || ""
+  )
 
   const currentSearch = searchParams.get("search") || ""
   const currentCategory = searchParams.get("category") || "all"
@@ -36,24 +41,27 @@ export function WarehouseStockFilters({ categories }: WarehouseStockFiltersProps
   const currentSort = searchParams.get("sort") || "name"
   const currentOrder = searchParams.get("order") || "asc"
 
-  const updateParams = React.useCallback((updates: Record<string, string | null>) => {
-    const params = new URLSearchParams(searchParams)
-    
-    Object.entries(updates).forEach(([key, value]) => {
-      if (value === null || value === "" || value === "all") {
-        params.delete(key)
-      } else {
-        params.set(key, value)
+  const updateParams = React.useCallback(
+    (updates: Record<string, string | null>) => {
+      const params = new URLSearchParams(searchParams)
+
+      Object.entries(updates).forEach(([key, value]) => {
+        if (value === null || value === "" || value === "all") {
+          params.delete(key)
+        } else {
+          params.set(key, value)
+        }
+      })
+
+      // Reset to first page when filters change
+      if (Object.keys(updates).some((key) => key !== "page")) {
+        params.delete("page")
       }
-    })
-    
-    // Reset to first page when filters change
-    if (Object.keys(updates).some(key => key !== "page")) {
-      params.delete("page")
-    }
-    
-    router.replace(`${window.location.pathname}?${params.toString()}`)
-  }, [searchParams, router])
+
+      router.replace(`${window.location.pathname}?${params.toString()}`)
+    },
+    [searchParams, router]
+  )
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -71,7 +79,8 @@ export function WarehouseStockFilters({ categories }: WarehouseStockFiltersProps
     })
   }
 
-  const hasActiveFilters = currentSearch || currentCategory !== "all" || currentStockLevel !== "all"
+  const hasActiveFilters =
+    currentSearch || currentCategory !== "all" || currentStockLevel !== "all"
 
   return (
     <div className="space-y-4">
@@ -171,8 +180,10 @@ export function WarehouseStockFilters({ categories }: WarehouseStockFiltersProps
       {/* Active Filters Display */}
       {hasActiveFilters && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-muted-foreground">Active filters:</span>
-          
+          <span className="text-sm font-medium text-muted-foreground">
+            Active filters:
+          </span>
+
           {currentSearch && (
             <Badge variant="secondary" className="gap-1">
               Search: {currentSearch}
@@ -189,10 +200,12 @@ export function WarehouseStockFilters({ categories }: WarehouseStockFiltersProps
               </Button>
             </Badge>
           )}
-          
+
           {currentCategory !== "all" && (
             <Badge variant="secondary" className="gap-1">
-              Category: {categories.find(c => c.slug === currentCategory)?.name || currentCategory}
+              Category:{" "}
+              {categories.find((c) => c.slug === currentCategory)?.name ||
+                currentCategory}
               <Button
                 variant="ghost"
                 size="sm"
@@ -203,7 +216,7 @@ export function WarehouseStockFilters({ categories }: WarehouseStockFiltersProps
               </Button>
             </Badge>
           )}
-          
+
           {currentStockLevel !== "all" && (
             <Badge variant="secondary" className="gap-1">
               Stock: {currentStockLevel.replace("-", " ")}

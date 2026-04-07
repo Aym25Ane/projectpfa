@@ -1,15 +1,14 @@
 "use client"
 
 import * as React from "react"
-import type { Row } from "@tanstack/react-table"
-import type { ColumnDef } from "@tanstack/react-table"
+
+import type { ExtendedColumnSort } from "@/types/data-table"
+import type { ColumnDef, Row } from "@tanstack/react-table"
 
 import { useDataTable } from "@/hooks/use-data-table"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
-
-import type { ExtendedColumnSort } from "@/types/data-table"
 
 // Base stock request data type
 export type BaseStockRequestTableData = {
@@ -76,7 +75,9 @@ export function SharedStockRequestsTable<T = BaseStockRequestTableData>({
   actionBar,
   rowActions,
   enableAdvancedFilter = false,
-  initialSorting = [{ id: "createdAt" as Extract<keyof T, string>, desc: true }],
+  initialSorting = [
+    { id: "createdAt" as Extract<keyof T, string>, desc: true },
+  ],
 }: SharedStockRequestsTableProps<T>) {
   const { table } = useDataTable({
     data,
@@ -87,22 +88,20 @@ export function SharedStockRequestsTable<T = BaseStockRequestTableData>({
       sorting: initialSorting,
       columnPinning: { right: ["actions"] },
     },
-    getRowId: (originalRow) => (originalRow as BaseStockRequestTableData).id.toString(),
+    getRowId: (originalRow) =>
+      (originalRow as BaseStockRequestTableData).id.toString(),
     shallow: false,
     clearOnDefault: true,
   })
 
   return (
     <>
-      <DataTable
-        table={table}
-        actionBar={actionBar}
-      >
+      <DataTable table={table} actionBar={actionBar}>
         <DataTableToolbar table={table}>
           <DataTableSortList table={table} align="end" />
         </DataTableToolbar>
       </DataTable>
-      
+
       {rowActions}
     </>
   )

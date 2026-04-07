@@ -22,7 +22,7 @@ export interface WarehouseStats {
 
 export interface StockMovementHistory {
   id: number
-  type: 'IN' | 'OUT' | 'TRANSFER' | 'ADJUSTMENT'
+  type: "IN" | "OUT" | "TRANSFER" | "ADJUSTMENT"
   quantity: number
   fromLocation?: string
   toLocation?: string

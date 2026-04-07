@@ -1,10 +1,10 @@
 import { Suspense } from "react"
+
 import type { Metadata } from "next"
 
-import { Shell } from "@/components/shell"
-import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import MainStockContent from "./_components/main-stock-content"
-
+import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
+import { Shell } from "@/components/shell"
 
 export const metadata: Metadata = {
   title: "Main Stock Overview",
@@ -22,7 +22,9 @@ interface MainStockPageProps {
   }>
 }
 
-export default async function MainStockPage({ searchParams }: MainStockPageProps) {
+export default async function MainStockPage({
+  searchParams,
+}: MainStockPageProps) {
   const params = await searchParams
 
   return (
@@ -40,7 +42,10 @@ export default async function MainStockPage({ searchParams }: MainStockPageProps
             <div className="space-y-6">
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-24 rounded-lg bg-muted animate-pulse" />
+                  <div
+                    key={i}
+                    className="h-24 rounded-lg bg-muted animate-pulse"
+                  />
                 ))}
               </div>
               <DataTableSkeleton columnCount={6} rowCount={8} />

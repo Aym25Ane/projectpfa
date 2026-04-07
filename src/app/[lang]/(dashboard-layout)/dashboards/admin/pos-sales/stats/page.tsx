@@ -4,6 +4,9 @@ import { BarChart3 } from "lucide-react"
 import type { DateRangePreset } from "@/components/dashboards/pos-sales/_lib/types"
 import type { Metadata } from "next"
 
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
+
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -16,8 +19,6 @@ import {
   getWarehousesForStats,
 } from "@/components/dashboards/pos-sales/_lib/queries"
 import { Shell } from "@/components/shell"
-import { getDictionary } from "@/lib/get-dictionary"
-import { resolveLocaleParam } from "@/lib/locale"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
@@ -278,7 +279,9 @@ export default async function AdminPOSSalesStatsPage({
       : undefined
 
   // Get warehouseId from search params (undefined means all warehouses)
-  const warehouseIdParam = resolvedSearchParams.warehouseId as string | undefined
+  const warehouseIdParam = resolvedSearchParams.warehouseId as
+    | string
+    | undefined
   const warehouseId = warehouseIdParam
     ? parseInt(warehouseIdParam, 10)
     : undefined
@@ -305,8 +308,10 @@ export default async function AdminPOSSalesStatsPage({
             </h1>
             <p className="text-sm text-muted-foreground">
               {selectedWarehouse
-                ? statsDictionary.analyticsForWarehouse
-                    .replace("{warehouse}", selectedWarehouse.name)
+                ? statsDictionary.analyticsForWarehouse.replace(
+                    "{warehouse}",
+                    selectedWarehouse.name
+                  )
                 : statsDictionary.analyticsAllWarehouses}
             </p>
           </div>

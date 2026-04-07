@@ -1,7 +1,21 @@
 "use client"
 
 import * as React from "react"
+import {
+  CalendarIcon,
+  Edit2,
+  Hash,
+  MoreHorizontal,
+  Palette,
+  Tag,
+  Trash2,
+} from "lucide-react"
+
 import type { ColumnDef } from "@tanstack/react-table"
+import type { VariantWithCategory } from "../types"
+import { VariantCategory } from "../types"
+
+import { formatDate } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -14,11 +28,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
-import { formatDate } from "@/lib/utils"
-import { Edit2, MoreHorizontal, Trash2, Tag, CalendarIcon, Palette, Hash } from "lucide-react"
-
-import type { VariantWithCategory } from "../types"
-import { VariantCategory } from "../types"
 
 interface GetColumnsProps {
   categoryCounts?: Record<string, number>
@@ -26,7 +35,11 @@ interface GetColumnsProps {
   onDelete?: (variant: VariantWithCategory) => void
 }
 
-export function getColumns({ categoryCounts = {}, onEdit, onDelete }: GetColumnsProps = {}): ColumnDef<VariantWithCategory>[] {
+export function getColumns({
+  categoryCounts = {},
+  onEdit,
+  onDelete,
+}: GetColumnsProps = {}): ColumnDef<VariantWithCategory>[] {
   return [
     {
       id: "select",
@@ -83,61 +96,61 @@ export function getColumns({ categoryCounts = {}, onEdit, onDelete }: GetColumns
     },
     {
       id: "category",
-      accessorKey: "category", 
+      accessorKey: "category",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Category" />
       ),
       cell: ({ row }) => {
         const category = row.getValue("category") as VariantCategory
         const categoryConfig = {
-          [VariantCategory.COLOR]: { 
-            label: "Color", 
+          [VariantCategory.COLOR]: {
+            label: "Color",
             variant: "default" as const,
-            className: "bg-blue-50 text-blue-700 hover:bg-blue-100" 
+            className: "bg-blue-50 text-blue-700 hover:bg-blue-100",
           },
-          [VariantCategory.SIZE]: { 
-            label: "Size", 
+          [VariantCategory.SIZE]: {
+            label: "Size",
             variant: "secondary" as const,
-            className: "bg-green-50 text-green-700 hover:bg-green-100" 
+            className: "bg-green-50 text-green-700 hover:bg-green-100",
           },
-          [VariantCategory.CUSTOM]: { 
-            label: "Custom", 
+          [VariantCategory.CUSTOM]: {
+            label: "Custom",
             variant: "outline" as const,
-            className: "bg-purple-50 text-purple-700 hover:bg-purple-100" 
+            className: "bg-purple-50 text-purple-700 hover:bg-purple-100",
           },
         }
-        
+
         const config = categoryConfig[category]
         return (
-          <Badge 
-            variant={config.variant}
-            className={config.className}
-          >
+          <Badge variant={config.variant} className={config.className}>
             {config.label}
           </Badge>
         )
       },
       filterFn: (row, id, value) => {
         const rowValue = row.getValue(id) as string
-        return Array.isArray(value) 
+        return Array.isArray(value)
           ? value.includes(rowValue)
           : value === rowValue
       },
       meta: {
         label: "Category",
         variant: "multiSelect",
-        options: Object.entries(categoryCounts).length > 0 
-          ? Object.entries(categoryCounts).map(([category, count]) => ({
-              label: category.charAt(0).toUpperCase() + category.slice(1).toLowerCase(),
-              value: category,
-              count,
-              icon: Tag,
-            }))
-          : [
-              { label: "Color", value: "COLOR", icon: Palette },
-              { label: "Size", value: "SIZE", icon: Hash },
-              { label: "Custom", value: "CUSTOM", icon: Tag },
-            ],
+        options:
+          Object.entries(categoryCounts).length > 0
+            ? Object.entries(categoryCounts).map(([category, count]) => ({
+                label:
+                  category.charAt(0).toUpperCase() +
+                  category.slice(1).toLowerCase(),
+                value: category,
+                count,
+                icon: Tag,
+              }))
+            : [
+                { label: "Color", value: "COLOR", icon: Palette },
+                { label: "Size", value: "SIZE", icon: Hash },
+                { label: "Custom", value: "CUSTOM", icon: Tag },
+              ],
         icon: Tag,
       },
       enableColumnFilter: true,
@@ -174,7 +187,10 @@ export function getColumns({ categoryCounts = {}, onEdit, onDelete }: GetColumns
       ),
       cell: ({ row }) => {
         const variant = row.original
-        if (variant.category !== VariantCategory.SIZE || variant.sortOrder === undefined) {
+        if (
+          variant.category !== VariantCategory.SIZE ||
+          variant.sortOrder === undefined
+        ) {
           return <span className="text-muted-foreground">—</span>
         }
         return <span className="font-medium">{variant.sortOrder}</span>

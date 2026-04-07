@@ -1,28 +1,36 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+
+import type { WarehouseWithStats } from "../types"
+
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import type { WarehouseWithStats } from "../types"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 interface WarehouseSelectorProps {
   warehouses: WarehouseWithStats[]
   selectedWarehouseId?: number
 }
 
-export function WarehouseSelector({ 
-  warehouses, 
-  selectedWarehouseId 
+export function WarehouseSelector({
+  warehouses,
+  selectedWarehouseId,
 }: WarehouseSelectorProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
   const handleWarehouseChange = (warehouseId: string) => {
     const params = new URLSearchParams(searchParams.toString())
-    params.set('warehouseId', warehouseId)
+    params.set("warehouseId", warehouseId)
     // Reset page when changing warehouse
-    params.delete('page')
+    params.delete("page")
     router.push(`?${params.toString()}`)
   }
 
@@ -44,7 +52,8 @@ export function WarehouseSelector({
         <div className="flex items-center justify-between">
           <CardTitle>Select Warehouse</CardTitle>
           <Badge variant="outline" className="text-sm">
-            {warehouses.length} active warehouse{warehouses.length !== 1 ? 's' : ''}
+            {warehouses.length} active warehouse
+            {warehouses.length !== 1 ? "s" : ""}
           </Badge>
         </div>
       </CardHeader>
@@ -76,7 +85,10 @@ export function WarehouseSelector({
                       </Badge>
                     )}
                     {warehouse.stats.outOfStockCount > 0 && (
-                      <Badge variant="outline" className="text-xs border-red-500 text-red-500">
+                      <Badge
+                        variant="outline"
+                        className="text-xs border-red-500 text-red-500"
+                      >
                         {warehouse.stats.outOfStockCount} out
                       </Badge>
                     )}

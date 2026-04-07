@@ -2,9 +2,14 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { toast } from "sonner"
+import { Package, Plus, RefreshCw } from "lucide-react"
+
+import type { ProductDetailData, VariantsByColor } from "../types"
+
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -13,10 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Package, Plus, RefreshCw } from "lucide-react"
-import { toast } from "sonner"
 import { refreshProductData } from "../_lib/actions"
-import type { ProductDetailData, VariantsByColor } from "../types"
 
 interface ProductVariantsTableProps {
   product: ProductDetailData
@@ -29,7 +31,7 @@ export function ProductVariantsTable({ product }: ProductVariantsTableProps) {
   // Refresh data manually
   const handleRefresh = React.useCallback(async () => {
     if (isRefreshing) return
-    
+
     setIsRefreshing(true)
     try {
       const result = await refreshProductData(product.id)
@@ -77,7 +79,9 @@ export function ProductVariantsTable({ product }: ProductVariantsTableProps) {
   }, [product.productVariantAssignments])
 
   // Calculate stock totals for each variant
-  const getVariantStock = (assignment: ProductDetailData['productVariantAssignments'][0]) => {
+  const getVariantStock = (
+    assignment: ProductDetailData["productVariantAssignments"][0]
+  ) => {
     let totalStock = 0
     let totalReserved = 0
 
@@ -128,50 +132,61 @@ export function ProductVariantsTable({ product }: ProductVariantsTableProps) {
   }
 
   return (
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center">
-              <Package className="mr-2 h-5 w-5" />
-              Variants Matrix (Color × Size)
-            </CardTitle>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-            >
-              <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
-              {isRefreshing ? 'Refreshing...' : 'Refresh'}
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <Table className="border-collapse min-w-full">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-32 sm:w-40 font-bold text-xs sm:text-sm">Color / Size</TableHead>
-                  {allSizes.map((size) => (
-                    <TableHead key={size} className="text-center font-bold min-w-[100px] sm:min-w-[120px] text-xs sm:text-sm">
-                      {size}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {Object.entries(variantsByColor).map(([colorName, assignments]) => {
-                  const hexCode = assignments[0]?.productVariant.color?.hexCode || "#ccc"
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center">
+            <Package className="mr-2 h-5 w-5" />
+            Variants Matrix (Color × Size)
+          </CardTitle>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+          >
+            <RefreshCw
+              className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`}
+            />
+            {isRefreshing ? "Refreshing..." : "Refresh"}
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="overflow-x-auto">
+          <Table className="border-collapse min-w-full">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-32 sm:w-40 font-bold text-xs sm:text-sm">
+                  Color / Size
+                </TableHead>
+                {allSizes.map((size) => (
+                  <TableHead
+                    key={size}
+                    className="text-center font-bold min-w-[100px] sm:min-w-[120px] text-xs sm:text-sm"
+                  >
+                    {size}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Object.entries(variantsByColor).map(
+                ([colorName, assignments]) => {
+                  const hexCode =
+                    assignments[0]?.productVariant.color?.hexCode || "#ccc"
 
                   return (
                     <TableRow key={colorName}>
                       <TableCell className="font-medium">
                         <div className="flex items-center gap-2 sm:gap-3">
-                          <div 
+                          <div
                             className="w-4 h-4 sm:w-6 sm:h-6 rounded-full border border-border flex-shrink-0"
                             style={{ backgroundColor: hexCode }}
                           />
-                          <span className="text-xs sm:text-sm truncate">{colorName}</span>
+                          <span className="text-xs sm:text-sm truncate">
+                            {colorName}
+                          </span>
                         </div>
                       </TableCell>
 
@@ -182,8 +197,13 @@ export function ProductVariantsTable({ product }: ProductVariantsTableProps) {
 
                         if (!assignment) {
                           return (
-                            <TableCell key={size} className="text-center p-1 sm:p-2">
-                              <div className="text-muted-foreground text-xs sm:text-sm">—</div>
+                            <TableCell
+                              key={size}
+                              className="text-center p-1 sm:p-2"
+                            >
+                              <div className="text-muted-foreground text-xs sm:text-sm">
+                                —
+                              </div>
                             </TableCell>
                           )
                         }
@@ -191,12 +211,19 @@ export function ProductVariantsTable({ product }: ProductVariantsTableProps) {
                         const stock = getVariantStock(assignment)
 
                         return (
-                          <TableCell key={size} className="text-center p-1 sm:p-2">
+                          <TableCell
+                            key={size}
+                            className="text-center p-1 sm:p-2"
+                          >
                             <div className="space-y-1 sm:space-y-2">
                               {/* Stock Information */}
                               <div className="space-y-1">
-                                <Badge 
-                                  variant={stock.available > 0 ? "default" : "secondary"}
+                                <Badge
+                                  variant={
+                                    stock.available > 0
+                                      ? "default"
+                                      : "secondary"
+                                  }
                                   className="text-xs"
                                 >
                                   {stock.total}
@@ -213,12 +240,12 @@ export function ProductVariantsTable({ product }: ProductVariantsTableProps) {
                       })}
                     </TableRow>
                   )
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-
+                }
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+    </Card>
   )
 }

@@ -11,7 +11,10 @@ export const createCategorySchema = z.object({
     .string()
     .min(1, "Slug is required")
     .max(100, "Slug must be less than 100 characters")
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase letters, numbers, and hyphens only")
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "Slug must be lowercase letters, numbers, and hyphens only"
+    )
     .refine((val) => val.trim().length > 0, "Slug cannot be empty"),
   description: z
     .string()

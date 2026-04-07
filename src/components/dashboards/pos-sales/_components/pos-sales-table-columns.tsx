@@ -77,7 +77,12 @@ export interface POSSaleRowAction {
 interface GetPOSSalesTableColumnsProps {
   statusCounts: Record<string, number>
   paymentMethodCounts: Record<string, number>
-  warehouseCounts: Array<{ id: number; name: string; city: string; count: number }>
+  warehouseCounts: Array<{
+    id: number
+    name: string
+    city: string
+    count: number
+  }>
   setRowAction: React.Dispatch<React.SetStateAction<POSSaleRowAction | null>>
   labels: {
     ariaSelectAll: string
@@ -281,7 +286,8 @@ export function getPOSSalesTableColumns({
     // Customer column
     {
       id: "customerName",
-      accessorFn: (row) => row.customer?.name || row.customerName || labels.walkIn,
+      accessorFn: (row) =>
+        row.customer?.name || row.customerName || labels.walkIn,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title={labels.customer} />
       ),
@@ -391,7 +397,9 @@ export function getPOSSalesTableColumns({
         return (
           <div className="flex flex-col gap-0.5">
             <span className="font-medium">{warehouse.name}</span>
-            <span className="text-xs text-muted-foreground">{warehouse.city}</span>
+            <span className="text-xs text-muted-foreground">
+              {warehouse.city}
+            </span>
           </div>
         )
       },
@@ -672,7 +680,9 @@ export function getPOSSalesTableColumns({
                     if (result.success) {
                       toast.success(labels.toasts.loanMarkedPaid)
                     } else {
-                      toast.error(result.error || labels.toasts.markLoanPaidError)
+                      toast.error(
+                        result.error || labels.toasts.markLoanPaidError
+                      )
                     }
                   }}
                 >

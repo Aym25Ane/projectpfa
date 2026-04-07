@@ -28,7 +28,11 @@ async function main() {
   const db = createPrismaClient()
   const isDryRun = process.env.DRY_RUN === "1"
 
-  console.log(isDryRun ? "🔍 DRY RUN MODE — no changes will be made\n" : "⚡ LIVE MODE — will delete junction rows\n")
+  console.log(
+    isDryRun
+      ? "🔍 DRY RUN MODE — no changes will be made\n"
+      : "⚡ LIVE MODE — will delete junction rows\n"
+  )
 
   // 1. Verify the warehouse
   const warehouse = await db.warehouse.findUnique({
@@ -39,7 +43,9 @@ async function main() {
   console.log(JSON.stringify(warehouse, null, 2))
 
   if (!warehouse || warehouse.deliveryCompanyId !== COMPANY_ID) {
-    console.error(`❌ Warehouse ${WAREHOUSE_ID} is not linked to company ${COMPANY_ID}. Aborting.`)
+    console.error(
+      `❌ Warehouse ${WAREHOUSE_ID} is not linked to company ${COMPANY_ID}. Aborting.`
+    )
     process.exit(1)
   }
 
@@ -80,7 +86,9 @@ async function main() {
   const result = await db.deliveryFeeWarehouse.deleteMany({
     where: { id: { in: junctionIds } },
   })
-  console.log(`\n✅ Deleted ${result.count} DeliveryFeeWarehouse junction rows.`)
+  console.log(
+    `\n✅ Deleted ${result.count} DeliveryFeeWarehouse junction rows.`
+  )
 
   // 5. Verify warehouse-company relationship is still intact
   const warehouseAfter = await db.warehouse.findUnique({
@@ -91,16 +99,26 @@ async function main() {
   console.log(JSON.stringify(warehouseAfter, null, 2))
 
   if (warehouseAfter.deliveryCompanyId === COMPANY_ID) {
-    console.log("✅ Warehouse is still assigned to delivery company", COMPANY_ID)
+    console.log(
+      "✅ Warehouse is still assigned to delivery company",
+      COMPANY_ID
+    )
   } else {
-    console.error("❌ WARNING: Warehouse deliveryCompanyId changed! This should NOT happen.")
+    console.error(
+      "❌ WARNING: Warehouse deliveryCompanyId changed! This should NOT happen."
+    )
   }
 
   // 6. Verify remaining junction rows
   const remaining = await db.deliveryFeeWarehouse.count({
-    where: { warehouseId: WAREHOUSE_ID, deliveryFee: { companyId: COMPANY_ID } },
+    where: {
+      warehouseId: WAREHOUSE_ID,
+      deliveryFee: { companyId: COMPANY_ID },
+    },
   })
-  console.log(`\n=== Remaining junction rows for warehouse ${WAREHOUSE_ID} + company ${COMPANY_ID}: ${remaining} ===`)
+  console.log(
+    `\n=== Remaining junction rows for warehouse ${WAREHOUSE_ID} + company ${COMPANY_ID}: ${remaining} ===`
+  )
 
   process.exit(0)
 }

@@ -1,12 +1,20 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Button } from "@/components/ui/button"
-import { Search, Filter, X } from "lucide-react"
-import { useDebouncedCallback } from "@/hooks/use-debounced-callback"
+import { Filter, Search, X } from "lucide-react"
+
 import type { WarehouseStockSearchParams } from "../types"
+
+import { useDebouncedCallback } from "@/hooks/use-debounced-callback"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 interface Category {
   id: number
@@ -19,16 +27,16 @@ interface WarehouseStockFiltersProps {
   searchParams: WarehouseStockSearchParams
 }
 
-export function WarehouseStockFilters({ 
-  categories, 
-  searchParams 
+export function WarehouseStockFilters({
+  categories,
+  searchParams,
 }: WarehouseStockFiltersProps) {
   const router = useRouter()
   const urlSearchParams = useSearchParams()
 
   const updateSearchParams = (updates: Partial<WarehouseStockSearchParams>) => {
     const params = new URLSearchParams(urlSearchParams.toString())
-    
+
     Object.entries(updates).forEach(([key, value]) => {
       if (value) {
         params.set(key, value)
@@ -36,12 +44,12 @@ export function WarehouseStockFilters({
         params.delete(key)
       }
     })
-    
+
     // Reset page when filters change
-    if (Object.keys(updates).some(key => key !== 'page')) {
-      params.delete('page')
+    if (Object.keys(updates).some((key) => key !== "page")) {
+      params.delete("page")
     }
-    
+
     router.push(`?${params.toString()}`)
   }
 
@@ -51,17 +59,17 @@ export function WarehouseStockFilters({
 
   const clearFilters = () => {
     const params = new URLSearchParams()
-    const warehouseId = urlSearchParams.get('warehouseId')
+    const warehouseId = urlSearchParams.get("warehouseId")
     if (warehouseId) {
-      params.set('warehouseId', warehouseId)
+      params.set("warehouseId", warehouseId)
     }
     router.push(`?${params.toString()}`)
   }
 
   const hasActiveFilters = !!(
-    searchParams.search || 
-    searchParams.category || 
-    (searchParams.stockLevel && searchParams.stockLevel !== 'all')
+    searchParams.search ||
+    searchParams.category ||
+    (searchParams.stockLevel && searchParams.stockLevel !== "all")
   )
 
   return (
@@ -80,9 +88,11 @@ export function WarehouseStockFilters({
 
         {/* Category Filter */}
         <Select
-          value={searchParams.category || 'all'}
-          onValueChange={(value) => 
-            updateSearchParams({ category: value === 'all' ? undefined : value })
+          value={searchParams.category || "all"}
+          onValueChange={(value) =>
+            updateSearchParams({
+              category: value === "all" ? undefined : value,
+            })
           }
         >
           <SelectTrigger className="w-full lg:w-48">
@@ -100,8 +110,8 @@ export function WarehouseStockFilters({
 
         {/* Stock Level Filter */}
         <Select
-          value={searchParams.stockLevel || 'all'}
-          onValueChange={(value) => 
+          value={searchParams.stockLevel || "all"}
+          onValueChange={(value) =>
             updateSearchParams({ stockLevel: value as any })
           }
         >
@@ -118,10 +128,10 @@ export function WarehouseStockFilters({
 
         {/* Sort */}
         <Select
-          value={`${searchParams.sort || 'name'}-${searchParams.order || 'asc'}`}
+          value={`${searchParams.sort || "name"}-${searchParams.order || "asc"}`}
           onValueChange={(value) => {
-            const [sort, order] = value.split('-')
-            updateSearchParams({ sort, order: order as 'asc' | 'desc' })
+            const [sort, order] = value.split("-")
+            updateSearchParams({ sort, order: order as "asc" | "desc" })
           }}
         >
           <SelectTrigger className="w-full lg:w-48">
@@ -163,12 +173,13 @@ export function WarehouseStockFilters({
             )}
             {searchParams.category && (
               <span className="bg-muted px-2 py-1 rounded text-xs">
-                Category: {categories.find(c => c.slug === searchParams.category)?.name}
+                Category:{" "}
+                {categories.find((c) => c.slug === searchParams.category)?.name}
               </span>
             )}
-            {searchParams.stockLevel && searchParams.stockLevel !== 'all' && (
+            {searchParams.stockLevel && searchParams.stockLevel !== "all" && (
               <span className="bg-muted px-2 py-1 rounded text-xs">
-                Stock: {searchParams.stockLevel.replace('-', ' ')}
+                Stock: {searchParams.stockLevel.replace("-", " ")}
               </span>
             )}
           </div>

@@ -1,8 +1,8 @@
 // Utility functions for stock value calculations
 // This ensures consistent price calculations across admin and warehouse contexts
 
-export type UserRole = 'admin' | 'warehouse'
-export type PriceType = 'buy' | 'selling' | 'pos' | 'warehouse'
+export type UserRole = "admin" | "warehouse"
+export type PriceType = "buy" | "selling" | "pos" | "warehouse"
 
 /**
  * Get the appropriate price field based on user role
@@ -19,9 +19,9 @@ export function getPriceForRole(
   role: UserRole
 ): number {
   switch (role) {
-    case 'admin':
+    case "admin":
       return product.buyPrice
-    case 'warehouse':
+    case "warehouse":
       return product.wareHousePrice
     default:
       return product.sellingPrice
@@ -47,7 +47,7 @@ export function calculateStockValue(
 ): number {
   return stocks.reduce((sum, stock) => {
     const price = getPriceForRole(stock.productVariantAssignment.product, role)
-    return sum + (stock.quantity * price)
+    return sum + stock.quantity * price
   }, 0)
 }
 
@@ -56,11 +56,11 @@ export function calculateStockValue(
  */
 export function getPriceLabelForRole(role: UserRole): string {
   switch (role) {
-    case 'admin':
-      return 'Cost Value' // Buy price total
-    case 'warehouse':
-      return 'Inventory Value' // Warehouse price total
+    case "admin":
+      return "Cost Value" // Buy price total
+    case "warehouse":
+      return "Inventory Value" // Warehouse price total
     default:
-      return 'Total Value'
+      return "Total Value"
   }
 }

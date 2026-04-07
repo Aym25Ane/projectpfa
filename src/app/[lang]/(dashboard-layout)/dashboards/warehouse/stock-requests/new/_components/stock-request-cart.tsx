@@ -1,19 +1,23 @@
 "use client"
 
 import * as React from "react"
-import { Card, CardContent } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { Trash2, Package, Plus, Minus } from "lucide-react"
 import Image from "next/image"
+import { Minus, Package, Plus, Trash2 } from "lucide-react"
 
 import type { StockRequestCartItem } from "../types"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 
 interface StockRequestCartProps {
   items: StockRequestCartItem[]
   onRemoveItem: (variantAssignmentId: number) => void
-  onUpdateItem: (variantAssignmentId: number, updates: Partial<StockRequestCartItem>) => void
+  onUpdateItem: (
+    variantAssignmentId: number,
+    updates: Partial<StockRequestCartItem>
+  ) => void
 }
 
 export function StockRequestCart({
@@ -21,36 +25,45 @@ export function StockRequestCart({
   onRemoveItem,
   onUpdateItem,
 }: StockRequestCartProps) {
-  const handleQuantityChange = (variantAssignmentId: number, newQuantity: number) => {
+  const handleQuantityChange = (
+    variantAssignmentId: number,
+    newQuantity: number
+  ) => {
     if (newQuantity <= 0) {
       onRemoveItem(variantAssignmentId)
       return
     }
 
-    const item = items.find(item => item.variantAssignmentId === variantAssignmentId)
+    const item = items.find(
+      (item) => item.variantAssignmentId === variantAssignmentId
+    )
     if (!item) return
 
     // Don't allow requesting more than available
     const maxQuantity = item.availableQuantity
     const clampedQuantity = Math.min(newQuantity, maxQuantity)
 
-    onUpdateItem(variantAssignmentId, { 
-      requestedQuantity: clampedQuantity 
+    onUpdateItem(variantAssignmentId, {
+      requestedQuantity: clampedQuantity,
     })
   }
 
   const handleIncrement = (variantAssignmentId: number) => {
-    const item = items.find(item => item.variantAssignmentId === variantAssignmentId)
+    const item = items.find(
+      (item) => item.variantAssignmentId === variantAssignmentId
+    )
     if (!item) return
-    
+
     const newQuantity = item.requestedQuantity + 1
     handleQuantityChange(variantAssignmentId, newQuantity)
   }
 
   const handleDecrement = (variantAssignmentId: number) => {
-    const item = items.find(item => item.variantAssignmentId === variantAssignmentId)
+    const item = items.find(
+      (item) => item.variantAssignmentId === variantAssignmentId
+    )
     if (!item) return
-    
+
     const newQuantity = item.requestedQuantity - 1
     handleQuantityChange(variantAssignmentId, newQuantity)
   }
@@ -95,17 +108,28 @@ export function StockRequestCart({
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h4 className="font-medium text-sm truncate">{item.productName}</h4>
-                    <p className="text-sm text-muted-foreground truncate">{item.variantDetails}</p>
-                    <p className="text-xs text-muted-foreground">Code: {item.productCode}</p>
-                    
+                    <h4 className="font-medium text-sm truncate">
+                      {item.productName}
+                    </h4>
+                    <p className="text-sm text-muted-foreground truncate">
+                      {item.variantDetails}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Code: {item.productCode}
+                    </p>
+
                     {/* Stock availability */}
                     <div className="flex items-center gap-2 mt-1">
                       <Badge variant="outline" className="text-xs">
                         Available: {item.availableQuantity}
                       </Badge>
-                      <Badge variant={item.addMethod === 'SCANNER' ? 'default' : 'secondary'} className="text-xs">
-                        {item.addMethod === 'SCANNER' ? 'Scanned' : 'Manual'}
+                      <Badge
+                        variant={
+                          item.addMethod === "SCANNER" ? "default" : "secondary"
+                        }
+                        className="text-xs"
+                      >
+                        {item.addMethod === "SCANNER" ? "Scanned" : "Manual"}
                       </Badge>
                     </div>
                   </div>
@@ -131,7 +155,7 @@ export function StockRequestCart({
                   >
                     <Minus className="h-3 w-3" />
                   </Button>
-                  
+
                   <div className="flex items-center gap-2">
                     <Input
                       type="number"
@@ -144,7 +168,9 @@ export function StockRequestCart({
                       }}
                       className="w-20 text-center"
                     />
-                    <span className="text-sm text-muted-foreground">/ {item.availableQuantity}</span>
+                    <span className="text-sm text-muted-foreground">
+                      / {item.availableQuantity}
+                    </span>
                   </div>
 
                   <Button
@@ -176,11 +202,14 @@ export function StockRequestCart({
             <div className="space-y-1">
               <p className="font-medium">Request Summary</p>
               <p className="text-sm text-muted-foreground">
-                {items.length} products • {items.reduce((sum, item) => sum + item.requestedQuantity, 0)} total items
+                {items.length} products •{" "}
+                {items.reduce((sum, item) => sum + item.requestedQuantity, 0)}{" "}
+                total items
               </p>
             </div>
             <Badge variant="secondary" className="ml-auto">
-              {items.reduce((sum, item) => sum + item.requestedQuantity, 0)} items
+              {items.reduce((sum, item) => sum + item.requestedQuantity, 0)}{" "}
+              items
             </Badge>
           </div>
         </CardContent>

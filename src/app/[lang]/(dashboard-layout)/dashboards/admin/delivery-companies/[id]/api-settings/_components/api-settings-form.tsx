@@ -212,8 +212,8 @@ function OzoneApiSettingsForm({
             <ShieldCheck className="h-4 w-4" />
             <AlertTitle>Secure Storage</AlertTitle>
             <AlertDescription>
-              API credentials are stored securely in the database. The API key is
-              never displayed in full after being saved.
+              API credentials are stored securely in the database. The API key
+              is never displayed in full after being saved.
             </AlertDescription>
           </Alert>
         </CardContent>
@@ -502,8 +502,7 @@ function GlogApiSettingsForm({
           : {
               success: false,
               message:
-                result.error ||
-                "Connection failed. Please check your token.",
+                result.error || "Connection failed. Please check your token.",
             }
       )
     } catch (_error) {
@@ -564,7 +563,9 @@ function GlogApiSettingsForm({
                 </div>
                 <div className="grid gap-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Special Token:</span>
+                    <span className="text-muted-foreground">
+                      Special Token:
+                    </span>
                     <span className="font-mono font-medium">
                       {existingCredentials.specialTokenMasked}
                     </span>
@@ -707,9 +708,7 @@ function GlogApiSettingsForm({
                 Orders will be automatically sent to G-LOG when you click
                 &quot;Send to Delivery&quot;
               </li>
-              <li>
-                Tracking codes (code_suivi) will be stored automatically
-              </li>
+              <li>Tracking codes (code_suivi) will be stored automatically</li>
               <li>Status updates will be synced via webhook</li>
             </ul>
           </div>

@@ -3,28 +3,35 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { User, MapPin, Phone, CreditCard, ArrowLeft } from "lucide-react"
+import { ArrowLeft, CreditCard, MapPin, Phone, User } from "lucide-react"
 
+import type { EditCustomerInfoStepProps } from "../types"
+
+import { formatPrice } from "@/lib/format"
+
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
-import { Badge } from "@/components/ui/badge"
-
-import { formatPrice } from "@/lib/format"
+import { Textarea } from "@/components/ui/textarea"
 import { lookupCustomerForOrderEdit } from "../_lib/actions"
-import type { EditCustomerInfoStepProps } from "../types"
 
-export function EditCustomerInfoStep({ 
-  orderId, 
-  order, 
-  deliveryFees 
+export function EditCustomerInfoStep({
+  orderId,
+  order,
+  deliveryFees,
 }: EditCustomerInfoStepProps) {
   const router = useRouter()
-  
+
   // Form state
   const [customerData, setCustomerData] = React.useState({
     name: order.customer.name || "",
@@ -32,16 +39,18 @@ export function EditCustomerInfoStep({
     address: order.address,
     notes: order.notes || "",
   })
-  
-  const [selectedDeliveryFeeId, setSelectedDeliveryFeeId] = React.useState(order.deliveryFeeId)
+
+  const [selectedDeliveryFeeId, setSelectedDeliveryFeeId] = React.useState(
+    order.deliveryFeeId
+  )
   const [paymentMethod, setPaymentMethod] = React.useState(order.paymentMethod)
   const [customerHistory, setCustomerHistory] = React.useState<any>(null)
   const [isLookingUp, setIsLookingUp] = React.useState(false)
 
   // Get cart items from session storage
-  const [cartItems, ] = React.useState(() => {
-    if (typeof window !== 'undefined') {
-      const saved = sessionStorage.getItem('editOrderCartItems')
+  const [cartItems] = React.useState(() => {
+    if (typeof window !== "undefined") {
+      const saved = sessionStorage.getItem("editOrderCartItems")
       return saved ? JSON.parse(saved) : []
     }
     return []
@@ -49,10 +58,18 @@ export function EditCustomerInfoStep({
 
   // Calculate totals
   const activeItems = cartItems.filter((item: any) => !item.isRemoved)
-  const totalItems = activeItems.reduce((sum: number, item: any) => sum + item.quantity, 0)
-  const totalValue = activeItems.reduce((sum: number, item: any) => sum + (item.sellingPrice * item.quantity), 0)
-  
-  const selectedDeliveryFee = deliveryFees.find(fee => fee.id === selectedDeliveryFeeId)
+  const totalItems = activeItems.reduce(
+    (sum: number, item: any) => sum + item.quantity,
+    0
+  )
+  const totalValue = activeItems.reduce(
+    (sum: number, item: any) => sum + item.sellingPrice * item.quantity,
+    0
+  )
+
+  const selectedDeliveryFee = deliveryFees.find(
+    (fee) => fee.id === selectedDeliveryFeeId
+  )
   const finalTotal = totalValue + (selectedDeliveryFee?.fee || 0)
 
   // Handle customer phone lookup
@@ -69,7 +86,7 @@ export function EditCustomerInfoStep({
       if (result.success && result.data) {
         setCustomerHistory(result.data)
         if (result.data.name && !customerData.name) {
-          setCustomerData(prev => ({
+          setCustomerData((prev) => ({
             ...prev,
             name: result.data.name,
           }))
@@ -94,28 +111,31 @@ export function EditCustomerInfoStep({
       toast.error("Customer name is required")
       return
     }
-    
+
     if (!customerData.phone.trim()) {
       toast.error("Customer phone is required")
       return
     }
-    
+
     if (!customerData.address.trim()) {
       toast.error("Customer address is required")
       return
     }
-    
+
     if (!selectedDeliveryFeeId) {
       toast.error("Please select a delivery option")
       return
     }
 
     // Save customer data to session storage
-    sessionStorage.setItem('editOrderCustomerData', JSON.stringify({
-      customerData,
-      selectedDeliveryFeeId,
-      paymentMethod,
-    }))
+    sessionStorage.setItem(
+      "editOrderCustomerData",
+      JSON.stringify({
+        customerData,
+        selectedDeliveryFeeId,
+        paymentMethod,
+      })
+    )
 
     router.push(`/dashboards/admin/orders/${orderId}/edit?step=3`)
   }
@@ -147,11 +167,16 @@ export function EditCustomerInfoStep({
                     type="tel"
                     placeholder="Customer phone number"
                     value={customerData.phone}
-                    onChange={(e) => setCustomerData(prev => ({ ...prev, phone: e.target.value }))}
+                    onChange={(e) =>
+                      setCustomerData((prev) => ({
+                        ...prev,
+                        phone: e.target.value,
+                      }))
+                    }
                     onBlur={handlePhoneLookup}
                   />
-                  <Button 
-                    variant="outline" 
+                  <Button
+                    variant="outline"
                     onClick={handlePhoneLookup}
                     disabled={isLookingUp || customerData.phone.length < 10}
                   >
@@ -166,7 +191,12 @@ export function EditCustomerInfoStep({
                   id="name"
                   placeholder="Customer full name"
                   value={customerData.name}
-                  onChange={(e) => setCustomerData(prev => ({ ...prev, name: e.target.value }))}
+                  onChange={(e) =>
+                    setCustomerData((prev) => ({
+                      ...prev,
+                      name: e.target.value,
+                    }))
+                  }
                 />
               </div>
             </div>
@@ -177,7 +207,12 @@ export function EditCustomerInfoStep({
                 id="address"
                 placeholder="Complete delivery address"
                 value={customerData.address}
-                onChange={(e) => setCustomerData(prev => ({ ...prev, address: e.target.value }))}
+                onChange={(e) =>
+                  setCustomerData((prev) => ({
+                    ...prev,
+                    address: e.target.value,
+                  }))
+                }
                 rows={3}
               />
             </div>
@@ -188,7 +223,12 @@ export function EditCustomerInfoStep({
                 id="notes"
                 placeholder="Special instructions or notes for this order..."
                 value={customerData.notes}
-                onChange={(e) => setCustomerData(prev => ({ ...prev, notes: e.target.value }))}
+                onChange={(e) =>
+                  setCustomerData((prev) => ({
+                    ...prev,
+                    notes: e.target.value,
+                  }))
+                }
                 rows={2}
               />
             </div>
@@ -206,9 +246,11 @@ export function EditCustomerInfoStep({
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label>Select Delivery City</Label>
-              <Select 
-                value={selectedDeliveryFeeId?.toString() || ""} 
-                onValueChange={(value) => setSelectedDeliveryFeeId(parseInt(value))}
+              <Select
+                value={selectedDeliveryFeeId?.toString() || ""}
+                onValueChange={(value) =>
+                  setSelectedDeliveryFeeId(parseInt(value))
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Choose delivery city" />
@@ -234,15 +276,17 @@ export function EditCustomerInfoStep({
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Select 
-              value={paymentMethod} 
+            <Select
+              value={paymentMethod}
               onValueChange={(value: any) => setPaymentMethod(value)}
             >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="CASH_ON_DELIVERY">Cash on Delivery</SelectItem>
+                <SelectItem value="CASH_ON_DELIVERY">
+                  Cash on Delivery
+                </SelectItem>
                 <SelectItem value="CREDIT_CARD">Credit Card</SelectItem>
                 <SelectItem value="BANK_TRANSFER">Bank Transfer</SelectItem>
               </SelectContent>
@@ -312,9 +356,9 @@ export function EditCustomerInfoStep({
                 <span>{formatPrice(selectedDeliveryFee?.fee || 0)}</span>
               </div>
             </div>
-            
+
             <Separator />
-            
+
             <div className="flex justify-between font-medium">
               <span>Total:</span>
               <span className="text-green-600">{formatPrice(finalTotal)}</span>
@@ -322,7 +366,11 @@ export function EditCustomerInfoStep({
 
             <div className="pt-2 text-xs text-muted-foreground">
               <p>Original Total: {formatPrice(order.finalPrice)}</p>
-              <p className={finalTotal !== order.finalPrice ? "text-amber-600" : ""}>
+              <p
+                className={
+                  finalTotal !== order.finalPrice ? "text-amber-600" : ""
+                }
+              >
                 Difference: {formatPrice(finalTotal - order.finalPrice)}
               </p>
             </div>
@@ -331,19 +379,15 @@ export function EditCustomerInfoStep({
 
         {/* Navigation */}
         <div className="space-y-3">
-          <Button 
+          <Button
             onClick={handleProceedToSummary}
             className="w-full"
             disabled={totalItems === 0}
           >
             Review & Save Changes
           </Button>
-          
-          <Button 
-            variant="outline" 
-            onClick={handleGoBack}
-            className="w-full"
-          >
+
+          <Button variant="outline" onClick={handleGoBack} className="w-full">
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Products
           </Button>

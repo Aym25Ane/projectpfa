@@ -66,8 +66,7 @@ export async function syncCitiesFromApi(
     console.error("Error syncing cities:", error)
     return {
       success: false,
-      error:
-        error instanceof Error ? error.message : "Failed to sync cities",
+      error: error instanceof Error ? error.message : "Failed to sync cities",
     }
   }
 }
@@ -106,9 +105,7 @@ async function syncGlogCities(company: {
   })
 
   const existingByRef = new Set(existingFees.map((f) => f.reference))
-  const existingByCity = new Set(
-    existingFees.map((f) => f.city.toUpperCase())
-  )
+  const existingByCity = new Set(existingFees.map((f) => f.city.toUpperCase()))
 
   const dbCountBefore = existingFees.length
   let created = 0

@@ -5,6 +5,9 @@ import { BarChart3 } from "lucide-react"
 import type { DateRangePreset } from "@/components/dashboards/pos-sales/_lib/types"
 import type { Metadata } from "next"
 
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
+
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -13,8 +16,6 @@ import {
 } from "@/components/dashboards/pos-sales/_components/stats"
 import { getPOSSalesExtendedStats } from "@/components/dashboards/pos-sales/_lib/queries"
 import { Shell } from "@/components/shell"
-import { getDictionary } from "@/lib/get-dictionary"
-import { resolveLocaleParam } from "@/lib/locale"
 import { getCurrentManagedWarehouse } from "../../_lib/queries"
 
 type SearchParams = Record<string, string | string[] | undefined>

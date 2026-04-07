@@ -1,5 +1,5 @@
-import { z } from "zod"
 import { ProductStatus } from "@prisma/client"
+import { z } from "zod"
 
 // Base search params schema
 const searchParamsSchema = z.object({
@@ -28,7 +28,7 @@ const searchParamsSchema = z.object({
     .transform((val) => {
       if (!val) return undefined
       if (typeof val === "string") {
-        // Handle comma-separated string 
+        // Handle comma-separated string
         return val
           .split(",")
           .map((v) => v.trim())
@@ -142,4 +142,6 @@ export const updateProductStatusSchema = z.object({
   status: z.nativeEnum(ProductStatus),
 })
 
-export type UpdateProductStatusSchema = z.infer<typeof updateProductStatusSchema>
+export type UpdateProductStatusSchema = z.infer<
+  typeof updateProductStatusSchema
+>

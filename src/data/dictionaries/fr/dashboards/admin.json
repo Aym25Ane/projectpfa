@@ -1084,6 +1084,85 @@
           "three": "Documentez chaque changement de politique dans les notes pour l'audit."
         }
       }
+    },
+    "marketingAssets": {
+      "header": {
+        "title": "Marketing Assets",
+        "description": "Manage images and videos for marketing.",
+        "newBtn": "Add Asset"
+      },
+      "filters": {
+        "search": "Search assets...",
+        "type": "All Types",
+        "typeImage": "Image",
+        "typeVideo": "Video",
+        "status": "All Statuses",
+        "statusDraft": "Draft",
+        "statusPublished": "Published",
+        "statusArchived": "Archived"
+      },
+      "list": {
+        "empty": {
+          "title": "No assets found",
+          "description": "Upload an image or add a video URL."
+        },
+        "table": {
+          "thumbnail": "Media",
+          "title": "Title",
+          "type": "Type",
+          "status": "Status",
+          "createdAt": "Date"
+        },
+        "labels": {
+          "image": "Image",
+          "video": "Video",
+          "noMedia": "None"
+        },
+        "actions": {
+          "edit": "Edit",
+          "delete": "Delete",
+          "publish": "Activate",
+          "archive": "Deactivate",
+          "draft": "Draft",
+          "deletedToast": "Asset deleted.",
+          "publishedToast": "Asset activated.",
+          "archivedToast": "Asset deactivated.",
+          "draftedToast": "Asset drafted."
+        }
+      },
+      "form": {
+        "detailsTitle": "Asset Details",
+        "detailsDescription": "Basic info about this marketing asset.",
+        "titleLabel": "Title",
+        "titlePlaceholder": "Enter asset title",
+        "descriptionLabel": "Description",
+        "descriptionPlaceholder": "Optional description",
+        "typeLabel": "Asset Type",
+        "typePlaceholder": "Select type",
+        "typeImage": "Image",
+        "typeVideo": "Video",
+        "statusLabel": "Status",
+        "statusPlaceholder": "Select status",
+        "statusDraft": "Draft",
+        "statusPublished": "Published",
+        "statusArchived": "Archived",
+        "tagsLabel": "Tags",
+        "tagsPlaceholder": "Select tags",
+        "imageTitle": "Image Upload",
+        "imageDescription": "Upload a high-quality image.",
+        "imageAlt": "Asset Image",
+        "videoTitle": "Video Link",
+        "videoDescription": "Paste a YouTube video URL.",
+        "videoUrlLabel": "YouTube URL",
+        "videoUrlPlaceholder": "https://youtube.com/...",
+        "cancel": "Cancel",
+        "createCta": "Create Asset",
+        "updateCta": "Update Asset"
+      },
+      "toasts": {
+        "created": "Asset created successfully.",
+        "updated": "Asset updated successfully."
+      }
     }
   }
 }

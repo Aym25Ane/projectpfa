@@ -2,20 +2,37 @@
 
 import * as React from "react"
 import { useState, useTransition } from "react"
-import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm } from "react-hook-form"
 import { toast } from "sonner"
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Key,
+  Shield,
+  Smartphone,
+} from "lucide-react"
+
+import type { ChangePasswordSchema } from "@/components/dashboards/profile/_lib/validations"
+
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
-import { Shield, Key, Smartphone, AlertTriangle, CheckCircle2 } from "lucide-react"
-import { changePassword, toggleTwoFactor } from "@/components/dashboards/profile/_lib/actions"
+import {
+  changePassword,
+  toggleTwoFactor,
+} from "@/components/dashboards/profile/_lib/actions"
 import { changePasswordSchema } from "@/components/dashboards/profile/_lib/validations"
-import type { ChangePasswordSchema} from "@/components/dashboards/profile/_lib/validations"
 
 interface SecuritySettingsProps {
   user?: {
@@ -27,9 +44,15 @@ interface SecuritySettingsProps {
   locale: string
 }
 
-export function SecuritySettings({ user, dictionary, locale: _locale }: SecuritySettingsProps) {
+export function SecuritySettings({
+  user,
+  dictionary,
+  locale: _locale,
+}: SecuritySettingsProps) {
   const [isPending, startTransition] = useTransition()
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState(user?.isTwoFactorEnable || false)
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState(
+    user?.isTwoFactorEnable || false
+  )
 
   // Sync local state with user prop changes (important for cache updates)
   React.useEffect(() => {
@@ -49,9 +72,11 @@ export function SecuritySettings({ user, dictionary, locale: _locale }: Security
     startTransition(async () => {
       try {
         const result = await changePassword(data)
-        
+
         if (result.success) {
-          toast.success(result.message || dictionary.toasts.passwordUpdateSuccess)
+          toast.success(
+            result.message || dictionary.toasts.passwordUpdateSuccess
+          )
           form.reset()
         } else {
           toast.error(result.message || dictionary.toasts.passwordUpdateFailed)
@@ -66,10 +91,12 @@ export function SecuritySettings({ user, dictionary, locale: _locale }: Security
   const handleTwoFactorToggle = async (enabled: boolean) => {
     try {
       const result = await toggleTwoFactor({ enabled })
-      
+
       if (result.success) {
         setTwoFactorEnabled(enabled)
-        toast.success(result.message || dictionary.toasts.twoFactorUpdateSuccess)
+        toast.success(
+          result.message || dictionary.toasts.twoFactorUpdateSuccess
+        )
       } else {
         toast.error(result.message || dictionary.toasts.twoFactorUpdateFailed)
       }
@@ -82,10 +109,10 @@ export function SecuritySettings({ user, dictionary, locale: _locale }: Security
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight mb-2">{dictionary.title}</h2>
-        <p className="text-muted-foreground">
-          {dictionary.description}
-        </p>
+        <h2 className="text-2xl font-bold tracking-tight mb-2">
+          {dictionary.title}
+        </h2>
+        <p className="text-muted-foreground">{dictionary.description}</p>
       </div>
 
       {/* Password Section */}
@@ -103,11 +130,15 @@ export function SecuritySettings({ user, dictionary, locale: _locale }: Security
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <div className="space-y-4">
               <div>
-                <Label htmlFor="currentPassword">{dictionary.changePassword.currentPassword.label}</Label>
+                <Label htmlFor="currentPassword">
+                  {dictionary.changePassword.currentPassword.label}
+                </Label>
                 <Input
                   id="currentPassword"
                   type="password"
-                  placeholder={dictionary.changePassword.currentPassword.placeholder}
+                  placeholder={
+                    dictionary.changePassword.currentPassword.placeholder
+                  }
                   {...form.register("currentPassword")}
                   className="mt-1"
                 />
@@ -119,11 +150,15 @@ export function SecuritySettings({ user, dictionary, locale: _locale }: Security
               </div>
 
               <div>
-                <Label htmlFor="newPassword">{dictionary.changePassword.newPassword.label}</Label>
+                <Label htmlFor="newPassword">
+                  {dictionary.changePassword.newPassword.label}
+                </Label>
                 <Input
                   id="newPassword"
                   type="password"
-                  placeholder={dictionary.changePassword.newPassword.placeholder}
+                  placeholder={
+                    dictionary.changePassword.newPassword.placeholder
+                  }
                   {...form.register("newPassword")}
                   className="mt-1"
                 />
@@ -135,11 +170,15 @@ export function SecuritySettings({ user, dictionary, locale: _locale }: Security
               </div>
 
               <div>
-                <Label htmlFor="confirmPassword">{dictionary.changePassword.confirmPassword.label}</Label>
+                <Label htmlFor="confirmPassword">
+                  {dictionary.changePassword.confirmPassword.label}
+                </Label>
                 <Input
                   id="confirmPassword"
                   type="password"
-                  placeholder={dictionary.changePassword.confirmPassword.placeholder}
+                  placeholder={
+                    dictionary.changePassword.confirmPassword.placeholder
+                  }
                   {...form.register("confirmPassword")}
                   className="mt-1"
                 />
@@ -152,7 +191,9 @@ export function SecuritySettings({ user, dictionary, locale: _locale }: Security
             </div>
 
             <Button type="submit" disabled={isPending}>
-              {isPending ? dictionary.changePassword.actions.updating : dictionary.changePassword.actions.update}
+              {isPending
+                ? dictionary.changePassword.actions.updating
+                : dictionary.changePassword.actions.update}
             </Button>
           </form>
         </CardContent>
@@ -165,18 +206,20 @@ export function SecuritySettings({ user, dictionary, locale: _locale }: Security
             <Smartphone className="h-5 w-5" />
             {dictionary.twoFactor.title}
           </CardTitle>
-          <CardDescription>
-            {dictionary.twoFactor.description}
-          </CardDescription>
+          <CardDescription>{dictionary.twoFactor.description}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="flex items-center justify-between">
             <div className="space-y-1">
               <p className="font-medium">
-                {twoFactorEnabled ? dictionary.twoFactor.actions.disable : dictionary.twoFactor.actions.enable}
+                {twoFactorEnabled
+                  ? dictionary.twoFactor.actions.disable
+                  : dictionary.twoFactor.actions.enable}
               </p>
               <p className="text-sm text-muted-foreground">
-                {twoFactorEnabled ? dictionary.twoFactor.disableDescription : dictionary.twoFactor.enableDescription}
+                {twoFactorEnabled
+                  ? dictionary.twoFactor.disableDescription
+                  : dictionary.twoFactor.enableDescription}
               </p>
             </div>
             <Switch
@@ -216,15 +259,23 @@ export function SecuritySettings({ user, dictionary, locale: _locale }: Security
                 <AlertTriangle className="h-5 w-5 text-yellow-600" />
               )}
               <div>
-                <p className="font-medium">{dictionary.emailVerification.title}</p>
+                <p className="font-medium">
+                  {dictionary.emailVerification.title}
+                </p>
                 <p className="text-sm text-muted-foreground">
-                  {user?.emailVerified ? dictionary.emailVerification.verified : dictionary.emailVerification.notVerified}
+                  {user?.emailVerified
+                    ? dictionary.emailVerification.verified
+                    : dictionary.emailVerification.notVerified}
                 </p>
               </div>
             </div>
-            <Badge 
+            <Badge
               variant={user?.emailVerified ? "default" : "secondary"}
-              className={user?.emailVerified ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}
+              className={
+                user?.emailVerified
+                  ? "bg-green-100 text-green-800"
+                  : "bg-yellow-100 text-yellow-800"
+              }
             >
               {user?.emailVerified ? "Verified" : "Pending"}
             </Badge>
@@ -244,9 +295,13 @@ export function SecuritySettings({ user, dictionary, locale: _locale }: Security
                 </p>
               </div>
             </div>
-            <Badge 
+            <Badge
               variant={twoFactorEnabled ? "default" : "secondary"}
-              className={twoFactorEnabled ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}
+              className={
+                twoFactorEnabled
+                  ? "bg-green-100 text-green-800"
+                  : "bg-yellow-100 text-yellow-800"
+              }
             >
               {twoFactorEnabled ? "Enabled" : "Disabled"}
             </Badge>

@@ -7,6 +7,7 @@ import type * as React from "react"
 import type { UseFormReturn } from "react-hook-form"
 import type { CreateWarehouseSchema } from "../_lib/validations"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Form,
   FormControl,
@@ -25,7 +26,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Checkbox } from "@/components/ui/checkbox"
 import { getDeliveryCompaniesForSelect } from "../_lib/actions"
 import { getAvailableManagers } from "../_lib/queries"
 
@@ -210,7 +210,9 @@ export function CreateWarehouseForm({
               <FormControl>
                 <Checkbox
                   checked={field.value}
-                  onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+                  onCheckedChange={(checked) =>
+                    field.onChange(Boolean(checked))
+                  }
                 />
               </FormControl>
               <div className="space-y-1 leading-none">

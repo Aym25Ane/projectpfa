@@ -1,15 +1,29 @@
 "use client"
 
 import * as React from "react"
-import { useRouter, useSearchParams, usePathname } from "next/navigation"
-import { Button } from "@/components/ui/button"
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Badge } from "@/components/ui/badge"
-import { DynamicIcon } from "@/components/dynamic-icon"
-import { cn } from "@/lib/utils"
-import type { WarehouseForSeller } from "../types"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+
 import type { LocaleType, SellerDashboardDictionary } from "@/types"
+import type { WarehouseForSeller } from "../types"
+
+import { cn } from "@/lib/utils"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import { DynamicIcon } from "@/components/dynamic-icon"
 
 interface WarehouseSelectorProps {
   warehouses: WarehouseForSeller[]
@@ -18,7 +32,11 @@ interface WarehouseSelectorProps {
   locale: LocaleType
 }
 
-export function WarehouseSelector({ warehouses, selectedWarehouseId, dictionary }: WarehouseSelectorProps) {
+export function WarehouseSelector({
+  warehouses,
+  selectedWarehouseId,
+  dictionary,
+}: WarehouseSelectorProps) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -39,8 +57,13 @@ export function WarehouseSelector({ warehouses, selectedWarehouseId, dictionary 
     return (
       <div className="flex items-center justify-center p-6 border border-dashed rounded-lg">
         <div className="text-center">
-          <DynamicIcon name="Package" className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-          <p className="text-sm text-muted-foreground">{dictionary.noWarehousesAvailable}</p>
+          <DynamicIcon
+            name="Package"
+            className="h-8 w-8 text-muted-foreground mx-auto mb-2"
+          />
+          <p className="text-sm text-muted-foreground">
+            {dictionary.noWarehousesAvailable}
+          </p>
         </div>
       </div>
     )
@@ -70,12 +93,18 @@ export function WarehouseSelector({ warehouses, selectedWarehouseId, dictionary 
             ) : (
               dictionary.placeholder
             )}
-            <DynamicIcon name="ChevronsUpDown" className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <DynamicIcon
+              name="ChevronsUpDown"
+              className="ml-2 h-4 w-4 shrink-0 opacity-50"
+            />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[400px] p-0" align="start">
           <Command>
-            <CommandInput placeholder={dictionary.searchPlaceholder} className="h-9" />
+            <CommandInput
+              placeholder={dictionary.searchPlaceholder}
+              className="h-9"
+            />
             <CommandList>
               <CommandEmpty>{dictionary.noWarehouse}</CommandEmpty>
               <CommandGroup>
@@ -90,9 +119,16 @@ export function WarehouseSelector({ warehouses, selectedWarehouseId, dictionary 
                       <div className="flex items-center gap-2">
                         <DynamicIcon
                           name="Check"
-                          className={cn("h-4 w-4", selectedWarehouseId === warehouse.id ? "opacity-100" : "opacity-0")}
+                          className={cn(
+                            "h-4 w-4",
+                            selectedWarehouseId === warehouse.id
+                              ? "opacity-100"
+                              : "opacity-0"
+                          )}
                         />
-                        <span className="font-medium truncate">{warehouse.name}</span>
+                        <span className="font-medium truncate">
+                          {warehouse.name}
+                        </span>
                       </div>
                       <span className="text-sm text-muted-foreground ml-6 truncate">
                         {warehouse.city} • {warehouse.managerName}
@@ -100,7 +136,10 @@ export function WarehouseSelector({ warehouses, selectedWarehouseId, dictionary 
                     </div>
                     <div className="flex flex-col items-end gap-1 ml-3 shrink-0">
                       <Badge variant="secondary" className="text-xs">
-                        {dictionary.productsCount.replace("{count}", warehouse.stats.totalProducts.toString())}
+                        {dictionary.productsCount.replace(
+                          "{count}",
+                          warehouse.stats.totalProducts.toString()
+                        )}
                       </Badge>
                     </div>
                   </CommandItem>
@@ -112,7 +151,10 @@ export function WarehouseSelector({ warehouses, selectedWarehouseId, dictionary 
       </Popover>
 
       <Badge variant="outline" className="text-xs">
-        {dictionary.availableCount.replace("{count}", warehouses.length.toString())}
+        {dictionary.availableCount.replace(
+          "{count}",
+          warehouses.length.toString()
+        )}
       </Badge>
     </div>
   )

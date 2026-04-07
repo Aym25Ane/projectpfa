@@ -1,8 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { RefreshCw, CheckCircle2, AlertCircle, Plus } from "lucide-react"
 import { toast } from "sonner"
+import { AlertCircle, CheckCircle2, Plus, RefreshCw } from "lucide-react"
+
+import type { SyncCitiesResult } from "../_lib/actions"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -14,7 +16,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { syncCitiesFromApi } from "../_lib/actions"
-import type { SyncCitiesResult } from "../_lib/actions"
 
 interface SyncCitiesButtonProps {
   companyId: number
@@ -147,9 +148,7 @@ export function SyncCitiesButton({
               <div className="flex flex-col items-center gap-2">
                 <div
                   className={`flex h-16 w-16 items-center justify-center rounded-full ${
-                    result.created > 0
-                      ? "bg-green-100"
-                      : "bg-blue-100"
+                    result.created > 0 ? "bg-green-100" : "bg-blue-100"
                   }`}
                 >
                   {result.created > 0 ? (
@@ -225,10 +224,7 @@ export function SyncCitiesButton({
                   <RefreshCw className="mr-2 h-4 w-4" />
                   Sync Again
                 </Button>
-                <Button
-                  onClick={() => setOpen(false)}
-                  className="flex-1"
-                >
+                <Button onClick={() => setOpen(false)} className="flex-1">
                   Done
                 </Button>
               </div>

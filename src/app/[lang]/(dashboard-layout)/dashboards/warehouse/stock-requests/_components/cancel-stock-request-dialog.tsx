@@ -1,8 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
+import { Loader2 } from "lucide-react"
+
+import type { StockRequestTableData } from "@/components/dashboards/stock-requests/_lib/types"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -13,9 +15,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
-import type { StockRequestTableData } from "@/components/dashboards/stock-requests/_lib/types"
+import { Textarea } from "@/components/ui/textarea"
 import { cancelStockRequest } from "../_lib/actions"
 
 interface CancelStockRequestDialogProps {
@@ -68,11 +69,12 @@ export function CancelStockRequestDialog({
         <DialogHeader>
           <DialogTitle>Cancel Stock Request</DialogTitle>
           <DialogDescription>
-            Are you sure you want to cancel request {stockRequest?.requestNumber}? 
-            This action cannot be undone, but you will be able to delete the cancelled request later.
+            Are you sure you want to cancel request{" "}
+            {stockRequest?.requestNumber}? This action cannot be undone, but you
+            will be able to delete the cancelled request later.
           </DialogDescription>
         </DialogHeader>
-        
+
         <div className="grid gap-4 py-4">
           <div className="grid gap-2">
             <Label htmlFor="reason">Cancellation Reason (Optional)</Label>
@@ -100,7 +102,10 @@ export function CancelStockRequestDialog({
             disabled={isLoading}
           >
             {isLoading && (
-              <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
+              <Loader2
+                className="mr-2 size-4 animate-spin"
+                aria-hidden="true"
+              />
             )}
             Cancel Request
           </Button>

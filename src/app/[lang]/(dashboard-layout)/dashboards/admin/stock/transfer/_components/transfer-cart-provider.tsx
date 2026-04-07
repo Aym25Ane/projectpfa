@@ -7,9 +7,11 @@ import type { TransferCart, TransferCartItem } from "../types"
 interface CartContextType {
   cart: TransferCart
   addToCart: (item: Omit<TransferCartItem, "addedAt">) => void
-  addToCartFromScan: (
-    item: Omit<TransferCartItem, "addedAt" | "quantity">
-  ) => { isNew: boolean; newQuantity: number; hitLimit: boolean }
+  addToCartFromScan: (item: Omit<TransferCartItem, "addedAt" | "quantity">) => {
+    isNew: boolean
+    newQuantity: number
+    hitLimit: boolean
+  }
   removeFromCart: (variantAssignmentId: number) => void
   updateQuantity: (variantAssignmentId: number, quantity: number) => void
   clearCart: () => void

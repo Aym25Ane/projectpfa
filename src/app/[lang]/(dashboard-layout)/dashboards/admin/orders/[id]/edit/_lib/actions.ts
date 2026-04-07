@@ -462,7 +462,12 @@ export async function editOrder(
     }
 
     // Orders in IN_DELIVERY, COMPLETED, RETURNED, or CANCELLED status cannot be edited by anyone
-    const nonEditableStatuses = ["IN_DELIVERY", "COMPLETED", "RETURNED", "CANCELLED"]
+    const nonEditableStatuses = [
+      "IN_DELIVERY",
+      "COMPLETED",
+      "RETURNED",
+      "CANCELLED",
+    ]
     if (nonEditableStatuses.includes(currentOrder.status)) {
       return {
         success: false,
@@ -471,7 +476,12 @@ export async function editOrder(
     }
 
     // Sellers can only edit NOT_CONFIRMED and CONFIRMED orders (not PROCESSING)
-    if (isOrderSeller && !isWarehouseManager && !isAdmin && currentOrder.status === "PROCESSING") {
+    if (
+      isOrderSeller &&
+      !isWarehouseManager &&
+      !isAdmin &&
+      currentOrder.status === "PROCESSING"
+    ) {
       return {
         success: false,
         error: "You don't have permission to edit processing orders",

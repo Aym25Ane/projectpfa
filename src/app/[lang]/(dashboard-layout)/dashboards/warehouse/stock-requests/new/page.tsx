@@ -1,18 +1,21 @@
 import * as React from "react"
 import { Suspense } from "react"
-import { Shell } from "@/components/shell"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { AlertTriangle } from "lucide-react"
 
-import { getAvailableStockSources, getCurrentUserWarehouse } from "./_lib/queries"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { SinglePageStockRequestCreation } from "./_components/single-page-stock-request-creation"
+import { Shell } from "@/components/shell"
+import {
+  getAvailableStockSources,
+  getCurrentUserWarehouse,
+} from "./_lib/queries"
 
 export default async function CreateStockRequestPage() {
   const [availableSources, currentWarehouse] = await Promise.all([
     getAvailableStockSources(),
-    getCurrentUserWarehouse()
+    getCurrentUserWarehouse(),
   ])
-  
+
   if (!currentWarehouse) {
     return (
       <Shell className="gap-6">
@@ -32,7 +35,7 @@ export default async function CreateStockRequestPage() {
       </Shell>
     )
   }
-  
+
   if (availableSources.length === 0) {
     return (
       <Shell className="gap-6">
@@ -45,7 +48,8 @@ export default async function CreateStockRequestPage() {
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground">
-              No stock sources with available products found. Please contact admin if you need assistance.
+              No stock sources with available products found. Please contact
+              admin if you need assistance.
             </p>
           </CardContent>
         </Card>
@@ -56,7 +60,7 @@ export default async function CreateStockRequestPage() {
   return (
     <Shell className="gap-6">
       <Suspense fallback={<CreateStockRequestPageSkeleton />}>
-        <SinglePageStockRequestCreation 
+        <SinglePageStockRequestCreation
           availableSources={availableSources}
           currentWarehouse={currentWarehouse}
         />
@@ -87,7 +91,10 @@ function CreateStockRequestPageSkeleton() {
             <CardContent>
               <div className="grid grid-cols-1 gap-4">
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="h-24 bg-muted animate-pulse rounded-lg" />
+                  <div
+                    key={i}
+                    className="h-24 bg-muted animate-pulse rounded-lg"
+                  />
                 ))}
               </div>
             </CardContent>

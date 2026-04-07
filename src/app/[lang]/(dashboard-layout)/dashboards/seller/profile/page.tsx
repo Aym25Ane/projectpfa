@@ -1,12 +1,21 @@
-import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { auth } from "@/auth"
-import { hasPermission } from "@/lib/rbac"
+
+import type { Metadata } from "next"
+
 import { getDictionary } from "@/lib/get-dictionary"
-import { resolveLocaleParam } from "@/lib/locale"
 import { ensureLocalizedPathname } from "@/lib/i18n"
-import { ProfileOverview, ProfileSections } from "@/components/dashboards/profile"
-import { getUserProfile, getProfileStats } from "@/components/dashboards/profile/_lib/queries"
+import { resolveLocaleParam } from "@/lib/locale"
+import { hasPermission } from "@/lib/rbac"
+
+import {
+  ProfileOverview,
+  ProfileSections,
+} from "@/components/dashboards/profile"
+import {
+  getProfileStats,
+  getUserProfile,
+} from "@/components/dashboards/profile/_lib/queries"
 
 export const metadata: Metadata = {
   title: "My Profile",
@@ -17,7 +26,9 @@ interface SellerProfilePageProps {
   params: Promise<{ lang: string }>
 }
 
-export default async function SellerProfilePage({ params }: SellerProfilePageProps) {
+export default async function SellerProfilePage({
+  params,
+}: SellerProfilePageProps) {
   const { lang } = await params
   const locale = resolveLocaleParam(lang)
   const session = await auth()
@@ -27,7 +38,10 @@ export default async function SellerProfilePage({ params }: SellerProfilePagePro
   }
 
   // Check seller permissions
-  const hasSellerAccess = await hasPermission(session.user.id, "dashboard:seller:access")
+  const hasSellerAccess = await hasPermission(
+    session.user.id,
+    "dashboard:seller:access"
+  )
   if (!hasSellerAccess) {
     redirect(ensureLocalizedPathname("/pages/unauthorized-401", locale))
   }
@@ -36,7 +50,7 @@ export default async function SellerProfilePage({ params }: SellerProfilePagePro
   const [dictionary, user, stats] = await Promise.all([
     getDictionary(locale),
     getUserProfile(session.user.id),
-    getProfileStats(session.user.id)
+    getProfileStats(session.user.id),
   ])
 
   if (!user) {
@@ -50,16 +64,16 @@ export default async function SellerProfilePage({ params }: SellerProfilePagePro
       <div className="container mx-auto px-4 py-8 max-w-7xl">
         <div className="space-y-8">
           {/* Profile Overview */}
-          <ProfileOverview 
-            user={user} 
-            stats={stats} 
+          <ProfileOverview
+            user={user}
+            stats={stats}
             dictionary={profileDict}
             locale={locale}
-            isEditable={true} 
+            isEditable={true}
           />
 
           {/* Detailed Sections */}
-          <ProfileSections 
+          <ProfileSections
             user={user}
             dictionary={profileDict}
             locale={locale}

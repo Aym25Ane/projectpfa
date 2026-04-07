@@ -1,14 +1,15 @@
 "use server"
 
-import { db } from "@/lib/prisma"
-
 import type { NotificationPayload, NotificationResult } from "./client"
-import { sendNotification } from "./client"
 import {
   NotificationCategory,
   NotificationPriority,
   OrderEvents,
 } from "./types"
+
+import { db } from "@/lib/prisma"
+
+import { sendNotification } from "./client"
 
 /**
  * Order Notification Data

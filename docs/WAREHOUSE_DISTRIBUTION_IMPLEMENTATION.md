@@ -5,6 +5,7 @@
 This document provides a comprehensive guide for implementing the **Warehouse Distribution** phase in our e-commerce platform. This is Phase 5 of the product workflow, where stock moves from Main Stock to individual Warehouses through QR code scanning.
 
 ## Table of Contents
+
 1. [Business Context](#business-context)
 2. [Database Schema Analysis](#database-schema-analysis)
 3. [Implementation Process](#implementation-process)
@@ -17,6 +18,7 @@ This document provides a comprehensive guide for implementing the **Warehouse Di
 ## Business Context
 
 ### Current State
+
 - Products have been created digitally with variants
 - QR codes have been generated and printed
 - Physical products have been labeled with QR codes
@@ -24,12 +26,15 @@ This document provides a comprehensive guide for implementing the **Warehouse Di
 - **Main Stock contains products ready for distribution**
 
 ### Goal
+
 Transfer stock from centralized Main Stock to distributed Warehouses to optimize:
+
 - **Delivery costs** (local fulfillment)
 - **Order fulfillment speed** (proximity to customers)
 - **Regional demand** (stock where needed most)
 
 ### Key Requirements
+
 - **QR Code Driven**: All transfers must be triggered by QR code scanning
 - **Real-time Updates**: Immediate stock level changes
 - **Complete Audit Trail**: Track who, what, when, where
@@ -41,6 +46,7 @@ Transfer stock from centralized Main Stock to distributed Warehouses to optimize
 ### Core Models for Warehouse Distribution
 
 #### 1. Stock Management Models
+
 ```prisma
 // Source: Main Stock (central inventory)
 model MainStock {
@@ -61,21 +67,22 @@ model WarehouseStock {
 ```
 
 #### 2. Movement Tracking
+
 ```prisma
 model StockMovement {
   id                         String @id @default(cuid())
   type                       StockMovementType // TRANSFER
   productVariantAssignmentId Int
   quantity                   Int // How many transferred
-  
+
   // Source location
   fromLocation    StockLocation? // MAIN_STOCK
   fromWarehouseId Int? // null for main stock
-  
+
   // Destination location
   toLocation    StockLocation? // WAREHOUSE
   toWarehouseId Int? // Target warehouse ID
-  
+
   userId    String // Admin performing transfer
   barcodeId String? // QR code scanned
   notes     String? // Optional transfer notes
@@ -84,17 +91,18 @@ model StockMovement {
 ```
 
 #### 3. Barcode Tracking
+
 ```prisma
 model Barcode {
   id                         String @id @default(cuid())
   barcodeValue               String // QR code value
   productId                  Int
   productVariantAssignmentId Int
-  
+
   // Location tracking
   currentLocation StockLocation @default(MAIN_STOCK)
   warehouseId     Int? // Updated during transfer
-  
+
   trackingType    BarcodeTrackingType @default(STANDARD)
   lastScannedAt   DateTime?
 }
@@ -111,6 +119,7 @@ model BarcodeScans {
 ```
 
 #### 4. Warehouse Management
+
 ```prisma
 model Warehouse {
   id        Int @id @default(autoincrement())
@@ -127,12 +136,15 @@ model Warehouse {
 ### Phase 1: Distribution Planning
 
 #### Admin Dashboard Requirements
+
 1. **Stock Overview**
+
    - Display all products with Main Stock quantities
    - Show current distribution across warehouses
    - Filter by product, category, or variant
 
 2. **Demand Analysis**
+
    - Historical sales data by city/region
    - Current order patterns
    - Seasonal demand predictions
@@ -146,12 +158,14 @@ model Warehouse {
 ### Phase 2: Transfer Execution
 
 #### QR Code Scanning Process
+
 1. **Admin initiates transfer** in system
 2. **Physical QR scanning** confirms transfer
 3. **Automatic stock updates** occur
 4. **Audit trail creation** for compliance
 
 #### Transfer Workflow
+
 ```
 1. Admin selects: Product Variant + Quantity + Target Warehouse
 2. System validates: MainStock.quantity >= transfer quantity
@@ -165,6 +179,7 @@ model Warehouse {
 ## API Endpoints Design
 
 ### 1. Get Available Stock for Transfer
+
 ```typescript
 GET /api/admin/stock/main
 Response: {
@@ -185,6 +200,7 @@ Response: {
 ```
 
 ### 2. Get Warehouse Information
+
 ```typescript
 GET /api/admin/warehouses
 Response: {
@@ -202,6 +218,7 @@ Response: {
 ```
 
 ### 3. Plan Transfer
+
 ```typescript
 POST /api/admin/transfers/plan
 Body: {
@@ -230,6 +247,7 @@ Response: {
 ```
 
 ### 4. Execute Transfer (QR Scanning)
+
 ```typescript
 POST /api/admin/transfers/execute
 Body: {
@@ -258,6 +276,7 @@ Response: {
 ```
 
 ### 5. Get Transfer History
+
 ```typescript
 GET /api/admin/transfers/history
 Query: {
@@ -289,6 +308,7 @@ Response: {
 ## Frontend Implementation
 
 ### 1. Transfer Planning Page
+
 ```
 ┌─────────────────────────────────────┐
 │ Stock Transfer Planning             │
@@ -313,6 +333,7 @@ Response: {
 ```
 
 ### 2. QR Scanning Interface
+
 ```
 ┌─────────────────────────────────────┐
 │ Transfer Execution                  │
@@ -336,6 +357,7 @@ Response: {
 ```
 
 ### 3. Transfer History Dashboard
+
 ```
 ┌─────────────────────────────────────┐
 │ Transfer History                    │
@@ -371,54 +393,54 @@ async function executeTransfer(
     // 1. Validate barcode and get product variant
     const barcode = await tx.barcode.findFirst({
       where: { barcodeValue },
-      include: { productVariantAssignment: true }
+      include: { productVariantAssignment: true },
     })
-    
+
     if (!barcode) throw new Error("Invalid QR code")
-    
+
     // 2. Get current Main Stock
     const mainStock = await tx.mainStock.findUnique({
-      where: { 
-        productVariantAssignmentId: barcode.productVariantAssignmentId 
-      }
+      where: {
+        productVariantAssignmentId: barcode.productVariantAssignmentId,
+      },
     })
-    
+
     if (!mainStock || mainStock.quantity < quantity) {
       throw new Error("Insufficient stock in Main Stock")
     }
-    
+
     // 3. Get or create Warehouse Stock
     let warehouseStock = await tx.warehouseStock.findUnique({
       where: {
         warehouseId_productVariantAssignmentId: {
           warehouseId,
-          productVariantAssignmentId: barcode.productVariantAssignmentId
-        }
-      }
+          productVariantAssignmentId: barcode.productVariantAssignmentId,
+        },
+      },
     })
-    
+
     if (!warehouseStock) {
       warehouseStock = await tx.warehouseStock.create({
         data: {
           warehouseId,
           productVariantAssignmentId: barcode.productVariantAssignmentId,
           quantity: 0,
-          reservedQuantity: 0
-        }
+          reservedQuantity: 0,
+        },
       })
     }
-    
+
     // 4. Update stock quantities
     await tx.mainStock.update({
       where: { id: mainStock.id },
-      data: { quantity: mainStock.quantity - quantity }
+      data: { quantity: mainStock.quantity - quantity },
     })
-    
+
     await tx.warehouseStock.update({
       where: { id: warehouseStock.id },
-      data: { quantity: warehouseStock.quantity + quantity }
+      data: { quantity: warehouseStock.quantity + quantity },
     })
-    
+
     // 5. Create stock movement record
     const stockMovement = await tx.stockMovement.create({
       data: {
@@ -431,20 +453,20 @@ async function executeTransfer(
         toWarehouseId: warehouseId,
         userId: adminId,
         barcodeId: barcode.id,
-        notes: `Transfer to warehouse via QR scan`
-      }
+        notes: `Transfer to warehouse via QR scan`,
+      },
     })
-    
+
     // 6. Update barcode location
     await tx.barcode.update({
       where: { id: barcode.id },
       data: {
         currentLocation: "WAREHOUSE",
         warehouseId: warehouseId,
-        lastScannedAt: new Date()
-      }
+        lastScannedAt: new Date(),
+      },
     })
-    
+
     // 7. Create scan record
     await tx.barcodeScans.create({
       data: {
@@ -452,14 +474,14 @@ async function executeTransfer(
         scannedBy: adminId,
         scanType: "INVENTORY_CHECK",
         quantity,
-        scannedAt: new Date()
-      }
+        scannedAt: new Date(),
+      },
     })
-    
+
     return {
       stockMovementId: stockMovement.id,
       updatedMainStock: mainStock.quantity - quantity,
-      updatedWarehouseStock: warehouseStock.quantity + quantity
+      updatedWarehouseStock: warehouseStock.quantity + quantity,
     }
   })
 }
@@ -468,25 +490,26 @@ async function executeTransfer(
 ### Validation Rules
 
 1. **Stock Availability**
+
    ```typescript
    mainStock.quantity >= transferQuantity
    ```
 
 2. **Warehouse Active Status**
+
    ```typescript
    warehouse.isActive === true
    ```
 
 3. **Barcode Validity**
+
    ```typescript
-   barcode.isActive === true && 
-   barcode.currentLocation === "MAIN_STOCK"
+   barcode.isActive === true && barcode.currentLocation === "MAIN_STOCK"
    ```
 
 4. **User Permissions**
    ```typescript
-   user.roles.includes("ADMIN") && 
-   user.permissions.includes("transfer:stock")
+   user.roles.includes("ADMIN") && user.permissions.includes("transfer:stock")
    ```
 
 ## Error Handling
@@ -494,18 +517,21 @@ async function executeTransfer(
 ### Common Error Scenarios
 
 1. **Insufficient Stock**
+
    ```
    Error: Cannot transfer 50 units. Only 30 available in Main Stock.
    Solution: Reduce transfer quantity or wait for more stock.
    ```
 
 2. **Invalid QR Code**
+
    ```
    Error: QR code not found or inactive.
    Solution: Verify QR code is printed correctly and product exists.
    ```
 
 3. **Warehouse Inactive**
+
    ```
    Error: Cannot transfer to inactive warehouse.
    Solution: Activate warehouse or choose different destination.
@@ -529,8 +555,9 @@ async function executeTransfer(
 ### Unit Tests
 
 1. **Stock Calculation Tests**
+
    ```typescript
-   test('should calculate available stock correctly', () => {
+   test("should calculate available stock correctly", () => {
      const stock = { quantity: 100, reservedQuantity: 20 }
      expect(getAvailableStock(stock)).toBe(80)
    })
@@ -538,16 +565,17 @@ async function executeTransfer(
 
 2. **Transfer Validation Tests**
    ```typescript
-   test('should reject transfer when insufficient stock', () => {
-     expect(() => validateTransfer(50, 30)).toThrow('Insufficient stock')
+   test("should reject transfer when insufficient stock", () => {
+     expect(() => validateTransfer(50, 30)).toThrow("Insufficient stock")
    })
    ```
 
 ### Integration Tests
 
 1. **Complete Transfer Flow**
+
    ```typescript
-   test('should complete full transfer process', async () => {
+   test("should complete full transfer process", async () => {
      // Setup: Create product, variant, main stock, warehouse
      // Execute: Scan QR code and transfer
      // Verify: Stock levels updated, movement recorded
@@ -556,7 +584,7 @@ async function executeTransfer(
 
 2. **Concurrent Transfer Prevention**
    ```typescript
-   test('should prevent concurrent transfers of same stock', async () => {
+   test("should prevent concurrent transfers of same stock", async () => {
      // Execute: Two simultaneous transfer attempts
      // Verify: Only one succeeds, other fails gracefully
    })
@@ -566,14 +594,14 @@ async function executeTransfer(
 
 1. **Admin Transfer Workflow**
    ```typescript
-   test('admin can plan and execute stock transfer', () => {
-     cy.visit('/admin/transfers')
-     cy.selectProduct('Product A - Red Large')
-     cy.selectWarehouse('Warehouse Casablanca')
+   test("admin can plan and execute stock transfer", () => {
+     cy.visit("/admin/transfers")
+     cy.selectProduct("Product A - Red Large")
+     cy.selectWarehouse("Warehouse Casablanca")
      cy.inputQuantity(10)
-     cy.click('Plan Transfer')
-     cy.scanQRCode('QR123456')
-     cy.contains('Transfer Complete')
+     cy.click("Plan Transfer")
+     cy.scanQRCode("QR123456")
+     cy.contains("Transfer Complete")
    })
    ```
 
@@ -596,30 +624,35 @@ async function executeTransfer(
 ## Implementation Checklist
 
 ### Phase 1: Planning Interface ✅
+
 - [ ] Main Stock overview dashboard
 - [ ] Warehouse selection interface
 - [ ] Transfer quantity input validation
 - [ ] Transfer plan preview and confirmation
 
 ### Phase 2: QR Scanning ✅
+
 - [ ] QR code scanner integration
 - [ ] Barcode validation logic
 - [ ] Real-time transfer execution
 - [ ] Progress tracking interface
 
 ### Phase 3: Stock Updates ✅
+
 - [ ] Atomic transaction implementation
 - [ ] MainStock quantity updates
 - [ ] WarehouseStock creation/updates
 - [ ] StockMovement audit trail
 
 ### Phase 4: Notifications ✅
+
 - [ ] Warehouse Manager notifications
 - [ ] Transfer completion confirmations
 - [ ] Error alerts and escalation
 - [ ] Daily/weekly transfer reports
 
 ### Phase 5: Monitoring ✅
+
 - [ ] Transfer history dashboard
 - [ ] Stock level monitoring
 - [ ] Performance metrics tracking

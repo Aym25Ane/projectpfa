@@ -25,27 +25,27 @@
 
 ### Coverage Summary
 
-| Layer | Total | Protected | Unprotected | Coverage |
-|---|:-:|:-:|:-:|:-:|
-| **Dashboard Pages** | 116 | 13 | 103 | **11.2%** |
-| **Server Actions** (dedicated `src/actions/`) | 11 | 1 | 10 | **9%** |
-| **Server Actions** (inline `_lib/actions.ts`) | 68 | 2 | 66 | **3%** |
-| **Shared Component Actions** (`src/components/`) | 13 | 0 | 13 | **0%** |
+| Layer                                            | Total | Protected | Unprotected | Coverage  |
+| ------------------------------------------------ | :---: | :-------: | :---------: | :-------: |
+| **Dashboard Pages**                              |  116  |    13     |     103     | **11.2%** |
+| **Server Actions** (dedicated `src/actions/`)    |  11   |     1     |     10      |  **9%**   |
+| **Server Actions** (inline `_lib/actions.ts`)    |  68   |     2     |     66      |  **3%**   |
+| **Shared Component Actions** (`src/components/`) |  13   |     0     |     13      |  **0%**   |
 
 ### What IS Protected
 
-| Item | How | Permission |
-|---|---|---|
-| Admin layout | `hasPermission` in layout.tsx | `dashboard:admin:access` |
-| Seller layout | `hasPermission` in layout.tsx | `dashboard:seller:access` |
-| Warehouse layout | `hasPermission` in layout.tsx | `dashboard:warehouse:access` |
-| Navigation sidebar | `useFilteredNavigation` + `navigationPermissions` maps | Various |
-| RBAC roles actions | `requirePermission` in every action | `roles:manage`, `users:assign-role` |
-| WhatsApp actions | `hasPermission` inline | `dashboard:admin:access` |
-| Admin/Seller/Warehouse profile pages | `hasPermission` in page | `dashboard:*:access` |
-| Admin/Seller/Warehouse settings pages | `hasPermission` in page | `dashboard:*:access` |
-| Seller team pages | `hasPermission` in page | `dashboard:seller:access` + `team:manage` |
-| Warehouse operational-settings | `hasPermission` in page | `dashboard:warehouse:access` |
+| Item                                  | How                                                    | Permission                                |
+| ------------------------------------- | ------------------------------------------------------ | ----------------------------------------- |
+| Admin layout                          | `hasPermission` in layout.tsx                          | `dashboard:admin:access`                  |
+| Seller layout                         | `hasPermission` in layout.tsx                          | `dashboard:seller:access`                 |
+| Warehouse layout                      | `hasPermission` in layout.tsx                          | `dashboard:warehouse:access`              |
+| Navigation sidebar                    | `useFilteredNavigation` + `navigationPermissions` maps | Various                                   |
+| RBAC roles actions                    | `requirePermission` in every action                    | `roles:manage`, `users:assign-role`       |
+| WhatsApp actions                      | `hasPermission` inline                                 | `dashboard:admin:access`                  |
+| Admin/Seller/Warehouse profile pages  | `hasPermission` in page                                | `dashboard:*:access`                      |
+| Admin/Seller/Warehouse settings pages | `hasPermission` in page                                | `dashboard:*:access`                      |
+| Seller team pages                     | `hasPermission` in page                                | `dashboard:seller:access` + `team:manage` |
+| Warehouse operational-settings        | `hasPermission` in page                                | `dashboard:warehouse:access`              |
 
 ### What is NOT Protected
 
@@ -99,23 +99,23 @@ All the tooling needed to enforce RBAC already exists. We only need to **use it*
 
 ### Server-Side Tools
 
-| Tool | Location | Purpose |
-|---|---|---|
-| `requirePermission(perm)` | `src/lib/authorize.ts` | Throws 403 if user lacks permission. **Use in every server action.** |
-| `requireAuth()` | `src/lib/authorize.ts` | Throws if unauthenticated. Returns session. |
-| `hasPermission(userId, perm)` | `src/lib/rbac.ts` | Boolean check. Use in pages for conditional rendering. |
-| `getUserPermissions(userId)` | `src/lib/rbac.ts` | Returns `Set<string>` of all user perms. Used by layouts. |
-| `ServerPermissionGate` | `src/components/auth/permission-gate.tsx` | Server component for conditional rendering with permissions array. |
+| Tool                          | Location                                  | Purpose                                                              |
+| ----------------------------- | ----------------------------------------- | -------------------------------------------------------------------- |
+| `requirePermission(perm)`     | `src/lib/authorize.ts`                    | Throws 403 if user lacks permission. **Use in every server action.** |
+| `requireAuth()`               | `src/lib/authorize.ts`                    | Throws if unauthenticated. Returns session.                          |
+| `hasPermission(userId, perm)` | `src/lib/rbac.ts`                         | Boolean check. Use in pages for conditional rendering.               |
+| `getUserPermissions(userId)`  | `src/lib/rbac.ts`                         | Returns `Set<string>` of all user perms. Used by layouts.            |
+| `ServerPermissionGate`        | `src/components/auth/permission-gate.tsx` | Server component for conditional rendering with permissions array.   |
 
 ### Client-Side Tools
 
-| Tool | Location | Purpose |
-|---|---|---|
-| `PermissionProvider` | `src/contexts/permission-context.tsx` | Context provider — already mounted in all 3 dashboard layouts. |
-| `usePermissions()` | `src/contexts/permission-context.tsx` | Hook returning `{ permissions, hasPermission, hasAnyPermission, hasAllPermissions }`. |
-| `useHasPermission(perm)` | `src/contexts/permission-context.tsx` | Shorthand boolean hook. |
-| `PermissionGate` | `src/components/auth/permission-gate.tsx` | Client component — wraps children, shows only if user has permission. |
-| `useFilteredNavigation()` | `src/hooks/use-filtered-navigation.ts` | Filters sidebar nav items by permissions. Already active. |
+| Tool                      | Location                                  | Purpose                                                                               |
+| ------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------- |
+| `PermissionProvider`      | `src/contexts/permission-context.tsx`     | Context provider — already mounted in all 3 dashboard layouts.                        |
+| `usePermissions()`        | `src/contexts/permission-context.tsx`     | Hook returning `{ permissions, hasPermission, hasAnyPermission, hasAllPermissions }`. |
+| `useHasPermission(perm)`  | `src/contexts/permission-context.tsx`     | Shorthand boolean hook.                                                               |
+| `PermissionGate`          | `src/components/auth/permission-gate.tsx` | Client component — wraps children, shows only if user has permission.                 |
+| `useFilteredNavigation()` | `src/hooks/use-filtered-navigation.ts`    | Filters sidebar nav items by permissions. Already active.                             |
 
 ### Permission Naming Convention
 
@@ -140,126 +140,126 @@ Below is the complete map of all permissions needed. Permissions already in the 
 
 ### Dashboard Access
 
-| Permission | Module | Status |
-|---|---|---|
-| `dashboard:admin:access` | dashboard | ✅ Exists |
-| `dashboard:seller:access` | dashboard | ✅ Exists |
+| Permission                   | Module    | Status    |
+| ---------------------------- | --------- | --------- |
+| `dashboard:admin:access`     | dashboard | ✅ Exists |
+| `dashboard:seller:access`    | dashboard | ✅ Exists |
 | `dashboard:warehouse:access` | dashboard | ✅ Exists |
-| `dashboard:provider:access` | dashboard | ✅ Exists |
+| `dashboard:provider:access`  | dashboard | ✅ Exists |
 
 ### Products & Inventory
 
-| Permission | Module | Status |
-|---|---|---|
-| `products:view` | products | ✅ Exists |
-| `products:create` | products | ✅ Exists |
-| `products:update` | products | ✅ Exists |
-| `products:delete` | products | ✅ Exists |
-| `categories:view` | categories | ✅ Exists |
-| `categories:manage` | categories | ✅ Exists |
-| `variants:view` | variants | ✅ Exists |
-| `variants:manage` | variants | ✅ Exists |
-| `product-variants:view` | product-variants | ✅ Exists |
+| Permission                | Module           | Status    |
+| ------------------------- | ---------------- | --------- |
+| `products:view`           | products         | ✅ Exists |
+| `products:create`         | products         | ✅ Exists |
+| `products:update`         | products         | ✅ Exists |
+| `products:delete`         | products         | ✅ Exists |
+| `categories:view`         | categories       | ✅ Exists |
+| `categories:manage`       | categories       | ✅ Exists |
+| `variants:view`           | variants         | ✅ Exists |
+| `variants:manage`         | variants         | ✅ Exists |
+| `product-variants:view`   | product-variants | ✅ Exists |
 | `product-variants:manage` | product-variants | ✅ Exists |
-| `inventory:view` | inventory | ✅ Exists |
+| `inventory:view`          | inventory        | ✅ Exists |
 
 ### Purchases & Returns
 
-| Permission | Module | Status |
-|---|---|---|
-| `purchases:view` | purchases | ✅ Exists |
+| Permission         | Module    | Status    |
+| ------------------ | --------- | --------- |
+| `purchases:view`   | purchases | ✅ Exists |
 | `purchases:create` | purchases | ✅ Exists |
-| `returns:view` | returns | ✅ Exists |
-| `returns:create` | returns | ✅ Exists |
+| `returns:view`     | returns   | ✅ Exists |
+| `returns:create`   | returns   | ✅ Exists |
 
 ### Stock
 
-| Permission | Module | Status |
-|---|---|---|
-| `stock:view` | stock | ✅ Exists |
-| `stock:manage` | stock | ✅ Exists |
-| `stock:transfer` | stock | ✅ Exists |
-| `warehouse-stock:view` | warehouse-stock | ✅ Exists |
+| Permission               | Module          | Status    |
+| ------------------------ | --------------- | --------- |
+| `stock:view`             | stock           | ✅ Exists |
+| `stock:manage`           | stock           | ✅ Exists |
+| `stock:transfer`         | stock           | ✅ Exists |
+| `warehouse-stock:view`   | warehouse-stock | ✅ Exists |
 | `warehouse-stock:manage` | warehouse-stock | ✅ Exists |
-| `stock-requests:view` | stock-requests | ✅ Exists |
-| `stock-requests:create` | stock-requests | ✅ Exists |
-| `stock-requests:approve` | stock-requests | ✅ Exists |
-| `stock-movements:view` | stock-movements | ✅ Exists |
+| `stock-requests:view`    | stock-requests  | ✅ Exists |
+| `stock-requests:create`  | stock-requests  | ✅ Exists |
+| `stock-requests:approve` | stock-requests  | ✅ Exists |
+| `stock-movements:view`   | stock-movements | ✅ Exists |
 
 ### Orders
 
-| Permission | Module | Status |
-|---|---|---|
-| `orders:view` | orders | ✅ Exists |
+| Permission      | Module | Status    |
+| --------------- | ------ | --------- |
+| `orders:view`   | orders | ✅ Exists |
 | `orders:create` | orders | ✅ Exists |
 | `orders:update` | orders | ✅ Exists |
 | `orders:cancel` | orders | ✅ Exists |
 
 ### Delivery
 
-| Permission | Module | Status |
-|---|---|---|
-| `delivery:view` | delivery | ✅ Exists |
-| `delivery:manage` | delivery | ✅ Exists |
-| `delivery:approve-requests` | delivery | ✅ Exists |
-| `delivery-companies:view` | delivery-companies | ✅ Exists |
+| Permission                  | Module             | Status    |
+| --------------------------- | ------------------ | --------- |
+| `delivery:view`             | delivery           | ✅ Exists |
+| `delivery:manage`           | delivery           | ✅ Exists |
+| `delivery:approve-requests` | delivery           | ✅ Exists |
+| `delivery-companies:view`   | delivery-companies | ✅ Exists |
 | `delivery-companies:manage` | delivery-companies | ✅ Exists |
-| `delivery-fees:view` | delivery-fees | ✅ Exists |
-| `delivery-fees:manage` | delivery-fees | ✅ Exists |
+| `delivery-fees:view`        | delivery-fees      | ✅ Exists |
+| `delivery-fees:manage`      | delivery-fees      | ✅ Exists |
 
 ### Customers & Users
 
-| Permission | Module | Status |
-|---|---|---|
-| `customers:view` | customers | ✅ Exists |
-| `customers:manage` | customers | ✅ Exists |
-| `users:view` | users | ✅ Exists |
-| `users:manage` | users | ✅ Exists |
-| `users:assign-role` | users | ✅ Exists |
+| Permission          | Module    | Status    |
+| ------------------- | --------- | --------- |
+| `customers:view`    | customers | ✅ Exists |
+| `customers:manage`  | customers | ✅ Exists |
+| `users:view`        | users     | ✅ Exists |
+| `users:manage`      | users     | ✅ Exists |
+| `users:assign-role` | users     | ✅ Exists |
 
 ### Financial
 
-| Permission | Module | Status |
-|---|---|---|
-| `pos:access` | pos | ✅ Exists |
-| `commissions:view` | commissions | ✅ Exists |
-| `withdrawals:view` | withdrawals | 🆕 **Add** |
+| Permission           | Module      | Status     |
+| -------------------- | ----------- | ---------- |
+| `pos:access`         | pos         | ✅ Exists  |
+| `commissions:view`   | commissions | ✅ Exists  |
+| `withdrawals:view`   | withdrawals | 🆕 **Add** |
 | `withdrawals:manage` | withdrawals | 🆕 **Add** |
 
 ### Support & Notifications
 
-| Permission | Module | Status |
-|---|---|---|
-| `support:view` | support | ✅ Exists |
-| `support:manage` | support | ✅ Exists |
-| `alerts:view` | alerts | ✅ Exists |
+| Permission           | Module        | Status    |
+| -------------------- | ------------- | --------- |
+| `support:view`       | support       | ✅ Exists |
+| `support:manage`     | support       | ✅ Exists |
+| `alerts:view`        | alerts        | ✅ Exists |
 | `notifications:view` | notifications | ✅ Exists |
 
 ### Management
 
-| Permission | Module | Status |
-|---|---|---|
-| `roles:manage` | roles | ✅ Exists |
-| `warehouses:view` | warehouses | ✅ Exists |
+| Permission          | Module     | Status    |
+| ------------------- | ---------- | --------- |
+| `roles:manage`      | roles      | ✅ Exists |
+| `warehouses:view`   | warehouses | ✅ Exists |
 | `warehouses:manage` | warehouses | ✅ Exists |
-| `automation:view` | automation | ✅ Exists |
+| `automation:view`   | automation | ✅ Exists |
 | `automation:manage` | automation | ✅ Exists |
-| `team:manage` | team | ✅ Exists |
+| `team:manage`       | team       | ✅ Exists |
 
 ### Account
 
-| Permission | Module | Status |
-|---|---|---|
-| `profile:view` | account | ✅ Exists |
+| Permission      | Module  | Status    |
+| --------------- | ------- | --------- |
+| `profile:view`  | account | ✅ Exists |
 | `settings:view` | account | ✅ Exists |
-| `reports:view` | reports | ✅ Exists |
+| `reports:view`  | reports | ✅ Exists |
 
 ### Bon de Livraison (BL)
 
-| Permission | Module | Status |
-|---|---|---|
-| `bl:view` | bl | 🆕 **Add** |
-| `bl:manage` | bl | 🆕 **Add** |
+| Permission  | Module | Status     |
+| ----------- | ------ | ---------- |
+| `bl:view`   | bl     | 🆕 **Add** |
+| `bl:manage` | bl     | 🆕 **Add** |
 
 ---
 
@@ -276,116 +276,116 @@ Below is the complete map of all permissions needed. Permissions already in the 
 import { requirePermission } from "@/lib/authorize"
 
 export async function createProduct(formData: FormData) {
-  await requirePermission("products:create")  // ← ADD THIS LINE
+  await requirePermission("products:create") // ← ADD THIS LINE
   // ... rest of the action
 }
 
 export async function updateProduct(id: string, formData: FormData) {
-  await requirePermission("products:update")  // ← ADD THIS LINE
+  await requirePermission("products:update") // ← ADD THIS LINE
   // ... rest of the action
 }
 ```
 
 ### Admin Dashboard Actions
 
-| File | Actions | Permission |
-|---|---|---|
-| `admin/products/_lib/actions.ts` | create, update, delete product | `products:create`, `products:update`, `products:delete` |
-| `admin/products/new/_lib/actions.ts` | create product | `products:create` |
-| `admin/products/[id]/_lib/actions.ts` | update/delete product | `products:update`, `products:delete` |
-| `admin/products/[id]/edit/_lib/actions.ts` | update product | `products:update` |
-| `admin/products-variants/_lib/actions.ts` | manage product variants | `product-variants:manage` |
-| `admin/variants/_lib/actions.ts` | manage variant types | `variants:manage` |
-| `admin/category/_lib/actions.ts` | manage categories | `categories:manage` |
-| `admin/orders/_lib/actions.ts` | update/cancel orders | `orders:update`, `orders:cancel` |
-| `admin/orders/new/_lib/actions.ts` | create order | `orders:create` |
-| `admin/orders/[id]/edit/_lib/actions.ts` | edit order | `orders:update` |
-| `admin/delivery/_lib/actions.ts` | manage delivery | `delivery:manage` |
-| `admin/delivery-companies/_lib/actions.ts` | manage companies | `delivery-companies:manage` |
-| `admin/delivery-companies/_lib/delivery-actions.ts` | delivery operations | `delivery:manage` |
-| `admin/delivery-companies/[id]/webhook-logs/_lib/actions.ts` | webhook management | `delivery-companies:manage` |
-| `admin/deliveryFee/_lib/actions.ts` | manage fees | `delivery-fees:manage` |
-| `admin/bl/_lib/internal-bl-actions.ts` | manage BL | `bl:manage` |
-| `admin/stock/main/_lib/actions.ts` | manage stock | `stock:manage` |
-| `admin/stock/transfer/_lib/actions.ts` | transfer stock | `stock:transfer` |
-| `admin/returns/_lib/actions.ts` | manage returns | `returns:create` |
-| `admin/returns/new/_lib/actions.ts` | create return | `returns:create` |
-| `admin/purchases/new/_lib/actions.ts` | create purchase | `purchases:create` |
-| `admin/users/_lib/actions.ts` | manage users | `users:manage` |
-| `admin/warehouses/_lib/actions.ts` | manage warehouses | `warehouses:manage` |
-| `admin/withdrawals/_lib/actions.ts` | manage withdrawals | `withdrawals:manage` |
-| `admin/automation/whatsapp-reminders/_lib/actions.ts` | manage automation | `automation:manage` |
+| File                                                         | Actions                        | Permission                                              |
+| ------------------------------------------------------------ | ------------------------------ | ------------------------------------------------------- |
+| `admin/products/_lib/actions.ts`                             | create, update, delete product | `products:create`, `products:update`, `products:delete` |
+| `admin/products/new/_lib/actions.ts`                         | create product                 | `products:create`                                       |
+| `admin/products/[id]/_lib/actions.ts`                        | update/delete product          | `products:update`, `products:delete`                    |
+| `admin/products/[id]/edit/_lib/actions.ts`                   | update product                 | `products:update`                                       |
+| `admin/products-variants/_lib/actions.ts`                    | manage product variants        | `product-variants:manage`                               |
+| `admin/variants/_lib/actions.ts`                             | manage variant types           | `variants:manage`                                       |
+| `admin/category/_lib/actions.ts`                             | manage categories              | `categories:manage`                                     |
+| `admin/orders/_lib/actions.ts`                               | update/cancel orders           | `orders:update`, `orders:cancel`                        |
+| `admin/orders/new/_lib/actions.ts`                           | create order                   | `orders:create`                                         |
+| `admin/orders/[id]/edit/_lib/actions.ts`                     | edit order                     | `orders:update`                                         |
+| `admin/delivery/_lib/actions.ts`                             | manage delivery                | `delivery:manage`                                       |
+| `admin/delivery-companies/_lib/actions.ts`                   | manage companies               | `delivery-companies:manage`                             |
+| `admin/delivery-companies/_lib/delivery-actions.ts`          | delivery operations            | `delivery:manage`                                       |
+| `admin/delivery-companies/[id]/webhook-logs/_lib/actions.ts` | webhook management             | `delivery-companies:manage`                             |
+| `admin/deliveryFee/_lib/actions.ts`                          | manage fees                    | `delivery-fees:manage`                                  |
+| `admin/bl/_lib/internal-bl-actions.ts`                       | manage BL                      | `bl:manage`                                             |
+| `admin/stock/main/_lib/actions.ts`                           | manage stock                   | `stock:manage`                                          |
+| `admin/stock/transfer/_lib/actions.ts`                       | transfer stock                 | `stock:transfer`                                        |
+| `admin/returns/_lib/actions.ts`                              | manage returns                 | `returns:create`                                        |
+| `admin/returns/new/_lib/actions.ts`                          | create return                  | `returns:create`                                        |
+| `admin/purchases/new/_lib/actions.ts`                        | create purchase                | `purchases:create`                                      |
+| `admin/users/_lib/actions.ts`                                | manage users                   | `users:manage`                                          |
+| `admin/warehouses/_lib/actions.ts`                           | manage warehouses              | `warehouses:manage`                                     |
+| `admin/withdrawals/_lib/actions.ts`                          | manage withdrawals             | `withdrawals:manage`                                    |
+| `admin/automation/whatsapp-reminders/_lib/actions.ts`        | manage automation              | `automation:manage`                                     |
 
 ### Admin Dashboard Queries (Read Actions)
 
-| File | Permission |
-|---|---|
-| `admin/products/_lib/queries.ts` | `products:view` |
-| `admin/products/new/_lib/queries.ts` | `products:view` |
-| `admin/products/[id]/_lib/queries.ts` | `products:view` |
-| `admin/orders/_lib/queries.ts` | `orders:view` |
-| `admin/orders/new/_lib/queries.ts` | `orders:view` |
-| `admin/orders/[id]/edit/_lib/queries.ts` | `orders:view` |
-| `admin/variants/_lib/queries.ts` | `variants:view` |
-| `admin/deliveryFee/_lib/queries.ts` | `delivery-fees:view` |
+| File                                            | Permission                |
+| ----------------------------------------------- | ------------------------- |
+| `admin/products/_lib/queries.ts`                | `products:view`           |
+| `admin/products/new/_lib/queries.ts`            | `products:view`           |
+| `admin/products/[id]/_lib/queries.ts`           | `products:view`           |
+| `admin/orders/_lib/queries.ts`                  | `orders:view`             |
+| `admin/orders/new/_lib/queries.ts`              | `orders:view`             |
+| `admin/orders/[id]/edit/_lib/queries.ts`        | `orders:view`             |
+| `admin/variants/_lib/queries.ts`                | `variants:view`           |
+| `admin/deliveryFee/_lib/queries.ts`             | `delivery-fees:view`      |
 | `admin/delivery-companies/[id]/_lib/queries.ts` | `delivery-companies:view` |
-| `admin/stock/main/_lib/queries.ts` | `stock:view` |
-| `admin/stock/warehouses/_lib/queries.ts` | `warehouse-stock:view` |
-| `admin/returns/_lib/queries.ts` | `returns:view` |
-| `admin/returns/new/_lib/queries.ts` | `returns:view` |
-| `admin/returns/[id]/_lib/queries.ts` | `returns:view` |
-| `admin/purchases/_lib/queries.ts` | `purchases:view` |
-| `admin/purchases/new/_lib/queries.ts` | `purchases:view` |
-| `admin/purchases/[id]/_lib/queries.ts` | `purchases:view` |
-| `admin/users/_lib/queries.ts` | `users:view` |
-| `admin/warehouses/_lib/queries.ts` | `warehouses:view` |
-| `admin/withdrawals/_lib/queries.ts` | `withdrawals:view` |
+| `admin/stock/main/_lib/queries.ts`              | `stock:view`              |
+| `admin/stock/warehouses/_lib/queries.ts`        | `warehouse-stock:view`    |
+| `admin/returns/_lib/queries.ts`                 | `returns:view`            |
+| `admin/returns/new/_lib/queries.ts`             | `returns:view`            |
+| `admin/returns/[id]/_lib/queries.ts`            | `returns:view`            |
+| `admin/purchases/_lib/queries.ts`               | `purchases:view`          |
+| `admin/purchases/new/_lib/queries.ts`           | `purchases:view`          |
+| `admin/purchases/[id]/_lib/queries.ts`          | `purchases:view`          |
+| `admin/users/_lib/queries.ts`                   | `users:view`              |
+| `admin/warehouses/_lib/queries.ts`              | `warehouses:view`         |
+| `admin/withdrawals/_lib/queries.ts`             | `withdrawals:view`        |
 
 ### Warehouse Dashboard Actions
 
-| File | Permission |
-|---|---|
-| `warehouse/pos/_lib/actions.ts` | `pos:access` |
-| `warehouse/pos/_lib/cart-hold-actions.ts` | `pos:access` |
-| `warehouse/pos/_lib/sync-actions.ts` | `pos:access` |
-| `warehouse/stock-requests/_lib/actions.ts` | `stock-requests:create` or `stock-requests:approve` |
-| `warehouse/stock-requests/new/_lib/actions.ts` | `stock-requests:create` |
+| File                                           | Permission                                          |
+| ---------------------------------------------- | --------------------------------------------------- |
+| `warehouse/pos/_lib/actions.ts`                | `pos:access`                                        |
+| `warehouse/pos/_lib/cart-hold-actions.ts`      | `pos:access`                                        |
+| `warehouse/pos/_lib/sync-actions.ts`           | `pos:access`                                        |
+| `warehouse/stock-requests/_lib/actions.ts`     | `stock-requests:create` or `stock-requests:approve` |
+| `warehouse/stock-requests/new/_lib/actions.ts` | `stock-requests:create`                             |
 
 ### Warehouse Dashboard Queries
 
-| File | Permission |
-|---|---|
-| `warehouse/_lib/queries.ts` | `dashboard:warehouse:access` |
-| `warehouse/pos/_lib/queries.ts` | `pos:access` |
-| `warehouse/stock-requests/_lib/queries.ts` | `stock-requests:view` |
-| `warehouse/stock-requests/new/_lib/queries.ts` | `stock-requests:view` |
-| `warehouse/alerts/_lib/queries.ts` | `alerts:view` |
+| File                                           | Permission                   |
+| ---------------------------------------------- | ---------------------------- |
+| `warehouse/_lib/queries.ts`                    | `dashboard:warehouse:access` |
+| `warehouse/pos/_lib/queries.ts`                | `pos:access`                 |
+| `warehouse/stock-requests/_lib/queries.ts`     | `stock-requests:view`        |
+| `warehouse/stock-requests/new/_lib/queries.ts` | `stock-requests:view`        |
+| `warehouse/alerts/_lib/queries.ts`             | `alerts:view`                |
 
 ### Seller Dashboard Actions
 
-| File | Permission |
-|---|---|
-| `seller/withdrawals/_lib/actions.ts` | `withdrawals:view` |
-| `seller/inventory/_lib/engagement-actions.ts` | `inventory:view` |
-| `seller/inventory/[id]/_lib/actions.ts` | `inventory:view` |
+| File                                          | Permission         |
+| --------------------------------------------- | ------------------ |
+| `seller/withdrawals/_lib/actions.ts`          | `withdrawals:view` |
+| `seller/inventory/_lib/engagement-actions.ts` | `inventory:view`   |
+| `seller/inventory/[id]/_lib/actions.ts`       | `inventory:view`   |
 
 ### Seller Dashboard Queries
 
-| File | Permission |
-|---|---|
-| `seller/_lib/queries.ts` | `dashboard:seller:access` |
-| `seller/withdrawals/_lib/queries.ts` | `withdrawals:view` |
-| `seller/inventory/_lib/queries.ts` | `inventory:view` |
-| `seller/inventory/[id]/_lib/queries.ts` | `inventory:view` |
+| File                                    | Permission                |
+| --------------------------------------- | ------------------------- |
+| `seller/_lib/queries.ts`                | `dashboard:seller:access` |
+| `seller/withdrawals/_lib/queries.ts`    | `withdrawals:view`        |
+| `seller/inventory/_lib/queries.ts`      | `inventory:view`          |
+| `seller/inventory/[id]/_lib/queries.ts` | `inventory:view`          |
 
 ### Dedicated `src/actions/` Files
 
-| File | Permission |
-|---|---|
-| `actions/seller-team/roles.ts` | `team:manage` |
-| `actions/seller-team/members.ts` | `team:manage` |
-| `actions/seller-team/activity.ts` | `team:manage` |
-| `actions/user/user.ts` | `users:manage` (admin) or self-service (own profile) |
+| File                              | Permission                                           |
+| --------------------------------- | ---------------------------------------------------- |
+| `actions/seller-team/roles.ts`    | `team:manage`                                        |
+| `actions/seller-team/members.ts`  | `team:manage`                                        |
+| `actions/seller-team/activity.ts` | `team:manage`                                        |
+| `actions/user/user.ts`            | `users:manage` (admin) or self-service (own profile) |
 
 ---
 
@@ -397,11 +397,16 @@ export async function updateProduct(id: string, formData: FormData) {
 
 ```typescript
 // In page.tsx:
-import { auth } from "@/auth"
 import { redirect } from "next/navigation"
+import { auth } from "@/auth"
+
 import { hasPermission } from "@/lib/rbac"
 
-export default async function ProductsPage({ params }: { params: Promise<{ lang: string }> }) {
+export default async function ProductsPage({
+  params,
+}: {
+  params: Promise<{ lang: string }>
+}) {
   const { lang } = await params
   const session = await auth()
   if (!session?.user?.id) redirect(`/${lang}/sign-in`)
@@ -415,119 +420,119 @@ export default async function ProductsPage({ params }: { params: Promise<{ lang:
 
 ### Admin Pages to Protect
 
-| Page | Permission |
-|---|---|
-| `admin/analytics/page.tsx` | `analytics:view` |
-| `admin/products/page.tsx` | `products:view` |
-| `admin/products/new/page.tsx` | `products:create` |
-| `admin/products/[id]/page.tsx` | `products:view` |
-| `admin/products/[id]/edit/page.tsx` | `products:update` |
-| `admin/products-variants/page.tsx` | `product-variants:view` |
-| `admin/products-variants/create/page.tsx` | `product-variants:manage` |
-| `admin/variants/page.tsx` | `variants:view` |
-| `admin/category/page.tsx` | `categories:view` |
-| `admin/orders/new-orders/page.tsx` | `orders:view` |
-| `admin/orders/processing/page.tsx` | `orders:view` |
-| `admin/orders/in_delivery/page.tsx` | `orders:view` |
-| `admin/orders/new/page.tsx` | `orders:create` |
-| `admin/orders/[id]/page.tsx` | `orders:view` |
-| `admin/orders/[id]/edit/page.tsx` | `orders:update` |
-| `admin/delivery/page.tsx` | `delivery:view` |
-| `admin/delivery/[id]/page.tsx` | `delivery:view` |
-| `admin/delivery/new-parcels/page.tsx` | `delivery:view` |
-| `admin/delivery/in-progress/page.tsx` | `delivery:view` |
-| `admin/delivery/requests/page.tsx` | `delivery:view` |
-| `admin/delivery/returns/page.tsx` | `delivery:view` |
-| `admin/delivery/waiting-pickup/page.tsx` | `delivery:view` |
-| `admin/delivery-companies/page.tsx` | `delivery-companies:view` |
-| `admin/delivery-companies/[id]/page.tsx` | `delivery-companies:view` |
-| `admin/delivery-companies/[id]/api-settings/page.tsx` | `delivery-companies:manage` |
+| Page                                                    | Permission                  |
+| ------------------------------------------------------- | --------------------------- |
+| `admin/analytics/page.tsx`                              | `analytics:view`            |
+| `admin/products/page.tsx`                               | `products:view`             |
+| `admin/products/new/page.tsx`                           | `products:create`           |
+| `admin/products/[id]/page.tsx`                          | `products:view`             |
+| `admin/products/[id]/edit/page.tsx`                     | `products:update`           |
+| `admin/products-variants/page.tsx`                      | `product-variants:view`     |
+| `admin/products-variants/create/page.tsx`               | `product-variants:manage`   |
+| `admin/variants/page.tsx`                               | `variants:view`             |
+| `admin/category/page.tsx`                               | `categories:view`           |
+| `admin/orders/new-orders/page.tsx`                      | `orders:view`               |
+| `admin/orders/processing/page.tsx`                      | `orders:view`               |
+| `admin/orders/in_delivery/page.tsx`                     | `orders:view`               |
+| `admin/orders/new/page.tsx`                             | `orders:create`             |
+| `admin/orders/[id]/page.tsx`                            | `orders:view`               |
+| `admin/orders/[id]/edit/page.tsx`                       | `orders:update`             |
+| `admin/delivery/page.tsx`                               | `delivery:view`             |
+| `admin/delivery/[id]/page.tsx`                          | `delivery:view`             |
+| `admin/delivery/new-parcels/page.tsx`                   | `delivery:view`             |
+| `admin/delivery/in-progress/page.tsx`                   | `delivery:view`             |
+| `admin/delivery/requests/page.tsx`                      | `delivery:view`             |
+| `admin/delivery/returns/page.tsx`                       | `delivery:view`             |
+| `admin/delivery/waiting-pickup/page.tsx`                | `delivery:view`             |
+| `admin/delivery-companies/page.tsx`                     | `delivery-companies:view`   |
+| `admin/delivery-companies/[id]/page.tsx`                | `delivery-companies:view`   |
+| `admin/delivery-companies/[id]/api-settings/page.tsx`   | `delivery-companies:manage` |
 | `admin/delivery-companies/[id]/status-mapping/page.tsx` | `delivery-companies:manage` |
-| `admin/delivery-companies/[id]/statuses/page.tsx` | `delivery-companies:manage` |
-| `admin/delivery-companies/[id]/webhook-logs/page.tsx` | `delivery-companies:manage` |
-| `admin/customers/page.tsx` | `customers:view` |
-| `admin/users/page.tsx` | `users:view` |
-| `admin/warehouses/page.tsx` | `warehouses:view` |
-| `admin/stock/main/page.tsx` | `stock:view` |
-| `admin/stock/transfer/page.tsx` | `stock:transfer` |
-| `admin/stock/warehouses/page.tsx` | `warehouse-stock:view` |
-| `admin/stock-requests/page.tsx` | `stock-requests:view` |
-| `admin/stock-requests/[id]/page.tsx` | `stock-requests:view` |
-| `admin/purchases/page.tsx` | `purchases:view` |
-| `admin/purchases/new/page.tsx` | `purchases:create` |
-| `admin/purchases/[id]/page.tsx` | `purchases:view` |
-| `admin/returns/page.tsx` | `returns:view` |
-| `admin/returns/new/page.tsx` | `returns:create` |
-| `admin/returns/[id]/page.tsx` | `returns:view` |
-| `admin/pos-sales/page.tsx` | `pos:access` |
-| `admin/pos-sales/stats/page.tsx` | `pos:access` |
-| `admin/cash/page.tsx` | `pos:access` |
-| `admin/bl/page.tsx` | `bl:view` |
-| `admin/bl/add/page.tsx` | `bl:manage` |
-| `admin/shipped-orders/page.tsx` | `orders:view` |
-| `admin/notifications/page.tsx` | `notifications:view` |
-| `admin/support/tickets/page.tsx` | `support:view` |
-| `admin/support/tickets/[ticketId]/page.tsx` | `support:view` |
-| `admin/withdrawals/page.tsx` | `withdrawals:view` |
-| `admin/withdrawals/[id]/page.tsx` | `withdrawals:view` |
+| `admin/delivery-companies/[id]/statuses/page.tsx`       | `delivery-companies:manage` |
+| `admin/delivery-companies/[id]/webhook-logs/page.tsx`   | `delivery-companies:manage` |
+| `admin/customers/page.tsx`                              | `customers:view`            |
+| `admin/users/page.tsx`                                  | `users:view`                |
+| `admin/warehouses/page.tsx`                             | `warehouses:view`           |
+| `admin/stock/main/page.tsx`                             | `stock:view`                |
+| `admin/stock/transfer/page.tsx`                         | `stock:transfer`            |
+| `admin/stock/warehouses/page.tsx`                       | `warehouse-stock:view`      |
+| `admin/stock-requests/page.tsx`                         | `stock-requests:view`       |
+| `admin/stock-requests/[id]/page.tsx`                    | `stock-requests:view`       |
+| `admin/purchases/page.tsx`                              | `purchases:view`            |
+| `admin/purchases/new/page.tsx`                          | `purchases:create`          |
+| `admin/purchases/[id]/page.tsx`                         | `purchases:view`            |
+| `admin/returns/page.tsx`                                | `returns:view`              |
+| `admin/returns/new/page.tsx`                            | `returns:create`            |
+| `admin/returns/[id]/page.tsx`                           | `returns:view`              |
+| `admin/pos-sales/page.tsx`                              | `pos:access`                |
+| `admin/pos-sales/stats/page.tsx`                        | `pos:access`                |
+| `admin/cash/page.tsx`                                   | `pos:access`                |
+| `admin/bl/page.tsx`                                     | `bl:view`                   |
+| `admin/bl/add/page.tsx`                                 | `bl:manage`                 |
+| `admin/shipped-orders/page.tsx`                         | `orders:view`               |
+| `admin/notifications/page.tsx`                          | `notifications:view`        |
+| `admin/support/tickets/page.tsx`                        | `support:view`              |
+| `admin/support/tickets/[ticketId]/page.tsx`             | `support:view`              |
+| `admin/withdrawals/page.tsx`                            | `withdrawals:view`          |
+| `admin/withdrawals/[id]/page.tsx`                       | `withdrawals:view`          |
 
 ### Warehouse Pages to Protect
 
-| Page | Permission |
-|---|---|
-| `warehouse/stock/page.tsx` | `warehouse-stock:view` |
-| `warehouse/stock/warehouses/page.tsx` | `warehouse-stock:view` |
-| `warehouse/transfer/page.tsx` | `stock:transfer` |
-| `warehouse/stock-requests/page.tsx` | `stock-requests:view` |
-| `warehouse/stock-requests/new/page.tsx` | `stock-requests:create` |
-| `warehouse/stock-requests/[id]/page.tsx` | `stock-requests:view` |
-| `warehouse/stock-requests/incoming/page.tsx` | `stock-requests:view` |
-| `warehouse/stock-requests/incoming/[id]/page.tsx` | `stock-requests:approve` |
-| `warehouse/pos/page.tsx` | `pos:access` |
-| `warehouse/pos-sales/page.tsx` | `pos:access` |
-| `warehouse/pos-sales/stats/page.tsx` | `pos:access` |
-| `warehouse/cash/page.tsx` | `pos:access` |
-| `warehouse/orders/new-orders/page.tsx` | `orders:view` |
-| `warehouse/orders/processing/page.tsx` | `orders:view` |
-| `warehouse/orders/in_delivery/page.tsx` | `orders:view` |
-| `warehouse/orders/new/page.tsx` | `orders:create` |
-| `warehouse/orders/[id]/page.tsx` | `orders:view` |
-| `warehouse/orders/[id]/edit/page.tsx` | `orders:update` |
-| `warehouse/customers/page.tsx` | `customers:view` |
-| `warehouse/delivery/page.tsx` | `delivery:view` |
-| `warehouse/delivery/[id]/page.tsx` | `delivery:view` |
-| `warehouse/delivery/new-parcels/page.tsx` | `delivery:view` |
-| `warehouse/delivery/in-progress/page.tsx` | `delivery:view` |
-| `warehouse/delivery/requests/page.tsx` | `delivery:approve-requests` |
-| `warehouse/delivery/returns/page.tsx` | `delivery:view` |
-| `warehouse/delivery/waiting-pickup/page.tsx` | `delivery:view` |
-| `warehouse/bl/page.tsx` | `bl:view` |
-| `warehouse/bl/add/page.tsx` | `bl:manage` |
-| `warehouse/alerts/page.tsx` | `alerts:view` |
-| `warehouse/notifications/page.tsx` | `notifications:view` |
-| `warehouse/support/tickets/page.tsx` | `support:view` |
-| `warehouse/support/tickets/[ticketId]/page.tsx` | `support:view` |
-| `warehouse/shipped-orders/page.tsx` | `orders:view` |
+| Page                                              | Permission                  |
+| ------------------------------------------------- | --------------------------- |
+| `warehouse/stock/page.tsx`                        | `warehouse-stock:view`      |
+| `warehouse/stock/warehouses/page.tsx`             | `warehouse-stock:view`      |
+| `warehouse/transfer/page.tsx`                     | `stock:transfer`            |
+| `warehouse/stock-requests/page.tsx`               | `stock-requests:view`       |
+| `warehouse/stock-requests/new/page.tsx`           | `stock-requests:create`     |
+| `warehouse/stock-requests/[id]/page.tsx`          | `stock-requests:view`       |
+| `warehouse/stock-requests/incoming/page.tsx`      | `stock-requests:view`       |
+| `warehouse/stock-requests/incoming/[id]/page.tsx` | `stock-requests:approve`    |
+| `warehouse/pos/page.tsx`                          | `pos:access`                |
+| `warehouse/pos-sales/page.tsx`                    | `pos:access`                |
+| `warehouse/pos-sales/stats/page.tsx`              | `pos:access`                |
+| `warehouse/cash/page.tsx`                         | `pos:access`                |
+| `warehouse/orders/new-orders/page.tsx`            | `orders:view`               |
+| `warehouse/orders/processing/page.tsx`            | `orders:view`               |
+| `warehouse/orders/in_delivery/page.tsx`           | `orders:view`               |
+| `warehouse/orders/new/page.tsx`                   | `orders:create`             |
+| `warehouse/orders/[id]/page.tsx`                  | `orders:view`               |
+| `warehouse/orders/[id]/edit/page.tsx`             | `orders:update`             |
+| `warehouse/customers/page.tsx`                    | `customers:view`            |
+| `warehouse/delivery/page.tsx`                     | `delivery:view`             |
+| `warehouse/delivery/[id]/page.tsx`                | `delivery:view`             |
+| `warehouse/delivery/new-parcels/page.tsx`         | `delivery:view`             |
+| `warehouse/delivery/in-progress/page.tsx`         | `delivery:view`             |
+| `warehouse/delivery/requests/page.tsx`            | `delivery:approve-requests` |
+| `warehouse/delivery/returns/page.tsx`             | `delivery:view`             |
+| `warehouse/delivery/waiting-pickup/page.tsx`      | `delivery:view`             |
+| `warehouse/bl/page.tsx`                           | `bl:view`                   |
+| `warehouse/bl/add/page.tsx`                       | `bl:manage`                 |
+| `warehouse/alerts/page.tsx`                       | `alerts:view`               |
+| `warehouse/notifications/page.tsx`                | `notifications:view`        |
+| `warehouse/support/tickets/page.tsx`              | `support:view`              |
+| `warehouse/support/tickets/[ticketId]/page.tsx`   | `support:view`              |
+| `warehouse/shipped-orders/page.tsx`               | `orders:view`               |
 
 ### Seller Pages to Protect
 
-| Page | Permission |
-|---|---|
-| `seller/page.tsx` | `dashboard:seller:access` (layout covers this) |
-| `seller/inventory/page.tsx` | `inventory:view` |
-| `seller/inventory/[id]/page.tsx` | `inventory:view` |
-| `seller/orders/new-orders/page.tsx` | `orders:view` |
-| `seller/orders/processing/page.tsx` | `orders:view` |
-| `seller/orders/new/page.tsx` | `orders:create` |
-| `seller/orders/[id]/page.tsx` | `orders:view` |
-| `seller/orders/[id]/edit/page.tsx` | `orders:update` |
-| `seller/notifications/page.tsx` | `notifications:view` |
-| `seller/support/tickets/page.tsx` | `support:view` |
-| `seller/support/tickets/[ticketId]/page.tsx` | `support:view` |
-| `seller/shipped-orders/page.tsx` | `orders:view` |
-| `seller/withdrawals/page.tsx` | `withdrawals:view` |
-| `seller/withdrawals/[id]/page.tsx` | `withdrawals:view` |
-| `seller/withdrawals/new/page.tsx` | `withdrawals:view` |
+| Page                                         | Permission                                     |
+| -------------------------------------------- | ---------------------------------------------- |
+| `seller/page.tsx`                            | `dashboard:seller:access` (layout covers this) |
+| `seller/inventory/page.tsx`                  | `inventory:view`                               |
+| `seller/inventory/[id]/page.tsx`             | `inventory:view`                               |
+| `seller/orders/new-orders/page.tsx`          | `orders:view`                                  |
+| `seller/orders/processing/page.tsx`          | `orders:view`                                  |
+| `seller/orders/new/page.tsx`                 | `orders:create`                                |
+| `seller/orders/[id]/page.tsx`                | `orders:view`                                  |
+| `seller/orders/[id]/edit/page.tsx`           | `orders:update`                                |
+| `seller/notifications/page.tsx`              | `notifications:view`                           |
+| `seller/support/tickets/page.tsx`            | `support:view`                                 |
+| `seller/support/tickets/[ticketId]/page.tsx` | `support:view`                                 |
+| `seller/shipped-orders/page.tsx`             | `orders:view`                                  |
+| `seller/withdrawals/page.tsx`                | `withdrawals:view`                             |
+| `seller/withdrawals/[id]/page.tsx`           | `withdrawals:view`                             |
+| `seller/withdrawals/new/page.tsx`            | `withdrawals:view`                             |
 
 ---
 
@@ -555,55 +560,55 @@ import { PermissionGate } from "@/components/auth/permission-gate"
 
 #### Admin Dashboard
 
-| Page | Element | Permission |
-|---|---|---|
-| Products list | "New Product" button | `products:create` |
-| Products list | Edit/Delete row actions | `products:update` / `products:delete` |
-| Product detail | "Edit" button | `products:update` |
-| Product detail | "Delete" button | `products:delete` |
-| Orders list | "New Order" button | `orders:create` |
-| Orders list | Status change actions | `orders:update` |
-| Order detail | "Edit" button | `orders:update` |
-| Order detail | "Cancel" button | `orders:cancel` |
-| Categories | Add/Edit/Delete actions | `categories:manage` |
-| Variants | Add/Edit/Delete actions | `variants:manage` |
-| Product Variants | Add/Edit/Delete actions | `product-variants:manage` |
-| Stock main | Adjust/Add stock actions | `stock:manage` |
-| Stock transfer | Transfer form/buttons | `stock:transfer` |
-| Stock requests | Approve/Reject buttons | `stock-requests:approve` |
-| Purchases | "New Purchase" button | `purchases:create` |
-| Returns | "New Return" button | `returns:create` |
-| Users list | "Assign Role" buttons | `users:assign-role` |
-| Users list | Edit/Manage actions | `users:manage` |
-| Delivery list | Status update actions | `delivery:manage` |
-| Delivery companies | Add/Edit/Delete actions | `delivery-companies:manage` |
-| Customers | Blacklist/Edit actions | `customers:manage` |
-| Warehouses | Add/Edit/Delete actions | `warehouses:manage` |
-| Withdrawals | Approve/Reject actions | `withdrawals:manage` |
-| BL | Create BL button | `bl:manage` |
-| Support tickets | Respond/Close actions | `support:manage` |
+| Page               | Element                  | Permission                            |
+| ------------------ | ------------------------ | ------------------------------------- |
+| Products list      | "New Product" button     | `products:create`                     |
+| Products list      | Edit/Delete row actions  | `products:update` / `products:delete` |
+| Product detail     | "Edit" button            | `products:update`                     |
+| Product detail     | "Delete" button          | `products:delete`                     |
+| Orders list        | "New Order" button       | `orders:create`                       |
+| Orders list        | Status change actions    | `orders:update`                       |
+| Order detail       | "Edit" button            | `orders:update`                       |
+| Order detail       | "Cancel" button          | `orders:cancel`                       |
+| Categories         | Add/Edit/Delete actions  | `categories:manage`                   |
+| Variants           | Add/Edit/Delete actions  | `variants:manage`                     |
+| Product Variants   | Add/Edit/Delete actions  | `product-variants:manage`             |
+| Stock main         | Adjust/Add stock actions | `stock:manage`                        |
+| Stock transfer     | Transfer form/buttons    | `stock:transfer`                      |
+| Stock requests     | Approve/Reject buttons   | `stock-requests:approve`              |
+| Purchases          | "New Purchase" button    | `purchases:create`                    |
+| Returns            | "New Return" button      | `returns:create`                      |
+| Users list         | "Assign Role" buttons    | `users:assign-role`                   |
+| Users list         | Edit/Manage actions      | `users:manage`                        |
+| Delivery list      | Status update actions    | `delivery:manage`                     |
+| Delivery companies | Add/Edit/Delete actions  | `delivery-companies:manage`           |
+| Customers          | Blacklist/Edit actions   | `customers:manage`                    |
+| Warehouses         | Add/Edit/Delete actions  | `warehouses:manage`                   |
+| Withdrawals        | Approve/Reject actions   | `withdrawals:manage`                  |
+| BL                 | Create BL button         | `bl:manage`                           |
+| Support tickets    | Respond/Close actions    | `support:manage`                      |
 
 #### Warehouse Dashboard
 
-| Page | Element | Permission |
-|---|---|---|
-| POS | Full POS interface | `pos:access` |
-| Cash management | Open/Close cash actions | `pos:access` |
-| Stock requests | "New Request" button | `stock-requests:create` |
-| Stock requests incoming | Approve/Reject buttons | `stock-requests:approve` |
-| Stock transfer | Transfer actions | `stock:transfer` |
-| Orders | "New Order" button | `orders:create` |
-| Orders | Status update actions | `orders:update` |
-| Delivery requests | Approve/Reject buttons | `delivery:approve-requests` |
+| Page                    | Element                 | Permission                  |
+| ----------------------- | ----------------------- | --------------------------- |
+| POS                     | Full POS interface      | `pos:access`                |
+| Cash management         | Open/Close cash actions | `pos:access`                |
+| Stock requests          | "New Request" button    | `stock-requests:create`     |
+| Stock requests incoming | Approve/Reject buttons  | `stock-requests:approve`    |
+| Stock transfer          | Transfer actions        | `stock:transfer`            |
+| Orders                  | "New Order" button      | `orders:create`             |
+| Orders                  | Status update actions   | `orders:update`             |
+| Delivery requests       | Approve/Reject buttons  | `delivery:approve-requests` |
 
 #### Seller Dashboard
 
-| Page | Element | Permission |
-|---|---|---|
-| Orders | "New Order" button | `orders:create` |
-| Orders | Edit order actions | `orders:update` |
-| Team | "Add Member" button | `team:manage` |
-| Team | "Create Role" button | `team:manage` |
+| Page        | Element                 | Permission         |
+| ----------- | ----------------------- | ------------------ |
+| Orders      | "New Order" button      | `orders:create`    |
+| Orders      | Edit order actions      | `orders:update`    |
+| Team        | "Add Member" button     | `team:manage`      |
+| Team        | "Create Role" button    | `team:manage`      |
 | Withdrawals | "New Withdrawal" button | `withdrawals:view` |
 
 ---
@@ -635,21 +640,21 @@ export async function POST(req: Request) {
 
 > **Priority: HIGH** — These actions are shared across multiple dashboards and are currently completely unprotected.
 
-| File | Permission to Add |
-|---|---|
-| `components/dashboards/pos-sales/_lib/actions.ts` | `pos:access` |
-| `components/dashboards/pos-sales/_lib/queries.ts` | `pos:access` |
-| `components/dashboards/cash-management/_lib/actions.ts` | `pos:access` |
-| `components/dashboards/cash-management/_lib/queries.ts` | `pos:access` |
-| `components/dashboards/customers/_lib/actions.ts` | `customers:manage` |
-| `components/dashboards/customers/_lib/queries.ts` | `customers:view` |
-| `components/dashboards/profile/_lib/actions.ts` | `profile:view` (self-service) |
-| `components/dashboards/profile/_lib/queries.ts` | `profile:view` |
-| `components/dashboards/stock-requests/_lib/actions.ts` | `stock-requests:create` or `stock-requests:approve` |
-| `components/dashboards/stock-requests/_lib/queries.ts` | `stock-requests:view` |
-| `components/dashboards/stock-export/actions.ts` | `stock:view` |
-| `components/dashboards/tickets/_lib/actions.ts` | `support:manage` |
-| `components/dashboards/tickets/_lib/queries.ts` | `support:view` |
+| File                                                    | Permission to Add                                   |
+| ------------------------------------------------------- | --------------------------------------------------- |
+| `components/dashboards/pos-sales/_lib/actions.ts`       | `pos:access`                                        |
+| `components/dashboards/pos-sales/_lib/queries.ts`       | `pos:access`                                        |
+| `components/dashboards/cash-management/_lib/actions.ts` | `pos:access`                                        |
+| `components/dashboards/cash-management/_lib/queries.ts` | `pos:access`                                        |
+| `components/dashboards/customers/_lib/actions.ts`       | `customers:manage`                                  |
+| `components/dashboards/customers/_lib/queries.ts`       | `customers:view`                                    |
+| `components/dashboards/profile/_lib/actions.ts`         | `profile:view` (self-service)                       |
+| `components/dashboards/profile/_lib/queries.ts`         | `profile:view`                                      |
+| `components/dashboards/stock-requests/_lib/actions.ts`  | `stock-requests:create` or `stock-requests:approve` |
+| `components/dashboards/stock-requests/_lib/queries.ts`  | `stock-requests:view`                               |
+| `components/dashboards/stock-export/actions.ts`         | `stock:view`                                        |
+| `components/dashboards/tickets/_lib/actions.ts`         | `support:manage`                                    |
+| `components/dashboards/tickets/_lib/queries.ts`         | `support:view`                                      |
 
 ---
 
@@ -670,17 +675,20 @@ Add to `prisma/seed.js` and to `ALL_NAVIGATION_PERMISSIONS` in `src/configs/navi
 ### Update Navigation Permission Maps
 
 Add to `adminNavigationPermissions`:
+
 ```typescript
 "/dashboards/admin/withdrawals": "withdrawals:view",
 "/dashboards/admin/notifications": "notifications:view",
 ```
 
 Add to `warehouseNavigationPermissions`:
+
 ```typescript
 "/dashboards/warehouse/shipped-orders": "orders:view",
 ```
 
 Add to `sellerNavigationPermissions`:
+
 ```typescript
 "/dashboards/seller/withdrawals": "withdrawals:view",
 "/dashboards/seller/shipped-orders": "orders:view",
@@ -701,6 +709,7 @@ pnpm prisma db seed
 
 ```typescript
 "use server"
+
 import { requirePermission } from "@/lib/authorize"
 
 export async function deleteProduct(productId: string) {
@@ -713,6 +722,7 @@ export async function deleteProduct(productId: string) {
 
 ```typescript
 "use server"
+
 import { requirePermission } from "@/lib/authorize"
 
 export async function getProducts() {
@@ -724,11 +734,16 @@ export async function getProducts() {
 ### 3. Page-Level Check
 
 ```typescript
-import { auth } from "@/auth"
 import { redirect } from "next/navigation"
+import { auth } from "@/auth"
+
 import { hasPermission } from "@/lib/rbac"
 
-export default async function Page({ params }: { params: Promise<{ lang: string }> }) {
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ lang: string }>
+}) {
   const { lang } = await params
   const session = await auth()
   if (!session?.user?.id) redirect(`/${lang}/sign-in`)
@@ -773,12 +788,14 @@ return (
 ## Checklist
 
 ### Preparation
+
 - [ ] Add `withdrawals:view`, `withdrawals:manage`, `bl:view`, `bl:manage` to seed
 - [ ] Update `ALL_NAVIGATION_PERMISSIONS` array
 - [ ] Update navigation permission maps for missing entries
 - [ ] Run seed script to create new permissions in DB
 
 ### Phase 1 — Server Actions (Critical)
+
 - [ ] Admin: `products/_lib/actions.ts` — add `requirePermission`
 - [ ] Admin: `products/new/_lib/actions.ts` — add `requirePermission`
 - [ ] Admin: `products/[id]/_lib/actions.ts` — add `requirePermission`
@@ -817,26 +834,32 @@ return (
 - [ ] Actions: `seller-team/activity.ts` — add `requirePermission`
 
 ### Phase 1b — Server Queries (High)
+
 - [ ] Add `requirePermission` to all query files listed in Phase 1
 
 ### Phase 2 — Page-Level Protection (High)
+
 - [ ] Add `hasPermission` check to all admin pages listed in Phase 2
 - [ ] Add `hasPermission` check to all warehouse pages listed in Phase 2
 - [ ] Add `hasPermission` check to all seller pages listed in Phase 2
 
 ### Phase 3 — Client-Side UI Gating (Medium)
+
 - [ ] Wrap create/edit/delete buttons in `<PermissionGate>` across admin pages
 - [ ] Wrap action buttons in `<PermissionGate>` across warehouse pages
 - [ ] Wrap action buttons in `<PermissionGate>` across seller pages
 
 ### Phase 4 — API Routes (Medium)
+
 - [ ] Audit all `src/app/api/` routes for permission checks
 - [ ] Add `requirePermission` where missing
 
 ### Phase 5 — Shared Components (High)
+
 - [ ] Add `requirePermission` to all shared component actions/queries listed in Phase 5
 
 ### Testing
+
 - [ ] Test with admin role (full access) — all features accessible
 - [ ] Test with limited role — restricted features blocked at action level
 - [ ] Test direct action invocation without UI — verify 403 responses

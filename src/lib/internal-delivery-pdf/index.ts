@@ -16,4 +16,10 @@ export {
   type WarehouseInfo,
 } from "./generator"
 
-export { generateQRCode, generateBarcode, getBarcodePattern, processArabicText, containsArabic } from "./utils"
+export {
+  generateQRCode,
+  generateBarcode,
+  getBarcodePattern,
+  processArabicText,
+  containsArabic,
+} from "./utils"

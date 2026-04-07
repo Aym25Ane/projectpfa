@@ -139,6 +139,7 @@ Useful references:
 ## Vercel Deployment
 
 This project uses `prisma db push` for Vercel deployments to handle database schema synchronization without migration history tracking. This approach:
+
 - Avoids migration conflicts on Neon PostgreSQL
 - Automatically syncs current schema to database
 - Handles existing enums and tables gracefully

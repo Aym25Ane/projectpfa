@@ -1,11 +1,11 @@
 import * as React from "react"
 
+import { TransferHistoryTable } from "./_components/transfer-history-table"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
-import { TransferHistoryTable } from "./_components/transfer-history-table"
 import {
-  getTransferHistory,
   getTransferCategoryCounts,
+  getTransferHistory,
   getTransferPeriodCounts,
 } from "./_lib/queries"
 import { getTransferHistorySchema } from "./_lib/validations"
@@ -16,7 +16,9 @@ interface TransferHistoryPageProps {
   searchParams: Promise<SearchParams>
 }
 
-export default async function TransferHistoryPage(props: TransferHistoryPageProps) {
+export default async function TransferHistoryPage(
+  props: TransferHistoryPageProps
+) {
   const searchParams = await props.searchParams
   const search = getTransferHistorySchema.parse(searchParams)
 

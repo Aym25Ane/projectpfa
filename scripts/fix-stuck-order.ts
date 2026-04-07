@@ -2,7 +2,7 @@ import { db } from "../src/lib/prisma"
 
 async function main() {
   const orderNumber = "Admin_2026-01-14_464485"
-  
+
   console.log(`Looking for order: ${orderNumber}`)
 
   const order = await db.order.findFirst({
@@ -26,12 +26,16 @@ async function main() {
   console.log(`  ID: ${order.id}`)
   console.log(`  Status: ${order.status}`)
   console.log(`  Internal Delivery: ${order.internalDelivery ? "Yes" : "No"}`)
-  
+
   if (order.internalDelivery) {
     console.log(`  Internal Delivery Status: ${order.internalDelivery.status}`)
-    console.log(`  Personnel Assigned: ${order.internalDelivery.deliveryPersonnelId ? "Yes" : "No"}`)
-    
-    const approvedRequest = order.internalDelivery.requests.find(r => r.status === "APPROVED")
+    console.log(
+      `  Personnel Assigned: ${order.internalDelivery.deliveryPersonnelId ? "Yes" : "No"}`
+    )
+
+    const approvedRequest = order.internalDelivery.requests.find(
+      (r) => r.status === "APPROVED"
+    )
     if (approvedRequest) {
       console.log(`  Has Approved Request: Yes`)
     }
@@ -44,12 +48,12 @@ async function main() {
     order.internalDelivery.deliveryPersonnelId
   ) {
     console.log(`\n🔧 Fixing: Updating order status to IN_DELIVERY...`)
-    
+
     await db.order.update({
       where: { id: order.id },
       data: { status: "IN_DELIVERY" },
     })
-    
+
     console.log(`✅ Order status updated to IN_DELIVERY`)
   } else {
     console.log(`\nNo fix needed or cannot auto-fix.`)

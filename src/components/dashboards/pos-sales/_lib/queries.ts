@@ -458,7 +458,12 @@ export async function getPOSSaleWarehouseCounts(warehouseId?: number) {
         })
 
         if (counts.length === 0) {
-          return [] as Array<{ id: number; name: string; city: string; count: number }>
+          return [] as Array<{
+            id: number
+            name: string
+            city: string
+            count: number
+          }>
         }
 
         const warehouseIds = counts.map((count) => count.warehouseId)

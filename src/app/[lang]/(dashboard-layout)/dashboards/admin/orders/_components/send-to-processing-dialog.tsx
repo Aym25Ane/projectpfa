@@ -52,15 +52,21 @@ export function SendToProcessingDialog({
           <DialogDescription>
             {dictionary?.descriptionPrefix ?? "Are you sure you want to send"}{" "}
             <span className="font-semibold text-foreground">
-              {orders.length} {orders.length > 1 ? (dictionary?.orders ?? "orders") : (dictionary?.order ?? "order")}
+              {orders.length}{" "}
+              {orders.length > 1
+                ? (dictionary?.orders ?? "orders")
+                : (dictionary?.order ?? "order")}
             </span>{" "}
-            {dictionary?.descriptionSuffix ?? "to processing? This action will change their status from Confirmed to Processing."}
+            {dictionary?.descriptionSuffix ??
+              "to processing? This action will change their status from Confirmed to Processing."}
           </DialogDescription>
         </DialogHeader>
 
         {orders.length > 0 && (
           <div className="space-y-2">
-            <span className="text-sm font-medium">{dictionary?.ordersToProcess ?? "Orders to process:"}</span>
+            <span className="text-sm font-medium">
+              {dictionary?.ordersToProcess ?? "Orders to process:"}
+            </span>
             <ScrollArea className="max-h-[200px] rounded-md border">
               <div className="p-3 space-y-2">
                 {orders.map((order) => (
@@ -73,11 +79,17 @@ export function SendToProcessingDialog({
                         {order.orderNumber}
                       </span>
                       <span className="text-muted-foreground">
-                        - {order.customerName || (dictionary?.unknown ?? "Unknown")}
+                        -{" "}
+                        {order.customerName ||
+                          (dictionary?.unknown ?? "Unknown")}
                       </span>
                     </div>
                     <Badge variant="secondary" className="text-xs">
-                      {dictionary?.itemCount?.replace("{count}", String(order.itemsCount)) ?? `${order.itemsCount} item${order.itemsCount > 1 ? "s" : ""}`}
+                      {dictionary?.itemCount?.replace(
+                        "{count}",
+                        String(order.itemsCount)
+                      ) ??
+                        `${order.itemsCount} item${order.itemsCount > 1 ? "s" : ""}`}
                     </Badge>
                   </div>
                 ))}

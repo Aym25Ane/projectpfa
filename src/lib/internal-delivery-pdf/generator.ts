@@ -10,9 +10,10 @@
  * Color Scheme: Deep burgundy/red (#8B0000, #C41E3A)
  */
 
-import jsPDF from "jspdf"
 import fs from "node:fs"
 import path from "node:path"
+
+import jsPDF from "jspdf"
 
 import {
   containsArabic,
@@ -761,7 +762,9 @@ function generateSingleLabel(
   doc.setTextColor(COLORS.black.r, COLORS.black.g, COLORS.black.b)
   doc.setFontSize(7)
   doc.setFont("helvetica", "bold")
-  doc.text("Livraison Interne", ox + width - 4, oy + headerY + 5, { align: "right" })
+  doc.text("Livraison Interne", ox + width - 4, oy + headerY + 5, {
+    align: "right",
+  })
   doc.setFontSize(5.5)
   doc.setFont("helvetica", "normal")
   doc.text(BRAND.slogan, ox + width - 4, oy + headerY + 9.5, { align: "right" })
@@ -818,15 +821,28 @@ function generateSingleLabel(
   doc.setTextColor(COLORS.black.r, COLORS.black.g, COLORS.black.b)
   doc.text("Magasin:", actualLeftX + 2, senderY + 4)
   doc.setFont("helvetica", "normal")
-  drawText(doc, truncateText(senderDisplayName, 22), actualLeftX + labelColW, senderY + 4)
+  drawText(
+    doc,
+    truncateText(senderDisplayName, 22),
+    actualLeftX + labelColW,
+    senderY + 4
+  )
 
   doc.setFontSize(6.5)
   doc.setTextColor(COLORS.black.r, COLORS.black.g, COLORS.black.b)
   doc.setFont("helvetica", "normal")
   doc.text("Tel:", actualLeftX + 2, senderY + 7.5)
-  doc.text(parcel.sellerPhone || BRAND.phone, actualLeftX + labelColW, senderY + 7.5)
+  doc.text(
+    parcel.sellerPhone || BRAND.phone,
+    actualLeftX + labelColW,
+    senderY + 7.5
+  )
   doc.text("Date:", actualLeftX + 2, senderY + 10.5)
-  doc.text(formatDocumentDate(new Date()), actualLeftX + labelColW, senderY + 10.5)
+  doc.text(
+    formatDocumentDate(new Date()),
+    actualLeftX + labelColW,
+    senderY + 10.5
+  )
 
   // Destinataire box
   const recipientBoxYAbs = oy + recipientBoxY
@@ -844,7 +860,12 @@ function generateSingleLabel(
   doc.setTextColor(COLORS.black.r, COLORS.black.g, COLORS.black.b)
   doc.text("Destinataire:", innerX, currentY)
   doc.setFontSize(7)
-  drawBoldText(doc, truncateText(parcel.recipientName, 24), innerX + labelColW, currentY)
+  drawBoldText(
+    doc,
+    truncateText(parcel.recipientName, 24),
+    innerX + labelColW,
+    currentY
+  )
 
   currentY += lineStep
   doc.setFontSize(7)
@@ -981,12 +1002,21 @@ function generateSingleLabel(
   )
 
   // ========== BARCODE SECTION ==========
-  drawBarcode(doc, parcel.deliveryNumber, ox + 15, oy + barcodeY, width - 30, barcodeH)
+  drawBarcode(
+    doc,
+    parcel.deliveryNumber,
+    ox + 15,
+    oy + barcodeY,
+    width - 30,
+    barcodeH
+  )
 
   doc.setFontSize(7)
   doc.setFont("helvetica", "bold")
   doc.setTextColor(COLORS.black.r, COLORS.black.g, COLORS.black.b)
-  doc.text(parcel.deliveryNumber, ox + width / 2, oy + trackingY, { align: "center" })
+  doc.text(parcel.deliveryNumber, ox + width / 2, oy + trackingY, {
+    align: "center",
+  })
 
   // ========== FOOTER BANNER (BLACK) ==========
   doc.setFillColor(COLORS.black.r, COLORS.black.g, COLORS.black.b)
@@ -994,9 +1024,14 @@ function generateSingleLabel(
 
   doc.setFontSize(5.5)
   doc.setTextColor(COLORS.white.r, COLORS.white.g, COLORS.white.b)
-  doc.text("MAROC AFFILIATE - " + BRAND.slogan, ox + width / 2, oy + footerY + 3.5, {
-    align: "center",
-  })
+  doc.text(
+    "MAROC AFFILIATE - " + BRAND.slogan,
+    ox + width / 2,
+    oy + footerY + 3.5,
+    {
+      align: "center",
+    }
+  )
 }
 
 // ============================================================================
@@ -1062,7 +1097,15 @@ export function generateInternalLabelsA4Pdf(
     doc.rect(pos.x, pos.y, layout.width, layout.height)
 
     // Render the exact same label with offset
-    generateSingleLabel(doc, parcel, warehouse, blReference, layout, pos.x, pos.y)
+    generateSingleLabel(
+      doc,
+      parcel,
+      warehouse,
+      blReference,
+      layout,
+      pos.x,
+      pos.y
+    )
   })
 
   return doc.output("arraybuffer")

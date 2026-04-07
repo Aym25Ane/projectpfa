@@ -1,17 +1,16 @@
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
 import { toast } from "sonner"
 import { QrCode, Scan } from "lucide-react"
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-
 import { scanQRCodeForOrderEdit } from "../_lib/actions"
-import Image from "next/image"
 
 interface EditOrderQRScannerProps {
   orderId: number
@@ -19,10 +18,10 @@ interface EditOrderQRScannerProps {
   onAddToCart: (item: any) => void
 }
 
-export function EditOrderQRScanner({ 
-  orderId, 
-  warehouseId, 
-  onAddToCart 
+export function EditOrderQRScanner({
+  orderId,
+  warehouseId,
+  onAddToCart,
 }: EditOrderQRScannerProps) {
   const [qrCode, setQrCode] = React.useState("")
   const [isScanning, setIsScanning] = React.useState(false)
@@ -45,11 +44,11 @@ export function EditOrderQRScanner({
         const scannedItem = {
           ...result.data,
           quantity: 1,
-          addMethod: 'SCANNER',
+          addMethod: "SCANNER",
         }
-        
+
         onAddToCart(scannedItem)
-        setLastScannedItems(prev => [scannedItem, ...prev.slice(0, 4)])
+        setLastScannedItems((prev) => [scannedItem, ...prev.slice(0, 4)])
         setQrCode("")
         toast.success(`Added ${result.data.productName}`)
       } else {
@@ -64,7 +63,7 @@ export function EditOrderQRScanner({
   }
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       handleQRScan()
     }
   }
@@ -101,7 +100,7 @@ export function EditOrderQRScanner({
                   className="flex-1"
                   autoFocus
                 />
-                <Button 
+                <Button
                   onClick={handleQRScan}
                   disabled={isScanning || !qrCode.trim()}
                 >
@@ -126,10 +125,13 @@ export function EditOrderQRScanner({
           <CardContent>
             <div className="space-y-3">
               {lastScannedItems.map((item, index) => (
-                <div key={index} className="flex items-center gap-3 p-3 bg-muted rounded-lg">
+                <div
+                  key={index}
+                  className="flex items-center gap-3 p-3 bg-muted rounded-lg"
+                >
                   {item.imageUrl && (
-                    <Image 
-                      src={item.imageUrl} 
+                    <Image
+                      src={item.imageUrl}
                       alt={item.productName}
                       className="h-10 w-10 rounded object-cover"
                     />

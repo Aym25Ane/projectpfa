@@ -51,7 +51,12 @@ export function DeleteOrdersDialog({
 
   function onDelete() {
     if (hasConfirmedOrders) {
-      toast.error(dictionary?.cannotDeleteConfirmed?.replace("{orders}", confirmedOrderNumbers) ?? `Cannot delete confirmed orders: ${confirmedOrderNumbers}`)
+      toast.error(
+        dictionary?.cannotDeleteConfirmed?.replace(
+          "{orders}",
+          confirmedOrderNumbers
+        ) ?? `Cannot delete confirmed orders: ${confirmedOrderNumbers}`
+      )
       return
     }
 
@@ -81,34 +86,50 @@ export function DeleteOrdersDialog({
             disabled={hasConfirmedOrders}
             title={
               hasConfirmedOrders
-                ? dictionary?.cannotDeleteConfirmed?.replace("{orders}", confirmedOrderNumbers) ?? `Cannot delete confirmed orders: ${confirmedOrderNumbers}`
+                ? (dictionary?.cannotDeleteConfirmed?.replace(
+                    "{orders}",
+                    confirmedOrderNumbers
+                  ) ??
+                  `Cannot delete confirmed orders: ${confirmedOrderNumbers}`)
                 : undefined
             }
           >
             <Trash2 className="mr-2 size-4" aria-hidden="true" />
-            {dictionary?.deleteCount?.replace("{count}", String(orders.length)) ?? `Delete (${orders.length})`}
+            {dictionary?.deleteCount?.replace(
+              "{count}",
+              String(orders.length)
+            ) ?? `Delete (${orders.length})`}
           </Button>
         </DialogTrigger>
       ) : null}
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{dictionary?.title ?? "Are you absolutely sure?"}</DialogTitle>
+          <DialogTitle>
+            {dictionary?.title ?? "Are you absolutely sure?"}
+          </DialogTitle>
           <DialogDescription>
             {hasConfirmedOrders ? (
               <>
-                {dictionary?.descriptionConfirmed ?? "These orders include confirmed orders that cannot be deleted."}{" "}
+                {dictionary?.descriptionConfirmed ??
+                  "These orders include confirmed orders that cannot be deleted."}{" "}
                 <span className="font-medium text-destructive">
                   {confirmedOrderNumbers}
                 </span>
                 .
                 <br />
-                {dictionary?.descriptionConfirmedHint ?? "Only not confirmed orders can be deleted. Confirmed orders must be reverted to not confirmed status first."}
+                {dictionary?.descriptionConfirmedHint ??
+                  "Only not confirmed orders can be deleted. Confirmed orders must be reverted to not confirmed status first."}
               </>
             ) : (
               <>
-                {dictionary?.descriptionPrefix ?? "This action cannot be undone. This will permanently delete"}{" "}
+                {dictionary?.descriptionPrefix ??
+                  "This action cannot be undone. This will permanently delete"}{" "}
                 <span className="font-medium">{orders.length}</span>
-                {orders.length === 1 ? ` ${dictionary?.order ?? "order"}` : ` ${dictionary?.orders ?? "orders"}`} {dictionary?.descriptionSuffix ?? "and all associated order items from our servers."}
+                {orders.length === 1
+                  ? ` ${dictionary?.order ?? "order"}`
+                  : ` ${dictionary?.orders ?? "orders"}`}{" "}
+                {dictionary?.descriptionSuffix ??
+                  "and all associated order items from our servers."}
               </>
             )}
           </DialogDescription>

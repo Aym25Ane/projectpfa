@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { toast } from "sonner"
+import { Trash2 } from "lucide-react"
 
 import type { StockRequestTableData } from "@/components/dashboards/stock-requests/_lib/types"
 
@@ -15,7 +16,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Trash2 } from "lucide-react"
 import { deleteStockRequests } from "../_lib/actions"
 
 interface DeleteStockRequestsDialogProps {
@@ -68,19 +68,17 @@ export function DeleteStockRequestsDialog({
           <DialogDescription>
             This action cannot be undone. This will permanently delete{" "}
             <span className="font-medium">{stockRequests.length}</span>
-            {stockRequests.length === 1 ? " stock request" : " stock requests"} and all
-            associated items.
+            {stockRequests.length === 1
+              ? " stock request"
+              : " stock requests"}{" "}
+            and all associated items.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange?.(false)}>
             Cancel
           </Button>
-          <Button
-            variant="destructive"
-            onClick={onDelete}
-            disabled={isPending}
-          >
+          <Button variant="destructive" onClick={onDelete} disabled={isPending}>
             {isPending ? "Deleting..." : "Delete"}
           </Button>
         </DialogFooter>

@@ -1,9 +1,12 @@
 "use client"
 
+import { Calendar, DollarSign, RotateCcw, User } from "lucide-react"
+
 import type { ReturnBatchDetailWithRelations } from "../types"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+
 import { formatCurrency, formatDate } from "@/lib/utils"
-import { User, Calendar, DollarSign, RotateCcw } from "lucide-react"
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 interface ReturnBatchInfoProps {
   batch: ReturnBatchDetailWithRelations
@@ -54,9 +57,7 @@ export function ReturnBatchInfo({ batch }: ReturnBatchInfoProps) {
           <div className="text-2xl font-bold">
             {formatCurrency(batch.totalPrice)}
           </div>
-          <p className="text-xs text-muted-foreground">
-            Return amount
-          </p>
+          <p className="text-xs text-muted-foreground">Return amount</p>
         </CardContent>
       </Card>
 

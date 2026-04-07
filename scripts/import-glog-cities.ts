@@ -100,7 +100,7 @@ async function importCitiesToDatabase(
 
   if (!glogCompany) {
     throw new Error(
-      'G-LOG company not found in database. Run seed-glog-statuses.ts first.'
+      "G-LOG company not found in database. Run seed-glog-statuses.ts first."
     )
   }
 
@@ -112,9 +112,29 @@ async function importCitiesToDatabase(
     select: { reference: true, city: true, externalCityId: true },
   })
 
-  const existingByRef = new Map<string, { reference: string; city: string; externalCityId: string | null }>(existingFees.map((f: { reference: string; city: string; externalCityId: string | null }) => [f.reference, f]))
-  const existingByCity = new Map<string, { reference: string; city: string; externalCityId: string | null }>(
-    existingFees.map((f: { reference: string; city: string; externalCityId: string | null }) => [f.city.toUpperCase(), f])
+  const existingByRef = new Map<
+    string,
+    { reference: string; city: string; externalCityId: string | null }
+  >(
+    existingFees.map(
+      (f: {
+        reference: string
+        city: string
+        externalCityId: string | null
+      }) => [f.reference, f]
+    )
+  )
+  const existingByCity = new Map<
+    string,
+    { reference: string; city: string; externalCityId: string | null }
+  >(
+    existingFees.map(
+      (f: {
+        reference: string
+        city: string
+        externalCityId: string | null
+      }) => [f.city.toUpperCase(), f]
+    )
   )
 
   let createdCount = 0
@@ -234,7 +254,9 @@ async function setDefaultCities() {
       })
 
       if (updated.count > 0) {
-        console.log(`   ✅ ${cityName} set as default (${updated.count} records)`)
+        console.log(
+          `   ✅ ${cityName} set as default (${updated.count} records)`
+        )
       }
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error)

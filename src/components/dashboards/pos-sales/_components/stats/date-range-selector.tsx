@@ -2,8 +2,8 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
-import type { DateRangePreset } from "../../_lib/types"
 import type { DateRange } from "react-day-picker"
+import type { DateRangePreset } from "../../_lib/types"
 
 import { DateRangePicker } from "@/components/ui/date-range-picker"
 import {
@@ -103,7 +103,12 @@ export function DateRangeSelector({
       className="grid w-full max-w-full gap-2 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-center"
       aria-label={ariaLabel}
     >
-      <Select value={value} onValueChange={(preset) => handlePresetSelect(preset as DateRangePreset)}>
+      <Select
+        value={value}
+        onValueChange={(preset) =>
+          handlePresetSelect(preset as DateRangePreset)
+        }
+      >
         <SelectTrigger className="w-full lg:w-[220px]">
           <SelectValue placeholder={selectPeriodPlaceholder} />
         </SelectTrigger>

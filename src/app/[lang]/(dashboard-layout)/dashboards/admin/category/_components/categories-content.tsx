@@ -5,11 +5,13 @@ interface CategoriesContentProps {
   searchParams: Record<string, string | string[] | undefined>
 }
 
-export default async function CategoriesContent({ searchParams }: CategoriesContentProps) {
+export default async function CategoriesContent({
+  searchParams,
+}: CategoriesContentProps) {
   const categoriesData = await getCategories(searchParams)
 
   return (
-    <CategoriesTable 
+    <CategoriesTable
       data={categoriesData.data}
       totalCount={categoriesData.totalCount}
       pageCount={categoriesData.pageCount}

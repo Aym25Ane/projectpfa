@@ -2,7 +2,19 @@
 
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import {
+  AlertTriangle,
+  Package,
+  RotateCcw,
+  Search,
+  SortAsc,
+  X,
+} from "lucide-react"
+
+import { useDebounce } from "@/hooks/use-debounce"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -11,10 +23,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
-import { X, Search, Package, AlertTriangle, SortAsc, RotateCcw } from "lucide-react"
-import { useDebounce } from "@/hooks/use-debounce"
 
 interface Category {
   id: number
@@ -29,7 +37,7 @@ interface AlertsFiltersProps {
 export function AlertsFilters({ categories }: AlertsFiltersProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  
+
   const [search, setSearch] = React.useState(searchParams.get("search") || "")
   const [selectedCategory, setSelectedCategory] = React.useState(
     searchParams.get("category") || "all"
@@ -49,43 +57,51 @@ export function AlertsFilters({ categories }: AlertsFiltersProps) {
   // Update URL when filters change
   React.useEffect(() => {
     const params = new URLSearchParams(searchParams)
-    
+
     if (debouncedSearch) {
       params.set("search", debouncedSearch)
     } else {
       params.delete("search")
     }
-    
+
     if (selectedCategory && selectedCategory !== "all") {
       params.set("category", selectedCategory)
     } else {
       params.delete("category")
     }
-    
+
     if (selectedAlertLevel && selectedAlertLevel !== "all") {
       params.set("alertLevel", selectedAlertLevel)
     } else {
       params.delete("alertLevel")
     }
-    
+
     if (sortBy && sortBy !== "alertLevel") {
       params.set("sort", sortBy)
     } else {
       params.delete("sort")
     }
-    
+
     if (orderBy && orderBy !== "asc") {
       params.set("order", orderBy)
     } else {
       params.delete("order")
     }
-    
+
     // Reset to first page when filters change
     params.delete("page")
-    
+
     const newUrl = `${window.location.pathname}?${params.toString()}`
     router.replace(newUrl)
-  }, [debouncedSearch, selectedCategory, selectedAlertLevel, sortBy, orderBy, router, searchParams])
+  }, [
+    debouncedSearch,
+    selectedCategory,
+    selectedAlertLevel,
+    sortBy,
+    orderBy,
+    router,
+    searchParams,
+  ])
 
   const clearAllFilters = () => {
     setSearch("")
@@ -96,7 +112,12 @@ export function AlertsFilters({ categories }: AlertsFiltersProps) {
     router.replace(window.location.pathname)
   }
 
-  const hasActiveFilters = search || selectedCategory !== "all" || selectedAlertLevel !== "all" || sortBy !== "alertLevel" || orderBy !== "asc"
+  const hasActiveFilters =
+    search ||
+    selectedCategory !== "all" ||
+    selectedAlertLevel !== "all" ||
+    sortBy !== "alertLevel" ||
+    orderBy !== "asc"
 
   const alertLevelOptions = [
     { value: "all", label: "All Alerts", color: "bg-gray-500" },
@@ -121,7 +142,9 @@ export function AlertsFilters({ categories }: AlertsFiltersProps) {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
-            <h3 className="font-semibold text-sm sm:text-base">Filter Alerts</h3>
+            <h3 className="font-semibold text-sm sm:text-base">
+              Filter Alerts
+            </h3>
           </div>
           {hasActiveFilters && (
             <Button
@@ -152,7 +175,10 @@ export function AlertsFilters({ categories }: AlertsFiltersProps) {
           {/* Filter Controls - Stack on mobile, row on larger screens */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 lg:gap-2">
             {/* Alert Level Filter */}
-            <Select value={selectedAlertLevel} onValueChange={setSelectedAlertLevel}>
+            <Select
+              value={selectedAlertLevel}
+              onValueChange={setSelectedAlertLevel}
+            >
               <SelectTrigger className="w-full">
                 <AlertTriangle className="mr-2 h-4 w-4 flex-shrink-0" />
                 <SelectValue placeholder="Alert Level" />
@@ -170,7 +196,10 @@ export function AlertsFilters({ categories }: AlertsFiltersProps) {
             </Select>
 
             {/* Category Filter */}
-            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+            <Select
+              value={selectedCategory}
+              onValueChange={setSelectedCategory}
+            >
               <SelectTrigger className="w-full">
                 <Package className="mr-2 h-4 w-4 flex-shrink-0" />
                 <SelectValue placeholder="Category" />
@@ -186,8 +215,8 @@ export function AlertsFilters({ categories }: AlertsFiltersProps) {
             </Select>
 
             {/* Sort Options */}
-            <Select 
-              value={`${sortBy}-${orderBy}`} 
+            <Select
+              value={`${sortBy}-${orderBy}`}
               onValueChange={(value) => {
                 const [sort, order] = value.split("-")
                 setSortBy(sort)
@@ -213,17 +242,28 @@ export function AlertsFilters({ categories }: AlertsFiltersProps) {
         {hasActiveFilters && (
           <div className="space-y-2 sm:space-y-3">
             <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-muted-foreground">
-              <Badge variant="outline" className="h-3 w-3 sm:h-4 sm:w-4 rounded-full p-0 text-xs">
-                {[search, selectedCategory !== "all" ? selectedCategory : null, selectedAlertLevel !== "all" ? selectedAlertLevel : null].filter(Boolean).length}
+              <Badge
+                variant="outline"
+                className="h-3 w-3 sm:h-4 sm:w-4 rounded-full p-0 text-xs"
+              >
+                {
+                  [
+                    search,
+                    selectedCategory !== "all" ? selectedCategory : null,
+                    selectedAlertLevel !== "all" ? selectedAlertLevel : null,
+                  ].filter(Boolean).length
+                }
               </Badge>
               Active Filters
             </div>
-            
+
             <div className="flex flex-wrap gap-1.5 sm:gap-2">
               {search && (
                 <Badge variant="secondary" className="gap-1 text-xs">
                   <Search className="h-3 w-3" />
-                  <span className="truncate max-w-[100px] sm:max-w-none">{search}</span>
+                  <span className="truncate max-w-[100px] sm:max-w-none">
+                    {search}
+                  </span>
                   <button
                     onClick={() => setSearch("")}
                     className="ml-1 hover:bg-secondary-foreground/20 rounded-full p-0.5"
@@ -232,12 +272,13 @@ export function AlertsFilters({ categories }: AlertsFiltersProps) {
                   </button>
                 </Badge>
               )}
-              
+
               {selectedCategory !== "all" && (
                 <Badge variant="secondary" className="gap-1 text-xs">
                   <Package className="h-3 w-3" />
                   <span className="truncate max-w-[80px] sm:max-w-none">
-                    {categories.find(c => c.slug === selectedCategory)?.name || selectedCategory}
+                    {categories.find((c) => c.slug === selectedCategory)
+                      ?.name || selectedCategory}
                   </span>
                   <button
                     onClick={() => setSelectedCategory("all")}
@@ -247,12 +288,14 @@ export function AlertsFilters({ categories }: AlertsFiltersProps) {
                   </button>
                 </Badge>
               )}
-              
+
               {selectedAlertLevel !== "all" && (
                 <Badge variant="secondary" className="gap-1 text-xs">
                   <AlertTriangle className="h-3 w-3" />
                   <span className="truncate max-w-[80px] sm:max-w-none">
-                    {alertLevelOptions.find(s => s.value === selectedAlertLevel)?.label || selectedAlertLevel}
+                    {alertLevelOptions.find(
+                      (s) => s.value === selectedAlertLevel
+                    )?.label || selectedAlertLevel}
                   </span>
                   <button
                     onClick={() => setSelectedAlertLevel("all")}
@@ -262,12 +305,13 @@ export function AlertsFilters({ categories }: AlertsFiltersProps) {
                   </button>
                 </Badge>
               )}
-              
+
               {(sortBy !== "alertLevel" || orderBy !== "asc") && (
                 <Badge variant="secondary" className="gap-1 text-xs">
                   <SortAsc className="h-3 w-3" />
                   <span className="truncate max-w-[80px] sm:max-w-none">
-                    {sortOptions.find(s => s.value === `${sortBy}-${orderBy}`)?.label || `${sortBy} ${orderBy}`}
+                    {sortOptions.find((s) => s.value === `${sortBy}-${orderBy}`)
+                      ?.label || `${sortBy} ${orderBy}`}
                   </span>
                   <button
                     onClick={() => {

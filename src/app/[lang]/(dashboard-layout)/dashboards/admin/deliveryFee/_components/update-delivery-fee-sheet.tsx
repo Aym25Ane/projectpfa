@@ -113,7 +113,11 @@ export function UpdateDeliveryFeeSheet({
           <div className="flex items-center justify-between">
             <SheetTitle>Update delivery fee</SheetTitle>
             <SheetClose asChild>
-              <Button variant="ghost" size="icon" className="size-8 rounded-full">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8 rounded-full"
+              >
                 <X className="size-4" />
                 <span className="sr-only">Close</span>
               </Button>

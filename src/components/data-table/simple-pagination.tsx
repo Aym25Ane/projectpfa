@@ -6,6 +6,7 @@ import {
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+
 import { Button } from "@/components/ui/button"
 import {
   Select,
@@ -70,7 +71,7 @@ export function SimplePagination({
       {/* Item count display (optional) */}
       {totalItems && (
         <div className="flex-1 whitespace-nowrap text-muted-foreground text-sm">
-          Showing {((currentPage - 1) * pageSize) + 1} to{" "}
+          Showing {(currentPage - 1) * pageSize + 1} to{" "}
           {Math.min(currentPage * pageSize, totalItems)} of {totalItems} items
         </div>
       )}
@@ -78,7 +79,9 @@ export function SimplePagination({
       <div className="flex flex-col-reverse items-center gap-4 sm:flex-row sm:gap-6 lg:gap-8">
         {/* Page size selector */}
         <div className="flex items-center space-x-2">
-          <p className="whitespace-nowrap font-medium text-sm">Items per page</p>
+          <p className="whitespace-nowrap font-medium text-sm">
+            Items per page
+          </p>
           <Select
             value={`${pageSize}`}
             onValueChange={(value) => onPageSizeChange(Number(value))}

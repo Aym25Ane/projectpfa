@@ -1,12 +1,16 @@
-import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
+
+import { Badge } from "@/components/ui/badge"
 
 interface StockRequestStatusBadgeProps {
   status: string
   className?: string
 }
 
-export function StockRequestStatusBadge({ status, className }: StockRequestStatusBadgeProps) {
+export function StockRequestStatusBadge({
+  status,
+  className,
+}: StockRequestStatusBadgeProps) {
   const statusConfig = {
     PENDING: {
       label: "Pending",
@@ -50,13 +54,11 @@ export function StockRequestStatusBadge({ status, className }: StockRequestStatu
     },
   }
 
-  const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.PENDING
+  const config =
+    statusConfig[status as keyof typeof statusConfig] || statusConfig.PENDING
 
   return (
-    <Badge 
-      variant={config.variant}
-      className={cn(config.className, className)}
-    >
+    <Badge variant={config.variant} className={cn(config.className, className)}>
       {config.label}
     </Badge>
   )
@@ -67,7 +69,10 @@ interface StockRequestPriorityBadgeProps {
   className?: string
 }
 
-export function StockRequestPriorityBadge({ priority, className }: StockRequestPriorityBadgeProps) {
+export function StockRequestPriorityBadge({
+  priority,
+  className,
+}: StockRequestPriorityBadgeProps) {
   const priorityConfig = {
     LOW: {
       label: "Low",
@@ -87,13 +92,12 @@ export function StockRequestPriorityBadge({ priority, className }: StockRequestP
     },
   }
 
-  const config = priorityConfig[priority as keyof typeof priorityConfig] || priorityConfig.NORMAL
+  const config =
+    priorityConfig[priority as keyof typeof priorityConfig] ||
+    priorityConfig.NORMAL
 
   return (
-    <Badge 
-      variant="outline"
-      className={cn(config.className, className)}
-    >
+    <Badge variant="outline" className={cn(config.className, className)}>
       {config.label}
     </Badge>
   )

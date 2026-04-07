@@ -110,9 +110,7 @@ export async function calculateDeliveryFee(
       return null
     }
 
-    console.log(
-      `Inter-city delivery: Using regular fee ${deliveryFee.fee} DH`
-    )
+    console.log(`Inter-city delivery: Using regular fee ${deliveryFee.fee} DH`)
 
     return {
       fee: deliveryFee.fee,
@@ -186,8 +184,7 @@ export async function getDeliveryFeesForCity(
 
     return deliveryFees.map((fee) => {
       // Only show as LOCAL if warehouse has isLocalFeeLink for this fee
-      const feeIsLocal =
-        fee.deliveryType === "LOCAL" && isLocal
+      const feeIsLocal = fee.deliveryType === "LOCAL" && isLocal
       const actualFee =
         feeIsLocal && fee.localFee !== null ? fee.localFee : fee.fee
 
@@ -198,9 +195,10 @@ export async function getDeliveryFeesForCity(
         deliveryType: fee.deliveryType,
         isLocal: feeIsLocal,
         actualFee,
-        description: feeIsLocal && fee.localFee !== null
-          ? `Local delivery (${fee.localFee} DH)`
-          : `Inter-city delivery (${fee.fee} DH)`,
+        description:
+          feeIsLocal && fee.localFee !== null
+            ? `Local delivery (${fee.localFee} DH)`
+            : `Inter-city delivery (${fee.fee} DH)`,
       }
     })
   } catch (error) {

@@ -1,4 +1,5 @@
 import type { NextAuthConfig } from "next-auth"
+
 import Credentials from "next-auth/providers/credentials"
 
 // Base configuration without database adapter for edge runtime
@@ -22,8 +23,10 @@ const authConfig = {
   },
   callbacks: {
     async redirect({ url, baseUrl }: { url: string; baseUrl: string }) {
-      console.log(`[AUTH] Redirect callback called with url: ${url}, baseUrl: ${baseUrl}`)
-      
+      console.log(
+        `[AUTH] Redirect callback called with url: ${url}, baseUrl: ${baseUrl}`
+      )
+
       // If the URL is a relative path, prepend baseUrl
       if (url.startsWith("/")) {
         // Check if it already has a locale prefix
@@ -34,10 +37,10 @@ const authConfig = {
         }
         return `${baseUrl}${url}`
       }
-      
+
       // If it's an absolute URL from the same origin, return as is
       if (url.startsWith(baseUrl)) return url
-      
+
       // For external URLs, return the base URL with default locale
       return `${baseUrl}/en`
     },

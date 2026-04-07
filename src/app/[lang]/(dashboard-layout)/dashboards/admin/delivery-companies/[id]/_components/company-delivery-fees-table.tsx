@@ -20,9 +20,9 @@ import { UpdateDeliveryFeeSheet } from "../../../deliveryFee/_components/update-
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
+import { BulkPricingUpdateDialog } from "./bulk-pricing-update-dialog"
 import { CompanyDeliveryFeesTableActionBar } from "./company-delivery-fees-table-action-bar"
 import { getCompanyDeliveryFeesTableColumns } from "./company-delivery-fees-table-columns"
-import { BulkPricingUpdateDialog } from "./bulk-pricing-update-dialog"
 
 interface CompanyDeliveryFeesTableProps {
   promises: Promise<

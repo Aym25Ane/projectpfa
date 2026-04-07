@@ -181,17 +181,18 @@ const run = async () => {
     log.success(`System roles migrated: ${summary.migrated.systemRoles}`)
 
     log.info("Fetching source role-permission links for system roles")
-    const sourceSystemRolePermissions = await source.client.rolePermission.findMany({
-      where: {
-        role: { isSystem: true },
-      },
-      select: {
-        roleId: true,
-        permissionId: true,
-        createdAt: true,
-      },
-      orderBy: [{ roleId: "asc" }, { permissionId: "asc" }],
-    })
+    const sourceSystemRolePermissions =
+      await source.client.rolePermission.findMany({
+        where: {
+          role: { isSystem: true },
+        },
+        select: {
+          roleId: true,
+          permissionId: true,
+          createdAt: true,
+        },
+        orderBy: [{ roleId: "asc" }, { permissionId: "asc" }],
+      })
     summary.source.systemRolePermissions = sourceSystemRolePermissions.length
 
     await target.client.rolePermission.deleteMany({
@@ -225,7 +226,9 @@ const run = async () => {
     if (existingAdmin) {
       summary.admin.skipped = true
       summary.admin.userId = existingAdmin.id
-      log.warn(`Admin user already exists (${existingAdmin.email}), skipping create`)
+      log.warn(
+        `Admin user already exists (${existingAdmin.email}), skipping create`
+      )
 
       if (!existingAdmin.password.startsWith("$2")) {
         const bcryptPassword = await hashPassword(ADMIN_PASSWORD)
@@ -316,7 +319,9 @@ const run = async () => {
       summary.admin.userId = newAdmin.id
       summary.admin.roleId = adminRole.id
       summary.admin.roleName = adminRole.name
-      log.success(`Admin user created (${newAdmin.email}) with role ${adminRole.name}`)
+      log.success(
+        `Admin user created (${newAdmin.email}) with role ${adminRole.name}`
+      )
     }
 
     const [
@@ -327,7 +332,9 @@ const run = async () => {
     ] = await Promise.all([
       target.client.permission.count(),
       target.client.role.count({ where: { isSystem: true } }),
-      target.client.rolePermission.count({ where: { role: { isSystem: true } } }),
+      target.client.rolePermission.count({
+        where: { role: { isSystem: true } },
+      }),
       target.client.user.findUnique({
         where: { email: ADMIN_EMAIL },
         select: {
@@ -346,12 +353,14 @@ const run = async () => {
 
     summary.verification.targetPermissions = targetPermissions
     summary.verification.targetSystemRoles = targetSystemRoles
-    summary.verification.targetSystemRolePermissions = targetSystemRolePermissions
+    summary.verification.targetSystemRolePermissions =
+      targetSystemRolePermissions
     summary.verification.adminExists = Boolean(adminUserWithRole)
 
     const linkedRole =
-      adminUserWithRole?.userRoles.find((userRole) => userRole.role?.name === "ADMIN") ||
-      adminUserWithRole?.userRoles[0]
+      adminUserWithRole?.userRoles.find(
+        (userRole) => userRole.role?.name === "ADMIN"
+      ) || adminUserWithRole?.userRoles[0]
 
     if (linkedRole?.role) {
       summary.verification.adminRoleName = linkedRole.role.name

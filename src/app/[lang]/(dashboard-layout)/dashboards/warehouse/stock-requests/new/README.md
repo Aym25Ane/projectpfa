@@ -29,20 +29,24 @@ new/
 ## Key Features
 
 ### 1. Source Selection
+
 - **Main Stock**: Request from central inventory (admin managed)
 - **Warehouse Stock**: Request from other warehouses
 
 ### 2. Product Browsing
+
 - **Reuses existing admin stock queries** for both main and warehouse stock
 - Grid-based product display with search and filtering
 - Real-time availability checking
 
 ### 3. Request Cart Management
+
 - Add/remove products with quantity controls
 - Automatic validation against available stock
 - Clear quantity limits and availability display
 
 ### 4. Request Creation
+
 - Priority levels (LOW, NORMAL, HIGH, URGENT)
 - Optional notes for context
 - Automatic notification generation
@@ -50,17 +54,18 @@ new/
 ## Code Reuse Strategy
 
 ### Stock Queries
+
 The implementation reuses existing stock management queries:
 
 ```typescript
 // Reuses admin main stock query
 import { getMainStockProducts } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/stock/main/_lib/queries"
-
-// Reuses admin warehouse stock query  
+// Reuses admin warehouse stock query
 import { getWarehouseStockProducts } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/stock/warehouses/_lib/queries"
 ```
 
 ### Data Transformation
+
 Stock data is transformed to a common format for the request system:
 
 ```typescript
@@ -80,6 +85,7 @@ interface ProductStockForRequest {
 ## Workflow Steps
 
 ### Step 1: Source Selection
+
 1. Warehouse manager selects either:
    - Main Stock (central inventory)
    - Another warehouse
@@ -87,6 +93,7 @@ interface ProductStockForRequest {
 3. Product browsing becomes available
 
 ### Step 2: Product Selection
+
 1. Products displayed in grid format (similar to order creation)
 2. Search and filtering capabilities
 3. Click "View Details" to see variants
@@ -94,17 +101,20 @@ interface ProductStockForRequest {
 5. Add to request cart
 
 ### Step 3: Cart Management
+
 1. Review selected items
 2. Adjust quantities (within available limits)
 3. Remove unwanted items
 4. Real-time validation
 
 ### Step 4: Request Details
+
 1. Set priority level
 2. Add optional notes
 3. Submit request
 
 ### Step 5: Request Creation
+
 1. Server validation of all items
 2. Stock availability re-verification
 3. Database transaction creation
@@ -114,6 +124,7 @@ interface ProductStockForRequest {
 ## Database Operations
 
 ### Request Creation Transaction
+
 ```sql
 -- Create main request record
 INSERT INTO StockRequest (...)
@@ -126,33 +137,39 @@ INSERT INTO StockRequestNotification (...)
 ```
 
 ### Notification Recipients
+
 - **Main Stock Requests**: Admin users only
 - **Warehouse Requests**: Admin users + source warehouse manager
 
 ## Integration Points
 
 ### With Existing Systems
+
 - **Stock Management**: Reuses all existing stock queries and components
 - **User Management**: Validates warehouse manager permissions
 - **Notification System**: Uses dedicated stock request notifications
 
 ### Cache Management
+
 - Revalidates relevant stock caches after request creation
 - Uses same cache keys as existing stock management
 
 ## Security & Validation
 
 ### Access Control
+
 - Only warehouse managers can create requests
 - Cannot request from own warehouse
 - Source warehouse must be active and available
 
 ### Stock Validation
+
 - Real-time availability checking
 - Prevents over-requesting beyond available stock
 - Validates product variant assignments
 
 ### Input Validation
+
 - Zod schemas for all user inputs
 - Server-side re-validation before database operations
 - Proper error handling and user feedback
@@ -160,11 +177,13 @@ INSERT INTO StockRequestNotification (...)
 ## Performance Considerations
 
 ### Query Optimization
+
 - Reuses existing optimized stock queries
 - Proper database indexing on request tables
 - Unstable cache for frequently accessed data
 
 ### Real-time Updates
+
 - Stock availability checked at request time
 - Automatic cache invalidation after operations
 - Efficient pagination for large product lists
@@ -172,6 +191,7 @@ INSERT INTO StockRequestNotification (...)
 ## Future Enhancements
 
 ### Potential Improvements
+
 1. **Bulk Request Templates**: Save and reuse common request patterns
 2. **Auto-approval Rules**: Automatic approval for trusted warehouses
 3. **Request Analytics**: Tracking request patterns and fulfillment times
@@ -179,6 +199,7 @@ INSERT INTO StockRequestNotification (...)
 5. **Real-time Notifications**: WebSocket integration for instant updates
 
 ### Integration Opportunities
+
 1. **Barcode Scanning**: QR code scanning like order creation
 2. **Demand Forecasting**: AI-powered stock request suggestions
 3. **Approval Workflows**: Multi-level approval for high-value requests
@@ -187,12 +208,14 @@ INSERT INTO StockRequestNotification (...)
 ## Troubleshooting
 
 ### Common Issues
+
 1. **Source Not Available**: Check warehouse active status and product availability
 2. **Permission Denied**: Verify user is assigned as warehouse manager
 3. **Stock Validation Errors**: Refresh page to get latest stock levels
 4. **Request Creation Fails**: Check server logs for validation errors
 
 ### Debug Steps
+
 1. Check user warehouse assignment in database
 2. Verify source warehouse/main stock has available products
 3. Validate all cart items against current stock levels

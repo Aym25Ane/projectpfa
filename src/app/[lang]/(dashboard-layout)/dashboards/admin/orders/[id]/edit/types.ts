@@ -1,3 +1,4 @@
+import type { SellerDashboardDictionary } from "@/types"
 import type {
   Customer,
   DeliveryFee,
@@ -7,13 +8,12 @@ import type {
   WarehouseStock,
 } from "@prisma/client"
 
-import type { SellerDashboardDictionary } from "@/types"
-
 // Edit dictionary type — reuses the orders.edit section from seller dictionary
 export type EditOrderDictionary = SellerDashboardDictionary["orders"]["edit"]
 
 // Create dictionary type — reuses the orders.create section for sub-components
-export type CreateOrderDictionary = SellerDashboardDictionary["orders"]["create"]
+export type CreateOrderDictionary =
+  SellerDashboardDictionary["orders"]["create"]
 
 // Extended order type for editing with all necessary relations
 export type OrderForEdit = Order & {

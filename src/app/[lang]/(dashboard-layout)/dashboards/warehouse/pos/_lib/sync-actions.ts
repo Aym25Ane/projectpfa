@@ -73,7 +73,10 @@ export async function syncProductsForWarehouse(
       return { success: false, error: "Not authenticated" }
     }
 
-    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
+    const isManager = await hasPermission(
+      session.user.id,
+      "dashboard:warehouse:access"
+    )
     if (!isManager) {
       return { success: false, error: "Insufficient permissions" }
     }
@@ -329,7 +332,10 @@ export async function syncOfflineOrder(
       return { success: false, error: "Not authenticated" }
     }
 
-    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
+    const isManager = await hasPermission(
+      session.user.id,
+      "dashboard:warehouse:access"
+    )
     if (!isManager) {
       return { success: false, error: "Insufficient permissions" }
     }

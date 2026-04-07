@@ -27,6 +27,7 @@ This document explains how localization is wired through the seller dashboard so
 The inventory list and detail pages follow the same pattern, with dictionary branches under `sellerDashboard.inventory`:
 
 ### Inventory List (`/dashboards/seller/inventory`)
+
 - **Page** → Passes `dictionary.sellerDashboard.inventory` to child components
 - **WarehouseSelector** → `dictionary.warehouseSelector` for warehouse selection UI
 - **InventoryContent** → Orchestrates filters and grid display
@@ -35,6 +36,7 @@ The inventory list and detail pages follow the same pattern, with dictionary bra
 - **InventoryProductCard** → `dictionary.productCard` for individual product cards with stock status, pricing, and action buttons
 
 ### Product Detail (`/dashboards/seller/inventory/[id]`)
+
 - **Page** → Passes `dictionary.sellerDashboard.inventory.productDetail` to child components
 - **ProductHeader** → `dictionary.productDetail` for navigation, actions menu, status badges, and stock overview
 - **ProductInfo** → `dictionary.productDetail` for pricing, details, description, and quick stats
@@ -69,6 +71,7 @@ All components receive both `dictionary` and `locale` props to ensure type-safet
 The `sellerDashboard.inventory` branch includes:
 
 ### Top-level keys
+
 - `pageTitle`, `pageDescription` – Meta information for the inventory list page
 - `emptyStates` – Messages for no warehouses, no products scenarios
 - `warehouseSelector` – Warehouse selection dropdown UI
@@ -79,6 +82,7 @@ The `sellerDashboard.inventory` branch includes:
 - `errors` – Error messages for failed API calls
 
 ### Product detail keys (`productDetail`)
+
 - `backToInventory`, `actions` – Navigation and action menu items
 - `status` – Product status labels (available, sold out, draft, pending)
 - `stockOverview` – Total, available, reserved labels
@@ -96,6 +100,7 @@ Following this pattern keeps the seller dashboard fully localized and makes futu
 The settings pages (seller, admin, warehouse) follow the same localization pattern, with dictionary branches under `sellerDashboard.settings`:
 
 ### Settings Pages (`/dashboards/{role}/settings`)
+
 - **Page** → Passes `dictionary.sellerDashboard.settings` to child components
 - **SettingsPage** → Container component that orchestrates the settings sections and navigation
 - **GeneralSettings** → `dictionary.general` for profile information, personal details, address, and preferences
@@ -110,12 +115,14 @@ All settings components receive both `dictionary` and `locale` props to ensure t
 The `sellerDashboard.settings` branch includes:
 
 #### Top-level keys
+
 - `pageTitle`, `pageDescription` – Page metadata for seller dashboard
 - `adminPageDescription` – Specific description for admin dashboard
 - `warehousePageDescription` – Specific description for warehouse dashboard
 - `sections` – Navigation section titles and descriptions (general, security, banking, notifications)
 
 #### General settings (`general`)
+
 - `title`, `description` – Section header
 - `profileImage` – Profile image upload/remove labels and messages
 - `basicInfo` – First name, last name, email, phone labels and placeholders
@@ -126,6 +133,7 @@ The `sellerDashboard.settings` branch includes:
 - `toasts` – Success/failure messages for all actions
 
 #### Security settings (`security`)
+
 - `title`, `description` – Section header
 - `changePassword` – Current, new, confirm password fields, requirements, actions
 - `twoFactor` – 2FA enable/disable labels, descriptions, status
@@ -133,6 +141,7 @@ The `sellerDashboard.settings` branch includes:
 - `toasts` – Password and 2FA update messages
 
 #### Banking settings (`banking`)
+
 - `title`, `description` – Section header
 - `info` – Banking info description and security notice
 - `form` – Bank name, account number, account holder, IBAN labels and placeholders
@@ -141,6 +150,7 @@ The `sellerDashboard.settings` branch includes:
 - `toasts` – Update success/failure messages
 
 #### Notifications settings (`notifications`)
+
 - `title`, `description` – Section header
 - `categories` – Communication, business, system category labels
 - `preferences` – Individual notification preference titles and descriptions
@@ -154,6 +164,7 @@ This structure ensures all user-facing text in settings pages is localized and m
 The profile pages (seller, admin, warehouse) follow the same localization pattern, with dictionary branches under `sellerDashboard.profile`:
 
 ### Profile Pages (`/dashboards/{role}/profile`)
+
 - **Page** → Passes `dictionary.sellerDashboard.profile` to child components
 - **ProfileOverview** → `dictionary.overview` for profile header, stats, badges, contact info, and account details
 - **ProfileSections** → `dictionary.sections` for section titles, descriptions, completion states, and field labels
@@ -165,11 +176,13 @@ All profile components receive both `dictionary` and `locale` props to ensure ty
 The `sellerDashboard.profile` branch includes:
 
 #### Top-level keys
+
 - `pageTitle`, `pageDescription` – Page metadata for all dashboards
 - `adminPageDescription` – Specific description for admin dashboard profile
 - `warehousePageDescription` – Specific description for warehouse dashboard profile
 
 #### Overview section (`overview`)
+
 - `verifiedAccount`, `pendingVerification` – Account verification status badges
 - `editProfile` – Edit profile button label
 - `profileCompletion` – Profile completion heading
@@ -181,6 +194,7 @@ The `sellerDashboard.profile` branch includes:
 - `notSpecified`, `notSet` – Fallback values for missing data
 
 #### Sections dictionary (`sections`)
+
 - `title`, `description` – Main heading and description for profile sections area
 - `basic`, `contact`, `address`, `personal`, `banking`, `preferences` – Nested objects for each section containing:
   - `title` – Section title

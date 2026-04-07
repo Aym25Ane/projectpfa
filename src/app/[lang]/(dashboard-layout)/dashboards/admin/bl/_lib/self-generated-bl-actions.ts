@@ -295,36 +295,35 @@ export async function createSelfGeneratedBLForDeliveryOrders(input: {
       address: warehouse.address,
     }
 
-    const parcels: InternalParcelData[] = deliveryOrders.map(
-      (delivery) => {
-        const articles = delivery.order.orderItems
-          .map((item) => {
-            const productName = item.productVariantAssignment?.product?.name || "Article"
-            const variantName = item.productVariantAssignment?.productVariant?.name
-            return variantName
-              ? `${productName} (${item.quantity} / ${variantName})`
-              : `${productName} (${item.quantity})`
-          })
-          .join(", ")
+    const parcels: InternalParcelData[] = deliveryOrders.map((delivery) => {
+      const articles = delivery.order.orderItems
+        .map((item) => {
+          const productName =
+            item.productVariantAssignment?.product?.name || "Article"
+          const variantName =
+            item.productVariantAssignment?.productVariant?.name
+          return variantName
+            ? `${productName} (${item.quantity} / ${variantName})`
+            : `${productName} (${item.quantity})`
+        })
+        .join(", ")
 
-        return {
-          deliveryNumber:
-            delivery.trackingNumber || delivery.order.orderNumber,
-          recipientName: delivery.recipientName,
-          recipientPhone: delivery.recipientPhone,
-          recipientCity: delivery.recipientCity,
-          recipientAddress: delivery.recipientAddress,
-          codAmount: delivery.codAmount || 0,
-          orderNumber: delivery.order.orderNumber,
-          articles,
-          sellerName: delivery.order.seller
-            ? `${delivery.order.seller.firstName} ${delivery.order.seller.lastName}`
-            : undefined,
-          sellerPhone: delivery.order.seller?.phone,
-          storeName: delivery.order.seller?.storeName || undefined,
-        }
+      return {
+        deliveryNumber: delivery.trackingNumber || delivery.order.orderNumber,
+        recipientName: delivery.recipientName,
+        recipientPhone: delivery.recipientPhone,
+        recipientCity: delivery.recipientCity,
+        recipientAddress: delivery.recipientAddress,
+        codAmount: delivery.codAmount || 0,
+        orderNumber: delivery.order.orderNumber,
+        articles,
+        sellerName: delivery.order.seller
+          ? `${delivery.order.seller.firstName} ${delivery.order.seller.lastName}`
+          : undefined,
+        sellerPhone: delivery.order.seller?.phone,
+        storeName: delivery.order.seller?.storeName || undefined,
       }
-    )
+    })
 
     const blData: InternalBLData = {
       blReference: deliveryNoteRef,

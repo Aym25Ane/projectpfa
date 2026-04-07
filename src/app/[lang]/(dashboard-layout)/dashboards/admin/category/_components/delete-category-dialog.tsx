@@ -3,6 +3,8 @@
 import { useState } from "react"
 import { toast } from "sonner"
 
+import type { CategoryWithProductCount } from "../types"
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,9 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-
-import { deleteCategory, deleteCategories } from "../_lib/actions"
-import type { CategoryWithProductCount } from "../types"
+import { deleteCategories, deleteCategory } from "../_lib/actions"
 
 interface DeleteCategoryDialogProps {
   open: boolean
@@ -33,7 +33,7 @@ export function DeleteCategoryDialog({
   onSuccess,
 }: DeleteCategoryDialogProps) {
   const [isLoading, setIsLoading] = useState(false)
-  
+
   const isMultiple = categories && categories.length > 1
   const isSingle = category && !isMultiple
 
@@ -54,7 +54,7 @@ export function DeleteCategoryDialog({
       }
 
       if (result.success) {
-        const message = isMultiple 
+        const message = isMultiple
           ? `${categories.length} categories deleted successfully`
           : "Category deleted successfully"
         toast.success(message)
@@ -82,7 +82,7 @@ export function DeleteCategoryDialog({
     if (isMultiple) {
       return `Are you sure you want to delete ${categories?.length} categories? This action cannot be undone.`
     }
-    
+
     if (category) {
       const hasProducts = category._count.products > 0
       if (hasProducts) {
@@ -95,7 +95,7 @@ export function DeleteCategoryDialog({
   }
 
   const hasProductsError = category && category._count.products > 0
-  const hasAnyProductsError = categories?.some(cat => cat._count.products > 0)
+  const hasAnyProductsError = categories?.some((cat) => cat._count.products > 0)
   const canDelete = !hasProductsError && !hasAnyProductsError
 
   return (
@@ -107,15 +107,14 @@ export function DeleteCategoryDialog({
             {getDescription()}
             {hasAnyProductsError && isMultiple && (
               <div className="mt-2 text-destructive">
-                Some categories have products associated with them and cannot be deleted.
+                Some categories have products associated with them and cannot be
+                deleted.
               </div>
             )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isLoading}>
-            Cancel
-          </AlertDialogCancel>
+          <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleDelete}
             disabled={isLoading || !canDelete}
