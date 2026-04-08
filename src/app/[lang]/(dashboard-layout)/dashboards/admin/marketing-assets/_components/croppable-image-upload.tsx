@@ -3,8 +3,9 @@
 import React, { useRef, useState } from "react"
 import { useUploadThing } from "@/utils/uploadthing"
 import { toast } from "sonner"
-import { Loader2, UploadCloud } from "lucide-react"
+import { Loader2, Scissors, UploadCloud } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
 import { ImageCropper } from "./image-cropper"
 
 interface CroppableImageUploadProps {
@@ -16,22 +17,43 @@ export function CroppableImageUpload({
 }: CroppableImageUploadProps) {
   const [fileToCrop, setFileToCrop] = useState<File | null>(null)
   const [isUploading, setIsUploading] = useState(false)
+  const [isUploadingCropped, setIsUploadingCropped] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const cropFileInputRef = useRef<HTMLInputElement>(null)
 
   const { startUpload } = useUploadThing("imageUploader", {
     onClientUploadComplete: (res) => {
       setIsUploading(false)
+      setIsUploadingCropped(false)
       if (res && res[0]) {
         onUploadComplete(res[0].url)
       }
     },
     onUploadError: (e) => {
       setIsUploading(false)
+      setIsUploadingCropped(false)
       toast.error(`Upload failed: ${e.message}`)
     },
   })
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const uploadFile = async (file: File, options?: { cropped?: boolean }) => {
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please upload an image file")
+      return
+    }
+
+    setIsUploading(true)
+    setIsUploadingCropped(Boolean(options?.cropped))
+    await startUpload([file])
+  }
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || e.target.files.length === 0) return
+    await uploadFile(e.target.files[0])
+    e.target.value = ""
+  }
+
+  const handleCropFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       setFileToCrop(e.target.files[0])
     }
@@ -41,11 +63,7 @@ export function CroppableImageUpload({
     e.preventDefault()
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0]
-      if (file.type.startsWith("image/")) {
-        setFileToCrop(file)
-      } else {
-        toast.error("Please drop an image file")
-      }
+      void uploadFile(file)
     }
   }
 
@@ -55,8 +73,8 @@ export function CroppableImageUpload({
 
   const handleCropComplete = async (croppedFile: File) => {
     setFileToCrop(null)
-    setIsUploading(true)
-    await startUpload([croppedFile])
+    if (cropFileInputRef.current) cropFileInputRef.current.value = ""
+    await uploadFile(croppedFile, { cropped: true })
   }
 
   return (
@@ -67,7 +85,7 @@ export function CroppableImageUpload({
           onCropComplete={handleCropComplete}
           onCancel={() => {
             setFileToCrop(null)
-            if (fileInputRef.current) fileInputRef.current.value = ""
+            if (cropFileInputRef.current) cropFileInputRef.current.value = ""
           }}
         />
       )}
@@ -81,7 +99,11 @@ export function CroppableImageUpload({
         {isUploading ? (
           <div className="flex flex-col items-center justify-center text-muted-foreground space-y-4">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
-            <p className="text-sm font-medium">Uploading cropped image...</p>
+            <p className="text-sm font-medium">
+              {isUploadingCropped
+                ? "Uploading cropped image..."
+                : "Uploading original image..."}
+            </p>
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center text-muted-foreground space-y-4">
@@ -93,7 +115,7 @@ export function CroppableImageUpload({
                 Click or drag image to upload
               </p>
               <p className="text-xs">
-                Supports resizing & cropping before upload
+                Uploads the original image. Cropping is optional.
               </p>
             </div>
           </div>
@@ -107,6 +129,29 @@ export function CroppableImageUpload({
           disabled={isUploading}
         />
       </div>
+
+      <div className="mt-3 flex justify-end">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={isUploading}
+          onClick={() => cropFileInputRef.current?.click()}
+          className="gap-2"
+        >
+          <Scissors className="h-4 w-4" />
+          Advanced crop (optional)
+        </Button>
+      </div>
+
+      <input
+        type="file"
+        ref={cropFileInputRef}
+        className="hidden"
+        accept="image/*"
+        onChange={handleCropFileChange}
+        disabled={isUploading}
+      />
     </div>
   )
 }
