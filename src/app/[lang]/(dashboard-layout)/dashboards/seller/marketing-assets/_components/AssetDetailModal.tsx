@@ -15,7 +15,6 @@ import { getMarketingVideoMetadata } from "@/lib/youtube"
 
 import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   Tooltip,
   TooltipContent,
@@ -297,72 +296,72 @@ export default function AssetDetailModal({
           </div>
         </div>
 
-        <ScrollArea className="flex-1 w-full overflow-y-auto">
-          <div className="flex flex-col w-full">
-            <div className="relative w-full overflow-hidden">
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-muted/45 via-muted/10 to-muted/45" />
-              {mediaPoster ? (
-                <img
-                  src={mediaPoster}
-                  alt=""
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-3xl"
-                />
-              ) : null}
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="relative w-full flex-1 min-h-0 overflow-hidden">
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-muted/45 via-muted/10 to-muted/45" />
+            {mediaPoster ? (
+              <img
+                src={mediaPoster}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-3xl"
+              />
+            ) : null}
 
-              <div className="relative px-3 py-4 sm:px-4 md:px-6 md:py-6">
-                {asset.type === "IMAGE" ? (
-                  <div className="relative mx-auto w-full max-w-5xl overflow-hidden rounded-[22px] border border-border/45 bg-background/85 shadow-[0_24px_64px_rgba(15,23,42,0.12)] backdrop-blur-sm">
+            <div className="relative flex h-full items-center justify-center px-3 py-3 sm:px-4 md:px-6 md:py-4">
+              {asset.type === "IMAGE" ? (
+                <div className="relative mx-auto w-full max-w-5xl overflow-hidden rounded-[22px] border border-border/45 bg-background/85 shadow-[0_24px_64px_rgba(15,23,42,0.12)] backdrop-blur-sm">
+                  <img
+                    src={asset.url}
+                    alt={asset.title || "Asset Preview"}
+                    className="w-full h-auto max-h-[calc(100dvh-15rem)] object-contain transition-opacity duration-300"
+                  />
+                </div>
+              ) : embedUrl ? (
+                <div
+                  className={cn(
+                    "relative mx-auto w-full overflow-hidden rounded-[22px] border border-border/45 bg-background/80 shadow-[0_24px_64px_rgba(15,23,42,0.14)] backdrop-blur-sm",
+                    isYouTubeShort
+                      ? "aspect-[9/16] max-h-[calc(100dvh-15rem)] max-w-[420px]"
+                      : "aspect-video max-h-[calc(100dvh-15rem)] max-w-5xl"
+                  )}
+                >
+                  <iframe
+                    src={embedUrl}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    scrolling="no"
+                    className="h-full w-full border-0 bg-black"
+                  />
+                </div>
+              ) : (
+                <div className="relative mx-auto w-full max-w-5xl overflow-hidden rounded-[22px] border border-border/45 bg-background/80 shadow-[0_24px_64px_rgba(15,23,42,0.14)] backdrop-blur-sm">
+                  {mediaPoster ? (
                     <img
-                      src={asset.url}
-                      alt={asset.title || "Asset Preview"}
-                      className="w-full h-auto max-h-[72vh] object-contain transition-opacity duration-300"
+                      src={mediaPoster}
+                      alt=""
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-2xl"
                     />
-                  </div>
-                ) : embedUrl ? (
-                  <div
-                    className={cn(
-                      "relative mx-auto w-full overflow-hidden rounded-[22px] border border-border/45 bg-background/80 shadow-[0_24px_64px_rgba(15,23,42,0.14)] backdrop-blur-sm",
-                      isYouTubeShort
-                        ? "aspect-[9/16] max-h-[72vh] max-w-[420px]"
-                        : "aspect-video max-h-[72vh] max-w-5xl"
-                    )}
-                  >
-                    <iframe
-                      src={embedUrl}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      scrolling="no"
-                      className="h-full w-full border-0 bg-black"
-                    />
-                  </div>
-                ) : (
-                  <div className="relative mx-auto w-full max-w-5xl overflow-hidden rounded-[22px] border border-border/45 bg-background/80 shadow-[0_24px_64px_rgba(15,23,42,0.14)] backdrop-blur-sm">
-                    {mediaPoster ? (
-                      <img
-                        src={mediaPoster}
-                        alt=""
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-2xl"
-                      />
-                    ) : null}
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/15 via-transparent to-black/20" />
-                    <video
-                      src={asset.url}
-                      controls
-                      autoPlay
-                      preload="metadata"
-                      playsInline
-                      className="relative z-10 h-auto max-h-[72vh] w-full object-contain outline-none"
-                    />
-                  </div>
-                )}
-              </div>
+                  ) : null}
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/15 via-transparent to-black/20" />
+                  <video
+                    src={asset.url}
+                    controls
+                    autoPlay
+                    preload="metadata"
+                    playsInline
+                    className="relative z-10 h-auto max-h-[calc(100dvh-15rem)] w-full object-contain outline-none"
+                  />
+                </div>
+              )}
             </div>
+          </div>
 
-            <div className="p-4 md:p-6 space-y-4">
+          {(asset.description || asset.tags.length > 0) && (
+            <div className="shrink-0 border-t border-border/30 p-3 md:p-4 space-y-3">
               {asset.description && (
-                <p className="text-muted-foreground text-sm leading-relaxed whitespace-pre-wrap">
+                <p className="line-clamp-2 text-muted-foreground text-sm leading-relaxed whitespace-pre-wrap">
                   {asset.description}
                 </p>
               )}
@@ -381,8 +380,8 @@ export default function AssetDetailModal({
                 </div>
               )}
             </div>
-          </div>
-        </ScrollArea>
+          )}
+        </div>
 
         <div className="px-4 py-3 bg-background/95 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70 border-t border-border/30 flex items-center justify-center gap-2 shrink-0 z-10">
           <ActionButtons layout="footer" />
