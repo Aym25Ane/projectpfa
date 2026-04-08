@@ -16,6 +16,8 @@ import {
 
 import type { MarketingAssetRow } from "../types"
 
+import { isYouTubeShorts } from "@/lib/youtube"
+
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -69,6 +71,7 @@ function AssetThumb({
   }
 
   if (isMasonry) {
+    const isShorts = item.type === "VIDEO" && isYouTubeShorts(item.url)
     return (
       <div className="relative w-full overflow-hidden rounded-t-lg bg-muted/20">
         <img
@@ -78,9 +81,16 @@ function AssetThumb({
           loading="lazy"
         />
         {item.type === "VIDEO" ? (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/35">
-            <PlayCircle className="h-10 w-10 text-white" />
-          </div>
+          <>
+            <div className="absolute inset-0 flex items-center justify-center bg-black/35">
+              <PlayCircle className="h-10 w-10 text-white" />
+            </div>
+            {isShorts && (
+              <span className="absolute top-2 left-2 inline-flex items-center rounded-md bg-red-600/90 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                Shorts
+              </span>
+            )}
+          </>
         ) : null}
       </div>
     )
@@ -323,7 +333,9 @@ export function MarketingAssetsList({
                         variant="outline"
                         className="text-[10px] uppercase font-medium tracking-wide"
                       >
-                        {item.type}
+                        {item.type === "VIDEO" && isYouTubeShorts(item.url)
+                          ? "SHORTS"
+                          : item.type}
                       </Badge>
                       <Badge
                         variant={item.isActive ? "default" : "secondary"}

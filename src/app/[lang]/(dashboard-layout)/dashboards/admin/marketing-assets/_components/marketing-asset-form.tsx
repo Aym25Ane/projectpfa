@@ -337,7 +337,7 @@ export function MarketingAssetForm({
                       <Input
                         value={field.value ?? ""}
                         onChange={(event) => field.onChange(event.target.value)}
-                        placeholder={dictionary.form.videoUrlPlaceholder}
+                        placeholder="https://youtube.com/watch?v=... or youtube.com/shorts/..."
                       />
                     </FormControl>
                     <FormMessage />
