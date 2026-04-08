@@ -10,11 +10,8 @@ import type {
   SellerAssetInteraction,
 } from "@prisma/client"
 
-import {
-  buildYouTubeEmbedUrl,
-  extractYouTubeVideoId,
-  isYouTubeShorts,
-} from "@/lib/youtube"
+import { cn } from "@/lib/utils"
+import { getMarketingVideoMetadata } from "@/lib/youtube"
 
 import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -30,18 +27,6 @@ import { markAssetDownloaded, toggleSaveMarketingAsset } from "../_lib/actions"
 type AssetWithRelations = MarketingAsset & {
   tags: { tag: MarketingAssetTag }[]
   interactions?: SellerAssetInteraction[]
-}
-
-function getEmbedUrl(url: string): string | null {
-  const ytId = extractYouTubeVideoId(url)
-  if (ytId) {
-    const shorts = isYouTubeShorts(url)
-    return buildYouTubeEmbedUrl(ytId, shorts)
-  }
-  if (url.includes("vimeo.com/")) {
-    return url.replace("vimeo.com/", "player.vimeo.com/video/")
-  }
-  return null
 }
 
 export default function AssetDetailModal({
@@ -107,6 +92,7 @@ export default function AssetDetailModal({
         a.click()
         a.remove()
       }
+
       toast.success("Download started")
     } catch (_e) {
       window.open(asset.url, "_blank")
@@ -129,8 +115,12 @@ export default function AssetDetailModal({
 
   if (!asset) return null
 
-  const embedUrl = asset.type === "VIDEO" ? getEmbedUrl(asset.url) : null
-  const isShorts = asset.type === "VIDEO" && isYouTubeShorts(asset.url)
+  const videoMetadata =
+    asset.type === "VIDEO" ? getMarketingVideoMetadata(asset.url) : null
+  const embedUrl = videoMetadata?.videoEmbedUrl
+  const isYouTubeShort = Boolean(videoMetadata?.isShort)
+  const mediaPoster =
+    asset.thumbnailUrl || videoMetadata?.videoThumbnail || null
 
   const ActionButtons = ({ layout }: { layout: "header" | "footer" }) => {
     const isHeader = layout === "header"
@@ -276,18 +266,19 @@ export default function AssetDetailModal({
   return (
     <Dialog open={!!asset} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className={`p-0 overflow-hidden bg-background rounded-2xl md:rounded-3xl border border-border/50 shadow-2xl focus:outline-none flex flex-col max-h-[95dvh] md:max-h-[90dvh] [&>button:last-child]:hidden ${
-          isShorts
+        className={cn(
+          "p-0 overflow-hidden bg-background rounded-2xl md:rounded-3xl border border-border/50 shadow-2xl focus:outline-none flex flex-col max-h-[95dvh] md:max-h-[90dvh] [&>button:last-child]:hidden",
+          isYouTubeShort
             ? "max-w-md lg:max-w-md w-[95vw] sm:w-[90vw]"
             : "max-w-3xl lg:max-w-5xl w-[95vw] sm:w-[90vw]"
-        }`}
+        )}
       >
         <div className="flex items-center justify-between px-4 md:px-6 pt-4 md:pt-5 pb-3 shrink-0 bg-background z-10 border-b border-border/30">
           <div className="flex items-center gap-2.5 min-w-0 pr-3">
             <DialogTitle className="text-lg md:text-xl font-semibold tracking-tight text-foreground leading-tight truncate">
               {asset.title || "Untitled Asset"}
             </DialogTitle>
-            {isShorts && (
+            {isYouTubeShort && (
               <span className="shrink-0 inline-flex items-center rounded-md bg-red-600/90 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
                 Shorts
               </span>
@@ -308,40 +299,65 @@ export default function AssetDetailModal({
 
         <ScrollArea className="flex-1 w-full overflow-y-auto">
           <div className="flex flex-col w-full">
-            <div
-              className={`w-full flex items-center justify-center relative overflow-hidden ${
-                isShorts
-                  ? "bg-black"
-                  : "bg-black/5 dark:bg-black/40 backdrop-blur-md"
-              }`}
-            >
-              {asset.type === "IMAGE" ? (
+            <div className="relative w-full overflow-hidden">
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-muted/45 via-muted/10 to-muted/45" />
+              {mediaPoster ? (
                 <img
-                  src={asset.url}
-                  alt={asset.title || "Asset Preview"}
-                  className="w-full h-auto max-h-[50vh] sm:max-h-[60vh] md:max-h-[70vh] object-contain transition-opacity duration-300"
+                  src={mediaPoster}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-3xl"
                 />
-              ) : embedUrl ? (
-                <iframe
-                  src={embedUrl}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  className={
-                    isShorts
-                      ? "w-full aspect-[9/16] max-h-[70vh] bg-black"
-                      : "w-full h-[40vh] sm:h-[50vh] md:h-[60vh] max-h-[70vh] bg-black"
-                  }
-                />
-              ) : (
-                <video
-                  src={asset.url}
-                  controls
-                  autoPlay
-                  preload="metadata"
-                  playsInline
-                  className="w-full h-auto max-h-[50vh] sm:max-h-[60vh] md:max-h-[70vh] object-contain outline-none bg-black/80"
-                />
-              )}
+              ) : null}
+
+              <div className="relative px-3 py-4 sm:px-4 md:px-6 md:py-6">
+                {asset.type === "IMAGE" ? (
+                  <div className="relative mx-auto w-full max-w-5xl overflow-hidden rounded-[22px] border border-border/45 bg-background/85 shadow-[0_24px_64px_rgba(15,23,42,0.12)] backdrop-blur-sm">
+                    <img
+                      src={asset.url}
+                      alt={asset.title || "Asset Preview"}
+                      className="w-full h-auto max-h-[72vh] object-contain transition-opacity duration-300"
+                    />
+                  </div>
+                ) : embedUrl ? (
+                  <div
+                    className={cn(
+                      "relative mx-auto w-full overflow-hidden rounded-[22px] border border-border/45 bg-background/80 shadow-[0_24px_64px_rgba(15,23,42,0.14)] backdrop-blur-sm",
+                      isYouTubeShort
+                        ? "aspect-[9/16] max-h-[72vh] max-w-[420px]"
+                        : "aspect-video max-h-[72vh] max-w-5xl"
+                    )}
+                  >
+                    <iframe
+                      src={embedUrl}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      scrolling="no"
+                      className="h-full w-full border-0 bg-black"
+                    />
+                  </div>
+                ) : (
+                  <div className="relative mx-auto w-full max-w-5xl overflow-hidden rounded-[22px] border border-border/45 bg-background/80 shadow-[0_24px_64px_rgba(15,23,42,0.14)] backdrop-blur-sm">
+                    {mediaPoster ? (
+                      <img
+                        src={mediaPoster}
+                        alt=""
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-2xl"
+                      />
+                    ) : null}
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/15 via-transparent to-black/20" />
+                    <video
+                      src={asset.url}
+                      controls
+                      autoPlay
+                      preload="metadata"
+                      playsInline
+                      className="relative z-10 h-auto max-h-[72vh] w-full object-contain outline-none"
+                    />
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="p-4 md:p-6 space-y-4">

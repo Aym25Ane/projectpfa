@@ -6,6 +6,7 @@ import type { Metadata } from "next"
 import { requirePermission } from "@/lib/authorize"
 import { getEffectiveSellerId } from "@/lib/data-scope"
 import { db } from "@/lib/prisma"
+import { getMarketingVideoMetadata } from "@/lib/youtube"
 
 import MarketingAssetsView from "./_components/MarketingAssetsView"
 import { Shell } from "@/components/shell"
@@ -35,6 +36,14 @@ export default async function SellerMarketingAssetsPage() {
       },
     },
     orderBy: { createdAt: "desc" },
+  })
+
+  const filteredAssets = assets.filter((asset) => {
+    if (asset.type === "IMAGE") {
+      return true
+    }
+
+    return Boolean(getMarketingVideoMetadata(asset.url))
   })
 
   return (
@@ -84,7 +93,7 @@ export default async function SellerMarketingAssetsPage() {
           </div>
         </div>
       </div>
-      <MarketingAssetsView assets={assets} tags={tags} />
+      <MarketingAssetsView assets={filteredAssets} tags={tags} />
     </Shell>
   )
 }

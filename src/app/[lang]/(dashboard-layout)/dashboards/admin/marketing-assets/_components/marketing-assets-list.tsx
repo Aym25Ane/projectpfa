@@ -60,7 +60,25 @@ function AssetThumb({
   noMediaLabel: string
   isMasonry?: boolean
 }) {
-  const src = item.thumbnailUrl || item.url
+  const src =
+    item.type === "VIDEO" ? item.thumbnailUrl : item.thumbnailUrl || item.url
+
+  if (!src && item.type === "VIDEO") {
+    const placeholderClasses = isMasonry
+      ? "relative w-full overflow-hidden rounded-t-lg bg-muted/30"
+      : "relative h-full w-full min-h-[64px] overflow-hidden rounded-lg border bg-muted/30"
+
+    return (
+      <div className={placeholderClasses}>
+        <div className="flex aspect-video w-full items-center justify-center">
+          <div className="flex flex-col items-center gap-2 text-muted-foreground">
+            <PlayCircle className="h-8 w-8" />
+            <span className="text-xs">Video preview</span>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   if (!src) {
     return (
@@ -360,8 +378,8 @@ export function MarketingAssetsList({
 
       {editingAsset && (
         <Dialog open={true} onOpenChange={() => setEditingAsset(null)}>
-          <DialogContent className="max-w-3xl lg:max-w-4xl max-h-[90vh] p-0 overflow-hidden bg-background rounded-3xl border-border/50 shadow-2xl flex flex-col focus:outline-none">
-            <DialogHeader className="px-6 md:px-8 py-5 border-b border-border/40 shrink-0 bg-muted/10">
+          <DialogContent className="max-w-3xl lg:max-w-4xl max-h-[90vh] gap-0 p-0 overflow-hidden bg-background rounded-3xl border-border/50 shadow-2xl flex flex-col focus:outline-none">
+            <DialogHeader className="space-y-0 px-4 py-4 md:px-5 border-b border-border/40 shrink-0 bg-muted/10">
               <DialogTitle className="text-xl md:text-2xl tracking-tight">
                 {dictionary.editPage?.title || "Edit Marketing Asset"}
               </DialogTitle>
@@ -371,23 +389,22 @@ export function MarketingAssetsList({
               </DialogDescription>
             </DialogHeader>
             <div className="flex-1 overflow-y-auto">
-              <div className="p-6 md:p-8">
-                <MarketingAssetForm
-                  mode="edit"
-                  dictionary={dictionary}
-                  initialValues={{
-                    id: editingAsset.id,
-                    title: editingAsset.title || "",
-                    description: editingAsset.description,
-                    type: editingAsset.type,
-                    isActive: editingAsset.isActive,
-                    url: editingAsset.url,
-                    thumbnailUrl: editingAsset.thumbnailUrl,
-                    tagIds: [],
-                  }}
-                  onClose={() => setEditingAsset(null)}
-                />
-              </div>
+              <MarketingAssetForm
+                mode="edit"
+                dictionary={dictionary}
+                inModal
+                initialValues={{
+                  id: editingAsset.id,
+                  title: editingAsset.title || "",
+                  description: editingAsset.description,
+                  type: editingAsset.type,
+                  isActive: editingAsset.isActive,
+                  url: editingAsset.url,
+                  thumbnailUrl: editingAsset.thumbnailUrl,
+                  tagIds: [],
+                }}
+                onClose={() => setEditingAsset(null)}
+              />
             </div>
           </DialogContent>
         </Dialog>
@@ -395,8 +412,8 @@ export function MarketingAssetsList({
 
       {isAddingNew && (
         <Dialog open={true} onOpenChange={() => handleCloseNew()}>
-          <DialogContent className="max-w-3xl lg:max-w-4xl max-h-[90vh] p-0 overflow-hidden bg-background rounded-3xl border-border/50 shadow-2xl flex flex-col focus:outline-none">
-            <DialogHeader className="px-6 md:px-8 py-5 border-b border-border/40 shrink-0 bg-muted/10">
+          <DialogContent className="max-w-3xl lg:max-w-4xl max-h-[90vh] gap-0 p-0 overflow-hidden bg-background rounded-3xl border-border/50 shadow-2xl flex flex-col focus:outline-none">
+            <DialogHeader className="space-y-0 px-4 py-4 md:px-5 border-b border-border/40 shrink-0 bg-muted/10">
               <DialogTitle className="text-xl md:text-2xl tracking-tight">
                 {dictionary.newPage?.title || "Add New Asset"}
               </DialogTitle>
@@ -406,13 +423,12 @@ export function MarketingAssetsList({
               </DialogDescription>
             </DialogHeader>
             <div className="flex-1 overflow-y-auto">
-              <div className="p-6 md:p-8">
-                <MarketingAssetForm
-                  mode="create"
-                  dictionary={dictionary}
-                  onClose={() => handleCloseNew()}
-                />
-              </div>
+              <MarketingAssetForm
+                mode="create"
+                dictionary={dictionary}
+                inModal
+                onClose={() => handleCloseNew()}
+              />
             </div>
           </DialogContent>
         </Dialog>

@@ -1,11 +1,7 @@
 import { AssetType } from "@prisma/client"
 import { z } from "zod"
 
-import {
-  buildYouTubeEmbedUrl,
-  buildYouTubeThumbnailUrl,
-  extractYouTubeVideoId,
-} from "@/lib/youtube"
+import { getMarketingVideoMetadata } from "@/lib/youtube"
 
 export const getMarketingAssetsSchema = z.object({
   page: z.coerce.number().default(1),
@@ -38,9 +34,8 @@ function validateByType(
     return
   }
 
-  // For video, we assume YouTube URL for now
-  const videoId = extractYouTubeVideoId(data.url)
-  if (!videoId) {
+  const normalizedVideo = getMarketingVideoMetadata(data.url)
+  if (!normalizedVideo) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       message: "Only valid YouTube URLs are supported for Video type",
@@ -59,15 +54,7 @@ export const updateMarketingAssetSchema = baseAssetSchema
   .superRefine(validateByType)
 
 export function normalizeMarketingVideoData(videoUrl: string) {
-  const videoId = extractYouTubeVideoId(videoUrl)
-  if (!videoId) {
-    return null
-  }
-
-  return {
-    videoEmbedUrl: buildYouTubeEmbedUrl(videoId),
-    videoThumbnail: buildYouTubeThumbnailUrl(videoId),
-  }
+  return getMarketingVideoMetadata(videoUrl)
 }
 
 export type GetMarketingAssetsSchema = z.infer<typeof getMarketingAssetsSchema>

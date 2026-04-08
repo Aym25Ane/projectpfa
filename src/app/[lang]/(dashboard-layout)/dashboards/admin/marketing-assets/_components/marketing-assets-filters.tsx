@@ -108,7 +108,7 @@ export function MarketingAssetsFilters({
             updateParams({ isActive: value === "ALL" ? "" : value })
           }
         >
-          <SelectTrigger className="w-[140px]">
+          <SelectTrigger className="w-[120px]">
             <SelectValue
               placeholder={dictionary.filters?.statusPlaceholder || "Status"}
             />

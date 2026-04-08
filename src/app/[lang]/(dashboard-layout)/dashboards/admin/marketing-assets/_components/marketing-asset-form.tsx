@@ -6,12 +6,14 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { AssetType } from "@prisma/client"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
-import { Loader2, X } from "lucide-react"
+import { Loader2 } from "lucide-react"
 
 import type {
   CreateMarketingAssetSchema,
   UpdateMarketingAssetSchema,
 } from "../_lib/validations"
+
+import { cn } from "@/lib/utils"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -62,6 +64,7 @@ interface MarketingAssetFormProps {
   dictionary: any
   initialValues?: FormShape
   onClose?: () => void
+  inModal?: boolean
 }
 
 export function MarketingAssetForm({
@@ -69,6 +72,7 @@ export function MarketingAssetForm({
   dictionary,
   initialValues,
   onClose,
+  inModal = false,
 }: MarketingAssetFormProps) {
   const router = useRouter()
   const [isPending, startTransition] = React.useTransition()
@@ -152,222 +156,231 @@ export function MarketingAssetForm({
     })
   }
 
-  return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>{dictionary.form.detailsTitle}</CardTitle>
-            <CardDescription>
-              {dictionary.form.detailsDescription}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {mode === "edit" ? (
-              <input type="hidden" {...form.register("id")} />
-            ) : null}
+  const formBody = (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>{dictionary.form.detailsTitle}</CardTitle>
+          <CardDescription>
+            {dictionary.form.detailsDescription}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {mode === "edit" ? (
+            <input type="hidden" {...form.register("id")} />
+          ) : null}
 
+          <FormField
+            control={form.control}
+            name="title"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{dictionary.form.titleLabel}</FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    placeholder={dictionary.form.titlePlaceholder}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="description"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{dictionary.form.descriptionLabel}</FormLabel>
+                <FormControl>
+                  <Textarea
+                    rows={4}
+                    value={field.value ?? ""}
+                    onChange={(event) => field.onChange(event.target.value)}
+                    placeholder={dictionary.form.descriptionPlaceholder}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div className="grid gap-4 md:grid-cols-2">
             <FormField
               control={form.control}
-              name="title"
+              name="type"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{dictionary.form.titleLabel}</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      placeholder={dictionary.form.titlePlaceholder}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{dictionary.form.descriptionLabel}</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      rows={4}
-                      value={field.value ?? ""}
-                      onChange={(event) => field.onChange(event.target.value)}
-                      placeholder={dictionary.form.descriptionPlaceholder}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="type"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{dictionary.form.typeLabel}</FormLabel>
-                    <Select
-                      value={field.value}
-                      onValueChange={(value: "IMAGE" | "VIDEO") => {
-                        field.onChange(value)
-                        form.setValue("url", "")
-                        form.setValue("thumbnailUrl", null)
-                      }}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue
-                            placeholder={dictionary.form.typePlaceholder}
-                          />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="IMAGE">
-                          {dictionary.form.typeImage}
-                        </SelectItem>
-                        <SelectItem value="VIDEO">
-                          {dictionary.form.typeVideo}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="isActive"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-2xl border border-border/50 bg-muted/20 p-4 transition-colors hover:bg-muted/40">
-                    <div className="space-y-0.5">
-                      <FormLabel className="text-base font-semibold">
-                        {dictionary.form.isActiveLabel || "Status"}
-                      </FormLabel>
-                      <CardDescription className="text-[13px]">
-                        {dictionary.form.isActiveDescription ||
-                          "Asset will be visible to users"}
-                      </CardDescription>
-                    </div>
+                <FormItem className="space-y-2">
+                  <FormLabel>{dictionary.form.typeLabel}</FormLabel>
+                  <Select
+                    value={field.value}
+                    onValueChange={(value: "IMAGE" | "VIDEO") => {
+                      field.onChange(value)
+                      form.setValue("url", "")
+                      form.setValue("thumbnailUrl", null)
+                    }}
+                  >
                     <FormControl>
+                      <SelectTrigger className="h-10">
+                        <SelectValue
+                          placeholder={dictionary.form.typePlaceholder}
+                        />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="IMAGE">
+                        {dictionary.form.typeImage}
+                      </SelectItem>
+                      <SelectItem value="VIDEO">
+                        {dictionary.form.typeVideo}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="isActive"
+              render={({ field }) => (
+                <FormItem className="space-y-2">
+                  <FormLabel>
+                    {dictionary.form.isActiveLabel || "Status"}
+                  </FormLabel>
+                  <FormControl>
+                    <div className="flex h-10 items-center justify-between rounded-md border border-input bg-background px-3">
+                      <span className="text-sm text-muted-foreground">
+                        {field.value
+                          ? dictionary.form.activeLabel || "Active"
+                          : dictionary.form.inactiveLabel || "Inactive"}
+                      </span>
                       <Switch
                         checked={field.value}
                         onCheckedChange={field.onChange}
                         className="data-[state=checked]:bg-[#34C759]"
                       />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </div>
-          </CardContent>
-        </Card>
+                    </div>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </CardContent>
+      </Card>
 
-        {type === "IMAGE" ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>{dictionary.form.imageTitle}</CardTitle>
-              <CardDescription>
-                {dictionary.form.imageDescription}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <FormField
-                control={form.control}
-                name="url"
-                render={() => (
-                  <FormItem>
-                    {url ? (
+      {type === "IMAGE" ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{dictionary.form.imageTitle}</CardTitle>
+            <CardDescription>
+              {dictionary.form.imageDescription}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <FormField
+              control={form.control}
+              name="url"
+              render={() => (
+                <FormItem>
+                  {url ? (
+                    <div className="space-y-3">
                       <div className="relative flex justify-center rounded-xl border bg-muted/20 p-4">
                         <img
                           src={url}
                           alt={dictionary.form.imageAlt || "Image preview"}
                           className="max-h-[400px] w-auto object-contain rounded-lg shadow-sm"
                         />
-                        <div className="absolute end-4 top-4">
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            className="h-9 px-4 rounded-full shadow-md bg-background/80 backdrop-blur-md hover:bg-background border border-border/50 text-sm font-medium flex items-center gap-2 transition-transform hover:scale-105"
-                            onClick={() => {
-                              form.setValue("url", "")
-                              form.setValue("thumbnailUrl", null)
-                            }}
-                          >
-                            <X className="h-3.5 w-3.5" />
-                            Replace Image
-                          </Button>
-                        </div>
                       </div>
-                    ) : (
                       <CroppableImageUpload
-                        onUploadComplete={(url) => {
-                          form.setValue("url", url, {
+                        variant="actions"
+                        cropSourceUrl={url}
+                        onUploadComplete={(nextUrl) => {
+                          form.setValue("url", nextUrl, {
                             shouldValidate: true,
                           })
+                          form.setValue("thumbnailUrl", null)
                         }}
                       />
-                    )}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </CardContent>
-          </Card>
-        ) : (
-          <Card>
-            <CardHeader>
-              <CardTitle>{dictionary.form.videoTitle}</CardTitle>
-              <CardDescription>
-                {dictionary.form.videoDescription}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <FormField
-                control={form.control}
-                name="url"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{dictionary.form.videoUrlLabel}</FormLabel>
-                    <FormControl>
-                      <Input
-                        value={field.value ?? ""}
-                        onChange={(event) => field.onChange(event.target.value)}
-                        placeholder="https://youtube.com/watch?v=... or youtube.com/shorts/..."
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </CardContent>
-          </Card>
-        )}
+                    </div>
+                  ) : (
+                    <CroppableImageUpload
+                      onUploadComplete={(url) => {
+                        form.setValue("url", url, {
+                          shouldValidate: true,
+                        })
+                      }}
+                    />
+                  )}
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>{dictionary.form.videoTitle}</CardTitle>
+            <CardDescription>
+              {dictionary.form.videoDescription}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <FormField
+              control={form.control}
+              name="url"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{dictionary.form.videoUrlLabel}</FormLabel>
+                  <FormControl>
+                    <Input
+                      value={field.value ?? ""}
+                      onChange={(event) => field.onChange(event.target.value)}
+                      placeholder={dictionary.form.videoUrlPlaceholder}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+      )}
 
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              if (onClose) onClose()
-              else router.push("/dashboards/admin/marketing-assets")
-            }}
-          >
-            {dictionary.form.cancel}
-          </Button>
-          <Button type="submit" disabled={isPending}>
-            {isPending ? (
-              <Loader2 className="me-2 h-4 w-4 animate-spin" />
-            ) : null}
-            {mode === "create"
-              ? dictionary.form.createCta
-              : dictionary.form.updateCta}
-          </Button>
-        </div>
+      <div
+        className={cn(
+          "flex items-center justify-end gap-2",
+          inModal && "border-t border-border/40 bg-muted/10 px-4 py-4 md:px-5"
+        )}
+      >
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            if (onClose) onClose()
+            else router.push("/dashboards/admin/marketing-assets")
+          }}
+        >
+          {dictionary.form.cancel}
+        </Button>
+        <Button type="submit" disabled={isPending}>
+          {isPending ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null}
+          {mode === "create"
+            ? dictionary.form.createCta
+            : dictionary.form.updateCta}
+        </Button>
+      </div>
+    </>
+  )
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        {formBody}
       </form>
     </Form>
   )

@@ -6,7 +6,7 @@ import { Play } from "lucide-react"
 import type { MarketingAsset, MarketingAssetTag } from "@prisma/client"
 
 import { cn } from "@/lib/utils"
-import { isYouTubeShorts } from "@/lib/youtube"
+import { getMarketingVideoMetadata } from "@/lib/youtube"
 
 type AssetWithRelations = MarketingAsset & {
   tags: { tag: MarketingAssetTag }[]
@@ -22,14 +22,17 @@ export default function AssetCard({
   const videoRef = useRef<HTMLVideoElement>(null)
   const [isVisible, setIsVisible] = useState(false)
 
-  const isYoutube =
-    asset.url.includes("youtube.com") || asset.url.includes("youtu.be")
-  const isVimeo = asset.url.includes("vimeo.com")
-  const isExternalVideo = isYoutube || isVimeo
-  const isShorts = asset.type === "VIDEO" && isYouTubeShorts(asset.url)
+  const videoMetadata =
+    asset.type === "VIDEO" ? getMarketingVideoMetadata(asset.url) : null
+  const videoPoster =
+    asset.thumbnailUrl || videoMetadata?.videoThumbnail || null
+  const isYouTubeShort = Boolean(videoMetadata?.isShort)
+
+  const hasExternalEmbed =
+    asset.type === "VIDEO" ? Boolean(videoMetadata) : false
 
   useEffect(() => {
-    if (asset.type !== "VIDEO" || !videoRef.current || isExternalVideo) return
+    if (asset.type !== "VIDEO" || !videoRef.current || hasExternalEmbed) return
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -48,7 +51,7 @@ export default function AssetCard({
 
     observer.observe(videoRef.current)
     return () => observer.disconnect()
-  }, [asset.type, isExternalVideo])
+  }, [asset.type, hasExternalEmbed])
 
   return (
     <div
@@ -56,9 +59,10 @@ export default function AssetCard({
       className={cn(
         "group relative cursor-pointer overflow-hidden rounded-2xl bg-muted/20 border border-transparent transition-all duration-300",
         "hover:scale-[1.02] hover:shadow-xl hover:shadow-black/10 dark:hover:shadow-white/5",
-        "w-full"
+        "aspect-auto w-full"
       )}
     >
+      {/* Media Layer */}
       {asset.type === "IMAGE" ? (
         <div className="relative w-full overflow-hidden">
           <img
@@ -69,62 +73,60 @@ export default function AssetCard({
           />
         </div>
       ) : (
-        <div className="relative w-full overflow-hidden">
-          {asset.thumbnailUrl && (!isVisible || isExternalVideo) ? (
+        <div
+          className={cn(
+            "relative w-full overflow-hidden",
+            isYouTubeShort ? "aspect-[9/16]" : "aspect-video"
+          )}
+        >
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-muted/55 via-muted/15 to-muted/60" />
+          {videoPoster ? (
             <img
-              src={asset.thumbnailUrl}
-              alt="Video Thumbnail"
-              className={cn(
-                "w-full h-auto object-cover",
-                isShorts && "aspect-[9/16] object-cover"
-              )}
+              src={videoPoster}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-2xl"
               loading="lazy"
             />
           ) : null}
-          {!isExternalVideo && (
-            <video
-              ref={videoRef}
-              src={asset.url}
-              muted
-              loop
-              playsInline
-              poster={asset.thumbnailUrl || undefined}
-              className={cn(
-                "w-full h-auto object-cover transition-opacity duration-300",
-                !isVisible && asset.thumbnailUrl
-                  ? "opacity-0 absolute inset-0"
-                  : "opacity-100 relative"
-              )}
-            />
-          )}
-
-          <div className="absolute inset-0 flex items-center justify-center bg-black/10 transition-opacity duration-300 group-hover:bg-black/25 pointer-events-none">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm transition-transform duration-300 group-hover:scale-110">
-              <Play className="h-4 w-4 text-white fill-white ml-0.5" />
-            </div>
-          </div>
-
-          <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-            {isShorts && (
-              <span className="inline-flex items-center rounded-md bg-red-600/90 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-sm">
-                Shorts
-              </span>
+          <div className="absolute inset-2 overflow-hidden rounded-[18px] border border-white/45 bg-black/75 shadow-[0_18px_46px_rgba(15,23,42,0.28)]">
+            {videoPoster && (!isVisible || hasExternalEmbed) ? (
+              <img
+                src={videoPoster}
+                alt="Video Thumbnail"
+                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                loading="lazy"
+              />
+            ) : null}
+            {!hasExternalEmbed && (
+              <video
+                ref={videoRef}
+                src={asset.url}
+                muted
+                loop
+                playsInline
+                poster={videoPoster || undefined}
+                className={cn(
+                  "h-full w-full transition-opacity duration-300",
+                  isYouTubeShort ? "object-cover" : "object-contain",
+                  !isVisible && videoPoster
+                    ? "opacity-0 absolute inset-0"
+                    : "opacity-100 relative"
+                )}
+              />
             )}
-          </div>
-
-          <div className="absolute bottom-2.5 right-2.5">
-            <span className="inline-flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur-sm">
-              <svg
-                className="h-2.5 w-2.5"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                role="img"
-                aria-label="Video"
-              >
-                <polygon points="5 3 19 12 5 21 5 3" />
-              </svg>
-              Video
-            </span>
+            {hasExternalEmbed && !videoPoster ? (
+              <div className="flex h-full w-full items-center justify-center bg-muted/25 text-muted-foreground">
+                <Play className="h-7 w-7 fill-current" />
+              </div>
+            ) : null}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-black/5 to-black/10" />
+            <div className="pointer-events-none absolute left-3 top-3 rounded-full border border-white/35 bg-black/40 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/90 backdrop-blur-md">
+              {isYouTubeShort ? "Short" : "Video"}
+            </div>
+            <div className="pointer-events-none absolute bottom-3 right-3 rounded-full border border-white/40 bg-white/20 p-2.5 text-white shadow-lg backdrop-blur-lg">
+              <Play className="h-4 w-4 fill-current" />
+            </div>
           </div>
         </div>
       )}
