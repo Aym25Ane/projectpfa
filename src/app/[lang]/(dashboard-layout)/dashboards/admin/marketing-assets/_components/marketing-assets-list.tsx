@@ -44,6 +44,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { deleteMarketingAssets, setMarketingAssetStatus } from "../_lib/actions"
+import { AssetPreviewModal } from "./asset-preview-modal"
 import { MarketingAssetForm } from "./marketing-asset-form"
 
 interface MarketingAssetsListProps {
@@ -228,9 +229,15 @@ export function MarketingAssetsList({
 
   const [editingAsset, setEditingAsset] =
     React.useState<MarketingAssetRow | null>(null)
+  const [previewAsset, setPreviewAsset] =
+    React.useState<MarketingAssetRow | null>(null)
 
   const handleEdit = React.useCallback((item: MarketingAssetRow) => {
     setEditingAsset(item)
+  }, [])
+
+  const handlePreview = React.useCallback((item: MarketingAssetRow) => {
+    setPreviewAsset(item)
   }, [])
 
   const handleCloseNew = () => {
@@ -275,15 +282,25 @@ export function MarketingAssetsList({
                 {items.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell className="p-2">
-                      <div className="h-16 w-16">
+                      <button
+                        type="button"
+                        className="h-16 w-16"
+                        onClick={() => handlePreview(item)}
+                      >
                         <AssetThumb
                           item={item}
                           noMediaLabel={dictionary.labels?.noMedia || "None"}
                         />
-                      </div>
+                      </button>
                     </TableCell>
                     <TableCell>
-                      <p className="font-medium">{item.title}</p>
+                      <button
+                        type="button"
+                        onClick={() => handlePreview(item)}
+                        className="font-medium text-left hover:underline"
+                      >
+                        {item.title}
+                      </button>
                     </TableCell>
                     <TableCell>
                       {item.type === "IMAGE"
@@ -299,11 +316,13 @@ export function MarketingAssetsList({
                       {format(new Date(item.createdAt), "MMM d, yyyy")}
                     </TableCell>
                     <TableCell>
-                      <AssetActions
-                        item={item}
-                        dictionary={dictionary}
-                        onEdit={handleEdit}
-                      />
+                      <div onClick={(event) => event.stopPropagation()}>
+                        <AssetActions
+                          item={item}
+                          dictionary={dictionary}
+                          onEdit={handleEdit}
+                        />
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -318,7 +337,18 @@ export function MarketingAssetsList({
       <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-6 space-y-6 pb-20">
         {items.map((item) => (
           <div key={item.id} className="break-inside-avoid">
-            <Card className="overflow-hidden flex flex-col group transition-all duration-300 hover:shadow-lg">
+            <Card
+              className="overflow-hidden flex flex-col group transition-all duration-300 hover:shadow-lg cursor-pointer"
+              role="button"
+              tabIndex={0}
+              onClick={() => handlePreview(item)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault()
+                  handlePreview(item)
+                }
+              }}
+            >
               <CardContent className="p-0 flex flex-col relative">
                 <div className="relative w-full bg-muted">
                   <AssetThumb
@@ -326,7 +356,11 @@ export function MarketingAssetsList({
                     noMediaLabel={dictionary.labels?.noMedia || "None"}
                     isMasonry={true}
                   />
-                  <div className="absolute end-3 top-3 z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                  <div
+                    className="absolute end-3 top-3 z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                    onClick={(event) => event.stopPropagation()}
+                    onKeyDown={(event) => event.stopPropagation()}
+                  >
                     <AssetActions
                       item={item}
                       dictionary={dictionary}
@@ -375,6 +409,12 @@ export function MarketingAssetsList({
   return (
     <>
       {renderContent()}
+
+      <AssetPreviewModal
+        asset={previewAsset}
+        onClose={() => setPreviewAsset(null)}
+        dictionary={dictionary}
+      />
 
       {editingAsset && (
         <Dialog open={true} onOpenChange={() => setEditingAsset(null)}>

@@ -66,31 +66,21 @@ export default function AssetDetailModal({
   }
 
   const handleDownload = async () => {
-    if (!asset) return
+    if (!asset || asset.type !== "IMAGE") return
     try {
       await markAssetDownloaded(asset.id)
 
-      if (asset.type === "IMAGE") {
-        const response = await fetch(asset.url)
-        const blob = await response.blob()
-        const downloadUrl = window.URL.createObjectURL(blob)
-        const a = document.createElement("a")
-        a.style.display = "none"
-        a.href = downloadUrl
-        a.download = asset.title || "marketing-asset"
-        document.body.appendChild(a)
-        a.click()
-        window.URL.revokeObjectURL(downloadUrl)
-        a.remove()
-      } else {
-        const a = document.createElement("a")
-        a.href = asset.url
-        a.download = asset.title || "marketing-video.mp4"
-        a.target = "_blank"
-        document.body.appendChild(a)
-        a.click()
-        a.remove()
-      }
+      const response = await fetch(asset.url)
+      const blob = await response.blob()
+      const downloadUrl = window.URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.style.display = "none"
+      a.href = downloadUrl
+      a.download = asset.title || "marketing-asset"
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(downloadUrl)
+      a.remove()
 
       toast.success("Download started")
     } catch (_e) {
@@ -234,30 +224,6 @@ export default function AssetDetailModal({
             )}
           </Tooltip>
         </TooltipProvider>
-
-        {asset.type === "VIDEO" && (
-          <TooltipProvider delayDuration={200}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  onClick={handleDownload}
-                  className={`inline-flex items-center justify-center rounded-xl text-muted-foreground hover:text-foreground transition-all duration-200 active:scale-90 ${
-                    isHeader
-                      ? "h-9 w-9 hover:bg-muted/80"
-                      : "h-11 w-11 rounded-2xl bg-muted/60 hover:bg-muted"
-                  }`}
-                >
-                  <Download className="h-[18px] w-[18px]" />
-                </button>
-              </TooltipTrigger>
-              {isHeader && (
-                <TooltipContent side="bottom" className="text-xs">
-                  Download
-                </TooltipContent>
-              )}
-            </Tooltip>
-          </TooltipProvider>
-        )}
       </div>
     )
   }

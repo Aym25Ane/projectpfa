@@ -47,34 +47,34 @@ export default async function SellerMarketingAssetsPage() {
   })
 
   return (
-    <Shell className="gap-6 h-full p-4 lg:p-8">
-      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-gradient-to-br from-primary/5 via-background to-primary/10 px-6 py-8 md:px-8 md:py-10">
-        <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-primary/5 blur-3xl" />
-        <div className="absolute -bottom-12 -left-12 h-48 w-48 rounded-full bg-primary/5 blur-3xl" />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 ring-1 ring-primary/20">
-              <Sparkles className="h-7 w-7 text-primary" />
+    <Shell className="h-full gap-6 p-4 lg:p-8">
+      <div className="relative overflow-hidden rounded-xl border border-border/40 bg-gradient-to-br from-primary/5 via-background to-primary/10 px-4 py-5 md:px-6 md:py-6">
+        <div className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-primary/5 blur-2xl" />
+        <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-primary/5 blur-2xl" />
+        <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 ring-1 ring-primary/20">
+              <Sparkles className="h-5 w-5 text-primary" />
             </div>
-            <div className="space-y-1">
-              <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
+            <div className="space-y-0.5">
+              <h1 className="text-xl font-bold tracking-tight md:text-2xl">
                 Marketing Assets
               </h1>
-              <p className="text-sm text-muted-foreground md:text-base">
+              <p className="text-xs text-muted-foreground md:text-sm">
                 Discover, save, and download assets to promote your store.
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <div className="flex items-center gap-1.5 rounded-full bg-background/80 px-3 py-1.5 ring-1 ring-border/50">
-              <Image className="h-4 w-4" />
-              <span className="font-medium">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:justify-end">
+            <div className="flex items-center gap-1.5 rounded-full bg-background/80 px-2.5 py-1 ring-1 ring-border/50">
+              <Image className="h-3.5 w-3.5" />
+              <span className="font-medium leading-none">
                 {assets.filter((a) => a.type === "IMAGE").length} Images
               </span>
             </div>
-            <div className="flex items-center gap-1.5 rounded-full bg-background/80 px-3 py-1.5 ring-1 ring-border/50">
+            <div className="flex items-center gap-1.5 rounded-full bg-background/80 px-2.5 py-1 ring-1 ring-border/50">
               <svg
-                className="h-4 w-4"
+                className="h-3.5 w-3.5"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -86,7 +86,7 @@ export default async function SellerMarketingAssetsPage() {
               >
                 <polygon points="5 3 19 12 5 21 5 3" />
               </svg>
-              <span className="font-medium">
+              <span className="font-medium leading-none">
                 {assets.filter((a) => a.type === "VIDEO").length} Videos
               </span>
             </div>
