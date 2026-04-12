@@ -2,6 +2,15 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## LLM Wiki First
+
+For fast project understanding, read in this order before deep code traversal:
+
+1. `llm-wiki/index.md`
+2. `llm-wiki/project-overview.md`
+3. `llm-wiki/architecture.md`
+4. `AGENTS.md`
+
 ## Development Commands
 
 ```bash
@@ -27,6 +36,7 @@ pnpm reminder:worker        # Run WhatsApp reminder worker
 ## Architecture Overview
 
 ### Tech Stack
+
 - **Next.js 15** with App Router and Turbopack
 - **TypeScript** with strict mode enabled
 - **PostgreSQL** with Prisma ORM
@@ -40,11 +50,13 @@ pnpm reminder:worker        # Run WhatsApp reminder worker
 All routes are prefixed with locale parameter `[lang]` (en, ar, fr).
 
 Route groups:
+
 - `(dashboard-layout)` - Protected dashboards with RBAC checks at layout level
 - `(plain-layout)` - Public/auth pages
 - `(delivery-layout)` - Delivery personnel interface
 
 Dashboard types:
+
 - `admin` - Full platform management
 - `seller` - Product browsing and ordering (supports team members)
 - `warehouse` - POS, local stock, order fulfillment
@@ -52,16 +64,19 @@ Dashboard types:
 ### Authentication & Authorization
 
 **NextAuth v5 dual configuration:**
+
 - `auth.config.ts` - Edge-compatible for middleware
 - `configs/next-auth.ts` - Full config with Prisma adapter
 
 **RBAC System:**
+
 - Granular permissions: `products:view`, `orders:create`, etc.
 - `User` ↔ `UserRole` ↔ `Role` ↔ `RolePermission` ↔ `Permission`
 - Session invalidation via `sessionVersion` field (increments when roles/permissions change)
 - In-memory permission cache keyed by `userId:sessionVersion` (60s TTL)
 
 **Key authorization helpers:**
+
 - `hasPermission(user, permission)` - Check permission
 - `requirePermission(user, permission)` - Throw if denied
 - `getEffectiveSellerId(user)` - Get seller ID (respects team members)
@@ -69,6 +84,7 @@ Dashboard types:
 - `buildSellerWhereClause(user)` - Generate Prisma where for data scoping
 
 **Seller team members:**
+
 - Work under a parent seller via `SellerTeamMember`
 - Have custom roles via `SellerTeamRole`
 - Permissions are intersection of team role + parent seller permissions
@@ -77,11 +93,13 @@ Dashboard types:
 ### Database Patterns
 
 **Key conventions:**
+
 - All variant-level logic (stock, barcodes, purchases) uses `ProductVariantAssignment`
 - Orders must have `fulfillmentWarehouseId` - all items from single warehouse
 - Audit trails: `StockMovement`, `DeliveryStatusHistory`, `TeamMemberActivityLog`
 
 **Important models:**
+
 - `Product`, `ProductVariant`, `ProductVariantAssignment` - Product catalog with variants
 - `MainStock`, `WarehouseStock` - Inventory by location
 - `Order`, `OrderItem` - Customer orders
@@ -91,6 +109,7 @@ Dashboard types:
 ### Server Actions Pattern
 
 Each feature directory organizes code as:
+
 ```
 feature/
 ├── page.tsx              # Server component page
@@ -146,19 +165,23 @@ feature/
 ## SYSTEM REMINDER: PENDING MIGRATION TASK
 
 ### Task Description
+
 Migrate **Permissions**, **System Roles**, and create **Admin Account** from source database to target database.
 
 ### Source Database (Original Project)
+
 ```
 postgresql://neondb_owner:npg_7wdEBCVukQ2o@ep-billowing-block-agpx2e5u-pooler.c-2.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
 ```
 
 ### Target Database (marocAffiliate Project)
+
 ```
 Uses DATABASE_URL from .env file
 ```
 
 ### What to Migrate
+
 1. **Permissions** - All permission records from source
    - Fields: id, name, description, module, createdAt, updatedAt
    - Preserve IDs exactly
@@ -184,6 +207,7 @@ Uses DATABASE_URL from .env file
    - Language: en
 
 ### Important Notes
+
 - **Skip existing users** - Do NOT migrate users, only create admin
 - **Prisma Adapter**: Use @prisma/adapter-pg with Pool for both databases
 - **Connection Pattern**: Use same pattern as scripts/utils/create-prisma-client.js
@@ -191,6 +215,7 @@ Uses DATABASE_URL from .env file
 - **Handle role existence**: If ADMIN role exists in target, use it; if not, create it
 
 ### Steps
+
 1. Connect to source database
 2. Fetch all permissions
 3. Fetch all system roles (isSystem=true)
@@ -205,11 +230,13 @@ Uses DATABASE_URL from .env file
 12. Verify the migration
 
 ### Testing
+
 - After migration, verify counts match
 - Test admin login (credentials provided above)
 - Check that system roles have correct permissions
 
 ### DO NOT
+
 - Do NOT run prisma/seed.js (it doesn't have all permissions from source)
 - Do NOT migrate regular users
 - Do NOT modify product data (already migrated)
