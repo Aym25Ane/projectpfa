@@ -14,6 +14,7 @@
     "lint": "next lint",
     "lint:fix": "next lint --fix",
     "format": "prettier --ignore-path .gitignore --write .",
+    "agent:skills:setup": "bash scripts/setup-agent-skills.sh",
     "migrate": "pnpm exec prisma migrate dev",
     "reminder:worker": "pnpm exec tsx src/workers/whatsapp-reminder-worker.ts",
     "postinstall": "prisma generate"

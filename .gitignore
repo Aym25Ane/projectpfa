@@ -41,3 +41,40 @@ next-env.d.ts
 **/public/sw.js
 **/public/worker-*.js
 **/public/fallback-*.js
+
+# local knowledge vault metadata
+.obsidian/
+
+# local AI agent folders (keep repository clean)
+.agent/
+.claude/
+.cline/
+.codebuddy/
+.codex/
+.commandcode/
+.continue/
+.crush/
+.cursor/
+.factory/
+.gemini/
+.goose/
+.junie/
+.kilocode/
+.kiro/
+.kode/
+.mcpjam/
+.mux/
+.neovate/
+.opencode/
+.openhands/
+.pi/
+.pochi/
+.qoder/
+.qwen/
+.roo/
+.trae/
+.windsurf/
+.zencoder/
+
+# local shared skill links
+skills/

@@ -86,15 +86,16 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Available Scripts
 
-| Command         | Description                             |
-| --------------- | --------------------------------------- |
-| `pnpm dev`      | Start development server with Turbopack |
-| `pnpm build`    | Build for production                    |
-| `pnpm start`    | Start production server                 |
-| `pnpm lint`     | Run ESLint                              |
-| `pnpm lint:fix` | Run ESLint with auto-fix                |
-| `pnpm format`   | Format code with Prettier               |
-| `pnpm migrate`  | Run Prisma migrations                   |
+| Command                   | Description                             |
+| ------------------------- | --------------------------------------- |
+| `pnpm dev`                | Start development server with Turbopack |
+| `pnpm build`              | Build for production                    |
+| `pnpm start`              | Start production server                 |
+| `pnpm lint`               | Run ESLint                              |
+| `pnpm lint:fix`           | Run ESLint with auto-fix                |
+| `pnpm format`             | Format code with Prettier               |
+| `pnpm agent:skills:setup` | Create local agent skill links          |
+| `pnpm migrate`            | Run Prisma migrations                   |
 
 ---
 
@@ -136,9 +137,23 @@ Useful references:
 
 ---
 
+## Agent Knowledge Layer (LLM Wiki)
+
+This repository includes a maintained wiki for AI assistants in `llm-wiki/`.
+
+- Start from `llm-wiki/index.md`
+- Agent workflow and rules are in `AGENTS.md`
+- Use `llm-wiki/log.md` as chronological memory of major updates
+- Install local agent skill links with `pnpm agent:skills:setup`
+
+For local agent tool setup (without committing many dot folders), see `docs/AGENT_SETUP.md`.
+
+---
+
 ## Vercel Deployment
 
 This project uses `prisma db push` for Vercel deployments to handle database schema synchronization without migration history tracking. This approach:
+
 - Avoids migration conflicts on Neon PostgreSQL
 - Automatically syncs current schema to database
 - Handles existing enums and tables gracefully
