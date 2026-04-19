@@ -1,1 +1,1 @@
-export * from "./cities-table"
+export { CitiesTable } from "./cities-table"
