@@ -563,7 +563,7 @@ export async function planSplitOrderRoutes(
   const orderItemsByWarehouse = new Map<number, SplitOrderPlanOrderItem[]>()
 
   for (const line of linesSortedForAssignment) {
-    let chosen =
+    const chosen =
       line.capableWarehouses.find((candidate) =>
         selectedWarehouseIds.has(candidate.warehouseId)
       ) ?? line.capableWarehouses[0]
