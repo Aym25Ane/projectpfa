@@ -80,12 +80,12 @@ function categorizeOrders(orders: OrderWithRelations[]): CategorizedOrder[] {
     const isInternalCompany =
       order.fulfillmentWarehouse?.deliveryCompany?.isInternal === true
 
-    const isLocalCity =
-      order.deliveryFee?.warehouses?.some(
-        (w) =>
-          w.warehouseId === order.fulfillmentWarehouseId &&
-          w.isLocalFeeLink === true
-      ) ?? false
+    const routingDecision = (order.routingDecision ?? null) as Record<
+      string,
+      unknown
+    > | null
+    const isLocalCity = routingDecision?.deliveryType === "LOCAL"
+    const destinationCity = order.destinationCityName || "unknown"
 
     const suggestedType: DeliveryType =
       isInternalCompany || isLocalCity ? "INTERNAL" : "EXTERNAL"
@@ -96,9 +96,9 @@ function categorizeOrders(orders: OrderWithRelations[]): CategorizedOrder[] {
     if (isInternalCompany) {
       reason = "Warehouse uses internal delivery"
     } else if (isLocalCity) {
-      reason = `Same-city delivery (${order.deliveryFee?.city})`
+      reason = `Same-city delivery (${destinationCity})`
     } else {
-      reason = `Inter-city to ${order.deliveryFee?.city || "unknown"}`
+      reason = `Inter-city to ${destinationCity}`
     }
 
     return {
@@ -119,7 +119,7 @@ function groupByCity(orders: CategorizedOrder[]) {
     { city: string; orders: CategorizedOrder[]; totalAmount: number }
   >()
   for (const item of orders) {
-    const city = item.order.deliveryFee?.city || "Unknown"
+    const city = item.order.destinationCityName || "Unknown"
     if (!groups.has(city)) {
       groups.set(city, { city, orders: [], totalAmount: 0 })
     }
@@ -176,7 +176,7 @@ export function DeliveryRoutingDialog({
       setSelectedOrders(new Set())
       const allCities = new Set<string>()
       categorized.forEach((c) => {
-        const city = c.order.deliveryFee?.city || "Unknown"
+        const city = c.order.destinationCityName || "Unknown"
         const prefix = c.selectedType === "INTERNAL" ? "internal" : "external"
         allCities.add(`${prefix}-${city}`)
       })
@@ -211,7 +211,7 @@ export function DeliveryRoutingDialog({
         (c) =>
           c.order.orderNumber.toLowerCase().includes(q) ||
           c.order.customer?.name?.toLowerCase().includes(q) ||
-          c.order.deliveryFee?.city?.toLowerCase().includes(q) ||
+          c.order.destinationCityName?.toLowerCase().includes(q) ||
           c.order.fulfillmentWarehouse?.name?.toLowerCase().includes(q)
       )
     },
@@ -277,7 +277,7 @@ export function DeliveryRoutingDialog({
       prev.map((c) => {
         if (c.selectedType !== fromType) return c
         if (c.isInternalCompany) return c
-        if (cityFilter && c.order.deliveryFee?.city !== cityFilter) return c
+        if (cityFilter && c.order.destinationCityName !== cityFilter) return c
         return { ...c, selectedType: toType }
       })
     )

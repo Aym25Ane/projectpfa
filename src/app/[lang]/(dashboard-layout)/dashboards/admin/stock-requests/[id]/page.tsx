@@ -84,7 +84,7 @@ export default async function AdminStockRequestDetailPage(
               </p>
               <p className="text-sm">
                 {stockRequest.sourceType === "MAIN_STOCK"
-                  ? "Main Stock"
+                  ? "Main Warehouse"
                   : stockRequest.sourceWarehouse?.name || "Unknown"}
               </p>
             </div>

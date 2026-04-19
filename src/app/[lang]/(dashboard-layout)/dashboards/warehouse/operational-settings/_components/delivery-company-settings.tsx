@@ -5,8 +5,8 @@ import { updateWarehouseDeliveryCompany } from "@/app/[lang]/(dashboard-layout)/
 import { MapPin, Truck } from "lucide-react"
 
 import type { DeliveryCompanyOption } from "@/components/delivery-company-selector"
-import { usePermissions } from "@/contexts/permission-context"
 
+import { usePermissions } from "@/contexts/permission-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -24,7 +24,7 @@ interface CurrentCompany {
   code: string
   logo?: string | null
   _count?: {
-    deliveryFees: number
+    cities: number
   }
 }
 
@@ -150,7 +150,7 @@ export function DeliveryCompanySettings({
                   {company._count && (
                     <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
                       <MapPin className="h-3 w-3" />
-                      {company._count.deliveryFees} cities available
+                      {company._count.cities} cities available
                     </p>
                   )}
                 </div>

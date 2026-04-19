@@ -10,6 +10,7 @@ import type {
 } from "../types"
 
 import { requirePermission } from "@/lib/authorize"
+import { getMainWarehouseId } from "@/lib/main-warehouse"
 import { db } from "@/lib/prisma"
 
 import { getProductByQRCode, validateProductVariantAssignment } from "./queries"
@@ -192,6 +193,8 @@ export async function processPurchase(
     // Start transaction with extended timeout
     const result = await db.$transaction(
       async (tx) => {
+        const mainWarehouseId = await getMainWarehouseId(tx)
+
         // Create purchase batch
         const purchaseBatch = await tx.purchaseBatch.create({
           data: {
@@ -239,16 +242,20 @@ export async function processPurchase(
               type: "PURCHASE",
               productVariantAssignmentId: item.variantAssignmentId,
               quantity: item.quantity,
-              toLocation: "MAIN_STOCK",
+              toLocation: "WAREHOUSE",
+              toWarehouseId: mainWarehouseId,
               userId: session.user.id,
               purchaseId: purchase.id,
             },
           })
 
-          // Update or create main stock
-          await tx.mainStock.upsert({
+          // Update or create central stock (system main warehouse)
+          await tx.warehouseStock.upsert({
             where: {
-              productVariantAssignmentId: item.variantAssignmentId,
+              warehouseId_productVariantAssignmentId: {
+                warehouseId: mainWarehouseId,
+                productVariantAssignmentId: item.variantAssignmentId,
+              },
             },
             update: {
               quantity: {
@@ -256,6 +263,7 @@ export async function processPurchase(
               },
             },
             create: {
+              warehouseId: mainWarehouseId,
               productVariantAssignmentId: item.variantAssignmentId,
               quantity: item.quantity,
             },
@@ -372,9 +380,13 @@ export async function validateCartItems(items: ScannedItem[]) {
       }
 
       // Check if already in stock
-      const existingStock = await db.mainStock.findUnique({
+      const mainWarehouseId = await getMainWarehouseId()
+      const existingStock = await db.warehouseStock.findUnique({
         where: {
-          productVariantAssignmentId: item.variantAssignmentId,
+          warehouseId_productVariantAssignmentId: {
+            warehouseId: mainWarehouseId,
+            productVariantAssignmentId: item.variantAssignmentId,
+          },
         },
       })
 

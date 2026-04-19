@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
+import { previewOrderRoute } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_lib/actions"
 import { toast } from "sonner"
 import {
   CheckCircle2,
@@ -20,8 +21,8 @@ import {
 import type { CustomerInfo } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/types"
 import type { EditStepProps } from "../types"
 
-import { cn } from "@/lib/utils"
 import { formatPrice } from "@/lib/format"
+import { cn } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -33,7 +34,6 @@ import { OrderProductDialog } from "@/app/[lang]/(dashboard-layout)/dashboards/a
 import { OrderProductGrid } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/order-product-grid"
 import { OrderQRScanner } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/order-qr-scanner"
 import { editOrder } from "../_lib/actions"
-import { calculateDeliveryFee } from "../_lib/delivery-utils"
 import { EditOrderCartTable } from "./edit-order-cart-table"
 
 export function SinglePageOrderEdit({
@@ -60,10 +60,11 @@ export function SinglePageOrderEdit({
       name: order.customer.name || "",
       phone: order.customer.phone,
       address: order.address,
-      city: order.deliveryFee.city,
+      city: order.destinationCityName || "",
+      cityId: order.destinationCityId ?? undefined,
       notes: order.notes || "",
-      deliveryFeeId: order.deliveryFee.id,
-      deliveryFee: order.deliveryFeeAmount, // Use actual delivery fee amount
+      deliveryFeeId: order.deliveryFeeId ?? undefined,
+      deliveryFee: order.deliveryFeeAmount,
     })
   )
 
@@ -73,9 +74,10 @@ export function SinglePageOrderEdit({
     name: order.customer.name || "",
     phone: order.customer.phone,
     address: order.address,
-    city: order.deliveryFee.city,
+    city: order.destinationCityName || "",
+    cityId: order.destinationCityId ?? undefined,
     notes: order.notes || "",
-    deliveryFeeId: order.deliveryFee.id,
+    deliveryFeeId: order.deliveryFeeId ?? undefined,
     deliveryFee: order.deliveryFeeAmount,
   })
 
@@ -88,11 +90,15 @@ export function SinglePageOrderEdit({
       warehouseStockId: item.warehouseStockId,
       productName: item.productVariantAssignment.product.name,
       variantDetails:
-        item.productVariantAssignment.productVariant?.name || (dictionary?.noVariant ?? "No Variant"),
+        item.productVariantAssignment.productVariant?.name ||
+        (dictionary?.noVariant ?? "No Variant"),
       productCode: item.productVariantAssignment.product.code,
       customPrice: item.price,
       // sellingPrice = admin's price to seller (seller's cost)
-      sellingPrice: item.costPrice ?? item.productVariantAssignment.product.sellingPrice ?? item.price,
+      sellingPrice:
+        item.costPrice ??
+        item.productVariantAssignment.product.sellingPrice ??
+        item.price,
       quantity: item.quantity,
       availableStock:
         item.warehouseStock.quantity -
@@ -163,11 +169,20 @@ export function SinglePageOrderEdit({
       availableStock: item.availableStock,
       imageUrl: item.imageUrl,
       addedAt: item.addedAt,
-      addMethod: (item.addMethod === "EXISTING"
-        ? "MANUAL"
-        : item.addMethod) as "SCANNER" | "MANUAL",
+      addMethod: (item.addMethod === "EXISTING" ? "MANUAL" : item.addMethod) as
+        | "SCANNER"
+        | "MANUAL",
     }))
   }, [activeCartItems])
+
+  const routeItems = React.useMemo(
+    () =>
+      orderCartItems.map((item) => ({
+        variantAssignmentId: item.variantAssignmentId,
+        quantity: item.quantity,
+      })),
+    [orderCartItems]
+  )
 
   // Check if there are changes
   const hasChanges = React.useMemo(() => {
@@ -243,7 +258,10 @@ export function SinglePageOrderEdit({
       }
     })
 
-    toast.success(dictionary?.toasts?.added?.replace("{product}", item.productName) ?? `Added ${item.productName} to cart`)
+    toast.success(
+      dictionary?.toasts?.added?.replace("{product}", item.productName) ??
+        `Added ${item.productName} to cart`
+    )
   }, [])
 
   // Handle removing item from cart
@@ -300,26 +318,50 @@ export function SinglePageOrderEdit({
 
   // Handle saving order
   const handleSaveOrder = async () => {
-    if (
-      !customerInfo ||
-      activeCartItems.length === 0
-    ) {
+    if (!customerInfo || activeCartItems.length === 0) {
       toast.error(
-        dictionary?.toasts?.missingInfo ?? "Please complete all required fields before saving the order."
+        dictionary?.toasts?.missingInfo ??
+          "Please complete all required fields before saving the order."
       )
       return
     }
 
     setIsSavingOrder(true)
     try {
-      // Get delivery fee for the selected city
-      const deliveryResult = await calculateDeliveryFee(
-        order.fulfillmentWarehouseId,
-        customerInfo.city
-      )
+      if (!customerInfo.cityId) {
+        toast.error(
+          dictionary?.toasts?.deliveryError ??
+            "Could not calculate delivery fee for selected city"
+        )
+        setIsSavingOrder(false)
+        return
+      }
 
-      if (!deliveryResult) {
-        toast.error(dictionary?.toasts?.deliveryError ?? "Could not calculate delivery fee for selected city")
+      const routePreview = await previewOrderRoute({
+        destinationCityId: customerInfo.cityId,
+        preferredWarehouseId: order.fulfillmentWarehouseId,
+        sellerScoped: false,
+        items: orderCartItems.map((item) => ({
+          variantAssignmentId: item.variantAssignmentId,
+          quantity: item.quantity,
+        })),
+      })
+
+      if (!routePreview.success || !routePreview.route) {
+        toast.error(
+          routePreview.error ??
+            dictionary?.toasts?.deliveryError ??
+            "Could not resolve delivery route for selected city"
+        )
+        setIsSavingOrder(false)
+        return
+      }
+
+      if (routePreview.route.warehouseId !== order.fulfillmentWarehouseId) {
+        toast.error(
+          dictionary?.toasts?.deliveryError ??
+            "Selected city is not eligible for this order warehouse"
+        )
         setIsSavingOrder(false)
         return
       }
@@ -360,8 +402,11 @@ export function SinglePageOrderEdit({
         removedItemIds: removedItems
           .map((item) => item.orderItemId)
           .filter(Boolean),
-        deliveryFeeId: deliveryResult.deliveryFeeId,
-        deliveryFeeAmount: deliveryResult.fee,
+        destinationCityId: routePreview.route.destinationCityId,
+        deliveryFeeId: routePreview.route.deliveryFeeId,
+        deliveryFeeAmount: routePreview.route.deliveryFeeAmount,
+        pricingPolicyId: routePreview.route.pricingPolicyId,
+        pricingSource: routePreview.route.pricingSource,
         paymentMethod: order.paymentMethod,
         status: order.status as "NOT_CONFIRMED" | "CONFIRMED" | "PROCESSING",
         paymentStatus: order.paymentStatus,
@@ -371,7 +416,10 @@ export function SinglePageOrderEdit({
       const result = await editOrder(editData)
 
       if (result.success) {
-        toast.success(result.message || (dictionary?.toasts?.success ?? "Order updated successfully"))
+        toast.success(
+          result.message ||
+            (dictionary?.toasts?.success ?? "Order updated successfully")
+        )
         // Redirect based on order status
         if (order.status === "PROCESSING") {
           router.push(`${basePath}/orders/processing`)
@@ -379,11 +427,17 @@ export function SinglePageOrderEdit({
           router.push(`${basePath}/orders/new-orders`)
         }
       } else {
-        toast.error(result.error || (dictionary?.toasts?.error ?? "Failed to update order"))
+        toast.error(
+          result.error ||
+            (dictionary?.toasts?.error ?? "Failed to update order")
+        )
       }
     } catch (error) {
       console.error("Error saving order changes:", error)
-      toast.error(dictionary?.toasts?.genericError ?? "An error occurred while saving changes")
+      toast.error(
+        dictionary?.toasts?.genericError ??
+          "An error occurred while saving changes"
+      )
     } finally {
       setIsSavingOrder(false)
     }
@@ -415,10 +469,15 @@ export function SinglePageOrderEdit({
 
   // Format items badge
   const formatItemsBadge = (count: number) => {
-    const template = count === 1
-      ? dictionary?.cart?.itemsBadge?.singular
-      : dictionary?.cart?.itemsBadge?.plural
-    return template ? template.replace("{count}", String(count)) : count === 1 ? `${count} item` : `${count} items`
+    const template =
+      count === 1
+        ? dictionary?.cart?.itemsBadge?.singular
+        : dictionary?.cart?.itemsBadge?.plural
+    return template
+      ? template.replace("{count}", String(count))
+      : count === 1
+        ? `${count} item`
+        : `${count} items`
   }
 
   return (
@@ -433,7 +492,8 @@ export function SinglePageOrderEdit({
             {order.fulfillmentWarehouse.name}
           </p>
           <p className="text-xs text-muted-foreground truncate">
-            {order.fulfillmentWarehouse.address}, {order.fulfillmentWarehouse.city}
+            {order.fulfillmentWarehouse.address},{" "}
+            {order.fulfillmentWarehouse.city}
           </p>
         </div>
         <Badge variant="secondary" className="shrink-0 text-xs">
@@ -463,7 +523,9 @@ export function SinglePageOrderEdit({
                 <User className="h-4 w-4" />
               )}
             </div>
-            <span className="text-sm font-semibold">{dictionary?.customer?.title ?? "Customer Information"}</span>
+            <span className="text-sm font-semibold">
+              {dictionary?.customer?.title ?? "Customer Information"}
+            </span>
             {isCustomerInfoComplete && !isCustomerOpen && (
               <Badge
                 variant="secondary"
@@ -486,11 +548,16 @@ export function SinglePageOrderEdit({
         {isCustomerInfoComplete && !isCustomerOpen && (
           <div className="border-t px-4 py-2.5 text-sm text-muted-foreground space-y-1">
             <div className="flex items-center gap-4">
-              <span className="font-medium text-foreground">{customerInfo?.name}</span>
-              <span className="tabular-nums" dir="ltr">{customerInfo?.phone}</span>
+              <span className="font-medium text-foreground">
+                {customerInfo?.name}
+              </span>
+              <span className="tabular-nums" dir="ltr">
+                {customerInfo?.phone}
+              </span>
             </div>
             <p className="text-xs truncate">
-              {customerInfo?.address}{customerInfo?.city ? ` — ${customerInfo.city}` : ""}
+              {customerInfo?.address}
+              {customerInfo?.city ? ` — ${customerInfo.city}` : ""}
             </p>
           </div>
         )}
@@ -506,6 +573,7 @@ export function SinglePageOrderEdit({
           <div className="border-t px-4 pb-4 pt-3">
             <CustomerInfoForm
               warehouseId={order.fulfillmentWarehouseId}
+              routeItems={routeItems}
               onCustomerInfoComplete={handleCustomerInfoComplete}
               disabled={false}
               initialData={initialCustomerDataRef.current}
@@ -521,7 +589,9 @@ export function SinglePageOrderEdit({
           <div className="shrink-0 rounded-full bg-primary/10 p-1.5 text-primary">
             <Package className="h-4 w-4" />
           </div>
-          <span className="text-sm font-semibold">{dictionary?.products?.title ?? "Products"}</span>
+          <span className="text-sm font-semibold">
+            {dictionary?.products?.title ?? "Products"}
+          </span>
           {totalItems > 0 && (
             <Badge className="border-0 bg-primary/10 text-xs text-primary hover:bg-primary/20">
               {formatItemsBadge(totalItems)}
@@ -622,7 +692,9 @@ export function SinglePageOrderEdit({
             <div className="shrink-0 rounded-full bg-orange-100 p-1.5 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400">
               <ShoppingCart className="h-4 w-4" />
             </div>
-            <span className="text-sm font-semibold">{dictionary?.cart?.title ?? "Order Items"}</span>
+            <span className="text-sm font-semibold">
+              {dictionary?.cart?.title ?? "Order Items"}
+            </span>
             <Badge className="border-0 bg-orange-100 text-xs text-orange-700 hover:bg-orange-200 dark:bg-orange-500/20 dark:text-orange-400">
               {formatItemsBadge(totalItems)}
             </Badge>
@@ -652,7 +724,11 @@ export function SinglePageOrderEdit({
       {/* ── Notes + Summary + Save ── */}
       {activeCartItems.length > 0 && (
         <section className="overflow-hidden rounded-xl border bg-card p-4 space-y-4">
-          <OrderNotesForm value={orderNotes} onChange={setOrderNotes} dictionary={createDictionary?.notesForm} />
+          <OrderNotesForm
+            value={orderNotes}
+            onChange={setOrderNotes}
+            dictionary={createDictionary?.notesForm}
+          />
 
           <Separator />
 
@@ -661,7 +737,9 @@ export function SinglePageOrderEdit({
             {isSellerContext ? (
               <>
                 <div className="rounded-lg bg-muted/50 p-2.5">
-                  <span className="text-xs text-muted-foreground">{dictionary?.summary?.cost ?? "Cost"}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {dictionary?.summary?.cost ?? "Cost"}
+                  </span>
                   <p className="font-semibold tabular-nums">
                     {formatPrice(totalCostPrice)}
                   </p>
@@ -682,7 +760,9 @@ export function SinglePageOrderEdit({
                       : "bg-red-50 dark:bg-red-500/10"
                   )}
                 >
-                  <span className="text-xs text-muted-foreground">{dictionary?.summary?.profit ?? "Profit"}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {dictionary?.summary?.profit ?? "Profit"}
+                  </span>
                   <p
                     className={cn(
                       "font-semibold tabular-nums",
@@ -694,7 +774,9 @@ export function SinglePageOrderEdit({
                   </p>
                 </div>
                 <div className="rounded-lg bg-primary/5 p-2.5">
-                  <span className="text-xs text-muted-foreground">{dictionary?.summary?.total ?? "Total"}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {dictionary?.summary?.total ?? "Total"}
+                  </span>
                   <p className="font-bold tabular-nums text-primary">
                     {formatPrice(totalValue)}
                   </p>
@@ -703,7 +785,9 @@ export function SinglePageOrderEdit({
             ) : (
               <>
                 <div className="rounded-lg bg-muted/50 p-2.5">
-                  <span className="text-xs text-muted-foreground">{dictionary?.summary?.items ?? "Items"}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {dictionary?.summary?.items ?? "Items"}
+                  </span>
                   <p className="font-semibold tabular-nums">{totalItems}</p>
                 </div>
                 <div className="rounded-lg bg-muted/50 p-2.5">
@@ -720,9 +804,11 @@ export function SinglePageOrderEdit({
                   </span>
                   <p className="font-semibold tabular-nums">
                     <span className="text-amber-600">
-                      {cartItems.filter(
-                        (item) => item.isModified && !item.isRemoved
-                      ).length}
+                      {
+                        cartItems.filter(
+                          (item) => item.isModified && !item.isRemoved
+                        ).length
+                      }
                     </span>
                     {" / "}
                     <span className="text-green-600">
@@ -735,7 +821,9 @@ export function SinglePageOrderEdit({
                   </p>
                 </div>
                 <div className="rounded-lg bg-primary/5 p-2.5">
-                  <span className="text-xs text-muted-foreground">{dictionary?.summary?.total ?? "Total"}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {dictionary?.summary?.total ?? "Total"}
+                  </span>
                   <p className="font-bold tabular-nums text-primary">
                     {formatPrice(totalValue)}
                   </p>
@@ -747,9 +835,7 @@ export function SinglePageOrderEdit({
           {/* Save button */}
           <Button
             onClick={handleSaveOrder}
-            disabled={
-              isSavingOrder || activeCartItems.length === 0
-            }
+            disabled={isSavingOrder || activeCartItems.length === 0}
             size="lg"
             className="w-full touch-manipulation"
           >
@@ -762,7 +848,10 @@ export function SinglePageOrderEdit({
                 {dictionary?.buttons?.saving ?? "Saving Changes..."}
               </>
             ) : (
-              (dictionary?.buttons?.save?.replace("{total}", formatPrice(totalValue)) ?? `Save Order Changes (${formatPrice(totalValue)})`)
+              (dictionary?.buttons?.save?.replace(
+                "{total}",
+                formatPrice(totalValue)
+              ) ?? `Save Order Changes (${formatPrice(totalValue)})`)
             )}
           </Button>
         </section>

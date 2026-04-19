@@ -10,6 +10,7 @@ import type {
 } from "./validations"
 
 import { requirePermission } from "@/lib/authorize"
+import { getMainWarehouseId } from "@/lib/main-warehouse"
 import { db } from "@/lib/prisma"
 import { hasPermission } from "@/lib/rbac"
 
@@ -58,7 +59,10 @@ export async function deleteStockRequests(input: DeleteStockRequestsSchema) {
     }
   }
 
-  const isWarehouse = await hasPermission(session.user.id, "dashboard:warehouse:access")
+  const isWarehouse = await hasPermission(
+    session.user.id,
+    "dashboard:warehouse:access"
+  )
   if (!isWarehouse) {
     return {
       error: "Unauthorized. Only warehouse staff can delete stock requests.",
@@ -142,7 +146,10 @@ export async function cancelStockRequest(input: CancelStockRequestSchema) {
     }
   }
 
-  const isWarehouse = await hasPermission(session.user.id, "dashboard:warehouse:access")
+  const isWarehouse = await hasPermission(
+    session.user.id,
+    "dashboard:warehouse:access"
+  )
   if (!isWarehouse) {
     return {
       error: "Unauthorized. Only warehouse staff can cancel stock requests.",
@@ -237,8 +244,14 @@ export async function reviewStockRequest(requestId: string) {
     }
 
     // Check if user is admin or warehouse manager
-    const isAdmin = await hasPermission(session.user.id, "dashboard:admin:access")
-    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
+    const isAdmin = await hasPermission(
+      session.user.id,
+      "dashboard:admin:access"
+    )
+    const isManager = await hasPermission(
+      session.user.id,
+      "dashboard:warehouse:access"
+    )
 
     if (!isAdmin && !isManager) {
       return {
@@ -346,8 +359,14 @@ export async function approveStockRequest(requestId: string) {
     }
 
     // Check if user is admin or warehouse manager
-    const isAdmin = await hasPermission(session.user.id, "dashboard:admin:access")
-    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
+    const isAdmin = await hasPermission(
+      session.user.id,
+      "dashboard:admin:access"
+    )
+    const isManager = await hasPermission(
+      session.user.id,
+      "dashboard:warehouse:access"
+    )
 
     if (!isAdmin && !isManager) {
       return {
@@ -458,8 +477,14 @@ export async function rejectStockRequest(
     }
 
     // Check if user is admin or warehouse manager
-    const isAdmin = await hasPermission(session.user.id, "dashboard:admin:access")
-    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
+    const isAdmin = await hasPermission(
+      session.user.id,
+      "dashboard:admin:access"
+    )
+    const isManager = await hasPermission(
+      session.user.id,
+      "dashboard:warehouse:access"
+    )
 
     if (!isAdmin && !isManager) {
       return {
@@ -569,8 +594,14 @@ export async function fulfillStockRequest(requestId: string) {
     }
 
     // Check if user is admin or warehouse manager
-    const isAdmin = await hasPermission(session.user.id, "dashboard:admin:access")
-    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
+    const isAdmin = await hasPermission(
+      session.user.id,
+      "dashboard:admin:access"
+    )
+    const isManager = await hasPermission(
+      session.user.id,
+      "dashboard:warehouse:access"
+    )
 
     if (!isAdmin && !isManager) {
       return {
@@ -684,8 +715,14 @@ export async function partialApproveStockRequest(
     }
 
     // Check if user is admin or warehouse manager
-    const isAdmin = await hasPermission(session.user.id, "dashboard:admin:access")
-    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
+    const isAdmin = await hasPermission(
+      session.user.id,
+      "dashboard:admin:access"
+    )
+    const isManager = await hasPermission(
+      session.user.id,
+      "dashboard:warehouse:access"
+    )
 
     if (!isAdmin && !isManager) {
       return {
@@ -819,8 +856,14 @@ export async function completeStockRequest(requestId: string) {
     }
 
     // Check if user is admin or warehouse manager
-    const isAdmin = await hasPermission(session.user.id, "dashboard:admin:access")
-    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
+    const isAdmin = await hasPermission(
+      session.user.id,
+      "dashboard:admin:access"
+    )
+    const isManager = await hasPermission(
+      session.user.id,
+      "dashboard:warehouse:access"
+    )
 
     if (!isAdmin && !isManager) {
       return {
@@ -888,6 +931,8 @@ export async function completeStockRequest(requestId: string) {
     }
 
     // Start transaction for stock movements
+    const mainWarehouseId = await getMainWarehouseId()
+
     await db.$transaction(async (tx) => {
       // 1. Update request status
       await tx.stockRequest.update({
@@ -908,9 +953,12 @@ export async function completeStockRequest(requestId: string) {
             // Transfer from main stock to requesting warehouse
 
             // CRITICAL: Check main stock availability before decrementing
-            const currentMainStock = await tx.mainStock.findUnique({
+            const currentMainStock = await tx.warehouseStock.findUnique({
               where: {
-                productVariantAssignmentId: item.productVariantAssignmentId,
+                warehouseId_productVariantAssignmentId: {
+                  warehouseId: mainWarehouseId,
+                  productVariantAssignmentId: item.productVariantAssignmentId,
+                },
               },
             })
 
@@ -925,9 +973,12 @@ export async function completeStockRequest(requestId: string) {
             }
 
             // 1. Reduce main stock
-            await tx.mainStock.upsert({
+            await tx.warehouseStock.upsert({
               where: {
-                productVariantAssignmentId: item.productVariantAssignmentId,
+                warehouseId_productVariantAssignmentId: {
+                  warehouseId: mainWarehouseId,
+                  productVariantAssignmentId: item.productVariantAssignmentId,
+                },
               },
               update: {
                 quantity: {
@@ -935,6 +986,7 @@ export async function completeStockRequest(requestId: string) {
                 },
               },
               create: {
+                warehouseId: mainWarehouseId,
                 productVariantAssignmentId: item.productVariantAssignmentId,
                 quantity: -approvedQty, // This will be negative, indicating shortage
               },
@@ -966,7 +1018,8 @@ export async function completeStockRequest(requestId: string) {
                 type: "TRANSFER",
                 productVariantAssignmentId: item.productVariantAssignmentId,
                 quantity: approvedQty,
-                fromLocation: "MAIN_STOCK",
+                fromLocation: "WAREHOUSE",
+                fromWarehouseId: mainWarehouseId,
                 toLocation: "WAREHOUSE",
                 toWarehouseId: request.requestingWarehouseId,
                 userId: session.user.id,

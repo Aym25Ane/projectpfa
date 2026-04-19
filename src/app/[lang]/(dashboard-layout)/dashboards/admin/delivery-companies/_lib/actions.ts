@@ -24,6 +24,120 @@ type ActionResponse<T = any> = {
   error?: string
 }
 
+type DeliveryCompanyDeletionDependencies = {
+  warehouses: number
+  cityMappings: number
+  deliveryFees: number
+  statuses: number
+  deliveryOrders: number
+  webhookLogs: number
+}
+
+type DeliveryCompanyDeletionImpact = {
+  id: number
+  name: string
+  code: string
+  isActive: boolean
+  isInternal: boolean
+  dependencies: DeliveryCompanyDeletionDependencies
+  blockingReasons: string[]
+  canHardDelete: boolean
+}
+
+function buildDeletionBlockingReasons(
+  impact: DeliveryCompanyDeletionImpact
+): string[] {
+  const reasons: string[] = []
+
+  if (impact.dependencies.warehouses > 0) {
+    reasons.push(`${impact.dependencies.warehouses} warehouse link(s)`)
+  }
+  if (impact.dependencies.cityMappings > 0) {
+    reasons.push(`${impact.dependencies.cityMappings} city mapping(s)`)
+  }
+  if (impact.dependencies.deliveryFees > 0) {
+    reasons.push(`${impact.dependencies.deliveryFees} delivery fee row(s)`)
+  }
+  if (impact.dependencies.statuses > 0) {
+    reasons.push(`${impact.dependencies.statuses} external status row(s)`)
+  }
+  if (impact.dependencies.deliveryOrders > 0) {
+    reasons.push(
+      `${impact.dependencies.deliveryOrders} delivery order record(s)`
+    )
+  }
+  if (impact.dependencies.webhookLogs > 0) {
+    reasons.push(`${impact.dependencies.webhookLogs} webhook log(s)`)
+  }
+
+  return reasons
+}
+
+function sanitizeIds(ids: number[]) {
+  return Array.from(
+    new Set(
+      ids.filter((id) => Number.isFinite(id) && Number.isInteger(id) && id > 0)
+    )
+  )
+}
+
+async function getDeliveryCompanyDeletionImpactInternal(ids: number[]) {
+  const companies = await db.deliveryCompany.findMany({
+    where: {
+      id: {
+        in: ids,
+      },
+    },
+    select: {
+      id: true,
+      name: true,
+      code: true,
+      isActive: true,
+      isInternal: true,
+      _count: {
+        select: {
+          warehouses: true,
+          cities: true,
+          deliveryFees: true,
+          statuses: true,
+          deliveryOrders: true,
+          webhookLogs: true,
+        },
+      },
+    },
+  })
+
+  return companies.map((company) => {
+    const dependencies: DeliveryCompanyDeletionDependencies = {
+      warehouses: company._count.warehouses,
+      cityMappings: company._count.cities,
+      deliveryFees: company._count.deliveryFees,
+      statuses: company._count.statuses,
+      deliveryOrders: company._count.deliveryOrders,
+      webhookLogs: company._count.webhookLogs,
+    }
+
+    const impact: DeliveryCompanyDeletionImpact = {
+      id: company.id,
+      name: company.name,
+      code: company.code,
+      isActive: company.isActive,
+      isInternal: company.isInternal,
+      dependencies,
+      blockingReasons: [],
+      canHardDelete: false,
+    }
+
+    const blockingReasons = buildDeletionBlockingReasons(impact)
+
+    return {
+      ...impact,
+      blockingReasons,
+      canHardDelete: blockingReasons.length === 0,
+    }
+  })
+}
+
 // Helper function to revalidate delivery company pages
 function revalidateDeliveryCompanies() {
   revalidatePath("/dashboards/admin/delivery-companies")
@@ -169,47 +283,10 @@ export async function deleteDeliveryCompany(
   try {
     const { id } = deleteDeliveryCompanySchema.parse(input)
 
-    // Check if the company exists
-    const existingCompany = await db.deliveryCompany.findUnique({
-      where: { id },
-      include: {
-        _count: {
-          select: {
-            warehouses: true,
-            deliveryFees: true,
-          },
-        },
-      },
-    })
-
-    if (!existingCompany) {
-      return {
-        success: false,
-        error: "Delivery company not found",
-      }
+    const result = await deleteDeliveryCompanies([id])
+    if (!result.success) {
+      return result
     }
-
-    // Check if company is assigned to warehouses
-    if (existingCompany._count.warehouses > 0) {
-      return {
-        success: false,
-        error: `Cannot delete: This company is assigned to ${existingCompany._count.warehouses} warehouse(s). Please unassign first.`,
-      }
-    }
-
-    // Check if company has delivery fees linked
-    if (existingCompany._count.deliveryFees > 0) {
-      return {
-        success: false,
-        error: `Cannot delete: This company has ${existingCompany._count.deliveryFees} cities/fees linked. Please unlink or delete them first.`,
-      }
-    }
-
-    await db.deliveryCompany.delete({
-      where: { id },
-    })
-
-    revalidateDeliveryCompanies()
 
     return {
       success: true,
@@ -234,53 +311,43 @@ export async function deleteDeliveryCompanies(
   await requirePermission("delivery-companies:manage")
 
   try {
-    if (ids.length === 0) {
+    const sanitizedIds = sanitizeIds(ids)
+    if (sanitizedIds.length === 0) {
       return {
         success: false,
         error: "No delivery companies selected",
       }
     }
 
-    // Check each company before deleting
-    for (const id of ids) {
-      const company = await db.deliveryCompany.findUnique({
-        where: { id },
-        include: {
-          _count: {
-            select: {
-              warehouses: true,
-              deliveryFees: true,
-            },
-          },
-        },
-      })
+    const impact = await getDeliveryCompanyDeletionImpactInternal(sanitizedIds)
 
-      if (!company) continue
+    const blocked = impact.filter((entry) => !entry.canHardDelete)
+    if (blocked.length > 0) {
+      const preview = blocked
+        .slice(0, 3)
+        .map(
+          (entry) =>
+            `${entry.name} (${entry.code}): ${entry.blockingReasons.join(", ")}`
+        )
+        .join(" | ")
+      const suffix =
+        blocked.length > 3 ? ` (+${blocked.length - 3} more company(s))` : ""
 
-      if (company._count.warehouses > 0) {
-        return {
-          success: false,
-          error: `Cannot delete ${company.name}: Assigned to ${company._count.warehouses} warehouse(s)`,
-        }
-      }
-
-      if (company._count.deliveryFees > 0) {
-        return {
-          success: false,
-          error: `Cannot delete ${company.name}: Has ${company._count.deliveryFees} cities/fees linked`,
-        }
+      return {
+        success: false,
+        error: `Hard delete blocked for non-empty delivery companies. Archive instead. ${preview}${suffix}`,
       }
     }
 
     await db.deliveryCompany.deleteMany({
-      where: { id: { in: ids } },
+      where: { id: { in: sanitizedIds } },
     })
 
     revalidateDeliveryCompanies()
 
     return {
       success: true,
-      data: { count: ids.length },
+      data: { count: sanitizedIds.length },
     }
   } catch (error) {
     console.error("Error deleting delivery companies:", error)
@@ -290,6 +357,104 @@ export async function deleteDeliveryCompanies(
         error instanceof Error
           ? error.message
           : "Failed to delete delivery companies",
+    }
+  }
+}
+
+export async function getDeliveryCompanyDeletionImpact(input: {
+  ids: number[]
+}): Promise<ActionResponse<DeliveryCompanyDeletionImpact[]>> {
+  await requirePermission("delivery-companies:manage")
+
+  try {
+    const sanitizedIds = sanitizeIds(input.ids)
+
+    if (sanitizedIds.length === 0) {
+      return {
+        success: true,
+        data: [],
+      }
+    }
+
+    const data = await getDeliveryCompanyDeletionImpactInternal(sanitizedIds)
+
+    return {
+      success: true,
+      data,
+    }
+  } catch (error) {
+    console.error("Error getting delivery company deletion impact:", error)
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to load delivery company dependency impact",
+    }
+  }
+}
+
+export async function archiveDeliveryCompanies(
+  ids: number[]
+): Promise<ActionResponse> {
+  await requirePermission("delivery-companies:manage")
+
+  try {
+    const sanitizedIds = sanitizeIds(ids)
+    if (sanitizedIds.length === 0) {
+      return {
+        success: false,
+        error: "No delivery companies selected",
+      }
+    }
+
+    const result = await db.deliveryCompany.updateMany({
+      where: {
+        id: {
+          in: sanitizedIds,
+        },
+      },
+      data: {
+        isActive: false,
+      },
+    })
+
+    revalidateDeliveryCompanies()
+
+    return {
+      success: true,
+      data: {
+        count: result.count,
+      },
+    }
+  } catch (error) {
+    console.error("Error archiving delivery companies:", error)
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to archive delivery companies",
+    }
+  }
+}
+
+export async function archiveDeliveryCompany(
+  input: DeleteDeliveryCompanyInput
+): Promise<ActionResponse> {
+  await requirePermission("delivery-companies:manage")
+
+  try {
+    const { id } = deleteDeliveryCompanySchema.parse(input)
+    return archiveDeliveryCompanies([id])
+  } catch (error) {
+    console.error("Error archiving delivery company:", error)
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to archive delivery company",
     }
   }
 }

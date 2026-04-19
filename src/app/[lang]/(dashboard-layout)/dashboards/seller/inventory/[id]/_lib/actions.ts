@@ -281,7 +281,10 @@ export async function getProductVariantsByWarehouse(
 
   const sellerContext = await loadSellerVisibilityContext(session.user.id)
   const visibleWarehouses = await db.warehouse.findMany({
-    where: { isActive: true, isVisibleToSeller: true },
+    where: {
+      isActive: true,
+      isVisibleToSeller: true,
+    },
     select: { id: true },
   })
   const visibleWarehouseIds = visibleWarehouses.map((w) => w.id)

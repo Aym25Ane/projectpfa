@@ -80,7 +80,7 @@ export function getDeliveryFeesTableColumns({
     {
       id: "search",
       accessorFn: (row) =>
-        `${row.reference} ${row.city} ${row.warehouses?.map((w) => w.warehouse?.name).join(" ") || ""}`,
+        `${row.reference} ${row.city} ${row.linkedWarehouses?.map((w) => w.warehouseName).join(" ") || ""}`,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Reference / City" />
       ),
@@ -141,21 +141,22 @@ export function getDeliveryFeesTableColumns({
     {
       id: "warehouse",
       accessorFn: (row) =>
-        row.warehouses?.map((w) => w.warehouse?.name).join(", ") || "General",
+        row.linkedWarehouses?.map((w) => w.warehouseName).join(", ") ||
+        "General",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Warehouse" />
       ),
       cell: ({ row }) => {
-        const warehouses = row.original.warehouses
+        const warehouses = row.original.linkedWarehouses
         return (
           <div>
             {warehouses && warehouses.length > 0 ? (
               <div className="flex flex-col gap-1">
                 {warehouses.map((w, index) => (
                   <div key={index} className="flex flex-col">
-                    <span className="font-medium">{w.warehouse?.name}</span>
+                    <span className="font-medium">{w.warehouseName}</span>
                     <span className="text-sm text-muted-foreground">
-                      {w.warehouse?.city}
+                      {w.warehouseCity}
                     </span>
                   </div>
                 ))}

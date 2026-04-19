@@ -1,13 +1,13 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { revalidatePath, revalidateTag } from "next/cache"
 
 import { requirePermission } from "@/lib/authorize"
+import { normalizeCityName } from "@/lib/city-domain"
 import { getCities, parseGlogCredentials } from "@/lib/glog-api"
 import { db } from "@/lib/prisma"
 
-// Default delivery fee for new cities synced from API
-const DEFAULT_DELIVERY_FEE = 40
+const DEFAULT_BASE_FEE = 40
 const DEFAULT_RETURN_FEE = 10
 
 type ActionResponse<T = unknown> = {
@@ -23,6 +23,120 @@ export interface SyncCitiesResult {
   created: number
   skipped: number
   newCities: string[]
+}
+
+export async function updateCompanyCityMapping(input: {
+  companyId: number
+  mappingId: number
+  cityId?: number
+  isActive?: boolean
+  externalCityId?: string | null
+  externalName?: string | null
+}): Promise<ActionResponse> {
+  await requirePermission("delivery-companies:manage")
+
+  try {
+    const mapping = await db.deliveryCompanyCity.findUnique({
+      where: { id: input.mappingId },
+      select: { id: true, companyId: true, cityId: true },
+    })
+
+    if (!mapping || mapping.companyId !== input.companyId) {
+      return {
+        success: false,
+        error: "City mapping not found for this company",
+      }
+    }
+
+    const data: {
+      cityId?: number
+      isActive?: boolean
+      externalCityId?: string | null
+      externalName?: string | null
+    } = {}
+
+    if (
+      input.cityId !== undefined &&
+      Number.isInteger(input.cityId) &&
+      input.cityId > 0 &&
+      input.cityId !== mapping.cityId
+    ) {
+      const targetCity = await db.city.findUnique({
+        where: { id: input.cityId },
+        select: { id: true },
+      })
+
+      if (!targetCity) {
+        return {
+          success: false,
+          error: "Selected canonical city not found",
+        }
+      }
+
+      const existingForCompany = await db.deliveryCompanyCity.findFirst({
+        where: {
+          companyId: input.companyId,
+          cityId: input.cityId,
+          id: {
+            not: input.mappingId,
+          },
+        },
+        select: {
+          id: true,
+        },
+      })
+
+      if (existingForCompany) {
+        return {
+          success: false,
+          error:
+            "This canonical city is already mapped for the selected company",
+        }
+      }
+
+      data.cityId = input.cityId
+    }
+
+    if (input.isActive !== undefined) {
+      data.isActive = input.isActive
+    }
+
+    if (input.externalCityId !== undefined) {
+      data.externalCityId = input.externalCityId
+    }
+
+    if (input.externalName !== undefined) {
+      data.externalName = input.externalName
+    }
+
+    if (Object.keys(data).length === 0) {
+      return {
+        success: false,
+        error: "No changes provided",
+      }
+    }
+
+    await db.deliveryCompanyCity.update({
+      where: { id: input.mappingId },
+      data,
+    })
+
+    revalidatePath(`/dashboards/admin/delivery-companies/${input.companyId}`)
+    revalidateTag(`company-city-mappings-${input.companyId}`)
+
+    return {
+      success: true,
+    }
+  } catch (error) {
+    console.error("Error updating company city mapping:", error)
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to update city mapping",
+    }
+  }
 }
 
 /**
@@ -66,8 +180,7 @@ export async function syncCitiesFromApi(
     console.error("Error syncing cities:", error)
     return {
       success: false,
-      error:
-        error instanceof Error ? error.message : "Failed to sync cities",
+      error: error instanceof Error ? error.message : "Failed to sync cities",
     }
   }
 }
@@ -99,58 +212,105 @@ async function syncGlogCities(company: {
 
   const apiCities = result.data
 
-  // Get existing delivery fees for this company
-  const existingFees = await db.deliveryFee.findMany({
+  const existingMappings = await db.deliveryCompanyCity.findMany({
     where: { companyId: company.id },
-    select: { reference: true, city: true, externalCityId: true },
+    select: {
+      cityId: true,
+      externalCityId: true,
+      externalName: true,
+    },
   })
 
-  const existingByRef = new Set(existingFees.map((f) => f.reference))
-  const existingByCity = new Set(
-    existingFees.map((f) => f.city.toUpperCase())
+  const existingByCityId = new Set(
+    existingMappings.map((mapping) => mapping.cityId)
   )
 
-  const dbCountBefore = existingFees.length
+  const dbCountBefore = existingMappings.length
   let created = 0
   let skipped = 0
   const newCities: string[] = []
 
   for (const city of apiCities) {
     const cityName = city.text.trim()
-    const reference = `GLOG-${cityName}-${city.id}`
+    const normalizedCityName = normalizeCityName(cityName)
     const externalCityId = String(city.id)
 
-    // Skip if already exists by reference or city name
-    if (
-      existingByRef.has(reference) ||
-      existingByCity.has(cityName.toUpperCase())
-    ) {
+    const canonicalCity = await db.city.upsert({
+      where: { normalizedName: normalizedCityName },
+      update: {
+        name: cityName,
+        isActive: true,
+      },
+      create: {
+        name: cityName,
+        normalizedName: normalizedCityName,
+      },
+    })
+
+    await db.deliveryCompanyCity.upsert({
+      where: {
+        companyId_cityId: {
+          companyId: company.id,
+          cityId: canonicalCity.id,
+        },
+      },
+      create: {
+        companyId: company.id,
+        cityId: canonicalCity.id,
+        externalCityId,
+        externalName: cityName,
+        isActive: true,
+        lastSyncedAt: new Date(),
+      },
+      update: {
+        externalCityId,
+        externalName: cityName,
+        isActive: true,
+        lastSyncedAt: new Date(),
+      },
+    })
+
+    if (existingByCityId.has(canonicalCity.id)) {
       skipped++
       continue
     }
 
     try {
-      await db.deliveryFee.create({
-        data: {
-          reference,
-          city: cityName,
-          companyId: company.id,
-          externalCityId,
-          fee: DEFAULT_DELIVERY_FEE,
-          returnFee: DEFAULT_RETURN_FEE,
-          isDefault: false,
-          deliveryType: "INTER_CITY",
+      const existingActivePolicy = await db.cityPricingPolicy.findFirst({
+        where: {
+          cityId: canonicalCity.id,
+          isActive: true,
+        },
+        select: {
+          id: true,
         },
       })
 
+      if (!existingActivePolicy) {
+        await db.cityPricingPolicy.create({
+          data: {
+            cityId: canonicalCity.id,
+            pricingModel: "FLAT",
+            baseFee: DEFAULT_BASE_FEE,
+            localFee: null,
+            returnFee: DEFAULT_RETURN_FEE,
+            currency: "MAD",
+            isActive: true,
+            effectiveFrom: new Date(),
+            effectiveTo: null,
+          },
+        })
+      }
+
       created++
       newCities.push(cityName)
+      existingByCityId.add(canonicalCity.id)
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error)
       if (message.includes("Unique constraint")) {
         skipped++
       } else {
-        console.error(`Error creating delivery fee for ${cityName}:`, message)
+        console.error(`Error creating city policy for ${cityName}:`, message)
       }
     }
   }

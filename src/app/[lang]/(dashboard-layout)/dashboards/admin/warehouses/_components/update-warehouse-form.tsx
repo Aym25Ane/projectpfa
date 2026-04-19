@@ -25,7 +25,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { getDeliveryCompaniesForSelect } from "../_lib/actions"
+import {
+  findWarehouseNameConflicts,
+  getDeliveryCompaniesForSelect,
+} from "../_lib/actions"
 import { getAvailableManagersForWarehouse } from "../_lib/queries"
 
 interface DeliveryCompanyOption {
@@ -34,16 +37,20 @@ interface DeliveryCompanyOption {
   code: string
   isInternal: boolean
   _count: {
-    deliveryFees: number
+    cities: number
   }
 }
 
-interface UpdateWarehouseFormProps
-  extends Omit<React.ComponentPropsWithRef<"form">, "onSubmit"> {
+interface UpdateWarehouseFormProps extends Omit<
+  React.ComponentPropsWithRef<"form">,
+  "onSubmit"
+> {
   children: React.ReactNode
   form: UseFormReturn<UpdateWarehouseSchema>
   onSubmit: (data: UpdateWarehouseSchema) => void
   warehouseId: number
+  showManagersField?: boolean
+  isSystemWarehouse?: boolean
 }
 
 export function UpdateWarehouseForm({
@@ -51,6 +58,8 @@ export function UpdateWarehouseForm({
   onSubmit,
   children,
   warehouseId,
+  showManagersField = true,
+  isSystemWarehouse = false,
 }: UpdateWarehouseFormProps) {
   const [availableManagers, setAvailableManagers] = useState<
     {
@@ -64,6 +73,16 @@ export function UpdateWarehouseForm({
   const [deliveryCompanies, setDeliveryCompanies] = useState<
     DeliveryCompanyOption[]
   >([])
+  const [nameConflicts, setNameConflicts] = useState<
+    Array<{
+      id: number
+      city: string
+      isSystem: boolean
+      systemType: string | null
+      isActive: boolean
+    }>
+  >([])
+  const [lastCheckedName, setLastCheckedName] = useState("")
 
   useEffect(() => {
     const fetchData = async () => {
@@ -90,6 +109,37 @@ export function UpdateWarehouseForm({
     description: manager.email,
   }))
 
+  const warehouseName = form.watch("name")
+
+  useEffect(() => {
+    const normalized = warehouseName?.trim() ?? ""
+    if (!normalized || normalized === lastCheckedName) {
+      return
+    }
+
+    const timeout = setTimeout(() => {
+      void findWarehouseNameConflicts({
+        name: normalized,
+        excludeId: warehouseId,
+      }).then((result) => {
+        if (!result.error) {
+          setNameConflicts(
+            (result.data ?? []).map((row) => ({
+              id: row.id,
+              city: row.city,
+              isSystem: row.isSystem,
+              systemType: row.systemType ?? null,
+              isActive: row.isActive,
+            }))
+          )
+          setLastCheckedName(normalized)
+        }
+      })
+    }, 250)
+
+    return () => clearTimeout(timeout)
+  }, [warehouseName, lastCheckedName, warehouseId])
+
   return (
     <Form {...form}>
       <form
@@ -103,8 +153,23 @@ export function UpdateWarehouseForm({
             <FormItem>
               <FormLabel>Warehouse Name</FormLabel>
               <FormControl>
-                <Input placeholder="Main Warehouse" {...field} />
+                <Input
+                  placeholder="Main Warehouse"
+                  disabled={isSystemWarehouse}
+                  {...field}
+                />
               </FormControl>
+              {nameConflicts.length > 0 ? (
+                <FormDescription className="text-amber-600 dark:text-amber-400">
+                  Same name already exists:{" "}
+                  {nameConflicts
+                    .map(
+                      (conflict) =>
+                        `${conflict.isSystem ? "[SYSTEM] " : ""}${conflict.city} (#${conflict.id})`
+                    )
+                    .join(", ")}
+                </FormDescription>
+              ) : null}
               <FormMessage />
             </FormItem>
           )}
@@ -117,7 +182,11 @@ export function UpdateWarehouseForm({
             <FormItem>
               <FormLabel>Address</FormLabel>
               <FormControl>
-                <Input placeholder="123 Industrial Street" {...field} />
+                <Input
+                  placeholder="123 Industrial Street"
+                  disabled={isSystemWarehouse}
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -131,7 +200,11 @@ export function UpdateWarehouseForm({
             <FormItem>
               <FormLabel>City</FormLabel>
               <FormControl>
-                <Input placeholder="New York" {...field} />
+                <Input
+                  placeholder="New York"
+                  disabled={isSystemWarehouse}
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -140,22 +213,49 @@ export function UpdateWarehouseForm({
 
         <FormField
           control={form.control}
-          name="managerIds"
+          name="routingPriority"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Managers</FormLabel>
+              <FormLabel>Routing Priority</FormLabel>
               <FormControl>
-                <MultiSelect
-                  options={managerOptions}
-                  onChange={field.onChange}
-                  selected={field.value ?? []}
-                  placeholder="Select managers"
+                <Input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={field.value ?? 0}
+                  onChange={(event) =>
+                    field.onChange(Number(event.target.value))
+                  }
                 />
               </FormControl>
+              <FormDescription>
+                Lower value means higher fallback routing priority.
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}
         />
+
+        {showManagersField ? (
+          <FormField
+            control={form.control}
+            name="managerIds"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Managers</FormLabel>
+                <FormControl>
+                  <MultiSelect
+                    options={managerOptions}
+                    onChange={field.onChange}
+                    selected={field.value ?? []}
+                    placeholder="Select managers"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        ) : null}
 
         <FormField
           control={form.control}
@@ -205,8 +305,7 @@ export function UpdateWarehouseForm({
                         )}
                         <span>{company.name}</span>
                         <span className="text-xs text-muted-foreground">
-                          ({company.code}) • {company._count.deliveryFees}{" "}
-                          cities
+                          ({company.code}) • {company._count.cities} cities
                         </span>
                         {company.isInternal && (
                           <span className="text-xs font-medium text-green-600">

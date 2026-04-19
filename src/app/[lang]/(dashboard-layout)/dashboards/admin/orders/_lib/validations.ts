@@ -185,7 +185,7 @@ export const updateOrderItemPriceSchema = z.object({
 // Update order delivery city schema
 export const updateOrderDeliveryCitySchema = z.object({
   orderId: z.number(),
-  deliveryFeeId: z.number(),
+  destinationCityId: z.number().int().positive(),
 })
 
 // Send to processing schema - only for confirmed orders

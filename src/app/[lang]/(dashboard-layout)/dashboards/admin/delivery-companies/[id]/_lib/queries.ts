@@ -1,13 +1,56 @@
 "use server"
 
-import type { DeliveryFeeWithRelations } from "../../../deliveryFee/types"
-
 import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
-// Get delivery fees for a specific company with pagination and filtering
-export async function getDeliveryFeesForCompany(
+export interface CompanyCityMappingRow {
+  id: number
+  cityId: number
+  cityName: string
+  normalizedName: string
+  externalCityId: string | null
+  externalName: string | null
+  isActive: boolean
+  lastSyncedAt: Date | null
+}
+
+function parseSort(sortParam: string | string[] | undefined) {
+  if (!sortParam) return [] as string[]
+
+  if (Array.isArray(sortParam)) return sortParam
+
+  try {
+    const parsed = JSON.parse(sortParam)
+    if (Array.isArray(parsed)) {
+      return parsed.map((item: any) => {
+        if (typeof item === "object" && item.id) {
+          return `${item.id}.${item.desc ? "desc" : "asc"}`
+        }
+        return String(item)
+      })
+    }
+  } catch {
+    // ignore and fallback below
+  }
+
+  return sortParam
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+}
+
+function parseFilterValues(value: string | string[] | undefined) {
+  if (!value) return [] as string[]
+
+  const values = Array.isArray(value) ? value : [value]
+  return values
+    .flatMap((entry) => entry.split(","))
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+}
+
+export async function getCompanyCityMappings(
   companyId: number,
   searchParams: Record<string, string | string[] | undefined>
 ) {
@@ -16,31 +59,44 @@ export async function getDeliveryFeesForCompany(
   const page = parseInt((searchParams.page as string) || "1")
   const perPage = parseInt((searchParams.perPage as string) || "10")
   const search = searchParams.search as string | undefined
-  const city = searchParams.city as string | undefined
-  const warehouseId = searchParams.warehouseId as string | undefined
-  const deliveryType = searchParams.deliveryType as string | undefined
+  const isActiveFilters = parseFilterValues(searchParams.isActive)
+  const sort = parseSort(searchParams.sort)
 
   return await unstable_cache(
     async () => {
       try {
         const offset = (page - 1) * perPage
 
-        // Build where clause - always filter by companyId
         const where: any = { companyId }
         const filters: any[] = []
 
-        // Search filter
         if (search) {
           filters.push({
             OR: [
               {
-                reference: {
+                city: {
+                  name: {
+                    contains: search,
+                    mode: "insensitive" as const,
+                  },
+                },
+              },
+              {
+                city: {
+                  normalizedName: {
+                    contains: search,
+                    mode: "insensitive" as const,
+                  },
+                },
+              },
+              {
+                externalName: {
                   contains: search,
                   mode: "insensitive" as const,
                 },
               },
               {
-                city: {
+                externalCityId: {
                   contains: search,
                   mode: "insensitive" as const,
                 },
@@ -49,238 +105,207 @@ export async function getDeliveryFeesForCompany(
           })
         }
 
-        // City filter
-        if (city) {
-          filters.push({
-            city: {
-              contains: city,
-              mode: "insensitive" as const,
-            },
-          })
-        }
-
-        // Warehouse filter
-        if (warehouseId) {
-          if (warehouseId === "none") {
-            filters.push({
-              warehouses: {
-                none: { isLocalFeeLink: true },
-              },
-            })
-          } else {
-            filters.push({
-              warehouses: {
-                some: {
-                  warehouseId: parseInt(warehouseId),
-                  isLocalFeeLink: true,
-                },
-              },
-            })
-          }
-        }
-
-        // Delivery type filter
-        if (deliveryType) {
-          filters.push({ deliveryType })
+        if (isActiveFilters.length === 1) {
+          filters.push({ isActive: isActiveFilters[0] === "true" })
         }
 
         if (filters.length > 0) {
           where.AND = filters
         }
 
-        // Get total count
-        const total = await db.deliveryFee.count({ where })
+        const orderBy: any[] = []
+        const allowedDirectSortFields = new Set([
+          "isActive",
+          "externalCityId",
+          "externalName",
+          "lastSyncedAt",
+        ])
 
-        // Get delivery fees
-        const deliveryFees = await db.deliveryFee.findMany({
+        if (sort.length > 0) {
+          for (const sortItem of sort) {
+            const [field, direction] = sortItem.split(".")
+            if (!field) continue
+
+            if (field === "cityName" || field === "name") {
+              orderBy.push({
+                city: { name: direction === "desc" ? "desc" : "asc" },
+              })
+              continue
+            }
+
+            if (field === "search") {
+              orderBy.push({
+                city: { name: direction === "desc" ? "desc" : "asc" },
+              })
+              continue
+            }
+
+            if (
+              field === "referencesCount" ||
+              field === "usage" ||
+              field === "routingCoverage" ||
+              field === "actions" ||
+              field === "select"
+            ) {
+              continue
+            }
+
+            if (!allowedDirectSortFields.has(field)) {
+              continue
+            }
+
+            orderBy.push({ [field]: direction === "desc" ? "desc" : "asc" })
+          }
+        }
+
+        if (orderBy.length === 0) {
+          orderBy.push({ city: { name: "asc" } })
+        }
+
+        const total = await db.deliveryCompanyCity.count({ where })
+
+        const mappings = await db.deliveryCompanyCity.findMany({
           where,
           include: {
-            warehouses: {
-              where: { isLocalFeeLink: true },
-              include: {
-                warehouse: true,
+            city: {
+              select: {
+                id: true,
+                name: true,
+                normalizedName: true,
               },
             },
           },
-          orderBy: { city: "asc" },
+          orderBy,
           skip: offset,
           take: perPage,
         })
 
-        const pageCount = Math.ceil(total / perPage)
+        const data: CompanyCityMappingRow[] = mappings.map((mapping) => {
+          return {
+            id: mapping.id,
+            cityId: mapping.cityId,
+            cityName: mapping.city.name,
+            normalizedName: mapping.city.normalizedName,
+            externalCityId: mapping.externalCityId,
+            externalName: mapping.externalName,
+            isActive: mapping.isActive,
+            lastSyncedAt: mapping.lastSyncedAt,
+          }
+        })
 
         return {
-          data: deliveryFees as DeliveryFeeWithRelations[],
-          pageCount,
+          data,
+          pageCount: Math.ceil(total / perPage),
           total,
         }
       } catch (error) {
-        console.error("Error fetching delivery fees for company:", error)
+        console.error("Error fetching company city mappings:", error)
         return { data: [], pageCount: 0, total: 0 }
       }
     },
-    [`delivery-fees-company-${companyId}`, JSON.stringify(searchParams)],
+    [
+      `company-city-mappings-${companyId}`,
+      JSON.stringify({ page, perPage, search, isActiveFilters, sort }),
+    ],
     {
       revalidate: 30,
-      tags: ["delivery-fees", `delivery-fees-company-${companyId}`],
+      tags: ["delivery-companies", `company-city-mappings-${companyId}`],
     }
   )()
 }
 
-// Get all warehouses for filter dropdown
-export async function getWarehouses() {
+export async function getCompanyCityMappingStatusCounts(companyId: number) {
   await requirePermission("delivery-companies:view")
 
   return await unstable_cache(
     async () => {
       try {
-        const warehouses = await db.warehouse.findMany({
-          where: { isActive: true },
-          orderBy: { name: "asc" },
-        })
-        return { warehouses }
-      } catch (error) {
-        console.error("Error fetching warehouses:", error)
-        return { warehouses: [] }
-      }
-    },
-    ["warehouses-for-company-delivery-fees"],
-    {
-      revalidate: 300,
-      tags: ["warehouses"],
-    }
-  )()
-}
-
-// Get warehouse counts for filters (for a specific company)
-export async function getWarehouseCounts() {
-  await requirePermission("delivery-companies:view")
-
-  return await unstable_cache(
-    async () => {
-      try {
-        // Get counts from the junction table
-        const warehouseGroups = await db.deliveryFeeWarehouse.groupBy({
-          by: ["warehouseId"],
-          where: { isLocalFeeLink: true },
-          _count: { warehouseId: true },
+        const grouped = await db.deliveryCompanyCity.groupBy({
+          by: ["isActive"],
+          where: { companyId },
+          _count: { isActive: true },
         })
 
-        const warehouseIds = warehouseGroups.map((w) => w.warehouseId)
-
-        const warehouses = await db.warehouse.findMany({
-          where: { id: { in: warehouseIds } },
-          select: { id: true, name: true },
-        })
-
-        // Also count delivery fees with no local-fee-link warehouse
-        const noWarehouseCount = await db.deliveryFee.count({
-          where: {
-            warehouses: {
-              none: { isLocalFeeLink: true },
-            },
-          },
-        })
-
-        return [
-          ...warehouseGroups.map((group) => {
-            const warehouse = warehouses.find((w) => w.id === group.warehouseId)
-            return {
-              warehouseId: group.warehouseId,
-              warehouse: warehouse || null,
-              count: group._count.warehouseId,
-            }
-          }),
-          {
-            warehouseId: null,
-            warehouse: null,
-            count: noWarehouseCount,
-          },
-        ]
-      } catch (error) {
-        console.error("Error fetching warehouse counts:", error)
-        return []
-      }
-    },
-    ["company-delivery-fee-warehouse-counts"],
-    {
-      revalidate: 60,
-      tags: ["delivery-fees", "warehouses"],
-    }
-  )()
-}
-
-// Get delivery type counts for filters
-export async function getDeliveryTypeCounts() {
-  await requirePermission("delivery-companies:view")
-
-  return await unstable_cache(
-    async () => {
-      try {
-        const deliveryTypes = await db.deliveryFee.groupBy({
-          by: ["deliveryType"],
-          _count: { deliveryType: true },
-        })
-
-        return deliveryTypes.map((dt) => ({
-          deliveryType: dt.deliveryType,
-          count: dt._count.deliveryType,
+        return grouped.map((entry) => ({
+          isActive: entry.isActive,
+          count: entry._count.isActive,
         }))
       } catch (error) {
-        console.error("Error fetching delivery type counts:", error)
+        console.error(
+          "Error fetching company city mapping status counts:",
+          error
+        )
         return []
       }
     },
-    ["company-delivery-fee-delivery-type-counts"],
+    [`company-city-mapping-status-counts-${companyId}`],
     {
       revalidate: 60,
-      tags: ["delivery-fees"],
+      tags: ["delivery-companies", `company-city-mappings-${companyId}`],
     }
   )()
 }
 
-// Get company statistics
-export async function getCompanyStats(companyId: number) {
+export async function searchCitiesForCompanyMapping(
+  search: string,
+  offset: number,
+  limit: number
+) {
   await requirePermission("delivery-companies:view")
 
-  return await unstable_cache(
-    async () => {
-      try {
-        const [totalCities, avgFees, warehouseCount] = await Promise.all([
-          db.deliveryFee.count({ where: { companyId } }),
-          db.deliveryFee.aggregate({
-            where: { companyId },
-            _avg: { fee: true, returnFee: true },
-            _min: { fee: true },
-            _max: { fee: true },
-          }),
-          db.warehouse.count({ where: { deliveryCompanyId: companyId } }),
-        ])
+  try {
+    const query = search.trim()
 
-        return {
-          totalCities,
-          averageFee: avgFees._avg.fee || 0,
-          averageReturnFee: avgFees._avg.returnFee || 0,
-          minFee: avgFees._min.fee || 0,
-          maxFee: avgFees._max.fee || 0,
-          warehouseCount,
+    const where = query
+      ? {
+          isActive: true,
+          OR: [
+            {
+              name: {
+                contains: query,
+                mode: "insensitive" as const,
+              },
+            },
+            {
+              normalizedName: {
+                contains: query,
+                mode: "insensitive" as const,
+              },
+            },
+          ],
         }
-      } catch (error) {
-        console.error("Error fetching company stats:", error)
-        return {
-          totalCities: 0,
-          averageFee: 0,
-          averageReturnFee: 0,
-          minFee: 0,
-          maxFee: 0,
-          warehouseCount: 0,
+      : {
+          isActive: true,
         }
-      }
-    },
-    [`company-${companyId}-stats`],
-    {
-      revalidate: 60,
-      tags: ["delivery-fees", `delivery-fees-company-${companyId}`],
+
+    const [cities, total] = await Promise.all([
+      db.city.findMany({
+        where,
+        select: {
+          id: true,
+          name: true,
+          normalizedName: true,
+        },
+        orderBy: {
+          name: "asc",
+        },
+        skip: offset,
+        take: limit,
+      }),
+      db.city.count({ where }),
+    ])
+
+    return {
+      cities,
+      total,
+      hasMore: offset + cities.length < total,
     }
-  )()
+  } catch (error) {
+    console.error("Error searching canonical cities for mapping:", error)
+    return {
+      cities: [],
+      total: 0,
+      hasMore: false,
+    }
+  }
 }

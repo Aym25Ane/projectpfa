@@ -12,6 +12,13 @@ const { createPrismaClient } = require("./utils/create-prisma-client")
 
 const prisma = createPrismaClient()
 
+function normalizeCityName(name) {
+  return String(name || "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase()
+}
+
 async function fetchOzoneCities() {
   console.log("Fetching cities from Ozone Express API...")
 
@@ -71,6 +78,25 @@ async function importCitiesToDatabase(cities) {
 
   for (const [cityId, cityData] of Object.entries(cities)) {
     try {
+      const cityName = String(cityData.NAME || "").trim()
+      if (!cityName) {
+        continue
+      }
+
+      const canonicalCity = await prisma.city.upsert({
+        where: {
+          normalizedName: normalizeCityName(cityName),
+        },
+        update: {
+          name: cityName,
+          isActive: true,
+        },
+        create: {
+          name: cityName,
+          normalizedName: normalizeCityName(cityName),
+        },
+      })
+
       // Generate a unique reference for each city
       const reference = `OZN-${cityData.REF}-${cityId}`
       const deliveredPrice = parsePrice(cityData["DELIVERED-PRICE"], 40)
@@ -90,6 +116,9 @@ async function importCitiesToDatabase(cities) {
         if (!existingFee.companyId) {
           updateData.companyId = ozoneCompany.id
         }
+        if (!existingFee.cityId) {
+          updateData.cityId = canonicalCity.id
+        }
 
         if (Object.keys(updateData).length > 0) {
           await prisma.deliveryFee.update({
@@ -104,20 +133,67 @@ async function importCitiesToDatabase(cities) {
             `Skipping ${cityData.NAME} - already exists with reference ${reference}`
           )
         }
+
+        await prisma.deliveryCompanyCity.upsert({
+          where: {
+            companyId_cityId: {
+              companyId: ozoneCompany.id,
+              cityId: canonicalCity.id,
+            },
+          },
+          create: {
+            companyId: ozoneCompany.id,
+            cityId: canonicalCity.id,
+            externalCityId: String(cityId),
+            externalName: cityName,
+            isActive: true,
+            lastSyncedAt: new Date(),
+          },
+          update: {
+            externalCityId: String(cityId),
+            externalName: cityName,
+            isActive: true,
+            lastSyncedAt: new Date(),
+          },
+        })
+
         continue
       }
+
+      await prisma.deliveryCompanyCity.upsert({
+        where: {
+          companyId_cityId: {
+            companyId: ozoneCompany.id,
+            cityId: canonicalCity.id,
+          },
+        },
+        create: {
+          companyId: ozoneCompany.id,
+          cityId: canonicalCity.id,
+          externalCityId: String(cityId),
+          externalName: cityName,
+          isActive: true,
+          lastSyncedAt: new Date(),
+        },
+        update: {
+          externalCityId: String(cityId),
+          externalName: cityName,
+          isActive: true,
+          lastSyncedAt: new Date(),
+        },
+      })
 
       // Create delivery fee record
       const deliveryFee = await prisma.deliveryFee.create({
         data: {
           reference,
-          city: cityData.NAME,
+          city: cityName,
+          cityId: canonicalCity.id,
           companyId: ozoneCompany.id, // Link to Ozone Express company
           externalCityId: cityId, // Store Ozone city ID
           fee: deliveredPrice,
           returnFee: returnPrice,
           isDefault: false,
-          warehouseId: null, // General delivery fee (not warehouse-specific)
         },
       })
 

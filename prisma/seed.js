@@ -904,22 +904,34 @@ async function main() {
       },
     })
 
-    await prisma.deliveryFeeWarehouse.upsert({
+    const canonicalWarehouseCity = await prisma.city.upsert({
+      where: { normalizedName: "new york" },
+      update: {
+        name: "New York",
+        isActive: true,
+      },
+      create: {
+        name: "New York",
+        normalizedName: "new york",
+      },
+    })
+
+    await prisma.cityWarehousePricingOverride.upsert({
       where: {
-        deliveryFeeId_warehouseId: {
-          deliveryFeeId: localDeliveryFee.id,
+        cityId_warehouseId: {
+          cityId: canonicalWarehouseCity.id,
           warehouseId: warehouse.id,
         },
       },
       update: {
-        isVisible: true,
-        isLocalFeeLink: true,
+        overrideLocalFee: localDeliveryFee.localFee ?? localDeliveryFee.fee,
+        isActive: true,
       },
       create: {
-        deliveryFeeId: localDeliveryFee.id,
+        cityId: canonicalWarehouseCity.id,
         warehouseId: warehouse.id,
-        isVisible: true,
-        isLocalFeeLink: true,
+        overrideLocalFee: localDeliveryFee.localFee ?? localDeliveryFee.fee,
+        isActive: true,
       },
     })
   }

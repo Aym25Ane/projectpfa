@@ -41,15 +41,16 @@ export const newOrderItemSchema = z.object({
 // Order edit validation
 export const editOrderSchema = z.object({
   id: z.number().int().positive(),
+  destinationCityId: z.number().int().positive().optional(),
+  pricingPolicyId: z.number().int().positive().nullable().optional(),
+  pricingSource: z.enum(["CITY_POLICY", "CITY_WAREHOUSE_OVERRIDE"]).optional(),
   customerId: z.number().int().positive().optional(),
   customerInfo: editCustomerInfoSchema,
   existingItems: z.array(editOrderItemSchema).optional().default([]),
   newItems: z.array(newOrderItemSchema).optional().default([]),
   removedItemIds: z.array(z.number().int().positive()).optional().default([]),
-  deliveryFeeId: z.number().int().positive(),
-  deliveryFeeAmount: z
-    .number()
-    .positive("Delivery fee amount must be positive"),
+  deliveryFeeId: z.number().int().positive().optional(),
+  deliveryFeeAmount: z.number().nonnegative().optional(),
   paymentMethod: z.enum([
     "CASH_ON_DELIVERY",
     "CASH",

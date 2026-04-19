@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Building2, Edit, Eye, Trash2 } from "lucide-react"
+import { Archive, Building2, Edit, Eye } from "lucide-react"
 
 import type { ColumnDef } from "@tanstack/react-table"
 import type { DeliveryCompanyWithStats } from "../types"
@@ -85,12 +85,12 @@ export function getDeliveryCompanyColumns({
       },
     },
     {
-      accessorKey: "_count.deliveryFees",
+      accessorKey: "_count.cities",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Cities" />
       ),
       cell: ({ row }) => {
-        const count = row.original._count.deliveryFees
+        const count = row.original._count.cities
         return (
           <Badge variant="outline">
             {count} {count === 1 ? "city" : "cities"}
@@ -184,10 +184,10 @@ export function getDeliveryCompanyColumns({
               variant="ghost"
               size="sm"
               onClick={() => onDelete(company)}
-              className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+              className="h-8 w-8 p-0"
             >
-              <Trash2 className="h-4 w-4" />
-              <span className="sr-only">Delete company</span>
+              <Archive className="h-4 w-4" />
+              <span className="sr-only">Archive company</span>
             </Button>
           </div>
         )

@@ -4,7 +4,7 @@ import * as React from "react"
 import { ProductStatus } from "@prisma/client"
 import { SelectTrigger } from "@radix-ui/react-select"
 import { toast } from "sonner"
-import { Download, Package, Trash2 } from "lucide-react"
+import { Archive, Download, Package } from "lucide-react"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
 import type { Table } from "@tanstack/react-table"
@@ -25,9 +25,9 @@ import {
   DataTableActionBarAction,
   DataTableActionBarSelection,
 } from "@/components/data-table/data-table-action-bar"
-import { deleteProducts, updateProductStatus } from "../_lib/actions"
+import { archiveProducts, updateProductStatus } from "../_lib/actions"
 
-const _actions = ["update-status", "export", "delete"] as const
+const _actions = ["update-status", "export", "archive"] as const
 
 type Action = (typeof _actions)[number]
 
@@ -80,10 +80,10 @@ export function ProductsTableActionBar({
     })
   }, [table])
 
-  const onProductDelete = React.useCallback(() => {
-    setCurrentAction("delete")
+  const onProductArchive = React.useCallback(() => {
+    setCurrentAction("archive")
     startTransition(async () => {
-      const { success, error } = await deleteProducts({
+      const { success, error } = await archiveProducts({
         ids: rows.map((row) => row.original.id),
       })
 
@@ -149,11 +149,11 @@ export function ProductsTableActionBar({
         <PermissionGate permission="products:delete">
           <DataTableActionBarAction
             size="icon"
-            tooltip={dictionary.actions.deleteProducts}
-            isPending={getIsActionPending("delete")}
-            onClick={onProductDelete}
+            tooltip="Archive selected products"
+            isPending={getIsActionPending("archive")}
+            onClick={onProductArchive}
           >
-            <Trash2 />
+            <Archive />
           </DataTableActionBarAction>
         </PermissionGate>
       </div>

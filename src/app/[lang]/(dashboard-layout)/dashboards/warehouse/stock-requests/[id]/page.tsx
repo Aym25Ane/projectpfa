@@ -167,7 +167,7 @@ async function StockRequestDetailsContent({
                 <p className="text-sm font-medium">Source Type</p>
                 <Badge variant="outline">
                   {stockRequest.sourceType === "MAIN_STOCK"
-                    ? "Main Stock"
+                    ? "Main Warehouse"
                     : "Warehouse Stock"}
                 </Badge>
               </div>
@@ -242,7 +242,7 @@ async function StockRequestDetailsContent({
                   }
                 >
                   {stockRequest.sourceType === "MAIN_STOCK"
-                    ? "Main Stock"
+                    ? "Main Warehouse"
                     : "Warehouse"}
                 </Badge>
               </div>

@@ -11,6 +11,7 @@ import type {
 import type { GetMainStockSchema, GetProductStockSchema } from "./validations"
 
 import { requirePermission } from "@/lib/authorize"
+import { getMainWarehouseId } from "@/lib/main-warehouse"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
@@ -31,8 +32,13 @@ export async function getMainStockStatistics(role: UserRole = "admin") {
   return await unstable_cache(
     async () => {
       try {
+        const mainWarehouseId = await getMainWarehouseId()
+
         // Get all main stock with basic aggregations
-        const stockAggregation = await db.mainStock.aggregate({
+        const stockAggregation = await db.warehouseStock.aggregate({
+          where: {
+            warehouseId: mainWarehouseId,
+          },
           _sum: {
             quantity: true,
             reservedQuantity: true,
@@ -43,13 +49,19 @@ export async function getMainStockStatistics(role: UserRole = "admin") {
         })
 
         // Get unique products count
-        const uniqueProducts = await db.mainStock.groupBy({
+        const uniqueProducts = await db.warehouseStock.groupBy({
+          where: {
+            warehouseId: mainWarehouseId,
+          },
           by: ["productVariantAssignmentId"],
         })
         const productsCount = uniqueProducts.length
 
         // Get stock with detailed info for status calculation
-        const stockWithProducts = await db.mainStock.findMany({
+        const stockWithProducts = await db.warehouseStock.findMany({
+          where: {
+            warehouseId: mainWarehouseId,
+          },
           include: {
             productVariantAssignment: {
               include: {
@@ -128,6 +140,8 @@ export async function getMainStockProducts(
   return await unstable_cache(
     async (): Promise<MainStockProductsResult> => {
       try {
+        const mainWarehouseId = await getMainWarehouseId()
+
         const page =
           Number.isFinite(input.page) && input.page > 0 ? input.page : 1
         const perPageRaw =
@@ -139,7 +153,7 @@ export async function getMainStockProducts(
         const perPage = Math.min(100, normalizedPerPage)
 
         // Build where clause
-        const where: any = {}
+        const where: any = { warehouseId: mainWarehouseId }
         const filters: any[] = []
 
         // Search filter
@@ -180,11 +194,11 @@ export async function getMainStockProducts(
         }
 
         if (filters.length > 0) {
-          where.AND = filters
+          where.AND = where.AND ? [...where.AND, ...filters] : filters
         }
 
         // Get stock data grouped by product
-        const stockData = await db.mainStock.findMany({
+        const stockData = await db.warehouseStock.findMany({
           where,
           include: {
             productVariantAssignment: {
@@ -374,6 +388,7 @@ export async function getProductStockDetails(input: GetProductStockSchema) {
     async () => {
       try {
         const { productId } = input
+        const mainWarehouseId = await getMainWarehouseId()
 
         // Get product basic info
         const product = await db.product.findUnique({
@@ -388,8 +403,9 @@ export async function getProductStockDetails(input: GetProductStockSchema) {
         }
 
         // Get all main stock for this product
-        const stockData = await db.mainStock.findMany({
+        const stockData = await db.warehouseStock.findMany({
           where: {
+            warehouseId: mainWarehouseId,
             productVariantAssignment: {
               productId,
             },
@@ -477,7 +493,7 @@ export async function getProductStockDetails(input: GetProductStockSchema) {
             categoryName: product.category.name,
             buyPrice: product.buyPrice,
           },
-          mainStock: {
+          mainWarehouseStock: {
             totalQuantity,
             totalReserved,
             availableQuantity: totalQuantity - totalReserved,

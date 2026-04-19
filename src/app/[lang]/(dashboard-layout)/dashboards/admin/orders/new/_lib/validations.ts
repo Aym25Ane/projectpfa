@@ -69,7 +69,10 @@ export const customerLookupSchema = z.object({
 
 // Order creation validation
 export const createOrderSchema = z.object({
-  warehouseId: z.number().int().positive(),
+  warehouseId: z.number().int().positive().optional(),
+  destinationCityId: z.number().int().positive().optional(),
+  pricingPolicyId: z.number().int().positive().nullable().optional(),
+  pricingSource: z.enum(["CITY_POLICY", "CITY_WAREHOUSE_OVERRIDE"]).optional(),
   customerId: z.number().int().positive().optional(),
   customerInfo: customerInfoSchema,
   items: z
@@ -77,14 +80,14 @@ export const createOrderSchema = z.object({
       z.object({
         productId: z.number().int().positive(),
         variantAssignmentId: z.number().int().positive(),
-        warehouseStockId: z.number().int().positive(),
+        warehouseStockId: z.number().int().positive().optional(),
         quantity: z.number().int().min(1),
         sellingPrice: z.number().positive(),
       })
     )
     .min(1, "At least one item is required"),
-  deliveryFeeId: z.number().int().positive(),
-  deliveryFeeAmount: z.number().positive(), // Actual delivery fee amount for stats
+  deliveryFeeId: z.number().int().positive().optional(),
+  deliveryFeeAmount: z.number().nonnegative().optional(), // Actual delivery fee amount for stats
   paymentMethod: z.enum(["CASH_ON_DELIVERY", "CREDIT_CARD", "BANK_TRANSFER"]),
   status: z
     .enum(["NOT_CONFIRMED", "FORCE_CONFIRMED", "CONFIRMED"])

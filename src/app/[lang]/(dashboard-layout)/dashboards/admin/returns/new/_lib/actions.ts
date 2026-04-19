@@ -6,6 +6,7 @@ import type { ReturnScanResult } from "../types"
 
 import { getSession } from "@/lib/auth"
 import { requirePermission } from "@/lib/authorize"
+import { getMainWarehouseId } from "@/lib/main-warehouse"
 import { db } from "@/lib/prisma"
 
 import { buildReturnItemFromVariant, getVariantStockByQRCode } from "./queries"
@@ -67,6 +68,7 @@ export async function processReturn(data: any) {
     }
 
     const validatedData = processReturnSchema.parse(data)
+    const mainWarehouseId = await getMainWarehouseId()
 
     type Allocation = {
       assignmentId: number
@@ -99,7 +101,17 @@ export async function processReturn(data: any) {
               customType: true,
             },
           },
-          mainStock: true,
+          warehouseStocks: {
+            where: {
+              warehouseId: mainWarehouseId,
+            },
+            select: {
+              id: true,
+              quantity: true,
+              reservedQuantity: true,
+            },
+            take: 1,
+          },
           purchases: {
             where: { status: "CONFIRMED" },
             include: {
@@ -112,12 +124,14 @@ export async function processReturn(data: any) {
         },
       })
 
-      if (!assignment || !assignment.mainStock || !assignment.product) {
-        throw new Error("Variant not available in main stock")
+      const mainWarehouseStock = assignment?.warehouseStocks[0]
+
+      if (!assignment || !mainWarehouseStock || !assignment.product) {
+        throw new Error("Variant not available in main warehouse")
       }
 
       const availableQuantity =
-        assignment.mainStock.quantity - assignment.mainStock.reservedQuantity
+        mainWarehouseStock.quantity - mainWarehouseStock.reservedQuantity
       if (availableQuantity < item.quantity) {
         throw new Error(
           `Only ${availableQuantity} units available for ${assignment.product.name}`
@@ -232,9 +246,12 @@ export async function processReturn(data: any) {
           })
         }
 
-        await tx.mainStock.update({
+        await tx.warehouseStock.update({
           where: {
-            productVariantAssignmentId: allocation.assignmentId,
+            warehouseId_productVariantAssignmentId: {
+              warehouseId: mainWarehouseId,
+              productVariantAssignmentId: allocation.assignmentId,
+            },
           },
           data: {
             quantity: {
@@ -248,8 +265,10 @@ export async function processReturn(data: any) {
             productVariantAssignmentId: allocation.assignmentId,
             type: "RETURN",
             quantity: -allocation.quantity,
-            fromLocation: "MAIN_STOCK",
-            toLocation: "MAIN_STOCK",
+            fromLocation: "WAREHOUSE",
+            fromWarehouseId: mainWarehouseId,
+            toLocation: "WAREHOUSE",
+            toWarehouseId: mainWarehouseId,
             userId: session.user.id,
             notes: `Return from batch ${returnBatch.id}: ${allocation.reason || "No reason provided"}`,
           },

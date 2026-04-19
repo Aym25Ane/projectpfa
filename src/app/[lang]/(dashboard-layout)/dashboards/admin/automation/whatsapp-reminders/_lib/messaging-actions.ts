@@ -445,7 +445,6 @@ export async function sendStockUpdateToGroups(
                 customType: true,
               },
             },
-            mainStock: true,
             warehouseStocks: warehouseId ? { where: { warehouseId } } : true,
           },
         },
@@ -502,8 +501,6 @@ export async function sendStockUpdateToGroups(
       // Second pass: populate data
       product.productVariantAssignments.forEach((assignment) => {
         const variant = assignment.productVariant
-        const mainQty = assignment.mainStock?.quantity ?? 0
-        const mainReserved = assignment.mainStock?.reservedQuantity ?? 0
         const warehouseQty = assignment.warehouseStocks.reduce(
           (sum, ws) => sum + ws.quantity,
           0
@@ -512,13 +509,7 @@ export async function sendStockUpdateToGroups(
           (sum, ws) => sum + (ws.reservedQuantity ?? 0),
           0
         )
-        // When warehouse is selected, only use warehouse stock
-        const available = warehouseId
-          ? Math.max(0, warehouseQty - warehouseReserved)
-          : Math.max(
-              0,
-              mainQty + warehouseQty - mainReserved - warehouseReserved
-            )
+        const available = Math.max(0, warehouseQty - warehouseReserved)
 
         if (variantType === "COLOR_SIZE" && variant.color && variant.size) {
           stockMatrix[variant.color.name][variant.size.name] = available

@@ -1,10 +1,11 @@
 "use server"
 
 import { unstable_cache } from "next/cache"
+import { auth } from "@/auth"
 
+import type { Prisma } from "@prisma/client"
 import type {
   CustomerWithHistory,
-  DeliveryFeeInfo,
   ProductStockForOrder,
   WarehouseForOrder,
 } from "../types"
@@ -12,6 +13,10 @@ import type {
 import { requirePermission } from "@/lib/authorize"
 import { evaluateForceConfirmRisk } from "@/lib/order-risk/engine"
 import { db } from "@/lib/prisma"
+import {
+  buildProductVisibilityWhere,
+  loadSellerVisibilityContext,
+} from "@/lib/seller-visibility"
 
 // Get warehouses available for order creation
 export async function getWarehousesForOrder(options?: {
@@ -26,6 +31,7 @@ export async function getWarehousesForOrder(options?: {
       const warehouses = await db.warehouse.findMany({
         where: {
           isActive: true,
+          isSystem: false,
           ...(sellerVisibleOnly ? { isVisibleToSeller: true } : {}),
         },
         include: {
@@ -673,140 +679,317 @@ export async function getCustomerByPhone(
   )()
 }
 
-// Get delivery fees for a warehouse (now includes all available cities)
-export async function getDeliveryFeesForWarehouse(
-  warehouseId: number
-): Promise<DeliveryFeeInfo[]> {
+export async function getCanonicalCitiesForOrder(input?: {
+  search?: string
+  limit?: number
+}) {
   await requirePermission("orders:view")
+
+  const search = input?.search?.trim()
+  const limit = Math.min(Math.max(input?.limit ?? 100, 1), 500)
 
   return await unstable_cache(
     async () => {
-      const deliveryFees = await db.deliveryFee.findMany({
+      const cities = await db.city.findMany({
         where: {
-          OR: [
-            { warehouses: { some: { warehouseId } } }, // Specific warehouse fees
-            { warehouses: { none: {} }, isDefault: true }, // Default fees for inter-city
-          ],
-        },
-        orderBy: { city: "asc" },
-        include: {
-          warehouses: true,
-        },
-      })
-
-      return deliveryFees.map((fee) => ({
-        id: fee.id,
-        city: fee.city,
-        fee: fee.fee,
-        warehouseId: fee.warehouses[0]?.warehouseId || null,
-        isDefault: fee.isDefault,
-        reference: fee.reference,
-      }))
-    },
-    [`delivery-fees-warehouse-${warehouseId}`],
-    {
-      revalidate: 3600, // 1 hour
-      tags: ["delivery-fees", `warehouse-${warehouseId}`],
-    }
-  )()
-}
-
-// Get available delivery cities for a warehouse (from its delivery company)
-export async function getDeliveryCitiesForWarehouse(
-  warehouseId: number
-): Promise<Array<{ city: string; fee: number; deliveryFeeId: number }>> {
-  await requirePermission("orders:view")
-
-  return await unstable_cache(
-    async () => {
-      // Get warehouse with its delivery company
-      const warehouse = await db.warehouse.findUnique({
-        where: { id: warehouseId },
-        select: {
-          deliveryCompanyId: true,
-          city: true,
-        },
-      })
-
-      if (!warehouse?.deliveryCompanyId) {
-        // Fallback to all cities if warehouse has no delivery company assigned
-        const cities = await db.deliveryFee.findMany({
-          where: {
-            OR: [
-              { warehouses: { some: { warehouseId } } },
-              { warehouses: { none: {} }, isDefault: true },
-            ],
-          },
-          select: {
-            id: true,
-            city: true,
-            fee: true,
-          },
-          orderBy: { city: "asc" },
-        })
-
-        return cities.map((c) => ({
-          city: c.city,
-          fee: c.fee,
-          deliveryFeeId: c.id,
-        }))
-      }
-
-      // Get cities from the warehouse's delivery company
-      const cities = await db.deliveryFee.findMany({
-        where: {
-          companyId: warehouse.deliveryCompanyId,
+          isActive: true,
+          ...(search
+            ? {
+                name: {
+                  contains: search,
+                  mode: "insensitive",
+                },
+              }
+            : {}),
         },
         select: {
           id: true,
-          city: true,
-          fee: true,
-        },
-        orderBy: { city: "asc" },
-      })
-
-      return cities.map((c) => ({
-        city: c.city,
-        fee: c.fee,
-        deliveryFeeId: c.id,
-      }))
-    },
-    [`delivery-cities-warehouse-${warehouseId}`],
-    {
-      revalidate: 3600, // 1 hour
-      tags: ["delivery-fees", `warehouse-${warehouseId}`, "delivery-companies"],
-    }
-  )()
-}
-
-// @deprecated Use getDeliveryCitiesForWarehouse instead
-// Get all available delivery cities (for combobox search)
-export async function getAllDeliveryCities(): Promise<
-  Array<{ city: string; totalFees: number }>
-> {
-  await requirePermission("orders:view")
-
-  return await unstable_cache(
-    async () => {
-      const cities = await db.deliveryFee.groupBy({
-        by: ["city"],
-        _count: {
-          id: true,
+          name: true,
         },
         orderBy: {
-          city: "asc",
+          name: "asc",
+        },
+        take: limit,
+      })
+
+      return cities
+    },
+    ["canonical-cities-order", search ?? "", String(limit)],
+    {
+      revalidate: 3600,
+      tags: ["cities", "delivery-fees"],
+    }
+  )()
+}
+
+export async function getSellerRoutableProductsForOrder(params: {
+  search?: string
+  category?: string
+  page?: number
+  limit?: number
+}) {
+  await requirePermission("orders:create")
+
+  const session = await auth()
+  if (!session?.user?.id) {
+    throw new Error("Unauthorized")
+  }
+
+  const sellerContext = await loadSellerVisibilityContext(session.user.id)
+
+  const search = params.search?.trim()
+  const category = params.category?.trim()
+  const page = params.page && params.page > 0 ? params.page : 1
+  const limit =
+    params.limit && params.limit > 0 ? Math.min(params.limit, 100) : 24
+
+  const visibleWarehouses = await db.warehouse.findMany({
+    where: {
+      isActive: true,
+      isVisibleToSeller: true,
+    },
+    select: { id: true },
+    orderBy: { id: "asc" },
+  })
+
+  const visibleWarehouseIds = visibleWarehouses.map((warehouse) => warehouse.id)
+
+  if (!visibleWarehouseIds.length) {
+    return {
+      products: [],
+      pagination: {
+        page,
+        limit,
+        total: 0,
+        totalPages: 0,
+      },
+    }
+  }
+
+  const cacheDescriptor = {
+    search,
+    category,
+    page,
+    limit,
+    sellerId: sellerContext.sellerId,
+    sellerType: sellerContext.sellerType,
+    warehouses: visibleWarehouseIds,
+  }
+
+  return await unstable_cache(
+    async () => {
+      const productFilters: Prisma.ProductWhereInput[] = [
+        buildProductVisibilityWhere(sellerContext),
+      ]
+
+      if (search) {
+        productFilters.push({
+          OR: [
+            { name: { contains: search, mode: "insensitive" } },
+            { code: { contains: search, mode: "insensitive" } },
+          ],
+        })
+      }
+
+      if (category) {
+        productFilters.push({
+          category: {
+            slug: category,
+          },
+        })
+      }
+
+      const productWhere: Prisma.ProductWhereInput =
+        productFilters.length === 1
+          ? productFilters[0]
+          : { AND: productFilters }
+
+      const stockRows = await db.warehouseStock.findMany({
+        where: {
+          warehouseId: {
+            in: visibleWarehouseIds,
+          },
+          productVariantAssignment: {
+            product: productWhere,
+          },
+        },
+        include: {
+          productVariantAssignment: {
+            include: {
+              product: {
+                include: {
+                  category: true,
+                  specialSellerPrices: {
+                    where: {
+                      sellerId: sellerContext.sellerId,
+                    },
+                    select: {
+                      price: true,
+                    },
+                  },
+                },
+              },
+              productVariant: {
+                include: {
+                  color: true,
+                  size: true,
+                  customType: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: {
+          id: "asc",
         },
       })
 
-      return cities.map((city) => ({
-        city: city.city,
-        totalFees: city._count.id,
-      }))
+      const productMap = new Map<
+        number,
+        {
+          id: number
+          name: string
+          code: string
+          categoryName: string
+          sellingPrice: number
+          image?: string
+          totalQuantity: number
+          availableQuantity: number
+          reservedQuantity: number
+          variantMap: Map<
+            number,
+            {
+              variantAssignmentId: number
+              variantId: number
+              variantName: string
+              sku: string
+              colorName?: string
+              colorHex?: string
+              sizeName?: string
+              sizeSortOrder?: number
+              customType?: string
+              customValue?: string
+              quantity: number
+              reservedQuantity: number
+              availableQuantity: number
+              lastMovementAt?: Date
+            }
+          >
+        }
+      >()
+
+      for (const stock of stockRows) {
+        const assignment = stock.productVariantAssignment
+        const product = assignment.product
+        const variant = assignment.productVariant
+
+        if (!productMap.has(product.id)) {
+          const specialSellerPrice =
+            product.specialSellerPrices?.[0]?.price ?? null
+          const effectiveSellingPrice =
+            specialSellerPrice ?? product.sellingPrice
+
+          productMap.set(product.id, {
+            id: product.id,
+            name: product.name,
+            code: product.code,
+            categoryName: product.category.name,
+            sellingPrice: effectiveSellingPrice,
+            image: product.images?.[0],
+            totalQuantity: 0,
+            availableQuantity: 0,
+            reservedQuantity: 0,
+            variantMap: new Map(),
+          })
+        }
+
+        const productEntry = productMap.get(product.id)
+        if (!productEntry) {
+          continue
+        }
+
+        const availableQuantity = stock.quantity - stock.reservedQuantity
+        productEntry.totalQuantity += stock.quantity
+        productEntry.reservedQuantity += stock.reservedQuantity
+        productEntry.availableQuantity += availableQuantity
+
+        const existingVariant = productEntry.variantMap.get(assignment.id)
+        if (existingVariant) {
+          existingVariant.quantity += stock.quantity
+          existingVariant.reservedQuantity += stock.reservedQuantity
+          existingVariant.availableQuantity += availableQuantity
+          if (
+            stock.updatedAt &&
+            (!existingVariant.lastMovementAt ||
+              stock.updatedAt > existingVariant.lastMovementAt)
+          ) {
+            existingVariant.lastMovementAt = stock.updatedAt
+          }
+        } else {
+          productEntry.variantMap.set(assignment.id, {
+            variantAssignmentId: assignment.id,
+            variantId: variant.id,
+            variantName: variant.name,
+            sku: variant.sku ?? "",
+            colorName: variant.color?.name,
+            colorHex: variant.color?.hexCode ?? undefined,
+            sizeName: variant.size?.name,
+            sizeSortOrder: variant.size?.sortOrder ?? undefined,
+            customType: variant.customType?.name,
+            customValue: variant.customValue ?? undefined,
+            quantity: stock.quantity,
+            reservedQuantity: stock.reservedQuantity,
+            availableQuantity,
+            lastMovementAt: stock.updatedAt,
+          })
+        }
+      }
+
+      const collator = new Intl.Collator(undefined, {
+        sensitivity: "base",
+        numeric: true,
+      })
+
+      const allProducts = Array.from(productMap.values())
+        .map((product) => ({
+          id: product.id,
+          name: product.name,
+          code: product.code,
+          categoryName: product.categoryName,
+          sellingPrice: product.sellingPrice,
+          image: product.image,
+          totalQuantity: product.totalQuantity,
+          availableQuantity: product.availableQuantity,
+          reservedQuantity: product.reservedQuantity,
+          variantCount: product.variantMap.size,
+          variants: Array.from(product.variantMap.values()),
+        }))
+        .sort((a, b) => collator.compare(a.name, b.name))
+
+      const total = allProducts.length
+      const totalPages = total === 0 ? 0 : Math.ceil(total / limit)
+      const offset = (page - 1) * limit
+      const products = allProducts.slice(offset, offset + limit)
+
+      return {
+        products,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages,
+        },
+      }
     },
-    ["delivery-cities-all"],
+    ["seller-routable-order-products", JSON.stringify(cacheDescriptor)],
     {
-      revalidate: 3600, // 1 hour
-      tags: ["delivery-fees"],
+      revalidate: 60,
+      tags: [
+        "warehouse-stock",
+        "products",
+        `seller-${sellerContext.sellerId}`,
+        ...visibleWarehouseIds.map((warehouseId) => `warehouse-${warehouseId}`),
+      ],
     }
   )()
 }

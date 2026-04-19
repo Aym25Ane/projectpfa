@@ -87,11 +87,7 @@ export function ProductHeader({
     return ratingNotSetTemplate ?? ""
   })()
 
-  const allWarehousesLabel = dictionary.scope.allWarehouses
-  const warehousePrefix = dictionary.scope.warehousePrefix
-  const scopeLabel = product.selectedWarehouseId
-    ? `${warehousePrefix}: ${product.selectedWarehouseName ?? "Selected"}`
-    : allWarehousesLabel
+  const scopeLabel = dictionary.scope.allWarehouses
 
   // Seller actions
   const shareProductUrl = async () => {

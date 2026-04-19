@@ -43,9 +43,16 @@ export interface CustomerInfo {
   phone: string
   address: string
   city: string
+  cityId?: number
   notes?: string
   deliveryFeeId?: number
   deliveryFee?: number
+  routedWarehouseId?: number
+  routedWarehouseName?: string
+  routedDeliveryType?: "LOCAL" | "INTER_CITY"
+  routedIsLocal?: boolean
+  pricingPolicyId?: number | null
+  pricingSource?: "CITY_POLICY" | "CITY_WAREHOUSE_OVERRIDE"
   riskDecision?: "NORMAL" | "FORCE_CONFIRMED"
   riskReasons?: string[]
 }
@@ -89,6 +96,7 @@ export interface CustomerWithHistory {
 export interface DeliveryFeeInfo {
   id: number
   city: string
+  cityId?: number | null
   fee: number
   warehouseId: number | null
   isDefault?: boolean
@@ -97,11 +105,15 @@ export interface DeliveryFeeInfo {
 
 // Order creation data
 export interface CreateOrderData {
-  warehouseId: number
+  warehouseId?: number
+  destinationCityId?: number
+  pricingPolicyId?: number | null
+  pricingSource?: "CITY_POLICY" | "CITY_WAREHOUSE_OVERRIDE"
   customerId?: number // If existing customer
   customerInfo: CustomerInfo // If new customer
   items: OrderCartItem[]
-  deliveryFeeId: number
+  deliveryFeeId?: number
+  deliveryFeeAmount?: number
   paymentMethod: PaymentMethod
   notes?: string
 }
@@ -155,7 +167,11 @@ export interface ManualOrderItem {
 export interface OrderCreationResult {
   success: boolean
   orderId?: number
+  orderIds?: number[]
   orderNumber?: string
+  orderNumbers?: string[]
+  splitCount?: number
+  splitGroupId?: string
   totalItems?: number
   totalValue?: number
   deliveryFeeAmount?: number

@@ -10,6 +10,7 @@ import type {
 } from "../types"
 
 import { requirePermission } from "@/lib/authorize"
+import { getMainWarehouseId } from "@/lib/main-warehouse"
 import { db } from "@/lib/prisma"
 
 const QR_CODE_DELIMITER = "-"
@@ -72,6 +73,8 @@ async function fetchVariantAssignmentByQRCode(qrCode: string) {
     return null
   }
 
+  const mainWarehouseId = await getMainWarehouseId()
+
   const { assignmentId, variantId, productCode } = parsed
 
   return db.productVariantAssignment.findFirst({
@@ -92,7 +95,17 @@ async function fetchVariantAssignmentByQRCode(qrCode: string) {
           customType: true,
         },
       },
-      mainStock: true,
+      warehouseStocks: {
+        where: {
+          warehouseId: mainWarehouseId,
+        },
+        select: {
+          id: true,
+          quantity: true,
+          reservedQuantity: true,
+        },
+        take: 1,
+      },
       purchases: {
         where: { status: "CONFIRMED" },
         select: {
@@ -136,12 +149,13 @@ export async function getVariantStockByQRCode(
 
   noStore()
   const assignment = await fetchVariantAssignmentByQRCode(qrCode)
-  if (!assignment || !assignment.mainStock || !assignment.product) {
+  const mainWarehouseStock = assignment?.warehouseStocks[0]
+  if (!assignment || !mainWarehouseStock || !assignment.product) {
     return null
   }
 
   const availableQuantity =
-    assignment.mainStock.quantity - assignment.mainStock.reservedQuantity
+    mainWarehouseStock.quantity - mainWarehouseStock.reservedQuantity
 
   if (availableQuantity <= 0) {
     return null
@@ -175,12 +189,15 @@ async function fetchReturnProductSummaries({
   limit,
   search,
 }: ProductSummaryQueryOptions): Promise<VariantStockSummary[]> {
+  const mainWarehouseId = await getMainWarehouseId()
+
   const whereConditions: Prisma.ProductWhereInput = {
     productVariantAssignments: {
       some: {
         isActive: true,
-        mainStock: {
-          is: {
+        warehouseStocks: {
+          some: {
+            warehouseId: mainWarehouseId,
             quantity: {
               gt: 0,
             },
@@ -211,8 +228,9 @@ async function fetchReturnProductSummaries({
       productVariantAssignments: {
         where: {
           isActive: true,
-          mainStock: {
-            is: {
+          warehouseStocks: {
+            some: {
+              warehouseId: mainWarehouseId,
               quantity: {
                 gt: 0,
               },
@@ -220,7 +238,16 @@ async function fetchReturnProductSummaries({
           },
         },
         include: {
-          mainStock: true,
+          warehouseStocks: {
+            where: {
+              warehouseId: mainWarehouseId,
+            },
+            select: {
+              quantity: true,
+              reservedQuantity: true,
+            },
+            take: 1,
+          },
           productVariant: {
             include: {
               color: true,
@@ -248,7 +275,7 @@ async function fetchReturnProductSummaries({
     let variantCount = 0
 
     for (const assignment of product.productVariantAssignments) {
-      const stock = assignment.mainStock
+      const stock = assignment.warehouseStocks[0]
       if (!stock) {
         continue
       }
@@ -341,8 +368,10 @@ export async function getProductVariantsForReturn(productId: number): Promise<{
 
   try {
     noStore()
-    const stocks = await db.mainStock.findMany({
+    const mainWarehouseId = await getMainWarehouseId()
+    const stocks = await db.warehouseStock.findMany({
       where: {
+        warehouseId: mainWarehouseId,
         productVariantAssignment: {
           productId,
           isActive: true,

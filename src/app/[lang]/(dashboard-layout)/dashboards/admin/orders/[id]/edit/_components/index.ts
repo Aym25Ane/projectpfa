@@ -1,8 +1,5 @@
 export { EditOrderProgress } from "./edit-order-progress"
 export { EditOrderCartTable } from "./edit-order-cart-table"
-export { EditProductSelectionStep } from "./edit-product-selection-step"
 export { EditOrderQRScanner } from "./edit-order-qr-scanner"
 export { EditOrderProductGrid } from "./edit-order-product-grid"
-export { EditCustomerInfoStep } from "./edit-customer-info-step"
-export { EditOrderSummaryStep } from "./edit-order-summary-step"
 export { SinglePageOrderEdit } from "./single-page-order-edit"

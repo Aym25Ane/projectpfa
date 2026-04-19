@@ -42,8 +42,9 @@ import { Switch } from "@/components/ui/switch"
 import { updateDeliveryFee } from "../_lib/actions"
 import { updateDeliveryFeeSchema } from "../_lib/validations"
 
-interface UpdateDeliveryFeeSheetProps
-  extends React.ComponentPropsWithRef<typeof Sheet> {
+interface UpdateDeliveryFeeSheetProps extends React.ComponentPropsWithRef<
+  typeof Sheet
+> {
   deliveryFee: DeliveryFeeWithRelations | null
   warehouses: Warehouse[]
 }
@@ -77,7 +78,8 @@ export function UpdateDeliveryFeeSheet({
         id: deliveryFee.id,
         reference: deliveryFee.reference,
         city: deliveryFee.city,
-        warehouseIds: deliveryFee.warehouses?.map((w) => w.warehouseId) ?? [],
+        warehouseIds:
+          deliveryFee.linkedWarehouses?.map((w) => w.warehouseId) ?? [],
         fee: deliveryFee.fee,
         localFee: deliveryFee.localFee ?? undefined,
         returnFee: deliveryFee.returnFee,
@@ -113,7 +115,11 @@ export function UpdateDeliveryFeeSheet({
           <div className="flex items-center justify-between">
             <SheetTitle>Update delivery fee</SheetTitle>
             <SheetClose asChild>
-              <Button variant="ghost" size="icon" className="size-8 rounded-full">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8 rounded-full"
+              >
                 <X className="size-4" />
                 <span className="sr-only">Close</span>
               </Button>

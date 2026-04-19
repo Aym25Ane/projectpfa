@@ -3,7 +3,7 @@
 import * as React from "react"
 import { SelectTrigger } from "@radix-ui/react-select"
 import { toast } from "sonner"
-import { Download, Trash2, UserCheck } from "lucide-react"
+import { Archive, Download, UserCheck } from "lucide-react"
 
 import type { Table } from "@tanstack/react-table"
 import type { UserWithRoles } from "./users-table-columns"
@@ -23,10 +23,10 @@ import {
   DataTableActionBarAction,
   DataTableActionBarSelection,
 } from "@/components/data-table/data-table-action-bar"
-import { deleteUsers, updateUsers } from "../_lib/actions"
+import { archiveUsers, updateUsers } from "../_lib/actions"
 import { SELLER_TYPE_LABELS } from "../_lib/constants"
 
-const _actions = ["update-verification", "export", "delete"] as const
+const _actions = ["update-verification", "export", "archive"] as const
 
 type Action = (typeof _actions)[number]
 
@@ -79,10 +79,10 @@ export function UsersTableActionBar({ table }: UsersTableActionBarProps) {
     })
   }, [table])
 
-  const onUserDelete = React.useCallback(() => {
-    setCurrentAction("delete")
+  const onUserArchive = React.useCallback(() => {
+    setCurrentAction("archive")
     startTransition(async () => {
-      const { error } = await deleteUsers({
+      const { data, error } = await archiveUsers({
         ids: rows.map((row) => row.original.id),
       })
 
@@ -91,7 +91,7 @@ export function UsersTableActionBar({ table }: UsersTableActionBarProps) {
         return
       }
       table.toggleAllRowsSelected(false)
-      toast.success("Users deleted")
+      toast.success(`${data?.archivedCount ?? rows.length} user(s) archived`)
     })
   }, [rows, table])
 
@@ -139,11 +139,11 @@ export function UsersTableActionBar({ table }: UsersTableActionBarProps) {
         <PermissionGate permission="users:manage">
           <DataTableActionBarAction
             size="icon"
-            tooltip="Delete users"
-            isPending={getIsActionPending("delete")}
-            onClick={onUserDelete}
+            tooltip="Archive users"
+            isPending={getIsActionPending("archive")}
+            onClick={onUserArchive}
           >
-            <Trash2 />
+            <Archive />
           </DataTableActionBarAction>
         </PermissionGate>
       </div>

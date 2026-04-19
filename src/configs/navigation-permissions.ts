@@ -314,8 +314,16 @@ export const ALL_NAVIGATION_PERMISSIONS = [
   { name: "returns:create", module: "returns", description: "Create returns" },
 
   // Stock
-  { name: "stock:view", module: "stock", description: "View main stock" },
-  { name: "stock:manage", module: "stock", description: "Manage main stock" },
+  {
+    name: "stock:view",
+    module: "stock",
+    description: "View main warehouse stock",
+  },
+  {
+    name: "stock:manage",
+    module: "stock",
+    description: "Manage main warehouse stock",
+  },
   {
     name: "stock:transfer",
     module: "stock",

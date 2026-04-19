@@ -4,6 +4,7 @@ import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import {
+  Archive,
   ArrowUpRight,
   Edit,
   ExternalLink,
@@ -11,7 +12,6 @@ import {
   MapPin,
   MoreVertical,
   Settings2,
-  Trash2,
   Truck,
   Warehouse,
   Webhook,
@@ -181,10 +181,9 @@ export function DeliveryCompanyCard({
                   setMenuOpen(false)
                   setTimeout(() => onDelete(company), 0)
                 }}
-                className="text-destructive focus:text-destructive"
               >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
+                <Archive className="mr-2 h-4 w-4" />
+                Archive
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -205,7 +204,7 @@ export function DeliveryCompanyCard({
           <span className="flex items-center gap-1.5">
             <MapPin className="h-3.5 w-3.5 shrink-0" />
             <span className="font-semibold text-foreground">
-              {company._count.deliveryFees}
+              {company._count.cities}
             </span>
             <span>cities</span>
           </span>

@@ -30,20 +30,17 @@ import { OrderNotesForm } from "./order-notes-form"
 import { OrderProductDialog } from "./order-product-dialog"
 import { OrderProductGrid } from "./order-product-grid"
 import { OrderQRScanner } from "./order-qr-scanner"
-import { WarehouseSelector } from "./warehouse-selector"
 
 interface SinglePageOrderCreationProps {
-  warehouses: WarehouseForOrder[]
+  warehouses?: WarehouseForOrder[]
   redirectUrl?: string
 }
 
 export function SinglePageOrderCreation({
-  warehouses,
   redirectUrl = "/dashboards/admin/orders/new-orders",
 }: SinglePageOrderCreationProps) {
   const route = useRouter()
   // State
-  const [selectedWarehouseId, setSelectedWarehouseId] = React.useState<number>()
   const [customerInfo, setCustomerInfo] = React.useState<CustomerInfo | null>(
     null
   )
@@ -62,17 +59,8 @@ export function SinglePageOrderCreation({
   >(null)
   const [isProductDialogOpen, setIsProductDialogOpen] = React.useState(false)
 
-  // Set first warehouse as default
-  React.useEffect(() => {
-    if (warehouses.length > 0 && !selectedWarehouseId) {
-      setSelectedWarehouseId(warehouses[0].id)
-    }
-  }, [warehouses, selectedWarehouseId])
-
   // Derived state
-  const selectedWarehouse = selectedWarehouseId
-    ? warehouses.find((w) => w.id === selectedWarehouseId)
-    : undefined
+  const routedWarehouseId = customerInfo?.routedWarehouseId
   const isCustomerInfoComplete =
     customerInfo &&
     customerInfo.name &&
@@ -83,6 +71,14 @@ export function SinglePageOrderCreation({
   const totalValue = cartItems.reduce(
     (sum, item) => sum + item.customPrice * item.quantity,
     0
+  )
+  const routeItems = React.useMemo(
+    () =>
+      cartItems.map((item) => ({
+        variantAssignmentId: item.variantAssignmentId,
+        quantity: item.quantity,
+      })),
+    [cartItems]
   )
   const deliveryFee = customerInfo?.deliveryFee || 0
   const finalTotal = totalValue
@@ -98,8 +94,8 @@ export function SinglePageOrderCreation({
   )
   const sellerProfit = totalSellingPrice - totalCostPrice - deliveryFee
 
-  // Can show products only after warehouse and customer info are complete
-  const canShowProducts = selectedWarehouseId && isCustomerInfoComplete
+  // Can show products only after customer info and route preview are complete
+  const canShowProducts = routedWarehouseId && isCustomerInfoComplete
 
   // Show products automatically when conditions are met (only once)
   const [hasAutoShown, setHasAutoShown] = React.useState(false)
@@ -109,13 +105,6 @@ export function SinglePageOrderCreation({
       setHasAutoShown(true)
     }
   }, [canShowProducts, isProductsVisible, hasAutoShown])
-
-  // Handle warehouse selection
-  const handleWarehouseSelect = (warehouseId: number) => {
-    setSelectedWarehouseId(warehouseId)
-    // Clear cart when warehouse changes
-    setCartItems([])
-  }
 
   // Handle customer info completion
   const handleCustomerInfoComplete = React.useCallback((info: CustomerInfo) => {
@@ -168,7 +157,7 @@ export function SinglePageOrderCreation({
 
   // Handle order creation
   const handleCreateOrder = async () => {
-    if (!selectedWarehouseId || !customerInfo || cartItems.length === 0) {
+    if (!customerInfo || !customerInfo.cityId || cartItems.length === 0) {
       toast({
         title: "Missing Information",
         description:
@@ -182,7 +171,8 @@ export function SinglePageOrderCreation({
     try {
       // Create the order data to match the existing action schema
       const orderData = {
-        warehouseId: selectedWarehouseId,
+        warehouseId: customerInfo.routedWarehouseId,
+        destinationCityId: customerInfo.cityId,
         customerId: customerInfo.id, // If existing customer
         customerInfo: {
           phone: customerInfo.phone,
@@ -194,12 +184,13 @@ export function SinglePageOrderCreation({
         items: cartItems.map((item) => ({
           productId: item.productId,
           variantAssignmentId: item.variantAssignmentId,
-          warehouseStockId: item.warehouseStockId,
           quantity: item.quantity,
           sellingPrice: item.customPrice, // Use the custom price set by seller
         })),
-        deliveryFeeId: customerInfo.deliveryFeeId || 1, // Use delivery fee ID from customer info
-        deliveryFeeAmount: customerInfo.deliveryFee || 0, // Add the calculated delivery fee amount
+        deliveryFeeId: customerInfo.deliveryFeeId,
+        deliveryFeeAmount: customerInfo.deliveryFee,
+        pricingPolicyId: customerInfo.pricingPolicyId,
+        pricingSource: customerInfo.pricingSource,
         paymentMethod: "CASH_ON_DELIVERY" as const, // Default for now
         status: isConfirmed
           ? ("CONFIRMED" as const)
@@ -265,20 +256,12 @@ export function SinglePageOrderCreation({
       <div className="space-y-6">
         {/* Main Content */}
         <div className="space-y-6">
-          {/* Step 1: Warehouse Selection */}
-
-          <WarehouseSelector
-            warehouses={warehouses}
-            selectedWarehouseId={selectedWarehouseId}
-            onSelect={handleWarehouseSelect}
-          />
-
-          {/* Step 2: Customer Information */}
+          {/* Step 1: Customer Information */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <User className="h-5 w-5" />
-                2. Customer Information
+                1. Customer Information
                 {isCustomerInfoComplete && (
                   <Badge variant="secondary" className="ml-auto">
                     <CheckCircle2 className="h-3 w-3 mr-1" />
@@ -289,19 +272,18 @@ export function SinglePageOrderCreation({
             </CardHeader>
             <CardContent>
               <CustomerInfoForm
-                warehouseId={selectedWarehouseId}
+                routeItems={routeItems}
                 onCustomerInfoComplete={handleCustomerInfoComplete}
-                disabled={!selectedWarehouseId}
               />
             </CardContent>
           </Card>
 
-          {/* Step 3: Product Selection */}
+          {/* Step 2: Product Selection */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Package className="h-5 w-5" />
-                3. Select Products
+                2. Select Products
                 {cartItems.length > 0 && (
                   <Badge variant="secondary" className="ml-auto">
                     {totalItems} items
@@ -360,7 +342,7 @@ export function SinglePageOrderCreation({
 
                   <TabsContent value="scanner" className="mt-6">
                     <OrderQRScanner
-                      warehouseId={selectedWarehouseId!}
+                      warehouseId={routedWarehouseId!}
                       onItemScanned={handleItemScanned}
                       cartItems={cartItems}
                       isProcessing={false}
@@ -369,7 +351,7 @@ export function SinglePageOrderCreation({
 
                   <TabsContent value="manual" className="mt-6">
                     <OrderProductGrid
-                      warehouseId={selectedWarehouseId!}
+                      warehouseId={routedWarehouseId!}
                       cartItems={cartItems}
                       onViewProductDetails={handleViewProductDetails}
                     />
@@ -379,7 +361,7 @@ export function SinglePageOrderCreation({
                 {/* Product Details Dialog */}
                 <OrderProductDialog
                   productId={selectedProductId}
-                  warehouseId={selectedWarehouseId!}
+                  warehouseId={routedWarehouseId!}
                   isOpen={isProductDialogOpen}
                   onClose={handleCloseProductDialog}
                   cartItems={cartItems}
@@ -392,21 +374,20 @@ export function SinglePageOrderCreation({
                 <div className="text-center py-8 text-muted-foreground">
                   <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
                   <p>
-                    Complete warehouse selection and customer information to
-                    enable product selection
+                    Complete customer information to enable product selection
                   </p>
                 </div>
               </CardContent>
             )}
           </Card>
 
-          {/* Step 4: Order Cart */}
+          {/* Step 3: Order Cart */}
           {cartItems.length > 0 && (
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <ShoppingCart className="h-5 w-5" />
-                  4. Order Items
+                  3. Order Items
                   <Badge variant="secondary" className="ml-auto">
                     {totalItems} items
                   </Badge>
@@ -426,11 +407,11 @@ export function SinglePageOrderCreation({
             </Card>
           )}
 
-          {/* Step 5: Order Notes & Status */}
+          {/* Step 4: Order Notes & Status */}
           {cartItems.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle>5. Order Notes & Status</CardTitle>
+                <CardTitle>4. Order Notes & Status</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <OrderNotesForm value={orderNotes} onChange={setOrderNotes} />
@@ -484,7 +465,7 @@ export function SinglePageOrderCreation({
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Warehouse:</span>
                       <span className="font-medium">
-                        {selectedWarehouse?.name || "Not selected"}
+                        {customerInfo?.routedWarehouseName || "Not resolved"}
                       </span>
                     </div>
                     <div className="flex justify-between text-sm">

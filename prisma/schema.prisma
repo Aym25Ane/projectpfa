@@ -204,6 +204,10 @@ model User {
   // Content Hub
   authoredContent     Content[]            @relation("ContentAuthor")
   contentReadReceipts ContentReadReceipt[] @relation("ContentReads")
+
+  // Split orders
+  splitOrderGroupsOwned   OrderSplitGroup[] @relation("SellerSplitOrderGroups")
+  splitOrderGroupsCreated OrderSplitGroup[] @relation("SplitOrderGroupCreator")
 }
 
 model Account {
@@ -436,6 +440,9 @@ model Warehouse {
   city      String
   isActive  Boolean  @default(true)
   isVisibleToSeller Boolean @default(true)
+  routingPriority Int @default(0)
+  isSystem Boolean @default(false)
+  systemType WarehouseSystemType? @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -451,7 +458,8 @@ model Warehouse {
   stockMovementsFrom StockMovement[]  @relation("FromWarehouse")
   orders             Order[] // Orders fulfilled from this warehouse
   barcodes           Barcode[] // Barcodes currently in this warehouse
-  deliveryFees       DeliveryFeeWarehouse[] // Cities linked to this warehouse for local fees (many-to-many)
+  cityPolicies       CityWarehousePolicy[]
+  cityPricingOverrides CityWarehousePricingOverride[]
 
   // Stock Request System Relations
   stockRequestsRequesting StockRequest[] @relation("RequestingWarehouse") // Requests made by this warehouse
@@ -474,6 +482,12 @@ model Warehouse {
   // Internal Delivery Personnel System
   deliveryPersonnel  DeliveryPersonnel[]  @relation("WarehouseDeliveryPersonnel")
   internalDeliveries InternalDelivery[]   @relation("WarehouseInternalDeliveries")
+
+  @@index([isSystem])
+}
+
+enum WarehouseSystemType {
+  MAIN
 }
 
 model Category {
@@ -971,11 +985,106 @@ model DeliveryCompany {
   // Relations
   warehouses   Warehouse[] // Warehouses using this company
   deliveryFees DeliveryFee[] // Cities/fees for this company
+  cities       DeliveryCompanyCity[]
 
   // Delivery List Relations
   statuses       DeliveryCompanyStatus[] // All statuses from this company
   deliveryOrders DeliveryOrder[] // Orders being delivered by this company
   webhookLogs    DeliveryWebhookLog[] // Webhook audit logs
+}
+
+model City {
+  id             Int      @id @default(autoincrement())
+  name           String
+  normalizedName String   @unique
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  deliveryFees   DeliveryFee[]
+  companyCities  DeliveryCompanyCity[]
+  warehousePolicies CityWarehousePolicy[]
+  pricingPolicies CityPricingPolicy[]
+  warehousePricingOverrides CityWarehousePricingOverride[]
+  orders         Order[]
+  splitOrderGroups OrderSplitGroup[]
+
+  @@index([isActive])
+}
+
+model CityWarehousePolicy {
+  id          Int      @id @default(autoincrement())
+  cityId      Int
+  warehouseId Int
+  isVisible   Boolean  @default(true)
+  isEligible  Boolean  @default(true)
+  priority    Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  city      City      @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([cityId, warehouseId])
+  @@index([warehouseId, isVisible, isEligible])
+  @@index([cityId, isVisible, isEligible])
+}
+
+model CityPricingPolicy {
+  id            Int              @id @default(autoincrement())
+  cityId        Int
+  pricingModel  CityPricingModel @default(FLAT)
+  baseFee       Float
+  localFee      Float?
+  returnFee     Float            @default(0)
+  currency      String           @default("MAD")
+  isActive      Boolean          @default(true)
+  effectiveFrom DateTime         @default(now())
+  effectiveTo   DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  city   City    @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@index([cityId, isActive, effectiveFrom])
+}
+
+model CityWarehousePricingOverride {
+  id               Int      @id @default(autoincrement())
+  cityId           Int
+  warehouseId      Int
+  overrideFee      Float?
+  overrideLocalFee Float?
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  city      City      @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([cityId, warehouseId])
+  @@index([cityId, isActive])
+  @@index([warehouseId, isActive])
+}
+
+model DeliveryCompanyCity {
+  id             Int      @id @default(autoincrement())
+  companyId      Int
+  cityId         Int
+  externalCityId String?
+  externalName   String?
+  isActive       Boolean  @default(true)
+  lastSyncedAt   DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  company DeliveryCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  city    City            @relation(fields: [cityId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, cityId])
+  @@index([companyId, isActive])
+  @@index([cityId, isActive])
 }
 
 // ============ DELIVERY COMPANY EXTERNAL STATUSES ============
@@ -1184,11 +1293,12 @@ model DeliveryFee {
 
   // Link to delivery company
   companyId Int? // Which delivery company (nullable for backward compatibility)
+  cityId    Int? // Canonical city identity for warehouse-agnostic routing
 
   city           String // Destination city name
   externalCityId String? // External city ID from delivery company (e.g., Ozone city ID)
   fee            Float // Inter-city delivery fee amount
-  localFee       Float? // Local delivery fee (when any linked warehouse.city == deliveryFee.city)
+  localFee       Float? // Transitional provider-local fee field; city policy is authoritative
   returnFee      Float // Return fee amount
   isDefault      Boolean      @default(false) // Default fee for inter-city deliveries
   deliveryType   DeliveryType @default(INTER_CITY) // Explicit delivery type
@@ -1197,48 +1307,29 @@ model DeliveryFee {
 
   // Relations
   company    DeliveryCompany?       @relation(fields: [companyId], references: [id])
-  warehouses DeliveryFeeWarehouse[] // Many-to-many: warehouses linked to this city for local fees
+  canonicalCity City?               @relation(fields: [cityId], references: [id])
   orders     Order[] // Orders using this delivery fee
 
   @@unique([city, companyId, deliveryType])
   @@index([companyId])
-}
-
-// Junction table for DeliveryFee and Warehouse (many-to-many)
-// Links cities to warehouses for TWO independent purposes:
-//   1. Local fee linking (isLocalFeeLink=true) — set from delivery fee form,
-//      means "apply local delivery fee when shipping from this warehouse to this city".
-//   2. City visibility (isVisible) — set from warehouse management page,
-//      controls which cities appear in the order city selector per warehouse.
-model DeliveryFeeWarehouse {
-  id            Int @id @default(autoincrement())
-  deliveryFeeId Int
-  warehouseId   Int
-
-  // Admin can hide/show specific cities per warehouse.
-  // When false the city is excluded from order city selector for that warehouse.
-  isVisible Boolean @default(true)
-
-  // When true, this row was created from the delivery fee form to link a warehouse
-  // for local fee calculation. When false (default), the row exists only for
-  // city visibility control from the warehouse management page.
-  isLocalFeeLink Boolean @default(false)
-
-  createdAt DateTime @default(now())
-
-  // Relations
-  deliveryFee DeliveryFee @relation(fields: [deliveryFeeId], references: [id], onDelete: Cascade)
-  warehouse   Warehouse   @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
-
-  @@unique([deliveryFeeId, warehouseId])
-  @@index([deliveryFeeId])
-  @@index([warehouseId])
+  @@index([cityId])
 }
 
 // Delivery Type Enum for clarity
 enum DeliveryType {
   LOCAL // Same city delivery (warehouse.city == deliveryFee.city)
   INTER_CITY // Different city delivery (warehouse.city != deliveryFee.city or warehouseId is null)
+}
+
+enum CityPricingModel {
+  FLAT
+  FUTURE_DISTANCE
+  FUTURE_ZONE
+}
+
+enum OrderPricingSource {
+  CITY_POLICY
+  CITY_WAREHOUSE_OVERRIDE
 }
 
 //--------------------------------------- orders -------------------------------------------
@@ -1253,10 +1344,31 @@ model Customer {
   updatedAt       DateTime @updatedAt
   orders          Order[]
   riskAssessments OrderRiskAssessment[]
+  splitOrderGroups OrderSplitGroup[] @relation("CustomerSplitOrderGroups")
 
   // POS relations
   posSales    POSSale[]
   loyaltyCard LoyaltyCard?
+}
+
+model OrderSplitGroup {
+  id                String   @id @default(cuid())
+  sellerId          String
+  customerId        Int?
+  destinationCityId Int?
+  createdById       String?
+  notes             String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  seller          User      @relation("SellerSplitOrderGroups", fields: [sellerId], references: [id], onDelete: Cascade)
+  customer        Customer? @relation("CustomerSplitOrderGroups", fields: [customerId], references: [id], onDelete: SetNull)
+  destinationCity City?     @relation(fields: [destinationCityId], references: [id], onDelete: SetNull)
+  createdBy       User?     @relation("SplitOrderGroupCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  orders          Order[]
+
+  @@index([sellerId, createdAt])
+  @@index([destinationCityId, createdAt])
 }
 
 model Order {
@@ -1265,6 +1377,12 @@ model Order {
   sellerId          String // Foreign key to User (seller role)
   customerId        Int // Foreign key to Customer
   address           String // Delivery address
+  destinationCityId Int?
+  destinationCityName String?
+  pricingPolicyId  Int?
+  pricingSource    OrderPricingSource?
+  routingDecision  Json?
+  splitGroupId     String?
   deliveryFeeId     Int // Foreign key to DeliveryFee table
   deliveryFeeAmount Float // Actual delivery fee amount (for stats/benefits calculation)
   totalPrice        Float // Total price of products only (no delivery fee)
@@ -1284,6 +1402,9 @@ model Order {
   orderItems           OrderItem[] // Link to OrderItems (all from same warehouse)
   seller               User        @relation(fields: [sellerId], references: [id])
   customer             Customer    @relation(fields: [customerId], references: [id])
+  destinationCity      City?       @relation(fields: [destinationCityId], references: [id])
+  pricingPolicy        CityPricingPolicy? @relation(fields: [pricingPolicyId], references: [id])
+  splitGroup           OrderSplitGroup?   @relation(fields: [splitGroupId], references: [id], onDelete: SetNull)
   deliveryFee          DeliveryFee @relation(fields: [deliveryFeeId], references: [id])
   fulfillmentWarehouse Warehouse   @relation(fields: [fulfillmentWarehouseId], references: [id])
 
@@ -1307,6 +1428,8 @@ model Order {
 
   @@index([customerId, status, createdAt])
   @@index([sellerId, status, createdAt])
+  @@index([pricingPolicyId])
+  @@index([splitGroupId])
 }
 
 // Update OrderItem model for warehouse-based order fulfillment

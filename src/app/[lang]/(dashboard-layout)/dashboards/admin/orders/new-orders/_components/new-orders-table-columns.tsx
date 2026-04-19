@@ -255,7 +255,7 @@ export function getNewOrdersTableColumns({
     {
       id: "cityDelivery",
       accessorFn: (row) =>
-        `${row.deliveryFee.city} (${formatPrice(row.deliveryFeeAmount)})`,
+        `${row.destinationCityName ?? "Unknown city"} (${formatPrice(row.deliveryFeeAmount)})`,
       header: ({ column }) => (
         <DataTableColumnHeader
           column={column}
@@ -264,7 +264,7 @@ export function getNewOrdersTableColumns({
       ),
       cell: ({ row }) => (
         <span className="whitespace-nowrap text-sm">
-          {row.original.deliveryFee.city}
+          {row.original.destinationCityName ?? "Unknown city"}
         </span>
       ),
       enableColumnFilter: true,

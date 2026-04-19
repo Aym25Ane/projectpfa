@@ -38,8 +38,10 @@ import {
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
 
 // Extend the base row action for warehouse-specific actions
-interface WarehouseStockRequestRowAction
-  extends Omit<DataTableRowAction<StockRequestTableData>, "variant"> {
+interface WarehouseStockRequestRowAction extends Omit<
+  DataTableRowAction<StockRequestTableData>,
+  "variant"
+> {
   variant: "update" | "delete" | "cancel"
 }
 
@@ -203,7 +205,7 @@ export function getStockRequestsTableColumns({
             <Badge
               variant={sourceType === "MAIN_STOCK" ? "default" : "secondary"}
             >
-              {sourceType === "MAIN_STOCK" ? "Main Stock" : "Warehouse"}
+              {sourceType === "MAIN_STOCK" ? "Main Warehouse" : "Warehouse"}
             </Badge>
             {sourceWarehouse && (
               <span className="text-xs text-muted-foreground">
@@ -218,7 +220,7 @@ export function getStockRequestsTableColumns({
         variant: "multiSelect",
         options: Object.entries(sourceTypeCounts).map(
           ([sourceType, count]) => ({
-            label: sourceType === "MAIN_STOCK" ? "Main Stock" : "Warehouse",
+            label: sourceType === "MAIN_STOCK" ? "Main Warehouse" : "Warehouse",
             value: sourceType,
             count,
             icon: Building,

@@ -22,8 +22,9 @@ import { createWarehouse } from "../_lib/actions"
 import { createWarehouseSchema } from "../_lib/validations"
 import { CreateWarehouseForm } from "./create-warehouse-form"
 
-interface CreateWarehouseSheetProps
-  extends React.ComponentPropsWithRef<typeof Sheet> {}
+interface CreateWarehouseSheetProps extends React.ComponentPropsWithRef<
+  typeof Sheet
+> {}
 
 export function CreateWarehouseSheet({ ...props }: CreateWarehouseSheetProps) {
   const [isCreatePending, startCreateTransition] = React.useTransition()
@@ -36,6 +37,7 @@ export function CreateWarehouseSheet({ ...props }: CreateWarehouseSheetProps) {
       city: "",
       managerIds: [],
       isVisibleToSeller: true,
+      routingPriority: 0,
     },
   })
 

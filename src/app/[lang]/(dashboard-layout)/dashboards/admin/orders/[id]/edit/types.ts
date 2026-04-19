@@ -1,19 +1,18 @@
+import type { SellerDashboardDictionary } from "@/types"
 import type {
   Customer,
-  DeliveryFee,
   Order,
   OrderItem,
   ProductVariantAssignment,
   WarehouseStock,
 } from "@prisma/client"
 
-import type { SellerDashboardDictionary } from "@/types"
-
 // Edit dictionary type — reuses the orders.edit section from seller dictionary
 export type EditOrderDictionary = SellerDashboardDictionary["orders"]["edit"]
 
 // Create dictionary type — reuses the orders.create section for sub-components
-export type CreateOrderDictionary = SellerDashboardDictionary["orders"]["create"]
+export type CreateOrderDictionary =
+  SellerDashboardDictionary["orders"]["create"]
 
 // Extended order type for editing with all necessary relations
 export type OrderForEdit = Order & {
@@ -31,11 +30,8 @@ export type OrderForEdit = Order & {
     city: string
     address: string
   }
-  deliveryFee: {
-    id: number
-    city: string
-    fee: number
-  }
+  destinationCityId: number | null
+  destinationCityName: string | null
   orderItems: Array<
     OrderItem & {
       productVariantAssignment: ProductVariantAssignment & {
@@ -154,11 +150,6 @@ export interface EditStepProps {
 // Product selection step props for edit
 export interface EditProductSelectionStepProps extends EditStepProps {
   mode: "scanner" | "manual"
-}
-
-// Customer info step props for edit
-export interface EditCustomerInfoStepProps extends EditStepProps {
-  deliveryFees: DeliveryFee[]
 }
 
 // Order summary for edit

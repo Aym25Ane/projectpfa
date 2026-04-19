@@ -79,6 +79,7 @@ export const createWarehouseSchema = z.object({
   managerIds: z.array(z.string()).min(1, "At least one manager is required"),
   deliveryCompanyId: z.number().nullable().optional(),
   isVisibleToSeller: z.boolean().default(true),
+  routingPriority: z.coerce.number().int().min(0).default(0),
 })
 
 // Update warehouse schema

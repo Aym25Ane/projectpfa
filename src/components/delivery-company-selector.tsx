@@ -28,7 +28,7 @@ export interface DeliveryCompanyOption {
   code: string
   logo?: string | null
   _count?: {
-    deliveryFees: number
+    cities: number
   }
 }
 
@@ -148,7 +148,7 @@ export function DeliveryCompanySelector({
                       </Badge>
                       {company._count && (
                         <Badge variant="secondary" className="text-xs">
-                          {company._count.deliveryFees} cities
+                          {company._count.cities} cities
                         </Badge>
                       )}
                     </div>

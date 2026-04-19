@@ -75,7 +75,7 @@ export default async function WarehouseOperationalSettingsPage({
           code: true,
           logo: true,
           _count: {
-            select: { deliveryFees: true },
+            select: { cities: true },
           },
         },
       },

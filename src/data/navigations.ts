@@ -99,7 +99,7 @@ export const adminNavigationsData: NavigationType[] = [
         iconName: "Warehouse",
         items: [
           {
-            title: "Main Stock",
+            title: "Main Warehouse",
             href: "/dashboards/admin/stock/main",
           },
           {
@@ -224,6 +224,11 @@ export const adminNavigationsData: NavigationType[] = [
         iconName: "Building2",
       },
       {
+        title: "Cities",
+        href: "/dashboards/admin/cities",
+        iconName: "MapPin",
+      },
+      {
         title: "Delivery Requests",
         href: "/dashboards/admin/delivery/requests",
         iconName: "PackageCheck",
@@ -320,7 +325,7 @@ export const warehouseNavigationsData: NavigationType[] = [
     title: "Stock Management",
     items: [
       {
-        title: "Main Stock",
+        title: "Main Warehouse",
         href: "/dashboards/warehouse/stock",
         iconName: "Package",
       },

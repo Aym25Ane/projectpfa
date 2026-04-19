@@ -32,15 +32,6 @@ export async function getOrderForEdit(orderId: number) {
               address: true,
             },
           },
-          deliveryFee: {
-            select: {
-              id: true,
-              city: true,
-              fee: true,
-              localFee: true,
-              deliveryType: true,
-            },
-          },
           orderItems: {
             include: {
               productVariantAssignment: {
@@ -192,38 +183,6 @@ export async function getWarehouseProductsForEdit(
     {
       revalidate: 300,
       tags: [`warehouse-${warehouseId}`, "warehouse-stock"],
-    }
-  )()
-}
-
-// Get delivery fees for the warehouse's city
-export async function getDeliveryFeesForEdit(warehouseId: number) {
-  await requirePermission("orders:view")
-
-  return await unstable_cache(
-    async () => {
-      const warehouse = await db.warehouse.findUnique({
-        where: { id: warehouseId },
-        select: { city: true },
-      })
-
-      if (!warehouse) {
-        return []
-      }
-
-      return await db.deliveryFee.findMany({
-        where: {
-          warehouses: { some: { warehouseId } },
-        },
-        orderBy: {
-          city: "asc",
-        },
-      })
-    },
-    [`delivery-fees-edit-${warehouseId}`],
-    {
-      revalidate: 3600,
-      tags: [`warehouse-${warehouseId}`, "delivery-fees"],
     }
   )()
 }

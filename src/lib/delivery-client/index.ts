@@ -8,25 +8,23 @@
  * a consistent interface for the delivery actions layer.
  */
 
-import type { OzoneCredentials } from "@/lib/ozone-api"
 import type { GlogCredentials } from "@/lib/glog-api"
-
-import {
-  createParcel,
-  getParcelInfo,
-  parseOzoneCredentials,
-  extractOzoneCityIdFromReference,
-  createDeliveryNote,
-  addParcelsToDeliveryNote,
-  saveDeliveryNote,
-  getDeliveryNotePdfUrls,
-} from "@/lib/ozone-api"
+import type { OzoneCredentials } from "@/lib/ozone-api"
 
 import {
   createOrder as glogCreateOrder,
   getCities as glogGetCities,
   parseGlogCredentials,
 } from "@/lib/glog-api"
+import {
+  addParcelsToDeliveryNote,
+  createDeliveryNote,
+  createParcel,
+  getDeliveryNotePdfUrls,
+  getParcelInfo,
+  parseOzoneCredentials,
+  saveDeliveryNote,
+} from "@/lib/ozone-api"
 
 // ============ Unified Types ============
 
@@ -339,16 +337,16 @@ export async function createDeliveryNoteBatch(
 }
 
 /**
- * Get the external city reference for a delivery fee.
- * For Ozone: numeric city ID from externalCityId or reference pattern.
- * For G-LOG: city name (used directly as ville parameter).
+ * Get provider city reference from canonical city mapping.
+ * For Ozone: requires mapped externalCityId.
+ * For G-LOG: uses mapped external name or canonical city name.
  */
 export function getExternalCityRef(
   companyCode: string,
-  deliveryFee: {
+  cityMapping: {
     externalCityId?: string | null
-    reference: string
-    city: string
+    externalName?: string | null
+    cityName: string
   }
 ): string | null {
   const code = companyCode.toUpperCase()
@@ -357,18 +355,14 @@ export function getExternalCityRef(
     case "OZN":
     case "OZONE":
       // Ozone uses numeric city IDs
-      return (
-        deliveryFee.externalCityId ||
-        extractOzoneCityIdFromReference(deliveryFee.reference)
-      )
+      return cityMapping.externalCityId || null
 
     case "GLOG":
       // G-LOG's ville field requires the city NAME (text), not numeric ID.
-      // Always use the city name from deliveryFee.
-      return deliveryFee.city || null
+      return cityMapping.externalName || cityMapping.cityName || null
 
     default:
-      return deliveryFee.externalCityId || null
+      return cityMapping.externalCityId || cityMapping.externalName || null
   }
 }
 

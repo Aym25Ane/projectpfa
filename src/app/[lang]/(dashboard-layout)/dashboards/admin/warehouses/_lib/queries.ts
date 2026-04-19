@@ -6,6 +6,15 @@ import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
+function isMissingColumnError(error: unknown) {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: string }).code === "P2022"
+  )
+}
+
 // Utility function to convert string or array to array
 function parseFilterValue(value: string | string[] | undefined): string[] {
   if (!value) return []
@@ -186,10 +195,20 @@ export async function getWarehouses(input: GetWarehousesSchema) {
               orderBy.push({
                 name: desc ? "desc" : "asc",
               })
-            } else {
+            } else if (
+              id === "name" ||
+              id === "address" ||
+              id === "city" ||
+              id === "isActive" ||
+              id === "isVisibleToSeller" ||
+              id === "createdAt" ||
+              id === "routingPriority"
+            ) {
               orderBy.push({
                 [id]: desc ? "desc" : "asc",
               })
+            } else {
+              continue
             }
           }
         }
@@ -199,10 +218,24 @@ export async function getWarehouses(input: GetWarehousesSchema) {
           orderBy.push({ createdAt: "desc" })
         }
 
-        const [data, total] = await Promise.all([
-          db.warehouse.findMany({
+        let data: any[] = []
+        const total = await db.warehouse.count({ where })
+
+        try {
+          data = await db.warehouse.findMany({
             where,
-            include: {
+            select: {
+              id: true,
+              name: true,
+              address: true,
+              city: true,
+              isActive: true,
+              isVisibleToSeller: true,
+              isSystem: true,
+              systemType: true,
+              createdAt: true,
+              updatedAt: true,
+              routingPriority: true,
               managers: {
                 select: {
                   id: true,
@@ -223,9 +256,62 @@ export async function getWarehouses(input: GetWarehousesSchema) {
             orderBy,
             skip: offset,
             take: input.per_page,
-          }),
-          db.warehouse.count({ where }),
-        ])
+          })
+        } catch (error) {
+          if (!isMissingColumnError(error)) {
+            throw error
+          }
+
+          const fallbackOrderBy = orderBy.filter(
+            (entry) =>
+              !Object.prototype.hasOwnProperty.call(entry, "routingPriority")
+          )
+
+          const safeOrderBy =
+            fallbackOrderBy.length > 0
+              ? fallbackOrderBy
+              : [{ createdAt: "desc" }]
+
+          const fallbackRows = await db.warehouse.findMany({
+            where,
+            select: {
+              id: true,
+              name: true,
+              address: true,
+              city: true,
+              isActive: true,
+              isVisibleToSeller: true,
+              isSystem: true,
+              systemType: true,
+              createdAt: true,
+              updatedAt: true,
+              managers: {
+                select: {
+                  id: true,
+                  firstName: true,
+                  lastName: true,
+                  email: true,
+                },
+              },
+              deliveryCompany: {
+                select: {
+                  id: true,
+                  name: true,
+                  code: true,
+                  logo: true,
+                },
+              },
+            },
+            orderBy: safeOrderBy,
+            skip: offset,
+            take: input.per_page,
+          })
+
+          data = fallbackRows.map((row) => ({
+            ...row,
+            routingPriority: 0,
+          }))
+        }
 
         const pageCount = Math.ceil(total / input.per_page)
         return { data, pageCount, totalCount: total }
@@ -249,6 +335,7 @@ export async function getWarehouseStatusCounts() {
     async () => {
       try {
         const counts = await db.warehouse.groupBy({
+          where: {},
           by: ["isActive"],
           _count: {
             isActive: true,

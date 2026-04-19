@@ -49,16 +49,7 @@ export interface ProductDetail {
   variants: ProductVariantDetail[]
   totalStock: number
   availableStock: number
-  warehouseScopes: WarehouseScopeOption[]
-  selectedWarehouseId?: number
-  selectedWarehouseName?: string | null
   feedback: ProductFeedbackSummary
-}
-
-export interface WarehouseScopeOption {
-  id: number
-  name: string
-  city: string
 }
 
 // Product variant with stock information
@@ -106,7 +97,6 @@ export interface ProductInfoProps {
 
 export interface ProductStockProps {
   product: ProductDetail
-  warehouseId?: number
 }
 
 // Variant selection states

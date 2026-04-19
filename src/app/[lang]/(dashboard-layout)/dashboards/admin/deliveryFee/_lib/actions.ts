@@ -11,6 +11,7 @@ import type {
 } from "./validations"
 
 import { requirePermission } from "@/lib/authorize"
+import { normalizeCityName } from "@/lib/city-domain"
 import { db } from "@/lib/prisma"
 
 export async function createDeliveryFee(
@@ -42,41 +43,54 @@ export async function createDeliveryFee(
       )
     }
 
+    const canonicalCity = await db.city.upsert({
+      where: {
+        normalizedName: normalizeCityName(input.city),
+      },
+      update: {
+        name: input.city,
+        isActive: true,
+      },
+      create: {
+        name: input.city,
+        normalizedName: normalizeCityName(input.city),
+      },
+    })
+
     const deliveryFee = await db.deliveryFee.create({
       data: {
         reference: input.reference,
         city: input.city,
+        cityId: canonicalCity.id,
         fee: input.fee,
         localFee: input.localFee ?? null,
         returnFee: input.returnFee,
         deliveryType: input.deliveryType,
         isDefault: input.isDefault,
-        // Create warehouse links for local fee (isLocalFeeLink=true)
-        warehouses:
-          input.warehouseIds && input.warehouseIds.length > 0
-            ? {
-                create: input.warehouseIds.map((warehouseId) => ({
-                  warehouseId,
-                  isLocalFeeLink: true,
-                })),
-              }
-            : undefined,
-      },
-      include: {
-        warehouses: {
-          where: { isLocalFeeLink: true },
-          include: {
-            warehouse: true,
-          },
-        },
       },
     })
+
+    if (
+      input.warehouseIds &&
+      input.warehouseIds.length > 0 &&
+      canonicalCity.id
+    ) {
+      await syncWarehouseLocalFeeOverrides({
+        cityId: canonicalCity.id,
+        localFee: input.localFee ?? input.fee,
+        warehouseIds: input.warehouseIds,
+      })
+    }
+
+    const feeWithWarehouses = await loadDeliveryFeeWithLinkedWarehouses(
+      deliveryFee.id
+    )
 
     revalidateTag("delivery-fees")
     revalidateTag("delivery-fee-statistics")
 
     return {
-      data: deliveryFee,
+      data: feeWithWarehouses,
       error: null,
     }
   } catch (error) {
@@ -132,6 +146,20 @@ export async function updateDeliveryFee(
       )
     }
 
+    const canonicalCity = await db.city.upsert({
+      where: {
+        normalizedName: normalizeCityName(input.city),
+      },
+      update: {
+        name: input.city,
+        isActive: true,
+      },
+      create: {
+        name: input.city,
+        normalizedName: normalizeCityName(input.city),
+      },
+    })
+
     // Update delivery fee and manage warehouse relationships
     // Step 1: Update the delivery fee fields (without touching warehouses in nested write
     // to avoid unique constraint issues with visibility-only rows)
@@ -140,6 +168,7 @@ export async function updateDeliveryFee(
       data: {
         reference: input.reference,
         city: input.city,
+        cityId: canonicalCity.id,
         fee: input.fee,
         localFee: input.localFee ?? null,
         returnFee: input.returnFee,
@@ -148,47 +177,17 @@ export async function updateDeliveryFee(
       },
     })
 
-    // Step 2: Clear isLocalFeeLink from all existing rows for this delivery fee
-    await db.deliveryFeeWarehouse.updateMany({
-      where: { deliveryFeeId: input.id, isLocalFeeLink: true },
-      data: { isLocalFeeLink: false },
-    })
-
-    // Step 3: Set isLocalFeeLink on the new warehouse selections (upsert to handle
-    // existing visibility-only rows)
-    if (input.warehouseIds && input.warehouseIds.length > 0) {
-      for (const warehouseId of input.warehouseIds) {
-        await db.deliveryFeeWarehouse.upsert({
-          where: {
-            deliveryFeeId_warehouseId: {
-              deliveryFeeId: input.id,
-              warehouseId,
-            },
-          },
-          create: {
-            deliveryFeeId: input.id,
-            warehouseId,
-            isLocalFeeLink: true,
-          },
-          update: {
-            isLocalFeeLink: true,
-          },
-        })
-      }
+    if (canonicalCity.id) {
+      await syncWarehouseLocalFeeOverrides({
+        cityId: canonicalCity.id,
+        localFee: input.localFee ?? input.fee,
+        warehouseIds: input.warehouseIds ?? [],
+      })
     }
 
-    // Step 4: Fetch the updated delivery fee with local-fee-link warehouses
-    const updatedDeliveryFee = await db.deliveryFee.findUnique({
-      where: { id: input.id },
-      include: {
-        warehouses: {
-          where: { isLocalFeeLink: true },
-          include: {
-            warehouse: true,
-          },
-        },
-      },
-    })
+    const updatedDeliveryFee = await loadDeliveryFeeWithLinkedWarehouses(
+      input.id
+    )
 
     revalidateTag("delivery-fees")
     revalidateTag("delivery-fee-statistics")
@@ -376,5 +375,95 @@ export async function bulkUpdateDeliveryFeePricing(input: {
       data: null,
       error: error instanceof Error ? error.message : "Something went wrong",
     }
+  }
+}
+
+async function syncWarehouseLocalFeeOverrides(input: {
+  cityId: number
+  localFee: number
+  warehouseIds: number[]
+}) {
+  const existing = await db.cityWarehousePricingOverride.findMany({
+    where: {
+      cityId: input.cityId,
+      warehouseId: { in: input.warehouseIds },
+    },
+    select: { warehouseId: true },
+  })
+  const existingSet = new Set(existing.map((row) => row.warehouseId))
+
+  for (const warehouseId of input.warehouseIds) {
+    if (existingSet.has(warehouseId)) {
+      await db.cityWarehousePricingOverride.update({
+        where: {
+          cityId_warehouseId: { cityId: input.cityId, warehouseId },
+        },
+        data: {
+          overrideLocalFee: input.localFee,
+          isActive: true,
+        },
+      })
+    } else {
+      await db.cityWarehousePricingOverride.create({
+        data: {
+          cityId: input.cityId,
+          warehouseId,
+          overrideLocalFee: input.localFee,
+          isActive: true,
+        },
+      })
+    }
+  }
+
+  const allOverridesForCity = await db.cityWarehousePricingOverride.findMany({
+    where: { cityId: input.cityId },
+    select: { warehouseId: true },
+  })
+
+  const desiredSet = new Set(input.warehouseIds)
+  const toDeactivate = allOverridesForCity.filter(
+    (row) => !desiredSet.has(row.warehouseId)
+  )
+
+  if (toDeactivate.length > 0) {
+    await db.cityWarehousePricingOverride.updateMany({
+      where: {
+        cityId: input.cityId,
+        warehouseId: { in: toDeactivate.map((row) => row.warehouseId) },
+      },
+      data: { isActive: false },
+    })
+  }
+}
+
+async function loadDeliveryFeeWithLinkedWarehouses(deliveryFeeId: number) {
+  const fee = await db.deliveryFee.findUnique({
+    where: { id: deliveryFeeId },
+  })
+
+  if (!fee || !fee.cityId) {
+    return fee
+  }
+
+  const overrides = await db.cityWarehousePricingOverride.findMany({
+    where: {
+      cityId: fee.cityId,
+      isActive: true,
+    },
+    select: {
+      warehouseId: true,
+      warehouse: {
+        select: { name: true, city: true },
+      },
+    },
+  })
+
+  return {
+    ...fee,
+    linkedWarehouses: overrides.map((row) => ({
+      warehouseId: row.warehouseId,
+      warehouseName: row.warehouse.name,
+      warehouseCity: row.warehouse.city,
+    })),
   }
 }

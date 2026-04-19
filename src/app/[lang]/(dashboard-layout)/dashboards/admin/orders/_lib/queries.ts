@@ -314,19 +314,6 @@ export async function getOrders(
               },
             },
           },
-          deliveryFee: {
-            select: {
-              id: true,
-              city: true,
-              fee: true,
-              warehouses: {
-                select: {
-                  warehouseId: true,
-                  isLocalFeeLink: true,
-                },
-              },
-            },
-          },
           orderItems: {
             select: {
               id: true,
@@ -518,18 +505,6 @@ export async function getOrderById(id: number) {
             city: true,
             deliveryCompany: {
               select: { isInternal: true },
-            },
-          },
-        },
-        deliveryFee: {
-          select: {
-            id: true,
-            city: true,
-            fee: true,
-            warehouses: {
-              select: {
-                warehouseId: true,
-              },
             },
           },
         },
@@ -891,19 +866,6 @@ export async function getInDeliveryOrdersWithoutDelivery(
               id: true,
               name: true,
               city: true,
-            },
-          },
-          deliveryFee: {
-            select: {
-              id: true,
-              city: true,
-              fee: true,
-              warehouses: {
-                select: {
-                  warehouseId: true,
-                  isLocalFeeLink: true,
-                },
-              },
             },
           },
           orderItems: {

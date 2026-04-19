@@ -4,39 +4,14 @@ import * as React from "react"
 import Link from "next/link"
 import { CalendarIcon, CreditCard, User, Warehouse } from "lucide-react"
 
-import type {
-  Customer,
-  DeliveryFee,
-  Order,
-  OrderItem,
-  User as PrismaUser,
-  Warehouse as PrismaWarehouse,
-  Product,
-  ProductVariant,
-} from "@prisma/client"
 import type { ColumnDef } from "@tanstack/react-table"
+import type { OrderWithRelations } from "../../orders/_components/orders-table-columns"
 
 import { formatDate, formatPrice } from "@/lib/format"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
-
-export type OrderWithRelations = Order & {
-  customer: Pick<Customer, "id" | "name" | "phone" | "isBlacklisted">
-  seller: Pick<PrismaUser, "id" | "firstName" | "lastName" | "email">
-  fulfillmentWarehouse: Pick<PrismaWarehouse, "id" | "name" | "city">
-  deliveryFee: Pick<DeliveryFee, "id" | "city" | "fee">
-  orderItems: (Pick<OrderItem, "id" | "quantity" | "price" | "totalPrice"> & {
-    productVariantAssignment: {
-      product: Pick<Product, "name">
-      productVariant: Pick<ProductVariant, "name">
-    }
-  })[]
-  _count: {
-    orderItems: number
-  }
-}
 
 interface GetShippedOrdersTableColumnsProps {
   statusCounts: Record<string, number>
@@ -143,13 +118,15 @@ export function getShippedOrdersTableColumns({
     {
       id: "cityDelivery",
       accessorFn: (row) =>
-        `${row.deliveryFee.city} (${formatPrice(row.deliveryFeeAmount)})`,
+        `${row.destinationCityName ?? "Unknown city"} (${formatPrice(row.deliveryFeeAmount)})`,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="City" />
       ),
       cell: ({ row }) => (
         <div className="flex flex-col gap-1">
-          <span className="font-medium">{row.original.deliveryFee.city}</span>
+          <span className="font-medium">
+            {row.original.destinationCityName ?? "Unknown city"}
+          </span>
           <span className="text-xs text-green-600">
             Delivery: {formatPrice(row.original.deliveryFeeAmount)}
           </span>

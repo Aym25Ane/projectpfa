@@ -12,21 +12,12 @@ import { getProductDetails } from "./_lib/queries"
 
 interface ProductDetailPageProps {
   params: Promise<{ id: string; lang: string }>
-  searchParams: Promise<{ warehouseId?: string }>
 }
 
 export default async function ProductDetailPage(props: ProductDetailPageProps) {
   const params = await props.params
-  const searchParams = await props.searchParams
 
   const productId = parseInt(params.id)
-  const parsedWarehouseId = searchParams.warehouseId
-    ? parseInt(searchParams.warehouseId)
-    : undefined
-  const warehouseId =
-    parsedWarehouseId !== undefined && Number.isNaN(parsedWarehouseId)
-      ? undefined
-      : parsedWarehouseId
   const locale = resolveLocaleParam(params.lang)
 
   if (isNaN(productId)) {
@@ -35,7 +26,7 @@ export default async function ProductDetailPage(props: ProductDetailPageProps) {
 
   const [dictionary, productData] = await Promise.all([
     getDictionary(locale),
-    getProductDetails(productId, warehouseId),
+    getProductDetails(productId),
   ])
 
   if (!productData) {

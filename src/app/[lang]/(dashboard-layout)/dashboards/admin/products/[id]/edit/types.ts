@@ -37,7 +37,6 @@ export type ProductWithRelations = Product & {
       stockMovements: number
       barcodes: number
     }
-    mainStock: any | null // Flexible type for mainStock relation
   })[]
   specialSellerPrices: SpecialSellerPriceDetail[]
 }
@@ -77,7 +76,6 @@ export interface EditableVariantAssignment {
   canDelete: boolean // Based on relationships
   hasRelations: boolean // If any business relations exist
   relationSummary: {
-    mainStock: number
     warehouseStocks: number
     purchases: number
     orderItems: number

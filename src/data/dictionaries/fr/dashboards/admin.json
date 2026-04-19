@@ -462,7 +462,7 @@
           },
           "relationLabels": {
             "barcodes": "codes-barres",
-            "mainStock": "stock principal",
+            "mainStock": "entrepot principal",
             "warehouseStocks": "sites d'entrepôt",
             "purchases": "achats",
             "orderItems": "commandes",

@@ -11,8 +11,6 @@ import {
   MapPin,
   Server,
   Settings2,
-  TrendingDown,
-  TrendingUp,
   Warehouse,
   Webhook,
 } from "lucide-react"
@@ -168,9 +166,9 @@ export function CompanyHeader({ company }: CompanyHeaderProps) {
           <div className="grid gap-4 md:grid-cols-4">
             <StatsCard
               title="Total Cities"
-              value={company._count.deliveryFees}
+              value={company._count.cities}
               icon={MapPin}
-              description="Cities available for delivery"
+              description="Canonical cities mapped to this company"
             />
             <StatsCard
               title="Warehouses"
@@ -179,17 +177,10 @@ export function CompanyHeader({ company }: CompanyHeaderProps) {
               description="Warehouses using this company"
             />
             <StatsCard
-              title="Avg Delivery Fee"
-              value={`${company._count.deliveryFees > 0 ? "~40" : "0"} DH`}
-              icon={TrendingUp}
-              description="Average delivery fee"
-              valueClassName="text-green-600"
-            />
-            <StatsCard
-              title="Avg Return Fee"
-              value={`${company._count.deliveryFees > 0 ? "~20" : "0"} DH`}
-              icon={TrendingDown}
-              description="Average return fee"
+              title="Mapping Health"
+              value={company._count.cities > 0 ? "Configured" : "Missing"}
+              icon={MapPin}
+              description="At least one city mapping available"
               valueClassName="text-orange-600"
             />
           </div>

@@ -4,9 +4,11 @@ import * as React from "react"
 import {
   Building2,
   CalendarIcon,
+  Cpu,
   Ellipsis,
   Eye,
   EyeOff,
+  GitBranch,
   Truck,
 } from "lucide-react"
 
@@ -82,10 +84,20 @@ export function getWarehousesTableColumns({
       cell: ({ row }) => {
         return (
           <div className="flex flex-col gap-1">
-            <span className="font-medium">{row.original.name}</span>
+            <div className="flex items-center gap-2">
+              <span className="font-medium">{row.original.name}</span>
+              <span className="text-[10px] text-muted-foreground">
+                #{row.original.id}
+              </span>
+            </div>
             <span className="text-sm text-muted-foreground">
               {row.original.address}, {row.original.city}
             </span>
+            {row.original.isSystem ? (
+              <span className="text-xs text-muted-foreground">
+                {row.original.systemType ?? "SYSTEM"}
+              </span>
+            ) : null}
           </div>
         )
       },
@@ -105,9 +117,14 @@ export function getWarehousesTableColumns({
         <DataTableColumnHeader column={column} title="Name" />
       ),
       cell: ({ row }) => (
-        <span className="max-w-32 truncate font-medium">
-          {row.getValue("name")}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="max-w-32 truncate font-medium">
+            {row.getValue("name")}
+          </span>
+          <span className="text-[10px] text-muted-foreground">
+            #{row.original.id}
+          </span>
+        </div>
       ),
       enableColumnFilter: false,
       enableHiding: true,
@@ -137,6 +154,36 @@ export function getWarehousesTableColumns({
       enableColumnFilter: false,
       enableHiding: true,
       enableSorting: true,
+    },
+    {
+      id: "routingPriority",
+      accessorKey: "routingPriority",
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Routing Priority" />
+      ),
+      cell: ({ row }) => (
+        <Badge variant="outline">{row.original.routingPriority}</Badge>
+      ),
+      enableColumnFilter: false,
+      enableSorting: true,
+    },
+    {
+      id: "type",
+      accessorFn: (row) => (row.isSystem ? "System" : "Regular"),
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Type" />
+      ),
+      cell: ({ row }) =>
+        row.original.isSystem ? (
+          <Badge variant="secondary" className="gap-1">
+            <Cpu className="h-3 w-3" />
+            {row.original.systemType ?? "SYSTEM"}
+          </Badge>
+        ) : (
+          <Badge variant="outline">Regular</Badge>
+        ),
+      enableColumnFilter: false,
+      enableSorting: false,
     },
     {
       id: "manager",
@@ -283,9 +330,24 @@ export function getWarehousesTableColumns({
               >
                 Edit
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
               <DropdownMenuItem
                 onSelect={(event) => {
+                  event.preventDefault()
+                  setTimeout(() => {
+                    setRowAction({ row, variant: "routing" })
+                  }, 0)
+                }}
+              >
+                Routing priorities
+                <DropdownMenuShortcut>
+                  <GitBranch className="h-3 w-3" />
+                </DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                disabled={row.original.isSystem}
+                onSelect={(event) => {
+                  if (row.original.isSystem) return
                   event.preventDefault()
                   setTimeout(() => {
                     setRowAction({ row, variant: "delete" })

@@ -608,15 +608,12 @@
           "placeholder": "Choose a warehouse"
         },
         "steps": {
-          "warehouse": {
-            "title": "1. Select Warehouse"
-          },
           "customer": {
-            "title": "2. Customer Information",
+            "title": "1. Customer Information",
             "completeBadge": "Complete"
           },
           "products": {
-            "title": "3. Select Products",
+            "title": "2. Select Products",
             "description": "Browse products manually to add to the order",
             "toggle": {
               "show": "Show Products",
@@ -627,14 +624,14 @@
               "singular": "{count} item",
               "plural": "{count} items"
             },
-            "requirements": "Complete warehouse selection and customer information to enable product selection"
+            "requirements": "Complete customer information to enable product selection"
           },
           "cart": {
-            "title": "4. Order Items",
+            "title": "3. Order Items",
             "description": "Review and adjust order items, quantities, and prices"
           },
           "notes": {
-            "title": "5. Order Notes & Status",
+            "title": "4. Order Notes & Status",
             "confirmLabel": "Mark as confirmed"
           }
         },
@@ -642,11 +639,11 @@
           "title": "Order Summary",
           "details": {
             "title": "Order Details",
-            "warehouse": "Warehouse:",
+            "warehouse": "Routed warehouse:",
             "customer": "Customer:",
             "city": "City:",
             "fallbacks": {
-              "warehouse": "Not selected",
+              "warehouse": "Auto-resolved after city selection",
               "customer": "Not entered",
               "city": "Not selected"
             }
