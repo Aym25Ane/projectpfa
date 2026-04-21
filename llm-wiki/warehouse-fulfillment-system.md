@@ -27,11 +27,13 @@ This page documents how stock flows today between main stock, warehouses, and or
 
 - Admin transfer flow reads from main stock and decrements `mainStock.quantity`, upserts destination `warehouseStock.quantity`, and writes `StockMovement(type=TRANSFER)` (`src/app/[lang]/(dashboard-layout)/dashboards/admin/stock/transfer/_lib/actions.ts`).
 - Transfer validation uses real-time available quantity (`quantity - reservedQuantity`) from main stock before commit (`src/app/[lang]/(dashboard-layout)/dashboards/admin/stock/transfer/_lib/actions.ts`).
+- Transfer commit runs inside a bounded interactive transaction (`timeout: 60000`, `maxWait: 10000`) to avoid default 5s expiry during multi-item transfer batches (`src/app/[lang]/(dashboard-layout)/dashboards/admin/stock/transfer/_lib/actions.ts`).
 
 ### Warehouse -> Warehouse / Main Stock Requests
 
 - Warehouse managers create stock requests choosing `sourceType` (`MAIN_STOCK` or `WAREHOUSE`) (`src/app/[lang]/(dashboard-layout)/dashboards/warehouse/stock-requests/new/_lib/actions.ts`).
 - Admin fulfillment updates stocks according to source type and writes transfer movements (`src/components/dashboards/stock-requests/_lib/actions.ts`).
+- Stock-request fulfillment and completion transactions run with extended interactive transaction budget (`timeout: 60000`, `maxWait: 10000`) to avoid Prisma expiry on multi-item transfers (`src/components/dashboards/stock-requests/_lib/actions.ts`, `src/app/[lang]/(dashboard-layout)/dashboards/warehouse/stock-requests/_lib/actions.ts`).
 
 ## Order Fulfillment Coupling
 

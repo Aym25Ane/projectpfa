@@ -15,6 +15,11 @@ import { requirePermission } from "@/lib/authorize"
 import { getMainWarehouseId } from "@/lib/main-warehouse"
 import { db } from "@/lib/prisma"
 
+const STOCK_REQUEST_TX_OPTIONS = {
+  maxWait: 10000,
+  timeout: 60000,
+} as const
+
 // Helper function to verify admin access
 async function verifyAdminAccess() {
   await requirePermission("stock-requests:approve")
@@ -289,7 +294,7 @@ export async function fulfillStockRequests(input: FulfillStockRequestSchema) {
               }
             }
           }
-        })
+        }, STOCK_REQUEST_TX_OPTIONS)
 
         successCount++
 

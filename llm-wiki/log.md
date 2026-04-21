@@ -1399,3 +1399,113 @@
   - `docs/safe-destructive-operations.md` (user/seller example)
   - `llm-wiki/user-lifecycle-safety-notes.md`
   - `llm-wiki/index.md` link
+
+## [2026-04-19] ops | Execute G-LOG city import after token setup and verify canonical mapping counts
+
+- Re-ran G-LOG city import after token became available:
+  - `set -a && source .env && set +a && pnpm exec tsx scripts/import-glog-cities.ts --dry-run`
+  - fetched `359`, exact `146`, fuzzy `13`, ambiguous `0`, unmatched `200`
+  - planned mutations: `DeliveryCompanyCity created=158 updated=0 skipped=1`; `DeliveryFee created=158 updated=1 skipped=0`
+- Applied import:
+  - `set -a && source .env && set +a && pnpm exec tsx scripts/import-glog-cities.ts --apply`
+  - applied mutations matched dry-run plan (`DeliveryCompanyCity 158/0/1`, `DeliveryFee 158/1/0`)
+- Verified post-apply counts for company code `GLOG`:
+  - `DeliveryCompanyCity`: `158`
+  - `DeliveryFee`: `158`
+  - mapped `cityId` (`NOT NULL`): `158`
+  - null `cityId`: `0`
+- Script emitted full unmatched manual-review list (200 external city names) and no ambiguous bucket entries in this run.
+
+## [2026-04-19] build+ops | Enable manual mapping workflow for unmatched delivery-company cities (GLOG)
+
+- Root-cause fix for admin city-mapping UX gap:
+  - `DeliveryCompanyCity.cityId` is now nullable in schema to allow storing provider cities that are not yet canonically mapped.
+  - files:
+    - `prisma/schema.prisma`
+    - migration: `prisma/migrations/20260419133000_allow_unmapped_delivery_company_city/migration.sql`
+- Delivery-company mappings page now models mapping status as **canonical mapping** (`cityId != null`) instead of provider field presence:
+  - query/types/filter/count updates in:
+    - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/[id]/_lib/queries.ts`
+  - table/column updates for null-safe city rendering and mapping badge semantics:
+    - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/[id]/_components/company-city-mappings-table-columns.tsx`
+    - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/[id]/_components/company-city-mappings-table.tsx`
+  - inline city remap combobox now supports rows with `currentCityId=null`:
+    - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/[id]/_components/inline-city-mapping-combobox.tsx`
+- Server action updates:
+  - `updateCompanyCityMapping(...)` now supports previously-unmapped rows and syncs `DeliveryFee.cityId` by `externalCityId` when canonical city is selected.
+  - `syncCitiesFromApi(...)` for GLOG now creates/maintains external-city rows with `cityId=null` instead of auto-creating canonical cities.
+  - file:
+    - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/[id]/_lib/actions.ts`
+- GLOG import script (`scripts/import-glog-cities.ts`) now persists unmatched/ambiguous external cities into `DeliveryCompanyCity` with `cityId=null` during apply, while still only mutating `DeliveryFee` for mapped matches.
+- Compatibility hardening for warehouse actions after nullable `cityId`:
+  - filtered out null city mappings before policy queries/update sets.
+  - file:
+    - `src/app/[lang]/(dashboard-layout)/dashboards/admin/warehouses/_lib/actions.ts`
+- Wiki memory refresh:
+  - updated `llm-wiki/glog-city-import-mapping.md` to document `cityId=null` unresolved rows.
+- Commands and outcomes:
+  - `pnpm exec prisma generate` ✅
+  - `set -a && source .env && set +a && pnpm prisma migrate deploy` ✅ (applied `20260419133000_allow_unmapped_delivery_company_city`)
+  - `set -a && source .env && set +a && pnpm exec tsx scripts/import-glog-cities.ts --apply` ✅
+    - after rerun: loaded `358` existing GLOG mapping rows (`158` mapped + `200` unmapped), summary stable and idempotent.
+  - verification query (GLOG):
+    - `totalRows=358`
+    - `mappedRows=158`
+    - `unmappedRows=200`
+    - `DeliveryFee mapped cityId=158`, `DeliveryFee null cityId=0`
+  - `pnpm typecheck` ✅
+
+## [2026-04-19] build+ops | Enhance G-LOG city import with canonical mapping, safe apply modes, and override support
+
+- Rebuilt `scripts/import-glog-cities.ts` to align with canonical city/domain architecture and Ozone parity:
+  - deterministic matching pipeline: override -> exact normalized -> high-confidence fuzzy -> ambiguous/unmatched buckets,
+  - normalization includes trimming, lowercase, diacritic removal, punctuation stripping, and whitespace collapse,
+  - fuzzy scoring uses deterministic edit + token similarity with configurable threshold (`--min-score`, default `0.92`),
+  - added run modes (`--dry-run` default, `--apply`) and `--overrides` path support,
+  - added safe-mutation behavior for `DeliveryCompanyCity` and `DeliveryFee` with skip-on-conflict semantics to avoid clobbering likely manual mappings,
+  - added structured summary output including matching buckets, mutation counters, skip reasons, and manual-review city lists.
+- Added override scaffold file:
+  - `scripts/data/glog-city-overrides.json`
+- Added wiki memory page documenting script contract and commands:
+  - `llm-wiki/glog-city-import-mapping.md`
+  - linked from `llm-wiki/index.md`
+- Execution results on current environment:
+  - `set -a && source .env && set +a && pnpm exec tsx scripts/import-glog-cities.ts --dry-run` -> failed early: missing G-LOG token (`DeliveryCompany.apiKeyEncrypted.specialToken` and `GLOG_SPECIAL_TOKEN` absent).
+  - `set -a && source .env && set +a && pnpm exec tsx scripts/import-glog-cities.ts --apply` -> failed early with same missing token.
+- Token-source verification query confirmed:
+  - GLOG company exists (`id=2`),
+  - `apiKeyEncrypted` is null,
+  - `GLOG_SPECIAL_TOKEN` env var not set.
+- Post-run DB verification query:
+  - `DeliveryCompanyCity` for `GLOG`: `0`
+  - `DeliveryFee` for `GLOG`: `0`
+  - mapped (`cityId IS NOT NULL`): `0`
+  - null `cityId`: `0`
+
+## [2026-04-21] fix | Prevent stock-request interactive transaction expiry on warehouse stock mutations
+
+- Investigated recurring Prisma transaction expiry errors on `warehouseStock.update/upsert` with `5000 ms` interactive timeout in stock-request completion paths.
+- Root cause: stock-request fulfillment/complete flows execute per-item update/upsert + movement writes inside interactive transactions that can exceed Prisma's default timeout under larger requests.
+- Applied explicit interactive transaction options to stock-request write paths:
+  - `timeout: 60000`
+  - `maxWait: 10000`
+  - files:
+    - `src/components/dashboards/stock-requests/_lib/actions.ts`
+    - `src/app/[lang]/(dashboard-layout)/dashboards/warehouse/stock-requests/_lib/actions.ts`
+- Updated fulfillment system wiki note to record the transaction budget guardrail:
+  - `llm-wiki/warehouse-fulfillment-system.md`
+- Validation:
+  - `pnpm typecheck` ✅
+
+## [2026-04-21] fix | Harden admin stock transfer transaction timeout budget
+
+- Confirmed user-reported timeout surfaced on admin transfer route (`/dashboards/admin/stock/transfer`) in `executeTransfer` flow.
+- Updated transfer commit from array transaction to interactive transaction with explicit options so Prisma does not use default 5s interactive timeout under heavier transfer batches:
+  - `timeout: 60000`
+  - `maxWait: 10000`
+  - file: `src/app/[lang]/(dashboard-layout)/dashboards/admin/stock/transfer/_lib/actions.ts`
+- Preserved existing pre-transaction stock validation and movement writes while moving stock mutation sequence under one explicit transaction callback.
+- Updated wiki flow note:
+  - `llm-wiki/warehouse-fulfillment-system.md`
+- Validation:
+  - `pnpm typecheck` ✅

@@ -14,6 +14,11 @@ import { getMainWarehouseId } from "@/lib/main-warehouse"
 import { db } from "@/lib/prisma"
 import { hasPermission } from "@/lib/rbac"
 
+const STOCK_REQUEST_TX_OPTIONS = {
+  maxWait: 10000,
+  timeout: 60000,
+} as const
+
 export async function updateStockRequestStatus(
   input: UpdateStockRequestStatusSchema
 ) {
@@ -818,7 +823,7 @@ export async function partialApproveStockRequest(
           updatedAt: new Date(),
         },
       })
-    })
+    }, STOCK_REQUEST_TX_OPTIONS)
 
     // Invalidate cache
     revalidateTag("stock-requests")
@@ -1103,7 +1108,7 @@ export async function completeStockRequest(requestId: string) {
           }
         }
       }
-    })
+    }, STOCK_REQUEST_TX_OPTIONS)
 
     // Invalidate cache - comprehensive revalidation
     revalidateTag("stock-requests")
