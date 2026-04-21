@@ -72,8 +72,6 @@ export async function getCompanyCityMappings(
   return await unstable_cache(
     async () => {
       try {
-        const offset = (page - 1) * perPage
-
         const where: any = { companyId }
         const filters: any[] = []
 

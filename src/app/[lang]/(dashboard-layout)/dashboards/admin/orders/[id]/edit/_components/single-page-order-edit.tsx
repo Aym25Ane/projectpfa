@@ -127,6 +127,9 @@ export function SinglePageOrderEdit({
   >(null)
   const [isProductDialogOpen, setIsProductDialogOpen] = React.useState(false)
 
+  const addedToastTemplate = dictionary?.toasts?.added
+  const removedToastMessage = dictionary?.toasts?.removed
+
   // Derived state
   const isCustomerInfoComplete =
     customerInfo &&
@@ -259,10 +262,10 @@ export function SinglePageOrderEdit({
     })
 
     toast.success(
-      dictionary?.toasts?.added?.replace("{product}", item.productName) ??
+      addedToastTemplate?.replace("{product}", item.productName) ??
         `Added ${item.productName} to cart`
     )
-  }, [])
+  }, [addedToastTemplate])
 
   // Handle removing item from cart
   const handleRemoveFromCart = React.useCallback((itemId: string) => {
@@ -287,8 +290,8 @@ export function SinglePageOrderEdit({
         .filter(Boolean) as any[]
     })
 
-    toast.success(dictionary?.toasts?.removed ?? "Item removed from cart")
-  }, [])
+    toast.success(removedToastMessage ?? "Item removed from cart")
+  }, [removedToastMessage])
 
   // Handle updating cart item
   const handleUpdateCartItem = React.useCallback(
