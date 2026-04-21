@@ -7,6 +7,7 @@ import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
 import { getDeliveryCompanyById } from "../_lib/queries"
 import {
+  getCompanyCityMappingProviderCounts,
   getCompanyCityMappingStatusCounts,
   getCompanyCityMappings,
 } from "./_lib/queries"
@@ -40,6 +41,7 @@ export default async function DeliveryCompanyDetailPage(
   const promises = Promise.all([
     getCompanyCityMappings(companyId, searchParams),
     getCompanyCityMappingStatusCounts(companyId),
+    getCompanyCityMappingProviderCounts(companyId),
   ])
 
   return (
@@ -49,11 +51,10 @@ export default async function DeliveryCompanyDetailPage(
 
       {/* City Mappings Table */}
       <React.Suspense
-        key={JSON.stringify(searchParams)}
         fallback={
           <DataTableSkeleton
             columnCount={8}
-            filterCount={3}
+            filterCount={4}
             cellWidths={[
               "10rem",
               "12rem",

@@ -27,7 +27,7 @@ import { searchCitiesForCompanyMapping } from "../_lib/queries"
 interface InlineCityMappingComboboxProps {
   companyId: number
   mappingId: number
-  currentCityId: number
+  currentCityId: number | null
   currentCityName: string
   currentNormalizedName: string
 }
@@ -108,7 +108,7 @@ export function InlineCityMappingCombobox({
 
   const handleSelect = React.useCallback(
     (nextCityId: number) => {
-      if (nextCityId === currentCityId) {
+      if (currentCityId !== null && nextCityId === currentCityId) {
         setOpen(false)
         return
       }
@@ -207,7 +207,9 @@ export function InlineCityMappingCombobox({
                     <Check
                       className={cn(
                         "mr-2 h-4 w-4",
-                        city.id === currentCityId ? "opacity-100" : "opacity-0"
+                        currentCityId !== null && city.id === currentCityId
+                          ? "opacity-100"
+                          : "opacity-0"
                       )}
                     />
                     <span>{city.name}</span>

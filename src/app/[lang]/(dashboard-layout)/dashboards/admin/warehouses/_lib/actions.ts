@@ -1314,7 +1314,12 @@ export async function getWarehouseCityVisibility(warehouseId: number) {
       },
     })
 
-    const cityIds = companyCities.map((entry) => entry.cityId)
+    const mappedCompanyCities = companyCities.filter(
+      (entry): entry is { cityId: number; city: { name: string } } =>
+        entry.cityId !== null && entry.city !== null
+    )
+
+    const cityIds = mappedCompanyCities.map((entry) => entry.cityId)
     const policies = cityIds.length
       ? await db.cityWarehousePolicy.findMany({
           where: {
@@ -1350,7 +1355,7 @@ export async function getWarehouseCityVisibility(warehouseId: number) {
       return acc
     }, new Map<number, number>())
 
-    const cities = companyCities.map((entry) => {
+    const cities = mappedCompanyCities.map((entry) => {
       const policy = policyByCityId.get(entry.cityId)
       return {
         cityId: entry.cityId,
@@ -1456,7 +1461,12 @@ export async function getWarehouseRoutingMappingPage(input: {
       }),
     ])
 
-    const cityIds = companyCities.map((entry) => entry.cityId)
+    const mappedCompanyCities = companyCities.filter(
+      (entry): entry is { cityId: number; city: { name: string } } =>
+        entry.cityId !== null && entry.city !== null
+    )
+
+    const cityIds = mappedCompanyCities.map((entry) => entry.cityId)
 
     const [policies, overlapPolicies] = await Promise.all([
       cityIds.length
@@ -1494,7 +1504,7 @@ export async function getWarehouseRoutingMappingPage(input: {
       return acc
     }, new Map<number, number>())
 
-    const data = companyCities.map((entry) => {
+    const data = mappedCompanyCities.map((entry) => {
       const policy = policyByCityId.get(entry.cityId)
       return {
         cityId: entry.cityId,
@@ -1569,7 +1579,11 @@ export async function saveWarehouseCityRoutingPolicies(input: {
       },
     })
 
-    const citySet = new Set(companyCities.map((entry) => entry.cityId))
+    const mappedCityIds = companyCities
+      .map((entry) => entry.cityId)
+      .filter((cityId): cityId is number => cityId !== null)
+
+    const citySet = new Set(mappedCityIds)
     const sanitized = Array.from(
       new Map(
         input.policies
@@ -1873,7 +1887,10 @@ export async function bulkSetWarehouseCityVisibility(input: {
       select: { cityId: true },
     })
 
-    const allIds = companyCities.map((city) => city.cityId)
+    const allIds = companyCities
+      .map((city) => city.cityId)
+      .filter((cityId): cityId is number => cityId !== null)
+
     if (allIds.length === 0) return { error: null }
 
     // Step 1: update every existing policy row in a single query

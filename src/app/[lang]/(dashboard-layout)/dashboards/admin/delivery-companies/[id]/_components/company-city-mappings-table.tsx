@@ -1,11 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { MapPin } from "lucide-react"
+import { MapPin, Unplug } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
 import type {
   CompanyCityMappingRow,
+  getCompanyCityMappingProviderCounts,
   getCompanyCityMappingStatusCounts,
   getCompanyCityMappings,
 } from "../_lib/queries"
@@ -24,6 +25,7 @@ interface CompanyCityMappingsTableProps {
     [
       Awaited<ReturnType<typeof getCompanyCityMappings>>,
       Awaited<ReturnType<typeof getCompanyCityMappingStatusCounts>>,
+      Awaited<ReturnType<typeof getCompanyCityMappingProviderCounts>>,
     ]
   >
   companyId: number
@@ -33,7 +35,8 @@ export function CompanyCityMappingsTable({
   promises,
   companyId,
 }: CompanyCityMappingsTableProps) {
-  const [{ data, pageCount, total }, statusCounts] = React.use(promises)
+  const [{ data, pageCount, total }, statusCounts, providerCounts] =
+    React.use(promises)
 
   const [rowAction, setRowAction] =
     React.useState<DataTableRowAction<CompanyCityMappingRow> | null>(null)
@@ -51,9 +54,10 @@ export function CompanyCityMappingsTable({
       getCompanyCityMappingsTableColumns({
         companyId,
         statusCounts: statusCountsRecord,
+        providerCounts,
         setRowAction,
       }),
-    [companyId, statusCountsRecord]
+    [companyId, statusCountsRecord, providerCounts]
   )
 
   const { table } = useDataTable({
@@ -71,6 +75,21 @@ export function CompanyCityMappingsTable({
     clearOnDefault: true,
   })
 
+  const mappingStatusColumn = table.getColumn("mappingStatus")
+  const mappingStatusFilter = mappingStatusColumn?.getFilterValue()
+  const isShowingUnmappedOnly =
+    Array.isArray(mappingStatusFilter) &&
+    mappingStatusFilter.length === 1 &&
+    mappingStatusFilter[0] === "unmapped"
+
+  const handleToggleUnmappedPreset = React.useCallback(() => {
+    if (!mappingStatusColumn) return
+
+    mappingStatusColumn.setFilterValue(
+      isShowingUnmappedOnly ? undefined : ["unmapped"]
+    )
+  }, [isShowingUnmappedOnly, mappingStatusColumn])
+
   return (
     <>
       <DataTable
@@ -86,6 +105,17 @@ export function CompanyCityMappingsTable({
           <Button size="sm" variant="outline" className="h-8" disabled>
             <MapPin className="mr-2 size-4" />
             Synced via API
+          </Button>
+          <Button
+            size="sm"
+            variant={isShowingUnmappedOnly ? "default" : "outline"}
+            className="h-8"
+            onClick={handleToggleUnmappedPreset}
+          >
+            <Unplug className="mr-2 size-4" />
+            {isShowingUnmappedOnly
+              ? "Showing Unmapped"
+              : `Show Unmapped (${providerCounts.unmapped})`}
           </Button>
           <DataTableSortList table={table} align="end" />
         </DataTableToolbar>

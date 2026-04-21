@@ -44,7 +44,7 @@ import { Icons } from "@/components/icons"
 import { updateCompanyCityMapping } from "../_lib/actions"
 
 const formSchema = z.object({
-  cityId: z.number().int().positive(),
+  cityId: z.number().int().positive().nullable().optional(),
   externalCityId: z.string().optional(),
   externalName: z.string().optional(),
   isActive: z.boolean(),
@@ -68,7 +68,7 @@ export function UpdateCompanyCityMappingSheet({
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      cityId: mapping?.cityId ?? 0,
+      cityId: mapping?.cityId ?? null,
       externalCityId: mapping?.externalCityId ?? "",
       externalName: mapping?.externalName ?? "",
       isActive: mapping?.isActive ?? true,
@@ -93,7 +93,10 @@ export function UpdateCompanyCityMappingSheet({
       const result = await updateCompanyCityMapping({
         companyId,
         mappingId: mapping.id,
-        cityId: values.cityId,
+        cityId:
+          typeof values.cityId === "number" && values.cityId > 0
+            ? values.cityId
+            : undefined,
         externalCityId: values.externalCityId?.trim() || null,
         externalName: values.externalName?.trim() || null,
         isActive: values.isActive,
@@ -157,7 +160,9 @@ export function UpdateCompanyCityMappingSheet({
                               <CommandItem
                                 value="inline-city-combobox"
                                 onSelect={() => {
-                                  field.onChange(mapping?.cityId ?? field.value)
+                                  field.onChange(
+                                    mapping?.cityId ?? field.value ?? null
+                                  )
                                 }}
                               >
                                 <Check className="mr-2 h-4 w-4 opacity-100" />

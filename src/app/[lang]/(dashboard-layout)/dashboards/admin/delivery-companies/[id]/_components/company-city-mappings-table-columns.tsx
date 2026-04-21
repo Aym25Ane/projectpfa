@@ -5,7 +5,10 @@ import { CalendarIcon, Ellipsis, Link2, MapPin } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
 import type { ColumnDef } from "@tanstack/react-table"
-import type { CompanyCityMappingRow } from "../_lib/queries"
+import type {
+  CompanyCityMappingProviderCounts,
+  CompanyCityMappingRow,
+} from "../_lib/queries"
 
 import { formatDate } from "@/lib/format"
 
@@ -24,6 +27,7 @@ import { InlineCityMappingCombobox } from "./inline-city-mapping-combobox"
 interface GetCompanyCityMappingsTableColumnsProps {
   companyId: number
   statusCounts: Record<string, number>
+  providerCounts: CompanyCityMappingProviderCounts
   setRowAction: React.Dispatch<
     React.SetStateAction<DataTableRowAction<CompanyCityMappingRow> | null>
   >
@@ -32,6 +36,7 @@ interface GetCompanyCityMappingsTableColumnsProps {
 export function getCompanyCityMappingsTableColumns({
   companyId,
   statusCounts,
+  providerCounts,
   setRowAction,
 }: GetCompanyCityMappingsTableColumnsProps): ColumnDef<CompanyCityMappingRow>[] {
   return [
@@ -63,18 +68,28 @@ export function getCompanyCityMappingsTableColumns({
     {
       id: "search",
       accessorFn: (row) =>
-        `${row.cityName} ${row.normalizedName} ${row.externalName ?? ""} ${row.externalCityId ?? ""}`,
+        `${row.cityName ?? ""} ${row.normalizedName ?? ""} ${row.externalName ?? ""} ${row.externalCityId ?? ""}`,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="City" />
       ),
       cell: ({ row }) => {
+        const fallbackExternalName = row.original.externalName?.trim()
+        const fallbackExternalId = row.original.externalCityId?.trim()
+        const fallbackLabel = fallbackExternalName
+          ? fallbackExternalName
+          : fallbackExternalId
+            ? `External #${fallbackExternalId}`
+            : "Unmapped external city"
+
         return (
           <InlineCityMappingCombobox
             companyId={companyId}
             mappingId={row.original.id}
             currentCityId={row.original.cityId}
-            currentCityName={row.original.cityName}
-            currentNormalizedName={row.original.normalizedName}
+            currentCityName={row.original.cityName ?? fallbackLabel}
+            currentNormalizedName={
+              row.original.normalizedName ?? "No canonical city selected"
+            }
           />
         )
       },
@@ -141,6 +156,39 @@ export function getCompanyCityMappingsTableColumns({
       },
       enableColumnFilter: true,
       enableSorting: true,
+    },
+    {
+      id: "mappingStatus",
+      accessorFn: (row) => (row.isCanonicalMapped ? "mapped" : "unmapped"),
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Canonical Mapping" />
+      ),
+      cell: ({ row }) => (
+        <Badge variant={row.original.isCanonicalMapped ? "default" : "outline"}>
+          {row.original.isCanonicalMapped ? "Mapped" : "Unmapped"}
+        </Badge>
+      ),
+      meta: {
+        label: "Canonical Mapping",
+        variant: "multiSelect",
+        options: [
+          {
+            label: "Mapped",
+            value: "mapped",
+            count: providerCounts.mapped,
+            icon: Link2,
+          },
+          {
+            label: "Unmapped",
+            value: "unmapped",
+            count: providerCounts.unmapped,
+            icon: Link2,
+          },
+        ],
+        icon: Link2,
+      },
+      enableColumnFilter: true,
+      enableSorting: false,
     },
     {
       id: "lastSyncedAt",

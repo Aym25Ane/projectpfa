@@ -6,13 +6,19 @@ import { unstable_cache } from "@/lib/unstable-cache"
 
 export interface CompanyCityMappingRow {
   id: number
-  cityId: number
-  cityName: string
-  normalizedName: string
+  cityId: number | null
+  cityName: string | null
+  normalizedName: string | null
   externalCityId: string | null
   externalName: string | null
+  isCanonicalMapped: boolean
   isActive: boolean
   lastSyncedAt: Date | null
+}
+
+export interface CompanyCityMappingProviderCounts {
+  mapped: number
+  unmapped: number
 }
 
 function parseSort(sortParam: string | string[] | undefined) {
@@ -60,6 +66,7 @@ export async function getCompanyCityMappings(
   const perPage = parseInt((searchParams.perPage as string) || "10")
   const search = searchParams.search as string | undefined
   const isActiveFilters = parseFilterValues(searchParams.isActive)
+  const mappingStatusFilters = parseFilterValues(searchParams.mappingStatus)
   const sort = parseSort(searchParams.sort)
 
   return await unstable_cache(
@@ -107,6 +114,18 @@ export async function getCompanyCityMappings(
 
         if (isActiveFilters.length === 1) {
           filters.push({ isActive: isActiveFilters[0] === "true" })
+        }
+
+        if (mappingStatusFilters.length === 1) {
+          const mappingStatus = mappingStatusFilters[0]
+
+          if (mappingStatus === "mapped") {
+            filters.push({ NOT: { cityId: null } })
+          }
+
+          if (mappingStatus === "unmapped") {
+            filters.push({ cityId: null })
+          }
         }
 
         if (filters.length > 0) {
@@ -159,10 +178,13 @@ export async function getCompanyCityMappings(
         }
 
         if (orderBy.length === 0) {
-          orderBy.push({ city: { name: "asc" } })
+          orderBy.push({ city: { name: "asc" } }, { externalName: "asc" })
         }
 
         const total = await db.deliveryCompanyCity.count({ where })
+        const safePageCount = Math.max(1, Math.ceil(total / perPage))
+        const safePage = total === 0 ? 1 : Math.min(page, safePageCount)
+        const safeOffset = (safePage - 1) * perPage
 
         const mappings = await db.deliveryCompanyCity.findMany({
           where,
@@ -176,7 +198,7 @@ export async function getCompanyCityMappings(
             },
           },
           orderBy,
-          skip: offset,
+          skip: safeOffset,
           take: perPage,
         })
 
@@ -184,10 +206,11 @@ export async function getCompanyCityMappings(
           return {
             id: mapping.id,
             cityId: mapping.cityId,
-            cityName: mapping.city.name,
-            normalizedName: mapping.city.normalizedName,
+            cityName: mapping.city?.name ?? null,
+            normalizedName: mapping.city?.normalizedName ?? null,
             externalCityId: mapping.externalCityId,
             externalName: mapping.externalName,
+            isCanonicalMapped: mapping.cityId !== null,
             isActive: mapping.isActive,
             lastSyncedAt: mapping.lastSyncedAt,
           }
@@ -205,10 +228,62 @@ export async function getCompanyCityMappings(
     },
     [
       `company-city-mappings-${companyId}`,
-      JSON.stringify({ page, perPage, search, isActiveFilters, sort }),
+      JSON.stringify({
+        page,
+        perPage,
+        search,
+        isActiveFilters,
+        mappingStatusFilters,
+        sort,
+      }),
     ],
     {
       revalidate: 30,
+      tags: ["delivery-companies", `company-city-mappings-${companyId}`],
+    }
+  )()
+}
+
+export async function getCompanyCityMappingProviderCounts(
+  companyId: number
+): Promise<CompanyCityMappingProviderCounts> {
+  await requirePermission("delivery-companies:view")
+
+  return await unstable_cache(
+    async () => {
+      try {
+        const [mapped, unmapped] = await Promise.all([
+          db.deliveryCompanyCity.count({
+            where: {
+              companyId,
+              NOT: {
+                cityId: null,
+              },
+            },
+          }),
+          db.deliveryCompanyCity.count({
+            where: {
+              companyId,
+              cityId: null,
+            },
+          }),
+        ])
+
+        return {
+          mapped,
+          unmapped,
+        }
+      } catch (error) {
+        console.error("Error fetching provider mapping counts:", error)
+        return {
+          mapped: 0,
+          unmapped: 0,
+        }
+      }
+    },
+    [`company-city-mapping-provider-counts-${companyId}`],
+    {
+      revalidate: 60,
       tags: ["delivery-companies", `company-city-mappings-${companyId}`],
     }
   )()

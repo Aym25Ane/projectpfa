@@ -1071,7 +1071,7 @@ model CityWarehousePricingOverride {
 model DeliveryCompanyCity {
   id             Int      @id @default(autoincrement())
   companyId      Int
-  cityId         Int
+  cityId         Int?
   externalCityId String?
   externalName   String?
   isActive       Boolean  @default(true)
@@ -1080,7 +1080,7 @@ model DeliveryCompanyCity {
   updatedAt      DateTime @updatedAt
 
   company DeliveryCompany @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  city    City            @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  city    City?           @relation(fields: [cityId], references: [id], onDelete: Cascade)
 
   @@unique([companyId, cityId])
   @@index([companyId, isActive])

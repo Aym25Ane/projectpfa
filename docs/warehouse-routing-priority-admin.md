@@ -135,3 +135,16 @@ Rule of thumb:
 
 - Use routing-sheet `Priority` for city-specific behavior.
 - Use warehouse edit-sheet `Routing Priority` for broad global fallback ordering.
+
+
+
+
+
+
+
+
+
+
+
+also on the UI I get this error Application error: a server-side exception has occurred while loading maroc-affiliate-network-984rpwu4v.vercel.app (see the server logs for more information).
+Digest: 2510564617 [Image 1]  , look at the screenshot . I want actually to have a cutome error page , with a button to redirect to the support page so they can create a bug ticket , or even better an automatic ticket creation wihout even redirection , this ticket must contains ifos ( like the date the error happens and many more , so it would be easy for me as the dev to search for the logs ... ) what do you thing ? do you have any better idea ? d

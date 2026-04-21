@@ -3,12 +3,8 @@
 import { revalidatePath, revalidateTag } from "next/cache"
 
 import { requirePermission } from "@/lib/authorize"
-import { normalizeCityName } from "@/lib/city-domain"
 import { getCities, parseGlogCredentials } from "@/lib/glog-api"
 import { db } from "@/lib/prisma"
-
-const DEFAULT_BASE_FEE = 40
-const DEFAULT_RETURN_FEE = 10
 
 type ActionResponse<T = unknown> = {
   success: boolean
@@ -38,7 +34,12 @@ export async function updateCompanyCityMapping(input: {
   try {
     const mapping = await db.deliveryCompanyCity.findUnique({
       where: { id: input.mappingId },
-      select: { id: true, companyId: true, cityId: true },
+      select: {
+        id: true,
+        companyId: true,
+        cityId: true,
+        externalCityId: true,
+      },
     })
 
     if (!mapping || mapping.companyId !== input.companyId) {
@@ -120,6 +121,23 @@ export async function updateCompanyCityMapping(input: {
       where: { id: input.mappingId },
       data,
     })
+
+    if (data.cityId !== undefined) {
+      const externalCityIdForFeeSync =
+        (data.externalCityId ?? mapping.externalCityId)?.trim() || null
+
+      if (externalCityIdForFeeSync) {
+        await db.deliveryFee.updateMany({
+          where: {
+            companyId: input.companyId,
+            externalCityId: externalCityIdForFeeSync,
+          },
+          data: {
+            cityId: data.cityId,
+          },
+        })
+      }
+    }
 
     revalidatePath(`/dashboards/admin/delivery-companies/${input.companyId}`)
     revalidateTag(`company-city-mappings-${input.companyId}`)
@@ -215,14 +233,18 @@ async function syncGlogCities(company: {
   const existingMappings = await db.deliveryCompanyCity.findMany({
     where: { companyId: company.id },
     select: {
+      id: true,
       cityId: true,
       externalCityId: true,
       externalName: true,
+      isActive: true,
     },
   })
 
-  const existingByCityId = new Set(
-    existingMappings.map((mapping) => mapping.cityId)
+  const existingByExternalCityId = new Map(
+    existingMappings
+      .filter((mapping) => mapping.externalCityId)
+      .map((mapping) => [mapping.externalCityId as string, mapping])
   )
 
   const dbCountBefore = existingMappings.length
@@ -232,87 +254,44 @@ async function syncGlogCities(company: {
 
   for (const city of apiCities) {
     const cityName = city.text.trim()
-    const normalizedCityName = normalizeCityName(cityName)
     const externalCityId = String(city.id)
 
-    const canonicalCity = await db.city.upsert({
-      where: { normalizedName: normalizedCityName },
-      update: {
-        name: cityName,
-        isActive: true,
-      },
-      create: {
-        name: cityName,
-        normalizedName: normalizedCityName,
-      },
-    })
-
-    await db.deliveryCompanyCity.upsert({
-      where: {
-        companyId_cityId: {
-          companyId: company.id,
-          cityId: canonicalCity.id,
-        },
-      },
-      create: {
-        companyId: company.id,
-        cityId: canonicalCity.id,
-        externalCityId,
-        externalName: cityName,
-        isActive: true,
-        lastSyncedAt: new Date(),
-      },
-      update: {
-        externalCityId,
-        externalName: cityName,
-        isActive: true,
-        lastSyncedAt: new Date(),
-      },
-    })
-
-    if (existingByCityId.has(canonicalCity.id)) {
+    const existing = existingByExternalCityId.get(externalCityId)
+    if (existing) {
+      if (existing.externalName !== cityName || existing.isActive !== true) {
+        await db.deliveryCompanyCity.update({
+          where: { id: existing.id },
+          data: {
+            externalName: cityName,
+            isActive: true,
+            lastSyncedAt: new Date(),
+          },
+        })
+      }
       skipped++
       continue
     }
 
-    try {
-      const existingActivePolicy = await db.cityPricingPolicy.findFirst({
-        where: {
-          cityId: canonicalCity.id,
-          isActive: true,
-        },
-        select: {
-          id: true,
-        },
-      })
+    await db.deliveryCompanyCity.create({
+      data: {
+        companyId: company.id,
+        cityId: null,
+        externalCityId,
+        externalName: cityName,
+        isActive: true,
+        lastSyncedAt: new Date(),
+      },
+    })
 
-      if (!existingActivePolicy) {
-        await db.cityPricingPolicy.create({
-          data: {
-            cityId: canonicalCity.id,
-            pricingModel: "FLAT",
-            baseFee: DEFAULT_BASE_FEE,
-            localFee: null,
-            returnFee: DEFAULT_RETURN_FEE,
-            currency: "MAD",
-            isActive: true,
-            effectiveFrom: new Date(),
-            effectiveTo: null,
-          },
-        })
-      }
-
-      created++
-      newCities.push(cityName)
-      existingByCityId.add(canonicalCity.id)
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error)
-      if (message.includes("Unique constraint")) {
-        skipped++
-      } else {
-        console.error(`Error creating city policy for ${cityName}:`, message)
-      }
-    }
+    created++
+    newCities.push(cityName)
+    existingByExternalCityId.set(externalCityId, {
+      id: -created,
+      cityId: null,
+      externalCityId,
+      externalName: cityName,
+      isActive: true,
+    })
   }
 
   // Revalidate the page
