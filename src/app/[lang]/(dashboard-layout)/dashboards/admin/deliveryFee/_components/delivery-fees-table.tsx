@@ -5,10 +5,10 @@ import { Plus } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
 import type {
-  getDeliveryFees,
-  getWarehouseCounts,
   getCityCounts,
+  getDeliveryFees,
   getDeliveryTypeCounts,
+  getWarehouseCounts,
   getWarehouses,
 } from "../_lib/queries"
 import type { DeliveryFeeWithRelations } from "../types"
@@ -18,12 +18,11 @@ import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
-
-import { getDeliveryFeesTableColumns } from "./delivery-fees-table-columns"
-import { DeliveryFeesTableActionBar } from "./delivery-fees-table-action-bar"
-import { UpdateDeliveryFeeSheet } from "./update-delivery-fee-sheet"
 import { CreateDeliveryFeeSheet } from "./create-delivery-fee-sheet"
 import { DeleteDeliveryFeesDialog } from "./delete-delivery-fee-dialog"
+import { DeliveryFeesTableActionBar } from "./delivery-fees-table-action-bar"
+import { getDeliveryFeesTableColumns } from "./delivery-fees-table-columns"
+import { UpdateDeliveryFeeSheet } from "./update-delivery-fee-sheet"
 
 interface DeliveryFeesTableProps {
   promises: Promise<
@@ -38,12 +37,18 @@ interface DeliveryFeesTableProps {
 }
 
 export function DeliveryFeesTable({ promises }: DeliveryFeesTableProps) {
-  const [{ data, pageCount, total }, warehouseCounts, cityCounts, deliveryTypeCounts, { warehouses }] =
-    React.use(promises)
+  const [
+    { data, pageCount, total },
+    warehouseCounts,
+    cityCounts,
+    deliveryTypeCounts,
+    { warehouses },
+  ] = React.use(promises)
 
   const [rowAction, setRowAction] =
     React.useState<DataTableRowAction<DeliveryFeeWithRelations> | null>(null)
-  const [showCreateDeliveryFeeSheet, setShowCreateDeliveryFeeSheet] = React.useState(false)
+  const [showCreateDeliveryFeeSheet, setShowCreateDeliveryFeeSheet] =
+    React.useState(false)
 
   // Transform counts to the expected format
   const cityCountsRecord = React.useMemo(() => {

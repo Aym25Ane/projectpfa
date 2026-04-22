@@ -1,5 +1,5 @@
-import { z } from "zod"
 import { ProductStatus, VariantType } from "@prisma/client"
+import { z } from "zod"
 
 // QR Code validation schema
 export const qrCodeSchema = z.object({
@@ -30,7 +30,9 @@ export const manualSelectionItemSchema = z.object({
 
 // Manual selection batch schema
 export const manualSelectionBatchSchema = z.object({
-  items: z.array(manualSelectionItemSchema).min(1, "At least one item is required"),
+  items: z
+    .array(manualSelectionItemSchema)
+    .min(1, "At least one item is required"),
 })
 
 // Purchase cart item schema
@@ -46,7 +48,7 @@ export const purchaseCartItemSchema = z.object({
   provider: z.string(),
   imageUrl: z.string().optional(),
   addedAt: z.date(),
-  addMethod: z.enum(['SCANNER', 'MANUAL']),
+  addMethod: z.enum(["SCANNER", "MANUAL"]),
 })
 
 // Purchase processing schema
@@ -72,10 +74,12 @@ export const productVariantAssignmentSchema = z.object({
 
 // QR Code format validation - matches the format: {productCode}-{variantId}-{assignmentId}
 // Allows product code to contain hyphens, but requires at least 3 parts total
-export const qrCodeFormatSchema = z.string().regex(
-  /^.+-\d+-\d+$/,
-  "Invalid QR code format. Expected format: PRODUCTCODE-VARIANTID-ASSIGNMENTID"
-)
+export const qrCodeFormatSchema = z
+  .string()
+  .regex(
+    /^.+-\d+-\d+$/,
+    "Invalid QR code format. Expected format: PRODUCTCODE-VARIANTID-ASSIGNMENTID"
+  )
 
 // Pagination schema
 export const paginationSchema = z.object({
@@ -92,4 +96,6 @@ export type PurchaseCartItem = z.infer<typeof purchaseCartItemSchema>
 export type ProcessPurchase = z.infer<typeof processPurchaseSchema>
 export type UpdateQuantity = z.infer<typeof updateQuantitySchema>
 export type RemoveItem = z.infer<typeof removeItemSchema>
-export type ProductVariantAssignment = z.infer<typeof productVariantAssignmentSchema>
+export type ProductVariantAssignment = z.infer<
+  typeof productVariantAssignmentSchema
+>

@@ -4,37 +4,42 @@ import * as React from "react"
 import { Plus } from "lucide-react"
 
 import type { DataTableRowAction } from "@/types/data-table"
+import type { TicketWithRelations } from "../types"
 
 import { useDataTable } from "@/hooks/use-data-table"
 import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
-
-import { getTicketTableColumns } from "./tickets-table-columns"
 import { CreateTicketDialog } from "./create-ticket-dialog"
-import type { TicketWithRelations } from "../types"
+import { getTicketTableColumns } from "./tickets-table-columns"
 
 interface TicketsTableProps {
-  promises: Promise<[
-    { data: TicketWithRelations[]; pageCount: number; totalCount: number },
-    Record<string, number>, // status counts
-    Record<string, number>, // priority counts
-    Array<{ id: string; name: string; email: string }> // assignable users
-  ]>
+  promises: Promise<
+    [
+      { data: TicketWithRelations[]; pageCount: number; totalCount: number },
+      Record<string, number>, // status counts
+      Record<string, number>, // priority counts
+      Array<{ id: string; name: string; email: string }>, // assignable users
+    ]
+  >
   isAdminContext?: boolean
   dashboardPath?: string // e.g., "admin", "seller", "warehouse"
   useCreateDialog?: boolean // Whether to use dialog or navigate to separate page
 }
 
-export function TicketsTable({ 
-  promises, 
+export function TicketsTable({
+  promises,
   isAdminContext = false,
   dashboardPath = "admin",
-  useCreateDialog = false
+  useCreateDialog = false,
 }: TicketsTableProps) {
-  const [{ data, pageCount, totalCount }, statusCounts, priorityCounts, assignableUsers] =
-    React.use(promises)
+  const [
+    { data, pageCount, totalCount },
+    statusCounts,
+    priorityCounts,
+    assignableUsers,
+  ] = React.use(promises)
 
   const [, setRowAction] =
     React.useState<DataTableRowAction<TicketWithRelations> | null>(null)
@@ -49,7 +54,13 @@ export function TicketsTable({
         dashboardPath,
         setRowAction,
       }),
-    [statusCounts, priorityCounts, assignableUsers, isAdminContext, dashboardPath]
+    [
+      statusCounts,
+      priorityCounts,
+      assignableUsers,
+      isAdminContext,
+      dashboardPath,
+    ]
   )
 
   const { table } = useDataTable({
@@ -90,7 +101,7 @@ export function TicketsTable({
           <DataTableSortList table={table} align="end" />
         </DataTableToolbar>
       </DataTable>
-      
+
       {/* TODO: Add delete dialog when implementing */}
       {/* 
       <DeleteTicketsDialog

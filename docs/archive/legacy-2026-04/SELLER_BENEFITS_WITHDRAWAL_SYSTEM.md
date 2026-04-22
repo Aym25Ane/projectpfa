@@ -13,6 +13,7 @@ This document explains how sellers earn their benefits (profits) from orders and
 When a seller creates an order, the following happens:
 
 #### **1.1.1 Component Structure**
+
 ```
 src/app/[lang]/(dashboard-layout)/dashboards/seller/orders/new/
 ├── page.tsx                           # Page wrapper
@@ -41,6 +42,7 @@ model Product {
 ```
 
 **Key Price Relationships:**
+
 - `buyPrice` < `sellingPrice` < `posPrice` (typically)
 - Seller's **cost price** = `sellingPrice` (what platform charges seller)
 - Seller's **selling price** = `customPrice` (what seller charges customer)
@@ -102,6 +104,7 @@ A seller can only withdraw benefits from orders that are:
 2. **Not already withdrawn** - Needs tracking to prevent double withdrawal
 
 **Orders NOT eligible for withdrawal:**
+
 - `NOT_CONFIRMED`, `CONFIRMED`, `PROCESSING`, `IN_DELIVERY` - Still in progress
 - `RETURNED`, `CANCELLED` - Failed/cancelled orders
 
@@ -114,6 +117,7 @@ NOT_CONFIRMED → CONFIRMED → PROCESSING → IN_DELIVERY → COMPLETED
 ```
 
 For external delivery (delivery companies):
+
 - `IN_DELIVERY` → Linked to `DeliveryOrder` with `InternalDeliveryStatus`
 - `COMPLETED` ← When `DeliveryOrder.currentInternalStatus = DELIVERED`
 
@@ -132,10 +136,10 @@ For external delivery (delivery companies):
 
 ### 2.2 Fee Types
 
-| Delivery Type | Fee Used | Scenario |
-|---------------|----------|----------|
-| LOCAL | `localFee` (if set) or `fee` | Same city delivery |
-| INTER_CITY | `fee` | Different city delivery |
+| Delivery Type | Fee Used                     | Scenario                |
+| ------------- | ---------------------------- | ----------------------- |
+| LOCAL         | `localFee` (if set) or `fee` | Same city delivery      |
+| INTER_CITY    | `fee`                        | Different city delivery |
 
 ### 2.3 How Delivery Fee Affects Seller Profit
 
@@ -146,6 +150,7 @@ Seller Keeps:        totalSellingPrice - totalCostPrice - deliveryFee
 ```
 
 **Example:**
+
 - Product cost (sellingPrice): 100 DH
 - Seller price (customPrice): 150 DH
 - Delivery fee: 30 DH
@@ -175,28 +180,28 @@ model OrderBenefit {
   id        String   @id @default(cuid())
   orderId   Int      @unique    // One benefit record per order
   sellerId  String              // Denormalized for fast seller queries
-  
+
   // Pre-computed amounts (calculated when order completes)
   totalRevenue      Float       // order.totalPrice (seller's selling price)
   totalCostPrice    Float       // Sum of (orderItem.price × quantity) based on product.sellingPrice
   deliveryFee       Float       // order.deliveryFeeAmount
   benefitAmount     Float       // totalRevenue - totalCostPrice - deliveryFee (seller's profit)
-  
+
   // Withdrawal tracking
   withdrawalStatus  BenefitWithdrawalStatus @default(PENDING)
   withdrawalId      String?     // Link to withdrawal request when included
   withdrawnAt       DateTime?   // When this benefit was withdrawn
-  
+
   // Audit fields
   completedAt       DateTime    // When order reached COMPLETED status
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
-  
+
   // Relations
   order      Order            @relation(fields: [orderId], references: [id])
   seller     User             @relation("SellerBenefits", fields: [sellerId], references: [id])
   withdrawal SellerWithdrawal? @relation(fields: [withdrawalId], references: [id])
-  
+
   @@index([sellerId, withdrawalStatus])          // Fast query for pending benefits
   @@index([sellerId, completedAt])               // Range queries by date
   @@index([withdrawalId])                        // Group by withdrawal
@@ -216,46 +221,46 @@ model SellerWithdrawal {
   id              String   @id @default(cuid())
   withdrawalNumber String  @unique    // Auto-generated: WD-{sellerId prefix}-{timestamp}
   sellerId        String              // Seller requesting withdrawal
-  
+
   // Request details
   requestedAmount Float               // Total amount requested
   actualAmount    Float?              // Amount actually approved (may differ)
   orderCount      Int                 // Number of orders in this withdrawal
-  
+
   // Status tracking
   status          WithdrawalStatus    @default(PENDING)
-  
+
   // Timestamps
   requestedAt     DateTime @default(now())
   reviewedAt      DateTime?
   approvedAt      DateTime?
   paidAt          DateTime?
   cancelledAt     DateTime?
-  
+
   // Admin tracking
   reviewedById    String?            // Admin who reviewed
   approvedById    String?            // Admin who approved
   paidById        String?            // Admin who marked as paid
-  
+
   // Notes
   sellerNotes     String?            // Notes from seller
   adminNotes      String?            // Notes from admin
   rejectionReason String?            // Reason if rejected
-  
+
   // Payment details (when paid)
   paymentMethod   String?            // Bank transfer, cash, etc.
   paymentRef      String?            // Transaction reference
-  
+
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  
+
   // Relations
   seller          User              @relation("SellerWithdrawals", fields: [sellerId], references: [id])
   reviewer        User?             @relation("WithdrawalReviewer", fields: [reviewedById], references: [id])
   approver        User?             @relation("WithdrawalApprover", fields: [approvedById], references: [id])
   payer           User?             @relation("WithdrawalPayer", fields: [paidById], references: [id])
   benefits        OrderBenefit[]    // Orders included in this withdrawal
-  
+
   @@index([sellerId, status])
   @@index([status, requestedAt])
   @@index([requestedAt])
@@ -285,30 +290,30 @@ async function onOrderCompleted(orderId: number) {
       orderItems: {
         include: {
           productVariantAssignment: {
-            include: { product: true }
-          }
-        }
-      }
-    }
+            include: { product: true },
+          },
+        },
+      },
+    },
   })
-  
+
   // Calculate benefit
   const totalRevenue = order.totalPrice
-  
+
   // Cost price based on current product.sellingPrice at time of order creation
   // IMPORTANT: Use orderItem.price stored at creation time, not current product price
-  const totalCostPrice = order.orderItems.reduce(
-    (sum, item) => {
-      // item.price is the seller's customPrice stored at order creation
-      // We need to recalculate from product.sellingPrice stored relationship
-      // But actually, we should store cost price in OrderItem for accuracy
-      return sum + item.productVariantAssignment.product.sellingPrice * item.quantity
-    }, 0
-  )
-  
+  const totalCostPrice = order.orderItems.reduce((sum, item) => {
+    // item.price is the seller's customPrice stored at order creation
+    // We need to recalculate from product.sellingPrice stored relationship
+    // But actually, we should store cost price in OrderItem for accuracy
+    return (
+      sum + item.productVariantAssignment.product.sellingPrice * item.quantity
+    )
+  }, 0)
+
   const deliveryFee = order.deliveryFeeAmount
   const benefitAmount = totalRevenue - totalCostPrice - deliveryFee
-  
+
   // Create benefit record
   await db.orderBenefit.create({
     data: {
@@ -319,7 +324,7 @@ async function onOrderCompleted(orderId: number) {
       deliveryFee,
       benefitAmount,
       completedAt: new Date(),
-    }
+    },
   })
 }
 ```
@@ -327,36 +332,38 @@ async function onOrderCompleted(orderId: number) {
 ### 3.4 Query Patterns (Optimized)
 
 #### Get Pending Benefits for Seller (Dashboard)
+
 ```typescript
 // No joins needed - denormalized data
 const pendingBenefits = await db.orderBenefit.aggregate({
   where: {
     sellerId: sellerId,
-    withdrawalStatus: 'PENDING'
+    withdrawalStatus: "PENDING",
   },
   _sum: { benefitAmount: true },
-  _count: true
+  _count: true,
 })
 ```
 
 #### Get Orders for Withdrawal Review (Admin)
+
 ```typescript
 // Simple indexed query - no product/item joins
 const benefits = await db.orderBenefit.findMany({
   where: {
     sellerId: sellerId,
-    withdrawalStatus: 'PENDING'
+    withdrawalStatus: "PENDING",
   },
   include: {
     order: {
       select: {
         orderNumber: true,
         createdAt: true,
-        customer: { select: { name: true, phone: true } }
-      }
-    }
+        customer: { select: { name: true, phone: true } },
+      },
+    },
   },
-  orderBy: { completedAt: 'desc' }
+  orderBy: { completedAt: "desc" },
 })
 ```
 
@@ -404,27 +411,32 @@ src/app/[lang]/(dashboard-layout)/dashboards/
 ## Part 4: Implementation Plan
 
 ### Phase 1: Schema & Migration
+
 1. Add `OrderBenefit` and `SellerWithdrawal` models
 2. Add relations to `User` and `Order` models
 3. Run migration
 
 ### Phase 2: Benefit Computation Hook
+
 1. Add hook in order status update logic
 2. When `status = COMPLETED`, create `OrderBenefit` record
 3. Backfill existing COMPLETED orders (one-time migration script)
 
 ### Phase 3: Seller Dashboard
+
 1. Benefits summary widget (total pending, total withdrawn)
 2. Withdrawal request form
 3. Withdrawal history list
 
-### Phase 4: Admin Dashboard  
+### Phase 4: Admin Dashboard
+
 1. Withdrawal requests list (with filters by status, date, seller)
 2. Order selection interface for review
 3. Approval/rejection workflow
 4. Payment tracking
 
 ### Phase 5: Backfill Script
+
 ```typescript
 // scripts/backfill-order-benefits.ts
 // Run once to create OrderBenefit records for existing COMPLETED orders
@@ -453,8 +465,8 @@ model OrderItem {
 await tx.orderItem.create({
   data: {
     // ... existing fields
-    costPrice: product.sellingPrice,  // Store cost price at creation time
-  }
+    costPrice: product.sellingPrice, // Store cost price at creation time
+  },
 })
 ```
 
@@ -464,14 +476,15 @@ This ensures accurate benefit calculation even if product prices change after or
 
 ## Summary
 
-| Component | Description | Performance Impact |
-|-----------|-------------|-------------------|
-| `OrderBenefit` | Pre-computed benefit per order | O(1) lookup, no joins |
-| `SellerWithdrawal` | Withdrawal request with order links | Simple foreign key queries |
-| Benefit Computation | Triggered on order completion | One-time calculation per order |
-| Dashboard Queries | Aggregate on indexed `sellerId` | Fast even with millions of records |
+| Component           | Description                         | Performance Impact                 |
+| ------------------- | ----------------------------------- | ---------------------------------- |
+| `OrderBenefit`      | Pre-computed benefit per order      | O(1) lookup, no joins              |
+| `SellerWithdrawal`  | Withdrawal request with order links | Simple foreign key queries         |
+| Benefit Computation | Triggered on order completion       | One-time calculation per order     |
+| Dashboard Queries   | Aggregate on indexed `sellerId`     | Fast even with millions of records |
 
 **Key Design Decisions:**
+
 1. **Denormalization**: Store computed benefits to avoid runtime calculation
 2. **Indexed queries**: All common queries use indexed columns
 3. **No expensive joins**: Benefit data is self-contained

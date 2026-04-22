@@ -1,6 +1,7 @@
 # Database Schema Analysis & Product Workflow Documentation
 
 ## Table of Contents
+
 1. [Overview](#overview)
 2. [Core Architecture](#core-architecture)
 3. [Product Lifecycle & Workflow](#product-lifecycle--workflow)
@@ -18,6 +19,7 @@
 ## Overview
 
 This platform is a comprehensive multi-location e-commerce management system that combines:
+
 - **Dynamic RBAC (Role-Based Access Control)** with both system and custom roles
 - **Multi-warehouse stock management** with location-based fulfillment
 - **Advanced product variant system** supporting products with and without variants
@@ -26,6 +28,7 @@ This platform is a comprehensive multi-location e-commerce management system tha
 - **City-based delivery fee optimization**
 
 ### Key Features
+
 - ✅ **Flexible Product Variants**: Support for color/size, custom, and no-variant products
 - ✅ **Multi-Location Stock**: Central main stock + distributed warehouse stock
 - ✅ **Real-time Inventory**: Barcode-based stock movements with audit trails
@@ -37,6 +40,7 @@ This platform is a comprehensive multi-location e-commerce management system tha
 ## Core Architecture
 
 ### System Design Principles
+
 1. **Separation of Concerns**: Clear distinction between product definition, variant management, and stock tracking
 2. **Location-Aware**: All stock operations consider location (main stock vs warehouse)
 3. **Audit Trail**: Complete tracking of all stock movements with timestamps and user attribution
@@ -44,6 +48,7 @@ This platform is a comprehensive multi-location e-commerce management system tha
 5. **Scalability**: Many-to-many relationships allow for efficient data reuse
 
 ### Database Design Patterns
+
 - **Many-to-Many with Junction Tables**: Products ↔ Variants, Users ↔ Roles
 - **Location-Based Partitioning**: Stock split between MainStock and WarehouseStock
 - **Audit Trail Pattern**: StockMovement table tracks all inventory changes
@@ -53,17 +58,21 @@ This platform is a comprehensive multi-location e-commerce management system tha
 ## Product Lifecycle & Workflow
 
 ### Phase 1: Product Creation (No Stock)
+
 ```
 Admin → Creates Product → Defines Variants → Generates Barcodes
 ```
 
 **Process:**
+
 1. **Product Definition**
+
    - Admin creates product with basic information (name, code, prices, category)
    - Product starts with `status: DRAFT` and no stock
    - Variant type is set (`COLOR_SIZE`, `CUSTOM`, or `NONE`)
 
 2. **Variant Assignment**
+
    - Admin selects existing variants OR creates new ones
    - Variants are reusable across multiple products
    - Junction table `ProductVariantAssignment` links products to variants
@@ -75,12 +84,15 @@ Admin → Creates Product → Defines Variants → Generates Barcodes
    - Each barcode tracks its current location and status
 
 ### Phase 2: Stock Receiving from Provider
+
 ```
 Provider Delivers → Admin Scans Barcodes → Stock Added to Main Stock
 ```
 
 **Process:**
+
 1. **Physical Receipt**
+
    - Provider delivers products to admin location
    - Admin scans each barcode as items are received
 
@@ -91,17 +103,21 @@ Provider Delivers → Admin Scans Barcodes → Stock Added to Main Stock
    - Purchase record links to the scan for audit trail
 
 ### Phase 3: Warehouse Distribution
+
 ```
 Admin → Transfers Stock → Warehouse → Ready for Sales
 ```
 
 **Process:**
+
 1. **Warehouse Setup**
+
    - Admin creates warehouse in target city
    - Assigns warehouse manager
    - Sets delivery fees for that location
 
 2. **Stock Transfer**
+
    - Admin scans items to transfer to warehouse
    - Creates `StockMovement` with type `TRANSFER`
    - Stock moved from `MainStock` to `WarehouseStock`
@@ -113,17 +129,21 @@ Admin → Transfers Stock → Warehouse → Ready for Sales
    - Sellers can only access their warehouse's stock
 
 ### Phase 4: Sales Operations
+
 ```
 Customer Order → Seller Processes → Stock Fulfillment → Delivery
 ```
 
 **Process:**
+
 1. **Order Placement**
+
    - Seller receives customer order
    - System calculates optimal fulfillment location based on delivery fees
    - Stock reserved in chosen location
 
 2. **Stock Fulfillment**
+
    - Items scanned during packing
    - Creates `StockMovement` with type `SALE`
    - Stock deducted from appropriate location
@@ -136,7 +156,9 @@ Customer Order → Seller Processes → Stock Fulfillment → Delivery
 ## User Roles & Permissions
 
 ### System Roles (Cannot be deleted)
+
 1. **Admin**
+
    - Full system access
    - Product creation and management
    - Stock purchasing and transfers
@@ -144,17 +166,20 @@ Customer Order → Seller Processes → Stock Fulfillment → Delivery
    - Delivery fee configuration
 
 2. **Warehouse Manager**
+
    - Manages one specific warehouse
    - Oversees assigned sellers
    - Local stock management
    - Sales performance tracking
 
 3. **Warehouse Seller**
+
    - Assigned to specific warehouse
    - Can sell only from warehouse stock
    - Limited access to their location's inventory
 
 4. **Provider**
+
    - Supplies products to admin
    - Limited access to their product catalog
 
@@ -163,11 +188,13 @@ Customer Order → Seller Processes → Stock Fulfillment → Delivery
    - Updates delivery status
 
 ### Custom Roles
+
 - Admin can create custom roles with specific permission sets
 - Roles are assigned through many-to-many relationship
-- Users can have multiple roles 
+- Users can have multiple roles
 
 ### Permission System
+
 - Module-based permissions (products, orders, users, etc.)
 - Action-based permissions (create, read, update, delete)
 - Location-based restrictions for warehouse staff
@@ -175,9 +202,11 @@ Customer Order → Seller Processes → Stock Fulfillment → Delivery
 ## Stock Management System
 
 ### Multi-Location Architecture
+
 The system maintains stock in two primary locations:
 
 #### 1. Main Stock (Central Inventory)
+
 ```sql
 model MainStock {
   productVariantId Int
@@ -187,12 +216,14 @@ model MainStock {
 ```
 
 **Characteristics:**
+
 - Controlled directly by Admin
 - Receives stock from providers
 - Source for warehouse transfers
 - Can fulfill orders when warehouse stock unavailable
 
 #### 2. Warehouse Stock (Distributed Inventory)
+
 ```sql
 model WarehouseStock {
   warehouseId     Int
@@ -203,12 +234,14 @@ model WarehouseStock {
 ```
 
 **Characteristics:**
+
 - Managed by Warehouse Manager
 - Receives stock from Main Stock
 - Primary fulfillment source for local orders
 - Reduces delivery costs for customers
 
 ### Stock Movement Tracking
+
 All inventory changes are tracked through the `StockMovement` model:
 
 ```sql
@@ -226,6 +259,7 @@ model StockMovement {
 ```
 
 **Movement Types:**
+
 - **PURCHASE**: Provider → Main Stock
 - **TRANSFER**: Main Stock → Warehouse
 - **SALE**: Any Stock → Customer
@@ -233,6 +267,7 @@ model StockMovement {
 - **ADJUSTMENT**: Manual stock corrections
 
 ### Stock Reservation System
+
 - `reservedQuantity` field in both MainStock and WarehouseStock
 - Reserved when order is placed but not yet fulfilled
 - Prevents overselling while order is being processed
@@ -241,9 +276,11 @@ model StockMovement {
 ## Variant Management
 
 ### Flexible Variant System
+
 The system supports three types of products:
 
 #### 1. Products with Color/Size Variants
+
 ```sql
 -- Example: T-Shirt with Red/Large combination
 ProductVariant {
@@ -257,6 +294,7 @@ ProductVariant {
 ```
 
 #### 2. Products with Custom Variants
+
 ```sql
 -- Example: Engraved watch with custom text
 ProductVariant {
@@ -270,6 +308,7 @@ ProductVariant {
 ```
 
 #### 3. Products without Variants
+
 ```sql
 -- Example: Simple book with no variations
 ProductVariant {
@@ -283,12 +322,14 @@ ProductVariant {
 ```
 
 ### Reusable Variant Templates
+
 - Variants are created once and can be used by multiple products
 - `ProductVariantAssignment` junction table links products to variants
 - Reduces data duplication and ensures consistency
 - Admin can create new variants on-demand during product variant assignment
 
 ### Variant Creation Workflow
+
 1. **Use Existing Variant**: Select from pre-created variant combinations
 2. **Create New Variant**: Define new combination if not found
 3. **Automatic SKU Generation**: System generates unique SKU for new variants
@@ -297,6 +338,7 @@ ProductVariant {
 ## Warehouse Operations
 
 ### Warehouse Structure
+
 ```sql
 model Warehouse {
   name            String
@@ -308,18 +350,21 @@ model Warehouse {
 ```
 
 ### Manager Responsibilities
+
 - **Stock Management**: Monitor warehouse inventory levels
 - **Seller Supervision**: Approve and manage seller assignments
 - **Performance Tracking**: Monitor sales metrics for their location
 - **Local Operations**: Handle warehouse-specific logistics
 
 ### Seller Operations
+
 - **Stock Access**: Can only view/sell from assigned warehouse stock
 - **Order Processing**: Process customer orders using warehouse inventory
 - **Scanning Operations**: Scan barcodes for sales and stock checks
 - **Customer Service**: Handle local customer interactions
 
 ### Multi-Seller Coordination
+
 - Multiple sellers can work from the same warehouse
 - Real-time stock updates prevent conflicts
 - Shared inventory pool with individual seller tracking
@@ -328,33 +373,38 @@ model Warehouse {
 ## Order & Sales Management
 
 ### Order Fulfillment Logic
+
 ```typescript
 // Pseudo-code for order fulfillment decision
 function selectFulfillmentLocation(customerCity: string, items: OrderItem[]) {
   // 1. Check if local warehouse has stock
   const localWarehouse = findWarehouseInCity(customerCity)
   if (localWarehouse && hasStock(localWarehouse, items)) {
-    return { location: localWarehouse, deliveryFee: getLocalDeliveryFee(customerCity) }
+    return {
+      location: localWarehouse,
+      deliveryFee: getLocalDeliveryFee(customerCity),
+    }
   }
-  
+
   // 2. Find nearest warehouse with stock
   const nearestWarehouse = findNearestWarehouseWithStock(customerCity, items)
   if (nearestWarehouse) {
-    return { 
-      location: nearestWarehouse, 
-      deliveryFee: getInterCityDeliveryFee(customerCity, nearestWarehouse.city) 
+    return {
+      location: nearestWarehouse,
+      deliveryFee: getInterCityDeliveryFee(customerCity, nearestWarehouse.city),
     }
   }
-  
+
   // 3. Fulfill from main stock
-  return { 
-    location: 'MAIN_STOCK', 
-    deliveryFee: getMainStockDeliveryFee(customerCity) 
+  return {
+    location: "MAIN_STOCK",
+    deliveryFee: getMainStockDeliveryFee(customerCity),
   }
 }
 ```
 
 ### Delivery Fee Structure
+
 ```sql
 model DeliveryFee {
   city        String
@@ -365,11 +415,13 @@ model DeliveryFee {
 ```
 
 **Fee Calculation Examples:**
+
 - Customer in Fez, warehouse in Fez: 10 DH
 - Customer in Fez, warehouse in Casablanca: 40 DH
 - Customer in Fez, main stock in Rabat: 50 DH
 
 ### Order Processing Workflow
+
 1. **Order Creation**: Seller creates order with customer details
 2. **Stock Check**: System verifies availability in optimal location
 3. **Reservation**: Stock reserved in chosen location
@@ -380,6 +432,7 @@ model DeliveryFee {
 ## Barcode & Tracking System
 
 ### Barcode Lifecycle
+
 ```sql
 model Barcode {
   barcodeValue     String
@@ -394,6 +447,7 @@ model Barcode {
 ```
 
 ### Scanning Operations
+
 1. **Generation**: Barcodes created for variants in desired quantities
 2. **Printing**: Physical barcodes printed for attachment to products
 3. **Receiving**: Scanned when products arrive from provider
@@ -402,6 +456,7 @@ model Barcode {
 6. **Inventory**: Scanned during stock checks
 
 ### Tracking Capabilities
+
 - **Real-time Location**: Know exact location of each item
 - **Movement History**: Complete audit trail through `BarcodeScans`
 - **User Attribution**: Track who performed each scan
@@ -411,6 +466,7 @@ model Barcode {
 ## Commission System
 
 ### Affiliate Structure
+
 ```sql
 -- User can be affiliate with multiple sellers under them
 User {
@@ -421,6 +477,7 @@ User {
 ```
 
 ### Commission Calculation
+
 ```sql
 model Commission {
   orderId     Int
@@ -433,6 +490,7 @@ model Commission {
 ```
 
 **Commission Flow:**
+
 1. Seller completes order
 2. System identifies seller's affiliate
 3. Commission calculated based on affiliate's rate
@@ -440,6 +498,7 @@ model Commission {
 5. Admin reviews and approves for payment
 
 ### Multi-Level Structure
+
 - **Level 1**: Direct sellers under affiliate
 - **Level 2**: Sub-affiliates under main affiliate (future feature)
 - **Warehouse Integration**: Warehouse sellers can also be part of affiliate network
@@ -448,18 +507,18 @@ model Commission {
 
 ### Core Models Overview
 
-| Model | Purpose | Key Relationships |
-|-------|---------|------------------|
-| `User` | Authentication & role management | → UserRole, Warehouse, Commission |
-| `Product` | Product catalog | → Category, ProductVariantAssignment |
-| `ProductVariant` | Reusable variant definitions | → ColorVariant, SizeVariant, CustomVariantType |
-| `ProductVariantAssignment` | Product-Variant junction | Product ↔ ProductVariant |
-| `Warehouse` | Physical store locations | → User (manager), WarehouseStock |
-| `MainStock` | Central inventory | → ProductVariant |
-| `WarehouseStock` | Distributed inventory | → Warehouse, ProductVariant |
-| `StockMovement` | Inventory audit trail | → All stock operations |
-| `Barcode` | Physical item tracking | → Product, ProductVariant, Warehouse |
-| `Order` | Customer orders | → OrderItem, Warehouse (fulfillment) |
+| Model                      | Purpose                          | Key Relationships                              |
+| -------------------------- | -------------------------------- | ---------------------------------------------- |
+| `User`                     | Authentication & role management | → UserRole, Warehouse, Commission              |
+| `Product`                  | Product catalog                  | → Category, ProductVariantAssignment           |
+| `ProductVariant`           | Reusable variant definitions     | → ColorVariant, SizeVariant, CustomVariantType |
+| `ProductVariantAssignment` | Product-Variant junction         | Product ↔ ProductVariant                      |
+| `Warehouse`                | Physical store locations         | → User (manager), WarehouseStock               |
+| `MainStock`                | Central inventory                | → ProductVariant                               |
+| `WarehouseStock`           | Distributed inventory            | → Warehouse, ProductVariant                    |
+| `StockMovement`            | Inventory audit trail            | → All stock operations                         |
+| `Barcode`                  | Physical item tracking           | → Product, ProductVariant, Warehouse           |
+| `Order`                    | Customer orders                  | → OrderItem, Warehouse (fulfillment)           |
 
 ### Key Indexes and Constraints
 
@@ -489,6 +548,7 @@ model Commission {
 ## Business Logic Implementation
 
 ### Stock Operations
+
 ```typescript
 // Example stock transfer logic
 async function transferStock(
@@ -499,94 +559,102 @@ async function transferStock(
   userId: string
 ) {
   // 1. Validate sufficient stock at source
-  const sourceStock = fromWarehouseId 
+  const sourceStock = fromWarehouseId
     ? await getWarehouseStock(fromWarehouseId, productVariantId)
     : await getMainStock(productVariantId)
-  
+
   if (sourceStock.quantity < quantity) {
-    throw new Error('Insufficient stock')
+    throw new Error("Insufficient stock")
   }
-  
+
   // 2. Create stock movement record
   await createStockMovement({
-    type: 'TRANSFER',
+    type: "TRANSFER",
     productVariantId,
     quantity,
-    fromLocation: fromWarehouseId ? 'WAREHOUSE' : 'MAIN_STOCK',
+    fromLocation: fromWarehouseId ? "WAREHOUSE" : "MAIN_STOCK",
     fromWarehouseId,
-    toLocation: 'WAREHOUSE',
+    toLocation: "WAREHOUSE",
     toWarehouseId,
-    userId
+    userId,
   })
-  
+
   // 3. Update stock levels
-  await updateStockLevels(fromWarehouseId, toWarehouseId, productVariantId, quantity)
-  
+  await updateStockLevels(
+    fromWarehouseId,
+    toWarehouseId,
+    productVariantId,
+    quantity
+  )
+
   // 4. Update barcode locations (if scanning involved)
   await updateBarcodeLocations(productVariantId, quantity, toWarehouseId)
 }
 ```
 
 ### Order Fulfillment
+
 ```typescript
 async function fulfillOrder(orderId: number) {
   const order = await getOrderWithItems(orderId)
-  
+
   // 1. Determine optimal fulfillment location
   const fulfillmentPlan = await calculateOptimalFulfillment(order)
-  
+
   // 2. Reserve stock
   await reserveStock(fulfillmentPlan)
-  
+
   // 3. Create stock movements for each item
   for (const item of order.items) {
     await createStockMovement({
-      type: 'SALE',
+      type: "SALE",
       productVariantId: item.productVariantId,
       quantity: item.quantity,
       fromLocation: fulfillmentPlan.location.type,
       fromWarehouseId: fulfillmentPlan.location.warehouseId,
       orderId: order.id,
-      userId: order.sellerId
+      userId: order.sellerId,
     })
   }
-  
+
   // 4. Update order with fulfillment location
   await updateOrder(orderId, {
     fulfillmentWarehouseId: fulfillmentPlan.location.warehouseId,
     deliveryFee: fulfillmentPlan.deliveryFee,
-    status: 'PROCESSING'
+    status: "PROCESSING",
   })
 }
 ```
 
 ### Commission Calculation
+
 ```typescript
 async function calculateCommission(orderId: number) {
   const order = await getOrderWithSeller(orderId)
   const seller = order.seller
-  
+
   if (seller.affiliateId) {
     const affiliate = await getUser(seller.affiliateId)
-    
+
     if (affiliate.commissionRate) {
-      const commissionAmount = order.totalPrice * (affiliate.commissionRate / 100)
-      
+      const commissionAmount =
+        order.totalPrice * (affiliate.commissionRate / 100)
+
       await createCommission({
         orderId: order.id,
         affiliateId: affiliate.id,
         sellerId: seller.id,
         amount: commissionAmount,
         rate: affiliate.commissionRate,
-        status: 'PENDING'
+        status: "PENDING",
       })
     }
   }
 }
 ```
 
-
 ### GraphQL Schema Considerations
+
 For complex queries involving multiple related entities, consider GraphQL:
 
 ```graphql
@@ -607,12 +675,15 @@ type Query {
 ```
 
 ### Real-time Updates
+
 Consider WebSocket connections for:
+
 - **Stock Level Changes**: Notify relevant users of inventory updates
 - **Order Status Updates**: Real-time order processing notifications
 - **Barcode Scans**: Live inventory tracking for warehouse staff
 
 ### Caching Strategy
+
 - **Product Catalog**: Cache frequently accessed product information
 - **Stock Levels**: Cache with short TTL, invalidate on movements
 - **User Permissions**: Cache role-based permissions
@@ -621,16 +692,19 @@ Consider WebSocket connections for:
 ## Security Considerations
 
 ### Access Control
+
 - **Role-Based Permissions**: Enforce role permissions at API level
 - **Location-Based Access**: Warehouse staff can only access their location's data
 - **Data Isolation**: Ensure sellers can't access other warehouses' information
 
 ### Audit Trail
+
 - **User Actions**: Log all significant operations with user attribution
 - **Stock Movements**: Complete tracking of inventory changes
 - **Permission Changes**: Track role assignments and modifications
 
 ### Data Validation
+
 - **Stock Consistency**: Validate stock movements don't create negative inventory
 - **Business Rules**: Enforce constraints like unique warehouse managers
 - **Input Sanitization**: Validate all user inputs, especially barcode values
@@ -638,20 +712,23 @@ Consider WebSocket connections for:
 ## Performance Optimization
 
 ### Database Optimization
+
 - **Proper Indexing**: Index frequently queried fields (user IDs, product IDs, timestamps)
 - **Query Optimization**: Use appropriate joins and avoid N+1 queries
 - **Connection Pooling**: Manage database connections efficiently
 
 ### Caching Layers
+
 - **Application Cache**: Cache frequently accessed data
 - **Query Result Cache**: Cache expensive aggregation queries
 - **CDN**: Cache static assets and product images
 
 ### Monitoring & Analytics
+
 - **Performance Metrics**: Track API response times and database query performance
 - **Business Metrics**: Monitor stock levels, order fulfillment times, commission accuracy
 - **Error Tracking**: Comprehensive error logging and alerting
 
 ---
 
-*This documentation serves as the comprehensive guide for understanding and implementing the multi-location e-commerce platform. It should be updated as the system evolves and new features are added.*
+_This documentation serves as the comprehensive guide for understanding and implementing the multi-location e-commerce platform. It should be updated as the system evolves and new features are added._

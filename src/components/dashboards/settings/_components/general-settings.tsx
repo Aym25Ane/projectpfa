@@ -9,13 +9,7 @@ import { Gender } from "@prisma/client"
 import { useSession } from "next-auth/react"
 import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
-import {
-  Calendar,
-  Loader2,
-  Upload,
-  User,
-  X,
-} from "lucide-react"
+import { Calendar, Loader2, Upload, User, X } from "lucide-react"
 
 import type { UpdateSettingsSchema } from "@/components/dashboards/profile/_lib/validations"
 import type { LocaleType } from "@/types"
@@ -608,7 +602,6 @@ export function GeneralSettings({
                 )}
               </div>
             </div>
-
           </div>
 
           {/* Address Information */}

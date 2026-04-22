@@ -55,7 +55,7 @@ export function ProfileOverview({
     if (pathname.includes("/dashboards/seller")) return "/dashboards/seller"
     return "/dashboards/seller"
   }, [pathname])
-  
+
   const getInitials = (firstName: string, lastName: string) => {
     return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase()
   }

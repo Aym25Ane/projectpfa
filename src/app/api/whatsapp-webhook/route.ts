@@ -466,8 +466,7 @@ async function resolveSellerContext(
   // 1. Use the warehouse the seller is invited by (most common for sellers)
   // 2. Fall back to the warehouse they manage
   // 3. Fall back to the first active warehouse visible to sellers
-  const sellerWarehouseId =
-    user.invitedByWarehouseId ?? user.managedWarehouseId
+  const sellerWarehouseId = user.invitedByWarehouseId ?? user.managedWarehouseId
 
   let warehouse: { id: number; name: string } | null = null
 
@@ -630,7 +629,9 @@ async function getWarehouseProductStockDetail(
   const visibilityWhere = buildProductVisibilityWhere(visibility)
 
   const product = await db.product.findFirst({
-    where: { AND: [{ id: productId }, visibilityWhere, { status: "AVAILABLE" }] },
+    where: {
+      AND: [{ id: productId }, visibilityWhere, { status: "AVAILABLE" }],
+    },
     select: {
       id: true,
       name: true,

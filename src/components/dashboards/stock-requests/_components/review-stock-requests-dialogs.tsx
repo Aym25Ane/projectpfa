@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { toast } from "sonner"
+import { Check, Package, X } from "lucide-react"
 
 import type { StockRequestTableData } from "../_lib/types"
 
@@ -15,10 +16,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
-import { Check, X, Package } from "lucide-react"
-import { reviewStockRequests, fulfillStockRequests } from "../_lib/actions"
+import { Textarea } from "@/components/ui/textarea"
+import { fulfillStockRequests, reviewStockRequests } from "../_lib/actions"
 
 interface ReviewStockRequestsDialogProps {
   stockRequests: StockRequestTableData[]
@@ -68,7 +68,10 @@ export function ReviewStockRequestsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       {showTrigger && (
         <DialogTrigger asChild>
-          <Button variant={variant === "approve" ? "default" : "destructive"} size="sm">
+          <Button
+            variant={variant === "approve" ? "default" : "destructive"}
+            size="sm"
+          >
             {React.createElement(icon, { className: "mr-2 h-4 w-4" })}
             {title} ({stockRequests.length})
           </Button>
@@ -149,7 +152,9 @@ export function FulfillStockRequestsDialog({
     })
   }, [stockRequests, adminNotes, onOpenChange, onSuccess])
 
-  const approvedRequests = stockRequests.filter(req => req.status === "APPROVED")
+  const approvedRequests = stockRequests.filter(
+    (req) => req.status === "APPROVED"
+  )
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -167,10 +172,12 @@ export function FulfillStockRequestsDialog({
           <DialogDescription>
             Are you sure you want to mark{" "}
             <span className="font-medium">{approvedRequests.length}</span>
-            {approvedRequests.length === 1 ? " request" : " requests"} as fulfilled?
+            {approvedRequests.length === 1 ? " request" : " requests"} as
+            fulfilled?
             {stockRequests.length !== approvedRequests.length && (
               <span className="text-amber-600">
-                {" "}Only approved requests will be fulfilled.
+                {" "}
+                Only approved requests will be fulfilled.
               </span>
             )}
           </DialogDescription>

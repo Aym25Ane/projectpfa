@@ -1,4 +1,7 @@
-import type { StockRequestSourceType, StockRequestPriority } from "@prisma/client"
+import type {
+  StockRequestPriority,
+  StockRequestSourceType,
+} from "@prisma/client"
 
 // Stock request cart item
 export interface StockRequestCartItem {
@@ -14,7 +17,7 @@ export interface StockRequestCartItem {
   availableQuantity: number
   imageUrl?: string
   addedAt: Date
-  addMethod: 'SCANNER' | 'MANUAL'
+  addMethod: "SCANNER" | "MANUAL"
 }
 
 // Stock request cart state
@@ -94,7 +97,7 @@ export interface StockRequestCreationResult {
 export interface StockRequestActivityLogEntry {
   id: string
   timestamp: Date
-  type: 'SCAN' | 'MANUAL_ADD' | 'REMOVE' | 'UPDATE' | 'ERROR' | 'SOURCE_SELECT'
+  type: "SCAN" | "MANUAL_ADD" | "REMOVE" | "UPDATE" | "ERROR" | "SOURCE_SELECT"
   message: string
   productName?: string
   variantDetails?: string
@@ -127,13 +130,13 @@ export interface RequestDetailsStep {
 export interface StockRequestCreationSearchParams {
   sourceType?: string
   sourceWarehouseId?: string
-  step?: '1' | '2' | '3' // source -> products -> details
-  mode?: 'scanner' | 'manual'
+  step?: "1" | "2" | "3" // source -> products -> details
+  mode?: "scanner" | "manual"
 }
 
 // Stock request creation mode
 export interface StockRequestCreationMode {
-  mode: 'SCANNER' | 'MANUAL'
+  mode: "SCANNER" | "MANUAL"
 }
 
 // Manual product selection for stock requests

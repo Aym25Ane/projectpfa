@@ -4,9 +4,9 @@ import { InDeliveryOrdersTable } from "./_components/in-delivery-orders-table"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
 import {
+  getInDeliveryOrdersWithoutDelivery,
   getOrderPaymentStatusCounts,
   getOrderStatusCounts,
-  getInDeliveryOrdersWithoutDelivery,
   getWarehousesForFilter,
 } from "../_lib/queries"
 import { getOrdersSchema } from "../_lib/validations"

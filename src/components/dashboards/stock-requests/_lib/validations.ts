@@ -1,5 +1,5 @@
-import { z } from "zod"
 import { StockRequestStatus } from "@prisma/client"
+import { z } from "zod"
 
 // Base search params schema
 const searchParamsSchema = z.object({
@@ -124,7 +124,9 @@ export const deleteStockRequestsSchema = z.object({
   ids: z.array(z.string()),
 })
 
-export type DeleteStockRequestsSchema = z.infer<typeof deleteStockRequestsSchema>
+export type DeleteStockRequestsSchema = z.infer<
+  typeof deleteStockRequestsSchema
+>
 
 // Schema for updating stock request status
 export const updateStockRequestStatusSchema = z.object({
@@ -132,7 +134,9 @@ export const updateStockRequestStatusSchema = z.object({
   status: z.nativeEnum(StockRequestStatus),
 })
 
-export type UpdateStockRequestStatusSchema = z.infer<typeof updateStockRequestStatusSchema>
+export type UpdateStockRequestStatusSchema = z.infer<
+  typeof updateStockRequestStatusSchema
+>
 
 // Schema for approving/rejecting stock requests (admin-specific)
 export const reviewStockRequestSchema = z.object({
@@ -149,16 +153,22 @@ export const fulfillStockRequestSchema = z.object({
   adminNotes: z.string().optional(),
 })
 
-export type FulfillStockRequestSchema = z.infer<typeof fulfillStockRequestSchema>
+export type FulfillStockRequestSchema = z.infer<
+  typeof fulfillStockRequestSchema
+>
 
 // Schema for updating stock request items quantities (admin-specific)
 export const updateStockRequestItemsSchema = z.object({
   requestId: z.string(),
-  items: z.array(z.object({
-    id: z.string(),
-    approvedQuantity: z.number().min(0),
-  })),
+  items: z.array(
+    z.object({
+      id: z.string(),
+      approvedQuantity: z.number().min(0),
+    })
+  ),
   adminNotes: z.string().optional(),
 })
 
-export type UpdateStockRequestItemsSchema = z.infer<typeof updateStockRequestItemsSchema>
+export type UpdateStockRequestItemsSchema = z.infer<
+  typeof updateStockRequestItemsSchema
+>

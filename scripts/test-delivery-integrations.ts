@@ -345,8 +345,12 @@ async function main() {
   console.log("========================================")
   console.log(`  Ozone Integration:  ${results.ozone ? "✅ PASS" : "❌ FAIL"}`)
   console.log(`  G-LOG Integration:  ${results.glog ? "✅ PASS" : "❌ FAIL"}`)
-  console.log(`  Webhook Parsing:    ${results.webhook ? "✅ PASS" : "❌ FAIL"}`)
-  console.log(`  Status Mappings:    ${results.mappings ? "✅ PASS" : "❌ FAIL"}`)
+  console.log(
+    `  Webhook Parsing:    ${results.webhook ? "✅ PASS" : "❌ FAIL"}`
+  )
+  console.log(
+    `  Status Mappings:    ${results.mappings ? "✅ PASS" : "❌ FAIL"}`
+  )
   console.log("========================================\n")
 
   const allPassed = Object.values(results).every((r) => r)

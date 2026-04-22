@@ -4,10 +4,10 @@
 
 The current BL (Bon de Livraison) generation system supports **two paths**:
 
-| Path | Flow | BL Source | Example |
-|------|------|-----------|---------|
-| **Internal** | `sendToInternalDelivery()` → `createInternalDeliveryNoteBL()` | jsPDF (self-generated) | Own warehouse personnel |
-| **External** | `sendOrdersToDelivery()` → `createDeliveryNoteBL()` | Delivery company API (Ozone 3-step) | Ozone Express |
+| Path         | Flow                                                          | BL Source                           | Example                 |
+| ------------ | ------------------------------------------------------------- | ----------------------------------- | ----------------------- |
+| **Internal** | `sendToInternalDelivery()` → `createInternalDeliveryNoteBL()` | jsPDF (self-generated)              | Own warehouse personnel |
+| **External** | `sendOrdersToDelivery()` → `createDeliveryNoteBL()`           | Delivery company API (Ozone 3-step) | Ozone Express           |
 
 **The gap:** We now have **G-LOG** (and potentially others) — an external delivery company that has an order/parcel API (`createOrder`) but **no BL/Delivery Note API**. Currently:
 
@@ -47,16 +47,16 @@ We need the ability to **generate our own BL (using the internal PDF generator)*
 
 ### Key Code Locations
 
-| Component | File |
-|-----------|------|
-| Delivery client factory | `src/lib/delivery-client/index.ts` |
-| External delivery actions | `src/app/.../admin/delivery-companies/_lib/delivery-actions.ts` |
-| Internal BL actions | `src/app/.../admin/bl/_lib/internal-bl-actions.ts` |
-| Internal PDF generator | `src/lib/internal-delivery-pdf/generator.ts` |
-| BL list UI | `src/app/.../admin/bl/_components/unified-bl-list-content.tsx` |
-| BL creation UI | `src/app/.../admin/bl/_components/unified-add-bl-content.tsx` |
-| Routing dialog | `src/app/.../admin/orders/processing/_components/delivery-routing-dialog.tsx` |
-| Prisma schema | `prisma/schema.prisma` (`DeliveryOrder`, `InternalDelivery`, `DeliveryCompany`) |
+| Component                 | File                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------- |
+| Delivery client factory   | `src/lib/delivery-client/index.ts`                                              |
+| External delivery actions | `src/app/.../admin/delivery-companies/_lib/delivery-actions.ts`                 |
+| Internal BL actions       | `src/app/.../admin/bl/_lib/internal-bl-actions.ts`                              |
+| Internal PDF generator    | `src/lib/internal-delivery-pdf/generator.ts`                                    |
+| BL list UI                | `src/app/.../admin/bl/_components/unified-bl-list-content.tsx`                  |
+| BL creation UI            | `src/app/.../admin/bl/_components/unified-add-bl-content.tsx`                   |
+| Routing dialog            | `src/app/.../admin/orders/processing/_components/delivery-routing-dialog.tsx`   |
+| Prisma schema             | `prisma/schema.prisma` (`DeliveryOrder`, `InternalDelivery`, `DeliveryCompany`) |
 
 ---
 
@@ -152,11 +152,13 @@ pnpm prisma migrate dev --name add-delivery-company-bl-mode
 ```
 
 After migration, update existing data:
+
 - Ozone → `blMode: COMPANY_API`
 - G-LOG → `blMode: SELF_GENERATED`
 - Any `isInternal: true` companies → `blMode: SELF_GENERATED` (they already use internal PDF gen)
 
 **Files to modify:**
+
 - `prisma/schema.prisma`
 
 ---
@@ -183,6 +185,7 @@ export function canGenerateBL(blMode: string): boolean {
 ```
 
 **Files to modify:**
+
 - `src/lib/delivery-client/index.ts`
 
 ---
@@ -220,17 +223,18 @@ export async function createSelfGeneratedBLForDeliveryOrders(input: {
 
 **Key insight:** The PDF generation code (`generateInternalBLPdf`, `generateInternalLabelsPdf`) accepts generic `InternalParcelData` — it doesn't care whether the data comes from `InternalDelivery` or `DeliveryOrder`. We just need to map the fields correctly:
 
-| InternalParcelData field | From InternalDelivery | From DeliveryOrder |
-|---|---|---|
-| `deliveryNumber` | `delivery.deliveryNumber` | `delivery.trackingNumber` or `order.orderNumber` |
-| `recipientName` | `order.customer.name` | `delivery.recipientName` |
-| `recipientPhone` | `delivery.recipientPhone` | `delivery.recipientPhone` |
-| `recipientCity` | `delivery.recipientCity` | `delivery.recipientCity` |
-| `recipientAddress` | `delivery.recipientAddress` | `delivery.recipientAddress` |
-| `codAmount` | `delivery.codAmount` | `delivery.codAmount` |
-| `orderNumber` | `order.orderNumber` | `order.orderNumber` |
+| InternalParcelData field | From InternalDelivery       | From DeliveryOrder                               |
+| ------------------------ | --------------------------- | ------------------------------------------------ |
+| `deliveryNumber`         | `delivery.deliveryNumber`   | `delivery.trackingNumber` or `order.orderNumber` |
+| `recipientName`          | `order.customer.name`       | `delivery.recipientName`                         |
+| `recipientPhone`         | `delivery.recipientPhone`   | `delivery.recipientPhone`                        |
+| `recipientCity`          | `delivery.recipientCity`    | `delivery.recipientCity`                         |
+| `recipientAddress`       | `delivery.recipientAddress` | `delivery.recipientAddress`                      |
+| `codAmount`              | `delivery.codAmount`        | `delivery.codAmount`                             |
+| `orderNumber`            | `order.orderNumber`         | `order.orderNumber`                              |
 
 **Files to create/modify:**
+
 - `src/app/.../admin/bl/_lib/internal-bl-actions.ts` (add new function) OR
 - `src/app/.../admin/bl/_lib/self-generated-bl-actions.ts` (new file — cleaner separation)
 
@@ -241,6 +245,7 @@ export async function createSelfGeneratedBLForDeliveryOrders(input: {
 #### 4.1 Add BL Content Page — Support Self-Generated External BLs
 
 The current `unified-add-bl-content.tsx` shows two tabs:
+
 - **Internal BL tab**: Shows `InternalDelivery` records in `NEW_PARCEL` without a BL
 - **External BL tab**: Shows `DeliveryOrder` records — but only allows BL creation for companies with API support
 
@@ -262,6 +267,7 @@ The `unified-bl-list-content.tsx` already combines internal and external BLs. Se
 Add a visual indicator for self-generated vs API-generated BLs (optional but helpful).
 
 **Files to modify:**
+
 - `src/app/.../admin/bl/_components/unified-add-bl-content.tsx`
 - `src/app/.../admin/bl/_components/unified-bl-list-content.tsx` (minor: indicator)
 - `src/app/.../admin/bl/_lib/queries.ts` (if separate query file exists)
@@ -274,15 +280,16 @@ Add a visual indicator for self-generated vs API-generated BLs (optional but hel
 
 In the delivery company admin form, add a dropdown for `blMode`:
 
-| Option | Label | Description |
-|--------|-------|-------------|
-| `COMPANY_API` | "Via Company API" | BL generated through the delivery company's API |
-| `SELF_GENERATED` | "Self-Generated" | BL generated internally (our PDF) |
-| `NONE` | "No BL" | BL not supported for this company |
+| Option           | Label             | Description                                     |
+| ---------------- | ----------------- | ----------------------------------------------- |
+| `COMPANY_API`    | "Via Company API" | BL generated through the delivery company's API |
+| `SELF_GENERATED` | "Self-Generated"  | BL generated internally (our PDF)               |
+| `NONE`           | "No BL"           | BL not supported for this company               |
 
 This should be visible in the delivery company edit page.
 
 **Files to modify:**
+
 - `src/app/.../admin/delivery-companies/_components/` (company form)
 
 ---
@@ -333,6 +340,7 @@ This should be visible in the delivery company edit page.
 ## Implementation Checklist
 
 ### Phase 1: Schema (Est: 0.5 day)
+
 - [ ] Add `DeliveryCompanyBLMode` enum to `schema.prisma`
 - [ ] Add `blMode` field to `DeliveryCompany` model
 - [ ] Add `blPdfUrl`, `labelPdfUrl`, `labelA4PdfUrl` fields to `DeliveryOrder` model
@@ -340,10 +348,12 @@ This should be visible in the delivery company edit page.
 - [ ] Seed/update existing companies (Ozone → `COMPANY_API`, G-LOG → `SELF_GENERATED`)
 
 ### Phase 2: Delivery Client (Est: 0.5 day)
+
 - [ ] Add `canGenerateBL()` helper to `delivery-client/index.ts`
 - [ ] Update any existing checks for `supportsDeliveryNotes()` to also consider `SELF_GENERATED`
 
 ### Phase 3: BL Generation Action (Est: 1-1.5 days)
+
 - [ ] Create `createSelfGeneratedBLForDeliveryOrders()` server action
 - [ ] Map `DeliveryOrder` data → `InternalParcelData` format
 - [ ] Generate BL reference: `BL-{companyCode}-{warehouseId}-{date}-{seq}`
@@ -354,6 +364,7 @@ This should be visible in the delivery company edit page.
 - [ ] Add query to fetch external `DeliveryOrder` records eligible for self-generated BL
 
 ### Phase 4: UI Changes (Est: 1-1.5 days)
+
 - [ ] Update `unified-add-bl-content.tsx` to handle `SELF_GENERATED` companies
 - [ ] Add "Generate BL" button for external orders from `SELF_GENERATED` companies
 - [ ] Wire button to `createSelfGeneratedBLForDeliveryOrders()`
@@ -361,6 +372,7 @@ This should be visible in the delivery company edit page.
 - [ ] Add visual indicator (badge/icon) for BL source type
 
 ### Phase 5: Admin Config (Est: 0.5 day)
+
 - [ ] Add `blMode` select dropdown to delivery company edit form
 - [ ] Display current `blMode` in delivery company list/detail
 - [ ] Add form validation
@@ -369,23 +381,23 @@ This should be visible in the delivery company edit page.
 
 ## Risks & Mitigations
 
-| Risk | Impact | Mitigation |
-|------|--------|------------|
-| PDF format differences between internal/external | Low | The `InternalParcelData` format is generic enough; field mapping covers all cases |
-| BL reference collision across types | Low | Different prefix per type: `BL-INT-`, `BL-GLOG-`, `BL-OZN-` |
-| Future companies with partial BL APIs | Medium | `blMode` enum is extensible — can add new modes without schema changes |
-| Existing G-LOG orders without BL | None | They continue as-is; BL can be generated retroactively for eligible orders |
+| Risk                                             | Impact | Mitigation                                                                        |
+| ------------------------------------------------ | ------ | --------------------------------------------------------------------------------- |
+| PDF format differences between internal/external | Low    | The `InternalParcelData` format is generic enough; field mapping covers all cases |
+| BL reference collision across types              | Low    | Different prefix per type: `BL-INT-`, `BL-GLOG-`, `BL-OZN-`                       |
+| Future companies with partial BL APIs            | Medium | `blMode` enum is extensible — can add new modes without schema changes            |
+| Existing G-LOG orders without BL                 | None   | They continue as-is; BL can be generated retroactively for eligible orders        |
 
 ---
 
 ## Why This Approach Over Alternatives
 
-| Alternative | Why Not |
-|---|---|
-| **New order status** (e.g., `EXTERNAL_INTERNAL`) | Mixes routing concern with document generation concern. G-LOG is still external. |
-| **Treat G-LOG as internal** (`isInternal=true`) | Would bypass the G-LOG API entirely. We still need parcel creation via their API + status sync. |
+| Alternative                                        | Why Not                                                                                                                  |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **New order status** (e.g., `EXTERNAL_INTERNAL`)   | Mixes routing concern with document generation concern. G-LOG is still external.                                         |
+| **Treat G-LOG as internal** (`isInternal=true`)    | Would bypass the G-LOG API entirely. We still need parcel creation via their API + status sync.                          |
 | **Create InternalDelivery for external companies** | Would duplicate data (both `DeliveryOrder` and `InternalDelivery` for same order). Breaks `orderId @unique` constraints. |
-| **Separate "manual BL" feature** | Over-engineered. The problem is specifically about document generation mode per company, not manual overrides. |
+| **Separate "manual BL" feature**                   | Over-engineered. The problem is specifically about document generation mode per company, not manual overrides.           |
 
 The `blMode` approach is the cleanest because it **separates the concerns**: the delivery routing (`isInternal` flag + routing dialog) determines _who delivers_, while `blMode` determines _how BL documents are created_. These are independent decisions.
 
@@ -393,13 +405,13 @@ The `blMode` approach is the cleanest because it **separates the concerns**: the
 
 ## Estimated Timeline
 
-| Phase | Duration | Dependencies |
-|-------|----------|--------------|
-| Phase 1: Schema | 0.5 day | None |
-| Phase 2: Delivery Client | 0.5 day | Phase 1 |
-| Phase 3: BL Generation | 1-1.5 days | Phase 1, 2 |
-| Phase 4: UI | 1-1.5 days | Phase 3 |
-| Phase 5: Admin Config | 0.5 day | Phase 1 |
+| Phase                    | Duration   | Dependencies |
+| ------------------------ | ---------- | ------------ |
+| Phase 1: Schema          | 0.5 day    | None         |
+| Phase 2: Delivery Client | 0.5 day    | Phase 1      |
+| Phase 3: BL Generation   | 1-1.5 days | Phase 1, 2   |
+| Phase 4: UI              | 1-1.5 days | Phase 3      |
+| Phase 5: Admin Config    | 0.5 day    | Phase 1      |
 
 **Total: 3-4.5 days**
 
@@ -407,6 +419,6 @@ The `blMode` approach is the cleanest because it **separates the concerns**: the
 
 ## Document History
 
-| Version | Date | Author | Changes |
-|---------|------|--------|---------|
-| 1.0 | 2026-03-06 | System | Initial plan |
+| Version | Date       | Author | Changes      |
+| ------- | ---------- | ------ | ------------ |
+| 1.0     | 2026-03-06 | System | Initial plan |

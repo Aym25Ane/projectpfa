@@ -1,28 +1,35 @@
 "use client"
 
-import { useState, useMemo } from "react"
-import { useSearchParams, useRouter, usePathname } from "next/navigation"
+import { useMemo, useState } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import {
-  useReactTable,
   getCoreRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
+  useReactTable,
 } from "@tanstack/react-table"
+
 import type {
   ColumnFiltersState,
   SortingState,
   VisibilityState,
 } from "@tanstack/react-table"
+import type { CategoryWithProductCount } from "../types"
 
 import { DataTablePagination } from "@/components/ui/data-table/data-table-pagination"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { getCategoryColumns } from "./categories-table-columns"
 import { CategoriesTableToolbar } from "./categories-table-toolbar"
 import { CategoryFormDialog } from "./category-form-dialog"
 import { DeleteCategoryDialog } from "./delete-category-dialog"
-import type { CategoryWithProductCount } from "../types"
 
 interface CategoriesTableProps {
   data: CategoryWithProductCount[]
@@ -31,11 +38,11 @@ interface CategoriesTableProps {
   searchParams: Record<string, string | string[] | undefined>
 }
 
-export function CategoriesTable({ 
-  data, 
-  totalCount: _totalCount, 
-  pageCount, 
-  searchParams 
+export function CategoriesTable({
+  data,
+  totalCount: _totalCount,
+  pageCount,
+  searchParams,
 }: CategoriesTableProps) {
   const router = useRouter()
   const pathname = usePathname()
@@ -45,8 +52,11 @@ export function CategoriesTable({
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [selectedCategory, setSelectedCategory] = useState<CategoryWithProductCount | null>(null)
-  const [selectedCategories, setSelectedCategories] = useState<CategoryWithProductCount[]>([])
+  const [selectedCategory, setSelectedCategory] =
+    useState<CategoryWithProductCount | null>(null)
+  const [selectedCategories, setSelectedCategories] = useState<
+    CategoryWithProductCount[]
+  >([])
 
   // State for search
   const [search, setSearch] = useState(searchParams.search?.toString() || "")
@@ -103,16 +113,16 @@ export function CategoriesTable({
   const updateSearch = (value: string) => {
     setSearch(value)
     const newParams = new URLSearchParams(params.toString())
-    
+
     if (value) {
       newParams.set("search", value)
     } else {
       newParams.delete("search")
     }
-    
+
     // Reset to first page when searching
     newParams.set("page", "1")
-    
+
     router.replace(`${pathname}?${newParams.toString()}`)
   }
 
@@ -133,68 +143,68 @@ export function CategoriesTable({
 
   return (
     <>
-      
-          <div className="space-y-4">
-            <CategoriesTableToolbar
-              table={table}
-              onCreateNew={() => setCreateDialogOpen(true)}
-              onDeleteSelected={handleDeleteSelected}
-              searchValue={search}
-              onSearchChange={updateSearch}
-            />
-            
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  {table.getHeaderGroups().map((headerGroup) => (
-                    <TableRow key={headerGroup.id}>
-                      {headerGroup.headers.map((header) => (
-                        <TableHead key={header.id}>
-                          {header.isPlaceholder ? null : (
-                            <div>
-                              {typeof header.column.columnDef.header === "function"
-                                ? header.column.columnDef.header(header.getContext())
-                                : header.column.columnDef.header}
-                            </div>
-                          )}
-                        </TableHead>
-                      ))}
-                    </TableRow>
+      <div className="space-y-4">
+        <CategoriesTableToolbar
+          table={table}
+          onCreateNew={() => setCreateDialogOpen(true)}
+          onDeleteSelected={handleDeleteSelected}
+          searchValue={search}
+          onSearchChange={updateSearch}
+        />
+
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow key={headerGroup.id}>
+                  {headerGroup.headers.map((header) => (
+                    <TableHead key={header.id}>
+                      {header.isPlaceholder ? null : (
+                        <div>
+                          {typeof header.column.columnDef.header === "function"
+                            ? header.column.columnDef.header(
+                                header.getContext()
+                              )
+                            : header.column.columnDef.header}
+                        </div>
+                      )}
+                    </TableHead>
                   ))}
-                </TableHeader>
-                <TableBody>
-                  {table.getRowModel().rows?.length ? (
-                    table.getRowModel().rows.map((row) => (
-                      <TableRow
-                        key={row.id}
-                        data-state={row.getIsSelected() && "selected"}
-                      >
-                        {row.getVisibleCells().map((cell) => (
-                          <TableCell key={cell.id}>
-                            {typeof cell.column.columnDef.cell === "function"
-                              ? cell.column.columnDef.cell(cell.getContext())
-                              : cell.getValue()}
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    ))
-                  ) : (
-                    <TableRow>
-                      <TableCell
-                        colSpan={columns.length}
-                        className="h-24 text-center"
-                      >
-                        No categories found.
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {table.getRowModel().rows?.length ? (
+                table.getRowModel().rows.map((row) => (
+                  <TableRow
+                    key={row.id}
+                    data-state={row.getIsSelected() && "selected"}
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell key={cell.id}>
+                        {typeof cell.column.columnDef.cell === "function"
+                          ? cell.column.columnDef.cell(cell.getContext())
+                          : cell.getValue()}
                       </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-            
-            <DataTablePagination table={table} />
-          </div>
-        
+                    ))}
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="h-24 text-center"
+                  >
+                    No categories found.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        <DataTablePagination table={table} />
+      </div>
 
       {/* Create Dialog */}
       <CategoryFormDialog
@@ -215,8 +225,12 @@ export function CategoriesTable({
       <DeleteCategoryDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
-        category={selectedCategories.length === 1 ? selectedCategories[0] : null}
-        categories={selectedCategories.length > 1 ? selectedCategories : undefined}
+        category={
+          selectedCategories.length === 1 ? selectedCategories[0] : null
+        }
+        categories={
+          selectedCategories.length > 1 ? selectedCategories : undefined
+        }
         onSuccess={handleDialogSuccess}
       />
     </>

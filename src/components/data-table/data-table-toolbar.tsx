@@ -6,12 +6,12 @@ import { X } from "lucide-react"
 import type { Column, Table } from "@tanstack/react-table"
 
 import { cn } from "@/lib/utils"
-import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { DataTableDateFilter } from "@/components/data-table/data-table-date-filter"
 import { DataTableFacetedFilter } from "@/components/data-table/data-table-faceted-filter"
+import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 import { DataTableSliderFilter } from "@/components/data-table/data-table-slider-filter"
 import { DataTableViewOptions } from "@/components/data-table/data-table-view-options"
 
@@ -104,7 +104,10 @@ function DataTableToolbarFilter<TData>({
                 placeholder={columnMeta.placeholder ?? columnMeta.label}
                 value={(column.getFilterValue() as string) ?? ""}
                 onChange={(event) => column.setFilterValue(event.target.value)}
-                className={cn("h-8 w-[100px] sm:w-[120px]", columnMeta.unit && "pr-8")}
+                className={cn(
+                  "h-8 w-[100px] sm:w-[120px]",
+                  columnMeta.unit && "pr-8"
+                )}
               />
               {columnMeta.unit && (
                 <span className="absolute top-0 right-0 bottom-0 flex items-center rounded-r-md bg-accent px-2 text-muted-foreground text-sm">

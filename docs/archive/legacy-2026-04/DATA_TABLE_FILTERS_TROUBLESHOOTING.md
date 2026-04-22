@@ -7,6 +7,7 @@ When implementing a new data table for products following the existing users tab
 ## Problem Description
 
 ### Symptoms
+
 - Data table renders correctly with data
 - Filter controls appear in the toolbar but are completely non-functional
 - All filter inputs appear disabled/unresponsive
@@ -14,11 +15,13 @@ When implementing a new data table for products following the existing users tab
 - Debug output shows empty filters despite URL containing filter parameters
 
 ### Example URL
+
 ```
 http://localhost:3000/en/dashboards/admin/products?page=1&sort=[{"id":"createdAt","desc":false}]&status=DRAFT&category=CategoryName&variantType=COLOR_SIZE&isPublic=true&createdAt=1755212400000,1755817200000
 ```
 
 ### Debug Output
+
 ```json
 {
   "page": 1,
@@ -50,6 +53,7 @@ The issue was **not** in the component structure or column configurations, but i
 **Problem**: The products validation schema lacked proper transform functions for URL parameters.
 
 **Users Schema (Working)**:
+
 ```typescript
 // In /schemas/user-schema.ts
 role: z
@@ -83,6 +87,7 @@ isVerifiedByAdmin: z
 ```
 
 **Products Schema (Fixed)**:
+
 ```typescript
 // In products/_lib/validations.ts
 status: z
@@ -120,6 +125,7 @@ category: z
 **Problem**: Missing key configuration properties that affect filter behavior.
 
 **Fixed Configuration**:
+
 ```typescript
 const { table } = useDataTable({
   data,
@@ -131,7 +137,7 @@ const { table } = useDataTable({
     columnPinning: { right: ["actions"] },
   },
   getRowId: (originalRow) => originalRow.id, // Added for proper row identification
-  shallow: false,     // Added for proper state management
+  shallow: false, // Added for proper state management
   clearOnDefault: true, // Added for URL parameter handling
 })
 ```
@@ -191,24 +197,28 @@ return (
 When implementing a new data table with filters, ensure:
 
 ### ✅ Validation Schema
+
 - [ ] All filter parameters have proper `z.union([z.string(), z.array(z.string())])` types
 - [ ] Transform functions handle comma-separated strings from URLs
 - [ ] Date parameters have proper parsing for comma-separated timestamps
 - [ ] Schema extends base schema or includes all necessary fields
 
 ### ✅ useDataTable Configuration
+
 - [ ] `enableAdvancedFilter: false` for normal column filtering
 - [ ] `getRowId` function for proper row identification
 - [ ] `shallow: false` for proper state management
 - [ ] `clearOnDefault: true` for URL parameter handling
 
 ### ✅ Column Definitions
+
 - [ ] `enableColumnFilter: true` on filterable columns
 - [ ] Proper `meta` configuration with variant, options, icons
 - [ ] No custom `filterFn` unless specifically needed
 - [ ] Correct `accessorKey` or `accessorFn` for data access
 
 ### ✅ Component Structure
+
 - [ ] Use standard `DataTableActionBar` components
 - [ ] Proper prop passing between page → table → columns
 - [ ] Consistent component hierarchy with working examples
@@ -216,11 +226,13 @@ When implementing a new data table with filters, ensure:
 ## Testing the Fix
 
 1. **Start Development Server**:
+
    ```bash
    npm run dev
    ```
 
 2. **Test Filter URL**:
+
    ```
    http://localhost:3001/en/dashboards/admin/products?status=DRAFT&category=CategoryName&variantType=COLOR_SIZE&isPublic=true
    ```

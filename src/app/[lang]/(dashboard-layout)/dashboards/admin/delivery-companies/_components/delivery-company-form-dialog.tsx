@@ -164,7 +164,7 @@ export function DeliveryCompanyFormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[580px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -386,9 +386,7 @@ export function DeliveryCompanyFormDialog({
                           <SelectItem value="SELF_GENERATED">
                             Self-Generated (Our PDF)
                           </SelectItem>
-                          <SelectItem value="NONE">
-                            No BL Support
-                          </SelectItem>
+                          <SelectItem value="NONE">No BL Support</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormDescription className="text-xs">

@@ -7,10 +7,10 @@ import { Loader2, Package, Search } from "lucide-react"
 
 import type { ReturnItem, VariantStockSummary } from "../types"
 
+import { useDebounce } from "@/hooks/use-debounce"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { useDebounce } from "@/hooks/use-debounce"
 import {
   getAvailablePurchasesForReturn,
   searchProductsForReturn,

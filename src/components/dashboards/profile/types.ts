@@ -1,5 +1,5 @@
-import type { User, Gender } from "@prisma/client"
 import type { SellerDashboardDictionary } from "@/types"
+import type { Gender, User } from "@prisma/client"
 
 export interface UserProfile extends User {
   _count: {
@@ -19,23 +19,23 @@ export interface ProfileFormData {
   phone: string
   secondaryPhone?: string
   whatsappNumber?: string
-  
+
   // Address Information
   address?: string
   city?: string
   postalCode?: string
   country?: string
-  
+
   // Personal Information
   dateOfBirth?: Date
   gender?: Gender
-  
+
   // Banking Information
   bankName?: string
   bankAccountNumber?: string
   bankAccountHolderName?: string
   iban?: string
-  
+
   // Preferences
   language: string
   timezone?: string

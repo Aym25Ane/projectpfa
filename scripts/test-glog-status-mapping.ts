@@ -7,13 +7,17 @@
  *
  * Run: npx tsx scripts/test-glog-status-mapping.ts
  */
+// ───────────────────────────────────────────────────────────
+
+// Import the enum values to validate
+import { InternalDeliveryStatus } from "@prisma/client"
 
 import {
-  normalizeStatusCode,
-  fuzzyNormalizeStatus,
-  resolveGlogStatus,
-  GLOG_STATUS_MAPPING,
   GLOG_STATUSES,
+  GLOG_STATUS_MAPPING,
+  fuzzyNormalizeStatus,
+  normalizeStatusCode,
+  resolveGlogStatus,
 } from "../src/constants/delivery-status"
 
 let passed = 0
@@ -73,11 +77,7 @@ expectEqual(
   normalizeStatusCode("  Livrée  "),
   "livree"
 )
-expectEqual(
-  'LIVRÉ → "livre"',
-  normalizeStatusCode("LIVRÉ"),
-  "livre"
-)
+expectEqual('LIVRÉ → "livre"', normalizeStatusCode("LIVRÉ"), "livre")
 
 // ───────────────────────────────────────────────────────────
 console.log("\n═══ 2. fuzzyNormalizeStatus ═══")
@@ -164,7 +164,9 @@ for (const [input, expected] of lifecycleStatuses) {
 }
 
 // ───────────────────────────────────────────────────────────
-console.log("\n═══ 5. resolveGlogStatus — Accent variations (exact entries) ═══")
+console.log(
+  "\n═══ 5. resolveGlogStatus — Accent variations (exact entries) ═══"
+)
 // ───────────────────────────────────────────────────────────
 
 const accentVariations: [string, string][] = [
@@ -213,19 +215,10 @@ for (const [input, expected] of typoVariants) {
 console.log("\n═══ 7. resolveGlogStatus — Unknown statuses ═══")
 // ───────────────────────────────────────────────────────────
 
-const unknownStatuses = [
-  "CompletelyUnknown",
-  "BLAH",
-  "SomeRandomStatus",
-  "123",
-]
+const unknownStatuses = ["CompletelyUnknown", "BLAH", "SomeRandomStatus", "123"]
 
 for (const input of unknownStatuses) {
-  expectEqual(
-    `"${input}" → null (unknown)`,
-    resolveGlogStatus(input),
-    null
-  )
+  expectEqual(`"${input}" → null (unknown)`, resolveGlogStatus(input), null)
 }
 
 // ───────────────────────────────────────────────────────────
@@ -248,11 +241,9 @@ assert(
 )
 
 // ───────────────────────────────────────────────────────────
-console.log("\n═══ 9. All GLOG_STATUS_MAPPING values are valid InternalDeliveryStatus ═══")
-// ───────────────────────────────────────────────────────────
-
-// Import the enum values to validate
-import { InternalDeliveryStatus } from "@prisma/client"
+console.log(
+  "\n═══ 9. All GLOG_STATUS_MAPPING values are valid InternalDeliveryStatus ═══"
+)
 
 const validStatuses = new Set(Object.values(InternalDeliveryStatus))
 let invalidMappings: string[] = []
@@ -286,11 +277,7 @@ const realApiResponses: [string, string, string][] = [
 
 for (const [tracking, status, expected] of realApiResponses) {
   const result = resolveGlogStatus(status)
-  expectEqual(
-    `[${tracking}] "${status}" → ${expected}`,
-    result,
-    expected
-  )
+  expectEqual(`[${tracking}] "${status}" → ${expected}`, result, expected)
 }
 
 // ═══════════════════════════════════════════════════════════

@@ -49,7 +49,9 @@ async function main() {
       },
     })
     console.log(`✅ G-LOG company created: ID ${glogCompany.id}`)
-    console.log(`   ⚠️ Set the Special Token via dashboard: /dashboards/admin/delivery-companies/${glogCompany.id}/api-settings`)
+    console.log(
+      `   ⚠️ Set the Special Token via dashboard: /dashboards/admin/delivery-companies/${glogCompany.id}/api-settings`
+    )
   } else {
     // Update existing company metadata (preserve existing credentials)
     glogCompany = await prisma.deliveryCompany.update({
@@ -61,7 +63,9 @@ async function main() {
       },
     })
     console.log(`✅ G-LOG company found and updated: ID ${glogCompany.id}`)
-    console.log(`   Existing credentials preserved (manage via dashboard API Settings page)`)
+    console.log(
+      `   Existing credentials preserved (manage via dashboard API Settings page)`
+    )
   }
 
   // 2. Create DeliveryCompanyStatus for each G-LOG status
@@ -147,9 +151,7 @@ async function main() {
   console.log(`  - G-LOG Company ID: ${glogCompany.id}`)
   console.log(`  - Total G-LOG statuses: ${totalStatuses}`)
   console.log(`  - Total mappings: ${totalMappings}`)
-  console.log(
-    `  - Webhook URL: /api/webhooks/delivery/GLOG`
-  )
+  console.log(`  - Webhook URL: /api/webhooks/delivery/GLOG`)
   console.log("\n🎉 G-LOG status seeding completed!")
 }
 

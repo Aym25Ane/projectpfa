@@ -7,6 +7,7 @@ import { getSiteUrl } from "@/lib/seo"
 import { cn } from "@/lib/utils"
 
 import "../globals.css"
+import "react-advanced-cropper/dist/style.css"
 
 import { ourFileRouter } from "@/app/api/uploadthing/core"
 import { Providers } from "@/providers"

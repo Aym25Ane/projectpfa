@@ -2,14 +2,14 @@ import * as React from "react"
 
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
+import { StockRequestsTable } from "./_components"
 import {
-  getStockRequests,
-  getStockRequestStatusCounts,
   getStockRequestPriorityCounts,
   getStockRequestSourceTypeCounts,
+  getStockRequestStatusCounts,
+  getStockRequests,
 } from "./_lib/queries"
 import { getStockRequestsSchema } from "./_lib/validations"
-import { StockRequestsTable } from "./_components"
 
 type SearchParams = Record<string, string | string[] | undefined>
 

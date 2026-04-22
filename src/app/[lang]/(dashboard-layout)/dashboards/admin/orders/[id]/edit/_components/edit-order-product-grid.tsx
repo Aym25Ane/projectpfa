@@ -2,20 +2,20 @@
 
 import * as React from "react"
 import { useState } from "react"
+import Image from "next/image"
 import { toast } from "sonner"
-import { Search, Package,} from "lucide-react"
-
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Badge } from "@/components/ui/badge"
-import { Checkbox } from "@/components/ui/checkbox"
+import { Package, Search } from "lucide-react"
 
 import { formatPrice } from "@/lib/format"
-import { getWarehouseProductsForEdit } from "../_lib/queries"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { addManualOrderItemsForEdit } from "../_lib/actions"
-import Image from "next/image"
+import { getWarehouseProductsForEdit } from "../_lib/queries"
 
 interface EditOrderProductGridProps {
   orderId: number
@@ -23,10 +23,10 @@ interface EditOrderProductGridProps {
   onAddToCart: (item: any) => void
 }
 
-export function EditOrderProductGrid({ 
-  orderId, 
-  warehouseId, 
-  onAddToCart 
+export function EditOrderProductGrid({
+  orderId,
+  warehouseId,
+  onAddToCart,
 }: EditOrderProductGridProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [products, setProducts] = useState<any[]>([])
@@ -40,7 +40,12 @@ export function EditOrderProductGrid({
     const loadProducts = async () => {
       setIsLoading(true)
       try {
-        const result = await getWarehouseProductsForEdit(warehouseId, searchTerm, currentPage, 20)
+        const result = await getWarehouseProductsForEdit(
+          warehouseId,
+          searchTerm,
+          currentPage,
+          20
+        )
         setProducts(result.data)
       } catch (error) {
         console.error("Error loading products:", error)
@@ -62,9 +67,9 @@ export function EditOrderProductGrid({
   // Handle quantity change
   const handleQuantityChange = (stockId: string, quantity: number) => {
     if (quantity > 0) {
-      setSelectedItems(prev => ({ ...prev, [stockId]: quantity }))
+      setSelectedItems((prev) => ({ ...prev, [stockId]: quantity }))
     } else {
-      setSelectedItems(prev => {
+      setSelectedItems((prev) => {
         const updated = { ...prev }
         delete updated[stockId]
         return updated
@@ -74,18 +79,20 @@ export function EditOrderProductGrid({
 
   // Handle adding selected items
   const handleAddSelectedItems = async () => {
-    const itemsToAdd = Object.entries(selectedItems).map(([stockId, quantity]) => {
-      const product = products.find(p => p.id.toString() === stockId)
-      if (!product) return null
+    const itemsToAdd = Object.entries(selectedItems)
+      .map(([stockId, quantity]) => {
+        const product = products.find((p) => p.id.toString() === stockId)
+        if (!product) return null
 
-      return {
-        productId: product.productVariantAssignment.product.id,
-        variantAssignmentId: product.productVariantAssignmentId,
-        warehouseStockId: product.id,
-        quantity,
-        orderId,
-      }
-    }).filter(Boolean) as Array<{
+        return {
+          productId: product.productVariantAssignment.product.id,
+          variantAssignmentId: product.productVariantAssignmentId,
+          warehouseStockId: product.id,
+          quantity,
+          orderId,
+        }
+      })
+      .filter(Boolean) as Array<{
       productId: number
       variantAssignmentId: number
       warehouseStockId: number
@@ -109,10 +116,10 @@ export function EditOrderProductGrid({
         result.data.forEach((item: any) => {
           onAddToCart({
             ...item,
-            addMethod: 'MANUAL',
+            addMethod: "MANUAL",
           })
         })
-        
+
         setSelectedItems({})
         toast.success(`Added ${result.data.length} items to cart`)
       } else {
@@ -127,7 +134,10 @@ export function EditOrderProductGrid({
   }
 
   const selectedCount = Object.keys(selectedItems).length
-  const totalSelectedQuantity = Object.values(selectedItems).reduce((sum, qty) => sum + qty, 0)
+  const totalSelectedQuantity = Object.values(selectedItems).reduce(
+    (sum, qty) => sum + qty,
+    0
+  )
 
   return (
     <div className="space-y-6">
@@ -162,22 +172,18 @@ export function EditOrderProductGrid({
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <span className="font-medium">{selectedCount} products selected</span>
+                <span className="font-medium">
+                  {selectedCount} products selected
+                </span>
                 <span className="text-muted-foreground ml-2">
                   ({totalSelectedQuantity} total items)
                 </span>
               </div>
               <div className="flex gap-2">
-                <Button 
-                  variant="outline" 
-                  onClick={() => setSelectedItems({})}
-                >
+                <Button variant="outline" onClick={() => setSelectedItems({})}>
                   Clear Selection
                 </Button>
-                <Button 
-                  onClick={handleAddSelectedItems}
-                  disabled={isAdding}
-                >
+                <Button onClick={handleAddSelectedItems} disabled={isAdding}>
                   {isAdding ? "Adding..." : `Add to Cart (${selectedCount})`}
                 </Button>
               </div>
@@ -213,20 +219,25 @@ export function EditOrderProductGrid({
                 const stockId = product.id.toString()
                 const isSelected = stockId in selectedItems
                 const selectedQuantity = selectedItems[stockId] || 0
-                const availableStock = product.quantity - product.reservedQuantity
+                const availableStock =
+                  product.quantity - product.reservedQuantity
 
                 return (
-                  <div 
+                  <div
                     key={product.id}
                     className={`border rounded-lg p-4 transition-colors ${
-                      isSelected ? 'border-primary bg-primary/5' : 'border-border'
+                      isSelected
+                        ? "border-primary bg-primary/5"
+                        : "border-border"
                     }`}
                   >
                     <div className="space-y-3">
                       {/* Product Image */}
                       {product.productVariantAssignment.product.images?.[0] && (
-                        <Image 
-                          src={product.productVariantAssignment.product.images[0]} 
+                        <Image
+                          src={
+                            product.productVariantAssignment.product.images[0]
+                          }
                           alt={product.productVariantAssignment.product.name}
                           className="w-full h-24 object-cover rounded"
                         />
@@ -242,7 +253,10 @@ export function EditOrderProductGrid({
                         </p>
                         {product.productVariantAssignment.productVariant && (
                           <Badge variant="outline" className="text-xs mt-1">
-                            {product.productVariantAssignment.productVariant.name}
+                            {
+                              product.productVariantAssignment.productVariant
+                                .name
+                            }
                           </Badge>
                         )}
                       </div>
@@ -250,7 +264,10 @@ export function EditOrderProductGrid({
                       {/* Price and Stock */}
                       <div className="space-y-1">
                         <p className="font-medium text-sm">
-                          {formatPrice(product.productVariantAssignment.product.sellingPrice)}
+                          {formatPrice(
+                            product.productVariantAssignment.product
+                              .sellingPrice
+                          )}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           Stock: {availableStock} available
@@ -281,10 +298,18 @@ export function EditOrderProductGrid({
                               min={1}
                               max={availableStock}
                               value={selectedQuantity}
-                              onChange={(e) => handleQuantityChange(
-                                stockId, 
-                                Math.max(1, Math.min(parseInt(e.target.value) || 1, availableStock))
-                              )}
+                              onChange={(e) =>
+                                handleQuantityChange(
+                                  stockId,
+                                  Math.max(
+                                    1,
+                                    Math.min(
+                                      parseInt(e.target.value) || 1,
+                                      availableStock
+                                    )
+                                  )
+                                )
+                              }
                               className="w-16 h-8 text-xs"
                             />
                           </div>

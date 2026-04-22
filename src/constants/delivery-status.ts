@@ -685,7 +685,10 @@ export function normalizeStatusCode(status: string): string {
  * e.g. "Ramassée" → "ramasee", "Ramasée" → "ramasee"
  */
 export function fuzzyNormalizeStatus(status: string): string {
-  return normalizeStatusCode(status).replace(/([bcdfghjklmnpqrstvwxyz])\1+/g, "$1")
+  return normalizeStatusCode(status).replace(
+    /([bcdfghjklmnpqrstvwxyz])\1+/g,
+    "$1"
+  )
 }
 
 // Build normalized lookup maps for GLOG status matching (lazy-initialized)
@@ -1174,16 +1177,16 @@ export const GLOG_STATUS_MAPPING: Record<string, InternalDeliveryStatus> = {
   Expediée: "SENT", // accent variation (missing accent on first e)
   Ramasée: "PICKED_UP", // G-LOG typo: single 's' instead of double 'ss'
   Ramasee: "PICKED_UP", // no accent + single 's'
-  "Reportee": "POSTPONED", // no accent variation
-  "Reporté": "POSTPONED", // masculine variation
-  "Livree": "DELIVERED", // no accent variation
-  "Refusee": "REFUSED", // no accent variation
-  "Annulee": "CANCELLED", // no accent variation
-  "Programmee": "SCHEDULED", // no accent variation
-  "Ramassee": "PICKED_UP", // no accent variation
-  "Remboursee": "REIMBURSED", // no accent variation
-  "Endommagee": "DAMAGED", // no accent variation
-  "Retournee": "RETURNED", // no accent variation
+  Reportee: "POSTPONED", // no accent variation
+  Reporté: "POSTPONED", // masculine variation
+  Livree: "DELIVERED", // no accent variation
+  Refusee: "REFUSED", // no accent variation
+  Annulee: "CANCELLED", // no accent variation
+  Programmee: "SCHEDULED", // no accent variation
+  Ramassee: "PICKED_UP", // no accent variation
+  Remboursee: "REIMBURSED", // no accent variation
+  Endommagee: "DAMAGED", // no accent variation
+  Retournee: "RETURNED", // no accent variation
 
   // === Potential lifecycle statuses (not in API statuses list but may appear) ===
   Nouvelle: "NEW_PARCEL",

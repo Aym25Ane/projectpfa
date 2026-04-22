@@ -2,9 +2,10 @@
 
 import * as React from "react"
 
+import type { MediaItem } from "@/components/ui/media-gallery"
+
 import { useToast } from "@/hooks/use-toast"
-import { MediaGallery  } from "@/components/ui/media-gallery"
-import type {MediaItem} from "@/components/ui/media-gallery";
+import { MediaGallery } from "@/components/ui/media-gallery"
 
 interface ProductImageGalleryProps {
   images: string[]

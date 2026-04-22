@@ -1,4 +1,11 @@
 #!/usr/bin/env tsx
+import {
+  GLOG_STATUSES,
+  GLOG_STATUS_MAPPING,
+  resolveGlogStatus,
+} from "../src/constants/delivery-status"
+import { getStatuses, parseGlogCredentials } from "../src/lib/glog-api/client"
+
 export {}
 /**
  * Fetch live G-LOG statuses from their API and compare with our DB + hardcoded mapping.
@@ -10,16 +17,6 @@ export {}
 const { createPrismaClient } = require("./utils/create-prisma-client")
 
 const prisma = createPrismaClient()
-
-import {
-  parseGlogCredentials,
-  getStatuses,
-} from "../src/lib/glog-api/client"
-import {
-  GLOG_STATUSES,
-  GLOG_STATUS_MAPPING,
-  resolveGlogStatus,
-} from "../src/constants/delivery-status"
 
 async function main() {
   console.log("🔍 Verifying G-LOG status configuration...\n")
@@ -90,7 +87,9 @@ async function main() {
 
   for (const dbs of dbStatuses) {
     const inApi = liveStatuses.find((ls) => ls.title === dbs.code)
-    const apiMatch = inApi ? `API ✅ (ID: ${inApi.id})` : "API ❌ not in live API"
+    const apiMatch = inApi
+      ? `API ✅ (ID: ${inApi.id})`
+      : "API ❌ not in live API"
     const mapping = dbs.statusMapping
       ? `→ ${dbs.statusMapping.internalStatus}`
       : "NO MAPPING ⚠️"

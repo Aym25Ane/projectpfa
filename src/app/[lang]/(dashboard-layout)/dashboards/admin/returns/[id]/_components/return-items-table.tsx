@@ -1,8 +1,11 @@
 "use client"
 
 import type { ReturnBatchDetailWithRelations } from "../types"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+
+import { formatCurrency } from "@/lib/utils"
+
 import { Badge } from "@/components/ui/badge"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -11,32 +14,33 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { formatCurrency } from "@/lib/utils"
 
 interface ReturnItemsTableProps {
   batch: ReturnBatchDetailWithRelations
 }
 
 export function ReturnItemsTable({ batch }: ReturnItemsTableProps) {
-  const getVariantDisplay = (returnItem: ReturnBatchDetailWithRelations['returns'][0]) => {
+  const getVariantDisplay = (
+    returnItem: ReturnBatchDetailWithRelations["returns"][0]
+  ) => {
     const { purchase } = returnItem
     if (!purchase.productVariantAssignment) return "No variant"
-    
+
     const { productVariant } = purchase.productVariantAssignment
     const parts: string[] = []
-    
+
     if (productVariant.color) {
       parts.push(productVariant.color.name)
     }
-    
+
     if (productVariant.size) {
       parts.push(productVariant.size.name)
     }
-    
+
     if (productVariant.customType) {
       parts.push(productVariant.customType.name)
     }
-    
+
     return parts.length > 0 ? parts.join(" / ") : "Standard"
   }
 
@@ -80,7 +84,9 @@ export function ReturnItemsTable({ batch }: ReturnItemsTableProps) {
                   {returnItem.purchase.product.name}
                 </TableCell>
                 <TableCell>
-                  <Badge variant="outline">{returnItem.purchase.product.code}</Badge>
+                  <Badge variant="outline">
+                    {returnItem.purchase.product.code}
+                  </Badge>
                 </TableCell>
                 <TableCell>{getVariantDisplay(returnItem)}</TableCell>
                 <TableCell>
@@ -90,10 +96,17 @@ export function ReturnItemsTable({ batch }: ReturnItemsTableProps) {
                   <Badge>{returnItem.quantity}</Badge>
                 </TableCell>
                 <TableCell className="text-right">
-                  {formatCurrency(returnItem.purchase.totalPrice / returnItem.purchase.quantity)}
+                  {formatCurrency(
+                    returnItem.purchase.totalPrice /
+                      returnItem.purchase.quantity
+                  )}
                 </TableCell>
                 <TableCell className="text-right">
-                  {formatCurrency((returnItem.purchase.totalPrice / returnItem.purchase.quantity) * returnItem.quantity)}
+                  {formatCurrency(
+                    (returnItem.purchase.totalPrice /
+                      returnItem.purchase.quantity) *
+                      returnItem.quantity
+                  )}
                 </TableCell>
                 <TableCell>
                   {returnItem.reason ? (
@@ -101,7 +114,9 @@ export function ReturnItemsTable({ batch }: ReturnItemsTableProps) {
                       {returnItem.reason}
                     </Badge>
                   ) : (
-                    <span className="text-xs text-muted-foreground">No reason</span>
+                    <span className="text-xs text-muted-foreground">
+                      No reason
+                    </span>
                   )}
                 </TableCell>
                 <TableCell className="text-center">

@@ -1,10 +1,17 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { useForm } from "react-hook-form"
+import { useEffect, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
+import type {
+  CreateCategoryInput,
+  UpdateCategoryInput,
+} from "../_lib/validations"
+import type { CategoryWithProductCount } from "../types"
+
+import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -24,12 +31,8 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { Button } from "@/components/ui/button"
-
 import { createCategory, updateCategory } from "../_lib/actions"
 import { createCategorySchema, updateCategorySchema } from "../_lib/validations"
-import type { CreateCategoryInput, UpdateCategoryInput } from "../_lib/validations"
-import type { CategoryWithProductCount } from "../types"
 
 interface CategoryFormDialogProps {
   open: boolean
@@ -58,17 +61,20 @@ export function CategoryFormDialog({
   const isEditing = !!category
 
   const form = useForm<CreateCategoryInput | UpdateCategoryInput>({
-    resolver: zodResolver(isEditing ? updateCategorySchema : createCategorySchema),
+    resolver: zodResolver(
+      isEditing ? updateCategorySchema : createCategorySchema
+    ),
     defaultValues: {
       name: "",
       slug: "",
       description: "",
-      ...(isEditing && category && {
-        id: category.id,
-        name: category.name,
-        slug: category.slug,
-        description: category.description || "",
-      }),
+      ...(isEditing &&
+        category && {
+          id: category.id,
+          name: category.name,
+          slug: category.slug,
+          description: category.description || "",
+        }),
     },
   })
 
@@ -105,13 +111,15 @@ export function CategoryFormDialog({
     setIsLoading(true)
 
     try {
-      const result = isEditing 
+      const result = isEditing
         ? await updateCategory(data as UpdateCategoryInput)
         : await createCategory(data as CreateCategoryInput)
 
       if (result.success) {
         toast.success(
-          isEditing ? "Category updated successfully" : "Category created successfully"
+          isEditing
+            ? "Category updated successfully"
+            : "Category created successfully"
         )
         onOpenChange(false)
         form.reset()
@@ -120,7 +128,7 @@ export function CategoryFormDialog({
         toast.error(result.error || "Something went wrong")
       }
     } catch (error) {
-      toast.error("Something went wrong");
+      toast.error("Something went wrong")
       console.error("Category form submission error:", error)
     } finally {
       setIsLoading(false)
@@ -135,10 +143,9 @@ export function CategoryFormDialog({
             {isEditing ? "Edit Category" : "Create Category"}
           </DialogTitle>
           <DialogDescription>
-            {isEditing 
+            {isEditing
               ? "Update the category information below."
-              : "Create a new category for organizing your products."
-            }
+              : "Create a new category for organizing your products."}
           </DialogDescription>
         </DialogHeader>
 
@@ -151,9 +158,9 @@ export function CategoryFormDialog({
                 <FormItem>
                   <FormLabel>Name</FormLabel>
                   <FormControl>
-                    <Input 
-                      placeholder="Enter category name" 
-                      {...field} 
+                    <Input
+                      placeholder="Enter category name"
+                      {...field}
                       disabled={isLoading}
                     />
                   </FormControl>
@@ -169,14 +176,15 @@ export function CategoryFormDialog({
                 <FormItem>
                   <FormLabel>Slug</FormLabel>
                   <FormControl>
-                    <Input 
-                      placeholder="category-slug" 
-                      {...field} 
+                    <Input
+                      placeholder="category-slug"
+                      {...field}
                       disabled={isLoading}
                     />
                   </FormControl>
                   <FormDescription>
-                    URL-friendly version of the name. Only lowercase letters, numbers, and hyphens.
+                    URL-friendly version of the name. Only lowercase letters,
+                    numbers, and hyphens.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -213,10 +221,13 @@ export function CategoryFormDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={isLoading}>
-                {isLoading 
-                  ? (isEditing ? "Updating..." : "Creating...") 
-                  : (isEditing ? "Update Category" : "Create Category")
-                }
+                {isLoading
+                  ? isEditing
+                    ? "Updating..."
+                    : "Creating..."
+                  : isEditing
+                    ? "Update Category"
+                    : "Create Category"}
               </Button>
             </DialogFooter>
           </form>

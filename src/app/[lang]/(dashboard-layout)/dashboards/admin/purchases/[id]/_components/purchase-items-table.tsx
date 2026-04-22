@@ -1,8 +1,11 @@
 "use client"
 
 import type { PurchaseBatchDetailWithRelations } from "../types"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+
+import { formatCurrency } from "@/lib/utils"
+
 import { Badge } from "@/components/ui/badge"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -11,31 +14,32 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { formatCurrency } from "@/lib/utils"
 
 interface PurchaseItemsTableProps {
   batch: PurchaseBatchDetailWithRelations
 }
 
 export function PurchaseItemsTable({ batch }: PurchaseItemsTableProps) {
-  const getVariantDisplay = (purchase: PurchaseBatchDetailWithRelations['purchases'][0]) => {
+  const getVariantDisplay = (
+    purchase: PurchaseBatchDetailWithRelations["purchases"][0]
+  ) => {
     if (!purchase.productVariantAssignment) return "No variant"
-    
+
     const { productVariant } = purchase.productVariantAssignment
     const parts: string[] = []
-    
+
     if (productVariant.color) {
       parts.push(productVariant.color.name)
     }
-    
+
     if (productVariant.size) {
       parts.push(productVariant.size.name)
     }
-    
+
     if (productVariant.customType) {
       parts.push(productVariant.customType.name)
     }
-    
+
     return parts.length > 0 ? parts.join(" / ") : "Standard"
   }
 
@@ -85,7 +89,9 @@ export function PurchaseItemsTable({ batch }: PurchaseItemsTableProps) {
                   <Badge>{purchase.quantity}</Badge>
                 </TableCell>
                 <TableCell className="text-center">
-                  <Badge variant="secondary">{purchase.remainingQuantity}</Badge>
+                  <Badge variant="secondary">
+                    {purchase.remainingQuantity}
+                  </Badge>
                 </TableCell>
                 <TableCell className="text-right">
                   {formatCurrency(purchase.totalPrice / purchase.quantity)}

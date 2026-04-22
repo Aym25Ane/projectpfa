@@ -1,11 +1,11 @@
 import { promises as fs } from "node:fs"
 import path from "node:path"
 
+import type { MetadataRoute } from "next"
+
 import { i18n } from "@/configs/i18n"
 import { db } from "@/lib/prisma"
 import { buildAbsoluteUrl, buildLocalizedPath } from "@/lib/seo"
-
-import type { MetadataRoute } from "next"
 
 async function getBlogSlugs(): Promise<string[]> {
   const candidates = [

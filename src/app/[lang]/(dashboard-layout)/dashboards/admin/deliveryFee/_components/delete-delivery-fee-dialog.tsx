@@ -1,13 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { Loader2, Trash } from "lucide-react"
 import { toast } from "sonner"
+import { Loader2, Trash } from "lucide-react"
 
 import type { Row } from "@tanstack/react-table"
 import type { DeliveryFeeWithRelations } from "../types"
 
-import { bulkDeleteDeliveryFees, deleteDeliveryFee } from "../_lib/actions"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -19,6 +18,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { bulkDeleteDeliveryFees, deleteDeliveryFee } from "../_lib/actions"
 
 interface DeleteDeliveryFeesDialogProps
   extends React.ComponentPropsWithoutRef<typeof Dialog> {
@@ -38,11 +38,12 @@ export function DeleteDeliveryFeesDialog({
   async function onDelete() {
     setIsDeletePending(true)
 
-    const { error } = deliveryFees.length === 1
-      ? await deleteDeliveryFee({ id: deliveryFees[0]!.id })
-      : await bulkDeleteDeliveryFees({
-          ids: deliveryFees.map((deliveryFee) => deliveryFee.id),
-        })
+    const { error } =
+      deliveryFees.length === 1
+        ? await deleteDeliveryFee({ id: deliveryFees[0]!.id })
+        : await bulkDeleteDeliveryFees({
+            ids: deliveryFees.map((deliveryFee) => deliveryFee.id),
+          })
 
     if (error) {
       toast.error(error)
@@ -74,7 +75,10 @@ export function DeleteDeliveryFeesDialog({
           <DialogDescription>
             This action cannot be undone. This will permanently delete{" "}
             <span className="font-medium">{deliveryFees.length}</span>
-            {deliveryFees.length === 1 ? " delivery fee" : " delivery fees"} from our servers.
+            {deliveryFees.length === 1
+              ? " delivery fee"
+              : " delivery fees"}{" "}
+            from our servers.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2 sm:space-x-0">

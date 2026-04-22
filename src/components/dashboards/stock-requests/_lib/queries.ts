@@ -365,7 +365,10 @@ export async function getStockRequests(
     return getWarehouseIncomingStockRequests(input, warehouseId)
   } else {
     // For admin context, verify user has admin privileges
-    const isAdmin = await hasPermission(session.user.id, "dashboard:admin:access")
+    const isAdmin = await hasPermission(
+      session.user.id,
+      "dashboard:admin:access"
+    )
 
     if (!isAdmin) {
       throw new Error("Unauthorized - Admin access required")
@@ -779,7 +782,10 @@ export async function getStockRequestById(
       }
     } else {
       // For admin context, verify user has admin privileges
-      const isAdmin = await hasPermission(session.user.id, "dashboard:admin:access")
+      const isAdmin = await hasPermission(
+        session.user.id,
+        "dashboard:admin:access"
+      )
 
       if (!isAdmin) {
         throw new Error("Unauthorized - Admin access required")

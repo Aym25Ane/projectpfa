@@ -5,13 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
-import {
-  Eye,
-  EyeOff,
-  Loader2,
-  RefreshCw,
-  Save,
-} from "lucide-react"
+import { Eye, EyeOff, Loader2, RefreshCw, Save } from "lucide-react"
 
 import type { WhatsAppConfigData } from "../_lib/queries"
 

@@ -32,15 +32,15 @@
 
 ### What's Currently Happening
 
-| Aspect | Production DB | Preview DB |
-|--------|--------------|------------|
-| **Neon Account** | Separate account #1 | Separate account #2 |
-| **Endpoint** | `ep-billowing-block-agpx2e5u` | `ep-sparkling-butterfly-a28g0uej` |
-| **Database name** | `neondb` | `affiliatenourhijab` |
-| **Region** | `eu-central-1` (pooler v2: `c-2.eu-central-1`) | `eu-central-1` |
-| **Env vars** | Commented out in `.env`, used in Vercel prod | Active in `.env` for local dev |
-| **Schema sync** | Migrations run on prod | Migrations must be run AGAIN on preview |
-| **Data sync** | Has real production data | Has stale/different data |
+| Aspect            | Production DB                                  | Preview DB                              |
+| ----------------- | ---------------------------------------------- | --------------------------------------- |
+| **Neon Account**  | Separate account #1                            | Separate account #2                     |
+| **Endpoint**      | `ep-billowing-block-agpx2e5u`                  | `ep-sparkling-butterfly-a28g0uej`       |
+| **Database name** | `neondb`                                       | `affiliatenourhijab`                    |
+| **Region**        | `eu-central-1` (pooler v2: `c-2.eu-central-1`) | `eu-central-1`                          |
+| **Env vars**      | Commented out in `.env`, used in Vercel prod   | Active in `.env` for local dev          |
+| **Schema sync**   | Migrations run on prod                         | Migrations must be run AGAIN on preview |
+| **Data sync**     | Has real production data                       | Has stale/different data                |
 
 ### The Problems This Creates
 
@@ -86,13 +86,13 @@ A Neon **branch** is a **copy-on-write clone** of your database. Think of it lik
 
 ### Key Concepts
 
-| Concept | How It Works |
-|---------|-------------|
-| **Copy-on-write** | Branch creation is instant. Data is shared with the parent until modified. Only changes (deltas) are stored separately. |
-| **Isolation** | Writes to a branch never affect the parent (production). Each branch is independent. |
-| **No performance impact** | Creating a branch does NOT add load to the production database. |
-| **Schema + Data** | Branches include everything: schema, data, indexes, sequences — an exact clone at the point of creation. |
-| **Auto-cleanup** | When you delete a git branch (after merging a PR), the corresponding Neon branch is automatically deleted. |
+| Concept                   | How It Works                                                                                                            |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Copy-on-write**         | Branch creation is instant. Data is shared with the parent until modified. Only changes (deltas) are stored separately. |
+| **Isolation**             | Writes to a branch never affect the parent (production). Each branch is independent.                                    |
+| **No performance impact** | Creating a branch does NOT add load to the production database.                                                         |
+| **Schema + Data**         | Branches include everything: schema, data, indexes, sequences — an exact clone at the point of creation.                |
+| **Auto-cleanup**          | When you delete a git branch (after merging a PR), the corresponding Neon branch is automatically deleted.              |
 
 ### How Neon-Vercel Integration Automates This
 
@@ -127,6 +127,7 @@ Git branch deleted → Neon branch auto-deleted
 ```
 
 **Environment variables set automatically by the integration:**
+
 - `DATABASE_URL` — Pooled connection (for the app)
 - `DATABASE_URL_UNPOOLED` — Direct connection (for Prisma migrations)
 - `PGHOST`, `PGUSER`, `PGDATABASE`, `PGPASSWORD` — Legacy PG vars
@@ -157,6 +158,7 @@ Ensure output shows: `Database schema is up to date!`
 #### Step 1.2 — Document Current Vercel Env Vars
 
 Before changing anything, screenshot or note down ALL environment variables currently set in Vercel under:
+
 - **Production** environment
 - **Preview** environment
 - **Development** environment
@@ -211,9 +213,11 @@ In the **Integrate Neon** dialog:
 After installation, verify:
 
 **In Neon Console:**
+
 - A `vercel-dev` branch should appear under **Branches**
 
 **In Vercel:**
+
 - `DATABASE_URL` and `DATABASE_URL_UNPOOLED` should appear under **Settings → Environment Variables** for Production, Preview, and Development environments
 
 ### Phase 3: Configure Build Command for Migrations
@@ -229,6 +233,7 @@ pnpm exec prisma migrate deploy && pnpm run build
 ```
 
 This ensures that every preview deployment:
+
 1. Runs pending migrations against its branch database
 2. Then builds the Next.js app
 
@@ -366,24 +371,24 @@ BEFORE                                    AFTER
 
 ## Quick Reference
 
-| Action | Command / Location |
-|--------|-------------------|
-| Check migration status | `pnpm exec prisma migrate status` |
-| Deploy migrations (CI/CD) | `pnpm exec prisma migrate deploy` |
-| Pull Vercel env vars locally | `pnpm exec vercel env pull .env.local` |
-| View branches | Neon Console → Branches |
-| Manage integration | Neon Console → Integrations → Vercel → Manage |
-| Vercel build command | `pnpm exec prisma migrate deploy && pnpm run build` |
+| Action                       | Command / Location                                  |
+| ---------------------------- | --------------------------------------------------- |
+| Check migration status       | `pnpm exec prisma migrate status`                   |
+| Deploy migrations (CI/CD)    | `pnpm exec prisma migrate deploy`                   |
+| Pull Vercel env vars locally | `pnpm exec vercel env pull .env.local`              |
+| View branches                | Neon Console → Branches                             |
+| Manage integration           | Neon Console → Integrations → Vercel → Manage       |
+| Vercel build command         | `pnpm exec prisma migrate deploy && pnpm run build` |
 
 ## Risks & Mitigations
 
-| Risk | Mitigation |
-|------|-----------|
+| Risk                                          | Mitigation                                                                                                                              |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Preview branch has real production data (PII) | Neon supports **schema-only branching** if needed. For now, since this is an internal admin dashboard, full data copies are acceptable. |
-| Branch creation adds cost | Neon branches use copy-on-write storage — cost is minimal (only deltas are charged). Branches with no writes cost nearly nothing. |
-| Build time increases (migrations) | `prisma migrate deploy` with no pending migrations takes < 2 seconds. Negligible impact. |
-| Integration breaks | The integration depends on the selected PostgreSQL role. Don't delete `neondb_owner`. |
-| Rollback needed | Keep old preview DB alive for 2–4 weeks. Old Vercel env vars are documented in Step 1.2. |
+| Branch creation adds cost                     | Neon branches use copy-on-write storage — cost is minimal (only deltas are charged). Branches with no writes cost nearly nothing.       |
+| Build time increases (migrations)             | `prisma migrate deploy` with no pending migrations takes < 2 seconds. Negligible impact.                                                |
+| Integration breaks                            | The integration depends on the selected PostgreSQL role. Don't delete `neondb_owner`.                                                   |
+| Rollback needed                               | Keep old preview DB alive for 2–4 weeks. Old Vercel env vars are documented in Step 1.2.                                                |
 
 ## Important Notes
 

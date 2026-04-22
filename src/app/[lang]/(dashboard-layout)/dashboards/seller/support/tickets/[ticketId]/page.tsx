@@ -2,10 +2,7 @@ import { notFound, redirect } from "next/navigation"
 import { auth } from "@/auth"
 import { MessageCircle } from "lucide-react"
 
-import type {
-  CommonDictionary,
-  SellerDashboardDictionary,
-} from "@/types"
+import type { CommonDictionary, SellerDashboardDictionary } from "@/types"
 import type { TicketDetail } from "./types"
 
 import { getDictionary } from "@/lib/get-dictionary"

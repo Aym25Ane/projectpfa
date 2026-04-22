@@ -83,11 +83,11 @@
   .stockOverview {
     padding: 0.75rem;
   }
-  
+
   .stockItem {
     gap: 0.5rem;
   }
-  
+
   .stockItem:hover {
     transform: none;
   }

@@ -21,7 +21,10 @@ export async function returnPOSSale(saleId: string, reason?: string) {
       }
     }
 
-    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
+    const isManager = await hasPermission(
+      session.user.id,
+      "dashboard:warehouse:access"
+    )
     if (!isManager) {
       return {
         success: false,
@@ -198,7 +201,10 @@ export async function markLoanAsPaid(saleId: string) {
       }
     }
 
-    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
+    const isManager = await hasPermission(
+      session.user.id,
+      "dashboard:warehouse:access"
+    )
     if (!isManager) {
       return {
         success: false,
@@ -289,7 +295,10 @@ export async function deletePOSSales(saleIds: string[]) {
       }
     }
 
-    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
+    const isManager = await hasPermission(
+      session.user.id,
+      "dashboard:warehouse:access"
+    )
     if (!isManager) {
       return {
         success: false,

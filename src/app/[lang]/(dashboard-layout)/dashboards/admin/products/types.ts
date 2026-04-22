@@ -1,4 +1,12 @@
-import type { Product, Category, ProductVariantAssignment, ProductVariant, ColorVariant, SizeVariant, CustomVariantType } from "@prisma/client"
+import type {
+  Category,
+  ColorVariant,
+  CustomVariantType,
+  Product,
+  ProductVariant,
+  ProductVariantAssignment,
+  SizeVariant,
+} from "@prisma/client"
 
 // Extended Product type with relations for table display
 export interface ProductWithRelations extends Product {

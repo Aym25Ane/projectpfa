@@ -28,9 +28,9 @@ jobs:
       - name: Run Issue Bot
         uses: juulsn/todo-issue@main
         with:
-          keywords: 'TODO,FIXME'
+          keywords: "TODO,FIXME"
           label: false
           autoAssign: false
-          excludePattern: '^(node_modules/)'
+          excludePattern: "^(node_modules/)"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

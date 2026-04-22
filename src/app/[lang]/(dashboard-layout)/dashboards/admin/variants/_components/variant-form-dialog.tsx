@@ -1,11 +1,23 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
+import type {
+  CreateColorVariantInput,
+  CreateCustomVariantTypeInput,
+  CreateSizeVariantInput,
+  UpdateColorVariantInput,
+  UpdateCustomVariantTypeInput,
+  UpdateSizeVariantInput,
+} from "../_lib/validations"
+import type { VariantWithCategory } from "../types"
+import { VariantCategory } from "../types"
+
 import { Button } from "@/components/ui/button"
+import { ColorPicker } from "@/components/ui/color-picker"
 import {
   Dialog,
   DialogContent,
@@ -23,7 +35,6 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { ColorPicker } from "@/components/ui/color-picker"
 import {
   Select,
   SelectContent,
@@ -31,32 +42,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-
-import { 
-  createColorVariantSchema,
-  createSizeVariantSchema,
-  createCustomVariantTypeSchema,
-  updateColorVariantSchema,
-  updateSizeVariantSchema,
-  updateCustomVariantTypeSchema,
-} from "../_lib/validations"
 import {
   createColorVariant,
-  createSizeVariant,
   createCustomVariantType,
+  createSizeVariant,
   updateColorVariant,
-  updateSizeVariant,
   updateCustomVariantType,
+  updateSizeVariant,
 } from "../_lib/actions"
-import { VariantCategory } from "../types"
-import type { VariantWithCategory } from "../types"
-import type {
-  CreateColorVariantInput,
-  CreateSizeVariantInput,
-  CreateCustomVariantTypeInput,
-  UpdateColorVariantInput,
-  UpdateSizeVariantInput,
-  UpdateCustomVariantTypeInput,
+import {
+  createColorVariantSchema,
+  createCustomVariantTypeSchema,
+  createSizeVariantSchema,
+  updateColorVariantSchema,
+  updateCustomVariantTypeSchema,
+  updateSizeVariantSchema,
 } from "../_lib/validations"
 
 interface VariantFormDialogProps {
@@ -81,7 +81,9 @@ export function VariantFormDialog({
 
   // Form for color variants
   const colorForm = useForm<CreateColorVariantInput | UpdateColorVariantInput>({
-    resolver: zodResolver(isEditing ? updateColorVariantSchema : createColorVariantSchema),
+    resolver: zodResolver(
+      isEditing ? updateColorVariantSchema : createColorVariantSchema
+    ),
     defaultValues: {
       name: "",
       hexCode: "",
@@ -90,7 +92,9 @@ export function VariantFormDialog({
 
   // Form for size variants
   const sizeForm = useForm<CreateSizeVariantInput | UpdateSizeVariantInput>({
-    resolver: zodResolver(isEditing ? updateSizeVariantSchema : createSizeVariantSchema),
+    resolver: zodResolver(
+      isEditing ? updateSizeVariantSchema : createSizeVariantSchema
+    ),
     defaultValues: {
       name: "",
       sortOrder: 1,
@@ -98,8 +102,12 @@ export function VariantFormDialog({
   })
 
   // Form for custom variants
-  const customForm = useForm<CreateCustomVariantTypeInput | UpdateCustomVariantTypeInput>({
-    resolver: zodResolver(isEditing ? updateCustomVariantTypeSchema : createCustomVariantTypeSchema),
+  const customForm = useForm<
+    CreateCustomVariantTypeInput | UpdateCustomVariantTypeInput
+  >({
+    resolver: zodResolver(
+      isEditing ? updateCustomVariantTypeSchema : createCustomVariantTypeSchema
+    ),
     defaultValues: {
       name: "",
     },
@@ -110,7 +118,7 @@ export function VariantFormDialog({
     if (open) {
       if (variant) {
         setSelectedCategory(variant.category)
-        
+
         if (variant.category === VariantCategory.COLOR) {
           colorForm.reset({
             ...(isEditing && { id: variant.id }),
@@ -140,12 +148,12 @@ export function VariantFormDialog({
 
   const onSubmit = async (data: any) => {
     setIsLoading(true)
-    
+
     try {
       let result
-      
+
       if (selectedCategory === VariantCategory.COLOR) {
-        result = isEditing 
+        result = isEditing
           ? await updateColorVariant(data)
           : await createColorVariant(data)
       } else if (selectedCategory === VariantCategory.SIZE) {
@@ -160,8 +168,8 @@ export function VariantFormDialog({
 
       if (result?.success) {
         toast.success(
-          isEditing 
-            ? "Variant updated successfully" 
+          isEditing
+            ? "Variant updated successfully"
             : "Variant created successfully"
         )
         onOpenChange(false)
@@ -184,10 +192,9 @@ export function VariantFormDialog({
             {isEditing ? "Edit Variant" : "Create New Variant"}
           </DialogTitle>
           <DialogDescription>
-            {isEditing 
+            {isEditing
               ? "Make changes to the variant details below."
-              : "Add a new variant to your catalog. Choose the type and fill in the details."
-            }
+              : "Add a new variant to your catalog. Choose the type and fill in the details."}
           </DialogDescription>
         </DialogHeader>
 
@@ -197,7 +204,9 @@ export function VariantFormDialog({
               <label className="text-sm font-medium">Category</label>
               <Select
                 value={selectedCategory}
-                onValueChange={(value) => setSelectedCategory(value as VariantCategory)}
+                onValueChange={(value) =>
+                  setSelectedCategory(value as VariantCategory)
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select variant category" />
@@ -213,7 +222,10 @@ export function VariantFormDialog({
 
           {selectedCategory === VariantCategory.COLOR && (
             <Form {...colorForm}>
-              <form onSubmit={colorForm.handleSubmit(onSubmit)} className="space-y-4">
+              <form
+                onSubmit={colorForm.handleSubmit(onSubmit)}
+                className="space-y-4"
+              >
                 <FormField
                   control={colorForm.control}
                   name="name"
@@ -267,7 +279,10 @@ export function VariantFormDialog({
 
           {selectedCategory === VariantCategory.SIZE && (
             <Form {...sizeForm}>
-              <form onSubmit={sizeForm.handleSubmit(onSubmit)} className="space-y-4">
+              <form
+                onSubmit={sizeForm.handleSubmit(onSubmit)}
+                className="space-y-4"
+              >
                 <FormField
                   control={sizeForm.control}
                   name="name"
@@ -275,10 +290,7 @@ export function VariantFormDialog({
                     <FormItem>
                       <FormLabel>Name</FormLabel>
                       <FormControl>
-                        <Input
-                          placeholder="e.g., S, M, L, XL"
-                          {...field}
-                        />
+                        <Input placeholder="e.g., S, M, L, XL" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -296,7 +308,11 @@ export function VariantFormDialog({
                           type="number"
                           placeholder="1"
                           {...field}
-                          onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : 1)}
+                          onChange={(e) =>
+                            field.onChange(
+                              e.target.value ? parseInt(e.target.value) : 1
+                            )
+                          }
                         />
                       </FormControl>
                       <FormMessage />
@@ -323,7 +339,10 @@ export function VariantFormDialog({
 
           {selectedCategory === VariantCategory.CUSTOM && (
             <Form {...customForm}>
-              <form onSubmit={customForm.handleSubmit(onSubmit)} className="space-y-4">
+              <form
+                onSubmit={customForm.handleSubmit(onSubmit)}
+                className="space-y-4"
+              >
                 <FormField
                   control={customForm.control}
                   name="name"

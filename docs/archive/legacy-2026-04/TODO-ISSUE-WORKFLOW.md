@@ -6,7 +6,7 @@ This repository uses the [`juulsn/todo-issue`](https://github.com/juulsn/todo-is
 
 Use the `Feature request` issue form (`New issue → Feature request`) whenever a change requires multiple components or a coordinated rollout. Fill in:
 
-- **Summary** – e.g. *Admin can set seller-specific pricing overrides*
+- **Summary** – e.g. _Admin can set seller-specific pricing overrides_
 - **Business rationale** – who benefits and why it matters now
 - **Scope outline** – affected UI, APIs, data model, and background jobs
 - **Acceptance criteria & rollout considerations**

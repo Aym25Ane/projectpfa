@@ -5,7 +5,6 @@ import { ChevronDown, ChevronUp, ChevronsUpDown, EyeOff, X } from "lucide-react"
 import type { Column } from "@tanstack/react-table"
 
 import { cn } from "@/lib/utils"
-import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 
 import {
   DropdownMenu,
@@ -14,6 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 
 interface DataTableColumnHeaderProps<TData, TValue>
   extends React.ComponentProps<typeof DropdownMenuTrigger> {

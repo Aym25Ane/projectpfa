@@ -38,7 +38,7 @@ The stock availability is only validated client-side in the UI. If two cashiers 
 
 1. Warehouse has 1 unit of Product X
 2. Cashier A scans Product X → client shows 1 available → adds to cart
-3. Cashier B scans Product X → client shows 1 available → adds to cart  
+3. Cashier B scans Product X → client shows 1 available → adds to cart
 4. Cashier A completes sale → `quantity` decremented from 1 to 0 ✅
 5. Cashier B completes sale → `quantity` decremented from 0 to **-1** ❌
 
@@ -51,6 +51,7 @@ POS is the **highest frequency** stock mutation. This is likely the #1 cause.
 ## Root Cause #2 — Order Confirmation: Stale Data + No Availability Check
 
 **Files:**
+
 - `src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/actions.ts`
   - `updateOrder` (line ~93)
   - `updateOrders` (bulk, line ~289)
@@ -81,7 +82,7 @@ const currentOrder = await db.order.findUnique({
 await db.$transaction(async (tx) => {
   // Uses the stale warehouseStock reference
   const warehouseStock = productVariantAssignment.warehouseStocks.find(...)
-  
+
   // ❌ No availability check — blindly decrements
   await tx.warehouseStock.update({
     where: { id: warehouseStock.id },
@@ -207,6 +208,7 @@ Stock requests are less frequent than POS, but the lack of any check makes it ce
 ### The Problem
 
 When editing an order:
+
 - **New items** are reserved without checking available stock
 - **Quantity increases** on existing items increment `reservedQuantity` without checking limits
 - Stock data for existing items comes from outside the transaction (stale)
@@ -239,13 +241,13 @@ await tx.warehouseStock.update({
 
 ## Root Cause Summary Table
 
-| # | Root Cause | Operations Affected | Missing Check | Race Condition | Frequency |
-|---|-----------|---------------------|---------------|----------------|-----------|
-| 1 | POS sale blind decrement | `createPOSSale` | ✅ | ✅ | 🔴 Very High |
-| 2 | Order confirm stale data | `updateOrder`, `updateOrders`, `updateOrderWithItems` | ✅ | ✅ | 🔴 High |
-| 3 | reservedQuantity drift | `createOrder` (confirmed) → revert | N/A | No | 🟡 Medium |
-| 4 | Stock request no check | `completeStockRequest` | ✅ | ✅ | 🟡 Medium |
-| 5 | Order edit no check | `updateFullOrder` | ✅ | ✅ | 🟡 Medium |
+| #   | Root Cause               | Operations Affected                                   | Missing Check | Race Condition | Frequency    |
+| --- | ------------------------ | ----------------------------------------------------- | ------------- | -------------- | ------------ |
+| 1   | POS sale blind decrement | `createPOSSale`                                       | ✅            | ✅             | 🔴 Very High |
+| 2   | Order confirm stale data | `updateOrder`, `updateOrders`, `updateOrderWithItems` | ✅            | ✅             | 🔴 High      |
+| 3   | reservedQuantity drift   | `createOrder` (confirmed) → revert                    | N/A           | No             | 🟡 Medium    |
+| 4   | Stock request no check   | `completeStockRequest`                                | ✅            | ✅             | 🟡 Medium    |
+| 5   | Order edit no check      | `updateFullOrder`                                     | ✅            | ✅             | 🟡 Medium    |
 
 ---
 
@@ -271,16 +273,16 @@ PostgreSQL supports `CHECK` constraints, but Prisma doesn't have native support 
 Add a PostgreSQL `CHECK` constraint to prevent negative stock at the database level. This is the **only true safety net** — no amount of application logic can prevent all race conditions:
 
 ```sql
-ALTER TABLE "WarehouseStock" 
-ADD CONSTRAINT "warehouse_stock_quantity_non_negative" 
+ALTER TABLE "WarehouseStock"
+ADD CONSTRAINT "warehouse_stock_quantity_non_negative"
 CHECK ("quantity" >= 0);
 
-ALTER TABLE "WarehouseStock" 
-ADD CONSTRAINT "warehouse_stock_reserved_non_negative" 
+ALTER TABLE "WarehouseStock"
+ADD CONSTRAINT "warehouse_stock_reserved_non_negative"
 CHECK ("reservedQuantity" >= 0);
 
-ALTER TABLE "WarehouseStock" 
-ADD CONSTRAINT "warehouse_stock_reserved_lte_quantity" 
+ALTER TABLE "WarehouseStock"
+ADD CONSTRAINT "warehouse_stock_reserved_lte_quantity"
 CHECK ("reservedQuantity" <= "quantity");
 ```
 
@@ -381,7 +383,8 @@ const sourceStock = await tx.warehouseStock.findUnique({
   },
 })
 
-const available = (sourceStock?.quantity ?? 0) - (sourceStock?.reservedQuantity ?? 0)
+const available =
+  (sourceStock?.quantity ?? 0) - (sourceStock?.reservedQuantity ?? 0)
 if (available < approvedQty) {
   throw new Error(`Insufficient stock in source warehouse`)
 }
@@ -413,7 +416,7 @@ After fixing the code, run this query to find and fix all negative stock records
 
 ```sql
 -- Find all negative stock
-SELECT ws.id, ws."warehouseId", ws."productVariantAssignmentId", 
+SELECT ws.id, ws."warehouseId", ws."productVariantAssignmentId",
        ws.quantity, ws."reservedQuantity",
        w.name as warehouse_name,
        p.name as product_name, p.code as product_code

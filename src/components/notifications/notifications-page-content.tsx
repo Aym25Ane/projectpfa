@@ -3,6 +3,7 @@
 import * as React from "react"
 import Link from "next/link"
 import { useSession } from "next-auth/react"
+import { toast } from "sonner"
 import {
   Bell,
   BellOff,
@@ -17,7 +18,6 @@ import { cn, formatDistance } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { toast } from "sonner"
 
 interface Notification {
   id: string
@@ -109,7 +109,9 @@ export function NotificationsPageContent() {
                 createdAt?: string
                 data?: Record<string, unknown>
               }) => {
-                const [category, eventType] = (n.type || "SYSTEM.INFO").split(".")
+                const [category, eventType] = (n.type || "SYSTEM.INFO").split(
+                  "."
+                )
                 return {
                   id: n.id,
                   title: n.title || "Notification",
@@ -255,7 +257,9 @@ export function NotificationsPageContent() {
               <Bell className="h-7 w-7 opacity-50" />
             </div>
             <p className="text-base font-medium">
-              {filter === "unread" ? "No unread notifications" : "No notifications yet"}
+              {filter === "unread"
+                ? "No unread notifications"
+                : "No notifications yet"}
             </p>
             <p className="text-sm mt-1 opacity-70">
               {filter === "unread"
@@ -295,7 +299,12 @@ export function NotificationsPageContent() {
 
                 {/* Content */}
                 <div className="flex-1 min-w-0">
-                  <p className={cn("text-sm leading-snug", !isRead && "font-semibold")}>
+                  <p
+                    className={cn(
+                      "text-sm leading-snug",
+                      !isRead && "font-semibold"
+                    )}
+                  >
                     {notification.title}
                   </p>
                   <p className="text-sm text-muted-foreground line-clamp-2 mt-0.5 leading-snug">
@@ -304,7 +313,9 @@ export function NotificationsPageContent() {
                   <p
                     className={cn(
                       "text-xs mt-1",
-                      !isRead ? "text-primary font-medium" : "text-muted-foreground"
+                      !isRead
+                        ? "text-primary font-medium"
+                        : "text-muted-foreground"
                     )}
                   >
                     {formatDistance(notification.createdAt)}

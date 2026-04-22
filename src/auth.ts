@@ -266,9 +266,7 @@ const authConfig: any = {
           })
 
           if (!currentUser?.managedWarehouseId) {
-            console.log(
-              `[AUTH] Current user is not a warehouse manager`
-            )
+            console.log(`[AUTH] Current user is not a warehouse manager`)
             return null
           }
 
@@ -287,9 +285,7 @@ const authConfig: any = {
           if (
             targetUser.managedWarehouseId !== currentUser.managedWarehouseId
           ) {
-            console.log(
-              `[AUTH] Target user does not manage the same warehouse`
-            )
+            console.log(`[AUTH] Target user does not manage the same warehouse`)
             return null
           }
 
@@ -300,9 +296,7 @@ const authConfig: any = {
           )
 
           if (!isValidPassword) {
-            console.log(
-              `[AUTH] Invalid password for warehouse manager switch`
-            )
+            console.log(`[AUTH] Invalid password for warehouse manager switch`)
             return null
           }
 
@@ -318,10 +312,7 @@ const authConfig: any = {
             status: "ONLINE",
           }
         } catch (error) {
-          console.error(
-            `[AUTH] Error during warehouse manager switch:`,
-            error
-          )
+          console.error(`[AUTH] Error during warehouse manager switch:`, error)
           return null
         }
       },

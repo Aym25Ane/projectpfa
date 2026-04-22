@@ -1,20 +1,24 @@
 "use client"
 
-import React, { useState, useCallback } from "react"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { toast } from "sonner"
+import React, { useCallback, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Loader2, Plus, Search, Check, ArrowLeft } from "lucide-react"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm } from "react-hook-form"
+import { toast } from "sonner"
+import { ArrowLeft, Check, Loader2, Plus, Search } from "lucide-react"
 
+import type { ProductVariantFormData, VariantOptions } from "../../types"
+
+import { Button } from "@/components/ui/button"
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { ColorPicker } from "@/components/ui/color-picker"
 import {
   Command,
   CommandEmpty,
@@ -24,25 +28,6 @@ import {
   CommandList,
 } from "@/components/ui/command"
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -51,35 +36,52 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
-import { ColorPicker } from "@/components/ui/color-picker"
-
-import { createProductVariant, createColorVariant, createSizeVariant, createCustomVariantType } from "../../_lib/actions"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import {
+  createColorVariant,
+  createCustomVariantType,
+  createProductVariant,
+  createSizeVariant,
+} from "../../_lib/actions"
 import { productVariantFormSchema } from "../../_lib/validations"
-import type { VariantOptions, ProductVariantFormData } from "../../types"
 
 interface ProductVariantCreateFormProps {
   variantOptions: VariantOptions
 }
 
-export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreateFormProps) {
+export function ProductVariantCreateForm({
+  variantOptions,
+}: ProductVariantCreateFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
   const [localVariantOptions, setLocalVariantOptions] = useState(variantOptions)
-  
+
   // Command component states
   const [colorSearchOpen, setColorSearchOpen] = useState(false)
   const [sizeSearchOpen, setSizeSearchOpen] = useState(false)
   const [customTypeSearchOpen, setCustomTypeSearchOpen] = useState(false)
-  
+
   // Create new option dialogs
   const [createColorOpen, setCreateColorOpen] = useState(false)
   const [createSizeOpen, setCreateSizeOpen] = useState(false)
   const [createCustomTypeOpen, setCreateCustomTypeOpen] = useState(false)
-  
+
   // New option form states
   const [newColorName, setNewColorName] = useState("")
   const [newColorHex, setNewColorHex] = useState("")
@@ -111,17 +113,17 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
   // Auto-generate SKU and name
   const generateVariantSku = useCallback(() => {
     const variantType = form.getValues("variantType")
-    
+
     if (variantType === "color-size") {
       const colorId = form.getValues("colorId")
       const sizeId = form.getValues("sizeId")
-      
+
       if (colorId && sizeId) {
-        const color = localVariantOptions.colors.find(c => c.id === colorId)
-        const size = localVariantOptions.sizes.find(s => s.id === sizeId)
-        
+        const color = localVariantOptions.colors.find((c) => c.id === colorId)
+        const size = localVariantOptions.sizes.find((s) => s.id === sizeId)
+
         if (color && size) {
-          const sku = `${color.name.toLowerCase().replace(/\s+/g, '-')}-${size.name.toLowerCase().replace(/\s+/g, '-')}`
+          const sku = `${color.name.toLowerCase().replace(/\s+/g, "-")}-${size.name.toLowerCase().replace(/\s+/g, "-")}`
           const name = `${color.name} - ${size.name}`
           form.setValue("sku", sku)
           form.setValue("name", name)
@@ -130,12 +132,14 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
     } else if (variantType === "custom") {
       const customTypeId = form.getValues("customTypeId")
       const customValue = form.getValues("customValue")
-      
+
       if (customTypeId && customValue) {
-        const customType = localVariantOptions.customTypes.find(ct => ct.id === customTypeId)
-        
+        const customType = localVariantOptions.customTypes.find(
+          (ct) => ct.id === customTypeId
+        )
+
         if (customType) {
-          const sku = `${customType.name.toLowerCase().replace(/\s+/g, '-')}-${customValue.toLowerCase().replace(/\s+/g, '-')}`
+          const sku = `${customType.name.toLowerCase().replace(/\s+/g, "-")}-${customValue.toLowerCase().replace(/\s+/g, "-")}`
           const name = `${customType.name}: ${customValue}`
           form.setValue("sku", sku)
           form.setValue("name", name)
@@ -151,7 +155,14 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
 
   React.useEffect(() => {
     generateVariantSku()
-  }, [watchedVariantType, watchedColorId, watchedSizeId, watchedCustomTypeId, watchedCustomValue, generateVariantSku])
+  }, [
+    watchedVariantType,
+    watchedColorId,
+    watchedSizeId,
+    watchedCustomTypeId,
+    watchedCustomValue,
+    generateVariantSku,
+  ])
 
   const onSubmit = async (data: ProductVariantFormData) => {
     setIsLoading(true)
@@ -161,8 +172,10 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
         sku: data.sku,
         colorId: data.variantType === "color-size" ? data.colorId : undefined,
         sizeId: data.variantType === "color-size" ? data.sizeId : undefined,
-        customTypeId: data.variantType === "custom" ? data.customTypeId : undefined,
-        customValue: data.variantType === "custom" ? data.customValue : undefined,
+        customTypeId:
+          data.variantType === "custom" ? data.customTypeId : undefined,
+        customValue:
+          data.variantType === "custom" ? data.customValue : undefined,
       })
 
       if (result.error) {
@@ -200,11 +213,11 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
           ...result.data!,
           createdAt: new Date(),
           updatedAt: new Date(),
-          hexCode: result.data!.hexCode || null
+          hexCode: result.data!.hexCode || null,
         }
-        setLocalVariantOptions(prev => ({
+        setLocalVariantOptions((prev) => ({
           ...prev,
-          colors: [...prev.colors, newColor]
+          colors: [...prev.colors, newColor],
         }))
         form.setValue("colorId", result.data!.id)
         setCreateColorOpen(false)
@@ -238,11 +251,13 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
         const newSize = {
           ...result.data!,
           createdAt: new Date(),
-          updatedAt: new Date()
+          updatedAt: new Date(),
         }
-        setLocalVariantOptions(prev => ({
+        setLocalVariantOptions((prev) => ({
           ...prev,
-          sizes: [...prev.sizes, newSize].sort((a, b) => a.sortOrder - b.sortOrder)
+          sizes: [...prev.sizes, newSize].sort(
+            (a, b) => a.sortOrder - b.sortOrder
+          ),
         }))
         form.setValue("sizeId", result.data!.id)
         setCreateSizeOpen(false)
@@ -275,11 +290,11 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
         const newCustomType = {
           ...result.data!,
           createdAt: new Date(),
-          updatedAt: new Date()
+          updatedAt: new Date(),
         }
-        setLocalVariantOptions(prev => ({
+        setLocalVariantOptions((prev) => ({
           ...prev,
-          customTypes: [...prev.customTypes, newCustomType]
+          customTypes: [...prev.customTypes, newCustomType],
         }))
         form.setValue("customTypeId", result.data!.id)
         setCreateCustomTypeOpen(false)
@@ -297,11 +312,7 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
       <Card className="w-full">
         <CardHeader>
           <div className="flex items-center gap-4">
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              onClick={() => router.back()}
-            >
+            <Button variant="ghost" size="sm" onClick={() => router.back()}>
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back
             </Button>
@@ -356,7 +367,7 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                     <TabsTrigger value="select">Select Existing</TabsTrigger>
                     <TabsTrigger value="create">Create New</TabsTrigger>
                   </TabsList>
-                  
+
                   <TabsContent value="select" className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       {/* Color Selection */}
@@ -366,7 +377,10 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Color</FormLabel>
-                            <Popover open={colorSearchOpen} onOpenChange={setColorSearchOpen}>
+                            <Popover
+                              open={colorSearchOpen}
+                              onOpenChange={setColorSearchOpen}
+                            >
                               <PopoverTrigger asChild>
                                 <FormControl>
                                   <Button
@@ -374,10 +388,11 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                                     role="combobox"
                                     className="w-full justify-between"
                                   >
-                                    {field.value 
-                                      ? localVariantOptions.colors.find(c => c.id === field.value)?.name || "Select color..."
-                                      : "Select color..."
-                                    }
+                                    {field.value
+                                      ? localVariantOptions.colors.find(
+                                          (c) => c.id === field.value
+                                        )?.name || "Select color..."
+                                      : "Select color..."}
                                     <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                   </Button>
                                 </FormControl>
@@ -386,32 +401,41 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                                 <Command>
                                   <CommandInput placeholder="Search colors..." />
                                   <CommandList>
-                                    <CommandEmpty>No colors found.</CommandEmpty>
+                                    <CommandEmpty>
+                                      No colors found.
+                                    </CommandEmpty>
                                     <CommandGroup>
-                                      {localVariantOptions.colors.map((color) => (
-                                        <CommandItem
-                                          key={color.id}
-                                          onSelect={() => {
-                                            form.setValue("colorId", color.id)
-                                            setColorSearchOpen(false)
-                                          }}
-                                        >
-                                          <Check
-                                            className={`mr-2 h-4 w-4 ${
-                                              field.value === color.id ? "opacity-100" : "opacity-0"
-                                            }`}
-                                          />
-                                          <div className="flex items-center gap-2">
-                                            {color.hexCode && (
-                                              <div 
-                                                className="w-4 h-4 rounded border" 
-                                                style={{ backgroundColor: color.hexCode }}
-                                              />
-                                            )}
-                                            {color.name}
-                                          </div>
-                                        </CommandItem>
-                                      ))}
+                                      {localVariantOptions.colors.map(
+                                        (color) => (
+                                          <CommandItem
+                                            key={color.id}
+                                            onSelect={() => {
+                                              form.setValue("colorId", color.id)
+                                              setColorSearchOpen(false)
+                                            }}
+                                          >
+                                            <Check
+                                              className={`mr-2 h-4 w-4 ${
+                                                field.value === color.id
+                                                  ? "opacity-100"
+                                                  : "opacity-0"
+                                              }`}
+                                            />
+                                            <div className="flex items-center gap-2">
+                                              {color.hexCode && (
+                                                <div
+                                                  className="w-4 h-4 rounded border"
+                                                  style={{
+                                                    backgroundColor:
+                                                      color.hexCode,
+                                                  }}
+                                                />
+                                              )}
+                                              {color.name}
+                                            </div>
+                                          </CommandItem>
+                                        )
+                                      )}
                                     </CommandGroup>
                                   </CommandList>
                                 </Command>
@@ -429,7 +453,10 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Size</FormLabel>
-                            <Popover open={sizeSearchOpen} onOpenChange={setSizeSearchOpen}>
+                            <Popover
+                              open={sizeSearchOpen}
+                              onOpenChange={setSizeSearchOpen}
+                            >
                               <PopoverTrigger asChild>
                                 <FormControl>
                                   <Button
@@ -437,10 +464,11 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                                     role="combobox"
                                     className="w-full justify-between"
                                   >
-                                    {field.value 
-                                      ? localVariantOptions.sizes.find(s => s.id === field.value)?.name || "Select size..."
-                                      : "Select size..."
-                                    }
+                                    {field.value
+                                      ? localVariantOptions.sizes.find(
+                                          (s) => s.id === field.value
+                                        )?.name || "Select size..."
+                                      : "Select size..."}
                                     <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                   </Button>
                                 </FormControl>
@@ -452,7 +480,9 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                                     <CommandEmpty>No sizes found.</CommandEmpty>
                                     <CommandGroup>
                                       {localVariantOptions.sizes
-                                        .sort((a, b) => a.sortOrder - b.sortOrder)
+                                        .sort(
+                                          (a, b) => a.sortOrder - b.sortOrder
+                                        )
                                         .map((size) => (
                                           <CommandItem
                                             key={size.id}
@@ -463,7 +493,9 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                                           >
                                             <Check
                                               className={`mr-2 h-4 w-4 ${
-                                                field.value === size.id ? "opacity-100" : "opacity-0"
+                                                field.value === size.id
+                                                  ? "opacity-100"
+                                                  : "opacity-0"
                                               }`}
                                             />
                                             {size.name}
@@ -485,7 +517,10 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label>Create New Color</Label>
-                        <Dialog open={createColorOpen} onOpenChange={setCreateColorOpen}>
+                        <Dialog
+                          open={createColorOpen}
+                          onOpenChange={setCreateColorOpen}
+                        >
                           <DialogTrigger asChild>
                             <Button variant="outline" className="w-full">
                               <Plus className="mr-2 h-4 w-4" />
@@ -496,10 +531,11 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                             <DialogHeader>
                               <DialogTitle>Create New Color</DialogTitle>
                               <DialogDescription>
-                                Add a new color variant that can be used across products.
+                                Add a new color variant that can be used across
+                                products.
                               </DialogDescription>
                             </DialogHeader>
-                            
+
                             <div className="space-y-4">
                               <div>
                                 <Label htmlFor="color-name">Color Name</Label>
@@ -507,7 +543,9 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                                   id="color-name"
                                   placeholder="e.g., Navy Blue"
                                   value={newColorName}
-                                  onChange={(e) => setNewColorName(e.target.value)}
+                                  onChange={(e) =>
+                                    setNewColorName(e.target.value)
+                                  }
                                 />
                               </div>
                               <div>
@@ -520,11 +558,19 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                             </div>
 
                             <DialogFooter>
-                              <Button variant="outline" onClick={() => setCreateColorOpen(false)}>
+                              <Button
+                                variant="outline"
+                                onClick={() => setCreateColorOpen(false)}
+                              >
                                 Cancel
                               </Button>
-                              <Button onClick={handleCreateColor} disabled={isCreatingColor}>
-                                {isCreatingColor && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                              <Button
+                                onClick={handleCreateColor}
+                                disabled={isCreatingColor}
+                              >
+                                {isCreatingColor && (
+                                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                )}
                                 Create Color
                               </Button>
                             </DialogFooter>
@@ -534,7 +580,10 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
 
                       <div className="space-y-2">
                         <Label>Create New Size</Label>
-                        <Dialog open={createSizeOpen} onOpenChange={setCreateSizeOpen}>
+                        <Dialog
+                          open={createSizeOpen}
+                          onOpenChange={setCreateSizeOpen}
+                        >
                           <DialogTrigger asChild>
                             <Button variant="outline" className="w-full">
                               <Plus className="mr-2 h-4 w-4" />
@@ -545,10 +594,11 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                             <DialogHeader>
                               <DialogTitle>Create New Size</DialogTitle>
                               <DialogDescription>
-                                Add a new size variant that can be used across products.
+                                Add a new size variant that can be used across
+                                products.
                               </DialogDescription>
                             </DialogHeader>
-                            
+
                             <div className="space-y-4">
                               <div>
                                 <Label htmlFor="size-name">Size Name</Label>
@@ -556,17 +606,27 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                                   id="size-name"
                                   placeholder="e.g., XL"
                                   value={newSizeName}
-                                  onChange={(e) => setNewSizeName(e.target.value)}
+                                  onChange={(e) =>
+                                    setNewSizeName(e.target.value)
+                                  }
                                 />
                               </div>
                             </div>
 
                             <DialogFooter>
-                              <Button variant="outline" onClick={() => setCreateSizeOpen(false)}>
+                              <Button
+                                variant="outline"
+                                onClick={() => setCreateSizeOpen(false)}
+                              >
                                 Cancel
                               </Button>
-                              <Button onClick={handleCreateSize} disabled={isCreatingSize}>
-                                {isCreatingSize && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                              <Button
+                                onClick={handleCreateSize}
+                                disabled={isCreatingSize}
+                              >
+                                {isCreatingSize && (
+                                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                )}
                                 Create Size
                               </Button>
                             </DialogFooter>
@@ -585,7 +645,7 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                     <TabsTrigger value="select">Select Existing</TabsTrigger>
                     <TabsTrigger value="create">Create New</TabsTrigger>
                   </TabsList>
-                  
+
                   <TabsContent value="select" className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       {/* Custom Type Selection */}
@@ -595,7 +655,10 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Custom Type</FormLabel>
-                            <Popover open={customTypeSearchOpen} onOpenChange={setCustomTypeSearchOpen}>
+                            <Popover
+                              open={customTypeSearchOpen}
+                              onOpenChange={setCustomTypeSearchOpen}
+                            >
                               <PopoverTrigger asChild>
                                 <FormControl>
                                   <Button
@@ -603,10 +666,11 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                                     role="combobox"
                                     className="w-full justify-between"
                                   >
-                                    {field.value 
-                                      ? localVariantOptions.customTypes.find(ct => ct.id === field.value)?.name || "Select type..."
-                                      : "Select type..."
-                                    }
+                                    {field.value
+                                      ? localVariantOptions.customTypes.find(
+                                          (ct) => ct.id === field.value
+                                        )?.name || "Select type..."
+                                      : "Select type..."}
                                     <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                   </Button>
                                 </FormControl>
@@ -615,24 +679,33 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                                 <Command>
                                   <CommandInput placeholder="Search custom types..." />
                                   <CommandList>
-                                    <CommandEmpty>No custom types found.</CommandEmpty>
+                                    <CommandEmpty>
+                                      No custom types found.
+                                    </CommandEmpty>
                                     <CommandGroup>
-                                      {localVariantOptions.customTypes.map((customType) => (
-                                        <CommandItem
-                                          key={customType.id}
-                                          onSelect={() => {
-                                            form.setValue("customTypeId", customType.id)
-                                            setCustomTypeSearchOpen(false)
-                                          }}
-                                        >
-                                          <Check
-                                            className={`mr-2 h-4 w-4 ${
-                                              field.value === customType.id ? "opacity-100" : "opacity-0"
-                                            }`}
-                                          />
-                                          {customType.name}
-                                        </CommandItem>
-                                      ))}
+                                      {localVariantOptions.customTypes.map(
+                                        (customType) => (
+                                          <CommandItem
+                                            key={customType.id}
+                                            onSelect={() => {
+                                              form.setValue(
+                                                "customTypeId",
+                                                customType.id
+                                              )
+                                              setCustomTypeSearchOpen(false)
+                                            }}
+                                          >
+                                            <Check
+                                              className={`mr-2 h-4 w-4 ${
+                                                field.value === customType.id
+                                                  ? "opacity-100"
+                                                  : "opacity-0"
+                                              }`}
+                                            />
+                                            {customType.name}
+                                          </CommandItem>
+                                        )
+                                      )}
                                     </CommandGroup>
                                   </CommandList>
                                 </Command>
@@ -651,7 +724,10 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                           <FormItem>
                             <FormLabel>Custom Value</FormLabel>
                             <FormControl>
-                              <Input placeholder="Enter custom value..." {...field} />
+                              <Input
+                                placeholder="Enter custom value..."
+                                {...field}
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -663,7 +739,10 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                   <TabsContent value="create" className="space-y-4">
                     <div className="space-y-2">
                       <Label>Create New Custom Type</Label>
-                      <Dialog open={createCustomTypeOpen} onOpenChange={setCreateCustomTypeOpen}>
+                      <Dialog
+                        open={createCustomTypeOpen}
+                        onOpenChange={setCreateCustomTypeOpen}
+                      >
                         <DialogTrigger asChild>
                           <Button variant="outline" className="w-full">
                             <Plus className="mr-2 h-4 w-4" />
@@ -674,28 +753,41 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
                           <DialogHeader>
                             <DialogTitle>Create New Custom Type</DialogTitle>
                             <DialogDescription>
-                              Add a new custom variant type that can be used across products.
+                              Add a new custom variant type that can be used
+                              across products.
                             </DialogDescription>
                           </DialogHeader>
-                          
+
                           <div className="space-y-4">
                             <div>
-                              <Label htmlFor="custom-type-name">Type Name</Label>
+                              <Label htmlFor="custom-type-name">
+                                Type Name
+                              </Label>
                               <Input
                                 id="custom-type-name"
                                 placeholder="e.g., Material, Pattern, Engraving"
                                 value={newCustomTypeName}
-                                onChange={(e) => setNewCustomTypeName(e.target.value)}
+                                onChange={(e) =>
+                                  setNewCustomTypeName(e.target.value)
+                                }
                               />
                             </div>
                           </div>
 
                           <DialogFooter>
-                            <Button variant="outline" onClick={() => setCreateCustomTypeOpen(false)}>
+                            <Button
+                              variant="outline"
+                              onClick={() => setCreateCustomTypeOpen(false)}
+                            >
                               Cancel
                             </Button>
-                            <Button onClick={handleCreateCustomType} disabled={isCreatingCustomType}>
-                              {isCreatingCustomType && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            <Button
+                              onClick={handleCreateCustomType}
+                              disabled={isCreatingCustomType}
+                            >
+                              {isCreatingCustomType && (
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              )}
                               Create Type
                             </Button>
                           </DialogFooter>
@@ -709,9 +801,9 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
               {/* Generated SKU Display */}
               <div className="space-y-2">
                 <Label>Generated SKU (Auto-generated)</Label>
-                <Input 
-                  value={form.watch("sku")} 
-                  readOnly 
+                <Input
+                  value={form.watch("sku")}
+                  readOnly
                   className="bg-muted"
                   placeholder="SKU will be generated automatically"
                 />
@@ -721,14 +813,14 @@ export function ProductVariantCreateForm({ variantOptions }: ProductVariantCreat
         </CardContent>
 
         <CardFooter className="flex justify-between">
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             onClick={() => router.back()}
             disabled={isLoading}
           >
             Cancel
           </Button>
-          <Button 
+          <Button
             onClick={form.handleSubmit(onSubmit)}
             disabled={isLoading || !form.watch("sku")}
           >

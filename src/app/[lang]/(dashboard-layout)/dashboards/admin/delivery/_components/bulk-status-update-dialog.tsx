@@ -2,8 +2,9 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { Loader2 } from "lucide-react"
+import { bulkUpdateDeliveryStatus } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/_lib/delivery-actions"
 import { toast } from "sonner"
+import { Loader2 } from "lucide-react"
 
 import type { InternalDeliveryStatus } from "@prisma/client"
 
@@ -25,7 +26,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { bulkUpdateDeliveryStatus } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/_lib/delivery-actions"
 import {
   DELIVERED_STATUSES,
   IN_PROGRESS_STATUSES,
@@ -104,17 +104,19 @@ export function BulkStatusUpdateDialog({
 
       if (result.success && result.data) {
         const { successCount, failedCount, errors } = result.data
-        
+
         // Log errors to console for debugging
         if (errors && errors.length > 0) {
           console.error("[BulkStatusUpdateDialog] Failed updates:", errors)
         }
-        
+
         if (failedCount === 0) {
           toast.success(`Successfully updated ${successCount} parcels`)
         } else {
           // Show detailed error info
-          const errorDetails = errors?.map((e) => `${e.id}: ${e.error}`).join(", ") || "Unknown errors"
+          const errorDetails =
+            errors?.map((e) => `${e.id}: ${e.error}`).join(", ") ||
+            "Unknown errors"
           console.error("[BulkStatusUpdateDialog] Error details:", errorDetails)
           toast.warning(
             `Updated ${successCount} parcels, ${failedCount} failed. Check console for details.`

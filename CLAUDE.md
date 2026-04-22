@@ -183,14 +183,17 @@ Uses DATABASE_URL from .env file
 ### What to Migrate
 
 1. **Permissions** - All permission records from source
+
    - Fields: id, name, description, module, createdAt, updatedAt
    - Preserve IDs exactly
 
 2. **System Roles** - Only roles where isSystem=true
+
    - Fields: id, name, description, isSystem, createdAt, updatedAt
    - Preserve IDs exactly
 
 3. **Role-Permission Links** - Links between system roles and permissions
+
    - Fields: roleId, permissionId, createdAt
    - Only for system roles (where role.isSystem=true)
 

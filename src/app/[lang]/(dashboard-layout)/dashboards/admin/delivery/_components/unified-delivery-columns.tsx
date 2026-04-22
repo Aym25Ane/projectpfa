@@ -118,19 +118,24 @@ export function getUnifiedDeliveryColumns({
                   {type === "INTERNAL" ? (
                     <>
                       <Home className="h-3 w-3" />
-                      <span className="hidden sm:inline">{typ.internal ?? "Internal"}</span>
+                      <span className="hidden sm:inline">
+                        {typ.internal ?? "Internal"}
+                      </span>
                     </>
                   ) : (
                     <>
                       <Truck className="h-3 w-3" />
-                      <span className="hidden sm:inline">{typ.external ?? "External"}</span>
+                      <span className="hidden sm:inline">
+                        {typ.external ?? "External"}
+                      </span>
                     </>
                   )}
                 </Badge>
               </TooltipTrigger>
               <TooltipContent>
                 {type === "INTERNAL"
-                  ? (typ.internalTooltip ?? "Internal delivery by our personnel")
+                  ? (typ.internalTooltip ??
+                    "Internal delivery by our personnel")
                   : `${typ.externalTooltipPrefix ?? "External delivery via"} ${row.original.companyName || (typ.externalTooltipDefault ?? "delivery company")}`}
               </TooltipContent>
             </Tooltip>
@@ -164,7 +169,10 @@ export function getUnifiedDeliveryColumns({
       id: "deliveryNumber",
       accessorKey: "deliveryNumber",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={col.deliveryNumber ?? "Delivery #"} />
+        <DataTableColumnHeader
+          column={column}
+          title={col.deliveryNumber ?? "Delivery #"}
+        />
       ),
       cell: ({ row }) => {
         const deliveryNumber = row.original.deliveryNumber
@@ -226,7 +234,10 @@ export function getUnifiedDeliveryColumns({
       id: "recipient",
       accessorFn: (row) => `${row.recipientName} ${row.recipientPhone}`,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={col.recipient ?? "Recipient"} />
+        <DataTableColumnHeader
+          column={column}
+          title={col.recipient ?? "Recipient"}
+        />
       ),
       cell: ({ row }) => {
         const name = row.original.recipientName
@@ -255,7 +266,10 @@ export function getUnifiedDeliveryColumns({
       id: "personnel",
       accessorFn: (row) => row.personnelName || row.companyName || "",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={col.assignedTo ?? "Assigned To"} />
+        <DataTableColumnHeader
+          column={column}
+          title={col.assignedTo ?? "Assigned To"}
+        />
       ),
       cell: ({ row }) => {
         const type = row.original.type
@@ -328,7 +342,10 @@ export function getUnifiedDeliveryColumns({
       id: "warehouseId",
       accessorKey: "warehouseId",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={col.warehouse ?? "Warehouse"} />
+        <DataTableColumnHeader
+          column={column}
+          title={col.warehouse ?? "Warehouse"}
+        />
       ),
       cell: ({ row }) => {
         const warehouseName = row.original.warehouseName
@@ -367,7 +384,10 @@ export function getUnifiedDeliveryColumns({
       id: "companyId",
       accessorKey: "companyId",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={col.company ?? "Company"} />
+        <DataTableColumnHeader
+          column={column}
+          title={col.company ?? "Company"}
+        />
       ),
       cell: ({ row }) => {
         const companyName = row.original.companyName
@@ -431,7 +451,10 @@ export function getUnifiedDeliveryColumns({
       id: "createdAt",
       accessorKey: "createdAt",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title={col.created ?? "Created"} />
+        <DataTableColumnHeader
+          column={column}
+          title={col.created ?? "Created"}
+        />
       ),
       cell: ({ row }) => {
         const date = row.original.createdAt

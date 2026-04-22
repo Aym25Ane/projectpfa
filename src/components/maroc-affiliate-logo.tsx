@@ -73,10 +73,7 @@ export function MarocAffiliateLogo({
   )
 
   const content = (
-    <span
-      className={cn("inline-flex items-center", className)}
-      {...props}
-    >
+    <span className={cn("inline-flex items-center", className)} {...props}>
       {img}
     </span>
   )

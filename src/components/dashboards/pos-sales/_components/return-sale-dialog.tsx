@@ -105,7 +105,9 @@ export function ReturnSaleDialog({
 
           {sale.items && sale.items.length > 0 && (
             <div className="space-y-2">
-              <span className="text-sm font-medium">{dictionary.itemsToReturn}</span>
+              <span className="text-sm font-medium">
+                {dictionary.itemsToReturn}
+              </span>
               <ScrollArea className="h-[150px] rounded-md border">
                 <div className="p-4 space-y-2">
                   {sale.items.map((item) => (

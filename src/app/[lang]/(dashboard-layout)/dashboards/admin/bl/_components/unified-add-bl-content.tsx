@@ -662,9 +662,7 @@ export function UnifiedAddBLContent({
                       <TableCell>
                         <Checkbox
                           checked={selectedSelfGenIds.has(parcel.id)}
-                          onCheckedChange={() =>
-                            handleSelectSelfGen(parcel.id)
-                          }
+                          onCheckedChange={() => handleSelectSelfGen(parcel.id)}
                           aria-label={`Select ${parcel.trackingNumber}`}
                         />
                       </TableCell>

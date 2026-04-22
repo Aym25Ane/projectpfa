@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useState } from "react"
-import { Building2, Plus, Search, Filter, X } from "lucide-react"
+import { Building2, Filter, Plus, Search, X } from "lucide-react"
 
 import type { DeliveryCompanyWithStats } from "../types"
 
@@ -80,8 +80,12 @@ export function DeliveryCompaniesGrid({
         <div className="rounded-lg border bg-card p-4 transition-all hover:border-primary/20 hover:shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium text-muted-foreground">Total Integrations</p>
-              <p className="text-2xl font-bold tabular-nums">{initialData.length}</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                Total Integrations
+              </p>
+              <p className="text-2xl font-bold tabular-nums">
+                {initialData.length}
+              </p>
             </div>
             <div className="rounded-lg bg-primary/10 p-3">
               <Building2 className="h-5 w-5 text-primary" />
@@ -92,8 +96,12 @@ export function DeliveryCompaniesGrid({
         <div className="rounded-lg border bg-card p-4 transition-all hover:border-blue-500/20 hover:shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium text-muted-foreground">External</p>
-              <p className="text-2xl font-bold tabular-nums text-blue-600 dark:text-blue-400">{externalCount}</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                External
+              </p>
+              <p className="text-2xl font-bold tabular-nums text-blue-600 dark:text-blue-400">
+                {externalCount}
+              </p>
             </div>
             <div className="h-2 w-2 rounded-full bg-blue-500" />
           </div>
@@ -102,8 +110,12 @@ export function DeliveryCompaniesGrid({
         <div className="rounded-lg border bg-card p-4 transition-all hover:border-emerald-500/20 hover:shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex flex-col gap-1">
-              <p className="text-sm font-medium text-muted-foreground">Internal</p>
-              <p className="text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">{internalCount}</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                Internal
+              </p>
+              <p className="text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                {internalCount}
+              </p>
             </div>
             <div className="h-2 w-2 rounded-full bg-emerald-500" />
           </div>
@@ -184,8 +196,15 @@ export function DeliveryCompaniesGrid({
 
         {hasFilters && (
           <p className="text-sm text-muted-foreground">
-            Showing <span className="font-semibold text-foreground">{filtered.length}</span> of{" "}
-            <span className="font-semibold text-foreground">{initialData.length}</span> integration
+            Showing{" "}
+            <span className="font-semibold text-foreground">
+              {filtered.length}
+            </span>{" "}
+            of{" "}
+            <span className="font-semibold text-foreground">
+              {initialData.length}
+            </span>{" "}
+            integration
             {initialData.length !== 1 ? "s" : ""}
           </p>
         )}

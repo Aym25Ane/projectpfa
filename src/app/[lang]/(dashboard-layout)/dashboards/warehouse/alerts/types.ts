@@ -32,19 +32,19 @@ export interface AlertVariant {
 export interface AlertsSearchParams {
   search?: string
   category?: string
-  alertLevel?: 'all' | 'low-stock' | 'out-of-stock'
+  alertLevel?: "all" | "low-stock" | "out-of-stock"
   page?: string
   limit?: string
   sort?: string
-  order?: 'asc' | 'desc'
+  order?: "asc" | "desc"
 }
 
 export interface AlertsFilters {
   search: string
   category: string
-  alertLevel: 'all' | 'low-stock' | 'out-of-stock'
+  alertLevel: "all" | "low-stock" | "out-of-stock"
   sort: string
-  order: 'asc' | 'desc'
+  order: "asc" | "desc"
 }
 
 export interface AlertsSummary {
@@ -55,4 +55,4 @@ export interface AlertsSummary {
   totalValue: number
 }
 
-export type AlertLevel = 'out-of-stock' | 'low-stock' | 'normal'
+export type AlertLevel = "out-of-stock" | "low-stock" | "normal"

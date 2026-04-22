@@ -14,43 +14,51 @@ export const getTicketsSchema = z.object({
 
 export const createTicketSchema = z.object({
   title: z.string().min(1, "Title is required").max(200, "Title too long"),
-  description: z.string().min(10, "Description must be at least 10 characters").max(5000, "Description too long"),
+  description: z
+    .string()
+    .min(10, "Description must be at least 10 characters")
+    .max(5000, "Description too long"),
   category: z.enum([
     "TECHNICAL",
-    "BILLING", 
+    "BILLING",
     "GENERAL",
     "FEATURE_REQUEST",
     "BUG_REPORT",
-    "ACCOUNT_ISSUE"
+    "ACCOUNT_ISSUE",
   ]),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]).default("MEDIUM"),
 })
 
 export const updateTicketSchema = z.object({
   id: z.string(),
-  title: z.string().min(1, "Title is required").max(200, "Title too long").optional(),
-  status: z.enum([
-    "OPEN",
-    "IN_PROGRESS", 
-    "WAITING_FOR_USER",
-    "RESOLVED",
-    "CLOSED"
-  ]).optional(),
+  title: z
+    .string()
+    .min(1, "Title is required")
+    .max(200, "Title too long")
+    .optional(),
+  status: z
+    .enum(["OPEN", "IN_PROGRESS", "WAITING_FOR_USER", "RESOLVED", "CLOSED"])
+    .optional(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]).optional(),
-  category: z.enum([
-    "TECHNICAL",
-    "BILLING",
-    "GENERAL", 
-    "FEATURE_REQUEST",
-    "BUG_REPORT",
-    "ACCOUNT_ISSUE"
-  ]).optional(),
+  category: z
+    .enum([
+      "TECHNICAL",
+      "BILLING",
+      "GENERAL",
+      "FEATURE_REQUEST",
+      "BUG_REPORT",
+      "ACCOUNT_ISSUE",
+    ])
+    .optional(),
   assignedToId: z.string().nullable().optional(),
 })
 
 export const createMessageSchema = z.object({
   ticketId: z.string(),
-  content: z.string().min(1, "Message cannot be empty").max(5000, "Message too long"),
+  content: z
+    .string()
+    .min(1, "Message cannot be empty")
+    .max(5000, "Message too long"),
   isInternal: z.boolean().default(false),
 })
 
@@ -61,13 +69,9 @@ export const assignTicketSchema = z.object({
 
 export const bulkUpdateTicketsSchema = z.object({
   ticketIds: z.array(z.string()).min(1, "At least one ticket must be selected"),
-  status: z.enum([
-    "OPEN",
-    "IN_PROGRESS",
-    "WAITING_FOR_USER", 
-    "RESOLVED",
-    "CLOSED"
-  ]).optional(),
+  status: z
+    .enum(["OPEN", "IN_PROGRESS", "WAITING_FOR_USER", "RESOLVED", "CLOSED"])
+    .optional(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]).optional(),
   assignedToId: z.string().nullable().optional(),
 })

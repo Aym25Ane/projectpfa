@@ -1,8 +1,8 @@
-import type { 
-  ProductVariant,
+import type {
   ColorVariant,
+  CustomVariantType,
+  ProductVariant,
   SizeVariant,
-  CustomVariantType
 } from "@prisma/client"
 
 // Product variant with all related data for display
@@ -47,7 +47,7 @@ export interface UpdateProductVariantData {
 export interface ProductVariantFormData {
   name: string
   sku: string
-  variantType: 'color-size' | 'custom' | 'none'
+  variantType: "color-size" | "custom" | "none"
   colorId?: number
   sizeId?: number
   customTypeId?: number
@@ -57,7 +57,7 @@ export interface ProductVariantFormData {
 // Data table filters
 export interface ProductVariantFilters {
   search?: string
-  variantType?: 'color-size' | 'custom' | 'none'
+  variantType?: "color-size" | "custom" | "none"
   colorId?: number
   sizeId?: number
   customTypeId?: number
@@ -90,7 +90,7 @@ export interface VariantCommandItem {
   name: string
   sku: string
   description: string // Composite description of color/size/custom
-  type: 'color-size' | 'custom' | 'none'
+  type: "color-size" | "custom" | "none"
   colorName?: string
   sizeName?: string
   customTypeName?: string

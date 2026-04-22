@@ -359,11 +359,11 @@ export async function createOrder(
   }
 
   // G-LOG create response: { type: "success", data: "<tracking_code>", message: "..." }
-  const result = await glogPost<{ type: string; data: string; message: string }>(
-    "post/store-commande",
-    credentials.specialToken,
-    body
-  )
+  const result = await glogPost<{
+    type: string
+    data: string
+    message: string
+  }>("post/store-commande", credentials.specialToken, body)
 
   if (!result.success) return result
 

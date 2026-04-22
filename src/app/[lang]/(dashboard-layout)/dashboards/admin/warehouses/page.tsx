@@ -25,14 +25,7 @@ export default async function WarehousesPage(props: WarehousesPageProps) {
           <DataTableSkeleton
             columnCount={6}
             filterCount={2}
-            cellWidths={[
-              "10rem",
-              "16rem",
-              "12rem",
-              "12rem",
-              "20rem",
-              "8rem",
-            ]}
+            cellWidths={["10rem", "16rem", "12rem", "12rem", "20rem", "8rem"]}
             shrinkZero
           />
         }

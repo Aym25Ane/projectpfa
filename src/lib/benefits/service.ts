@@ -83,8 +83,7 @@ export async function createOrderBenefit(
     // Use stored costPrice if available, otherwise use product's current sellingPrice
     const totalCostPrice = order.orderItems.reduce((sum, item) => {
       const costPrice =
-        item.costPrice ??
-        item.productVariantAssignment.product.sellingPrice
+        item.costPrice ?? item.productVariantAssignment.product.sellingPrice
       return sum + costPrice * item.quantity
     }, 0)
 
@@ -114,10 +113,14 @@ export async function createOrderBenefit(
 
     return { success: true, benefitId: benefit.id }
   } catch (error) {
-    console.error(`[Benefits] Error creating benefit for order ${orderId}:`, error)
+    console.error(
+      `[Benefits] Error creating benefit for order ${orderId}:`,
+      error
+    )
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to create benefit",
+      error:
+        error instanceof Error ? error.message : "Failed to create benefit",
     }
   }
 }
@@ -206,7 +209,10 @@ export async function voidOrderBenefit(
 
     return { success: true }
   } catch (error) {
-    console.error(`[Benefits] Error voiding benefit for order ${orderId}:`, error)
+    console.error(
+      `[Benefits] Error voiding benefit for order ${orderId}:`,
+      error
+    )
     return {
       success: false,
       error: error instanceof Error ? error.message : "Failed to void benefit",
@@ -232,10 +238,7 @@ async function recalculateWithdrawalAmounts(
     },
   })
 
-  const totalAmount = benefits.reduce(
-    (sum, b) => sum + b.benefitAmount,
-    0
-  )
+  const totalAmount = benefits.reduce((sum, b) => sum + b.benefitAmount, 0)
 
   await tx.sellerWithdrawal.update({
     where: { id: withdrawalId },

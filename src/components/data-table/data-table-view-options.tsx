@@ -6,7 +6,6 @@ import { Check, ChevronsUpDown, Settings2 } from "lucide-react"
 import type { Table } from "@tanstack/react-table"
 
 import { cn } from "@/lib/utils"
-import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -22,6 +21,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 
 interface DataTableViewOptionsProps<TData> {
   table: Table<TData>
@@ -61,9 +61,13 @@ export function DataTableViewOptions<TData>({
       </PopoverTrigger>
       <PopoverContent align="end" className="w-44 p-0">
         <Command>
-          <CommandInput placeholder={vo?.searchColumns ?? "Search columns..."} />
+          <CommandInput
+            placeholder={vo?.searchColumns ?? "Search columns..."}
+          />
           <CommandList>
-            <CommandEmpty>{vo?.noColumnsFound ?? "No columns found."}</CommandEmpty>
+            <CommandEmpty>
+              {vo?.noColumnsFound ?? "No columns found."}
+            </CommandEmpty>
             <CommandGroup>
               {columns.map((column) => (
                 <CommandItem

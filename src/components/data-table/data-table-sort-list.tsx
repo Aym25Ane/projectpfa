@@ -7,7 +7,6 @@ import type { ColumnSort, SortDirection, Table } from "@tanstack/react-table"
 
 import { dataTableConfig } from "@/configs/data-table"
 import { cn } from "@/lib/utils"
-import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -38,6 +37,7 @@ import {
   SortableItemHandle,
   SortableOverlay,
 } from "@/components/ui/sortable"
+import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 
 const OPEN_MENU_SHORTCUT = "s"
 const REMOVE_SORT_SHORTCUTS = ["backspace", "delete"]
@@ -195,7 +195,9 @@ export function DataTableSortList<TData>({
         >
           <div className="flex flex-col gap-1">
             <h4 id={labelId} className="font-medium leading-none">
-              {sorting.length > 0 ? (sl?.sortBy ?? "Sort by") : (sl?.noSortingApplied ?? "No sorting applied")}
+              {sorting.length > 0
+                ? (sl?.sortBy ?? "Sort by")
+                : (sl?.noSortingApplied ?? "No sorting applied")}
             </h4>
             <p
               id={descriptionId}
@@ -335,9 +337,13 @@ function DataTableSortItem({
             className="w-[var(--radix-popover-trigger-width)] origin-[var(--radix-popover-content-transform-origin)] p-0"
           >
             <Command>
-              <CommandInput placeholder={sl?.searchFields ?? "Search fields..."} />
+              <CommandInput
+                placeholder={sl?.searchFields ?? "Search fields..."}
+              />
               <CommandList>
-                <CommandEmpty>{sl?.noFieldsFound ?? "No fields found."}</CommandEmpty>
+                <CommandEmpty>
+                  {sl?.noFieldsFound ?? "No fields found."}
+                </CommandEmpty>
                 <CommandGroup>
                   {columns.map((column) => (
                     <CommandItem

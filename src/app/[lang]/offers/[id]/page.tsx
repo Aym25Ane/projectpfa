@@ -1,12 +1,7 @@
 import { notFound } from "next/navigation"
 
-import { AffiliateLink } from "@/components/seo/affiliate-link"
-import {
-  JsonLd,
-  buildFaqJsonLd,
-  buildProductJsonLd,
-  buildReviewJsonLd,
-} from "@/components/seo/json-ld"
+import type { Metadata } from "next"
+
 import { db } from "@/lib/prisma"
 import {
   buildAbsoluteUrl,
@@ -14,7 +9,13 @@ import {
   createCanonicalMetadata,
 } from "@/lib/seo"
 
-import type { Metadata } from "next"
+import { AffiliateLink } from "@/components/seo/affiliate-link"
+import {
+  JsonLd,
+  buildFaqJsonLd,
+  buildProductJsonLd,
+  buildReviewJsonLd,
+} from "@/components/seo/json-ld"
 
 export const revalidate = 900
 
@@ -188,7 +189,7 @@ export default async function OfferDetailPage({ params }: OfferPageProps) {
     {
       question: "Are affiliate links disclosed?",
       answer:
-        "Yes. All outgoing affiliate links use rel=\"nofollow sponsored\" and open in a new tab.",
+        'Yes. All outgoing affiliate links use rel="nofollow sponsored" and open in a new tab.',
     },
   ])
 
@@ -199,7 +200,9 @@ export default async function OfferDetailPage({ params }: OfferPageProps) {
 
       <article className="space-y-6">
         <header className="space-y-3">
-          <p className="text-sm font-medium text-emerald-700">Top affiliate offer</p>
+          <p className="text-sm font-medium text-emerald-700">
+            Top affiliate offer
+          </p>
           <h1 className="text-3xl font-bold tracking-tight">{offer.name}</h1>
           <p className="text-muted-foreground">
             {offer.description ??
@@ -209,7 +212,9 @@ export default async function OfferDetailPage({ params }: OfferPageProps) {
 
         <section className="rounded-xl border bg-card p-5">
           <p className="text-sm text-muted-foreground">Current price</p>
-          <p className="text-2xl font-bold">{offer.sellingPrice.toFixed(2)} MAD</p>
+          <p className="text-2xl font-bold">
+            {offer.sellingPrice.toFixed(2)} MAD
+          </p>
           {offer.oldPrice ? (
             <p className="text-sm text-muted-foreground line-through">
               {offer.oldPrice.toFixed(2)} MAD
@@ -218,9 +223,12 @@ export default async function OfferDetailPage({ params }: OfferPageProps) {
         </section>
 
         <section className="rounded-xl border bg-card p-5">
-          <h2 className="mb-2 text-xl font-semibold">Buy from affiliate partner</h2>
+          <h2 className="mb-2 text-xl font-semibold">
+            Buy from affiliate partner
+          </h2>
           <p className="mb-4 text-sm text-muted-foreground">
-            This is an affiliate link. We may earn a commission at no extra cost to you.
+            This is an affiliate link. We may earn a commission at no extra cost
+            to you.
           </p>
           <AffiliateLink
             href={`https://marocaffiliate.com/out/${offer.code}`}

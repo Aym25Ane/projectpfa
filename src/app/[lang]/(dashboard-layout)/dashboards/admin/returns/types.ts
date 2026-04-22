@@ -1,14 +1,14 @@
-import type { 
-  User, 
-  ReturnBatch, 
-  Return, 
+import type {
+  ColorVariant,
+  CustomVariantType,
+  Product,
+  ProductVariant,
+  ProductVariantAssignment,
   Purchase,
-  Product, 
-  ProductVariantAssignment, 
-  ProductVariant, 
-  ColorVariant, 
-  SizeVariant, 
-  CustomVariantType 
+  Return,
+  ReturnBatch,
+  SizeVariant,
+  User,
 } from "@prisma/client"
 
 export type ReturnBatchWithRelations = ReturnBatch & {
@@ -16,13 +16,15 @@ export type ReturnBatchWithRelations = ReturnBatch & {
   returns: (Return & {
     purchase: Purchase & {
       product: Product
-      productVariantAssignment?: ProductVariantAssignment & {
-        productVariant: ProductVariant & {
-          color?: ColorVariant | null
-          size?: SizeVariant | null
-          customType?: CustomVariantType | null
-        }
-      } | null
+      productVariantAssignment?:
+        | (ProductVariantAssignment & {
+            productVariant: ProductVariant & {
+              color?: ColorVariant | null
+              size?: SizeVariant | null
+              customType?: CustomVariantType | null
+            }
+          })
+        | null
     }
   })[]
   _count: {
@@ -33,13 +35,15 @@ export type ReturnBatchWithRelations = ReturnBatch & {
 export type ReturnWithRelations = Return & {
   purchase: Purchase & {
     product: Product
-    productVariantAssignment?: ProductVariantAssignment & {
-      productVariant: ProductVariant & {
-        color?: ColorVariant | null
-        size?: SizeVariant | null
-        customType?: CustomVariantType | null
-      }
-    } | null
+    productVariantAssignment?:
+      | (ProductVariantAssignment & {
+          productVariant: ProductVariant & {
+            color?: ColorVariant | null
+            size?: SizeVariant | null
+            customType?: CustomVariantType | null
+          }
+        })
+      | null
   }
 }
 
@@ -51,11 +55,11 @@ export type ReturnItem = {
   productName: string
   variantName: string
   originalQuantity: number
-  returnedQuantity: number  // Already returned from previous returns
+  returnedQuantity: number // Already returned from previous returns
   availableQuantity: number // Available to return
-  quantity: number  // Quantity to return in this batch
-  unitPrice: number  // Original purchase price per unit
-  totalPrice: number  // quantity * unitPrice
+  quantity: number // Quantity to return in this batch
+  unitPrice: number // Original purchase price per unit
+  totalPrice: number // quantity * unitPrice
   reason?: string
 }
 

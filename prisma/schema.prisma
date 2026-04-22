@@ -208,6 +208,10 @@ model User {
   // Split orders
   splitOrderGroupsOwned   OrderSplitGroup[] @relation("SellerSplitOrderGroups")
   splitOrderGroupsCreated OrderSplitGroup[] @relation("SplitOrderGroupCreator")
+
+  // Marketing Assets
+  createdAssets        MarketingAsset[]         @relation("AdminMarketingAssets")
+  assetInteractions    SellerAssetInteraction[] @relation("SellerAssetInteractions")
 }
 
 model Account {
@@ -2833,3 +2837,81 @@ model ContentReadReceipt {
   @@unique([contentId, userId])
   @@index([userId])
 }
+
+// =============================================================================
+// MARKETING ASSETS SYSTEM
+// =============================================================================
+
+enum AssetType {
+  IMAGE
+  VIDEO
+}
+
+enum SellerAssetStatus {
+  SAVED
+  IN_PROGRESS
+  COMPLETED
+}
+
+model MarketingAsset {
+  id           String   @id @default(cuid())
+  title        String?
+  description  String?  @db.Text
+  type         AssetType
+  url          String   // Image URL or Video URL (UploadThing or YouTube)
+  thumbnailUrl String?  // Extracted from YouTube or same as url for images
+  
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  createdById  String
+  
+  createdBy    User     @relation("AdminMarketingAssets", fields: [createdById], references: [id])
+  
+  tags         MarketingAssetOnTag[]
+  interactions SellerAssetInteraction[]
+
+  @@index([type, isActive, createdAt])
+  @@index([createdById])
+}
+
+model MarketingAssetTag {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  color     String?  // Hex color for UI
+  createdAt DateTime @default(now())
+  
+  assets    MarketingAssetOnTag[]
+}
+
+model MarketingAssetOnTag {
+  assetId String
+  tagId   String
+  
+  asset   MarketingAsset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  tag     MarketingAssetTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  
+  @@id([assetId, tagId])
+  @@index([assetId])
+  @@index([tagId])
+}
+
+model SellerAssetInteraction {
+  id        String @id @default(cuid())
+  assetId   String
+  sellerId  String
+  
+  status    SellerAssetStatus @default(SAVED)
+  notes     String? @db.Text
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  asset     MarketingAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  seller    User           @relation("SellerAssetInteractions", fields: [sellerId], references: [id], onDelete: Cascade)
+  
+  @@unique([assetId, sellerId])
+  @@index([sellerId, status])
+  @@index([assetId])
+}
+

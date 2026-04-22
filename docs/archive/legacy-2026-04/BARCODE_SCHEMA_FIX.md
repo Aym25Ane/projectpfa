@@ -21,7 +21,7 @@ model Barcode {
 1. **ProductVariant** = Reusable template (e.g., "Red-Large")
 2. **Same variant template** can be used by multiple different products
 3. **Example scenario:**
-   - Product A: "Cotton T-Shirt" + Variant "Red-Large" 
+   - Product A: "Cotton T-Shirt" + Variant "Red-Large"
    - Product B: "Silk Dress" + Variant "Red-Large"
    - Both would get the SAME QR code (disaster!)
 
@@ -38,15 +38,17 @@ model Barcode {
 ## 🎯 **Business Logic Alignment**
 
 ### **Product Workflow Reality:**
+
 1. **Admin creates Product**: "Cotton T-Shirt"
 2. **Admin assigns variants**: Red-Small, Red-Medium, Blue-Small, Blue-Medium
 3. **Each assignment** = One `ProductVariantAssignment` record
 4. **Each assignment** needs its own unique QR code for that specific product
 
 ### **Database Architecture:**
+
 ```
 Product "Cotton T-Shirt" (ID: 1)
-├── ProductVariantAssignment (ID: 1) → ProductVariant "Red-Small" 
+├── ProductVariantAssignment (ID: 1) → ProductVariant "Red-Small"
 │   └── Barcode: QR code for "Cotton T-Shirt Red-Small"
 ├── ProductVariantAssignment (ID: 2) → ProductVariant "Red-Medium"
 │   └── Barcode: QR code for "Cotton T-Shirt Red-Medium"
@@ -63,32 +65,35 @@ Product "Silk Dress" (ID: 2)
 ## 📊 **Schema Changes Made**
 
 ### **1. Updated ProductVariantAssignment:**
+
 ```prisma
 model ProductVariantAssignment {
   // ... existing fields
-  
+
   // ✅ NEW: Barcode relationship
   barcodes Barcode[]
 }
 ```
 
 ### **2. Updated Barcode Model:**
+
 ```prisma
 model Barcode {
   // ❌ REMOVED: productVariantId Int
   // ✅ NEW: productVariantAssignmentId Int
   productVariantAssignmentId Int
-  
+
   // ❌ REMOVED: productVariant ProductVariant
   // ✅ NEW: productVariantAssignment ProductVariantAssignment
   productVariantAssignment ProductVariantAssignment @relation(...)
-  
+
   // ✅ UPDATED: Unique constraint per assignment, not variant
   @@unique([productVariantAssignmentId, trackingType])
 }
 ```
 
 ### **3. Cleaned ProductVariant:**
+
 ```prisma
 model ProductVariant {
   // ❌ REMOVED: barcodes Barcode[] (moved to assignment level)
@@ -101,23 +106,27 @@ model ProductVariant {
 ### **QR Code Generation (Current UI needs update):**
 
 **Before (Wrong):**
+
 ```typescript
 // ❌ Generated QR for variant template (shared across products)
-const qrData = `VARIANT:${productVariant.id}:${productVariant.sku}`;
+const qrData = `VARIANT:${productVariant.id}:${productVariant.sku}`
 ```
 
 **After (Correct):**
+
 ```typescript
 // ✅ Generate QR for specific product+variant assignment
-const qrData = `ASSIGNMENT:${productVariantAssignment.id}:${product.code}:${productVariant.sku}`;
+const qrData = `ASSIGNMENT:${productVariantAssignment.id}:${product.code}:${productVariant.sku}`
 ```
 
 ### **Stock Management:**
+
 - **MainStock/WarehouseStock** still links to `ProductVariant` (correct)
 - **Stock quantities** tracked per variant template (correct)
 - **QR codes** identify specific product+variant assignments (correct)
 
 ### **Scanning Logic:**
+
 - **Scan QR code** → Get `ProductVariantAssignment`
 - **From assignment** → Get both `Product` and `ProductVariant`
 - **Update stock** for the `ProductVariant`
@@ -126,12 +135,14 @@ const qrData = `ASSIGNMENT:${productVariantAssignment.id}:${product.code}:${prod
 ## 📋 **Migration Strategy**
 
 ### **Database Migration Required:**
+
 1. **Drop old foreign key**: `Barcode.productVariantId`
 2. **Add new foreign key**: `Barcode.productVariantAssignmentId`
 3. **Update unique constraint**: `(productVariantAssignmentId, trackingType)`
 4. **Data migration**: Map existing barcodes to assignments
 
 ### **Application Code Updates:**
+
 1. **QR Generation Component**: Update to use assignments
 2. **Barcode Scanning Logic**: Update relationship traversal
 3. **Stock Movement Tracking**: Update barcode associations
@@ -139,12 +150,14 @@ const qrData = `ASSIGNMENT:${productVariantAssignment.id}:${product.code}:${prod
 ## ⚠️ **Why This Fix is Critical**
 
 ### **Without This Fix:**
+
 - ❌ Multiple products sharing same QR codes
 - ❌ Impossible to distinguish between different products with same variant
 - ❌ Stock movements tracked incorrectly
 - ❌ Inventory chaos in warehouses
 
 ### **With This Fix:**
+
 - ✅ Each product+variant combination gets unique QR code
 - ✅ Clear traceability from QR code to specific product
 - ✅ Proper stock movement tracking
@@ -160,16 +173,18 @@ const qrData = `ASSIGNMENT:${productVariantAssignment.id}:${product.code}:${prod
 ## 🔗 **Updated Workflow Example**
 
 ### **Admin Creates Product:**
+
 1. Create "Cotton T-Shirt" product
 2. Assign variants: Red-S, Red-M, Blue-S, Blue-M
 3. **Generate QR codes**: One per ProductVariantAssignment
    - QR1: "Cotton T-Shirt Red-Small"
-   - QR2: "Cotton T-Shirt Red-Medium" 
+   - QR2: "Cotton T-Shirt Red-Medium"
    - QR3: "Cotton T-Shirt Blue-Small"
    - QR4: "Cotton T-Shirt Blue-Medium"
 
 ### **Admin Creates Another Product:**
-1. Create "Silk Dress" product  
+
+1. Create "Silk Dress" product
 2. Assign same variants: Red-S, Red-M, Blue-S, Blue-M
 3. **Generate QR codes**: Different codes even for same variants!
    - QR5: "Silk Dress Red-Small" (Different from QR1!)
@@ -178,6 +193,7 @@ const qrData = `ASSIGNMENT:${productVariantAssignment.id}:${product.code}:${prod
    - QR8: "Silk Dress Blue-Medium" (Different from QR4!)
 
 ### **Warehouse Scanning:**
+
 - **Scan QR1** → "Cotton T-Shirt Red-Small" → Update stock for Red-Small variant
 - **Scan QR5** → "Silk Dress Red-Small" → Update stock for Red-Small variant
 - **Different products**, same variant, **proper tracking**!

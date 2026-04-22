@@ -154,14 +154,22 @@ export function UnifiedDeliveryTable({
     <>
       <DataTable
         table={table}
-        actionBar={<UnifiedDeliveryActionBar table={table} dictionary={dictionary?.actionBar} />}
+        actionBar={
+          <UnifiedDeliveryActionBar
+            table={table}
+            dictionary={dictionary?.actionBar}
+          />
+        }
       >
         <DataTableToolbar table={table}>
           {/* Unified Search Input */}
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder={dictionary?.table?.searchPlaceholder ?? "Search delivery #, order #, customer..."}
+              placeholder={
+                dictionary?.table?.searchPlaceholder ??
+                "Search delivery #, order #, customer..."
+              }
               value={searchValue}
               onChange={handleSearchChange}
               className="h-9 w-[200px] pl-8 lg:w-[280px]"

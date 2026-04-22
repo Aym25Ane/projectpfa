@@ -2,11 +2,12 @@
 
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { SimplePagination } from "@/components/data-table/simple-pagination"
+
 import type { WarehouseStockProduct } from "../types"
+
+import { SimplePagination } from "@/components/data-table/simple-pagination"
 import { WarehouseStockCard } from "./warehouse-stock-card"
 import { WarehouseStockDialog } from "./warehouse-stock-dialog"
-
 
 interface PaginationData {
   page: number
@@ -21,11 +22,17 @@ interface WarehouseStockGridProps {
   warehouseId: number
 }
 
-export function WarehouseStockGrid({ products, pagination, warehouseId }: WarehouseStockGridProps) {
+export function WarehouseStockGrid({
+  products,
+  pagination,
+  warehouseId,
+}: WarehouseStockGridProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  
-  const [selectedProductId, setSelectedProductId] = React.useState<number | null>(null)
+
+  const [selectedProductId, setSelectedProductId] = React.useState<
+    number | null
+  >(null)
   const [isDialogOpen, setIsDialogOpen] = React.useState(false)
 
   const currentPage = pagination.page
@@ -97,7 +104,7 @@ export function WarehouseStockGrid({ products, pagination, warehouseId }: Wareho
         <WarehouseStockDialog
           productId={selectedProductId}
           warehouseId={warehouseId}
-          productData={products.find(p => p.id === selectedProductId)}
+          productData={products.find((p) => p.id === selectedProductId)}
           isOpen={isDialogOpen}
           onClose={handleCloseDialog}
         />

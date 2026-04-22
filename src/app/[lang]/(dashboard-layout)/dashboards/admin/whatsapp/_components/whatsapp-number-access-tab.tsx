@@ -4,11 +4,6 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Edit, Loader2, Plus, Search, Trash2, X } from "lucide-react"
 
-import {
-  getInboundEligibleSellersAction,
-  saveInboundAccessControl,
-} from "../_lib/actions"
-
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -35,6 +30,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import {
+  getInboundEligibleSellersAction,
+  saveInboundAccessControl,
+} from "../_lib/actions"
 
 type AccessRule = {
   inboundKey: string
@@ -61,7 +60,9 @@ interface WhatsAppNumberAccessTabProps {
   }>
 }
 
-function toRules(map: Record<string, string[]> | null | undefined): AccessRule[] {
+function toRules(
+  map: Record<string, string[]> | null | undefined
+): AccessRule[] {
   if (!map) return []
 
   return Object.entries(map)
@@ -93,11 +94,15 @@ export function WhatsAppNumberAccessTab({
   sellers,
 }: WhatsAppNumberAccessTabProps) {
   const [isPending, startTransition] = useTransition()
-  const [rules, setRules] = useState<AccessRule[]>(toRules(inboundAllowedSellers))
+  const [rules, setRules] = useState<AccessRule[]>(
+    toRules(inboundAllowedSellers)
+  )
 
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingIndex, setEditingIndex] = useState<number | null>(null)
-  const [editingInboundKey, setEditingInboundKey] = useState<string | null>(null)
+  const [editingInboundKey, setEditingInboundKey] = useState<string | null>(
+    null
+  )
   const [draftKey, setDraftKey] = useState("")
   const [draftSellerIds, setDraftSellerIds] = useState<string[]>([])
 
@@ -135,7 +140,10 @@ export function WhatsAppNumberAccessTab({
             phone: seller.phone,
           }
         })
-        .filter((seller): seller is { id: string; name: string; phone: string } => Boolean(seller)),
+        .filter(
+          (seller): seller is { id: string; name: string; phone: string } =>
+            Boolean(seller)
+        ),
     [draftSellerIds, sellerMap]
   )
 
@@ -147,7 +155,13 @@ export function WhatsAppNumberAccessTab({
     return () => window.clearTimeout(timeoutId)
   }, [sellerSearch])
 
-  async function loadEligibleSellers({ page, append }: { page: number; append: boolean }) {
+  async function loadEligibleSellers({
+    page,
+    append,
+  }: {
+    page: number
+    append: boolean
+  }) {
     if (isLoadingSellers) return
 
     setIsLoadingSellers(true)
@@ -173,7 +187,9 @@ export function WhatsAppNumberAccessTab({
     }
 
     setAvailableSellers((prev) => {
-      const source = append ? [...prev, ...result.data.items] : result.data.items
+      const source = append
+        ? [...prev, ...result.data.items]
+        : result.data.items
       const unique = new Map(source.map((seller) => [seller.id, seller]))
       return Array.from(unique.values())
     })
@@ -208,7 +224,8 @@ export function WhatsAppNumberAccessTab({
     if (isLoadingSellers || !hasMoreSellers) return
 
     const target = event.currentTarget
-    const remaining = target.scrollHeight - target.scrollTop - target.clientHeight
+    const remaining =
+      target.scrollHeight - target.scrollTop - target.clientHeight
 
     if (remaining <= 80) {
       void loadEligibleSellers({ page: sellersPage + 1, append: true })
@@ -350,16 +367,22 @@ export function WhatsAppNumberAccessTab({
           <CardDescription>
             Add inbound number/session keys and assign allowed sellers.
             <br />
-            Key examples: <strong>2126XXXXXXXX</strong> or <strong>session:main-device</strong>.
+            Key examples: <strong>2126XXXXXXXX</strong> or{" "}
+            <strong>session:main-device</strong>.
             <br />
             <span className="text-xs text-muted-foreground">
-              Changes are saved automatically when you add, edit, or remove a rule.
+              Changes are saved automatically when you add, edit, or remove a
+              rule.
             </span>
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={openCreateDialog} disabled={isPending}>
+            <Button
+              type="button"
+              onClick={openCreateDialog}
+              disabled={isPending}
+            >
               <Plus className="mr-2 h-4 w-4" />
               Add Number/Session
             </Button>
@@ -393,7 +416,10 @@ export function WhatsAppNumberAccessTab({
                             : sellerId
 
                           return (
-                            <Badge key={`${rule.inboundKey}-${sellerId}`} variant="secondary">
+                            <Badge
+                              key={`${rule.inboundKey}-${sellerId}`}
+                              variant="secondary"
+                            >
                               {label}
                             </Badge>
                           )
@@ -443,16 +469,23 @@ export function WhatsAppNumberAccessTab({
         <DialogContent className="h-[90dvh] w-[calc(100vw-1rem)] sm:w-[calc(100vw-2rem)] sm:!max-w-[min(60rem,calc(100vw-2rem))] max-h-[90dvh] overflow-hidden p-0">
           <div className="flex h-full min-h-0 flex-col">
             <DialogHeader className="space-y-2 border-b px-6 py-4">
-              <DialogTitle>{editingIndex === null ? "Add Inbound Rule" : "Edit Inbound Rule"}</DialogTitle>
+              <DialogTitle>
+                {editingIndex === null
+                  ? "Add Inbound Rule"
+                  : "Edit Inbound Rule"}
+              </DialogTitle>
               <DialogDescription>
-                Choose inbound key and assign eligible sellers. Sellers already assigned to another inbound key are excluded.
+                Choose inbound key and assign eligible sellers. Sellers already
+                assigned to another inbound key are excluded.
               </DialogDescription>
             </DialogHeader>
 
             <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 sm:px-6 min-[980px]:grid min-[980px]:grid-cols-[320px_minmax(0,1fr)] min-[980px]:overflow-hidden">
               <div className="space-y-4 rounded-lg border bg-muted/20 p-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Inbound Number/Session</label>
+                  <label className="text-sm font-medium">
+                    Inbound Number/Session
+                  </label>
                   <Input
                     placeholder="2126XXXXXXXX or session:main-device"
                     value={draftKey}
@@ -478,8 +511,12 @@ export function WhatsAppNumberAccessTab({
                           className="flex items-center gap-2 rounded-md border bg-background px-2 py-1.5"
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium">{seller.name}</p>
-                            <p className="truncate text-xs text-muted-foreground">{seller.phone}</p>
+                            <p className="truncate text-sm font-medium">
+                              {seller.name}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {seller.phone}
+                            </p>
                           </div>
                           <Button
                             type="button"
@@ -506,7 +543,9 @@ export function WhatsAppNumberAccessTab({
                       <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <Input
                         value={sellerSearch}
-                        onChange={(event) => setSellerSearch(event.target.value)}
+                        onChange={(event) =>
+                          setSellerSearch(event.target.value)
+                        }
                         placeholder="Search by seller name or phone"
                         className="ps-9"
                       />
@@ -575,13 +614,18 @@ export function WhatsAppNumberAccessTab({
                       </div>
                     ) : null}
 
-                    {!isLoadingSellers && hasLoadedSellers && availableSellers.length === 0 ? (
+                    {!isLoadingSellers &&
+                    hasLoadedSellers &&
+                    availableSellers.length === 0 ? (
                       <p className="py-8 text-center text-sm text-muted-foreground">
                         No eligible sellers found for this search/filter.
                       </p>
                     ) : null}
 
-                    {!isLoadingSellers && hasLoadedSellers && !hasMoreSellers && availableSellers.length > 0 ? (
+                    {!isLoadingSellers &&
+                    hasLoadedSellers &&
+                    !hasMoreSellers &&
+                    availableSellers.length > 0 ? (
                       <p className="py-2 text-center text-xs text-muted-foreground">
                         All matching sellers loaded.
                       </p>
@@ -602,7 +646,11 @@ export function WhatsAppNumberAccessTab({
               >
                 Cancel
               </Button>
-              <Button type="button" onClick={saveDraftRule} disabled={isPending}>
+              <Button
+                type="button"
+                onClick={saveDraftRule}
+                disabled={isPending}
+              >
                 {editingIndex === null ? "Add" : "Update"}
               </Button>
             </DialogFooter>

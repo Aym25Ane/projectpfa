@@ -1,17 +1,18 @@
 import * as React from "react"
 
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
+
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
 import { ProductsTable } from "./_components"
 import {
-  getProducts,
-  getProductStatusCounts,
   getProductCategoryCounts,
+  getProductStatusCounts,
   getProductVariantTypeCounts,
+  getProducts,
 } from "./_lib/queries"
 import { getProductsSchema } from "./_lib/validations"
-import { getDictionary } from "@/lib/get-dictionary"
-import { resolveLocaleParam } from "@/lib/locale"
 
 type SearchParams = Record<string, string | string[] | undefined>
 

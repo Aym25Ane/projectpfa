@@ -118,7 +118,10 @@ export function ProcessingOrdersTable({
         labels={dictionary?.dataTable}
         actionBar={
           !isSellerContext ? (
-            <ProcessingOrdersActionBar table={table} dictionary={dictionary?.processingActionBar} />
+            <ProcessingOrdersActionBar
+              table={table}
+              dictionary={dictionary?.processingActionBar}
+            />
           ) : undefined
         }
       >

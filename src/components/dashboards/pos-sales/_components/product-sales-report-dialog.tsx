@@ -202,9 +202,15 @@ export function ProductSalesReportDialog({
               <Table className="[&_th]:border [&_td]:border">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="font-bold">{dictionary.product}</TableHead>
-                    <TableHead className="text-right font-bold">{dictionary.qty}</TableHead>
-                    <TableHead className="text-right font-bold">{dictionary.unitPrice}</TableHead>
+                    <TableHead className="font-bold">
+                      {dictionary.product}
+                    </TableHead>
+                    <TableHead className="text-right font-bold">
+                      {dictionary.qty}
+                    </TableHead>
+                    <TableHead className="text-right font-bold">
+                      {dictionary.unitPrice}
+                    </TableHead>
                     <TableHead className="text-right font-bold">
                       {dictionary.amount}
                     </TableHead>
@@ -252,7 +258,9 @@ export function ProductSalesReportDialog({
                 {report.items.length > 0 && (
                   <TableFooter>
                     <TableRow>
-                      <TableCell className="font-bold">{dictionary.total}</TableCell>
+                      <TableCell className="font-bold">
+                        {dictionary.total}
+                      </TableCell>
                       <TableCell className="text-right font-bold">
                         {report.summary.totalQuantity}
                       </TableCell>

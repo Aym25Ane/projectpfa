@@ -1,5 +1,4 @@
 import * as React from "react"
-
 import {
   ChevronLeft,
   ChevronRight,
@@ -10,7 +9,6 @@ import {
 import type { Table } from "@tanstack/react-table"
 
 import { cn } from "@/lib/utils"
-import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -20,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { useDataTableLabels } from "@/components/data-table/data-table-labels"
 
 interface DataTablePaginationProps<TData> extends React.ComponentProps<"div"> {
   table: Table<TData>
@@ -73,8 +72,7 @@ export function DataTablePagination<TData>({
   const pageIndex = table.getState().pagination.pageIndex
   const pageSize = table.getState().pagination.pageSize
   const currentPageRowCount = getRowLength(dynamicTable.getRowModel) ?? 0
-  const startEntry =
-    resolvedFilteredRowCount > 0 ? pageIndex * pageSize + 1 : 0
+  const startEntry = resolvedFilteredRowCount > 0 ? pageIndex * pageSize + 1 : 0
   const endEntry =
     resolvedFilteredRowCount > 0
       ? Math.min(startEntry + currentPageRowCount - 1, resolvedFilteredRowCount)
@@ -88,7 +86,10 @@ export function DataTablePagination<TData>({
 
   const summaryText =
     resolvedTotalRowCount > resolvedFilteredRowCount
-      ? (pag?.showingFiltered ?? "Showing {from} to {to} of {total} entries (filtered from {totalAll} total entries)")
+      ? (
+          pag?.showingFiltered ??
+          "Showing {from} to {to} of {total} entries (filtered from {totalAll} total entries)"
+        )
           .replace("{from}", formatNumber(startEntry))
           .replace("{to}", formatNumber(endEntry))
           .replace("{total}", formatNumber(resolvedFilteredRowCount))
@@ -114,7 +115,9 @@ export function DataTablePagination<TData>({
       </div>
       <div className="flex flex-col-reverse items-center gap-4 sm:flex-row sm:gap-6 lg:gap-8">
         <div className="flex items-center space-x-2">
-          <p className="whitespace-nowrap font-medium text-sm">{pag?.rowsPerPage ?? "Rows per page"}</p>
+          <p className="whitespace-nowrap font-medium text-sm">
+            {pag?.rowsPerPage ?? "Rows per page"}
+          </p>
           <Select
             value={`${table.getState().pagination.pageSize}`}
             onValueChange={(value) => {
@@ -127,8 +130,12 @@ export function DataTablePagination<TData>({
             <SelectContent side="top">
               {pageSizeOptions.map((pageSize) => (
                 <SelectItem key={pageSize} value={`${pageSize}`}>
-                  {resolvedFilteredRowCount > 0 && pageSize === resolvedFilteredRowCount
-                    ? (pag?.viewAll ?? "View all ({count})").replace("{count}", String(pageSize))
+                  {resolvedFilteredRowCount > 0 &&
+                  pageSize === resolvedFilteredRowCount
+                    ? (pag?.viewAll ?? "View all ({count})").replace(
+                        "{count}",
+                        String(pageSize)
+                      )
                     : pageSize}
                 </SelectItem>
               ))}
@@ -136,8 +143,8 @@ export function DataTablePagination<TData>({
           </Select>
         </div>
         <div className="flex items-center justify-center font-medium text-sm">
-          {pag?.page ?? "Page"} {table.getState().pagination.pageIndex + 1} {pag?.of ?? "of"}{" "}
-          {table.getPageCount()}
+          {pag?.page ?? "Page"} {table.getState().pagination.pageIndex + 1}{" "}
+          {pag?.of ?? "of"} {table.getPageCount()}
         </div>
         <div className="flex items-center space-x-2">
           <Button

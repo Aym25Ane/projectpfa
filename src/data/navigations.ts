@@ -264,6 +264,12 @@ export const adminNavigationsData: NavigationType[] = [
         href: "/dashboards/admin/content",
         iconName: "Newspaper",
       },
+      {
+        title: "Marketing Assets",
+        href: "/dashboards/admin/marketing-assets",
+        iconName: "Image",
+        label: "New",
+      },
     ],
   },
   {
@@ -607,6 +613,12 @@ export const sellerNavigationsData: NavigationType[] = [
         title: "Content Hub",
         href: "/dashboards/seller/content",
         iconName: "Newspaper",
+      },
+      {
+        title: "Marketing Assets",
+        href: "/dashboards/seller/marketing-assets",
+        iconName: "Image",
+        label: "New",
       },
     ],
   },

@@ -42,7 +42,13 @@ async function runDbPushWithRetry() {
   const waitMs = 10000
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    const result = run("pnpm", ["exec", "prisma", "db", "push", "--accept-data-loss"])
+    const result = run("pnpm", [
+      "exec",
+      "prisma",
+      "db",
+      "push",
+      "--accept-data-loss",
+    ])
 
     if (result.code === 0) {
       process.stdout.write(result.stdout)

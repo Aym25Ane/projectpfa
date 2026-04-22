@@ -1,12 +1,14 @@
 import { Suspense } from "react"
-import type { Metadata } from "next"
 import { Package } from "lucide-react"
-import { getWarehousesWithStats } from "./_lib/queries"
-import { Shell } from "@/components/shell"
-import { WarehouseSelector } from "./_components/warehouse-selector"
-import { WarehouseOverview } from "./_components/warehouse-overview"
-import { WarehouseStockContent } from "./_components/warehouse-stock-content"
+
+import type { Metadata } from "next"
 import type { WarehouseStockSearchParams } from "./types"
+
+import { WarehouseOverview } from "./_components/warehouse-overview"
+import { WarehouseSelector } from "./_components/warehouse-selector"
+import { WarehouseStockContent } from "./_components/warehouse-stock-content"
+import { Shell } from "@/components/shell"
+import { getWarehousesWithStats } from "./_lib/queries"
 
 export const metadata: Metadata = {
   title: "Warehouse Stock Overview",
@@ -17,27 +19,29 @@ interface WarehouseStockPageProps {
   searchParams: Promise<WarehouseStockSearchParams>
 }
 
-export default async function WarehouseStockPage({ 
-  searchParams 
+export default async function WarehouseStockPage({
+  searchParams,
 }: WarehouseStockPageProps) {
   const [warehouses, resolvedSearchParams] = await Promise.all([
-    getWarehousesWithStats('admin'), // Admin sees buy prices
-    searchParams
+    getWarehousesWithStats("admin"), // Admin sees buy prices
+    searchParams,
   ])
-  
+
   // Get selected warehouse ID from search params or default to first warehouse
-  const selectedWarehouseId = resolvedSearchParams.warehouseId 
+  const selectedWarehouseId = resolvedSearchParams.warehouseId
     ? parseInt(resolvedSearchParams.warehouseId)
     : warehouses[0]?.id
 
-  const selectedWarehouse = warehouses.find(w => w.id === selectedWarehouseId)
+  const selectedWarehouse = warehouses.find((w) => w.id === selectedWarehouseId)
 
   return (
     <Shell className="gap-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Warehouse Stock Overview</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Warehouse Stock Overview
+          </h1>
           <p className="text-muted-foreground">
             Monitor and manage stock levels across all warehouses
           </p>
@@ -56,10 +60,10 @@ export default async function WarehouseStockPage({
           <div className="space-y-6">
             {/* Warehouse selector skeleton */}
             <div className="h-32 rounded-lg bg-muted animate-pulse" />
-            
+
             {/* Overview skeleton */}
             <div className="h-48 rounded-lg bg-muted animate-pulse" />
-            
+
             {/* Filters skeleton */}
             <div className="flex items-center gap-4">
               <div className="h-10 w-80 rounded-md bg-muted animate-pulse" />
@@ -70,13 +74,16 @@ export default async function WarehouseStockPage({
             {/* Grid skeleton */}
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="h-80 rounded-lg bg-muted animate-pulse" />
+                <div
+                  key={i}
+                  className="h-80 rounded-lg bg-muted animate-pulse"
+                />
               ))}
             </div>
           </div>
         }
       >
-        <WarehouseStockPageContent 
+        <WarehouseStockPageContent
           warehouses={warehouses}
           selectedWarehouseId={selectedWarehouseId}
           selectedWarehouse={selectedWarehouse}
@@ -94,24 +101,24 @@ interface WarehouseStockPageContentProps {
   searchParams: WarehouseStockSearchParams
 }
 
-async function WarehouseStockPageContent({ 
-  warehouses, 
-  selectedWarehouseId, 
-  selectedWarehouse, 
-  searchParams 
+async function WarehouseStockPageContent({
+  warehouses,
+  selectedWarehouseId,
+  selectedWarehouse,
+  searchParams,
 }: WarehouseStockPageContentProps) {
   return (
     <div className="space-y-6">
       {/* Warehouse Selector */}
-      <WarehouseSelector 
+      <WarehouseSelector
         warehouses={warehouses}
         selectedWarehouseId={selectedWarehouseId}
       />
 
       {/* Selected Warehouse Overview */}
       {selectedWarehouse && (
-        <WarehouseOverview 
-          warehouse={selectedWarehouse} 
+        <WarehouseOverview
+          warehouse={selectedWarehouse}
           role="admin"
           showValue={true}
         />
@@ -119,7 +126,7 @@ async function WarehouseStockPageContent({
 
       {/* Warehouse Stock Content */}
       {selectedWarehouseId && (
-        <WarehouseStockContent 
+        <WarehouseStockContent
           warehouseId={selectedWarehouseId}
           searchParams={searchParams}
         />

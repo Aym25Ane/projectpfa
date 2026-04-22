@@ -1,10 +1,16 @@
 "use client"
 
+import { Edit, Eye, MoreHorizontal, Search, Trash2 } from "lucide-react"
+
 import type { ColumnDef } from "@tanstack/react-table"
+import type { ProductVariantWithDetails } from "../types"
+
+import { formatDate } from "@/lib/format"
+
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { 
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -13,9 +19,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
-import { MoreHorizontal, Edit, Trash2, Eye, Search } from "lucide-react"
-import { formatDate } from "@/lib/format"
-import type { ProductVariantWithDetails } from "../types"
 
 interface GetProductVariantColumnsProps {
   onEdit: (variant: ProductVariantWithDetails) => void
@@ -51,7 +54,8 @@ export function getProductVariantColumns({
     },
     {
       id: "search",
-      accessorFn: (row) => `${row.name} ${row.sku} ${row.color?.name || ""} ${row.size?.name || ""} ${row.customType?.name || ""} ${row.customValue || ""}`,
+      accessorFn: (row) =>
+        `${row.name} ${row.sku} ${row.color?.name || ""} ${row.size?.name || ""} ${row.customType?.name || ""} ${row.customValue || ""}`,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Product Variant" />
       ),
@@ -60,7 +64,9 @@ export function getProductVariantColumns({
         return (
           <div className="flex flex-col">
             <span className="font-medium">{variant.name}</span>
-            <span className="text-sm text-muted-foreground">SKU: {variant.sku}</span>
+            <span className="text-sm text-muted-foreground">
+              SKU: {variant.sku}
+            </span>
           </div>
         )
       },
@@ -82,7 +88,7 @@ export function getProductVariantColumns({
         const variant = row.original
         let variantType = "NONE"
         let typeLabel = "No Variant"
-        
+
         if (variant.color && variant.size) {
           variantType = "COLOR_SIZE"
           typeLabel = "Color & Size"
@@ -90,7 +96,7 @@ export function getProductVariantColumns({
           variantType = "CUSTOM"
           typeLabel = "Custom"
         }
-        
+
         const typeColors = {
           COLOR_SIZE: "bg-blue-100 text-blue-800",
           CUSTOM: "bg-purple-100 text-purple-800",
@@ -98,8 +104,8 @@ export function getProductVariantColumns({
         }
 
         return (
-          <Badge 
-            variant="secondary" 
+          <Badge
+            variant="secondary"
             className={typeColors[variantType as keyof typeof typeColors]}
           >
             {typeLabel}
@@ -114,7 +120,7 @@ export function getProductVariantColumns({
       ),
       cell: ({ row }) => {
         const variant = row.original
-        
+
         if (variant.color && variant.size) {
           return (
             <div className="flex flex-wrap gap-1">
@@ -127,16 +133,20 @@ export function getProductVariantColumns({
             </div>
           )
         }
-        
+
         if (variant.customType && variant.customValue) {
           return (
             <div className="flex flex-col">
-              <span className="text-sm font-medium">{variant.customType.name}</span>
-              <span className="text-sm text-muted-foreground">{variant.customValue}</span>
+              <span className="text-sm font-medium">
+                {variant.customType.name}
+              </span>
+              <span className="text-sm text-muted-foreground">
+                {variant.customValue}
+              </span>
             </div>
           )
         }
-        
+
         return <span className="text-muted-foreground">No variant details</span>
       },
       enableSorting: false,
@@ -149,7 +159,7 @@ export function getProductVariantColumns({
       cell: ({ row }) => {
         const variant = row.original
         const assignmentCount = variant._count?.productAssignments || 0
-        
+
         if (assignmentCount === 0) {
           return <span className="text-muted-foreground">Not assigned</span>
         }
@@ -157,7 +167,7 @@ export function getProductVariantColumns({
         return (
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="text-xs">
-              {assignmentCount} {assignmentCount === 1 ? 'product' : 'products'}
+              {assignmentCount} {assignmentCount === 1 ? "product" : "products"}
             </Badge>
           </div>
         )
@@ -187,7 +197,9 @@ export function getProductVariantColumns({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => navigator.clipboard.writeText(variant.sku)}>
+              <DropdownMenuItem
+                onClick={() => navigator.clipboard.writeText(variant.sku)}
+              >
                 Copy SKU
               </DropdownMenuItem>
               <DropdownMenuSeparator />

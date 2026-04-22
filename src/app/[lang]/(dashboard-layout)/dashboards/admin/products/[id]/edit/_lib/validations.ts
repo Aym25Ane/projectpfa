@@ -52,98 +52,100 @@ export const editProductSchema = z.object({
 export function createEditProductSchemaWithContext(
   context: EditValidationContext
 ) {
-  return editProductSchema
-    // .refine(
-    //   (data) => {
-    //     // If not public, must have at least one allowed seller
-    //     if (!data.isPublic && data.allowedSellerIds.length === 0) {
-    //       return false
-    //     }
-    //     return true
-    //   },
-    //   {
-    //     message:
-    //       "When product is not public, at least one seller must be selected",
-    //     path: ["allowedSellerIds"],
-    //   }
-    // )
-    .refine(
-      (data) => {
-        // Product code cannot change if it has existing business relations
-        if (
-          !context.canChangeCode &&
-          data.code !== context.originalProduct.code
-        ) {
-          return false
+  return (
+    editProductSchema
+      // .refine(
+      //   (data) => {
+      //     // If not public, must have at least one allowed seller
+      //     if (!data.isPublic && data.allowedSellerIds.length === 0) {
+      //       return false
+      //     }
+      //     return true
+      //   },
+      //   {
+      //     message:
+      //       "When product is not public, at least one seller must be selected",
+      //     path: ["allowedSellerIds"],
+      //   }
+      // )
+      .refine(
+        (data) => {
+          // Product code cannot change if it has existing business relations
+          if (
+            !context.canChangeCode &&
+            data.code !== context.originalProduct.code
+          ) {
+            return false
+          }
+          return true
+        },
+        {
+          message:
+            "Product code cannot be changed because it has existing stock, orders, or purchases",
+          path: ["code"],
         }
-        return true
-      },
-      {
-        message:
-          "Product code cannot be changed because it has existing stock, orders, or purchases",
-        path: ["code"],
-      }
-    )
-    .refine(
-      (data) => {
-        // Variant type cannot change if it has existing variant assignments with relations
-        if (
-          !context.canChangeVariantType &&
-          data.variantType !== context.originalProduct.variantType
-        ) {
-          return false
+      )
+      .refine(
+        (data) => {
+          // Variant type cannot change if it has existing variant assignments with relations
+          if (
+            !context.canChangeVariantType &&
+            data.variantType !== context.originalProduct.variantType
+          ) {
+            return false
+          }
+          return true
+        },
+        {
+          message:
+            "Variant type cannot be changed because it has existing variants with stock or orders",
+          path: ["variantType"],
         }
-        return true
-      },
-      {
-        message:
-          "Variant type cannot be changed because it has existing variants with stock or orders",
-        path: ["variantType"],
-      }
-    )
-    .superRefine((data, ctx) => {
-      if (
-        typeof data.oldPrice === "number" &&
-        data.oldPrice <= data.sellingPrice
-      ) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Old price must be higher than selling price",
-          path: ["oldPrice"],
-        })
-      }
-
-      if (data.specialSellerPricing.length > 0) {
-        const sellerIds = data.specialSellerPricing.map(
-          (entry) => entry.sellerId
-        )
-        const uniqueIds = new Set(sellerIds)
-
-        if (uniqueIds.size !== sellerIds.length) {
+      )
+      .superRefine((data, ctx) => {
+        if (
+          typeof data.oldPrice === "number" &&
+          data.oldPrice <= data.sellingPrice
+        ) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: "Each seller can only have one special price",
-            path: ["specialSellerPricing"],
+            message: "Old price must be higher than selling price",
+            path: ["oldPrice"],
           })
         }
 
-        if (!data.isPublic) {
-          const allowedSet = new Set(data.allowedSellerIds)
-          const missingSeller = data.specialSellerPricing.find(
-            (entry) => !allowedSet.has(entry.sellerId)
+        if (data.specialSellerPricing.length > 0) {
+          const sellerIds = data.specialSellerPricing.map(
+            (entry) => entry.sellerId
           )
+          const uniqueIds = new Set(sellerIds)
 
-          if (missingSeller) {
+          if (uniqueIds.size !== sellerIds.length) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
-              message:
-                "Special pricing sellers must also be allowed to view the product",
+              message: "Each seller can only have one special price",
               path: ["specialSellerPricing"],
             })
           }
+
+          if (!data.isPublic) {
+            const allowedSet = new Set(data.allowedSellerIds)
+            const missingSeller = data.specialSellerPricing.find(
+              (entry) => !allowedSet.has(entry.sellerId)
+            )
+
+            if (missingSeller) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message:
+                  "Special pricing sellers must also be allowed to view the product",
+                path: ["specialSellerPricing"],
+              })
+            }
+          }
         }
-      }
-    })
+      })
+  )
 }
 
 // Variant operation validation

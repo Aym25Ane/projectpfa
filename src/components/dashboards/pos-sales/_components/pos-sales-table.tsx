@@ -153,7 +153,13 @@ export function POSSalesTable({
         labels: dictionary.columns,
         locale,
       }),
-    [statusCounts, paymentMethodCounts, warehouseCounts, dictionary.columns, locale]
+    [
+      statusCounts,
+      paymentMethodCounts,
+      warehouseCounts,
+      dictionary.columns,
+      locale,
+    ]
   )
 
   const { table } = useDataTable({

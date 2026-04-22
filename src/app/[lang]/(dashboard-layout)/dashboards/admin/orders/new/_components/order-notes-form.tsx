@@ -1,9 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { Textarea } from "@/components/ui/textarea"
-import { Label } from "@/components/ui/label"
 import { FileText } from "lucide-react"
+
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 
 interface OrderNotesFormProps {
   value: string
@@ -14,7 +15,11 @@ interface OrderNotesFormProps {
   }
 }
 
-export function OrderNotesForm({ value, onChange, dictionary }: OrderNotesFormProps) {
+export function OrderNotesForm({
+  value,
+  onChange,
+  dictionary,
+}: OrderNotesFormProps) {
   return (
     <div className="space-y-2">
       <Label htmlFor="order-notes" className="flex items-center gap-2">
@@ -23,7 +28,10 @@ export function OrderNotesForm({ value, onChange, dictionary }: OrderNotesFormPr
       </Label>
       <Textarea
         id="order-notes"
-        placeholder={dictionary?.placeholder ?? "Add any special instructions, delivery notes, or comments about this order..."}
+        placeholder={
+          dictionary?.placeholder ??
+          "Add any special instructions, delivery notes, or comments about this order..."
+        }
         value={value}
         onChange={(e) => onChange(e.target.value)}
         rows={3}

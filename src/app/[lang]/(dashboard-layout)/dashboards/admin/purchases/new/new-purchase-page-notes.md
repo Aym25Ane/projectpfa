@@ -44,6 +44,7 @@ This page implements a flexible purchasing system where each scan or manual sele
 ##### Scanner Mode:
 
 - **QR Scanner Input Component**:
+
   - Text input field for handheld scanner input
   - Auto-focus and auto-submit on complete scan
   - Visual feedback for successful/failed scans
@@ -60,6 +61,7 @@ This page implements a flexible purchasing system where each scan or manual sele
 ##### Manual Mode:
 
 - **Product Search and Filter**:
+
   - Product name search input
   - Category filter dropdown
   - Provider filter dropdown
@@ -67,6 +69,7 @@ This page implements a flexible purchasing system where each scan or manual sele
   - Variant type filter (Color/Size, Custom, None)
 
 - **Product List Display**:
+
   - Paginated product grid/list
   - Product cards with images
   - Product name, code, and basic info
@@ -84,12 +87,14 @@ This page implements a flexible purchasing system where each scan or manual sele
 #### Right Column: Purchase Cart Section
 
 - **Cart Header**:
+
   - Total items count
   - Total value calculation
   - Clear all button
   - Provider filter/grouping options
 
 - **Cart Items Table**:
+
   - Product image thumbnail
   - Product name and variant details (color/size)
   - SKU/Product code
@@ -182,23 +187,27 @@ This page implements a flexible purchasing system where each scan or manual sele
 #### Purchase Flow:
 
 1. **Pre-Purchase Validation**:
+
    - Verify all cart items are valid
    - Check for any stock conflicts
    - Validate provider relationships
    - Confirm pricing accuracy
 
 2. **Batch Creation**:
+
    - Create `PurchaseBatch` record
    - Link to current admin user
    - Set batch status and metadata
 
 3. **Individual Purchases**:
+
    - Create `Purchase` record for each cart item
    - Link to product variant assignment
    - Set purchase price and quantities
    - Record provider information
 
 4. **Stock Updates**:
+
    - Create `StockMovement` records (type: PURCHASE)
    - Update `MainStock` quantities
    - Update `Barcode` current location to MAIN_STOCK

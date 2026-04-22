@@ -1,22 +1,26 @@
 "use client"
 
 import { Edit, Trash2 } from "lucide-react"
-import type { ColumnDef } from "@tanstack/react-table"
 
-import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Badge } from "@/components/ui/badge"
-import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header"
+import type { ColumnDef } from "@tanstack/react-table"
+import type { CategoryWithProductCount } from "../types"
+
 import { formatDate } from "@/lib/format"
 
-import type { CategoryWithProductCount } from "../types"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header"
 
 interface CategoryColumnsProps {
   onEdit: (category: CategoryWithProductCount) => void
   onDelete: (category: CategoryWithProductCount) => void
 }
 
-export function getCategoryColumns({ onEdit, onDelete }: CategoryColumnsProps): ColumnDef<CategoryWithProductCount>[] {
+export function getCategoryColumns({
+  onEdit,
+  onDelete,
+}: CategoryColumnsProps): ColumnDef<CategoryWithProductCount>[] {
   return [
     {
       id: "select",
@@ -52,7 +56,9 @@ export function getCategoryColumns({ onEdit, onDelete }: CategoryColumnsProps): 
         return (
           <div className="flex flex-col">
             <span className="font-medium">{category.name}</span>
-            <span className="text-sm text-muted-foreground">{category.slug}</span>
+            <span className="text-sm text-muted-foreground">
+              {category.slug}
+            </span>
           </div>
         )
       },
@@ -69,7 +75,9 @@ export function getCategoryColumns({ onEdit, onDelete }: CategoryColumnsProps): 
             {description ? (
               <span className="truncate text-sm">{description}</span>
             ) : (
-              <span className="text-sm text-muted-foreground">No description</span>
+              <span className="text-sm text-muted-foreground">
+                No description
+              </span>
             )}
           </div>
         )
@@ -98,7 +106,13 @@ export function getCategoryColumns({ onEdit, onDelete }: CategoryColumnsProps): 
         const date = row.getValue("createdAt") as Date
         return (
           <div className="flex flex-col">
-            <span className="text-sm">{formatDate(date, { month: "short", day: "numeric", year: "numeric" })}</span>
+            <span className="text-sm">
+              {formatDate(date, {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </span>
             <span className="text-xs text-muted-foreground">
               {formatDate(date, { hour: "2-digit", minute: "2-digit" })}
             </span>

@@ -1,13 +1,14 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
-import { Button } from "@/components/ui/button"
-import { 
-  ChevronLeft, 
-  ChevronRight, 
-  ChevronsLeft, 
-  ChevronsRight 
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
 } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
 
 interface PaginationData {
   page: number
@@ -20,15 +21,15 @@ interface WarehouseStockPaginationProps {
   pagination: PaginationData
 }
 
-export function WarehouseStockPagination({ 
-  pagination
+export function WarehouseStockPagination({
+  pagination,
 }: WarehouseStockPaginationProps) {
   const router = useRouter()
   const urlSearchParams = useSearchParams()
 
   const updatePage = (newPage: number) => {
     const params = new URLSearchParams(urlSearchParams.toString())
-    params.set('page', newPage.toString())
+    params.set("page", newPage.toString())
     router.push(`?${params.toString()}`)
   }
 
@@ -50,7 +51,7 @@ export function WarehouseStockPagination({
     }
 
     if (page - delta > 2) {
-      rangeWithDots.push(1, '...')
+      rangeWithDots.push(1, "...")
     } else {
       rangeWithDots.push(1)
     }
@@ -58,7 +59,7 @@ export function WarehouseStockPagination({
     rangeWithDots.push(...range)
 
     if (page + delta < totalPages - 1) {
-      rangeWithDots.push('...', totalPages)
+      rangeWithDots.push("...", totalPages)
     } else if (totalPages > 1) {
       rangeWithDots.push(totalPages)
     }
@@ -105,8 +106,8 @@ export function WarehouseStockPagination({
             key={index}
             variant={pageNum === page ? "default" : "outline"}
             size="sm"
-            onClick={() => typeof pageNum === 'number' && updatePage(pageNum)}
-            disabled={pageNum === '...'}
+            onClick={() => typeof pageNum === "number" && updatePage(pageNum)}
+            disabled={pageNum === "..."}
             className="h-8 min-w-8 px-2"
           >
             {pageNum}

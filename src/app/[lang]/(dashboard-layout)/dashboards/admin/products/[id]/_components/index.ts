@@ -1,5 +1,5 @@
 export { ProductImageGallery } from "./product-image-gallery"
-export { ProductInfo } from "./product-info"  
+export { ProductInfo } from "./product-info"
 export { ProductPricing } from "./product-pricing"
 export { ProductStockOverview } from "./product-stock-overview"
 export { ProductVariantsTable } from "./product-variants-table"

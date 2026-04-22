@@ -229,10 +229,7 @@ export async function createInternalDeliveryNoteBL(input: {
 
     // Phase 1: Generate BL reference and update statuses in a fast transaction
     const deliveryNoteRef = await db.$transaction(async (tx) => {
-      const ref = await generateInternalBLReference(
-        warehouse.id,
-        tx
-      )
+      const ref = await generateInternalBLReference(warehouse.id, tx)
 
       // Update all internal deliveries with BL reference and status
       await tx.internalDelivery.updateMany({
@@ -270,35 +267,35 @@ export async function createInternalDeliveryNoteBL(input: {
       address: warehouse.address,
     }
 
-    const parcels: InternalParcelData[] = internalDeliveries.map(
-      (delivery) => {
-        const articles = delivery.order.orderItems
-          .map((item) => {
-            const productName = item.productVariantAssignment?.product?.name || "Article"
-            const variantName = item.productVariantAssignment?.productVariant?.name
-            return variantName
-              ? `${productName} (${item.quantity} / ${variantName})`
-              : `${productName} (${item.quantity})`
-          })
-          .join(", ")
+    const parcels: InternalParcelData[] = internalDeliveries.map((delivery) => {
+      const articles = delivery.order.orderItems
+        .map((item) => {
+          const productName =
+            item.productVariantAssignment?.product?.name || "Article"
+          const variantName =
+            item.productVariantAssignment?.productVariant?.name
+          return variantName
+            ? `${productName} (${item.quantity} / ${variantName})`
+            : `${productName} (${item.quantity})`
+        })
+        .join(", ")
 
-        return {
-          deliveryNumber: delivery.deliveryNumber,
-          recipientName: delivery.order.customer?.name || "Client",
-          recipientPhone: delivery.recipientPhone,
-          recipientCity: delivery.recipientCity,
-          recipientAddress: delivery.recipientAddress,
-          codAmount: delivery.codAmount || 0,
-          orderNumber: delivery.order.orderNumber,
-          articles,
-          sellerName: delivery.order.seller
-            ? `${delivery.order.seller.firstName} ${delivery.order.seller.lastName}`
-            : undefined,
-          sellerPhone: delivery.order.seller?.phone,
-          storeName: delivery.order.seller?.storeName || undefined,
-        }
+      return {
+        deliveryNumber: delivery.deliveryNumber,
+        recipientName: delivery.order.customer?.name || "Client",
+        recipientPhone: delivery.recipientPhone,
+        recipientCity: delivery.recipientCity,
+        recipientAddress: delivery.recipientAddress,
+        codAmount: delivery.codAmount || 0,
+        orderNumber: delivery.order.orderNumber,
+        articles,
+        sellerName: delivery.order.seller
+          ? `${delivery.order.seller.firstName} ${delivery.order.seller.lastName}`
+          : undefined,
+        sellerPhone: delivery.order.seller?.phone,
+        storeName: delivery.order.seller?.storeName || undefined,
       }
-    )
+    })
 
     const blData: InternalBLData = {
       blReference: deliveryNoteRef,
@@ -313,11 +310,7 @@ export async function createInternalDeliveryNoteBL(input: {
     }
 
     // Generate PDFs
-    console.log(
-      "[Internal BL] Generating PDFs for",
-      parcels.length,
-      "parcels"
-    )
+    console.log("[Internal BL] Generating PDFs for", parcels.length, "parcels")
 
     const blPdfBuffer = generateInternalBLPdf(blData)
     const labelsPdfBuffer = generateInternalLabelsPdf(

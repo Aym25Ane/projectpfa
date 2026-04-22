@@ -3,18 +3,23 @@
 import * as React from "react"
 
 import type {
-  getTransferHistory,
   getTransferCategoryCounts,
+  getTransferHistory,
   getTransferPeriodCounts,
 } from "../_lib/queries"
 
 import { useDataTable } from "@/hooks/use-data-table"
+import { Badge } from "@/components/ui/badge"
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableSortList } from "@/components/data-table/data-table-sort-list"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
 import { getTransferHistoryTableColumns } from "./transfer-history-table-columns"
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 
 interface TransferHistoryTableProps {
   promises: Promise<
@@ -27,7 +32,8 @@ interface TransferHistoryTableProps {
 }
 
 export function TransferHistoryTable({ promises }: TransferHistoryTableProps) {
-  const [{ data, pageCount, totalCount }, categoryCounts, periodCounts] = React.use(promises)
+  const [{ data, pageCount, totalCount }, categoryCounts, periodCounts] =
+    React.use(promises)
 
   const columns = React.useMemo(
     () =>
@@ -71,10 +77,13 @@ export function TransferHistoryTable({ promises }: TransferHistoryTableProps) {
             </div>
             <div className="flex items-center gap-3">
               <Badge variant="outline" className="font-medium">
-                {data.length} Transfer{data.length !== 1 ? 's' : ''}
+                {data.length} Transfer{data.length !== 1 ? "s" : ""}
               </Badge>
               {newTransfersCount > 0 && (
-                <Badge variant="default" className="bg-green-600 text-white hover:bg-green-700">
+                <Badge
+                  variant="default"
+                  className="bg-green-600 text-white hover:bg-green-700"
+                >
                   {newTransfersCount} New
                 </Badge>
               )}
