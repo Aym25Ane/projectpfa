@@ -7,6 +7,7 @@ import { z } from "zod"
 import type { StockRequestCreationResult } from "../types"
 
 import { requirePermission } from "@/lib/authorize"
+import { getMainWarehouseId } from "@/lib/main-warehouse"
 import { db } from "@/lib/prisma"
 
 import { createStockRequestSchema } from "./validations"
@@ -99,6 +100,8 @@ export async function createStockRequest(
       }
     }
 
+    const mainWarehouseId = await getMainWarehouseId()
+
     // Validate source warehouse (if requesting from another warehouse)
     if (
       validatedInput.sourceType === "WAREHOUSE" &&
@@ -126,8 +129,9 @@ export async function createStockRequest(
     // Validate all requested items exist and have available stock
     for (const item of validatedInput.items) {
       if (validatedInput.sourceType === "MAIN_STOCK") {
-        const mainStock = await db.mainStock.findFirst({
+        const mainStock = await db.warehouseStock.findFirst({
           where: {
+            warehouseId: mainWarehouseId,
             productVariantAssignmentId: item.productVariantAssignmentId,
             productVariantAssignment: {
               isActive: true,
@@ -138,7 +142,7 @@ export async function createStockRequest(
         if (!mainStock) {
           return {
             success: false,
-            error: "One or more requested items not found in main stock",
+            error: "One or more requested items not found in main warehouse",
           }
         }
 
@@ -208,8 +212,9 @@ export async function createStockRequest(
         let availableQuantity = 0
 
         if (validatedInput.sourceType === "MAIN_STOCK") {
-          const mainStock = await tx.mainStock.findFirst({
+          const mainStock = await tx.warehouseStock.findFirst({
             where: {
+              warehouseId: mainWarehouseId,
               productVariantAssignmentId: item.productVariantAssignmentId,
             },
           })
@@ -349,9 +354,12 @@ export async function validateProductVariantForStockRequest(
   await requirePermission("stock-requests:create")
 
   try {
+    const mainWarehouseId = await getMainWarehouseId()
+
     if (sourceType === "MAIN_STOCK") {
-      const mainStock = await db.mainStock.findFirst({
+      const mainStock = await db.warehouseStock.findFirst({
         where: {
+          warehouseId: mainWarehouseId,
           productVariantAssignmentId: variantAssignmentId,
         },
         include: {
@@ -373,7 +381,7 @@ export async function validateProductVariantForStockRequest(
       if (!mainStock) {
         return {
           valid: false,
-          error: "Product variant not found in main stock",
+          error: "Product variant not found in main warehouse",
           stock: null,
           assignment: null,
           product: null,

@@ -21,7 +21,10 @@ export async function getWarehousesForSeller(): Promise<WarehouseForSeller[]> {
   return await unstable_cache(
     async () => {
       const warehouses = await db.warehouse.findMany({
-        where: { isActive: true, isVisibleToSeller: true },
+        where: {
+          isActive: true,
+          isVisibleToSeller: true,
+        },
         include: {
           managers: {
             select: {
@@ -168,7 +171,10 @@ export async function getSellerInventoryProducts(params: {
   const sellerContext = await loadSellerVisibilityContext(session.user.id)
 
   const visibleWarehouses = await db.warehouse.findMany({
-    where: { isActive: true, isVisibleToSeller: true },
+    where: {
+      isActive: true,
+      isVisibleToSeller: true,
+    },
     select: { id: true },
     orderBy: { id: "asc" },
   })

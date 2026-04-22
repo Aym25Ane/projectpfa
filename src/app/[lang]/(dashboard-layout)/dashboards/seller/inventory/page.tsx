@@ -6,7 +6,6 @@ import { getDictionary } from "@/lib/get-dictionary"
 import { resolveLocaleParam } from "@/lib/locale"
 
 import { InventoryContent } from "./_components/inventory-content"
-import { getWarehousesForSeller } from "./_lib/queries"
 
 export const metadata: Metadata = {
   title: "Product Inventory",
@@ -23,27 +22,9 @@ export default async function SellerInventoryPage({
   const { lang } = await params
   const locale = resolveLocaleParam(lang)
 
-  const [dictionary, warehouses] = await Promise.all([
-    getDictionary(locale),
-    getWarehousesForSeller(),
-  ])
+  const dictionary = await getDictionary(locale)
 
   const inventoryDict = dictionary.sellerDashboard.inventory
-
-  if (warehouses.length === 0) {
-    return (
-      <div className="container max-w-4xl mx-auto px-4 py-8">
-        <div className="text-center space-y-4">
-          <h1 className="text-2xl font-bold">
-            {inventoryDict.emptyStates.noWarehouses.title}
-          </h1>
-          <p className="text-muted-foreground">
-            {inventoryDict.emptyStates.noWarehouses.description}
-          </p>
-        </div>
-      </div>
-    )
-  }
 
   return (
     <div className="container mx-auto px-4 py-6">

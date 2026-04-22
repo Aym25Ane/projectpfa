@@ -260,7 +260,12 @@ export async function sendOrdersToDelivery(input: {
       },
       include: {
         customer: true,
-        deliveryFee: true,
+        destinationCity: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
         deliveryOrder: true, // Check if already has delivery order
         orderItems: {
           include: {
@@ -387,24 +392,44 @@ export async function sendOrdersToDelivery(input: {
         continue
       }
 
-      // 6. Check if delivery fee exists and has city ID
-      if (!order.deliveryFee) {
+      if (!order.destinationCityId || !order.destinationCity) {
         errors.push(
-          `Order ${order.orderNumber}: No delivery fee information found`
+          `Order ${order.orderNumber}: Missing canonical destination city on order`
+        )
+        continue
+      }
+
+      const companyCityMapping = await db.deliveryCompanyCity.findUnique({
+        where: {
+          companyId_cityId: {
+            companyId: company.id,
+            cityId: order.destinationCityId,
+          },
+        },
+        select: {
+          externalCityId: true,
+          externalName: true,
+          isActive: true,
+        },
+      })
+
+      if (!companyCityMapping?.isActive) {
+        errors.push(
+          `Order ${order.orderNumber}: No active city mapping for ${order.destinationCity.name} in ${company.name}`
         )
         continue
       }
 
       // Get external city reference using the unified delivery client
       const externalCityRef = getExternalCityRef(company.code, {
-        externalCityId: order.deliveryFee.externalCityId,
-        reference: order.deliveryFee.reference,
-        city: order.deliveryFee.city,
+        externalCityId: companyCityMapping.externalCityId,
+        externalName: companyCityMapping.externalName,
+        cityName: order.destinationCity.name,
       })
 
       if (!externalCityRef) {
         errors.push(
-          `Order ${order.orderNumber}: Delivery fee "${order.deliveryFee.city}" has no external city reference mapped. Please update delivery fee configuration or re-import cities.`
+          `Order ${order.orderNumber}: Destination city "${order.destinationCity.name}" has no usable external city reference for ${company.name}`
         )
         continue
       }
@@ -516,7 +541,7 @@ export async function sendOrdersToDelivery(input: {
                 recipientName: order.customer?.name || "Unknown",
                 recipientPhone: order.customer?.phone || "",
                 recipientAddress: order.address,
-                recipientCity: order.deliveryFee!.city,
+                recipientCity: order.destinationCity?.name ?? "Unknown",
                 codAmount: order.totalPrice,
                 deliveryFeeAmount: order.deliveryFeeAmount,
               },
@@ -689,9 +714,8 @@ export async function createDeliveryNoteBL(input: {
     // Check BL mode — redirect SELF_GENERATED companies to the self-gen action
     if (company.blMode === "SELF_GENERATED") {
       // Import and delegate to the self-generated BL action
-      const { createSelfGeneratedBLForDeliveryOrders } = await import(
-        "@/app/[lang]/(dashboard-layout)/dashboards/admin/bl/_lib/self-generated-bl-actions"
-      )
+      const { createSelfGeneratedBLForDeliveryOrders } =
+        await import("@/app/[lang]/(dashboard-layout)/dashboards/admin/bl/_lib/self-generated-bl-actions")
       return createSelfGeneratedBLForDeliveryOrders({
         deliveryOrderIds: input.deliveryOrderIds,
       })

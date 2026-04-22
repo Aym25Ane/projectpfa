@@ -17,6 +17,7 @@ import type {
 } from "./validations"
 
 import { requirePermission } from "@/lib/authorize"
+import { getMainWarehouse } from "@/lib/main-warehouse"
 import { db } from "@/lib/prisma"
 
 // Get current user's warehouse (for warehouse managers)
@@ -108,16 +109,21 @@ export async function getAvailableStockSources(): Promise<StockSource[]> {
 
   const sources: StockSource[] = []
 
-  const mainStockProducts = await db.mainStock.groupBy({
+  const mainWarehouse = await getMainWarehouse()
+
+  const mainWarehouseStocks = await db.warehouseStock.groupBy({
     by: ["productVariantAssignmentId"],
+    where: {
+      warehouseId: mainWarehouse.id,
+    },
   })
 
   sources.push({
     type: "MAIN_STOCK",
-    name: "Main Stock",
-    description: "Central inventory managed by admin",
-    totalProducts: mainStockProducts.length,
-    isAvailable: mainStockProducts.length > 0,
+    name: mainWarehouse.name,
+    description: `System main warehouse (${mainWarehouse.city})`,
+    totalProducts: mainWarehouseStocks.length,
+    isAvailable: mainWarehouseStocks.length > 0,
   })
 
   // Get other warehouses (reuse existing function)
@@ -149,6 +155,8 @@ export async function getProductsForStockRequest(
   await requirePermission("stock-requests:view")
 
   if (input.sourceType === "MAIN_STOCK") {
+    const mainWarehouse = await getMainWarehouse()
+
     // Reuse main stock query
     const result = await getMainStockProducts({
       search: input.search,
@@ -181,6 +189,7 @@ export async function getProductsForStockRequest(
         total: result.total,
         totalPages: result.pageCount,
       },
+      sourceWarehouseId: mainWarehouse.id,
     }
   }
 
@@ -230,9 +239,12 @@ export async function getProductVariantsForStockRequest(
   return await unstable_cache(
     async () => {
       if (input.sourceType === "MAIN_STOCK") {
-        // Get from main stock
-        const stocks = await db.mainStock.findMany({
+        const mainWarehouse = await getMainWarehouse()
+
+        // Get from main warehouse stock
+        const stocks = await db.warehouseStock.findMany({
           where: {
+            warehouseId: mainWarehouse.id,
             productVariantAssignment: {
               productId: input.productId,
               isActive: true,
@@ -431,9 +443,12 @@ export async function getProductByQRCodeForStockRequest(
       }
 
       if (input.sourceType === "MAIN_STOCK") {
-        // Get from main stock
-        const mainStock = await db.mainStock.findFirst({
+        const mainWarehouse = await getMainWarehouse()
+
+        // Get from main warehouse stock
+        const mainStock = await db.warehouseStock.findFirst({
           where: {
+            warehouseId: mainWarehouse.id,
             productVariantAssignmentId: assignmentIdNum,
           },
           include: {

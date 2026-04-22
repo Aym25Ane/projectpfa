@@ -16,11 +16,8 @@ import {
 } from "../_lib/actions"
 
 interface CityRow {
-  deliveryFeeId: number
+  cityId: number
   city: string
-  fee: number
-  localFee: number | null
-  deliveryType: string
   isVisible: boolean
 }
 
@@ -43,7 +40,13 @@ export function WarehouseCityVisibility({
     getWarehouseCityVisibility(warehouseId)
       .then((result) => {
         if (!result.error) {
-          setCities(result.data)
+          setCities(
+            (result.data ?? []).map((city) => ({
+              cityId: city.cityId,
+              city: city.city,
+              isVisible: city.isVisible,
+            }))
+          )
           setCompanyName(result.companyName)
           setIsInternalCompany(result.isInternalCompany ?? false)
         } else {
@@ -62,26 +65,25 @@ export function WarehouseCityVisibility({
   const allVisible = hiddenCount === 0
   const noneVisible = visibleCount === 0
 
-  function handleToggle(deliveryFeeId: number, newVisible: boolean) {
+  function handleToggle(cityId: number, newVisible: boolean) {
     setCities((prev) =>
       prev.map((c) =>
-        c.deliveryFeeId === deliveryFeeId ? { ...c, isVisible: newVisible } : c
+        c.cityId === cityId ? { ...c, isVisible: newVisible } : c
       )
     )
+
     startTransition(async () => {
       const result = await toggleWarehouseCityVisibility({
         warehouseId,
-        deliveryFeeId,
+        cityId,
         isVisible: newVisible,
       })
+
       if (result.error) {
         toast.error(result.error)
-        // Rollback
         setCities((prev) =>
           prev.map((c) =>
-            c.deliveryFeeId === deliveryFeeId
-              ? { ...c, isVisible: !newVisible }
-              : c
+            c.cityId === cityId ? { ...c, isVisible: !newVisible } : c
           )
         )
       }
@@ -105,7 +107,6 @@ export function WarehouseCityVisibility({
     })
   }
 
-  // ── Loading ──
   if (isLoading) {
     return (
       <div className="flex items-center justify-center gap-2 py-10 text-muted-foreground">
@@ -115,7 +116,6 @@ export function WarehouseCityVisibility({
     )
   }
 
-  // ── No company assigned ──
   if (!companyName) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed py-10 text-center">
@@ -130,7 +130,6 @@ export function WarehouseCityVisibility({
     )
   }
 
-  // ── No cities ──
   if (cities.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed py-10 text-center">
@@ -144,9 +143,7 @@ export function WarehouseCityVisibility({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* ── Stats + bulk actions (horizontal scroll on narrow widths) ── */}
       <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
-        {/* Company pill */}
         <span
           className={cn(
             "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
@@ -164,7 +161,6 @@ export function WarehouseCityVisibility({
           {companyName}
         </span>
 
-        {/* Counts */}
         <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-medium tabular-nums text-muted-foreground">
           {visibleCount}/{cities.length} visible
         </span>
@@ -176,7 +172,6 @@ export function WarehouseCityVisibility({
 
         <div className="flex-1" />
 
-        {/* Bulk actions */}
         <Button
           variant="ghost"
           size="sm"
@@ -199,7 +194,6 @@ export function WarehouseCityVisibility({
         </Button>
       </div>
 
-      {/* ── Search ── */}
       <div className="relative">
         <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
         <Input
@@ -210,7 +204,6 @@ export function WarehouseCityVisibility({
         />
       </div>
 
-      {/* ── City list ── */}
       <div className="max-h-[360px] overflow-y-auto overflow-x-hidden rounded-lg border">
         {filtered.length === 0 ? (
           <div className="flex items-center justify-center py-10 text-sm text-muted-foreground">
@@ -220,7 +213,7 @@ export function WarehouseCityVisibility({
           <ul className="divide-y">
             {filtered.map((city) => (
               <li
-                key={city.deliveryFeeId}
+                key={city.cityId}
                 className={cn(
                   "flex items-center gap-3 px-3 py-2.5 transition-colors",
                   !city.isVisible && "bg-muted/30"
@@ -242,15 +235,17 @@ export function WarehouseCityVisibility({
                 >
                   {city.city}
                 </span>
-                <span className="shrink-0 tabular-nums text-xs text-muted-foreground/60">
-                  {city.fee.toFixed(0)} MAD
-                </span>
-                <Switch
-                  checked={city.isVisible}
-                  onCheckedChange={(v) => handleToggle(city.deliveryFeeId, v)}
-                  disabled={isPending}
-                  className="shrink-0"
-                />
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] text-muted-foreground">
+                    Visible
+                  </span>
+                  <Switch
+                    checked={city.isVisible}
+                    onCheckedChange={(v) => handleToggle(city.cityId, v)}
+                    disabled={isPending}
+                    className="shrink-0"
+                  />
+                </div>
               </li>
             ))}
           </ul>

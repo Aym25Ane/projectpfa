@@ -1,15 +1,11 @@
-import type {
-  DeliveryFee,
-  DeliveryFeeWarehouse,
-  DeliveryType,
-  Warehouse,
-} from "@prisma/client"
+import type { DeliveryFee, DeliveryType, Warehouse } from "@prisma/client"
 
-// Extended types with relations
 export type DeliveryFeeWithRelations = DeliveryFee & {
-  warehouses: (DeliveryFeeWarehouse & {
-    warehouse: Warehouse
-  })[]
+  linkedWarehouses: Array<{
+    warehouseId: number
+    warehouseName: string
+    warehouseCity: string
+  }>
 }
 
 // Search and filter types

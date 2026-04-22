@@ -11,10 +11,7 @@ import {
   loadSellerVisibilityContext,
 } from "@/lib/seller-visibility"
 
-export async function getProductDetails(
-  productId: number,
-  warehouseId?: number
-) {
+export async function getProductDetails(productId: number) {
   await requirePermission("inventory:view")
   const session = await auth()
   if (!session?.user?.id) {
@@ -40,20 +37,6 @@ export async function getProductDetails(
   if (visibleWarehouseIds.length === 0) {
     return null
   }
-
-  if (warehouseId !== undefined && !visibleWarehouseIds.includes(warehouseId)) {
-    return null
-  }
-
-  const selectedWarehouseId =
-    warehouseId !== undefined && visibleWarehouseIds.includes(warehouseId)
-      ? warehouseId
-      : undefined
-  const selectedWarehouseName = selectedWarehouseId
-    ? (visibleWarehouses.find(
-        (warehouse) => warehouse.id === selectedWarehouseId
-      )?.name ?? null)
-    : null
 
   return await unstable_cache(
     async () => {
@@ -87,37 +70,22 @@ export async function getProductDetails(
                   customType: true,
                 },
               },
-              warehouseStocks: selectedWarehouseId
-                ? {
-                    where: {
-                      warehouseId: selectedWarehouseId,
-                    },
-                    include: {
-                      warehouse: {
-                        select: {
-                          id: true,
-                          name: true,
-                          city: true,
-                        },
-                      },
-                    },
-                  }
-                : {
-                    where: {
-                      warehouseId: {
-                        in: visibleWarehouseIds,
-                      },
-                    },
-                    include: {
-                      warehouse: {
-                        select: {
-                          id: true,
-                          name: true,
-                          city: true,
-                        },
-                      },
+              warehouseStocks: {
+                where: {
+                  warehouseId: {
+                    in: visibleWarehouseIds,
+                  },
+                },
+                include: {
+                  warehouse: {
+                    select: {
+                      id: true,
+                      name: true,
+                      city: true,
                     },
                   },
+                },
+              },
             },
           },
         },
@@ -198,9 +166,6 @@ export async function getProductDetails(
             })),
           })
         ),
-        warehouseScopes: visibleWarehouses,
-        selectedWarehouseId,
-        selectedWarehouseName,
         // Calculate totals
         totalStock: productWithRelations.productVariantAssignments.reduce(
           (total: number, assignment: any) => {
@@ -255,7 +220,7 @@ export async function getProductDetails(
       }
     },
     [
-      `product-details-${productId}-${selectedWarehouseId ?? "all"}-${session.user.id}-${sellerContext.sellerType}-${visibleWarehouseIds.join(",")}`,
+      `product-details-${productId}-${session.user.id}-${sellerContext.sellerType}-${visibleWarehouseIds.join(",")}`,
     ],
     {
       tags: [

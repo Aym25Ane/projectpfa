@@ -15,7 +15,6 @@ import {
 import type { DataTableRowAction } from "@/types/data-table"
 import type {
   Customer,
-  DeliveryFee,
   Order,
   OrderItem,
   User as PrismaUser,
@@ -53,9 +52,8 @@ export type OrderWithRelations = Order & {
   fulfillmentWarehouse: Pick<PrismaWarehouse, "id" | "name" | "city"> & {
     deliveryCompany?: { isInternal: boolean } | null
   }
-  deliveryFee: Pick<DeliveryFee, "id" | "city" | "fee"> & {
-    warehouses?: { warehouseId: number; isLocalFeeLink: boolean }[]
-  }
+  destinationCityName: string | null
+  destinationCityId: number | null
   orderItems: (Pick<OrderItem, "id" | "quantity" | "price" | "totalPrice"> & {
     productVariantAssignment: {
       product: Pick<Product, "name">
@@ -203,13 +201,15 @@ export function getOrdersTableColumns({
     {
       id: "cityDelivery",
       accessorFn: (row) =>
-        `${row.deliveryFee.city} (${formatPrice(row.deliveryFeeAmount)})`,
+        `${row.destinationCityName ?? "Unknown city"} (${formatPrice(row.deliveryFeeAmount)})`,
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="City" />
       ),
       cell: ({ row }) => (
         <div className="flex flex-col gap-1">
-          <span className="font-medium">{row.original.deliveryFee.city}</span>
+          <span className="font-medium">
+            {row.original.destinationCityName ?? "Unknown city"}
+          </span>
           <span className="text-xs text-green-600">
             Delivery: {formatPrice(row.original.deliveryFeeAmount)}
           </span>

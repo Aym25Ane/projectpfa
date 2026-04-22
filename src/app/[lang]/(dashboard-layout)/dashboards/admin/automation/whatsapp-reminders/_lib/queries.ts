@@ -115,7 +115,6 @@ export async function getProductInventorySnapshots(
               customType: true,
             },
           },
-          mainStock: true,
           warehouseStocks: true,
         },
       },
@@ -126,8 +125,6 @@ export async function getProductInventorySnapshots(
     const variants = product.productVariantAssignments.map((assignment) => {
       const variant = assignment.productVariant
 
-      const mainQuantity = assignment.mainStock?.quantity ?? 0
-      const mainReserved = assignment.mainStock?.reservedQuantity ?? 0
       const warehouseQuantity = assignment.warehouseStocks.reduce(
         (total, stock) => total + stock.quantity,
         0
@@ -136,10 +133,7 @@ export async function getProductInventorySnapshots(
         (total, stock) => total + (stock.reservedQuantity ?? 0),
         0
       )
-      const available = Math.max(
-        0,
-        mainQuantity + warehouseQuantity - (mainReserved + warehouseReserved)
-      )
+      const available = Math.max(0, warehouseQuantity - warehouseReserved)
 
       return {
         variantAssignmentId: assignment.id,

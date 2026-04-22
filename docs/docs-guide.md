@@ -5,6 +5,9 @@ This folder is now intentionally minimal.
 ## Active docs
 
 - `AGENT_SETUP.md` - Team setup for local agent tooling and shared skills.
+- `warehouse-routing-priority-admin.md` - Warehouse-first routing policy workflow, city mapping semantics, and precedence rules.
+- `rbac-permissions-first.md` - Authorization rule: enforce access with permissions, not role names.
+- `safe-destructive-operations.md` - Archive-first deletion safety pattern with dependency preflight checks.
 
 ## Archived docs
 

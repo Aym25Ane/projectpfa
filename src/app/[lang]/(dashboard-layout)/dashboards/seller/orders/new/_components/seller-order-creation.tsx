@@ -1,66 +1,167 @@
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
 import { useRouter } from "next/navigation"
-import { createOrder } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_lib/actions"
 import {
-  Building2,
+  createOrder,
+  createSplitOrders,
+  previewOrderRoute,
+  previewSplitOrderPlan,
+} from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_lib/actions"
+import {
+  getCategoriesForOrder,
+  getSellerRoutableProductsForOrder,
+} from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_lib/queries"
+import { getProductVariantStock } from "@/app/[lang]/(dashboard-layout)/dashboards/seller/inventory/[id]/_lib/queries"
+import {
   CheckCircle2,
   ChevronDown,
+  Eye,
   Loader2,
+  MapPin,
   Package,
   ShoppingCart,
   User,
-  Warehouse,
 } from "lucide-react"
 
 import type {
   CustomerInfo,
   OrderCartItem,
-  WarehouseForOrder,
 } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/types"
 import type { LocaleType, SellerDashboardDictionary } from "@/types"
 
+import { isSplitOrderSuggestionEnabled } from "@/lib/feature-flags"
 import { ensureLocalizedPathname } from "@/lib/i18n"
 import { cn, formatCurrency } from "@/lib/utils"
+import {
+  buildVariantMatrix,
+  resolveVariantColorHex,
+} from "@/lib/variant-display"
 
+import { useDebounce } from "@/hooks/use-debounce"
 import { toast } from "@/hooks/use-toast"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { CitySelector } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/city-selector"
 import { CustomerInfoForm } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/customer-info-form"
 import { OrderCartTable } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/order-cart-table"
 import { OrderNotesForm } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/order-notes-form"
-import { OrderProductDialog } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/order-product-dialog"
-import { OrderProductGrid } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/order-product-grid"
+
+type VariantMatrixEntry = RoutableVariant & {
+  sizeSortOrder?: number | null
+  colorHex?: string | null
+}
 
 type SellerOrderCreateDictionary = SellerDashboardDictionary["orders"]["create"]
 
 interface SellerOrderCreationProps {
-  warehouses: WarehouseForOrder[]
   dictionary?: SellerOrderCreateDictionary
   locale: LocaleType
 }
 
+type RouteContext = {
+  city: string
+  cityId?: number
+  deliveryFeeId?: number
+  deliveryFee?: number
+  routedWarehouseId?: number
+  routedWarehouseName?: string
+  routedDeliveryType?: "LOCAL" | "INTER_CITY"
+  routedIsLocal?: boolean
+  pricingPolicyId?: number | null
+  pricingSource?: "CITY_POLICY" | "CITY_WAREHOUSE_OVERRIDE"
+}
+
+type SplitPlanContext = {
+  destinationCityId: number
+  destinationCityName: string
+  splitCount: number
+  totalDeliveryFee: number
+  totalItemsSubtotal: number | null
+  grandTotal: number | null
+  orders: Array<{
+    warehouseId: number
+    warehouseName: string
+    deliveryFeeAmount: number
+    itemCount: number
+    itemsSubtotal: number | null
+    orderTotal: number | null
+    items: Array<{
+      variantAssignmentId: number
+      quantity: number
+      sellingPrice: number | null
+      lineTotal: number | null
+    }>
+  }>
+}
+
+type RoutableVariant = {
+  variantAssignmentId: number
+  variantName: string
+  colorName?: string
+  sizeName?: string
+  customType?: string
+  customValue?: string
+  sizeSortOrder?: number | null
+  colorHex?: string | null
+  quantity?: number
+  reservedQuantity?: number
+  availableQuantity: number
+}
+
+type RoutableProduct = {
+  id: number
+  name: string
+  code: string
+  image?: string
+  categoryName?: string
+  sellingPrice: number
+  totalQuantity?: number
+  availableQuantity: number
+  reservedQuantity?: number
+  variantCount?: number
+  variants: RoutableVariant[]
+}
+
 export function SellerOrderCreation({
-  warehouses,
   dictionary,
   locale,
 }: SellerOrderCreationProps) {
   const router = useRouter()
 
-  // ── Core State ──
-  const [selectedWarehouseId, setSelectedWarehouseId] = React.useState<number>()
-  const [customerInfo, setCustomerInfo] = React.useState<CustomerInfo | null>(
+  const [baseCustomerInfo, setBaseCustomerInfo] =
+    React.useState<CustomerInfo | null>(null)
+  const [routeContext, setRouteContext] = React.useState<RouteContext | null>(
     null
   )
   const [cartItems, setCartItems] = React.useState<OrderCartItem[]>([])
@@ -70,20 +171,42 @@ export function SellerOrderCreation({
   const [useForceConfirmed, setUseForceConfirmed] = React.useState(false)
   const [forceReasons, setForceReasons] = React.useState<string[]>([])
   const [isCreatingOrder, setIsCreatingOrder] = React.useState(false)
+  const [isCreatingSplitOrders, setIsCreatingSplitOrders] =
+    React.useState(false)
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = React.useState(false)
+  const [isSplitDialogOpen, setIsSplitDialogOpen] = React.useState(false)
+  const [isRoutingForCreate, setIsRoutingForCreate] = React.useState(false)
+  const [isRouteLoading, setIsRouteLoading] = React.useState(false)
+  const [isSplitPreviewLoading, setIsSplitPreviewLoading] =
+    React.useState(false)
+  const [splitPlan, setSplitPlan] = React.useState<SplitPlanContext | null>(
+    null
+  )
+  const [cartValidationErrors, setCartValidationErrors] = React.useState<
+    string[]
+  >([])
 
-  // ── Product Dialog State ──
+  const [productSearch, setProductSearch] = React.useState("")
+  const [selectedCategory, setSelectedCategory] = React.useState("")
+  const [productPage, setProductPage] = React.useState(1)
+  const [products, setProducts] = React.useState<RoutableProduct[]>([])
+  const [categories, setCategories] = React.useState<
+    Array<{ id: number; name: string; slug: string }>
+  >([])
+  const [hasMoreProducts, setHasMoreProducts] = React.useState(false)
+  const [isProductsLoading, setIsProductsLoading] = React.useState(false)
+  const [isLoadingMoreProducts, setIsLoadingMoreProducts] =
+    React.useState(false)
+  const [addingVariantIds, setAddingVariantIds] = React.useState<number[]>([])
   const [selectedProductId, setSelectedProductId] = React.useState<
     number | null
   >(null)
   const [isProductDialogOpen, setIsProductDialogOpen] = React.useState(false)
 
-  // ── Section visibility ──
   const [isCustomerOpen, setIsCustomerOpen] = React.useState(true)
-
-  // ── Refs ──
   const productsRef = React.useRef<HTMLDivElement>(null)
+  const debouncedProductSearch = useDebounce(productSearch, 300)
 
-  // ── Memos ──
   const localizedOrdersPath = React.useMemo(
     () =>
       ensureLocalizedPathname("/dashboards/seller/orders/new-orders", locale),
@@ -101,25 +224,60 @@ export function SellerOrderCreation({
     [locale]
   )
 
-  const formatProfitAmount = React.useCallback(
-    (value: number) => formatAmount(value, { signDisplay: "always" }),
-    [formatAmount]
+  const formatNumber = React.useCallback(
+    (value: number) => new Intl.NumberFormat(locale).format(value),
+    [locale]
   )
 
-  // ── Dictionary Refs ──
   const stepsDictionary = dictionary?.steps
   const summaryDictionary = dictionary?.summary
   const totalsDictionary = summaryDictionary?.totals
   const profitDictionary = summaryDictionary?.profit
   const buttonsDictionary = dictionary?.buttons
   const customerFormDictionary = dictionary?.customerForm
-  const productSelectionDictionary = dictionary?.productSelection
-  const productDialogDictionary = dictionary?.productDialog
   const cartTableDictionary = dictionary?.cartTable
   const notesFormDictionary = dictionary?.notesForm
   const forceConfirmDictionary = dictionary?.forceConfirm
+  const productSelectionDictionary = dictionary?.productSelection
 
-  // ── Helpers ──
+  const isBaseCustomerInfoComplete = !!(
+    baseCustomerInfo &&
+    baseCustomerInfo.name &&
+    baseCustomerInfo.phone &&
+    baseCustomerInfo.address
+  )
+
+  const hasRoute = Boolean(routeContext?.routedWarehouseId)
+  const deliveryFee = hasRoute ? (routeContext?.deliveryFee ?? 0) : 0
+  const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0)
+  const totalCostPrice = cartItems.reduce(
+    (sum, item) => sum + item.sellingPrice * item.quantity,
+    0
+  )
+  const totalSellingPrice = cartItems.reduce(
+    (sum, item) => sum + item.customPrice * item.quantity,
+    0
+  )
+  const orderGrandTotal = totalSellingPrice + deliveryFee
+  const sellerProfit = totalSellingPrice - totalCostPrice - deliveryFee
+
+  const routeItems = React.useMemo(
+    () =>
+      cartItems.map((item) => ({
+        variantAssignmentId: item.variantAssignmentId,
+        quantity: item.quantity,
+      })),
+    [cartItems]
+  )
+
+  const selectedCityId = routeContext?.cityId
+
+  const canShowProducts = isBaseCustomerInfoComplete
+  const canCreateOrder = Boolean(
+    baseCustomerInfo && selectedCityId && cartItems.length > 0
+  )
+  const splitOrderSuggestionEnabled = isSplitOrderSuggestionEnabled()
+
   const formatItemsBadge = (count: number) => {
     const badgeDict = dictionary?.steps?.products?.itemsBadge
     const template =
@@ -140,103 +298,233 @@ export function SellerOrderCreation({
     )
   }
 
-  // ── Auto-select first warehouse ──
   React.useEffect(() => {
-    if (warehouses.length > 0 && !selectedWarehouseId) {
-      setSelectedWarehouseId(warehouses[0].id)
-    }
-  }, [warehouses, selectedWarehouseId])
-
-  // ── Derived State ──
-  const isCustomerInfoComplete = !!(
-    customerInfo &&
-    customerInfo.name &&
-    customerInfo.phone &&
-    customerInfo.address &&
-    customerInfo.city
-  )
-
-  const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0)
-  const deliveryFee = customerInfo?.deliveryFee || 0
-
-  const totalCostPrice = cartItems.reduce(
-    (sum, item) => sum + item.sellingPrice * item.quantity,
-    0
-  )
-  const totalSellingPrice = cartItems.reduce(
-    (sum, item) => sum + item.customPrice * item.quantity,
-    0
-  )
-  const sellerProfit = totalSellingPrice - totalCostPrice - deliveryFee
-
-  const canShowProducts = !!(selectedWarehouseId && isCustomerInfoComplete)
-
-  // ── Auto-collapse customer when products ready ──
-  const [hasAutoCollapsed, setHasAutoCollapsed] = React.useState(false)
-  React.useEffect(() => {
-    if (canShowProducts && !hasAutoCollapsed) {
-      setHasAutoCollapsed(true)
-      setIsCustomerOpen(false)
+    if (canShowProducts && isCustomerOpen) {
       setTimeout(() => {
         productsRef.current?.scrollIntoView({
           behavior: "smooth",
           block: "start",
         })
-      }, 150)
+      }, 120)
     }
-  }, [canShowProducts, hasAutoCollapsed])
+  }, [canShowProducts, isCustomerOpen])
 
-  // ── Handlers ──
-  const handleWarehouseSelect = (warehouseId: number) => {
-    setSelectedWarehouseId(warehouseId)
-    setCartItems([])
-  }
+  React.useEffect(() => {
+    let cancelled = false
 
-  const handleCustomerInfoComplete = React.useCallback((info: CustomerInfo) => {
-    setCustomerInfo(info)
-    const isForce = info.riskDecision === "FORCE_CONFIRMED"
-    setHasForceConfirmRisk(isForce)
-    setForceReasons(info.riskReasons ?? [])
-    setUseForceConfirmed(isForce)
-    setIsConfirmed(false)
+    const loadCategories = async () => {
+      try {
+        const result = await getCategoriesForOrder()
+        if (!cancelled) {
+          setCategories(result)
+        }
+      } catch (error) {
+        console.error("Failed to load categories:", error)
+      }
+    }
+
+    void loadCategories()
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
-  const handleAddToCart = (item: OrderCartItem) => {
-    setCartItems((prev) => {
-      const idx = prev.findIndex(
-        (c) => c.variantAssignmentId === item.variantAssignmentId
+  React.useEffect(() => {
+    setProductPage(1)
+  }, [debouncedProductSearch, selectedCategory])
+
+  React.useEffect(() => {
+    if (!canShowProducts) {
+      setProducts([])
+      setHasMoreProducts(false)
+      return
+    }
+
+    let cancelled = false
+
+    const loadProducts = async () => {
+      const isInitialPage = productPage === 1
+      if (isInitialPage) {
+        setIsProductsLoading(true)
+      } else {
+        setIsLoadingMoreProducts(true)
+      }
+
+      try {
+        const result = await getSellerRoutableProductsForOrder({
+          search: debouncedProductSearch,
+          category: selectedCategory,
+          page: productPage,
+          limit: 4,
+        })
+
+        if (cancelled) return
+
+        if (isInitialPage) {
+          setProducts(result.products as RoutableProduct[])
+        } else {
+          setProducts((prev) => {
+            const existingIds = new Set(prev.map((product) => product.id))
+            const nextProducts = (result.products as RoutableProduct[]).filter(
+              (product) => !existingIds.has(product.id)
+            )
+            return [...prev, ...nextProducts]
+          })
+        }
+
+        setHasMoreProducts(
+          result.pagination.page < result.pagination.totalPages
+        )
+      } catch (error) {
+        console.error("Failed to load products:", error)
+        toast({
+          title: "Failed to load products",
+          description: "Please try again.",
+          variant: "destructive",
+        })
+      } finally {
+        if (!cancelled) {
+          setIsProductsLoading(false)
+          setIsLoadingMoreProducts(false)
+        }
+      }
+    }
+
+    void loadProducts()
+
+    return () => {
+      cancelled = true
+    }
+  }, [canShowProducts, debouncedProductSearch, selectedCategory, productPage])
+
+  const handleBaseCustomerInfoComplete = React.useCallback(
+    (info: CustomerInfo) => {
+      setBaseCustomerInfo((previous) => {
+        const merged = {
+          ...previous,
+          ...info,
+        }
+
+        return {
+          ...merged,
+          city: previous?.city ?? "",
+        }
+      })
+
+      const effectiveRiskDecision =
+        info.riskDecision ?? baseCustomerInfo?.riskDecision ?? "NORMAL"
+      const effectiveRiskReasons =
+        info.riskReasons ?? baseCustomerInfo?.riskReasons ?? []
+
+      const isForce = effectiveRiskDecision === "FORCE_CONFIRMED"
+      setHasForceConfirmRisk(isForce)
+      setForceReasons(effectiveRiskReasons)
+      setUseForceConfirmed(isForce)
+      setIsConfirmed(false)
+    },
+    [baseCustomerInfo?.riskDecision, baseCustomerInfo?.riskReasons]
+  )
+
+  const handleCitySelect = React.useCallback(
+    (cityId: number, cityName: string) => {
+      setRouteContext({
+        city: cityName,
+        cityId,
+      })
+      setSplitPlan(null)
+      setIsSplitDialogOpen(false)
+    },
+    []
+  )
+
+  const getVariantLabel = (variant: RoutableVariant) => {
+    const parts = [
+      variant.colorName,
+      variant.sizeName,
+      variant.customType && variant.customValue
+        ? `${variant.customType}: ${variant.customValue}`
+        : undefined,
+    ].filter(Boolean)
+
+    if (parts.length) {
+      return parts.join(" / ")
+    }
+
+    return variant.variantName
+  }
+
+  const handleAddVariantToCart = (
+    product: RoutableProduct,
+    variant: RoutableVariant
+  ) => {
+    const totals = {
+      quantity: Math.max(variant.quantity ?? 0, 0),
+      reserved: Math.max(variant.reservedQuantity ?? 0, 0),
+      available: Math.max(variant.availableQuantity, 0),
+    }
+
+    if (totals.available <= 0) {
+      toast({
+        title: "Out of stock",
+        description: "No available variant to add.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    setCartItems((previous) => {
+      const existingIndex = previous.findIndex(
+        (item) => item.variantAssignmentId === variant.variantAssignmentId
       )
-      if (idx >= 0) {
-        const updated = [...prev]
-        updated[idx] = {
-          ...updated[idx],
-          quantity: updated[idx].quantity + item.quantity,
-          customPrice: item.customPrice,
+
+      if (existingIndex >= 0) {
+        const existingItem = previous[existingIndex]
+        if (existingItem.quantity >= totals.available) {
+          toast({
+            title: "Stock updated",
+            description: `Maximum available quantity reached (${formatNumber(totals.available)}).`,
+            variant: "destructive",
+          })
+          return previous
+        }
+
+        const updated = [...previous]
+        updated[existingIndex] = {
+          ...existingItem,
+          quantity: existingItem.quantity + 1,
+          availableStock: totals.available,
         }
         return updated
       }
-      return [...prev, item]
+
+      return [
+        ...previous,
+        {
+          id: `${variant.variantAssignmentId}-${Date.now()}`,
+          productId: product.id,
+          variantAssignmentId: variant.variantAssignmentId,
+          warehouseStockId: 0,
+          productName: product.name,
+          variantDetails: getVariantLabel(variant),
+          productCode: product.code,
+          buyPrice: product.sellingPrice,
+          sellingPrice: product.sellingPrice,
+          customPrice: product.sellingPrice,
+          quantity: 1,
+          availableStock: totals.available,
+          addedAt: new Date(),
+          addMethod: "MANUAL",
+        },
+      ]
     })
+
+    setCartValidationErrors([])
   }
 
-  const handleRemoveFromCart = (variantAssignmentId: number) => {
-    setCartItems((prev) =>
-      prev.filter((item) => item.variantAssignmentId !== variantAssignmentId)
-    )
-  }
-
-  const handleUpdateCartItem = (
-    variantAssignmentId: number,
-    updates: Partial<OrderCartItem>
-  ) => {
-    setCartItems((prev) =>
-      prev.map((item) =>
-        item.variantAssignmentId === variantAssignmentId
-          ? { ...item, ...updates }
-          : item
-      )
-    )
-  }
+  const getVariantCartQuantity = (variantAssignmentId: number) =>
+    cartItems.find((item) => item.variantAssignmentId === variantAssignmentId)
+      ?.quantity ?? 0
 
   const handleViewProductDetails = (productId: number) => {
     setSelectedProductId(productId)
@@ -248,8 +536,313 @@ export function SellerOrderCreation({
     setIsProductDialogOpen(false)
   }
 
+  const selectedProduct = React.useMemo(
+    () => products.find((product) => product.id === selectedProductId) ?? null,
+    [products, selectedProductId]
+  )
+
+  const variantMatrix = React.useMemo(
+    () =>
+      buildVariantMatrix<VariantMatrixEntry>(
+        selectedProduct?.variants as VariantMatrixEntry[] | undefined
+      ),
+    [selectedProduct?.variants]
+  )
+
+  const orderedSizes = React.useMemo(() => {
+    if (!variantMatrix.hasVariants) {
+      return []
+    }
+
+    const selectedVariants = (selectedProduct?.variants ?? []) as Array<
+      VariantMatrixEntry & {
+        sizeName?: string | null
+      }
+    >
+
+    if (!selectedVariants.length) {
+      return variantMatrix.allSizes
+    }
+
+    const sizeOrderMap = new Map<string, number>()
+
+    selectedVariants.forEach((variant) => {
+      const sizeName = variant.sizeName ?? "Standard"
+      const sortOrder =
+        typeof variant.sizeSortOrder === "number"
+          ? variant.sizeSortOrder
+          : Number.MAX_SAFE_INTEGER
+      const existing = sizeOrderMap.get(sizeName)
+      if (existing === undefined || sortOrder < existing) {
+        sizeOrderMap.set(sizeName, sortOrder)
+      }
+    })
+
+    if (sizeOrderMap.size === 0) {
+      return variantMatrix.allSizes
+    }
+
+    const collator = new Intl.Collator(locale, {
+      sensitivity: "base",
+      usage: "sort",
+    })
+
+    return [...variantMatrix.allSizes].sort((a, b) => {
+      const orderA = sizeOrderMap.get(a) ?? Number.MAX_SAFE_INTEGER
+      const orderB = sizeOrderMap.get(b) ?? Number.MAX_SAFE_INTEGER
+      if (orderA === orderB) {
+        return collator.compare(a, b)
+      }
+      return orderA - orderB
+    })
+  }, [
+    variantMatrix.allSizes,
+    variantMatrix.hasVariants,
+    selectedProduct?.variants,
+    locale,
+  ])
+
+  const getRealtimeVariantAvailability = React.useCallback(
+    async (variantAssignmentId: number) => {
+      const stocks = await getProductVariantStock(variantAssignmentId)
+
+      const totals = stocks.reduce(
+        (acc, stock) => {
+          acc.quantity += Math.max(stock.quantity, 0)
+          acc.reserved += Math.max(stock.reservedQuantity, 0)
+          acc.available += Math.max(stock.availableQuantity, 0)
+          return acc
+        },
+        { quantity: 0, reserved: 0, available: 0 }
+      )
+
+      return totals
+    },
+    []
+  )
+
+  const validateCartAgainstDatabase = React.useCallback(async () => {
+    const nextErrors: string[] = []
+
+    for (const item of cartItems) {
+      const totals = await getRealtimeVariantAvailability(
+        item.variantAssignmentId
+      )
+      const totalAvailable = totals.available
+
+      if (totalAvailable <= 0) {
+        nextErrors.push(
+          `${item.productName} (${item.variantDetails}) is no longer available.`
+        )
+        continue
+      }
+
+      if (item.quantity > totalAvailable) {
+        nextErrors.push(
+          `${item.productName} (${item.variantDetails}) has only ${formatNumber(totalAvailable)} available, but cart has ${formatNumber(item.quantity)}.`
+        )
+      }
+    }
+
+    setCartValidationErrors(nextErrors)
+
+    return {
+      valid: nextErrors.length === 0,
+      errors: nextErrors,
+    }
+  }, [cartItems, formatNumber, getRealtimeVariantAvailability])
+
+  const runRoutePreviewForCurrentCart = React.useCallback(async () => {
+    if (!routeContext?.cityId || !routeContext.city) {
+      return {
+        ok: false,
+        error: "Please select delivery city before creating order.",
+      }
+    }
+
+    if (!routeItems.length) {
+      return {
+        ok: false,
+        error: "Please add at least one product before creating order.",
+      }
+    }
+
+    setIsRouteLoading(true)
+    try {
+      const result = await previewOrderRoute({
+        destinationCityId: routeContext.cityId,
+        sellerScoped: true,
+        items: routeItems,
+      })
+
+      if (!result.success || !result.route) {
+        setSplitPlan(null)
+        setRouteContext((previous) =>
+          previous
+            ? {
+                city: previous.city,
+                cityId: previous.cityId,
+              }
+            : null
+        )
+        return {
+          ok: false,
+          error:
+            result.error ??
+            "No eligible fulfillment warehouse can serve this city with current items.",
+        }
+      }
+
+      setRouteContext((previous) => ({
+        city: previous?.city ?? result.route.destinationCityName,
+        cityId: result.route.destinationCityId,
+        deliveryFeeId: result.route.deliveryFeeId,
+        deliveryFee: result.route.deliveryFeeAmount,
+        routedWarehouseId: result.route.warehouseId,
+        routedWarehouseName: result.route.warehouseName,
+        routedDeliveryType: result.route.deliveryType,
+        routedIsLocal: result.route.isLocal,
+        pricingPolicyId: result.route.pricingPolicyId,
+        pricingSource: result.route.pricingSource,
+      }))
+
+      setSplitPlan(null)
+
+      return { ok: true, error: null }
+    } catch (error) {
+      console.error("Failed to preview route:", error)
+      return {
+        ok: false,
+        error: "Failed to resolve route. Please try again.",
+      }
+    } finally {
+      setIsRouteLoading(false)
+    }
+  }, [routeContext?.cityId, routeContext?.city, routeItems])
+
+  const runSplitPreviewForCurrentCart = React.useCallback(async () => {
+    if (!routeContext?.cityId || !routeItems.length) {
+      setSplitPlan(null)
+      return {
+        ok: false,
+        error: "Please select city and add items before split suggestion.",
+      }
+    }
+
+    setIsSplitPreviewLoading(true)
+    try {
+      const splitPreview = await previewSplitOrderPlan({
+        destinationCityId: routeContext.cityId,
+        sellerScoped: true,
+        maxSplitOrders: 3,
+        items: cartItems.map((item) => ({
+          variantAssignmentId: item.variantAssignmentId,
+          quantity: item.quantity,
+          sellingPrice: item.customPrice,
+        })),
+      })
+
+      if (!splitPreview.success || !splitPreview.plan) {
+        setSplitPlan(null)
+        return {
+          ok: false,
+          error:
+            splitPreview.error ??
+            "No split order suggestion is available for this cart.",
+        }
+      }
+
+      setSplitPlan({
+        destinationCityId: splitPreview.plan.destinationCityId,
+        destinationCityName: splitPreview.plan.destinationCityName,
+        splitCount: splitPreview.plan.splitCount,
+        totalDeliveryFee: splitPreview.plan.totalDeliveryFee,
+        totalItemsSubtotal: splitPreview.plan.totalItemsSubtotal,
+        grandTotal: splitPreview.plan.grandTotal,
+        orders: splitPreview.plan.orders.map((order) => ({
+          warehouseId: order.warehouseId,
+          warehouseName: order.warehouseName,
+          deliveryFeeAmount: order.deliveryFeeAmount,
+          itemCount: order.itemCount,
+          itemsSubtotal: order.itemsSubtotal,
+          orderTotal: order.orderTotal,
+          items: order.items.map((line) => ({
+            variantAssignmentId: line.variantAssignmentId,
+            quantity: line.quantity,
+            sellingPrice: line.sellingPrice,
+            lineTotal: line.lineTotal,
+          })),
+        })),
+      })
+
+      return { ok: true, error: null }
+    } catch (error) {
+      console.error("Failed to preview split plan:", error)
+      setSplitPlan(null)
+      return {
+        ok: false,
+        error: "Failed to generate split order suggestion.",
+      }
+    } finally {
+      setIsSplitPreviewLoading(false)
+    }
+  }, [cartItems, routeContext?.cityId, routeItems])
+
+  React.useEffect(() => {
+    setRouteContext((previous) => {
+      if (!previous) {
+        return previous
+      }
+
+      return {
+        city: previous.city,
+        cityId: previous.cityId,
+      }
+    })
+    setSplitPlan(null)
+    setIsSplitDialogOpen(false)
+  }, [cartItems])
+
+  const handleRemoveFromCart = (variantAssignmentId: number) => {
+    setCartItems((previous) =>
+      previous.filter(
+        (item) => item.variantAssignmentId !== variantAssignmentId
+      )
+    )
+    setCartValidationErrors([])
+  }
+
+  const handleUpdateCartItem = (
+    variantAssignmentId: number,
+    updates: Partial<OrderCartItem>
+  ) => {
+    setCartItems((previous) =>
+      previous.map((item) => {
+        if (item.variantAssignmentId !== variantAssignmentId) {
+          return item
+        }
+
+        const nextQuantity =
+          typeof updates.quantity === "number"
+            ? Math.min(Math.max(updates.quantity, 1), item.availableStock)
+            : item.quantity
+
+        return {
+          ...item,
+          ...updates,
+          quantity: nextQuantity,
+        }
+      })
+    )
+    setCartValidationErrors([])
+  }
+
   const handleCreateOrder = async () => {
-    if (!selectedWarehouseId || !customerInfo || cartItems.length === 0) {
+    if (
+      !baseCustomerInfo ||
+      !routeContext?.cityId ||
+      !routeContext?.routedWarehouseId
+    ) {
       toast({
         title: dictionary?.toasts?.missingInfo?.title ?? "Missing Information",
         description:
@@ -260,27 +853,63 @@ export function SellerOrderCreation({
       return
     }
 
+    if (cartItems.length === 0) {
+      toast({
+        title: dictionary?.toasts?.missingInfo?.title ?? "Missing Information",
+        description:
+          dictionary?.toasts?.missingInfo?.description ??
+          "Please complete all required fields before creating the order.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    const stockValidation = await validateCartAgainstDatabase()
+    if (!stockValidation.valid) {
+      toast({
+        title: "Stock updated",
+        description:
+          "Some cart items changed stock availability. Please review cart errors.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    const routePreview = await runRoutePreviewForCurrentCart()
+    if (!routePreview.ok) {
+      toast({
+        title: "Routing failed",
+        description:
+          routePreview.error ??
+          "Could not resolve route for current city and cart items.",
+        variant: "destructive",
+      })
+      return
+    }
+
     setIsCreatingOrder(true)
     try {
       const orderData = {
-        warehouseId: selectedWarehouseId,
-        customerId: customerInfo.id,
+        warehouseId: routeContext.routedWarehouseId,
+        destinationCityId: routeContext.cityId,
+        customerId: baseCustomerInfo.id,
         customerInfo: {
-          phone: customerInfo.phone,
-          name: customerInfo.name,
-          address: customerInfo.address,
-          city: customerInfo.city,
-          notes: customerInfo.notes,
+          phone: baseCustomerInfo.phone,
+          name: baseCustomerInfo.name,
+          address: baseCustomerInfo.address,
+          city: routeContext.city,
+          notes: baseCustomerInfo.notes,
         },
         items: cartItems.map((item) => ({
           productId: item.productId,
           variantAssignmentId: item.variantAssignmentId,
-          warehouseStockId: item.warehouseStockId,
           quantity: item.quantity,
           sellingPrice: item.customPrice,
         })),
-        deliveryFeeId: customerInfo.deliveryFeeId || 1,
-        deliveryFeeAmount: customerInfo.deliveryFee || 0,
+        deliveryFeeId: routeContext.deliveryFeeId,
+        deliveryFeeAmount: routeContext.deliveryFee,
+        pricingPolicyId: routeContext.pricingPolicyId,
+        pricingSource: routeContext.pricingSource,
         paymentMethod: "CASH_ON_DELIVERY" as const,
         status: useForceConfirmed
           ? ("FORCE_CONFIRMED" as const)
@@ -295,6 +924,7 @@ export function SellerOrderCreation({
       if (result.success) {
         const orderNumber = result.orderNumber ?? "#"
         const totalItemsCreated = result.totalItems ?? totalItems
+
         toast({
           title:
             dictionary?.toasts?.success?.title ?? "Order Created Successfully",
@@ -305,6 +935,7 @@ export function SellerOrderCreation({
             }) ??
             `Order ${orderNumber} has been created with ${totalItemsCreated} items.`,
         })
+
         router.push(localizedOrdersPath)
       } else {
         throw new Error(result.error || "Failed to create order")
@@ -325,64 +956,170 @@ export function SellerOrderCreation({
     }
   }
 
-  // ── Computed Labels ──
-  const formattedTotalValue = formatAmount(totalSellingPrice)
-  const createButtonLabel =
-    buttonsDictionary?.create?.replace("{total}", formattedTotalValue) ??
-    `Create Order (${formattedTotalValue})`
+  const handleCreateSplitOrders = async () => {
+    if (!baseCustomerInfo || !routeContext?.cityId || !splitPlan) {
+      toast({
+        title: "Missing information",
+        description:
+          "Please complete customer details, city, and split suggestion before continuing.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    setIsCreatingSplitOrders(true)
+    try {
+      const result = await createSplitOrders({
+        destinationCityId: routeContext.cityId,
+        customerId: baseCustomerInfo.id,
+        customerInfo: {
+          phone: baseCustomerInfo.phone,
+          name: baseCustomerInfo.name,
+          address: baseCustomerInfo.address,
+          city: routeContext.city,
+          notes: baseCustomerInfo.notes,
+        },
+        items: cartItems.map((item) => ({
+          productId: item.productId,
+          variantAssignmentId: item.variantAssignmentId,
+          quantity: item.quantity,
+          sellingPrice: item.customPrice,
+        })),
+        paymentMethod: "CASH_ON_DELIVERY" as const,
+        status: useForceConfirmed
+          ? ("FORCE_CONFIRMED" as const)
+          : isConfirmed
+            ? ("CONFIRMED" as const)
+            : ("NOT_CONFIRMED" as const),
+        notes: orderNotes || undefined,
+        maxSplitOrders: 3,
+      })
+
+      if (result.success) {
+        const orderNumbers = Array.isArray(result.orderNumbers)
+          ? result.orderNumbers.join(", ")
+          : ""
+
+        toast({
+          title: "Split orders created",
+          description:
+            orderNumbers.length > 0
+              ? `Created ${result.splitCount ?? splitPlan.splitCount} orders: ${orderNumbers}`
+              : `Created ${result.splitCount ?? splitPlan.splitCount} split orders successfully.`,
+        })
+
+        setIsSplitDialogOpen(false)
+        router.push(localizedOrdersPath)
+        return
+      }
+
+      throw new Error(result.error || "Failed to create split orders")
+    } catch (error) {
+      console.error("Failed to create split orders:", error)
+      toast({
+        title: "Split order creation failed",
+        description:
+          error instanceof Error && error.message
+            ? error.message
+            : "An unexpected error occurred",
+        variant: "destructive",
+      })
+    } finally {
+      setIsCreatingSplitOrders(false)
+    }
+  }
+
+  const handleOpenCreateDialog = async () => {
+    if (!canCreateOrder) {
+      toast({
+        title: dictionary?.toasts?.missingInfo?.title ?? "Missing Information",
+        description:
+          dictionary?.toasts?.missingInfo?.description ??
+          "Please complete all required fields before creating the order.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    setIsRoutingForCreate(true)
+    const stockValidation = await validateCartAgainstDatabase()
+    if (!stockValidation.valid) {
+      setIsRoutingForCreate(false)
+      toast({
+        title: "Stock updated",
+        description:
+          "Some cart items changed stock availability. Please review cart errors.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    const routePreview = await runRoutePreviewForCurrentCart()
+    setIsRoutingForCreate(false)
+
+    if (!routePreview.ok) {
+      if (!splitOrderSuggestionEnabled) {
+        toast({
+          title: "Routing failed",
+          description:
+            routePreview.error ??
+            "Could not resolve route for current city and cart items.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      const splitPreview = await runSplitPreviewForCurrentCart()
+
+      if (splitPreview.ok) {
+        setIsSplitDialogOpen(true)
+        toast({
+          title: "Split suggestion available",
+          description:
+            "No single warehouse can fulfill this cart. Review suggested split orders.",
+        })
+        return
+      }
+
+      toast({
+        title: "Routing failed",
+        description:
+          splitPreview.error ??
+          routePreview.error ??
+          "Could not resolve route for current city and cart items.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    setIsCreateDialogOpen(true)
+  }
+
   const creatingButtonLabel = buttonsDictionary?.creating ?? "Creating Order…"
+  const createButtonLabel =
+    buttonsDictionary?.create?.replace(
+      "{total}",
+      formatAmount(orderGrandTotal)
+    ) ?? `Create Order (${formatAmount(orderGrandTotal)})`
 
   return (
     <div className="space-y-3">
-      {/* ── Warehouse — compact inline bar ── */}
-      <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3">
-        <div className="shrink-0 rounded-lg bg-primary/10 p-2">
-          <Warehouse className="h-4 w-4 text-primary" />
-        </div>
-        <Select
-          value={selectedWarehouseId?.toString() || ""}
-          onValueChange={(value) => handleWarehouseSelect(parseInt(value))}
-        >
-          <SelectTrigger className="h-9 w-auto min-w-[180px] border-0 bg-transparent shadow-none focus:ring-0">
-            <SelectValue
-              placeholder={
-                dictionary?.warehouseSelector?.placeholder ?? "Choose warehouse"
-              }
-            />
-          </SelectTrigger>
-          <SelectContent>
-            {warehouses.map((warehouse) => (
-              <SelectItem key={warehouse.id} value={warehouse.id.toString()}>
-                <div className="flex items-center gap-2">
-                  <Building2 className="h-4 w-4" />
-                  <span>{warehouse.name}</span>
-                  <span className="text-muted-foreground">
-                    ({warehouse.city})
-                  </span>
-                </div>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* ── Customer — collapsible, keeps form mounted via CSS ── */}
       <section className="overflow-hidden rounded-xl border bg-card">
         <button
           type="button"
-          onClick={() => setIsCustomerOpen((prev) => !prev)}
+          onClick={() => setIsCustomerOpen((previous) => !previous)}
           className="flex w-full items-center justify-between p-4 text-left touch-manipulation"
         >
           <div className="flex items-center gap-2.5">
             <div
               className={cn(
                 "shrink-0 rounded-full p-1.5 transition-colors",
-                isCustomerInfoComplete
+                isBaseCustomerInfoComplete
                   ? "bg-green-100 text-green-600 dark:bg-green-500/20 dark:text-green-400"
                   : "bg-primary/10 text-primary"
               )}
             >
-              {isCustomerInfoComplete ? (
+              {isBaseCustomerInfoComplete ? (
                 <CheckCircle2 className="h-4 w-4" />
               ) : (
                 <User className="h-4 w-4" />
@@ -392,13 +1129,13 @@ export function SellerOrderCreation({
               {stepsDictionary?.customer?.title?.replace(/^\d+\.\s*/, "") ??
                 "Customer Information"}
             </span>
-            {isCustomerInfoComplete && (
+            {isBaseCustomerInfoComplete && (
               <Badge
                 variant="secondary"
                 className="gap-1 border-0 bg-green-100 text-xs text-green-700 dark:bg-green-500/20 dark:text-green-400"
               >
                 <CheckCircle2 className="h-3 w-3" />
-                {customerInfo?.name}
+                {baseCustomerInfo?.name}
               </Badge>
             )}
           </div>
@@ -409,7 +1146,7 @@ export function SellerOrderCreation({
             )}
           />
         </button>
-        {/* Content stays mounted — hidden via CSS to preserve form state */}
+
         <div
           className={cn(
             "transition-all duration-200 ease-in-out",
@@ -420,17 +1157,25 @@ export function SellerOrderCreation({
         >
           <div className="border-t px-4 pb-4 pt-3">
             <CustomerInfoForm
-              warehouseId={selectedWarehouseId}
-              onCustomerInfoComplete={handleCustomerInfoComplete}
-              disabled={!selectedWarehouseId}
+              routeItems={[]}
+              onCustomerInfoComplete={handleBaseCustomerInfoComplete}
               dictionary={customerFormDictionary}
               locale={locale}
+              hideCitySelector
+              showDeliveryPreview={false}
+              initialData={
+                baseCustomerInfo
+                  ? {
+                      ...baseCustomerInfo,
+                      city: "",
+                    }
+                  : null
+              }
             />
           </div>
         </div>
       </section>
 
-      {/* ── Products ── */}
       <section ref={productsRef} className="scroll-mt-4">
         {canShowProducts ? (
           <div className="overflow-hidden rounded-xl border bg-card">
@@ -448,39 +1193,501 @@ export function SellerOrderCreation({
                 </Badge>
               )}
             </div>
-            <div className="border-t px-4 pb-4 pt-3">
-              <OrderProductGrid
-                warehouseId={selectedWarehouseId!}
-                cartItems={cartItems}
-                onViewProductDetails={handleViewProductDetails}
-                hideTotalValue
-                dictionary={productSelectionDictionary}
-                locale={locale}
-              />
+
+            <div className="space-y-4 border-t px-4 pb-4 pt-3">
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="relative flex-1">
+                  <SearchInputIcon />
+                  <Input
+                    value={productSearch}
+                    onChange={(event) => setProductSearch(event.target.value)}
+                    placeholder={
+                      productSelectionDictionary?.search?.placeholder ??
+                      "Search products by name or code..."
+                    }
+                    className="pl-9"
+                  />
+                </div>
+
+                <select
+                  value={selectedCategory || "all"}
+                  onChange={(event) =>
+                    setSelectedCategory(
+                      event.target.value === "all" ? "" : event.target.value
+                    )
+                  }
+                  className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  <option value="all">
+                    {productSelectionDictionary?.filters?.categoryPlaceholder ??
+                      "All Categories"}
+                  </option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.slug}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {isProductsLoading ? (
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+                  {Array.from({ length: 8 }).map((_, index) => (
+                    <div
+                      key={index}
+                      className="h-48 rounded-lg bg-muted animate-pulse"
+                    />
+                  ))}
+                </div>
+              ) : products.length === 0 ? (
+                <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                  {productSelectionDictionary?.emptyState?.title ??
+                    "No products found"}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+                    {products.map((product) => {
+                      return (
+                        <div
+                          key={product.id}
+                          className="group overflow-hidden rounded-lg border-2 bg-card transition-shadow duration-200 hover:shadow-md border-green-200"
+                        >
+                          <div className="relative aspect-[4/5] w-full overflow-hidden bg-gray-100">
+                            {product.image ? (
+                              <Image
+                                src={product.image}
+                                alt={product.name}
+                                fill
+                                className="object-cover transition-transform duration-300 group-hover:scale-105"
+                                sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                              />
+                            ) : (
+                              <div className="flex h-full items-center justify-center">
+                                <Package className="h-8 w-8 text-muted-foreground" />
+                              </div>
+                            )}
+                            <div className="absolute right-1.5 top-1.5">
+                              <Badge className="bg-green-500 hover:bg-green-600">
+                                {productSelectionDictionary?.statuses?.inStock
+                                  ?.badge ?? "✅ In Stock"}
+                              </Badge>
+                            </div>
+                          </div>
+
+                          <div className="space-y-1.5 p-2.5">
+                            <div>
+                              <h3
+                                className="truncate text-sm font-semibold leading-tight"
+                                title={product.name}
+                              >
+                                {product.name}
+                              </h3>
+                              <p className="text-xs text-muted-foreground">
+                                {product.code}
+                              </p>
+                            </div>
+
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="w-full"
+                              size="sm"
+                              onClick={() =>
+                                handleViewProductDetails(product.id)
+                              }
+                            >
+                              <Eye className="mr-1.5 h-3.5 w-3.5" />
+                              <span className="text-xs">
+                                {productSelectionDictionary?.buttons
+                                  ?.viewDetails ?? "View Details"}
+                              </span>
+                            </Button>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  {hasMoreProducts && (
+                    <div className="flex justify-center">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() =>
+                          setProductPage((previous) => previous + 1)
+                        }
+                        disabled={isLoadingMoreProducts}
+                      >
+                        {isLoadingMoreProducts ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Loading...
+                          </>
+                        ) : (
+                          "Load More"
+                        )}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
-            <OrderProductDialog
-              productId={selectedProductId}
-              warehouseId={selectedWarehouseId!}
-              isOpen={isProductDialogOpen}
-              onClose={handleCloseProductDialog}
-              cartItems={cartItems}
-              onAddToCart={handleAddToCart}
-              dictionary={productDialogDictionary}
-              locale={locale}
-            />
           </div>
         ) : (
           <div className="rounded-xl border border-dashed bg-muted/30 p-8 text-center">
             <Package className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" />
             <p className="text-sm text-muted-foreground">
-              {stepsDictionary?.products?.requirements ??
-                "Complete warehouse and customer info first"}
+              Complete customer information first.
             </p>
           </div>
         )}
       </section>
 
-      {/* ── Cart ── */}
+      <Dialog
+        open={isProductDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            handleCloseProductDialog()
+          }
+        }}
+      >
+        <DialogContent className="w-full max-w-[95vw] sm:max-w-5xl lg:max-w-6xl xl:max-w-7xl max-h-[90vh] overflow-hidden p-0">
+          <DialogHeader className="px-3 pt-4 sm:px-6 sm:pt-6">
+            <DialogTitle className="flex flex-wrap items-center justify-center gap-2 text-center sm:justify-start sm:text-left">
+              <ShoppingCart className="h-5 w-5" />
+              {selectedProduct
+                ? `${selectedProduct.name} - Select Variant to Order`
+                : "Loading..."}
+            </DialogTitle>
+            <DialogDescription className="text-center text-sm text-muted-foreground sm:text-left">
+              {selectedProduct
+                ? `Choose a variant of ${selectedProduct.code} to add to your order`
+                : "Loading product information..."}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="max-h-[70vh] overflow-y-auto px-2 pb-6 sm:px-6">
+            {!selectedProduct ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin" />
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {selectedProduct.image ? (
+                  <div className="relative h-24 w-24 overflow-hidden rounded-lg bg-gray-100">
+                    <Image
+                      src={selectedProduct.image}
+                      alt={selectedProduct.name}
+                      fill
+                      className="object-cover"
+                      sizes="96px"
+                    />
+                  </div>
+                ) : null}
+
+                <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                  <div className="rounded-lg border p-4">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide">
+                      Total Items
+                    </p>
+                    <p className="text-lg font-bold sm:text-2xl">
+                      {formatNumber(
+                        selectedProduct.totalQuantity ??
+                          selectedProduct.availableQuantity
+                      )}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border p-4">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide">
+                      Available
+                    </p>
+                    <p className="text-lg font-bold text-green-600 sm:text-2xl">
+                      {formatNumber(selectedProduct.availableQuantity)}
+                    </p>
+                  </div>
+                </div>
+
+                {selectedProduct.reservedQuantity ? (
+                  <Alert>
+                    <AlertDescription>
+                      {formatNumber(selectedProduct.reservedQuantity)} items
+                      reserved.
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
+
+                {isRouteLoading ? (
+                  <div className="flex items-center gap-2 rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Checking stock...
+                  </div>
+                ) : null}
+
+                <div className="space-y-2">
+                  <h4 className="text-sm font-semibold">
+                    Select Variant to Add to Order
+                  </h4>
+
+                  {!variantMatrix.hasVariants ? (
+                    <div className="py-8 text-center text-sm text-muted-foreground">
+                      No variants found for this product.
+                    </div>
+                  ) : (
+                    <div className="-mx-2 overflow-x-auto px-2 sm:mx-0 sm:px-0">
+                      <div className="min-w-max">
+                        <Table className="min-w-full border-collapse">
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead className="w-28 whitespace-nowrap bg-background text-center text-xs font-semibold sm:sticky sm:left-0 sm:z-20 sm:w-36 sm:text-sm">
+                                Color / Size
+                              </TableHead>
+                              {orderedSizes.map((size) => (
+                                <TableHead
+                                  key={size}
+                                  className="min-w-[90px] whitespace-nowrap text-center text-xs font-semibold sm:min-w-[130px] sm:text-sm"
+                                >
+                                  {size}
+                                </TableHead>
+                              ))}
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {Array.from(variantMatrix.variantsByColor.entries())
+                              .sort(([colorA], [colorB]) =>
+                                colorA.localeCompare(colorB, locale, {
+                                  sensitivity: "base",
+                                  numeric: true,
+                                })
+                              )
+                              .map(([colorName, colorEntry]) => {
+                                const colorHex = resolveVariantColorHex(
+                                  colorEntry.sample
+                                )
+
+                                return (
+                                  <TableRow key={colorName}>
+                                    <TableCell className="bg-background align-top font-medium sm:sticky sm:left-0 sm:z-10">
+                                      <div className="flex flex-col items-center gap-2 sm:gap-3">
+                                        <span
+                                          className="h-8 w-8 flex-shrink-0 rounded-full border border-border sm:h-10 sm:w-10"
+                                          style={{ backgroundColor: colorHex }}
+                                        />
+                                        <span className="text-center text-[11px] font-medium sm:text-sm">
+                                          {colorName}
+                                        </span>
+                                      </div>
+                                    </TableCell>
+
+                                    {orderedSizes.map((size) => {
+                                      const variant =
+                                        colorEntry.bySize.get(size)
+
+                                      if (!variant) {
+                                        return (
+                                          <TableCell
+                                            key={size}
+                                            className="p-2 text-center align-top sm:p-3"
+                                          >
+                                            <span className="text-xs text-muted-foreground sm:text-sm">
+                                              -
+                                            </span>
+                                          </TableCell>
+                                        )
+                                      }
+
+                                      const cartQuantity =
+                                        getVariantCartQuantity(
+                                          variant.variantAssignmentId
+                                        )
+                                      const availableQuantity = Math.max(
+                                        variant.availableQuantity,
+                                        0
+                                      )
+                                      const reservedQuantity = Math.max(
+                                        variant.reservedQuantity ?? 0,
+                                        0
+                                      )
+                                      const canAddMore =
+                                        cartQuantity < availableQuantity
+                                      const isAdding =
+                                        addingVariantIds.includes(
+                                          variant.variantAssignmentId
+                                        )
+                                      const onAddVariant = () => {
+                                        void (async () => {
+                                          const variantId =
+                                            variant.variantAssignmentId
+                                          setAddingVariantIds((previous) =>
+                                            previous.includes(variantId)
+                                              ? previous
+                                              : [...previous, variantId]
+                                          )
+                                          try {
+                                            const totals =
+                                              await getRealtimeVariantAvailability(
+                                                variantId
+                                              )
+
+                                            const refreshedAvailable = Math.max(
+                                              totals.available,
+                                              0
+                                            )
+                                            if (
+                                              refreshedAvailable !==
+                                              availableQuantity
+                                            ) {
+                                              setProducts((previousProducts) =>
+                                                previousProducts.map((entry) =>
+                                                  entry.id !==
+                                                  selectedProduct.id
+                                                    ? entry
+                                                    : {
+                                                        ...entry,
+                                                        totalQuantity:
+                                                          entry.totalQuantity !==
+                                                          undefined
+                                                            ? Math.max(
+                                                                entry.totalQuantity -
+                                                                  (variant.quantity ??
+                                                                    0) +
+                                                                  totals.quantity,
+                                                                0
+                                                              )
+                                                            : entry.totalQuantity,
+                                                        reservedQuantity:
+                                                          entry.reservedQuantity !==
+                                                          undefined
+                                                            ? Math.max(
+                                                                entry.reservedQuantity -
+                                                                  (variant.reservedQuantity ??
+                                                                    0) +
+                                                                  totals.reserved,
+                                                                0
+                                                              )
+                                                            : entry.reservedQuantity,
+                                                        availableQuantity:
+                                                          Math.max(
+                                                            entry.availableQuantity -
+                                                              variant.availableQuantity +
+                                                              refreshedAvailable,
+                                                            0
+                                                          ),
+                                                        variants:
+                                                          entry.variants.map(
+                                                            (entryVariant) =>
+                                                              entryVariant.variantAssignmentId ===
+                                                              variant.variantAssignmentId
+                                                                ? {
+                                                                    ...entryVariant,
+                                                                    quantity:
+                                                                      totals.quantity,
+                                                                    reservedQuantity:
+                                                                      totals.reserved,
+                                                                    availableQuantity:
+                                                                      refreshedAvailable,
+                                                                  }
+                                                                : entryVariant
+                                                          ),
+                                                      }
+                                                )
+                                              )
+                                            }
+
+                                            handleAddVariantToCart(
+                                              selectedProduct,
+                                              {
+                                                ...variant,
+                                                quantity: totals.quantity,
+                                                reservedQuantity:
+                                                  totals.reserved,
+                                                availableQuantity:
+                                                  refreshedAvailable,
+                                              }
+                                            )
+                                          } catch (error) {
+                                            console.error(
+                                              "Failed to add variant to cart:",
+                                              error
+                                            )
+                                            toast({
+                                              title: "Failed to add variant",
+                                              description: "Please try again.",
+                                              variant: "destructive",
+                                            })
+                                          } finally {
+                                            setAddingVariantIds((previous) =>
+                                              previous.filter(
+                                                (id) => id !== variantId
+                                              )
+                                            )
+                                          }
+                                        })()
+                                      }
+
+                                      return (
+                                        <TableCell
+                                          key={size}
+                                          className="p-2 text-center align-top sm:p-3"
+                                        >
+                                          <div className="flex flex-col gap-2">
+                                            <div className="flex flex-wrap items-center justify-center gap-2">
+                                              <Badge className="bg-black text-white px-2 py-0.5 text-[11px] font-semibold tracking-wide sm:text-xs">
+                                                {formatNumber(
+                                                  availableQuantity
+                                                )}
+                                              </Badge>
+                                              <Badge
+                                                variant="secondary"
+                                                className="px-2 py-0.5 text-[11px] font-semibold tracking-wide sm:text-xs"
+                                              >
+                                                {formatNumber(reservedQuantity)}
+                                              </Badge>
+                                            </div>
+
+                                            {cartQuantity > 0 && (
+                                              <Badge className="px-2 py-0.5 text-[11px] sm:text-xs bg-blue-500">
+                                                Cart:{" "}
+                                                {formatNumber(cartQuantity)}
+                                              </Badge>
+                                            )}
+
+                                            <Button
+                                              size="sm"
+                                              disabled={!canAddMore || isAdding}
+                                              className="w-full text-xs"
+                                              onClick={onAddVariant}
+                                            >
+                                              {isAdding ? (
+                                                <>
+                                                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                                                  Adding...
+                                                </>
+                                              ) : canAddMore ? (
+                                                "+ Add"
+                                              ) : (
+                                                "Max"
+                                              )}
+                                            </Button>
+                                          </div>
+                                        </TableCell>
+                                      )
+                                    })}
+                                  </TableRow>
+                                )
+                              })}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {cartItems.length > 0 && (
         <section className="overflow-hidden rounded-xl border bg-card">
           <div className="flex items-center gap-2.5 p-4">
@@ -497,16 +1704,55 @@ export function SellerOrderCreation({
           <div className="border-t px-4 pb-4 pt-3">
             <OrderCartTable
               items={cartItems}
-              deliveryFee={deliveryFee}
+              deliveryFee={0}
               onRemoveItem={handleRemoveFromCart}
               onUpdateItem={handleUpdateCartItem}
               dictionary={cartTableDictionary}
             />
+            {cartValidationErrors.length > 0 ? (
+              <Alert variant="destructive" className="mt-3">
+                <AlertDescription>
+                  <ul className="space-y-1 text-xs">
+                    {cartValidationErrors.map((error) => (
+                      <li key={error}>{error}</li>
+                    ))}
+                  </ul>
+                </AlertDescription>
+              </Alert>
+            ) : null}
           </div>
         </section>
       )}
 
-      {/* ── Notes + Summary + Create ── */}
+      {cartItems.length > 0 && (
+        <section className="overflow-hidden rounded-xl border bg-card p-4 space-y-3">
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <MapPin className="h-4 w-4" />
+            3. City and routing finalization
+          </div>
+
+          <CitySelector
+            warehouseId={undefined}
+            value={routeContext?.city ?? ""}
+            onSelect={(selection) => {
+              handleCitySelect(selection.cityId, selection.city)
+            }}
+            placeholder={
+              customerFormDictionary?.placeholders?.city ??
+              "Select delivery city"
+            }
+            searchPlaceholder={
+              customerFormDictionary?.citySelector?.searchPlaceholder ??
+              "Search cities..."
+            }
+            noResultsText={
+              customerFormDictionary?.citySelector?.empty ?? "No city found."
+            }
+            loadingText="Loading cities..."
+          />
+        </section>
+      )}
+
       {cartItems.length > 0 && (
         <section className="overflow-hidden rounded-xl border bg-card p-4 space-y-4">
           <OrderNotesForm
@@ -517,7 +1763,6 @@ export function SellerOrderCreation({
 
           <Separator />
 
-          {/* Summary — grid layout prevents horizontal overflow */}
           <div className="grid grid-cols-2 gap-2.5 text-sm sm:grid-cols-4">
             <div className="rounded-lg bg-muted/50 p-2.5">
               <span className="text-xs text-muted-foreground">
@@ -532,7 +1777,9 @@ export function SellerOrderCreation({
                 {totalsDictionary?.deliveryFee ?? "Delivery"}
               </span>
               <p className="font-semibold tabular-nums">
-                {formatAmount(deliveryFee)}
+                {hasRoute
+                  ? formatAmount(deliveryFee)
+                  : "Resolved at create step"}
               </p>
             </div>
             <div
@@ -552,13 +1799,13 @@ export function SellerOrderCreation({
                   sellerProfit >= 0 ? "text-green-600" : "text-red-600"
                 )}
               >
-                {formatProfitAmount(sellerProfit)}
+                {formatAmount(sellerProfit, { signDisplay: "always" })}
               </p>
             </div>
             <div className="rounded-lg bg-primary/5 p-2.5">
-              <span className="text-xs text-muted-foreground">Total</span>
+              <span className="text-xs text-muted-foreground">Grand Total</span>
               <p className="font-bold tabular-nums text-primary">
-                {formattedTotalValue}
+                {formatAmount(orderGrandTotal)}
               </p>
             </div>
           </div>
@@ -616,27 +1863,317 @@ export function SellerOrderCreation({
             </div>
           )}
 
-          {/* Create button */}
           <Button
-            onClick={handleCreateOrder}
-            disabled={isCreatingOrder || cartItems.length === 0}
+            data-testid="seller-create-order"
+            onClick={() => {
+              void handleOpenCreateDialog()
+            }}
+            disabled={
+              isCreatingOrder ||
+              isCreatingSplitOrders ||
+              isRoutingForCreate ||
+              !canCreateOrder
+            }
             size="lg"
             className="w-full touch-manipulation"
           >
-            {isCreatingOrder ? (
+            {isCreatingOrder || isRoutingForCreate ? (
               <>
                 <Loader2
                   className="mr-2 h-4 w-4 animate-spin"
                   aria-hidden="true"
                 />
-                {creatingButtonLabel}
+                {isRoutingForCreate
+                  ? "Resolving route..."
+                  : creatingButtonLabel}
               </>
             ) : (
               createButtonLabel
             )}
           </Button>
+
+          {splitOrderSuggestionEnabled && isSplitPreviewLoading ? (
+            <div className="flex items-center gap-2 rounded-md border border-dashed p-3 text-xs text-muted-foreground">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Generating split order suggestion...
+            </div>
+          ) : null}
+
+          {splitOrderSuggestionEnabled && splitPlan ? (
+            <Alert>
+              <AlertDescription className="space-y-2">
+                <p className="font-medium">
+                  Single-warehouse route is not available. Suggested split:{" "}
+                  {splitPlan.splitCount} orders.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Combined delivery fees:{" "}
+                  {formatAmount(splitPlan.totalDeliveryFee)}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsSplitDialogOpen(true)}
+                  disabled={isCreatingOrder || isCreatingSplitOrders}
+                >
+                  Review split suggestion
+                </Button>
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          <AlertDialog
+            open={isCreateDialogOpen}
+            onOpenChange={setIsCreateDialogOpen}
+          >
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Confirm order summary</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Verify customer, route, fees, and cart metrics before final
+                  order creation.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+
+              <div className="space-y-3 text-sm">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-md border p-2">
+                    <p className="text-xs text-muted-foreground">Customer</p>
+                    <p className="font-medium">
+                      {baseCustomerInfo?.name ?? "-"}
+                    </p>
+                  </div>
+                  <div className="rounded-md border p-2">
+                    <p className="text-xs text-muted-foreground">City</p>
+                    <p className="font-medium">{routeContext?.city ?? "-"}</p>
+                  </div>
+                  <div className="rounded-md border p-2">
+                    <p className="text-xs text-muted-foreground">Warehouse</p>
+                    <p className="font-medium">
+                      {routeContext?.routedWarehouseName ?? "-"}
+                    </p>
+                  </div>
+                  <div className="rounded-md border p-2">
+                    <p className="text-xs text-muted-foreground">
+                      Delivery fee
+                    </p>
+                    <p className="font-medium">{formatAmount(deliveryFee)}</p>
+                  </div>
+                </div>
+
+                <div className="rounded-md border p-2">
+                  <p className="text-xs text-muted-foreground">Items</p>
+                  <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto">
+                    {cartItems.map((item) => (
+                      <li
+                        key={item.variantAssignmentId}
+                        className="flex items-center justify-between gap-2 text-xs"
+                      >
+                        <span className="truncate">
+                          {item.quantity}x {item.productName} (
+                          {item.variantDetails})
+                        </span>
+                        <span className="font-medium">
+                          {formatAmount(item.customPrice * item.quantity)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="rounded-md border p-2">
+                    <p className="text-xs text-muted-foreground">Items Total</p>
+                    <p className="font-semibold">
+                      {formatAmount(totalSellingPrice)}
+                    </p>
+                  </div>
+                  <div className="rounded-md border p-2">
+                    <p className="text-xs text-muted-foreground">Delivery</p>
+                    <p className="font-semibold">{formatAmount(deliveryFee)}</p>
+                  </div>
+                  <div className="rounded-md border p-2">
+                    <p className="text-xs text-muted-foreground">Grand Total</p>
+                    <p className="font-semibold text-primary">
+                      {formatAmount(orderGrandTotal)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-md border p-2">
+                    <p className="text-xs text-muted-foreground">Profit</p>
+                    <p
+                      className={cn(
+                        "font-semibold",
+                        sellerProfit >= 0 ? "text-green-600" : "text-red-600"
+                      )}
+                    >
+                      {formatAmount(sellerProfit, {
+                        signDisplay: "always",
+                      })}
+                    </p>
+                  </div>
+                  <div className="rounded-md border p-2">
+                    <p className="text-xs text-muted-foreground">Items</p>
+                    <p className="font-semibold">{formatNumber(totalItems)}</p>
+                  </div>
+                </div>
+              </div>
+
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={isCreatingOrder}>
+                  Cancel
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  disabled={isCreatingOrder || isRoutingForCreate}
+                  onClick={(event) => {
+                    event.preventDefault()
+                    void (async () => {
+                      await handleCreateOrder()
+                      setIsCreateDialogOpen(false)
+                    })()
+                  }}
+                >
+                  {isCreatingOrder
+                    ? "Creating..."
+                    : isRoutingForCreate
+                      ? "Resolving route..."
+                      : "Confirm and create"}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
+          <AlertDialog
+            open={isSplitDialogOpen}
+            onOpenChange={setIsSplitDialogOpen}
+          >
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Confirm split orders</AlertDialogTitle>
+                <AlertDialogDescription>
+                  No single warehouse can fulfill this cart. This plan creates
+                  multiple orders from different warehouses.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+
+              <div className="space-y-3 text-sm">
+                <Alert className="border-amber-300 bg-amber-50 text-amber-900">
+                  <AlertDescription className="text-xs">
+                    Customer may receive separate deliveries and separate
+                    tracking updates for each split order.
+                  </AlertDescription>
+                </Alert>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-md border p-2">
+                    <p className="text-xs text-muted-foreground">City</p>
+                    <p className="font-medium">
+                      {splitPlan?.destinationCityName ??
+                        routeContext?.city ??
+                        "-"}
+                    </p>
+                  </div>
+                  <div className="rounded-md border p-2">
+                    <p className="text-xs text-muted-foreground">
+                      Split orders
+                    </p>
+                    <p className="font-medium">{splitPlan?.splitCount ?? 0}</p>
+                  </div>
+                </div>
+
+                <div className="max-h-56 space-y-2 overflow-y-auto rounded-md border p-2">
+                  {splitPlan?.orders.map((order, index) => (
+                    <div
+                      key={`${order.warehouseId}-${index}`}
+                      className="rounded-md border p-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-medium">{order.warehouseName}</p>
+                        <Badge variant="secondary">
+                          {order.itemCount} items
+                        </Badge>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Delivery: {formatAmount(order.deliveryFeeAmount)}
+                        {order.orderTotal !== null
+                          ? ` • Total: ${formatAmount(order.orderTotal)}`
+                          : ""}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="rounded-md border p-2">
+                    <p className="text-xs text-muted-foreground">Items Total</p>
+                    <p className="font-semibold">
+                      {splitPlan?.totalItemsSubtotal !== null &&
+                      splitPlan?.totalItemsSubtotal !== undefined
+                        ? formatAmount(splitPlan.totalItemsSubtotal)
+                        : "-"}
+                    </p>
+                  </div>
+                  <div className="rounded-md border p-2">
+                    <p className="text-xs text-muted-foreground">Delivery</p>
+                    <p className="font-semibold">
+                      {formatAmount(splitPlan?.totalDeliveryFee ?? 0)}
+                    </p>
+                  </div>
+                  <div className="rounded-md border p-2">
+                    <p className="text-xs text-muted-foreground">Grand Total</p>
+                    <p className="font-semibold text-primary">
+                      {splitPlan?.grandTotal !== null &&
+                      splitPlan?.grandTotal !== undefined
+                        ? formatAmount(splitPlan.grandTotal)
+                        : "-"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <AlertDialogFooter>
+                <AlertDialogCancel
+                  disabled={isCreatingSplitOrders || isRoutingForCreate}
+                >
+                  Cancel
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  disabled={isCreatingSplitOrders || isRoutingForCreate}
+                  onClick={(event) => {
+                    event.preventDefault()
+                    void handleCreateSplitOrders()
+                  }}
+                >
+                  {isCreatingSplitOrders
+                    ? "Creating split orders..."
+                    : "Confirm and create split orders"}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </section>
       )}
     </div>
+  )
+}
+
+function SearchInputIcon() {
+  return (
+    <svg
+      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
   )
 }

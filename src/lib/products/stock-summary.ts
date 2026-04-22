@@ -54,10 +54,6 @@ type ProductSummarySource = {
   name: string
   code: string
   productVariantAssignments: {
-    mainStock: {
-      quantity: number
-      reservedQuantity: number | null
-    } | null
     warehouseStocks: {
       quantity: number
       reservedQuantity: number | null
@@ -72,12 +68,6 @@ const PRODUCT_SUMMARY_SELECT = {
   productVariantAssignments: {
     where: { isActive: true },
     select: {
-      mainStock: {
-        select: {
-          quantity: true,
-          reservedQuantity: true,
-        },
-      },
       warehouseStocks: {
         select: {
           quantity: true,
@@ -95,11 +85,6 @@ function mapToProductStockSummary(
   let reservedStock = 0
 
   for (const assignment of product.productVariantAssignments) {
-    if (assignment.mainStock) {
-      totalStock += assignment.mainStock.quantity
-      reservedStock += assignment.mainStock.reservedQuantity ?? 0
-    }
-
     for (const warehouseStock of assignment.warehouseStocks) {
       totalStock += warehouseStock.quantity
       reservedStock += warehouseStock.reservedQuantity ?? 0
@@ -175,12 +160,6 @@ export async function getProductStockDetail(
               customValue: true,
             },
           },
-          mainStock: {
-            select: {
-              quantity: true,
-              reservedQuantity: true,
-            },
-          },
           warehouseStocks: {
             select: {
               quantity: true,
@@ -206,8 +185,6 @@ export async function getProductStockDetail(
   for (const assignment of product.productVariantAssignments) {
     const { productVariant } = assignment
 
-    const mainQuantity = assignment.mainStock?.quantity ?? 0
-    const mainReserved = assignment.mainStock?.reservedQuantity ?? 0
     const warehouseQuantity = assignment.warehouseStocks.reduce(
       (total, stock) => total + stock.quantity,
       0
@@ -217,8 +194,8 @@ export async function getProductStockDetail(
       0
     )
 
-    const assignmentTotal = mainQuantity + warehouseQuantity
-    const assignmentReserved = mainReserved + warehouseReserved
+    const assignmentTotal = warehouseQuantity
+    const assignmentReserved = warehouseReserved
     const availableStock = Math.max(assignmentTotal - assignmentReserved, 0)
 
     totalStock += assignmentTotal

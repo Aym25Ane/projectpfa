@@ -141,11 +141,7 @@ export function ProductInfo({
 
       {/* Product Variants - Right after cost */}
       {product.variantType !== "NONE" && product.variants.length > 0 && (
-        <ProductVariants
-          product={product}
-          dictionary={dictionary.variants}
-          locale={locale}
-        />
+        <ProductVariants product={product} dictionary={dictionary.variants} />
       )}
 
       {/* Product Essentials - Clean & Minimal */}

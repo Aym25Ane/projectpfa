@@ -1,4 +1,4 @@
-import type { DeliveryCompany, DeliveryFee, Warehouse } from "@prisma/client"
+import type { DeliveryCompany, Warehouse } from "@prisma/client"
 
 // Base delivery company type from Prisma
 export type DeliveryCompanyType = DeliveryCompany
@@ -6,7 +6,7 @@ export type DeliveryCompanyType = DeliveryCompany
 // Extended type with relations for display
 export interface DeliveryCompanyWithStats extends DeliveryCompany {
   _count: {
-    deliveryFees: number
+    cities: number
     warehouses: number
   }
 }
@@ -14,9 +14,8 @@ export interface DeliveryCompanyWithStats extends DeliveryCompany {
 // Delivery company with all relations
 export interface DeliveryCompanyWithRelations extends DeliveryCompany {
   warehouses: Pick<Warehouse, "id" | "name" | "city">[]
-  deliveryFees: DeliveryFee[]
   _count: {
-    deliveryFees: number
+    cities: number
     warehouses: number
   }
 }

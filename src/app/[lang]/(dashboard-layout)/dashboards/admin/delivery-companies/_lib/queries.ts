@@ -15,7 +15,7 @@ import { deliveryCompaniesSearchSchema } from "./validations"
 const deliveryCompanyInclude = {
   _count: {
     select: {
-      deliveryFees: true,
+      cities: true,
       warehouses: true,
     },
   },
@@ -112,7 +112,7 @@ export const getDeliveryCompanyById = cache(
           },
           _count: {
             select: {
-              deliveryFees: true,
+              cities: true,
               warehouses: true,
             },
           },
@@ -137,7 +137,7 @@ export const getDeliveryCompaniesForSelect = cache(async () => {
         name: true,
         code: true,
         _count: {
-          select: { deliveryFees: true },
+          select: { cities: true },
         },
       },
       orderBy: { name: "asc" },
@@ -157,7 +157,7 @@ export const getDeliveryCompanyStats = cache(async () => {
       await Promise.all([
         db.deliveryCompany.count(),
         db.deliveryCompany.count({ where: { isActive: true } }),
-        db.deliveryFee.count(),
+        db.deliveryCompanyCity.count({ where: { isActive: true } }),
         db.warehouse.count({
           where: { deliveryCompanyId: { not: null } },
         }),
@@ -242,7 +242,7 @@ export const getActiveDeliveryCompanies = cache(async () => {
         code: true,
         logo: true,
         _count: {
-          select: { deliveryFees: true },
+          select: { cities: true },
         },
       },
       orderBy: { name: "asc" },

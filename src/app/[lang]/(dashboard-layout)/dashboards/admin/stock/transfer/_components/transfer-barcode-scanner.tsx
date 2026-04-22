@@ -86,8 +86,9 @@ export function TransferBarcodeScanner() {
 
         if (result.success && result.item) {
           // Add to cart (moves to top if already exists)
-          const { isNew, newQuantity, hitLimit } =
-            addToCartFromScan(result.item)
+          const { isNew, newQuantity, hitLimit } = addToCartFromScan(
+            result.item
+          )
 
           if (hitLimit) {
             return {
@@ -99,7 +100,7 @@ export function TransferBarcodeScanner() {
               isDuplicate: !isNew,
               hitLimit: true,
               newQuantity,
-              error: `Stock limit reached — only ${result.item.availableStock} available in main stock`,
+              error: `Stock limit reached — only ${result.item.availableStock} available in main warehouse`,
               timestamp: Date.now(),
             }
           }
@@ -170,7 +171,7 @@ export function TransferBarcodeScanner() {
         }
       } else if (result.hitLimit) {
         toast.warning(`Stock limit reached — ${result.productName}`, {
-          description: `${result.variantName} • max ${result.newQuantity} in main stock`,
+          description: `${result.variantName} • max ${result.newQuantity} in main warehouse`,
           duration: 3500,
         })
       } else {
@@ -299,10 +300,7 @@ export function TransferBarcodeScanner() {
           </div>
           <div className="flex items-center gap-2">
             {queueLength > 0 && (
-              <Badge
-                variant="secondary"
-                className="tabular-nums animate-pulse"
-              >
+              <Badge variant="secondary" className="tabular-nums animate-pulse">
                 <Loader2 className="h-3 w-3 mr-1 animate-spin" />
                 {queueLength} in queue
               </Badge>

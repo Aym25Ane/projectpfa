@@ -25,8 +25,6 @@ export async function getProductById(id: number) {
                     customType: true,
                   },
                 },
-                // Include assignment-level relationships
-                mainStock: true,
                 warehouseStocks: {
                   include: {
                     warehouse: true,
@@ -131,7 +129,6 @@ export async function getProductStockSummary(productId: number) {
             },
           },
         },
-        mainStock: true,
         warehouseStocks: {
           include: {
             warehouse: true,
@@ -149,12 +146,6 @@ export async function getProductStockSummary(productId: number) {
     const uniqueWarehouses = new Set<number>()
 
     stockData.forEach((assignment) => {
-      // Count main stock
-      if (assignment.mainStock) {
-        totalStock += assignment.mainStock.quantity
-        totalReserved += assignment.mainStock.reservedQuantity || 0
-      }
-
       // Count warehouse stocks
       assignment.warehouseStocks.forEach((warehouseStock) => {
         totalStock += warehouseStock.quantity

@@ -23,25 +23,33 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { lookupCustomerByPhone } from "../_lib/actions"
-import { calculateDeliveryFee } from "../_lib/delivery-utils"
+import { lookupCustomerByPhone, previewOrderRoute } from "../_lib/actions"
 import { customerInfoSchema } from "../_lib/validations"
 import { CitySelector } from "./city-selector"
 
 interface CustomerInfoFormProps {
   warehouseId?: number
+  routeItems?: Array<{
+    variantAssignmentId: number
+    quantity: number
+  }>
   onCustomerInfoComplete: (customerInfo: CustomerInfo) => void
   disabled?: boolean
   initialData?: CustomerInfo | null
+  hideCitySelector?: boolean
+  showDeliveryPreview?: boolean
   dictionary?: SellerDashboardDictionary["orders"]["create"]["customerForm"]
   locale?: LocaleType
 }
 
 export function CustomerInfoForm({
   warehouseId,
+  routeItems = [],
   onCustomerInfoComplete,
   disabled = false,
   initialData = null,
+  hideCitySelector = false,
+  showDeliveryPreview = true,
   dictionary,
   locale,
 }: CustomerInfoFormProps) {
@@ -54,8 +62,13 @@ export function CustomerInfoForm({
   const [currentDeliveryFee, setCurrentDeliveryFee] = React.useState<{
     fee: number
     deliveryFeeId?: number
+    cityId?: number
+    routedWarehouseId?: number
+    routedWarehouseName?: string
     isLocal: boolean
     deliveryType: "LOCAL" | "INTER_CITY"
+    pricingPolicyId?: number | null
+    pricingSource?: "CITY_POLICY" | "CITY_WAREHOUSE_OVERRIDE"
   } | null>(null)
 
   const resolvedLocale = locale ?? "en"
@@ -141,6 +154,7 @@ export function CustomerInfoForm({
         setCurrentDeliveryFee({
           fee: initialData.deliveryFee,
           deliveryFeeId: initialData.deliveryFeeId,
+          cityId: initialData.cityId,
           isLocal: true, // We'll determine this properly later if needed
           deliveryType: "LOCAL", // Default for edit
         })
@@ -158,72 +172,100 @@ export function CustomerInfoForm({
 
   // Handle city selection and delivery fee calculation
   const handleCitySelect = React.useCallback(
-    async (cityName: string) => {
+    async (selection: { city: string; cityId: number }) => {
+      const cityName = selection.city
       form.setValue("city", cityName)
 
-      if (warehouseId && cityName) {
-        try {
-          const deliveryFeeResult = await calculateDeliveryFee(
-            warehouseId,
-            cityName
-          )
+      if (!cityName) {
+        setCurrentDeliveryFee(null)
+        return
+      }
 
-          if (deliveryFeeResult) {
-            setCurrentDeliveryFee({
-              fee: deliveryFeeResult.fee,
-              deliveryFeeId: deliveryFeeResult.deliveryFeeId,
-              isLocal: deliveryFeeResult.isLocal,
-              deliveryType: deliveryFeeResult.deliveryType,
-            })
+      try {
+        const routeResult = await previewOrderRoute({
+          destinationCityId: selection.cityId,
+          preferredWarehouseId: warehouseId,
+          sellerScoped: true,
+          items: routeItems,
+        })
 
-            // Check if form is complete and notify parent
-            const formData = form.getValues()
-            if (
-              formData.name &&
-              formData.phone &&
-              formData.address &&
-              cityName
-            ) {
-              const customerData = {
-                id: customer?.id,
-                name: formData.name,
-                phone: formData.phone,
-                address: formData.address,
-                city: cityName,
-                notes: "",
-                deliveryFeeId: deliveryFeeResult.deliveryFeeId,
-                deliveryFee: deliveryFeeResult.fee,
-                riskDecision: customer?.riskDecision,
-                riskReasons: customer?.riskReasons,
-              }
-              onCustomerInfoCompleteRef.current(customerData)
-            }
-          } else {
-            setCurrentDeliveryFee(null)
-            toast.error(
-              messagesDictionary?.noDeliveryFee ??
-                "No delivery fee found for this city"
-            )
-          }
-        } catch (error) {
-          console.error("Error calculating delivery fee:", error)
+        if (routeResult.success && routeResult.route) {
+          setCurrentDeliveryFee({
+            fee: routeResult.route.deliveryFeeAmount,
+            deliveryFeeId: routeResult.route.deliveryFeeId,
+            cityId: routeResult.route.destinationCityId,
+            routedWarehouseId: routeResult.route.warehouseId,
+            routedWarehouseName: routeResult.route.warehouseName,
+            isLocal: routeResult.route.isLocal,
+            deliveryType: routeResult.route.deliveryType,
+            pricingPolicyId: routeResult.route.pricingPolicyId,
+            pricingSource: routeResult.route.pricingSource,
+          })
+        } else {
+          setCurrentDeliveryFee(null)
           toast.error(
-            messagesDictionary?.calculateDeliveryFailed ??
-              "Failed to calculate delivery fee"
+            routeResult.error ??
+              messagesDictionary?.noDeliveryFee ??
+              "No delivery fee found for this city"
           )
         }
+      } catch (error) {
+        console.error("Error calculating delivery fee:", error)
+        setCurrentDeliveryFee(null)
+        toast.error(
+          messagesDictionary?.calculateDeliveryFailed ??
+            "Failed to calculate delivery fee"
+        )
       }
     },
     [
       warehouseId,
-      customer?.id,
-      customer?.riskDecision,
-      customer?.riskReasons,
+      routeItems,
       form,
       messagesDictionary?.noDeliveryFee,
       messagesDictionary?.calculateDeliveryFailed,
     ]
   )
+
+  React.useEffect(() => {
+    const cityId = currentDeliveryFee?.cityId
+    if (!cityId) return
+
+    let cancelled = false
+
+    const refreshRoute = async () => {
+      const routeResult = await previewOrderRoute({
+        destinationCityId: cityId,
+        preferredWarehouseId: warehouseId,
+        sellerScoped: true,
+        items: routeItems,
+      })
+
+      if (cancelled) return
+
+      if (routeResult.success && routeResult.route) {
+        setCurrentDeliveryFee({
+          fee: routeResult.route.deliveryFeeAmount,
+          deliveryFeeId: routeResult.route.deliveryFeeId,
+          cityId: routeResult.route.destinationCityId,
+          routedWarehouseId: routeResult.route.warehouseId,
+          routedWarehouseName: routeResult.route.warehouseName,
+          isLocal: routeResult.route.isLocal,
+          deliveryType: routeResult.route.deliveryType,
+          pricingPolicyId: routeResult.route.pricingPolicyId,
+          pricingSource: routeResult.route.pricingSource,
+        })
+      } else {
+        setCurrentDeliveryFee(null)
+      }
+    }
+
+    void refreshRoute()
+
+    return () => {
+      cancelled = true
+    }
+  }, [currentDeliveryFee?.cityId, warehouseId, routeItems])
 
   // Handle phone lookup
   const handlePhoneLookup = React.useCallback(async () => {
@@ -312,28 +354,27 @@ export function CustomerInfoForm({
 
   React.useEffect(() => {
     if (disabled) return
+    if (!watchedName || !watchedPhone || !watchedAddress) return
 
-    if (
-      watchedName &&
-      watchedPhone &&
-      watchedAddress &&
-      watchedCity &&
-      currentDeliveryFee &&
-      typeof currentDeliveryFee.deliveryFeeId === "number"
-    ) {
-      onCustomerInfoCompleteRef.current({
-        id: customer?.id,
-        name: watchedName,
-        phone: watchedPhone,
-        address: watchedAddress,
-        city: watchedCity,
-        notes: "",
-        deliveryFeeId: currentDeliveryFee.deliveryFeeId,
-        deliveryFee: currentDeliveryFee.fee,
-        riskDecision: customer?.riskDecision,
-        riskReasons: customer?.riskReasons,
-      })
-    }
+    onCustomerInfoCompleteRef.current({
+      id: customer?.id,
+      name: watchedName,
+      phone: watchedPhone,
+      address: watchedAddress,
+      city: watchedCity ?? "",
+      cityId: currentDeliveryFee?.cityId,
+      notes: "",
+      deliveryFeeId: currentDeliveryFee?.deliveryFeeId,
+      deliveryFee: currentDeliveryFee?.fee,
+      routedWarehouseId: currentDeliveryFee?.routedWarehouseId,
+      routedWarehouseName: currentDeliveryFee?.routedWarehouseName,
+      routedDeliveryType: currentDeliveryFee?.deliveryType,
+      routedIsLocal: currentDeliveryFee?.isLocal,
+      pricingPolicyId: currentDeliveryFee?.pricingPolicyId,
+      pricingSource: currentDeliveryFee?.pricingSource,
+      riskDecision: customer?.riskDecision,
+      riskReasons: customer?.riskReasons,
+    })
   }, [
     watchedName,
     watchedPhone,
@@ -531,87 +572,101 @@ export function CustomerInfoForm({
             />
 
             <div className="space-y-3">
-              <FormField
-                control={form.control}
-                name="city"
-                render={({ field }) => (
-                  <FormItem className="flex flex-col">
-                    <FormLabel>{labels?.city ?? "Delivery City"}</FormLabel>
-                    <FormControl>
-                      <CitySelector
-                        warehouseId={warehouseId}
-                        value={field.value}
-                        onSelect={(cityName) => handleCitySelect(cityName)}
-                        disabled={disabled}
-                        placeholder={
-                          placeholders?.city ?? "Select delivery city"
-                        }
-                        searchPlaceholder={
-                          citySelectorDictionary?.searchPlaceholder ??
-                          "Search cities..."
-                        }
-                        noResultsText={
-                          citySelectorDictionary?.empty ?? "No city found."
-                        }
-                        loadingText="Loading cities..."
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {!hideCitySelector ? (
+                <>
+                  <FormField
+                    control={form.control}
+                    name="city"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-col">
+                        <FormLabel>{labels?.city ?? "Delivery City"}</FormLabel>
+                        <FormControl>
+                          <CitySelector
+                            warehouseId={warehouseId}
+                            value={field.value}
+                            onSelect={handleCitySelect}
+                            disabled={disabled}
+                            placeholder={
+                              placeholders?.city ?? "Select delivery city"
+                            }
+                            searchPlaceholder={
+                              citySelectorDictionary?.searchPlaceholder ??
+                              "Search cities..."
+                            }
+                            noResultsText={
+                              citySelectorDictionary?.empty ?? "No city found."
+                            }
+                            loadingText="Loading cities..."
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-              {/* Delivery Fee Display - Under City Field */}
-              {form.watch("city") && currentDeliveryFee && (
-                <div className="rounded-lg border p-3 bg-muted/50">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h4 className="font-medium">
-                        {formatTemplate(deliveryDictionary?.title, {
-                          city: form.watch("city") ?? "",
-                        }) ?? `Delivery to ${form.watch("city")}`}
-                      </h4>
-                      <p className="text-sm text-muted-foreground">
-                        {currentDeliveryFee.isLocal ? (
-                          <>
-                            <span className="text-green-600 font-medium">
-                              {deliveryDictionary?.local ?? "Local delivery"}
-                            </span>
-                            <span className="text-xs ml-1">
-                              {deliveryDictionary?.localHint ??
-                                "(same city as warehouse)"}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="text-blue-600 font-medium">
-                            {deliveryDictionary?.intercity ??
-                              "Inter-city delivery"}
-                          </span>
-                        )}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <Badge
-                        variant={
-                          currentDeliveryFee.isLocal ? "default" : "secondary"
-                        }
-                      >
-                        {formatCurrency(currentDeliveryFee.fee, {
-                          locale: resolvedLocale,
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
-                      </Badge>
-                      {currentDeliveryFee.isLocal && (
-                        <p className="text-xs text-green-600 mt-1">
-                          {deliveryDictionary?.localNote ??
-                            "Local rate applied"}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
+                  {/* Delivery Fee Display - Under City Field */}
+                  {showDeliveryPreview &&
+                    form.watch("city") &&
+                    currentDeliveryFee && (
+                      <div className="rounded-lg border p-3 bg-muted/50">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h4 className="font-medium">
+                              {formatTemplate(deliveryDictionary?.title, {
+                                city: form.watch("city") ?? "",
+                              }) ?? `Delivery to ${form.watch("city")}`}
+                            </h4>
+                            <p className="text-sm text-muted-foreground">
+                              {currentDeliveryFee.isLocal ? (
+                                <>
+                                  <span className="text-green-600 font-medium">
+                                    {deliveryDictionary?.local ??
+                                      "Local delivery"}
+                                  </span>
+                                  <span className="text-xs ml-1">
+                                    {deliveryDictionary?.localHint ??
+                                      "(same city as warehouse)"}
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="text-blue-600 font-medium">
+                                  {deliveryDictionary?.intercity ??
+                                    "Inter-city delivery"}
+                                </span>
+                              )}
+                              {currentDeliveryFee.routedWarehouseName ? (
+                                <span className="text-xs ml-1 text-muted-foreground">
+                                  via {currentDeliveryFee.routedWarehouseName}
+                                </span>
+                              ) : null}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <Badge
+                              variant={
+                                currentDeliveryFee.isLocal
+                                  ? "default"
+                                  : "secondary"
+                              }
+                            >
+                              {formatCurrency(currentDeliveryFee.fee, {
+                                locale: resolvedLocale,
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })}
+                            </Badge>
+                            {currentDeliveryFee.isLocal && (
+                              <p className="text-xs text-green-600 mt-1">
+                                {deliveryDictionary?.localNote ??
+                                  "Local rate applied"}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                </>
+              ) : null}
             </div>
           </div>
         </Form>

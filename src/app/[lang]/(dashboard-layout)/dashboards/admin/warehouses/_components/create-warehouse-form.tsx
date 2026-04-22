@@ -7,6 +7,7 @@ import type * as React from "react"
 import type { UseFormReturn } from "react-hook-form"
 import type { CreateWarehouseSchema } from "../_lib/validations"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Form,
   FormControl,
@@ -25,8 +26,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Checkbox } from "@/components/ui/checkbox"
-import { getDeliveryCompaniesForSelect } from "../_lib/actions"
+import {
+  findWarehouseNameConflicts,
+  getDeliveryCompaniesForSelect,
+} from "../_lib/actions"
 import { getAvailableManagers } from "../_lib/queries"
 
 interface DeliveryCompanyOption {
@@ -34,12 +37,14 @@ interface DeliveryCompanyOption {
   name: string
   code: string
   _count: {
-    deliveryFees: number
+    cities: number
   }
 }
 
-interface CreateWarehouseFormProps
-  extends Omit<React.ComponentPropsWithRef<"form">, "onSubmit"> {
+interface CreateWarehouseFormProps extends Omit<
+  React.ComponentPropsWithRef<"form">,
+  "onSubmit"
+> {
   children: React.ReactNode
   form: UseFormReturn<CreateWarehouseSchema>
   onSubmit: (data: CreateWarehouseSchema) => void
@@ -56,6 +61,16 @@ export function CreateWarehouseForm({
   const [deliveryCompanies, setDeliveryCompanies] = useState<
     DeliveryCompanyOption[]
   >([])
+  const [nameConflicts, setNameConflicts] = useState<
+    Array<{
+      id: number
+      city: string
+      isSystem: boolean
+      systemType: string | null
+      isActive: boolean
+    }>
+  >([])
+  const [lastCheckedName, setLastCheckedName] = useState("")
 
   useEffect(() => {
     const fetchData = async () => {
@@ -82,6 +97,34 @@ export function CreateWarehouseForm({
     description: manager.email,
   }))
 
+  const warehouseName = form.watch("name")
+
+  useEffect(() => {
+    const normalized = warehouseName?.trim() ?? ""
+    if (!normalized || normalized === lastCheckedName) {
+      return
+    }
+
+    const timeout = setTimeout(() => {
+      void findWarehouseNameConflicts({ name: normalized }).then((result) => {
+        if (!result.error) {
+          setNameConflicts(
+            (result.data ?? []).map((row) => ({
+              id: row.id,
+              city: row.city,
+              isSystem: row.isSystem,
+              systemType: row.systemType ?? null,
+              isActive: row.isActive,
+            }))
+          )
+          setLastCheckedName(normalized)
+        }
+      })
+    }, 250)
+
+    return () => clearTimeout(timeout)
+  }, [warehouseName, lastCheckedName])
+
   return (
     <Form {...form}>
       <form
@@ -97,6 +140,17 @@ export function CreateWarehouseForm({
               <FormControl>
                 <Input placeholder="Main Warehouse" {...field} />
               </FormControl>
+              {nameConflicts.length > 0 ? (
+                <FormDescription className="text-amber-600 dark:text-amber-400">
+                  Same name already exists:{" "}
+                  {nameConflicts
+                    .map(
+                      (conflict) =>
+                        `${conflict.isSystem ? "[SYSTEM] " : ""}${conflict.city} (#${conflict.id})`
+                    )
+                    .join(", ")}
+                </FormDescription>
+              ) : null}
               <FormMessage />
             </FormItem>
           )}
@@ -125,6 +179,31 @@ export function CreateWarehouseForm({
               <FormControl>
                 <Input placeholder="New York" {...field} />
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="routingPriority"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Routing Priority</FormLabel>
+              <FormControl>
+                <Input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={field.value}
+                  onChange={(event) =>
+                    field.onChange(Number(event.target.value))
+                  }
+                />
+              </FormControl>
+              <FormDescription>
+                Lower value means higher fallback routing priority.
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -185,8 +264,7 @@ export function CreateWarehouseForm({
                         <Truck className="h-4 w-4 text-muted-foreground" />
                         <span>{company.name}</span>
                         <span className="text-xs text-muted-foreground">
-                          ({company.code}) - {company._count.deliveryFees}{" "}
-                          cities
+                          ({company.code}) - {company._count.cities} cities
                         </span>
                       </div>
                     </SelectItem>
@@ -210,7 +288,9 @@ export function CreateWarehouseForm({
               <FormControl>
                 <Checkbox
                   checked={field.value}
-                  onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+                  onCheckedChange={(checked) =>
+                    field.onChange(Boolean(checked))
+                  }
                 />
               </FormControl>
               <div className="space-y-1 leading-none">

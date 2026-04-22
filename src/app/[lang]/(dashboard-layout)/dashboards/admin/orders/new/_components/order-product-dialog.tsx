@@ -625,6 +625,7 @@ export function OrderProductDialog({
                                             )}
 
                                             <Button
+                                              data-testid={`variant-add-${variant.variantAssignmentId}`}
                                               size="sm"
                                               onClick={() =>
                                                 handleAddVariant(variant)

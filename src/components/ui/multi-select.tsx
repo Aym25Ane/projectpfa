@@ -4,6 +4,7 @@ import * as React from "react"
 import { Check, ChevronsUpDown, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -25,6 +26,7 @@ interface MultiSelectOption {
   value: string
   description?: string
   color?: string // Add color support for hex codes
+  badge?: string
 }
 
 interface MultiSelectProps {
@@ -63,7 +65,9 @@ export function MultiSelect({
     }
   }
 
-  const selectables = options.filter((option) => !selected.includes(option.value))
+  const selectables = options.filter(
+    (option) => !selected.includes(option.value)
+  )
 
   return (
     <Popover open={open} onOpenChange={setOpen} modal={false}>
@@ -122,12 +126,12 @@ export function MultiSelect({
           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContentWithoutPortal className="w-full p-0" onOpenAutoFocus={(e) => e.preventDefault()}>
+      <PopoverContentWithoutPortal
+        className="w-full p-0"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
         <Command className={className}>
-          <CommandInput
-            placeholder="Search..."
-            onKeyDown={handleKeyDown}
-          />
+          <CommandInput placeholder="Search..." onKeyDown={handleKeyDown} />
           <CommandList>
             <CommandEmpty>No item found.</CommandEmpty>
             <CommandGroup className="max-h-64 overflow-auto">
@@ -142,18 +146,20 @@ export function MultiSelect({
                   <Check
                     className={cn(
                       "mr-2 h-4 w-4",
-                      selected.includes(option.value) ? "opacity-100" : "opacity-0"
+                      selected.includes(option.value)
+                        ? "opacity-100"
+                        : "opacity-0"
                     )}
                   />
-                  <div className="flex items-center gap-2 flex-1">
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
                     {option.color && (
-                      <div 
+                      <div
                         className="w-4 h-4 rounded-full border border-border flex-shrink-0"
                         style={{ backgroundColor: option.color }}
                       />
                     )}
-                    <div className="flex flex-col">
-                      <span>{option.label}</span>
+                    <div className="flex min-w-0 flex-col">
+                      <span className="truncate">{option.label}</span>
                       {option.description && (
                         <span className="text-xs text-muted-foreground">
                           {option.description}
@@ -161,6 +167,11 @@ export function MultiSelect({
                       )}
                     </div>
                   </div>
+                  {option.badge ? (
+                    <Badge variant="outline" className="ml-2 text-[10px]">
+                      {option.badge}
+                    </Badge>
+                  ) : null}
                 </CommandItem>
               ))}
             </CommandGroup>

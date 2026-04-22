@@ -81,7 +81,6 @@ export function VariantManagementSection({
         assignment._count.stockMovements > 0,
       relationCounts: {
         barcodes: assignment._count.barcodes,
-        mainStock: assignment.mainStock ? 1 : 0,
         warehouseStocks: assignment._count.warehouseStocks,
         purchases: assignment._count.purchases,
         orderItems: assignment._count.orderItems,
@@ -272,7 +271,6 @@ export function VariantManagementSection({
     const items = []
     if (relations.barcodes > 0)
       items.push(`${relations.barcodes} ${vmDict.relationLabels.barcodes}`)
-    if (relations.mainStock > 0) items.push(vmDict.relationLabels.mainStock)
     if (relations.warehouseStocks > 0)
       items.push(
         `${relations.warehouseStocks} ${vmDict.relationLabels.warehouseStocks}`

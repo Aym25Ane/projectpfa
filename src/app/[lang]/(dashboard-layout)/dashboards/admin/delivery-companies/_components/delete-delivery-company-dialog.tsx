@@ -1,7 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
+import { Archive, Loader2 } from "lucide-react"
 
 import type { DeliveryCompanyWithStats } from "../types"
 
@@ -15,7 +16,22 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { deleteDeliveryCompany } from "../_lib/actions"
+import { Button } from "@/components/ui/button"
+import {
+  archiveDeliveryCompanies,
+  deleteDeliveryCompany,
+  getDeliveryCompanyDeletionImpact,
+} from "../_lib/actions"
+
+type DeliveryCompanyDeletionImpact = {
+  id: number
+  name: string
+  code: string
+  isActive: boolean
+  isInternal: boolean
+  blockingReasons: string[]
+  canHardDelete: boolean
+}
 
 interface DeleteDeliveryCompanyDialogProps {
   open: boolean
@@ -33,9 +49,64 @@ export function DeleteDeliveryCompanyDialog({
   onSuccess,
 }: DeleteDeliveryCompanyDialogProps) {
   const [isLoading, setIsLoading] = useState(false)
+  const [isArchiveLoading, setIsArchiveLoading] = useState(false)
+  const [isImpactLoading, setIsImpactLoading] = useState(false)
+  const [impact, setImpact] = useState<DeliveryCompanyDeletionImpact[]>([])
 
   const isMultiple = companies && companies.length > 1
   const isSingle = company && !isMultiple
+
+  const targetCompanies = useMemo(() => {
+    if (isMultiple && companies) {
+      return companies
+    }
+    if (company) {
+      return [company]
+    }
+    return []
+  }, [company, companies, isMultiple])
+
+  const hardDeleteBlocked = impact.some((entry) => !entry.canHardDelete)
+
+  useEffect(() => {
+    if (!open || targetCompanies.length === 0) {
+      setImpact([])
+      setIsImpactLoading(false)
+      return
+    }
+
+    let cancelled = false
+    setIsImpactLoading(true)
+
+    void getDeliveryCompanyDeletionImpact({
+      ids: targetCompanies.map((entry) => entry.id),
+    })
+      .then((result) => {
+        if (cancelled) return
+
+        if (!result.success) {
+          toast.error(result.error || "Failed to load dependency impact")
+          setImpact([])
+          return
+        }
+
+        setImpact((result.data as DeliveryCompanyDeletionImpact[]) ?? [])
+      })
+      .catch((error) => {
+        if (cancelled) return
+        console.error("Failed to load delivery company deletion impact", error)
+        toast.error("Failed to load dependency impact")
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsImpactLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [open, targetCompanies])
 
   async function handleDelete() {
     setIsLoading(true)
@@ -90,6 +161,31 @@ export function DeleteDeliveryCompanyDialog({
     }
   }
 
+  async function handleArchive() {
+    setIsArchiveLoading(true)
+
+    try {
+      const ids = targetCompanies.map((entry) => entry.id)
+      const result = await archiveDeliveryCompanies(ids)
+
+      if (!result.success) {
+        toast.error(result.error || "Failed to archive delivery companies")
+        return
+      }
+
+      toast.success(
+        `${result.data?.count ?? ids.length} compan${(result.data?.count ?? ids.length) === 1 ? "y" : "ies"} archived`
+      )
+      onOpenChange(false)
+      onSuccess?.()
+    } catch (error) {
+      toast.error("Something went wrong")
+      console.error("Archive delivery company error:", error)
+    } finally {
+      setIsArchiveLoading(false)
+    }
+  }
+
   const getTitle = () => {
     if (isMultiple) {
       return `Delete ${companies?.length} delivery companies?`
@@ -110,15 +206,44 @@ export function DeleteDeliveryCompanyDialog({
       if (company._count.warehouses > 0) {
         return `Cannot delete "${company.name}" because it is assigned to ${company._count.warehouses} warehouse(s). Please unassign it first.`
       }
-      return `Are you sure you want to delete "${company.name}"? This will also delete all ${company._count.deliveryFees} cities associated with it. This action cannot be undone.`
+      const citiesCount = company._count.cities
+      return `Are you sure you want to delete "${company.name}"? This will also delete all ${citiesCount} cities associated with it. This action cannot be undone.`
     }
 
     return "Are you sure you want to delete this delivery company? This action cannot be undone."
   }
 
-  const hasWarehousesError = company && company._count.warehouses > 0
-  const hasAnyWarehousesError = companies?.some((c) => c._count.warehouses > 0)
-  const canDelete = !hasWarehousesError && !hasAnyWarehousesError
+  const dependencyPreview = (
+    <div className="mt-2 max-h-40 space-y-2 overflow-y-auto rounded-md border p-2 text-xs">
+      {isImpactLoading ? (
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          Checking dependencies...
+        </div>
+      ) : impact.length === 0 ? (
+        <p className="text-muted-foreground">
+          No dependency information available.
+        </p>
+      ) : (
+        impact.map((entry) => (
+          <div key={entry.id} className="space-y-1">
+            <p className="font-medium">
+              {entry.name} ({entry.code})
+            </p>
+            {entry.canHardDelete ? (
+              <p className="text-emerald-700">
+                No blocking dependencies found.
+              </p>
+            ) : (
+              <p className="text-amber-700">
+                {entry.blockingReasons.join(", ")}
+              </p>
+            )}
+          </div>
+        ))
+      )}
+    </div>
+  )
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -126,15 +251,28 @@ export function DeleteDeliveryCompanyDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>{getTitle()}</AlertDialogTitle>
           <AlertDialogDescription>{getDescription()}</AlertDialogDescription>
+          {dependencyPreview}
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleArchive}
+            disabled={isLoading || isArchiveLoading}
+          >
+            {(isArchiveLoading || isImpactLoading) && (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            )}
+            <Archive className="mr-2 h-4 w-4" />
+            Archive Instead
+          </Button>
           <AlertDialogAction
             onClick={handleDelete}
-            disabled={isLoading || !canDelete}
+            disabled={isLoading || isArchiveLoading || hardDeleteBlocked}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            {isLoading ? "Deleting..." : "Delete"}
+            {isLoading ? "Deleting..." : "Hard Delete"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

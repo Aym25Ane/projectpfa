@@ -7,6 +7,7 @@ import type { TransferCart, TransferCartItem } from "../types"
 interface CartContextType {
   cart: TransferCart
   addToCart: (item: Omit<TransferCartItem, "addedAt">) => void
+  addManyToCart: (items: Array<Omit<TransferCartItem, "addedAt">>) => void
   addToCartFromScan: (
     item: Omit<TransferCartItem, "addedAt" | "quantity">
   ) => { isNew: boolean; newQuantity: number; hitLimit: boolean }
@@ -76,78 +77,111 @@ export function TransferCartProvider({
     return Math.min(Math.max(quantity, 0), Math.max(available, 0))
   }
 
+  const buildUpdatedCart = React.useCallback(
+    (
+      prevCart: TransferCart,
+      incomingItems: Array<Omit<TransferCartItem, "addedAt">>
+    ): TransferCart => {
+      if (incomingItems.length === 0) {
+        return prevCart
+      }
+
+      const now = new Date()
+      const items = [...prevCart.items]
+      const indexByVariantId = new Map<number, number>()
+
+      items.forEach((item, index) => {
+        indexByVariantId.set(item.variantAssignmentId, index)
+      })
+
+      for (const incoming of incomingItems) {
+        const existingIndex = indexByVariantId.get(incoming.variantAssignmentId)
+
+        if (existingIndex !== undefined) {
+          const existing = items[existingIndex]
+          const maxAvailable = incoming.availableStock ?? existing.availableStock
+          const nextQuantity = clampToAvailable(
+            existing.quantity + incoming.quantity,
+            maxAvailable
+          )
+
+          items[existingIndex] = {
+            ...existing,
+            quantity: nextQuantity,
+            availableStock: Number.isFinite(maxAvailable)
+              ? (maxAvailable as number)
+              : existing.availableStock,
+            reservedQuantity: incoming.reservedQuantity,
+            addedAt: now,
+          }
+          continue
+        }
+
+        const initialQuantity = clampToAvailable(
+          incoming.quantity,
+          incoming.availableStock
+        )
+
+        if (initialQuantity <= 0) {
+          continue
+        }
+
+        const nextItem: TransferCartItem = {
+          ...incoming,
+          quantity: initialQuantity,
+          addedAt: now,
+        }
+
+        items.push(nextItem)
+        indexByVariantId.set(incoming.variantAssignmentId, items.length - 1)
+      }
+
+      const sanitizedItems = items.filter((item) => item.quantity > 0)
+
+      return {
+        items: sanitizedItems,
+        totalItems: sanitizedItems.length,
+        totalQuantity: sanitizedItems.reduce((sum, item) => sum + item.quantity, 0),
+        lastUpdated: now,
+        sessionId: prevCart.sessionId,
+      }
+    },
+    []
+  )
+
   // Save cart to localStorage whenever it changes
   React.useEffect(() => {
     if (typeof window !== "undefined") {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(cart))
-      } catch (error) {
-        console.error("Failed to save cart to localStorage:", error)
+      const timeoutId = window.setTimeout(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(cart))
+        } catch (error) {
+          console.error("Failed to save cart to localStorage:", error)
+        }
+      }, 150)
+
+      return () => {
+        window.clearTimeout(timeoutId)
       }
     }
   }, [cart])
 
   const addToCart = React.useCallback(
     (item: Omit<TransferCartItem, "addedAt">) => {
-      setCart((prevCart) => {
-        const existingItemIndex = prevCart.items.findIndex(
-          (cartItem) =>
-            cartItem.variantAssignmentId === item.variantAssignmentId
-        )
-
-        let newItems: TransferCartItem[]
-
-        if (existingItemIndex >= 0) {
-          // Update existing item quantity (clamped to available stock)
-          newItems = prevCart.items.map((cartItem, index) => {
-            if (index !== existingItemIndex) {
-              return cartItem
-            }
-
-            const maxAvailable = item.availableStock ?? cartItem.availableStock
-            const nextQuantity = clampToAvailable(
-              cartItem.quantity + item.quantity,
-              maxAvailable
-            )
-
-            return {
-              ...cartItem,
-              quantity: nextQuantity,
-              availableStock: Number.isFinite(maxAvailable)
-                ? (maxAvailable as number)
-                : cartItem.availableStock,
-              addedAt: new Date(),
-            }
-          })
-        } else {
-          // Add new item (clamped to its available stock)
-          const initialQuantity = clampToAvailable(
-            item.quantity,
-            item.availableStock
-          )
-
-          newItems = [
-            ...prevCart.items,
-            { ...item, quantity: initialQuantity, addedAt: new Date() },
-          ]
-        }
-
-        const totalItems = newItems.length
-        const totalQuantity = newItems.reduce(
-          (sum, item) => sum + item.quantity,
-          0
-        )
-
-        return {
-          items: newItems,
-          totalItems,
-          totalQuantity,
-          lastUpdated: new Date(),
-          sessionId: prevCart.sessionId,
-        }
-      })
+      setCart((prevCart) => buildUpdatedCart(prevCart, [item]))
     },
-    []
+    [buildUpdatedCart]
+  )
+
+  const addManyToCart = React.useCallback(
+    (items: Array<Omit<TransferCartItem, "addedAt">>) => {
+      if (items.length === 0) {
+        return
+      }
+
+      setCart((prevCart) => buildUpdatedCart(prevCart, items))
+    },
+    [buildUpdatedCart]
   )
 
   /**
@@ -335,28 +369,31 @@ export function TransferCartProvider({
     [cart.totalQuantity]
   )
 
+  const cartItemsByVariantId = React.useMemo(() => {
+    return new Map(
+      cart.items.map((item) => [item.variantAssignmentId, item] as const)
+    )
+  }, [cart.items])
+
+  const cartItemIds = React.useMemo(() => {
+    return new Set(cart.items.map((item) => item.variantAssignmentId))
+  }, [cart.items])
+
   const isInCart = React.useCallback(
-    (variantAssignmentId: number) => {
-      return cart.items.some(
-        (item) => item.variantAssignmentId === variantAssignmentId
-      )
-    },
-    [cart.items]
+    (variantAssignmentId: number) => cartItemIds.has(variantAssignmentId),
+    [cartItemIds]
   )
 
   const getCartItem = React.useCallback(
-    (variantAssignmentId: number) => {
-      return cart.items.find(
-        (item) => item.variantAssignmentId === variantAssignmentId
-      )
-    },
-    [cart.items]
+    (variantAssignmentId: number) => cartItemsByVariantId.get(variantAssignmentId),
+    [cartItemsByVariantId]
   )
 
   const value = React.useMemo(
     () => ({
       cart,
       addToCart,
+      addManyToCart,
       addToCartFromScan,
       removeFromCart,
       updateQuantity,
@@ -369,6 +406,7 @@ export function TransferCartProvider({
     [
       cart,
       addToCart,
+      addManyToCart,
       addToCartFromScan,
       removeFromCart,
       updateQuantity,

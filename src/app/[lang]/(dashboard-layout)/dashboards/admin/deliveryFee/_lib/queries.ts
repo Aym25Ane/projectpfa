@@ -7,7 +7,6 @@ import { requirePermission } from "@/lib/authorize"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
-// Get delivery fees with pagination and filtering
 export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
   await requirePermission("delivery-fees:view")
 
@@ -16,11 +15,9 @@ export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
       try {
         const offset = (input.page - 1) * input.perPage
 
-        // Build where clause
         const where: any = {}
         const filters: any[] = []
 
-        // Search filter
         if (input.search) {
           filters.push({
             OR: [
@@ -36,24 +33,10 @@ export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
                   mode: "insensitive" as const,
                 },
               },
-              {
-                warehouses: {
-                  some: {
-                    isLocalFeeLink: true,
-                    warehouse: {
-                      name: {
-                        contains: input.search,
-                        mode: "insensitive" as const,
-                      },
-                    },
-                  },
-                },
-              },
             ],
           })
         }
 
-        // City filter
         if (input.city) {
           filters.push({
             city: {
@@ -63,41 +46,47 @@ export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
           })
         }
 
-        // Warehouse filter
         if (input.warehouseId) {
           if (input.warehouseId === "none") {
             filters.push({
-              warehouses: {
-                none: { isLocalFeeLink: true },
+              cityId: {
+                notIn: (
+                  await db.cityWarehousePricingOverride.findMany({
+                    where: { isActive: true },
+                    select: { cityId: true },
+                  })
+                ).map((row) => row.cityId),
               },
             })
           } else {
-            filters.push({
-              warehouses: {
-                some: {
+            const cityIdsForWarehouse =
+              await db.cityWarehousePricingOverride.findMany({
+                where: {
                   warehouseId: parseInt(input.warehouseId),
-                  isLocalFeeLink: true,
+                  isActive: true,
                 },
+                select: { cityId: true },
+              })
+            filters.push({
+              cityId: {
+                in: cityIdsForWarehouse.map((row) => row.cityId),
               },
             })
           }
         }
 
-        // Company filter - filter by delivery company
         if (input.companyId) {
           filters.push({
             companyId: input.companyId,
           })
         }
 
-        // Delivery type filter
         if (input.deliveryType) {
           filters.push({
             deliveryType: input.deliveryType,
           })
         }
 
-        // Default filter
         if (input.isDefault) {
           filters.push({
             isDefault: input.isDefault === "true",
@@ -108,50 +97,74 @@ export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
           where.AND = filters
         }
 
-        // Build order by clause
         const orderBy: any[] = []
         if (input.sort && input.sort.length > 0) {
           for (const sortItem of input.sort) {
             const [field, direction] = sortItem.split(".")
-            if (field === "warehouse") {
-              orderBy.push({
-                warehouse: {
-                  name: direction === "desc" ? "desc" : "asc",
-                },
-              })
-            } else {
-              orderBy.push({
-                [field]: direction === "desc" ? "desc" : "asc",
-              })
-            }
+            orderBy.push({
+              [field]: direction === "desc" ? "desc" : "asc",
+            })
           }
         } else {
           orderBy.push({ createdAt: "desc" })
         }
 
-        // Get total count
         const total = await db.deliveryFee.count({ where })
 
-        // Get delivery fees
         const deliveryFees = await db.deliveryFee.findMany({
           where,
-          include: {
-            warehouses: {
-              where: { isLocalFeeLink: true },
-              include: {
-                warehouse: true,
-              },
-            },
-          },
           orderBy,
           skip: offset,
           take: input.perPage,
         })
 
+        const cityIds = [
+          ...new Set(
+            deliveryFees
+              .map((fee) => fee.cityId)
+              .filter((id): id is number => id !== null)
+          ),
+        ]
+
+        const overrides = cityIds.length
+          ? await db.cityWarehousePricingOverride.findMany({
+              where: {
+                cityId: { in: cityIds },
+                isActive: true,
+              },
+              select: {
+                cityId: true,
+                warehouseId: true,
+                warehouse: {
+                  select: { name: true, city: true },
+                },
+              },
+            })
+          : []
+
+        const overridesByCityId = new Map<number, typeof overrides>()
+        for (const row of overrides) {
+          const list = overridesByCityId.get(row.cityId) ?? []
+          list.push(row)
+          overridesByCityId.set(row.cityId, list)
+        }
+
+        const enriched: DeliveryFeeWithRelations[] = deliveryFees.map((fee) => {
+          const cityOverrides = overridesByCityId.get(fee.cityId ?? 0) ?? []
+          return {
+            ...fee,
+            linkedWarehouses: cityOverrides.map((row) => ({
+              warehouseId: row.warehouseId,
+              warehouseName: row.warehouse.name,
+              warehouseCity: row.warehouse.city,
+            })),
+          }
+        })
+
         const pageCount = Math.ceil(total / input.perPage)
 
         return {
-          data: deliveryFees as DeliveryFeeWithRelations[],
+          data: enriched,
           pageCount,
           total,
         }
@@ -166,13 +179,12 @@ export async function getDeliveryFees(input: GetDeliveryFeesSchema) {
     },
     [JSON.stringify(input)],
     {
-      revalidate: 30, // 30 seconds
+      revalidate: 30,
       tags: ["delivery-fees"],
     }
   )()
 }
 
-// Get delivery fee statistics
 export async function getDeliveryFeeStatistics() {
   await requirePermission("delivery-fees:view")
 
@@ -190,9 +202,9 @@ export async function getDeliveryFeeStatistics() {
           db.deliveryFee.groupBy({
             by: ["city"],
           }),
-          db.deliveryFeeWarehouse.groupBy({
+          db.cityWarehousePricingOverride.groupBy({
             by: ["warehouseId"],
-            where: { isLocalFeeLink: true },
+            where: { isActive: true },
           }),
         ])
 
@@ -218,13 +230,12 @@ export async function getDeliveryFeeStatistics() {
     },
     ["delivery-fee-statistics"],
     {
-      revalidate: 60, // 1 minute
+      revalidate: 60,
       tags: ["delivery-fees", "delivery-fee-statistics"],
     }
   )()
 }
 
-// Get all warehouses for filter dropdown
 export async function getWarehouses() {
   await requirePermission("delivery-fees:view")
 
@@ -248,13 +259,12 @@ export async function getWarehouses() {
     },
     ["warehouses-for-delivery-fees"],
     {
-      revalidate: 300, // 5 minutes
+      revalidate: 300,
       tags: ["warehouses", "delivery-fees"],
     }
   )()
 }
 
-// Get delivery fee by ID
 export async function getDeliveryFeeById(id: number) {
   await requirePermission("delivery-fees:view")
 
@@ -263,17 +273,37 @@ export async function getDeliveryFeeById(id: number) {
       try {
         const deliveryFee = await db.deliveryFee.findUnique({
           where: { id },
-          include: {
-            warehouses: {
-              where: { isLocalFeeLink: true },
-              include: {
-                warehouse: true,
-              },
-            },
-          },
         })
 
-        return deliveryFee as DeliveryFeeWithRelations | null
+        if (!deliveryFee) return null
+
+        let linkedWarehouses: DeliveryFeeWithRelations["linkedWarehouses"] = []
+
+        if (deliveryFee.cityId) {
+          const overrides = await db.cityWarehousePricingOverride.findMany({
+            where: {
+              cityId: deliveryFee.cityId,
+              isActive: true,
+            },
+            select: {
+              warehouseId: true,
+              warehouse: {
+                select: { name: true, city: true },
+              },
+            },
+          })
+
+          linkedWarehouses = overrides.map((row) => ({
+            warehouseId: row.warehouseId,
+            warehouseName: row.warehouse.name,
+            warehouseCity: row.warehouse.city,
+          }))
+        }
+
+        return {
+          ...deliveryFee,
+          linkedWarehouses,
+        } as DeliveryFeeWithRelations
       } catch (error) {
         console.error("Error fetching delivery fee:", error)
         return null
@@ -287,7 +317,6 @@ export async function getDeliveryFeeById(id: number) {
   )()
 }
 
-// Get filter options for the UI
 export async function getDeliveryFeeFilters() {
   await requirePermission("delivery-fees:view")
 
@@ -301,11 +330,6 @@ export async function getDeliveryFeeFilters() {
               id: true,
               name: true,
               city: true,
-              _count: {
-                select: {
-                  deliveryFees: { where: { isLocalFeeLink: true } },
-                },
-              },
             },
             orderBy: { name: "asc" },
           }),
@@ -320,11 +344,21 @@ export async function getDeliveryFeeFilters() {
           }),
         ])
 
+        const overrideCounts = await db.cityWarehousePricingOverride.groupBy({
+          by: ["warehouseId"],
+          where: { isActive: true },
+          _count: { warehouseId: true },
+        })
+
+        const countByWarehouseId = new Map(
+          overrideCounts.map((row) => [row.warehouseId, row._count.warehouseId])
+        )
+
         return {
           warehouses: warehouses.map((w) => ({
             label: `${w.name} (${w.city})`,
             value: w.id.toString(),
-            count: w._count.deliveryFees,
+            count: countByWarehouseId.get(w.id) ?? 0,
           })),
           cities: cities.map((c) => ({
             label: c.city,
@@ -342,23 +376,21 @@ export async function getDeliveryFeeFilters() {
     },
     ["delivery-fee-filters"],
     {
-      revalidate: 300, // 5 minutes
+      revalidate: 300,
       tags: ["delivery-fees", "warehouses"],
     }
   )()
 }
 
-// Get warehouse counts for filters
 export async function getWarehouseCounts() {
   await requirePermission("delivery-fees:view")
 
   return await unstable_cache(
     async () => {
       try {
-        // Get counts from the junction table
-        const warehouseGroups = await db.deliveryFeeWarehouse.groupBy({
+        const warehouseGroups = await db.cityWarehousePricingOverride.groupBy({
           by: ["warehouseId"],
-          where: { isLocalFeeLink: true },
+          where: { isActive: true },
           _count: {
             warehouseId: true,
           },
@@ -378,11 +410,18 @@ export async function getWarehouseCounts() {
           },
         })
 
-        // Also count delivery fees with no local-fee-link warehouse
+        const overrideCityIds = await db.cityWarehousePricingOverride.findMany({
+          where: { isActive: true },
+          select: { cityId: true },
+        })
+        const overrideCityIdSet = new Set(
+          overrideCityIds.map((row) => row.cityId)
+        )
+
         const noWarehouseCount = await db.deliveryFee.count({
           where: {
-            warehouses: {
-              none: { isLocalFeeLink: true },
+            cityId: {
+              notIn: Array.from(overrideCityIdSet),
             },
           },
         })
@@ -417,7 +456,6 @@ export async function getWarehouseCounts() {
   )()
 }
 
-// Get delivery type counts for filters
 export async function getDeliveryTypeCounts() {
   await requirePermission("delivery-fees:view")
 
@@ -450,7 +488,6 @@ export async function getDeliveryTypeCounts() {
   )()
 }
 
-// Get city counts for filters
 export async function getCityCounts() {
   await requirePermission("delivery-fees:view")
 

@@ -14,12 +14,13 @@ import type {
 } from "./validations"
 
 import { requirePermission } from "@/lib/authorize"
+import { normalizeCityName } from "@/lib/city-domain"
 import { getEffectiveSellerId } from "@/lib/data-scope"
+import { resolveOrderRoute } from "@/lib/fulfillment-routing/route-order"
 import { getErrorMessage } from "@/lib/handle-error"
 import { db } from "@/lib/prisma"
 import { hasPermission } from "@/lib/rbac"
 
-import { calculateDeliveryFee } from "./delivery-utils"
 import {
   editCustomerLookupSchema,
   editManualOrderItemsBatchSchema,
@@ -462,7 +463,12 @@ export async function editOrder(
     }
 
     // Orders in IN_DELIVERY, COMPLETED, RETURNED, or CANCELLED status cannot be edited by anyone
-    const nonEditableStatuses = ["IN_DELIVERY", "COMPLETED", "RETURNED", "CANCELLED"]
+    const nonEditableStatuses = [
+      "IN_DELIVERY",
+      "COMPLETED",
+      "RETURNED",
+      "CANCELLED",
+    ]
     if (nonEditableStatuses.includes(currentOrder.status)) {
       return {
         success: false,
@@ -471,7 +477,12 @@ export async function editOrder(
     }
 
     // Sellers can only edit NOT_CONFIRMED and CONFIRMED orders (not PROCESSING)
-    if (isOrderSeller && !isWarehouseManager && !isAdmin && currentOrder.status === "PROCESSING") {
+    if (
+      isOrderSeller &&
+      !isWarehouseManager &&
+      !isAdmin &&
+      currentOrder.status === "PROCESSING"
+    ) {
       return {
         success: false,
         error: "You don't have permission to edit processing orders",
@@ -879,27 +890,53 @@ export async function editOrder(
           0
         )
 
-        // CRITICAL: Use the new delivery calculation logic
-        let deliveryFeeAmount = validatedInput.deliveryFeeAmount
+        const destinationCity = validatedInput.destinationCityId
+          ? await tx.city.findUnique({
+              where: { id: validatedInput.destinationCityId },
+              select: {
+                id: true,
+                name: true,
+                isActive: true,
+              },
+            })
+          : await tx.city.findFirst({
+              where: {
+                normalizedName: normalizeCityName(
+                  validatedInput.customerInfo.city
+                ),
+                isActive: true,
+              },
+              select: {
+                id: true,
+                name: true,
+                isActive: true,
+              },
+            })
 
-        // If delivery fee changed, recalculate using the new delivery utils
-        if (validatedInput.deliveryFeeId !== currentOrder.deliveryFeeId) {
-          // Extract city from customer address for delivery calculation
-          const customerCity =
-            validatedInput.customerInfo.address.split(",").pop()?.trim() ||
-            validatedInput.customerInfo.address
+        if (!destinationCity || !destinationCity.isActive) {
+          throw new Error("Selected delivery city is not supported")
+        }
 
-          const deliveryResult = await calculateDeliveryFee(
-            currentOrder.fulfillmentWarehouseId!,
-            customerCity
+        const route = await resolveOrderRoute(tx, {
+          destinationCityId: destinationCity.id,
+          items: updatedOrderItems.map((item) => ({
+            variantAssignmentId: item.productVariantAssignmentId,
+            quantity: item.quantity,
+          })),
+          sellerScoped: false,
+          preferredWarehouseId: currentOrder.fulfillmentWarehouseId!,
+        })
+
+        if (!route) {
+          throw new Error(
+            "No eligible fulfillment route found for selected city and current cart"
           )
+        }
 
-          if (deliveryResult) {
-            deliveryFeeAmount = deliveryResult.fee
-            console.log(
-              `Delivery fee recalculated: ${deliveryFeeAmount} DH (${deliveryResult.deliveryType})`
-            )
-          }
+        if (route.warehouseId !== currentOrder.fulfillmentWarehouseId) {
+          throw new Error(
+            "Selected city requires a different warehouse. Order edit does not support warehouse reassignment."
+          )
         }
 
         // Update order
@@ -908,8 +945,22 @@ export async function editOrder(
           data: {
             customerId,
             address: validatedInput.customerInfo.address,
-            deliveryFeeId: validatedInput.deliveryFeeId,
-            deliveryFeeAmount: deliveryFeeAmount,
+            destinationCityId: route.destinationCityId,
+            destinationCityName: route.destinationCityName,
+            pricingPolicyId: route.pricingPolicyId,
+            pricingSource: route.pricingSource,
+            routingDecision: {
+              destinationCityId: route.destinationCityId,
+              destinationCityName: route.destinationCityName,
+              warehouseId: route.warehouseId,
+              warehouseName: route.warehouseName,
+              pricingPolicyId: route.pricingPolicyId,
+              pricingSource: route.pricingSource,
+              isLocal: route.isLocal,
+              deliveryType: route.deliveryType,
+            },
+            deliveryFeeId: route.deliveryFeeId,
+            deliveryFeeAmount: route.deliveryFeeAmount,
             totalPrice: newTotalPrice,
             paymentMethod: validatedInput.paymentMethod,
             status: validatedInput.status as OrderStatus,

@@ -18,6 +18,13 @@ When answering questions:
 3. verify critical behavior in code,
 4. cite file paths from implementation in answers.
 
+For fulfillment/routing topics, pivot quickly using:
+
+- [Warehouse Fulfillment System](./warehouse-fulfillment-system.md)
+- [Seller Order Creation Flow](./seller-order-creation-flow.md)
+- [Main Warehouse Strategy](./main-warehouse-strategy.md)
+- [Main Warehouse Cutover Plan](./main-warehouse-cutover-plan.md)
+
 ## Lint Workflow (for Agents)
 
 Periodically perform a wiki quality pass:

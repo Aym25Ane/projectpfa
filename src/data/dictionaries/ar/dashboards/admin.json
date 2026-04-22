@@ -462,7 +462,7 @@
           },
           "relationLabels": {
             "barcodes": "رموز شريطية",
-            "mainStock": "المخزون الرئيسي",
+            "mainStock": "المستودع الرئيسي",
             "warehouseStocks": "مواقع المستودع",
             "purchases": "مشتريات",
             "orderItems": "طلبات",

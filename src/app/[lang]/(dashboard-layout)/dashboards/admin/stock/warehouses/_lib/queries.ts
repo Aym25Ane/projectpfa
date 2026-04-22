@@ -2,7 +2,7 @@
 
 import { unstable_cache } from "next/cache"
 
-import type { UserRole } from "../../_lib/price-utils"
+import type { StockValueView } from "../../_lib/price-utils"
 import type {
   StockMovementHistory,
   WarehouseStockProduct,
@@ -16,15 +16,23 @@ import { calculateStockValue } from "../../_lib/price-utils"
 
 // Get all warehouses with basic stats
 export async function getWarehousesWithStats(
-  role: UserRole = "admin"
+  role: StockValueView = "admin"
 ): Promise<WarehouseWithStats[]> {
   await requirePermission("stock:view")
 
   return await unstable_cache(
     async () => {
       const warehouses = await db.warehouse.findMany({
-        where: { isActive: true },
-        include: {
+        where: {
+          isActive: true,
+          isSystem: false,
+        },
+        select: {
+          id: true,
+          name: true,
+          address: true,
+          city: true,
+          isActive: true,
           managers: {
             select: {
               firstName: true,

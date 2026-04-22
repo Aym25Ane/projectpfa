@@ -65,9 +65,7 @@ interface UnifiedOrder {
     name: string
     city: string | null
   }
-  deliveryFee: {
-    city: string
-  } | null
+  destinationCityName?: string | null
   orderItems: Array<{
     id: number
     quantity: number
@@ -415,7 +413,9 @@ export function UnifiedOrderDetails({
               <span className="text-muted-foreground">
                 {sections?.delivery?.city ?? "City"}
               </span>
-              <span className="font-medium">{order.deliveryFee?.city}</span>
+              <span className="font-medium">
+                {order.destinationCityName ?? "Unknown city"}
+              </span>
             </div>
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">

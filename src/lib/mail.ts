@@ -110,7 +110,24 @@ const sanitizeBaseUrl = (raw?: string | null) => {
   }
 }
 
+const resolvePreviewRuntimeBaseUrl = () => {
+  const isPreviewRuntime =
+    process.env.VERCEL_ENV === "preview" ||
+    process.env.VERCEL_TARGET_ENV === "preview"
+
+  if (!isPreviewRuntime) {
+    return undefined
+  }
+
+  return (
+    sanitizeBaseUrl(process.env.NEXT_PUBLIC_VERCEL_URL) ||
+    sanitizeBaseUrl(process.env.VERCEL_BRANCH_URL) ||
+    sanitizeBaseUrl(process.env.VERCEL_URL)
+  )
+}
+
 const defaultBaseUrl =
+  resolvePreviewRuntimeBaseUrl() ||
   sanitizeBaseUrl(process.env.NEXT_PUBLIC_APP_URL) ||
   sanitizeBaseUrl(process.env.APP_URL) ||
   sanitizeBaseUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL) ||

@@ -26,6 +26,15 @@ Localized routes are grouped by layout and role surfaces.
 - Order lifecycle and delivery integration/status mapping.
 - POS flows separated from online order lifecycle.
 
+See detailed domain notes:
+
+- [Warehouse Fulfillment System](./warehouse-fulfillment-system.md)
+- [Seller Order Creation Flow](./seller-order-creation-flow.md)
+- [Main Warehouse Strategy](./main-warehouse-strategy.md)
+- [Main Warehouse Cutover Plan](./main-warehouse-cutover-plan.md)
+- [Testing Strategy](./testing-strategy.md)
+- [City-Owned Routing Schema Plan](./city-owned-routing-schema-plan.md)
+
 ## Integration Points
 
 - External delivery and messaging integrations.

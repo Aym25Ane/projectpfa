@@ -23,7 +23,10 @@ export async function getWarehouseProducts(params: ProductSearchParams = {}) {
     }
 
     // Check if user is a warehouse manager
-    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
+    const isManager = await hasPermission(
+      session.user.id,
+      "dashboard:warehouse:access"
+    )
     if (!isManager) {
       return {
         success: false,
@@ -160,7 +163,10 @@ export async function getDeliveryFees() {
     }
 
     // Check if user is a warehouse manager
-    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
+    const isManager = await hasPermission(
+      session.user.id,
+      "dashboard:warehouse:access"
+    )
     if (!isManager) {
       return {
         success: false,
@@ -181,11 +187,18 @@ export async function getDeliveryFees() {
       }
     }
 
+    const deliveryCompanyId = userWarehouse.managedWarehouse.deliveryCompanyId
+
+    if (!deliveryCompanyId) {
+      return {
+        success: true,
+        data: [],
+      }
+    }
+
     const deliveryFees = await db.deliveryFee.findMany({
       where: {
-        warehouses: {
-          some: { warehouseId: userWarehouse.managedWarehouse.id },
-        },
+        companyId: deliveryCompanyId,
       },
       orderBy: {
         city: "asc",

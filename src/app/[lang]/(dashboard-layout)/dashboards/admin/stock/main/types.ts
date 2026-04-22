@@ -2,15 +2,15 @@ import type {
   Category,
   ColorVariant,
   CustomVariantType,
-  MainStock,
   Product,
   ProductVariant,
   ProductVariantAssignment,
   SizeVariant,
+  WarehouseStock,
 } from "@prisma/client"
 
-// Main stock with complete relations
-export type MainStockWithRelations = MainStock & {
+// Main warehouse stock with complete relations
+export type MainStockWithRelations = WarehouseStock & {
   productVariantAssignment: ProductVariantAssignment & {
     product: Product & {
       category: Category

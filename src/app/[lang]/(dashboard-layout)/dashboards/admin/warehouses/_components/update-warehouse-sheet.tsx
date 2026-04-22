@@ -32,8 +32,9 @@ import { updateWarehouseSchema } from "../_lib/validations"
 import { UpdateWarehouseForm } from "./update-warehouse-form"
 import { WarehouseCityVisibility } from "./warehouse-city-visibility"
 
-interface UpdateWarehouseSheetProps
-  extends React.ComponentPropsWithRef<typeof Sheet> {
+interface UpdateWarehouseSheetProps extends React.ComponentPropsWithRef<
+  typeof Sheet
+> {
   warehouse: WarehouseWithManagers | null
 }
 
@@ -51,9 +52,12 @@ export function UpdateWarehouseSheet({
       name: warehouse?.name ?? "",
       address: warehouse?.address ?? "",
       city: warehouse?.city ?? "",
-      managerIds: warehouse?.managers?.map((m) => m.id) ?? [],
+      managerIds: warehouse?.isSystem
+        ? undefined
+        : (warehouse?.managers?.map((m) => m.id) ?? []),
       isActive: warehouse?.isActive ?? true,
       isVisibleToSeller: warehouse?.isVisibleToSeller ?? true,
+      routingPriority: warehouse?.routingPriority ?? 0,
       deliveryCompanyId: warehouse?.deliveryCompany?.id ?? null,
     },
   })
@@ -65,9 +69,12 @@ export function UpdateWarehouseSheet({
         name: warehouse.name ?? "",
         address: warehouse.address ?? "",
         city: warehouse.city ?? "",
-        managerIds: warehouse.managers?.map((m) => m.id) ?? [],
+        managerIds: warehouse.isSystem
+          ? undefined
+          : (warehouse.managers?.map((m) => m.id) ?? []),
         isActive: warehouse.isActive ?? true,
         isVisibleToSeller: warehouse.isVisibleToSeller ?? true,
+        routingPriority: warehouse.routingPriority ?? 0,
         deliveryCompanyId: warehouse.deliveryCompany?.id ?? null,
       })
     }
@@ -133,6 +140,8 @@ export function UpdateWarehouseSheet({
               form={form}
               onSubmit={onSubmit}
               warehouseId={warehouse?.id ?? 0}
+              showManagersField={!warehouse?.isSystem}
+              isSystemWarehouse={Boolean(warehouse?.isSystem)}
             >
               <div className="flex flex-row items-start space-x-3 space-y-0">
                 <FormField
@@ -143,6 +152,7 @@ export function UpdateWarehouseSheet({
                       <FormControl>
                         <Checkbox
                           checked={field.value}
+                          disabled={Boolean(warehouse?.isSystem)}
                           onCheckedChange={field.onChange}
                         />
                       </FormControl>
@@ -168,7 +178,11 @@ export function UpdateWarehouseSheet({
                         />
                       </FormControl>
                       <div className="space-y-1 leading-none">
-                        <FormLabel>Visible on seller dashboard</FormLabel>
+                        <FormLabel>
+                          {warehouse?.isSystem
+                            ? "Include stock in seller aggregate availability"
+                            : "Visible on seller dashboard"}
+                        </FormLabel>
                       </div>
                     </FormItem>
                   )}

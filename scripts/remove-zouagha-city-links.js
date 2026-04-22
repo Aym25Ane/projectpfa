@@ -1,106 +1,111 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 
 /**
- * Remove all DeliveryFeeWarehouse junction rows linking warehouse "zouagha" (id: 7)
- * to delivery company 2 cities.
+ * Deactivate all CityWarehousePricingOverride rows for warehouse "zouagha" (id: 7)
+ * scoped to delivery company 2 canonical cities.
  *
- * This ONLY deletes the many-to-many junction rows — it does NOT touch:
- *   - Warehouse.deliveryCompanyId  (warehouse stays assigned to company 2)
- *   - DeliveryFee rows themselves  (cities remain in the company)
- *   - Any other warehouse links
- *
- * After removal, all cities default to "visible" for warehouse 7 (backward-compat
- * fallback in order creation logic). The local delivery fee will no longer be
- * triggered by these links.
+ * This replaces the old DeliveryFeeWarehouse cleanup now that local-fee linkage
+ * is city-policy-owned.
  *
  * Usage:
- *   DRY_RUN=1 node scripts/remove-zouagha-city-links.js   # preview only
- *   node scripts/remove-zouagha-city-links.js               # execute deletion
+ *   DRY_RUN=1 node scripts/remove-zouagha-city-links.js
+ *   node scripts/remove-zouagha-city-links.js
  */
 
 require("dotenv").config()
 const { createPrismaClient } = require("./utils/create-prisma-client")
 
-const WAREHOUSE_ID = 7 // zouagha warehouse linked to company 2
+const WAREHOUSE_ID = 7
 const COMPANY_ID = 2
 
 async function main() {
   const db = createPrismaClient()
   const isDryRun = process.env.DRY_RUN === "1"
 
-  console.log(isDryRun ? "🔍 DRY RUN MODE — no changes will be made\n" : "⚡ LIVE MODE — will delete junction rows\n")
+  console.log(
+    isDryRun
+      ? "🔍 DRY RUN MODE — no changes will be made\n"
+      : "⚡ LIVE MODE — will deactivate pricing override rows\n"
+  )
 
-  // 1. Verify the warehouse
   const warehouse = await db.warehouse.findUnique({
     where: { id: WAREHOUSE_ID },
     select: { id: true, name: true, city: true, deliveryCompanyId: true },
   })
+
   console.log("=== Warehouse ===")
   console.log(JSON.stringify(warehouse, null, 2))
 
   if (!warehouse || warehouse.deliveryCompanyId !== COMPANY_ID) {
-    console.error(`❌ Warehouse ${WAREHOUSE_ID} is not linked to company ${COMPANY_ID}. Aborting.`)
+    console.error(
+      `❌ Warehouse ${WAREHOUSE_ID} is not linked to company ${COMPANY_ID}. Aborting.`
+    )
     process.exit(1)
   }
 
-  // 2. Find all junction rows to delete
-  const junctionRows = await db.deliveryFeeWarehouse.findMany({
+  const companyCityIds = await db.deliveryCompanyCity.findMany({
+    where: {
+      companyId: COMPANY_ID,
+      isActive: true,
+    },
+    select: { cityId: true },
+  })
+
+  const cityIdSet = new Set(companyCityIds.map((row) => row.cityId))
+
+  const overrides = await db.cityWarehousePricingOverride.findMany({
     where: {
       warehouseId: WAREHOUSE_ID,
-      deliveryFee: { companyId: COMPANY_ID },
+      cityId: { in: Array.from(cityIdSet) },
     },
     include: {
-      deliveryFee: { select: { id: true, city: true, deliveryType: true } },
+      city: { select: { name: true } },
     },
     orderBy: { id: "asc" },
   })
 
-  console.log(`\n=== Found ${junctionRows.length} junction rows to remove ===`)
-  const visibleCount = junctionRows.filter((j) => j.isVisible).length
-  const hiddenCount = junctionRows.filter((j) => !j.isVisible).length
-  console.log(`  Visible: ${visibleCount}`)
-  console.log(`  Hidden:  ${hiddenCount}`)
+  console.log(
+    `\n=== Found ${overrides.length} city-warehouse pricing overrides to deactivate ===`
+  )
+  const activeCount = overrides.filter((row) => row.isActive).length
+  const inactiveCount = overrides.length - activeCount
+  console.log(`  Active:   ${activeCount}`)
+  console.log(`  Inactive: ${inactiveCount}`)
 
-  // 3. Log backup (junction row IDs + details) for safety
-  console.log("\n=== Backup of rows to delete ===")
-  junctionRows.forEach((j) => {
+  console.log("\n=== Rows to update ===")
+  overrides.forEach((row) => {
     console.log(
-      `  id: ${j.id} | deliveryFeeId: ${j.deliveryFeeId} | city: ${j.deliveryFee.city} | type: ${j.deliveryFee.deliveryType} | isVisible: ${j.isVisible}`
+      `  id: ${row.id} | cityId: ${row.cityId} (${row.city?.name ?? "unknown"}) | overrideLocalFee: ${row.overrideLocalFee ?? "null"} | isActive: ${row.isActive}`
     )
   })
 
   if (isDryRun) {
     console.log("\n✅ DRY RUN complete. No changes made.")
-    console.log("   Run without DRY_RUN=1 to execute deletion.")
     process.exit(0)
   }
 
-  // 4. Delete the junction rows
-  const junctionIds = junctionRows.map((j) => j.id)
-  const result = await db.deliveryFeeWarehouse.deleteMany({
-    where: { id: { in: junctionIds } },
+  const result = await db.cityWarehousePricingOverride.updateMany({
+    where: {
+      id: { in: overrides.map((row) => row.id) },
+    },
+    data: { isActive: false },
   })
-  console.log(`\n✅ Deleted ${result.count} DeliveryFeeWarehouse junction rows.`)
 
-  // 5. Verify warehouse-company relationship is still intact
-  const warehouseAfter = await db.warehouse.findUnique({
-    where: { id: WAREHOUSE_ID },
-    select: { id: true, name: true, deliveryCompanyId: true },
+  console.log(
+    `\n✅ Deactivated ${result.count} CityWarehousePricingOverride rows.`
+  )
+
+  const remainingActive = await db.cityWarehousePricingOverride.count({
+    where: {
+      warehouseId: WAREHOUSE_ID,
+      cityId: { in: Array.from(cityIdSet) },
+      isActive: true,
+    },
   })
-  console.log("\n=== Post-deletion warehouse check ===")
-  console.log(JSON.stringify(warehouseAfter, null, 2))
 
-  if (warehouseAfter.deliveryCompanyId === COMPANY_ID) {
-    console.log("✅ Warehouse is still assigned to delivery company", COMPANY_ID)
-  } else {
-    console.error("❌ WARNING: Warehouse deliveryCompanyId changed! This should NOT happen.")
-  }
-
-  // 6. Verify remaining junction rows
-  const remaining = await db.deliveryFeeWarehouse.count({
-    where: { warehouseId: WAREHOUSE_ID, deliveryFee: { companyId: COMPANY_ID } },
-  })
-  console.log(`\n=== Remaining junction rows for warehouse ${WAREHOUSE_ID} + company ${COMPANY_ID}: ${remaining} ===`)
+  console.log(
+    `\n=== Remaining active overrides for warehouse ${WAREHOUSE_ID} + company ${COMPANY_ID}: ${remainingActive} ===`
+  )
 
   process.exit(0)
 }

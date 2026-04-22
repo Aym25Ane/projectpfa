@@ -12,7 +12,13 @@ import type {
 } from "./validations"
 
 import { requirePermission } from "@/lib/authorize"
+import { getMainWarehouseId } from "@/lib/main-warehouse"
 import { db } from "@/lib/prisma"
+
+const STOCK_REQUEST_TX_OPTIONS = {
+  maxWait: 10000,
+  timeout: 60000,
+} as const
 
 // Helper function to verify admin access
 async function verifyAdminAccess() {
@@ -145,6 +151,7 @@ export async function fulfillStockRequests(input: FulfillStockRequestSchema) {
 
     let successCount = 0
     let errorCount = 0
+    const mainWarehouseId = await getMainWarehouseId()
 
     // Process each request individually to handle stock transfers
     for (const request of stockRequests) {
@@ -172,9 +179,13 @@ export async function fulfillStockRequests(input: FulfillStockRequestSchema) {
                 // Transfer from main stock to requesting warehouse
 
                 // 1. Reduce main stock
-                await tx.mainStock.upsert({
+                await tx.warehouseStock.upsert({
                   where: {
-                    productVariantAssignmentId: item.productVariantAssignmentId,
+                    warehouseId_productVariantAssignmentId: {
+                      warehouseId: mainWarehouseId,
+                      productVariantAssignmentId:
+                        item.productVariantAssignmentId,
+                    },
                   },
                   update: {
                     quantity: {
@@ -182,6 +193,7 @@ export async function fulfillStockRequests(input: FulfillStockRequestSchema) {
                     },
                   },
                   create: {
+                    warehouseId: mainWarehouseId,
                     productVariantAssignmentId: item.productVariantAssignmentId,
                     quantity: -approvedQty, // This will be negative, indicating shortage
                   },
@@ -214,7 +226,8 @@ export async function fulfillStockRequests(input: FulfillStockRequestSchema) {
                     type: "TRANSFER",
                     productVariantAssignmentId: item.productVariantAssignmentId,
                     quantity: approvedQty,
-                    fromLocation: "MAIN_STOCK",
+                    fromLocation: "WAREHOUSE",
+                    fromWarehouseId: mainWarehouseId,
                     toLocation: "WAREHOUSE",
                     toWarehouseId: request.requestingWarehouseId,
                     userId: adminId,
@@ -281,7 +294,7 @@ export async function fulfillStockRequests(input: FulfillStockRequestSchema) {
               }
             }
           }
-        })
+        }, STOCK_REQUEST_TX_OPTIONS)
 
         successCount++
 

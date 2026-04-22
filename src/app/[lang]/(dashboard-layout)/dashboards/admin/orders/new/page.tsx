@@ -1,15 +1,15 @@
 import * as React from "react"
 import { Suspense } from "react"
-import { Shell } from "@/components/shell"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { AlertTriangle } from "lucide-react"
 
-import { getWarehousesForOrder } from "./_lib/queries"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { SinglePageOrderCreation } from "./_components/single-page-order-creation"
+import { Shell } from "@/components/shell"
+import { getWarehousesForOrder } from "./_lib/queries"
 
 export default async function CreateOrderPage() {
   const warehouses = await getWarehousesForOrder()
-  
+
   if (warehouses.length === 0) {
     return (
       <Shell className="gap-6">
@@ -22,7 +22,8 @@ export default async function CreateOrderPage() {
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground">
-              No active warehouses with stock found. Please ensure at least one warehouse has available products.
+              No active warehouses with stock found. Please ensure at least one
+              warehouse has available products.
             </p>
           </CardContent>
         </Card>
@@ -33,7 +34,7 @@ export default async function CreateOrderPage() {
   return (
     <Shell className="gap-6">
       <Suspense fallback={<CreateOrderPageSkeleton />}>
-        <SinglePageOrderCreation warehouses={warehouses} />
+        <SinglePageOrderCreation />
       </Suspense>
     </Shell>
   )
@@ -53,20 +54,6 @@ function CreateOrderPageSkeleton() {
       {/* Content skeleton */}
       <div className="grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          {/* Warehouse selection skeleton */}
-          <Card>
-            <CardHeader>
-              <div className="h-5 w-32 bg-muted animate-pulse rounded" />
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 gap-4">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-24 bg-muted animate-pulse rounded-lg" />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
           {/* Customer info skeleton */}
           <Card>
             <CardHeader>

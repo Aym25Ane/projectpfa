@@ -68,7 +68,7 @@ export function ProductVariantsDialog({
   isOpen,
   onOpenChange,
 }: ProductVariantsDialogProps) {
-  const { addToCart, isInCart, getCartItem } = useTransferCart()
+  const { addManyToCart, isInCart, getCartItem } = useTransferCart()
 
   const [isLoading, setIsLoading] = useState(false)
   const [searchTerm, setSearchTerm] = useState("")
@@ -299,30 +299,34 @@ export function ProductVariantsDialog({
 
     setIsLoading(true)
     try {
-      selectedVariants.forEach((selection) => {
+      const itemsToAdd = selectedVariants.flatMap((selection) => {
         const variant = variantMap.get(selection.variantAssignmentId)
-        if (!variant) return
+        if (!variant) return []
 
         const quantity = clampQuantity(
           selection.variantAssignmentId,
           selection.quantity
         )
 
-        if (quantity <= 0) return
+        if (quantity <= 0) return []
 
-        addToCart({
-          productId: product.id,
-          variantAssignmentId: variant.variantAssignmentId,
-          productName: product.name,
-          productCode: product.code,
-          variantName: variant.variantName,
-          quantity,
-          availableStock: variant.availableQuantity,
-          reservedQuantity: variant.reservedQuantity,
-          image: product.image,
-          buyPrice: product.buyPrice,
-        })
+        return [
+          {
+            productId: product.id,
+            variantAssignmentId: variant.variantAssignmentId,
+            productName: product.name,
+            productCode: product.code,
+            variantName: variant.variantName,
+            quantity,
+            availableStock: variant.availableQuantity,
+            reservedQuantity: variant.reservedQuantity,
+            image: product.image,
+            buyPrice: product.buyPrice,
+          },
+        ]
       })
+
+      addManyToCart(itemsToAdd)
 
       setVariantSelections({ ...initialSelections })
       onOpenChange(false)

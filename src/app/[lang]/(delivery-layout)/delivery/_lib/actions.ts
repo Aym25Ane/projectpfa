@@ -97,11 +97,11 @@ export async function getAvailableOrders() {
       return { data: null, error: "Delivery personnel profile not found" }
     }
 
-    // Query 1: Get orders without InternalDelivery (legacy path)
+    // Query 1: Get orders without InternalDelivery
     // Orders that:
     // 1. Are in CONFIRMED or PROCESSING status
     // 2. Have no external delivery order
-    // 3. DeliveryFee is linked to the same warehouse (local delivery)
+    // 3. Route decision marks order as local delivery
     // 4. Either:
     //    a. Have no internal delivery at all, OR
     //    b. Have internal delivery but no personnel assigned yet
@@ -111,8 +111,9 @@ export async function getAvailableOrders() {
         status: { in: ["CONFIRMED", "PROCESSING"] },
         deliveryOrder: null,
         fulfillmentWarehouseId: personnel.warehouseId,
-        deliveryFee: {
-          warehouses: { some: { warehouseId: personnel.warehouseId } },
+        routingDecision: {
+          path: ["deliveryType"],
+          equals: "LOCAL",
         },
         OR: [
           // No internal delivery exists
@@ -139,7 +140,6 @@ export async function getAvailableOrders() {
             phone: true,
           },
         },
-        deliveryFee: true,
         internalDelivery: {
           select: {
             id: true,
@@ -193,7 +193,6 @@ export async function getAvailableOrders() {
                 phone: true,
               },
             },
-            deliveryFee: true,
             orderItems: {
               include: {
                 productVariantAssignment: {
@@ -404,7 +403,6 @@ export async function getMyPendingRequests() {
                     phone: true,
                   },
                 },
-                deliveryFee: true,
                 orderItems: {
                   include: {
                     productVariantAssignment: {
@@ -504,11 +502,6 @@ export async function requestDelivery(orderId: number, note?: string) {
     const order = await db.order.findUnique({
       where: { id: orderId },
       include: {
-        deliveryFee: {
-          include: {
-            warehouses: true,
-          },
-        },
         customer: true,
       },
     })
@@ -517,12 +510,19 @@ export async function requestDelivery(orderId: number, note?: string) {
       return { data: null, error: "Order not found" }
     }
 
-    // Check if order's delivery fee is linked to the personnel's warehouse (local delivery)
-    const isLinkedToWarehouse = order.deliveryFee.warehouses.some(
-      (w) => w.warehouseId === personnel.warehouseId
-    )
-    if (!isLinkedToWarehouse) {
+    if (order.fulfillmentWarehouseId !== personnel.warehouseId) {
       return { data: null, error: "Order is not in your delivery area" }
+    }
+
+    const routingDecision = (order.routingDecision ?? null) as Record<
+      string,
+      unknown
+    > | null
+    if (routingDecision?.deliveryType !== "LOCAL") {
+      return {
+        data: null,
+        error: "Order is not eligible for internal delivery",
+      }
     }
 
     // Check if internal delivery already exists with a personnel assigned
@@ -596,11 +596,10 @@ export async function requestDelivery(orderId: number, note?: string) {
             warehouseId: personnel.warehouseId,
             // deliveryPersonnelId is NOT set - awaiting approval
             status: "WAITING_PICKUP", // Waiting for personnel assignment
-            deliveryFeeAmount:
-              order.deliveryFee.localFee ?? order.deliveryFee.fee,
+            deliveryFeeAmount: order.deliveryFeeAmount,
             recipientPhone: order.customer.phone ?? "",
             recipientAddress: order.address,
-            recipientCity: order.deliveryFee.city,
+            recipientCity: order.destinationCityName ?? "Unknown city",
             codAmount:
               order.paymentMethod === "CASH_ON_DELIVERY"
                 ? order.totalPrice + order.deliveryFeeAmount
@@ -1109,7 +1108,6 @@ export async function lookupByBarcode(barcodeValue: string) {
                 order: {
                   include: {
                     customer: true,
-                    deliveryFee: true,
                     internalDelivery: true,
                   },
                 },
@@ -1380,7 +1378,6 @@ export async function getPendingDeliveryRequests(warehouseId?: number) {
                     phone: true,
                   },
                 },
-                deliveryFee: true,
                 orderItems: {
                   include: {
                     productVariantAssignment: {

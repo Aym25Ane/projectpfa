@@ -41,7 +41,7 @@ export default async function MainStockPage(props: MainStockPageProps) {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
-            Main Stock Overview
+            Main Warehouse Overview
           </h1>
           <p className="text-muted-foreground">
             Monitor and manage your central inventory

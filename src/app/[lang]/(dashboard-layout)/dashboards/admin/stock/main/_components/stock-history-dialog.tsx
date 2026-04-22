@@ -337,7 +337,7 @@ export function StockHistoryDialog({
                                 <span className="text-sm">
                                   {movement.fromWarehouse?.name ||
                                     movement.toWarehouse?.name ||
-                                    "Main Stock"}
+                                    "Main Warehouse"}
                                 </span>
                               </TableCell>
                               <TableCell>

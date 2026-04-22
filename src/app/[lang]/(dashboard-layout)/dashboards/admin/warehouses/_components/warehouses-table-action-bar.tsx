@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { toast } from "sonner"
-import { Download, Trash2 } from "lucide-react"
+import { Archive, Download } from "lucide-react"
 
 import type { Table } from "@tanstack/react-table"
 import type { WarehouseWithManagers } from "../types"
@@ -16,9 +16,9 @@ import {
   DataTableActionBarAction,
   DataTableActionBarSelection,
 } from "@/components/data-table/data-table-action-bar"
-import { deleteWarehouses } from "../_lib/actions"
+import { archiveWarehouses } from "../_lib/actions"
 
-const _actions = ["export", "delete"] as const
+const _actions = ["export", "archive"] as const
 
 type Action = (typeof _actions)[number]
 
@@ -30,6 +30,10 @@ export function WarehousesTableActionBar({
   table,
 }: WarehousesTableActionBarProps) {
   const rows = table.getFilteredSelectedRowModel().rows
+  const deletableRows = React.useMemo(
+    () => rows.filter((row) => !row.original.isSystem),
+    [rows]
+  )
   const [isPending, startTransition] = React.useTransition()
   const [currentAction, setCurrentAction] = React.useState<Action | null>(null)
 
@@ -48,11 +52,11 @@ export function WarehousesTableActionBar({
     })
   }, [table])
 
-  const onWarehouseDelete = React.useCallback(() => {
-    setCurrentAction("delete")
+  const onWarehouseArchive = React.useCallback(() => {
+    setCurrentAction("archive")
     startTransition(async () => {
-      const { error } = await deleteWarehouses({
-        ids: rows.map((row) => row.original.id),
+      const { data, error } = await archiveWarehouses({
+        ids: deletableRows.map((row) => row.original.id),
       })
 
       if (error) {
@@ -60,9 +64,11 @@ export function WarehousesTableActionBar({
         return
       }
       table.toggleAllRowsSelected(false)
-      toast.success("Warehouses deleted")
+      toast.success(
+        `${data?.archivedCount ?? deletableRows.length} warehouse(s) archived`
+      )
     })
-  }, [rows, table])
+  }, [deletableRows, table])
 
   return (
     <DataTableActionBar table={table} visible={rows.length > 0}>
@@ -85,11 +91,12 @@ export function WarehousesTableActionBar({
         <PermissionGate permission="warehouses:manage">
           <DataTableActionBarAction
             size="icon"
-            tooltip="Delete warehouses"
-            isPending={getIsActionPending("delete")}
-            onClick={onWarehouseDelete}
+            tooltip="Archive warehouses"
+            isPending={getIsActionPending("archive")}
+            disabled={deletableRows.length === 0}
+            onClick={onWarehouseArchive}
           >
-            <Trash2 />
+            <Archive />
           </DataTableActionBarAction>
         </PermissionGate>
       </div>

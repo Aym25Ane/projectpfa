@@ -18,6 +18,7 @@ import type {
 } from "@/lib/offline/pos-database"
 
 import { requirePermission } from "@/lib/authorize"
+import { normalizeCityName } from "@/lib/city-domain"
 import { notifyNewOrder } from "@/lib/notifications"
 import { db } from "@/lib/prisma"
 import { hasPermission } from "@/lib/rbac"
@@ -73,7 +74,10 @@ export async function syncProductsForWarehouse(
       return { success: false, error: "Not authenticated" }
     }
 
-    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
+    const isManager = await hasPermission(
+      session.user.id,
+      "dashboard:warehouse:access"
+    )
     if (!isManager) {
       return { success: false, error: "Insufficient permissions" }
     }
@@ -329,7 +333,10 @@ export async function syncOfflineOrder(
       return { success: false, error: "Not authenticated" }
     }
 
-    const isManager = await hasPermission(session.user.id, "dashboard:warehouse:access")
+    const isManager = await hasPermission(
+      session.user.id,
+      "dashboard:warehouse:access"
+    )
     if (!isManager) {
       return { success: false, error: "Insufficient permissions" }
     }
@@ -402,24 +409,35 @@ export async function syncOfflineOrder(
         COD: "CASH_ON_DELIVERY",
       }
 
-      // Find or create a delivery fee for in-store POS orders
-      let deliveryFee = await tx.deliveryFee.findFirst({
-        where: {
-          warehouses: { some: { warehouseId: pendingOrder.warehouseId } },
-          isDefault: true,
-        },
-      })
+      const warehouseCityOverride =
+        await tx.cityWarehousePricingOverride.findFirst({
+          where: {
+            warehouseId: pendingOrder.warehouseId,
+            isActive: true,
+          },
+          select: { cityId: true },
+        })
 
-      // If no default exists, try to find any delivery fee for this warehouse
-      if (!deliveryFee) {
+      let deliveryFee: {
+        id: number
+        city: string
+        cityId: number | null
+        fee: number
+        returnFee: number
+        deliveryType: string
+        companyId: number | null
+        isDefault: boolean
+      } | null = null
+
+      if (warehouseCityOverride) {
         deliveryFee = await tx.deliveryFee.findFirst({
           where: {
-            warehouses: { some: { warehouseId: pendingOrder.warehouseId } },
+            cityId: warehouseCityOverride.cityId,
+            isDefault: true,
           },
         })
       }
 
-      // If still no delivery fee, find a global default or create one
       if (!deliveryFee) {
         deliveryFee = await tx.deliveryFee.findFirst({
           where: {
@@ -428,15 +446,27 @@ export async function syncOfflineOrder(
         })
       }
 
-      // Last resort: create a dummy delivery fee for POS
       if (!deliveryFee) {
+        const inStoreCityName = "In-Store"
+        const inStoreCity = await tx.city.upsert({
+          where: {
+            normalizedName: normalizeCityName(inStoreCityName),
+          },
+          update: {
+            name: inStoreCityName,
+            isActive: true,
+          },
+          create: {
+            name: inStoreCityName,
+            normalizedName: normalizeCityName(inStoreCityName),
+          },
+        })
+
         deliveryFee = await tx.deliveryFee.create({
           data: {
             reference: `POS-DEFAULT-${pendingOrder.warehouseId}`,
             city: "In-Store",
-            warehouses: {
-              create: { warehouseId: pendingOrder.warehouseId },
-            },
+            cityId: inStoreCity.id,
             fee: 0,
             returnFee: 0,
             isDefault: true,
@@ -446,12 +476,29 @@ export async function syncOfflineOrder(
       }
 
       // Create the order
+      const posCityName = (pendingOrder.customerCity || "In-Store").trim()
+      const canonicalPosCity = await tx.city.upsert({
+        where: {
+          normalizedName: normalizeCityName(posCityName),
+        },
+        update: {
+          name: posCityName,
+          isActive: true,
+        },
+        create: {
+          name: posCityName,
+          normalizedName: normalizeCityName(posCityName),
+        },
+      })
+
       const order = await tx.order.create({
         data: {
           orderNumber,
           sellerId: session.user.id,
           customerId: customer.id,
           address: pendingOrder.customerCity || "In-store pickup",
+          destinationCityId: canonicalPosCity.id,
+          destinationCityName: canonicalPosCity.name,
           deliveryFeeId: deliveryFee.id,
           deliveryFeeAmount: pendingOrder.deliveryFee,
           totalPrice: pendingOrder.total,

@@ -1,6 +1,6 @@
 "use client"
 
-import { Plus, Trash2, X } from "lucide-react"
+import { Archive, Plus, X } from "lucide-react"
 
 import type { Table } from "@tanstack/react-table"
 import type { DeliveryCompanyWithStats } from "../types"
@@ -85,13 +85,13 @@ export function DeliveryCompaniesTableToolbar({
               variant="outline"
               size="sm"
               onClick={onDeleteSelected}
-              className="h-8 text-destructive hover:text-destructive"
+              className="h-8"
             >
-              <Trash2 className="mr-2 h-4 w-4" />
+              <Archive className="mr-2 h-4 w-4" />
               <span className="hidden sm:inline">
-                Delete ({selectedRows.length})
+                Archive ({selectedRows.length})
               </span>
-              <span className="sm:hidden">Del ({selectedRows.length})</span>
+              <span className="sm:hidden">Arc ({selectedRows.length})</span>
             </Button>
           </PermissionGate>
         )}

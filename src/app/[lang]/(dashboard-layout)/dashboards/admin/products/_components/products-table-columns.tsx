@@ -4,6 +4,7 @@ import * as React from "react"
 import Image from "next/image"
 import Link from "next/link"
 import {
+  Archive,
   CalendarIcon,
   Edit,
   Eye,
@@ -12,7 +13,6 @@ import {
   Package,
   Shield,
   Tag,
-  Trash2,
 } from "lucide-react"
 
 import type { DictionaryType } from "@/lib/get-dictionary"
@@ -362,8 +362,8 @@ export function getProductsTableColumns({
                   setShowDropdown(false)
                 }}
               >
-                <Trash2 className="mr-2 size-4" aria-hidden="true" />
-                {dictionary.actions.delete}
+                <Archive className="mr-2 size-4" aria-hidden="true" />
+                Archive
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

@@ -2,6 +2,7 @@ import type { TransferProduct, Warehouse } from "../types"
 import type { TransferSearchParams } from "./validations"
 
 import { requirePermission } from "@/lib/authorize"
+import { getMainWarehouseId } from "@/lib/main-warehouse"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
 
@@ -15,12 +16,15 @@ export async function getTransferProducts(params: TransferSearchParams) {
         const { search, category, page, perPage, lowStock, availableOnly } =
           params
         const offset = (page - 1) * perPage
+        const mainWarehouseId = await getMainWarehouseId()
 
         console.log("Transfer query params:", params)
 
-        // Build where clause for main stock query (similar to main stock page)
+        // Build where clause for main warehouse stock query
         const where: any = {}
         const filters: any[] = []
+
+        filters.push({ warehouseId: mainWarehouseId })
 
         // Search filter
         if (search) {
@@ -74,7 +78,7 @@ export async function getTransferProducts(params: TransferSearchParams) {
         }
 
         // Get stock data that has available inventory
-        const stockData = await db.mainStock.findMany({
+        const stockData = await db.warehouseStock.findMany({
           where,
           include: {
             productVariantAssignment: {
@@ -249,6 +253,7 @@ export async function getWarehouses() {
         const warehouses = await db.warehouse.findMany({
           where: {
             isActive: true,
+            isSystem: false,
           },
           include: {
             managers: {
@@ -330,6 +335,8 @@ export const getProductStockForTransfer = async (
   await requirePermission("stock:view")
 
   try {
+    const mainWarehouseId = await getMainWarehouseId()
+
     const assignment = await db.productVariantAssignment.findUnique({
       where: {
         id: variantAssignmentId,
@@ -349,15 +356,26 @@ export const getProductStockForTransfer = async (
             customType: true,
           },
         },
-        mainStock: true,
+        warehouseStocks: {
+          where: {
+            warehouseId: mainWarehouseId,
+          },
+          select: {
+            quantity: true,
+            reservedQuantity: true,
+          },
+          take: 1,
+        },
       },
     })
 
-    if (!assignment || !assignment.mainStock) {
+    const mainWarehouseStock = assignment?.warehouseStocks[0]
+
+    if (!assignment || !mainWarehouseStock) {
       return null
     }
 
-    const stock = assignment.mainStock
+    const stock = mainWarehouseStock
     const availableQuantity = stock.quantity - stock.reservedQuantity
 
     return {

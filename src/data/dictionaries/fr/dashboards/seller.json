@@ -595,15 +595,12 @@
           "placeholder": "Choisissez un entrepôt"
         },
         "steps": {
-          "warehouse": {
-            "title": "1. Sélectionner un entrepôt"
-          },
           "customer": {
-            "title": "2. Informations client",
+            "title": "1. Informations client",
             "completeBadge": "Complet"
           },
           "products": {
-            "title": "3. Sélectionner les produits",
+            "title": "2. Sélectionner les produits",
             "description": "Parcourez les produits manuellement pour les ajouter à la commande",
             "toggle": {
               "show": "Afficher les produits",
@@ -614,14 +611,14 @@
               "singular": "{count} article",
               "plural": "{count} articles"
             },
-            "requirements": "Complétez la sélection de l'entrepôt et les informations client pour activer la sélection de produits"
+            "requirements": "Complétez les informations client pour activer la sélection de produits"
           },
           "cart": {
-            "title": "4. Articles de la commande",
+            "title": "3. Articles de la commande",
             "description": "Vérifiez et ajustez les articles, les quantités et les prix"
           },
           "notes": {
-            "title": "5. Notes et statut de la commande",
+            "title": "4. Notes et statut de la commande",
             "confirmLabel": "Marquer comme confirmée"
           }
         },
@@ -629,11 +626,11 @@
           "title": "Résumé de la commande",
           "details": {
             "title": "Détails de la commande",
-            "warehouse": "Entrepôt :",
+            "warehouse": "Entrepôt routé :",
             "customer": "Client :",
             "city": "Ville :",
             "fallbacks": {
-              "warehouse": "Non sélectionné",
+              "warehouse": "Résolu automatiquement après sélection de la ville",
               "customer": "Non renseigné",
               "city": "Non sélectionnée"
             }

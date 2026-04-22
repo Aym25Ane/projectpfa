@@ -3,7 +3,6 @@ import type {
   Category,
   ColorVariant,
   CustomVariantType,
-  MainStock,
   Product,
   ProductSellerPrice,
   ProductVariant,
@@ -39,7 +38,6 @@ export interface ProductDetailData extends Product {
         customType: CustomVariantType | null
       }
       barcodes: Barcode[] // Barcodes are now on ProductVariantAssignment
-      mainStock: MainStock | null // MainStock is now on ProductVariantAssignment
       warehouseStocks: Array<
         WarehouseStock & {
           warehouse: Warehouse
@@ -64,7 +62,6 @@ export interface VariantsByColor {
         customType: CustomVariantType | null
       }
       barcodes: Barcode[] // Barcodes are now on ProductVariantAssignment
-      mainStock: MainStock | null // MainStock is now on ProductVariantAssignment
       warehouseStocks: Array<
         WarehouseStock & {
           warehouse: Warehouse

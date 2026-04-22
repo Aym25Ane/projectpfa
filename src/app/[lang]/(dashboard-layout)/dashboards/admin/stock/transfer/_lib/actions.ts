@@ -7,9 +7,15 @@ import type { Prisma } from "@prisma/client"
 import type { TransferFormData } from "./validations"
 
 import { requirePermission } from "@/lib/authorize"
+import { getMainWarehouseId } from "@/lib/main-warehouse"
 import { db } from "@/lib/prisma"
 
 import { scanBarcodeSchema, transferFormSchema } from "./validations"
+
+const TRANSFER_TX_OPTIONS = {
+  maxWait: 10000,
+  timeout: 60000,
+} as const
 
 // ─────────────────────────────────────────────────────────────
 // Scan barcode and return product + variant with LIVE stock check
@@ -47,6 +53,8 @@ export async function scanBarcodeForTransfer(barcode: string) {
       return { success: false as const, error: "Invalid barcode IDs" }
     }
 
+    const mainWarehouseId = await getMainWarehouseId()
+
     // ── CRITICAL: Always verify against the database ──
     const assignment = await db.productVariantAssignment.findFirst({
       where: {
@@ -74,7 +82,16 @@ export async function scanBarcodeForTransfer(barcode: string) {
             customType: true,
           },
         },
-        mainStock: true,
+        warehouseStocks: {
+          where: {
+            warehouseId: mainWarehouseId,
+          },
+          select: {
+            quantity: true,
+            reservedQuantity: true,
+          },
+          take: 1,
+        },
       },
     })
 
@@ -100,15 +117,17 @@ export async function scanBarcodeForTransfer(barcode: string) {
       }
     }
 
-    if (!assignment.mainStock) {
+    const mainWarehouseStock = assignment.warehouseStocks[0]
+
+    if (!mainWarehouseStock) {
       return {
         success: false as const,
-        error: `No main stock record for ${assignment.product.name}`,
+        error: `No main warehouse stock record for ${assignment.product.name}`,
       }
     }
 
     const availableQuantity =
-      assignment.mainStock.quantity - assignment.mainStock.reservedQuantity
+      mainWarehouseStock.quantity - mainWarehouseStock.reservedQuantity
 
     if (availableQuantity <= 0) {
       return {
@@ -138,7 +157,7 @@ export async function scanBarcodeForTransfer(barcode: string) {
         productCode: assignment.product.code,
         variantName,
         availableStock: availableQuantity,
-        reservedQuantity: assignment.mainStock.reservedQuantity,
+        reservedQuantity: mainWarehouseStock.reservedQuantity,
         image: assignment.product.images?.[0] ?? undefined,
         buyPrice: assignment.product.buyPrice,
       },
@@ -175,6 +194,7 @@ export async function executeTransfer(data: TransferFormData) {
     }
 
     const { warehouseId, items, notes } = result.data
+    const mainWarehouseId = await getMainWarehouseId()
 
     // Verify warehouse exists and is active
     const warehouse = await db.warehouse.findFirst({
@@ -220,7 +240,16 @@ export async function executeTransfer(data: TransferFormData) {
             code: true,
           },
         },
-        mainStock: true,
+        warehouseStocks: {
+          where: {
+            warehouseId: mainWarehouseId,
+          },
+          select: {
+            quantity: true,
+            reservedQuantity: true,
+          },
+          take: 1,
+        },
       },
     })
 
@@ -238,15 +267,17 @@ export async function executeTransfer(data: TransferFormData) {
     }
 
     for (const assignment of assignments) {
-      if (!assignment.mainStock) {
+      const mainWarehouseStock = assignment.warehouseStocks[0]
+
+      if (!mainWarehouseStock) {
         return {
           success: false,
-          error: `Main stock unavailable for ${assignment.product.name}`,
+          error: `Main warehouse stock unavailable for ${assignment.product.name}`,
         }
       }
 
       const availableQuantity =
-        assignment.mainStock.quantity - assignment.mainStock.reservedQuantity
+        mainWarehouseStock.quantity - mainWarehouseStock.reservedQuantity
       const requestedQuantity = aggregatedItems.get(assignment.id) ?? 0
 
       if (requestedQuantity <= 0) {
@@ -275,54 +306,19 @@ export async function executeTransfer(data: TransferFormData) {
 
     const trimmedNotes = notes?.trim()
     const movementData: Prisma.StockMovementCreateManyInput[] = []
-    const transactionOperations: Prisma.PrismaPromise<unknown>[] = []
-
     for (const assignment of assignments) {
       const quantity = aggregatedItems.get(assignment.id)
       if (!quantity || quantity <= 0) {
         continue
       }
 
-      transactionOperations.push(
-        db.mainStock.update({
-          where: {
-            productVariantAssignmentId: assignment.id,
-          },
-          data: {
-            quantity: {
-              decrement: quantity,
-            },
-          },
-        })
-      )
-
-      transactionOperations.push(
-        db.warehouseStock.upsert({
-          where: {
-            warehouseId_productVariantAssignmentId: {
-              warehouseId,
-              productVariantAssignmentId: assignment.id,
-            },
-          },
-          update: {
-            quantity: {
-              increment: quantity,
-            },
-          },
-          create: {
-            warehouseId,
-            productVariantAssignmentId: assignment.id,
-            quantity,
-          },
-        })
-      )
-
       movementData.push({
         id: `${transferId}-${assignment.id}`,
         type: "TRANSFER",
         productVariantAssignmentId: assignment.id,
         quantity,
-        fromLocation: "MAIN_STOCK",
+        fromLocation: "WAREHOUSE",
+        fromWarehouseId: mainWarehouseId,
         toLocation: "WAREHOUSE",
         toWarehouseId: warehouseId,
         userId: session.user.id,
@@ -342,13 +338,54 @@ export async function executeTransfer(data: TransferFormData) {
       }
     }
 
-    transactionOperations.push(
-      db.stockMovement.createMany({
-        data: movementData,
-      })
-    )
+    await db.$transaction(
+      async (tx) => {
+        for (const assignment of assignments) {
+          const quantity = aggregatedItems.get(assignment.id)
+          if (!quantity || quantity <= 0) {
+            continue
+          }
 
-    await db.$transaction(transactionOperations)
+          await tx.warehouseStock.update({
+            where: {
+              warehouseId_productVariantAssignmentId: {
+                warehouseId: mainWarehouseId,
+                productVariantAssignmentId: assignment.id,
+              },
+            },
+            data: {
+              quantity: {
+                decrement: quantity,
+              },
+            },
+          })
+
+          await tx.warehouseStock.upsert({
+            where: {
+              warehouseId_productVariantAssignmentId: {
+                warehouseId,
+                productVariantAssignmentId: assignment.id,
+              },
+            },
+            update: {
+              quantity: {
+                increment: quantity,
+              },
+            },
+            create: {
+              warehouseId,
+              productVariantAssignmentId: assignment.id,
+              quantity,
+            },
+          })
+        }
+
+        await tx.stockMovement.createMany({
+          data: movementData,
+        })
+      },
+      TRANSFER_TX_OPTIONS
+    )
 
     // Revalidate caches
     revalidateTag("main-stock")

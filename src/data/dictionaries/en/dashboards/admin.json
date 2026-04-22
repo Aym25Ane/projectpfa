@@ -462,7 +462,7 @@
           },
           "relationLabels": {
             "barcodes": "barcodes",
-            "mainStock": "main stock",
+            "mainStock": "main warehouse",
             "warehouseStocks": "warehouse locations",
             "purchases": "purchases",
             "orderItems": "orders",

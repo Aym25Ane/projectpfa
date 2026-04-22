@@ -19,10 +19,10 @@ import type {
 } from "./validations"
 
 import { requirePermission } from "@/lib/authorize"
+import { resolveOrderRoute } from "@/lib/fulfillment-routing/route-order"
 import { getErrorMessage } from "@/lib/handle-error"
 import { db } from "@/lib/prisma"
 
-import { calculateDeliveryFee } from "../new/_lib/delivery-utils"
 import {
   addOrderItemSchema,
   deleteOrdersSchema,
@@ -1084,24 +1084,6 @@ export async function addOrderItem(data: AddOrderItemSchema) {
         },
       })
 
-      // Update main stock reservation
-      const mainStock = await tx.mainStock.findFirst({
-        where: {
-          productVariantAssignmentId: validatedInput.productVariantAssignmentId,
-        },
-      })
-
-      if (mainStock) {
-        await tx.mainStock.update({
-          where: { id: mainStock.id },
-          data: {
-            reservedQuantity: {
-              increment: validatedInput.quantity,
-            },
-          },
-        })
-      }
-
       // Recalculate order totals
       const orderItems = await tx.orderItem.findMany({
         where: { orderId: validatedInput.orderId },
@@ -1180,24 +1162,6 @@ export async function removeOrderItem(data: RemoveOrderItemSchema) {
         // Release the reserved stock
         await tx.warehouseStock.update({
           where: { id: warehouseStock.id },
-          data: {
-            reservedQuantity: {
-              decrement: orderItem.quantity,
-            },
-          },
-        })
-      }
-
-      // Update main stock reservation
-      const mainStock = await tx.mainStock.findFirst({
-        where: {
-          productVariantAssignmentId: orderItem.productVariantAssignmentId,
-        },
-      })
-
-      if (mainStock) {
-        await tx.mainStock.update({
-          where: { id: mainStock.id },
           data: {
             reservedQuantity: {
               decrement: orderItem.quantity,
@@ -1339,25 +1303,6 @@ export async function updateOrderItemQuantity(
           },
         },
       })
-
-      // Update main stock reservation
-      const mainStock = await tx.mainStock.findFirst({
-        where: {
-          productVariantAssignmentId:
-            currentOrderItem.productVariantAssignmentId,
-        },
-      })
-
-      if (mainStock) {
-        await tx.mainStock.update({
-          where: { id: mainStock.id },
-          data: {
-            reservedQuantity: {
-              increment: quantityDifference,
-            },
-          },
-        })
-      }
 
       // Recalculate order totals
       const orderItems = await tx.orderItem.findMany({
@@ -1501,6 +1446,12 @@ export async function updateOrderDeliveryCity(
           totalPrice: true,
           fulfillmentWarehouseId: true,
           status: true,
+          orderItems: {
+            select: {
+              productVariantAssignmentId: true,
+              quantity: true,
+            },
+          },
         },
       })
 
@@ -1526,50 +1477,53 @@ export async function updateOrderDeliveryCity(
         throw new Error("Warehouse not found")
       }
 
-      const deliveryFee = await tx.deliveryFee.findUnique({
-        where: { id: validatedInput.deliveryFeeId },
-        select: {
-          id: true,
-          city: true,
-          fee: true,
-          localFee: true,
-          companyId: true,
-        },
+      const route = await resolveOrderRoute(tx, {
+        destinationCityId: validatedInput.destinationCityId,
+        items: order.orderItems.map((item) => ({
+          variantAssignmentId: item.productVariantAssignmentId,
+          quantity: item.quantity,
+        })),
+        sellerScoped: false,
+        preferredWarehouseId: order.fulfillmentWarehouseId,
       })
 
-      if (!deliveryFee) {
-        throw new Error("Delivery city not found")
-      }
-
-      if (
-        warehouse.deliveryCompanyId &&
-        deliveryFee.companyId !== warehouse.deliveryCompanyId
-      ) {
+      if (!route) {
         throw new Error(
-          "Selected city does not belong to this warehouse delivery company"
+          "No eligible route found for selected city and order items"
         )
       }
 
-      const deliveryResult = await calculateDeliveryFee(
-        order.fulfillmentWarehouseId,
-        deliveryFee.city
-      )
-
-      if (!deliveryResult) {
-        throw new Error("No delivery fee found for selected city")
+      if (route.warehouseId !== order.fulfillmentWarehouseId) {
+        throw new Error(
+          "Selected city cannot be served by this order's fulfillment warehouse"
+        )
       }
 
       const updatedOrder = await tx.order.update({
         where: { id: order.id },
         data: {
-          deliveryFeeId: deliveryResult.deliveryFeeId,
-          deliveryFeeAmount: deliveryResult.fee,
+          deliveryFeeId: route.deliveryFeeId,
+          deliveryFeeAmount: route.deliveryFeeAmount,
+          destinationCityId: route.destinationCityId,
+          destinationCityName: route.destinationCityName,
+          pricingPolicyId: route.pricingPolicyId,
+          pricingSource: route.pricingSource,
+          routingDecision: {
+            destinationCityId: route.destinationCityId,
+            destinationCityName: route.destinationCityName,
+            warehouseId: route.warehouseId,
+            warehouseName: route.warehouseName,
+            pricingPolicyId: route.pricingPolicyId,
+            pricingSource: route.pricingSource,
+            isLocal: route.isLocal,
+            deliveryType: route.deliveryType,
+          },
           updatedAt: new Date(),
         },
         include: {
-          deliveryFee: {
+          destinationCity: {
             select: {
-              city: true,
+              name: true,
             },
           },
         },
@@ -1577,7 +1531,7 @@ export async function updateOrderDeliveryCity(
 
       return {
         orderId: updatedOrder.id,
-        city: updatedOrder.deliveryFee.city,
+        city: updatedOrder.destinationCity?.name ?? route.destinationCityName,
         deliveryFeeAmount: updatedOrder.deliveryFeeAmount,
         grandTotal: updatedOrder.totalPrice + updatedOrder.deliveryFeeAmount,
       }

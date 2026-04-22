@@ -386,11 +386,6 @@ export async function sendToInternalDelivery(input: {
       where: { id: { in: orderIds } },
       include: {
         customer: true,
-        deliveryFee: {
-          include: {
-            warehouses: true,
-          },
-        },
         internalDelivery: true,
         deliveryOrder: true,
         fulfillmentWarehouse: true,
@@ -446,20 +441,13 @@ export async function sendToInternalDelivery(input: {
           continue
         }
 
-        if (!order.deliveryFee) {
-          errors.push(`Order ${order.orderNumber}: No delivery fee information`)
-          continue
-        }
-
-        // Verify this is a local delivery (fulfillment warehouse is linked to the delivery fee)
-        const isLinkedToWarehouse = order.deliveryFee.warehouses.some(
-          (w) =>
-            w.warehouseId === order.fulfillmentWarehouseId &&
-            w.isLocalFeeLink === true
-        )
-        if (!isLinkedToWarehouse) {
+        const routingDecision = (order.routingDecision ?? null) as Record<
+          string,
+          unknown
+        > | null
+        if (routingDecision?.deliveryType !== "LOCAL") {
           errors.push(
-            `Order ${order.orderNumber}: Not eligible for internal delivery (different city)`
+            `Order ${order.orderNumber}: Not eligible for internal delivery (not a local route)`
           )
           continue
         }
@@ -481,7 +469,7 @@ export async function sendToInternalDelivery(input: {
               deliveryFeeAmount: order.deliveryFeeAmount,
               recipientPhone: order.customer?.phone || "",
               recipientAddress: order.address,
-              recipientCity: order.deliveryFee.city,
+              recipientCity: order.destinationCityName ?? "Unknown city",
             },
           })
 

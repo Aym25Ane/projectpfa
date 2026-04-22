@@ -180,7 +180,7 @@ export function ProductStockDialog({
             <DialogTitle className="flex flex-wrap items-center justify-center gap-2 text-center sm:justify-start sm:text-left">
               <Package2 className="h-5 w-5" />
               {productData
-                ? `${productData.product.name} - Main Stock Details`
+                ? `${productData.product.name} - Main Warehouse Stock Details`
                 : "Loading..."}
             </DialogTitle>
             <DialogDescription className="text-center text-sm text-muted-foreground sm:text-left">
@@ -278,10 +278,12 @@ export function ProductStockDialog({
                       </CardHeader>
                       <CardContent>
                         <div className="text-lg font-bold sm:text-2xl">
-                          {formatNumber(productData.mainStock.totalQuantity)}
+                          {formatNumber(
+                            productData.mainWarehouseStock.totalQuantity
+                          )}
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          In main stock
+                          In main warehouse
                         </p>
                       </CardContent>
                     </Card>
@@ -295,7 +297,7 @@ export function ProductStockDialog({
                       <CardContent>
                         <div className="text-lg font-bold text-green-600 sm:text-2xl">
                           {formatNumber(
-                            productData.mainStock.availableQuantity
+                            productData.mainWarehouseStock.availableQuantity
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground">
@@ -313,7 +315,9 @@ export function ProductStockDialog({
                       </CardHeader>
                       <CardContent>
                         <div className="text-lg font-bold sm:text-2xl">
-                          {formatPrice(productData.mainStock.totalValue)}
+                          {formatPrice(
+                            productData.mainWarehouseStock.totalValue
+                          )}
                         </div>
                         <p className="text-xs text-muted-foreground">
                           Inventory valuation
@@ -322,14 +326,16 @@ export function ProductStockDialog({
                     </Card>
                   </div>
 
-                  {productData.mainStock.totalReserved > 0 && (
+                  {productData.mainWarehouseStock.totalReserved > 0 && (
                     <Card className="border-orange-200">
                       <CardContent className="px-3 pt-6 sm:px-6">
                         <div className="flex items-center gap-2 text-orange-600">
                           <AlertTriangle className="h-5 w-5" />
                           <span className="font-medium">
-                            {formatNumber(productData.mainStock.totalReserved)}{" "}
-                            items reserved
+                            {formatNumber(
+                              productData.mainWarehouseStock.totalReserved
+                            )}{" "}
+                            items reserved in main warehouse
                           </span>
                         </div>
                         <p className="text-sm text-muted-foreground mt-1">

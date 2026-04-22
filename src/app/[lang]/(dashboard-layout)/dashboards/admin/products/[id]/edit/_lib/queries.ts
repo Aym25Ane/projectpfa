@@ -66,7 +66,6 @@ export async function getProductForEdit(
                   barcodes: true,
                 },
               },
-              mainStock: true,
             },
           },
         },
@@ -103,7 +102,6 @@ export async function getProductEditRestrictions(productId: number) {
       // Check if product has any business relationships
       const hasAnyRelations = product.productVariantAssignments.some(
         (assignment: any) =>
-          assignment.mainStock !== null ||
           assignment._count.warehouseStocks > 0 ||
           assignment._count.purchases > 0 ||
           assignment._count.orderItems > 0 ||
@@ -289,7 +287,6 @@ export async function checkVariantAssignmentDeletion(assignmentId: number) {
               barcodes: true,
             },
           },
-          mainStock: true,
         },
       })
 
@@ -298,7 +295,6 @@ export async function checkVariantAssignmentDeletion(assignmentId: number) {
       }
 
       const hasRelations =
-        assignment.mainStock !== null ||
         assignment._count.warehouseStocks > 0 ||
         assignment._count.purchases > 0 ||
         assignment._count.orderItems > 0 ||
@@ -311,7 +307,6 @@ export async function checkVariantAssignmentDeletion(assignmentId: number) {
           ? "Has existing business relationships"
           : "Safe to remove",
         relationCounts: {
-          mainStock: assignment.mainStock ? 1 : 0,
           warehouseStocks: assignment._count.warehouseStocks,
           purchases: assignment._count.purchases,
           orderItems: assignment._count.orderItems,
@@ -355,13 +350,11 @@ export async function getSafelyRemovableVariants(productId: number) {
               barcodes: true,
             },
           },
-          mainStock: true,
         },
       })
 
       return assignments.map((assignment) => {
         const hasRelations =
-          assignment.mainStock !== null ||
           assignment._count.warehouseStocks > 0 ||
           assignment._count.purchases > 0 ||
           assignment._count.orderItems > 0 ||
@@ -374,7 +367,6 @@ export async function getSafelyRemovableVariants(productId: number) {
           productVariant: assignment.productVariant,
           canDelete: !hasRelations,
           relationCounts: {
-            mainStock: assignment.mainStock ? 1 : 0,
             warehouseStocks: assignment._count.warehouseStocks,
             purchases: assignment._count.purchases,
             orderItems: assignment._count.orderItems,

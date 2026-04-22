@@ -16,6 +16,7 @@ import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
 import { CreateWarehouseSheet } from "./create-warehouse-sheet"
 import { DeleteWarehousesDialog } from "./delete-warehouse-dialog"
 import { UpdateWarehouseSheet } from "./update-warehouse-sheet"
+import { WarehouseRoutingMappingSheet } from "./warehouse-routing-mapping-sheet"
 import { WarehousesTableActionBar } from "./warehouses-table-action-bar"
 import { getWarehousesTableColumns } from "./warehouses-table-columns"
 
@@ -79,6 +80,12 @@ export function WarehousesTable({ promises }: WarehousesTableProps) {
         open={rowAction?.variant === "update"}
         onOpenChange={() => setRowAction(null)}
         warehouse={rowAction?.row.original ?? null}
+      />
+      <WarehouseRoutingMappingSheet
+        open={rowAction?.variant === "routing"}
+        onOpenChange={() => setRowAction(null)}
+        warehouseId={rowAction?.row.original?.id ?? 0}
+        warehouseName={rowAction?.row.original?.name ?? "Warehouse"}
       />
       <CreateWarehouseSheet
         open={showCreateWarehouseSheet}
