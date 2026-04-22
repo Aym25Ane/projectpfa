@@ -37,18 +37,12 @@ function isAdvisoryLockTimeout(output) {
   return output.includes("Error: P1002") && output.includes("pg_advisory_lock")
 }
 
-async function runDbPushWithRetry() {
+async function runMigrateDeploy() {
   const maxAttempts = 5
   const waitMs = 10000
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    const result = run("pnpm", [
-      "exec",
-      "prisma",
-      "db",
-      "push",
-      "--accept-data-loss",
-    ])
+    const result = run("pnpm", ["exec", "prisma", "migrate", "deploy"])
 
     if (result.code === 0) {
       process.stdout.write(result.stdout)
@@ -65,7 +59,7 @@ async function runDbPushWithRetry() {
     }
 
     process.stderr.write(
-      `\n[vercel-build] Advisory lock timeout during db push (attempt ${attempt}/${maxAttempts}). Retrying in ${waitMs / 1000}s...\n`
+      `\n[vercel-build] Advisory lock timeout during migrate deploy (attempt ${attempt}/${maxAttempts}). Retrying in ${waitMs / 1000}s...\n`
     )
     await sleep(waitMs)
   }
@@ -84,7 +78,7 @@ async function main() {
     )
   }
 
-  await runDbPushWithRetry()
+  await runMigrateDeploy()
 
   const build = run("pnpm", ["run", "build"])
   process.stdout.write(build.stdout)
