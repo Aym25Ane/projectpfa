@@ -37,6 +37,7 @@ interface CitySelectorProps {
   searchPlaceholder?: string
   noResultsText?: string
   loadingText?: string
+  scrollForMoreText?: string
 }
 
 export function CitySelector({
@@ -48,6 +49,7 @@ export function CitySelector({
   searchPlaceholder = "Search cities...",
   noResultsText = "No city found.",
   loadingText = "Loading cities...",
+  scrollForMoreText,
 }: CitySelectorProps) {
   const [open, setOpen] = React.useState(false)
   const [search, setSearch] = React.useState("")
@@ -224,7 +226,9 @@ export function CitySelector({
                 )}
                 {!isLoading && hasMore && (
                   <div className="py-2 text-center text-xs text-muted-foreground">
-                    Scroll for more ({cities.length} of {total})
+                    {(scrollForMoreText ?? "Scroll for more ({count} of {total})")
+                      .replace("{count}", String(cities.length))
+                      .replace("{total}", String(total))}
                   </div>
                 )}
               </CommandGroup>

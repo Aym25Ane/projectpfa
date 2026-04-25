@@ -1,10 +1,62 @@
 "use server"
 
 import type { EditCustomerLookupSchema } from "./validations"
+import type { SplitOrderGroupForEdit } from "../types"
 
+import { auth } from "@/auth"
 import { requirePermission } from "@/lib/authorize"
+import { getEffectiveSellerId } from "@/lib/data-scope"
 import { db } from "@/lib/prisma"
 import { unstable_cache } from "@/lib/unstable-cache"
+
+export async function ensureSingleOrderSplitGroup(
+  orderId: number
+): Promise<string | null> {
+  await requirePermission("orders:update")
+
+  const order = await db.order.findUnique({
+    where: { id: orderId },
+    select: {
+      id: true,
+      splitGroupId: true,
+      sellerId: true,
+      customerId: true,
+      destinationCityId: true,
+      notes: true,
+      status: true,
+    },
+  })
+
+  if (!order) return null
+  if (order.splitGroupId) return order.splitGroupId
+
+  const editableStatuses = ["NOT_CONFIRMED", "FORCE_CONFIRMED", "CONFIRMED"]
+  if (!editableStatuses.includes(order.status)) return null
+
+  const session = await auth()
+  if (!session?.user?.id) return null
+
+  const effectiveSellerId = await getEffectiveSellerId(session.user.id)
+  if (order.sellerId !== effectiveSellerId) return null
+
+  const splitGroup = await db.orderSplitGroup.create({
+    data: {
+      sellerId: order.sellerId,
+      customerId: order.customerId,
+      destinationCityId: order.destinationCityId,
+      createdById: session.user.id,
+      notes: order.notes,
+    },
+    select: { id: true },
+  })
+
+  await db.order.update({
+    where: { id: orderId },
+    data: { splitGroupId: splitGroup.id },
+  })
+
+  return splitGroup.id
+}
 
 // Get order for editing with all necessary relations
 export async function getOrderForEdit(orderId: number) {
@@ -72,6 +124,23 @@ export async function getOrderForEdit(orderId: number) {
               },
             },
           },
+          splitGroup: {
+            select: {
+              id: true,
+              orders: {
+                select: {
+                  id: true,
+                  orderNumber: true,
+                  status: true,
+                  fulfillmentWarehouseId: true,
+                  fulfillmentWarehouse: {
+                    select: { id: true, name: true },
+                  },
+                },
+                orderBy: { id: "asc" },
+              },
+            },
+          },
         },
       })
 
@@ -93,6 +162,223 @@ export async function getOrderForEdit(orderId: number) {
       tags: [`order-${orderId}`, "orders"],
     }
   )()
+}
+
+export async function getSplitOrderGroupForEdit(
+  orderId: number
+): Promise<SplitOrderGroupForEdit | null> {
+  await requirePermission("orders:view")
+
+  const sourceOrder = await db.order.findUnique({
+    where: { id: orderId },
+    select: {
+      id: true,
+      orderNumber: true,
+      splitGroupId: true,
+    },
+  })
+
+  if (!sourceOrder?.splitGroupId) {
+    return null
+  }
+
+  const splitGroup = await db.orderSplitGroup.findUnique({
+    where: { id: sourceOrder.splitGroupId },
+    include: {
+      orders: {
+        orderBy: { id: "asc" },
+        include: {
+          customer: {
+            select: {
+              id: true,
+              name: true,
+              phone: true,
+            },
+          },
+          fulfillmentWarehouse: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+          orderItems: {
+            include: {
+              productVariantAssignment: {
+                include: {
+                  product: {
+                    select: {
+                      id: true,
+                      name: true,
+                      code: true,
+                      images: true,
+                      sellingPrice: true,
+                    },
+                  },
+                  productVariant: {
+                    select: {
+                      id: true,
+                      name: true,
+                      sku: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  })
+
+  if (!splitGroup?.orders.length) {
+    return null
+  }
+
+  const anchorOrder = splitGroup.orders.find((order) => order.id === orderId)
+  if (!anchorOrder) {
+    throw new Error("Order not found in split group")
+  }
+
+  const variantIds = Array.from(
+    new Set(
+      splitGroup.orders.flatMap((order) =>
+        order.orderItems.map((item) => item.productVariantAssignmentId)
+      )
+    )
+  )
+
+  const stockRows = variantIds.length
+    ? await db.warehouseStock.findMany({
+        where: {
+          productVariantAssignmentId: { in: variantIds },
+          warehouse: {
+            isActive: true,
+            isVisibleToSeller: true,
+          },
+        },
+        select: {
+          productVariantAssignmentId: true,
+          quantity: true,
+          reservedQuantity: true,
+        },
+      })
+    : []
+
+  const availableStockByVariant = new Map<number, number>()
+  for (const row of stockRows) {
+    availableStockByVariant.set(
+      row.productVariantAssignmentId,
+      (availableStockByVariant.get(row.productVariantAssignmentId) ?? 0) +
+        (row.quantity - row.reservedQuantity)
+    )
+  }
+
+  const anchorPriceByVariant = new Map<number, number>()
+  for (const item of anchorOrder.orderItems) {
+    anchorPriceByVariant.set(item.productVariantAssignmentId, item.price)
+  }
+
+  const combinedItemMap = new Map<
+    number,
+    SplitOrderGroupForEdit["combinedItems"][number] & {
+      prices: Set<number>
+      prefersAnchorPrice: boolean
+    }
+  >()
+
+  for (const order of splitGroup.orders) {
+    for (const item of order.orderItems) {
+      const variantAssignment = item.productVariantAssignment
+      const variantId = item.productVariantAssignmentId
+      const anchorPrice = anchorPriceByVariant.get(variantId)
+      const entry = combinedItemMap.get(variantId)
+
+      if (entry) {
+        entry.quantity += item.quantity
+        entry.prices.add(item.price)
+
+        if (order.id === anchorOrder.id || !entry.prefersAnchorPrice) {
+          entry.customPrice = anchorPrice ?? item.price
+          entry.prefersAnchorPrice = order.id === anchorOrder.id
+        }
+
+        continue
+      }
+
+      combinedItemMap.set(variantId, {
+        productId: item.productId,
+        variantAssignmentId: variantId,
+        productName: variantAssignment.product.name,
+        productCode: variantAssignment.product.code,
+        variantDetails:
+          variantAssignment.productVariant?.name?.trim() || "No Variant",
+        imageUrl: variantAssignment.product.images?.[0],
+        sellingPrice:
+          item.costPrice ?? variantAssignment.product.sellingPrice ?? item.price,
+        customPrice: anchorPrice ?? item.price,
+        quantity: item.quantity,
+        availableStock: Math.max(
+          availableStockByVariant.get(variantId) ?? item.quantity,
+          item.quantity
+        ),
+        prices: new Set([item.price]),
+        prefersAnchorPrice: order.id === anchorOrder.id,
+      })
+    }
+  }
+
+  const addressSet = new Set(
+    splitGroup.orders.map((order) => order.address.trim()).filter(Boolean)
+  )
+  const citySet = new Set(
+    splitGroup.orders
+      .map((order) => order.destinationCityName?.trim() ?? "")
+      .filter(Boolean)
+  )
+  const notesSet = new Set(
+    splitGroup.orders.map((order) => order.notes?.trim() ?? "")
+  )
+  const statusSet = new Set(splitGroup.orders.map((order) => order.status))
+
+  return {
+    splitGroupId: splitGroup.id,
+    sourceOrderId: anchorOrder.id,
+    sourceOrderNumber: anchorOrder.orderNumber,
+    orderCount: splitGroup.orders.length,
+    sellerId: splitGroup.sellerId,
+    customer: {
+      id: anchorOrder.customer.id,
+      name: anchorOrder.customer.name,
+      phone: anchorOrder.customer.phone,
+    },
+    destinationCityId: anchorOrder.destinationCityId,
+    destinationCityName: anchorOrder.destinationCityName,
+    address: anchorOrder.address,
+    notes: anchorOrder.notes ?? splitGroup.notes ?? null,
+    paymentMethod: anchorOrder.paymentMethod,
+    paymentStatus: anchorOrder.paymentStatus,
+    initialStatus: anchorOrder.status as SplitOrderGroupForEdit["initialStatus"],
+    warnings: {
+      mixedStatuses: statusSet.size > 1,
+      mixedAddresses: addressSet.size > 1,
+      mixedCities: citySet.size > 1,
+      mixedNotes: notesSet.size > 1,
+      mixedPrices: Array.from(combinedItemMap.values()).some(
+        (item) => item.prices.size > 1
+      ),
+    },
+    orders: splitGroup.orders.map((order) => ({
+      id: order.id,
+      orderNumber: order.orderNumber,
+      status: order.status,
+      fulfillmentWarehouseId: order.fulfillmentWarehouseId,
+      fulfillmentWarehouse: order.fulfillmentWarehouse,
+    })),
+    combinedItems: Array.from(combinedItemMap.values()).map(
+      ({ prices: _prices, prefersAnchorPrice: _prefersAnchorPrice, ...item }) =>
+        item
+    ),
+  }
 }
 
 // Get available products for the order's warehouse

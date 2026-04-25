@@ -340,9 +340,7 @@ export function OrderCartTable({
                         {item.variantDetails}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {dictionary?.table?.product
-                          ? (dictionary?.mobile?.code ?? "Code:")
-                          : "Code:"}{" "}
+                        {dictionary?.mobile?.code ?? "Code:"}{" "}
                         {item.productCode}
                       </p>
                       <div className="flex items-center gap-2">

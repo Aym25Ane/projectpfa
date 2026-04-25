@@ -1,5 +1,37 @@
 # LLM Wiki Log
 
+## [2026-04-25] feature | Unified seller order creation/edit — i18n, pricing, single-order edit, admin plan
+
+- Fixed infinite re-render loop in `SellerOrderCreation` caused by unstable `initialData` object identity on every render. Stabilized with `useRef`.
+- Replaced `SinglePageOrderEdit` for seller: ALL seller order edits (with or without siblings) now use `SellerOrderCreation` via `splitOrderEdit` prop. Added `ensureSingleOrderSplitGroup` action to create virtual split groups for single orders.
+- Fixed pricing: `orderGrandTotal` now equals items total only (not items + delivery). Profit = items total - cost - delivery. Labels updated to match order details page (Cost Price / Delivery Fee / Your Profit / Total).
+- Full i18n pass: all hardcoded English strings replaced with dictionary lookups across `seller-order-creation.tsx`, `customer-info-form.tsx`, `city-selector.tsx`, `order-cart-table.tsx`. Added ~50 new dictionary keys across en/fr/ar.
+- Added `scrollForMoreText` prop to `CitySelector` for i18n'd infinite scroll hint.
+- Added `loading` and `via` keys to `customerForm.citySelector` and `customerForm.delivery` dictionaries.
+- Created `unified-order-creation-edit-plan.md` — plan to extend the same unified component to admin creation/edit, deleting ~2600 lines of duplicated admin code.
+- Key files: `seller-order-creation.tsx`, `customer-info-form.tsx`, `city-selector.tsx`, `seller-split-order-edit.tsx`, `seller/orders/[id]/edit/page.tsx`, `admin/orders/[id]/edit/_lib/queries.ts`, `en/fr/ar seller.json`.
+
+## [2026-04-23] feature | Seller split-order group edit flow
+
+- Added seller split-group edit mode that reuses the warehouse-agnostic seller order creation UI when editing split children.
+- Added `getSplitOrderGroupForEdit` query, `editOrderGroupSchema`, and shared `editOrderGroup` transactional action.
+- Implemented safe replacement strategy: reverse stock, create fresh routed replacement order(s), then mark old children `CANCELLED` with replacement notes instead of hard-deleting them.
+- Updated `seller-order-creation-flow.md` and `split-order-group-edit-plan.md` to match the implemented behavior.
+- Key files: `src/app/[lang]/(dashboard-layout)/dashboards/seller/orders/[id]/edit/page.tsx`, `src/app/[lang]/(dashboard-layout)/dashboards/seller/orders/new/_components/seller-order-creation.tsx`, `src/app/[lang]/(dashboard-layout)/dashboards/seller/orders/new/_components/seller-split-order-edit.tsx`, `src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/actions.ts`, `src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/validations.ts`, `src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/[id]/edit/_lib/queries.ts`.
+
+## [2026-04-22] feature | Split Order Group UI (Option A — Visual Link)
+
+- Added split group badge + sibling notice to all order tables and detail/edit pages across admin, seller, and warehouse dashboards.
+- Fixed `customerId: 0` Zod validation bug in split order creation.
+- Updated `seller-order-creation-flow.md` with split group UI section.
+- Key files: `split-group-badge.tsx`, `orders-table-columns.tsx`, `new-orders-table-columns.tsx`, `processing-orders-table-columns.tsx`, `in-delivery-orders-table-columns.tsx`, `warehouse-in-delivery-orders-table-columns.tsx`, `single-page-order-edit.tsx`, `unified-order-details.tsx`, `customer-info-form.tsx`, `seller-order-creation.tsx`, `queries.ts` (admin orders + edit).
+
+## [2026-04-23] plan | Split Order Group Edit Plan
+
+- Created `split-order-group-edit-plan.md` — full re-planning edit flow for split order groups.
+- Covers: `SellerSplitOrderEdit` component (reuses creation UX), `editOrderGroup` server action (atomic replace), 15 edge cases, 3-layer test matrix (unit + integration + E2E).
+- Linked from wiki index.
+
 ## [2026-04-12] ingest | Initialize LLM wiki and agent setup cleanup
 
 - Added `AGENTS.md` with first-read order and wiki workflow.

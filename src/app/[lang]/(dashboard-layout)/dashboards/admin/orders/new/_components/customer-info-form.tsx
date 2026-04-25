@@ -357,7 +357,7 @@ export function CustomerInfoForm({
     if (!watchedName || !watchedPhone || !watchedAddress) return
 
     onCustomerInfoCompleteRef.current({
-      id: customer?.id,
+      id: customer?.id && customer.id > 0 ? customer.id : undefined,
       name: watchedName,
       phone: watchedPhone,
       address: watchedAddress,
@@ -596,7 +596,14 @@ export function CustomerInfoForm({
                             noResultsText={
                               citySelectorDictionary?.empty ?? "No city found."
                             }
-                            loadingText="Loading cities..."
+                            loadingText={
+                              citySelectorDictionary?.loading ??
+                              "Loading cities..."
+                            }
+                            scrollForMoreText={
+                              citySelectorDictionary?.scrollForMore ??
+                              "Scroll for more ({count} of {total})"
+                            }
                           />
                         </FormControl>
                         <FormMessage />
@@ -636,7 +643,8 @@ export function CustomerInfoForm({
                               )}
                               {currentDeliveryFee.routedWarehouseName ? (
                                 <span className="text-xs ml-1 text-muted-foreground">
-                                  via {currentDeliveryFee.routedWarehouseName}
+                                  {deliveryDictionary?.via ?? "via"}{" "}
+                                  {currentDeliveryFee.routedWarehouseName}
                                 </span>
                               ) : null}
                             </p>

@@ -651,7 +651,8 @@
           "totals": {
             "title": "Order Totals",
             "items": "Cost:",
-            "deliveryFee": "Delivery Fee:"
+            "deliveryFee": "Delivery Fee:",
+            "resolvedAtCreateStep": "Resolved at create step"
           },
           "profit": {
             "title": "Your Profit",
@@ -663,6 +664,35 @@
           "cartPreview": {
             "title": "Items in Cart"
           }
+        },
+        "dialogs": {
+          "createTitle": "Confirm order summary",
+          "createDescription": "Verify customer, route, fees, and cart metrics before final order creation.",
+          "editTitle": "Confirm order changes",
+          "editDescription": "Verify customer, route, fees, and cart metrics before saving order changes.",
+          "customer": "Customer",
+          "city": "City",
+          "warehouse": "Warehouse",
+          "deliveryFee": "Delivery fee",
+          "items": "Items",
+          "itemsTotal": "Items Total",
+          "delivery": "Delivery",
+          "total": "Total",
+          "profit": "Profit",
+          "cancel": "Cancel",
+          "confirmCreate": "Confirm and create",
+          "creating": "Creating...",
+          "resolvingRoute": "Resolving route...",
+          "splitTitle": "Confirm split orders",
+          "splitDescription": "No single warehouse can fulfill this cart. This plan creates multiple orders from different warehouses.",
+          "splitWarning": "Customer may receive separate deliveries and separate tracking updates for each split order.",
+          "splitOrders": "Split orders",
+          "splitDelivery": "Delivery",
+          "splitTotal": "Total",
+          "itemsLabel": "items",
+          "confirmSplitCreate": "Confirm and create split orders",
+          "creatingSplit": "Creating split orders...",
+          "reviewSplitSuggestion": "Review split suggestion"
         },
         "buttons": {
           "create": "Create Order ({total})",
@@ -684,6 +714,45 @@
           "forceConfirmAckRequired": {
             "title": "Acknowledgement required",
             "description": "Please acknowledge Force Confirmed liability before creating this order."
+          },
+          "stockUpdated": {
+            "title": "Stock updated",
+            "description": "Some cart items changed stock availability. Please review cart errors."
+          },
+          "routingFailed": {
+            "title": "Routing failed",
+            "description": "Could not resolve route for current city and cart items."
+          },
+          "loadProductsFailed": {
+            "title": "Failed to load products",
+            "description": "Please try again."
+          },
+          "outOfStock": {
+            "title": "Out of stock",
+            "description": "No available variant to add."
+          },
+          "splitPreviewFailed": {
+            "title": "Split suggestion unavailable",
+            "description": "No split order suggestion is available for this cart."
+          },
+          "splitPreviewError": {
+            "title": "Split suggestion failed",
+            "description": "Failed to generate split order suggestion."
+          },
+          "missingInfoSplit": {
+            "title": "Missing information",
+            "description": "Please complete customer details, city, and split suggestion before continuing."
+          },
+          "splitAvailable": {
+            "title": "Split suggestion available",
+            "description": "No single warehouse can fulfill this cart. Review suggested split orders."
+          },
+          "replacementSplitAvailable": {
+            "title": "Replacement split plan available",
+            "description": "No single warehouse can fulfill this cart. Review the replacement split plan."
+          },
+          "retryFailed": {
+            "description": "Please try again."
           }
         },
         "forceConfirm": {
@@ -727,6 +796,8 @@
           "citySelector": {
             "searchPlaceholder": "Search cities...",
             "empty": "No city found.",
+            "loading": "Loading cities...",
+            "scrollForMore": "Scroll for more ({count} of {total})",
             "rateBadge": {
               "singular": "{count} rate",
               "plural": "{count} rates"
@@ -737,6 +808,7 @@
             "local": "Local delivery",
             "localHint": "(same city as warehouse)",
             "intercity": "Inter-city delivery",
+            "via": "via",
             "localNote": "Local rate applied"
           },
           "messages": {
@@ -1072,6 +1144,42 @@
             "invalidCode": "Invalid QR code or product not available",
             "scanFailed": "Scanning failed"
           }
+        },
+        "splitGroup": {
+          "notice": {
+            "title": "Editing all {count} orders in this split group.",
+            "description": "Saving replaces the current split children with a freshly routed order result.",
+            "singleTitle": "Editing Order {orderNumber}",
+            "singleDescription": "Saving will re-route and replace the order with updated details."
+          },
+          "conflicts": {
+            "title": "Existing child orders differ. The opened order is used as the starting point for conflicting fields.",
+            "statuses": "Child orders had different statuses.",
+            "addresses": "Child orders had different addresses.",
+            "cities": "Child orders had different cities.",
+            "notes": "Child orders had different notes.",
+            "prices": "Some shared variants had different customer prices."
+          },
+          "buttons": {
+            "save": "Save Split Group Changes ({total})",
+            "saving": "Saving split order changes...",
+            "savingDialog": "Saving...",
+            "confirmSingle": "Confirm and replace",
+            "confirmSplit": "Confirm and replace with split orders"
+          },
+          "dialogs": {
+            "singleTitle": "Confirm replacement order",
+            "singleDescription": "Verify customer, route, fees, and cart metrics before replacing the current split group.",
+            "splitTitle": "Confirm replacement split orders",
+            "splitDescription": "No single warehouse can fulfill this cart. Review the replacement split plan before saving."
+          },
+          "toasts": {
+            "successTitle": "Split order group updated",
+            "successDescription": "Replacement order set created: {orderNumbers}",
+            "splitSuccessTitle": "Split order group updated",
+            "errorTitle": "Split order update failed",
+            "errorDescription": "An unexpected error occurred"
+          }
         }
       },
       "list": {
@@ -1140,7 +1248,10 @@
             "paymentUpdated": "Payment status updated"
           },
           "createOrder": "Create Order",
-          "at": "at"
+          "at": "at",
+          "splitGroup": {
+            "tooltip": "Part of a split order group ({count} orders). Click to filter by this group."
+          }
         },
         "actionBar": {
           "confirmNotConfirmed": "Confirm selected not confirmed orders",
@@ -1303,7 +1414,10 @@
             "cancel": "Cancel",
             "clickToEdit": "Click to edit city"
           },
-          "at": "at"
+          "at": "at",
+          "splitGroup": {
+            "tooltip": "Part of a split order group ({count} orders). Click to filter by this group."
+          }
         },
         "processingActionBar": {
           "sendToDelivery": "Send to Delivery",

@@ -336,6 +336,14 @@ export async function getOrders(
               },
             },
           },
+          splitGroup: {
+            select: {
+              id: true,
+              _count: {
+                select: { orders: true },
+              },
+            },
+          },
           _count: {
             select: {
               orderItems: true,
@@ -541,6 +549,23 @@ export async function getOrderById(id: number) {
                   },
                 },
               },
+            },
+          },
+        },
+        splitGroup: {
+          select: {
+            id: true,
+            orders: {
+              select: {
+                id: true,
+                orderNumber: true,
+                status: true,
+                fulfillmentWarehouseId: true,
+                fulfillmentWarehouse: {
+                  select: { id: true, name: true },
+                },
+              },
+              orderBy: { id: "asc" },
             },
           },
         },
@@ -887,6 +912,14 @@ export async function getInDeliveryOrdersWithoutDelivery(
                     },
                   },
                 },
+              },
+            },
+          },
+          splitGroup: {
+            select: {
+              id: true,
+              _count: {
+                select: { orders: true },
               },
             },
           },

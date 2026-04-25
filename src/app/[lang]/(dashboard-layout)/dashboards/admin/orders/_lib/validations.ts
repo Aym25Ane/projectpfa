@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+const moroccanPhoneRegex = /^(?:\+212|0)[5-7]\d{8}$/
+
 // Base search params schema for orders
 const ordersSearchParamsSchema = z.object({
   page: z.coerce.number().default(1),
@@ -198,6 +200,50 @@ export const returnToConfirmedSchema = z.object({
   ids: z.array(z.number()).min(1, "At least one order must be selected"),
 })
 
+const editOrderGroupCustomerInfoSchema = z.object({
+  name: z.string().min(1, "Customer name is required"),
+  phone: z
+    .string()
+    .min(10, "Phone number must be at least 10 digits")
+    .regex(
+      moroccanPhoneRegex,
+      "Phone must be a valid Moroccan number (+212XXXXXXXXX or 0XXXXXXXXX)"
+    ),
+  address: z.string().min(1, "Address is required"),
+  city: z.string().min(1, "City is required"),
+  notes: z.string().optional(),
+})
+
+export const editOrderGroupSchema = z.object({
+  splitGroupId: z.string().min(1, "Split group is required"),
+  customerId: z.number().int().positive().optional(),
+  customerInfo: editOrderGroupCustomerInfoSchema,
+  destinationCityId: z.number().int().positive(),
+  items: z
+    .array(
+      z.object({
+        productId: z.number().int().positive(),
+        variantAssignmentId: z.number().int().positive(),
+        quantity: z.number().int().min(1),
+        sellingPrice: z.number().positive(),
+      })
+    )
+    .min(1, "At least one item is required"),
+  paymentMethod: z.enum([
+    "CASH_ON_DELIVERY",
+    "CASH",
+    "CREDIT_CARD",
+    "DEBIT_CARD",
+    "BANK_TRANSFER",
+    "MOBILE_PAYMENT",
+    "CHEQUE",
+  ]),
+  paymentStatus: z.enum(["UNPAID", "PAID", "REFUNDED"]).optional(),
+  status: z.enum(["NOT_CONFIRMED", "FORCE_CONFIRMED", "CONFIRMED"]),
+  notes: z.string().optional(),
+  maxSplitOrders: z.number().int().min(2).max(5).optional().default(3),
+})
+
 export type GetOrdersSchema = z.infer<typeof getOrdersSchema>
 export type UpdateOrderSchema = z.infer<typeof updateOrderSchema>
 export type UpdateOrderItemSchema = z.infer<typeof updateOrderItemSchema>
@@ -219,3 +265,4 @@ export type UpdateOrderDeliveryCitySchema = z.infer<
 >
 export type SendToProcessingSchema = z.infer<typeof sendToProcessingSchema>
 export type ReturnToConfirmedSchema = z.infer<typeof returnToConfirmedSchema>
+export type EditOrderGroupSchema = z.infer<typeof editOrderGroupSchema>

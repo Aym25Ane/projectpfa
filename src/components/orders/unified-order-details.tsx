@@ -9,6 +9,7 @@ import {
   Calendar,
   CreditCard,
   FileText,
+  GitBranch,
   Package,
   Pencil,
   Truck,
@@ -84,6 +85,16 @@ interface UnifiedOrder {
       } | null
     }
   }>
+  splitGroup?: {
+    id: string
+    orders: Array<{
+      id: number
+      orderNumber: string
+      status: string
+      fulfillmentWarehouseId: number
+      fulfillmentWarehouse: { id: number; name: string }
+    }>
+  } | null
 }
 
 interface UnifiedOrderDetailsProps {
@@ -249,6 +260,37 @@ export function UnifiedOrderDetails({
           ) : null}
         </div>
       </div>
+
+      {order.splitGroup && order.splitGroup.orders.length > 1 && (
+        <div className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 dark:border-blue-800 dark:bg-blue-950">
+          <div className="shrink-0 rounded-lg bg-blue-100 p-2 dark:bg-blue-900">
+            <GitBranch className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-blue-800 dark:text-blue-300">
+              Split Order Group ({order.splitGroup.orders.length} orders)
+            </p>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {order.splitGroup.orders.map((sibling) => (
+                <Button
+                  key={sibling.id}
+                  variant={sibling.id === order.id ? "default" : "outline"}
+                  size="sm"
+                  asChild
+                  className="h-6 gap-1 text-xs"
+                >
+                  <Link href={`${backPath}/../${sibling.id}`}>
+                    {sibling.orderNumber}
+                    <span className="text-[10px] opacity-70">
+                      ({sibling.fulfillmentWarehouse.name})
+                    </span>
+                  </Link>
+                </Button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-2.5 text-sm sm:grid-cols-4">
         <div className="rounded-xl bg-muted/50 p-3">

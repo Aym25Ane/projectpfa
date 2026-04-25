@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
 import { sendToProcessing, updateOrder } from "../_lib/actions"
+import { SplitGroupBadge } from "./split-group-badge"
 
 export type OrderWithRelations = Order & {
   customer: Pick<Customer, "id" | "name" | "phone" | "isBlacklisted">
@@ -60,6 +61,10 @@ export type OrderWithRelations = Order & {
       productVariant: Pick<ProductVariant, "name">
     }
   })[]
+  splitGroup: {
+    id: string
+    _count: { orders: number }
+  } | null
   _count: {
     orderItems: number
   }
@@ -121,17 +126,24 @@ export function getOrdersTableColumns({
       cell: ({ row }) => {
         const orderNumber = row.original.orderNumber
         return (
-          <Button
-            variant="link"
-            asChild
-            className="h-auto p-0 font-medium text-primary hover:underline"
-          >
-            <Link
-              href={`/dashboards/${isSellerContext ? "seller" : isWarehouseContext ? "warehouse" : "admin"}/orders/${row.original.id}`}
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="link"
+              asChild
+              className="h-auto p-0 font-medium text-primary hover:underline"
             >
-              {orderNumber}
-            </Link>
-          </Button>
+              <Link
+                href={`/dashboards/${isSellerContext ? "seller" : isWarehouseContext ? "warehouse" : "admin"}/orders/${row.original.id}`}
+              >
+                {orderNumber}
+              </Link>
+            </Button>
+            <SplitGroupBadge
+              splitGroupId={row.original.splitGroupId}
+              splitGroupTotal={row.original.splitGroup?._count.orders ?? 1}
+              basePath={`/dashboards/${isSellerContext ? "seller" : isWarehouseContext ? "warehouse" : "admin"}/orders`}
+            />
+          </div>
         )
       },
       enableSorting: true,

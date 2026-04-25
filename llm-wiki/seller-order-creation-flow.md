@@ -15,41 +15,38 @@ This page documents how seller dashboard order creation currently works and whic
 ## Entry Route and Access
 
 - Seller create page: `src/app/[lang]/(dashboard-layout)/dashboards/seller/orders/new/page.tsx`.
-- It fetches warehouses using shared admin query `getWarehousesForOrder({ sellerVisibleOnly: true })`, so seller creation is restricted to active seller-visible warehouses with stock.
-- If no warehouse is available, the flow stops with an empty-state warning.
+- Seller flow is warehouse-agnostic at the UI layer. The page only loads dictionary data; fulfillment warehouse selection is deferred to route preview / create-time resolution.
 
 ## UI Stack (Seller)
 
 - Main seller client component: `src/app/[lang]/(dashboard-layout)/dashboards/seller/orders/new/_components/seller-order-creation.tsx`.
-- Warehouse selector is mandatory and auto-selects first warehouse.
+- Warehouse selector is removed from seller create/edit split-group UX.
 - Customer form, product grid/dialog, cart table, and notes reuse admin order creation components from `admin/orders/new/_components/*`.
-- Seller computes local UI totals/profit and submits order payload with selected warehouse, selected city fee, and items.
+- Seller computes local UI totals/profit, resolves city + route after cart composition, then submits through shared admin actions.
 
 ## Customer + City + Delivery Fee Resolution
 
 - Customer form component: `src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/customer-info-form.tsx`.
 - City selector component: `src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/city-selector.tsx`.
-- City options are fetched by `searchDeliveryCities(warehouseId, ...)`, filtered by canonical city mapping (`DeliveryCompanyCity`) plus warehouse city policy visibility/eligibility (`CityWarehousePolicy`) (`src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_lib/actions.ts`).
+- Seller create flow renders city selection after cart composition and calls `CitySelector` with `warehouseId={undefined}`.
+- City options are fetched through the shared city search action and filtered by canonical city policy / warehouse eligibility rules in `src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_lib/actions.ts`.
 - Fee and route preview are resolved server-side via canonical city routing (`previewOrderRoute`) and city-owned pricing policy (`src/lib/fulfillment-routing/route-order.ts`, `src/lib/city-routing-policy/resolve-city-pricing.ts`).
 
 ## Current Fee Calculation Path (Seller Deep Dive)
 
-Seller flow is warehouse-first and computes fee before submit:
+Seller flow is cart-first and computes fee after city finalization:
 
-1. Seller picks warehouse in `seller-order-creation.tsx`.
-2. Shared customer form (`customer-info-form.tsx`) calls city selector with `warehouseId`.
-3. City selector loads options from `searchDeliveryCities(warehouseId, ...)`:
-   - warehouse must have `deliveryCompanyId`,
-   - cities come from active canonical mappings for that company,
-   - city visibility/eligibility follows `CityWarehousePolicy` (default visible+eligible when no policy row exists).
-4. On city select, form calls `previewOrderRoute({ destinationCityId, preferredWarehouseId, items })` and stores:
+1. Seller enters customer identity/address data without choosing a warehouse.
+2. Seller adds products from aggregated seller-visible stock.
+3. Seller selects destination city.
+4. Seller flow calls `previewOrderRoute({ destinationCityId, items, sellerScoped: true })` and stores:
    - `deliveryFeeId`,
    - calculated amount,
    - local vs inter-city flag,
    - routed warehouse and pricing provenance snapshots.
 5. Seller submit sends shared payload to `createOrder` with:
    - `warehouseId`,
-   - per-item `warehouseStockId`,
+   - routed per-item stock chosen server-side at create time,
    - `deliveryFeeId` and `deliveryFeeAmount`.
 
 ## Routing Hardening Coverage
@@ -96,8 +93,43 @@ Seller flow is warehouse-first and computes fee before submit:
 
 ## Edit Flow
 
-- Seller edit route delegates to shared admin edit stack and only allows specific statuses (`src/app/[lang]/(dashboard-layout)/dashboards/seller/orders/[id]/edit/page.tsx`).
+- Seller edit route still uses the shared admin single-order edit stack for non-split orders (`src/app/[lang]/(dashboard-layout)/dashboards/seller/orders/[id]/edit/page.tsx`, `src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/[id]/edit/_components/single-page-order-edit.tsx`).
+- Split-group seller edit now dispatches to `SellerSplitOrderEdit`, which reuses the seller create flow with preloaded group data and submits through `editOrderGroup` (`src/app/[lang]/(dashboard-layout)/dashboards/seller/orders/new/_components/seller-split-order-edit.tsx`, `src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/actions.ts`).
+- `editOrderGroup` reverses stock for all editable children, re-runs single/split routing inside one transaction, creates replacement order(s), then marks the old children `CANCELLED` with replacement notes. This keeps audit links and stock movement history intact.
 - Admin processing table allows inline city update which recalculates delivery fee while retaining the same fulfillment warehouse (`src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/processing/_components/processing-orders-table-columns.tsx`, `src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/actions.ts`).
+
+## Split Order Group UI (Option A — Visual Link) (2026-04-22)
+
+Split children are shown as individual rows in all order tables with a visual link to siblings.
+
+### What was done
+
+- Added `splitGroup` (with sibling order list) to `getOrders`, `getInDeliveryOrdersWithoutDelivery`, `getOrderById`, and `getOrderForEdit` queries (`src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/queries.ts`, `.../[id]/edit/_lib/queries.ts`).
+- Updated `OrderWithRelations` type to include `splitGroup` (`src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_components/orders-table-columns.tsx`).
+- Created reusable `SplitGroupBadge` component (`src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_components/split-group-badge.tsx`) — small inline badge next to order number, links to filtered table view.
+- Integrated `SplitGroupBadge` into every order table column set:
+  - new-orders-table-columns.tsx (admin + seller + warehouse)
+  - processing-orders-table-columns.tsx (admin + seller + warehouse)
+  - in-delivery-orders-table-columns.tsx (admin)
+  - warehouse-in-delivery-orders-table-columns.tsx (warehouse)
+  - orders-table-columns.tsx (legacy general)
+- Added split group notice banner to `SinglePageOrderEdit` (edit page for admin/seller/warehouse) showing sibling order numbers with warehouse and link.
+- Added split group notice banner to `UnifiedOrderDetails` (detail page for admin/seller) showing sibling order numbers with link.
+- Updated `OrderForEdit` type to include `splitGroup` (`src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/[id]/edit/types.ts`).
+- Updated `UnifiedOrder` type to include `splitGroup` (`src/components/orders/unified-order-details.tsx`).
+- Fixed `customerId: 0` Zod validation bug in split order creation (`src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/customer-info-form.tsx`, `src/app/[lang]/(dashboard-layout)/dashboards/seller/orders/new/_components/seller-order-creation.tsx`).
+
+### How it works
+
+- Each split child is a normal single-warehouse order with `splitGroupId` linking to `OrderSplitGroup`.
+- In tables: a small `Split (2)` badge appears next to the order number when the order belongs to a group of 2+.
+- In detail/edit: a blue info banner shows all sibling orders with links to navigate between them.
+- No table restructuring — each order remains its own row with its own actions.
+
+### Future evolution
+
+- Option B (grouped rows with expand/collapse) is the next step if UX requires it.
+- Bulk status operations on split groups could be added later (confirm all, cancel all).
 
 ## Key Implications for Future Routing Changes
 

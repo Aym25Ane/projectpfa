@@ -40,6 +40,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { SplitGroupBadge } from "../../_components/split-group-badge"
 import { CitySelector } from "../../new/_components/city-selector"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
 import {
@@ -243,17 +244,25 @@ export function getProcessingOrdersTableColumns({
         />
       ),
       cell: ({ row }) => (
-        <Button
-          variant="link"
-          asChild
-          className="h-auto p-0 font-medium text-primary hover:underline whitespace-nowrap"
-        >
-          <Link
-            href={`/dashboards/${isSellerContext ? "seller" : isWarehouseContext ? "warehouse" : "admin"}/orders/${row.original.id}`}
+        <div className="flex items-center gap-1.5">
+          <Button
+            variant="link"
+            asChild
+            className="h-auto p-0 font-medium text-primary hover:underline whitespace-nowrap"
           >
-            {row.original.orderNumber}
-          </Link>
-        </Button>
+            <Link
+              href={`/dashboards/${isSellerContext ? "seller" : isWarehouseContext ? "warehouse" : "admin"}/orders/${row.original.id}`}
+            >
+              {row.original.orderNumber}
+            </Link>
+          </Button>
+          <SplitGroupBadge
+            splitGroupId={row.original.splitGroupId}
+            splitGroupTotal={row.original.splitGroup?._count.orders ?? 1}
+            basePath={`/dashboards/${isSellerContext ? "seller" : isWarehouseContext ? "warehouse" : "admin"}/orders/processing`}
+            tooltipText={dictionary?.splitGroup?.tooltip}
+          />
+        </div>
       ),
       meta: {
         label: dictionary?.columns?.search ?? "Search",

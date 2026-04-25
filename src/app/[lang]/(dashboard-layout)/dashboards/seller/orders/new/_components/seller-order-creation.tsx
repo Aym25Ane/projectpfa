@@ -3,12 +3,14 @@
 import * as React from "react"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
+import type { PaymentMethod, PaymentStatus } from "@prisma/client"
 import {
   createOrder,
   createSplitOrders,
   previewOrderRoute,
   previewSplitOrderPlan,
 } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_lib/actions"
+import { editOrderGroup } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/actions"
 import {
   getCategoriesForOrder,
   getSellerRoutableProductsForOrder,
@@ -83,10 +85,39 @@ type VariantMatrixEntry = RoutableVariant & {
 }
 
 type SellerOrderCreateDictionary = SellerDashboardDictionary["orders"]["create"]
+type SellerOrderEditDictionary = SellerDashboardDictionary["orders"]["edit"]
+
+export interface SellerSplitOrderEditConfig {
+  splitGroupId: string
+  sourceOrderId: number
+  sourceOrderNumber: string
+  orderCount: number
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
+  initialStatus: "NOT_CONFIRMED" | "FORCE_CONFIRMED" | "CONFIRMED"
+  initialCustomerInfo: CustomerInfo
+  initialRouteContext: Pick<RouteContext, "city" | "cityId"> | null
+  initialCartItems: OrderCartItem[]
+  initialNotes: string
+  warnings: {
+    mixedStatuses: boolean
+    mixedAddresses: boolean
+    mixedCities: boolean
+    mixedNotes: boolean
+    mixedPrices: boolean
+  }
+  siblingOrders: Array<{
+    id: number
+    orderNumber: string
+    warehouseName: string
+  }>
+}
 
 interface SellerOrderCreationProps {
   dictionary?: SellerOrderCreateDictionary
+  editDictionary?: SellerOrderEditDictionary
   locale: LocaleType
+  splitOrderEdit?: SellerSplitOrderEditConfig
 }
 
 type RouteContext = {
@@ -155,20 +186,35 @@ type RoutableProduct = {
 
 export function SellerOrderCreation({
   dictionary,
+  editDictionary,
   locale,
+  splitOrderEdit,
 }: SellerOrderCreationProps) {
   const router = useRouter()
+  const isSplitEditMode = Boolean(splitOrderEdit)
 
   const [baseCustomerInfo, setBaseCustomerInfo] =
-    React.useState<CustomerInfo | null>(null)
+    React.useState<CustomerInfo | null>(
+      () => splitOrderEdit?.initialCustomerInfo ?? null
+    )
   const [routeContext, setRouteContext] = React.useState<RouteContext | null>(
-    null
+    () => splitOrderEdit?.initialRouteContext ?? null
   )
-  const [cartItems, setCartItems] = React.useState<OrderCartItem[]>([])
-  const [orderNotes, setOrderNotes] = React.useState("")
-  const [isConfirmed, setIsConfirmed] = React.useState(false)
-  const [hasForceConfirmRisk, setHasForceConfirmRisk] = React.useState(false)
-  const [useForceConfirmed, setUseForceConfirmed] = React.useState(false)
+  const [cartItems, setCartItems] = React.useState<OrderCartItem[]>(
+    () => splitOrderEdit?.initialCartItems ?? []
+  )
+  const [orderNotes, setOrderNotes] = React.useState(
+    splitOrderEdit?.initialNotes ?? ""
+  )
+  const [isConfirmed, setIsConfirmed] = React.useState(
+    splitOrderEdit?.initialStatus === "CONFIRMED"
+  )
+  const [hasForceConfirmRisk, setHasForceConfirmRisk] = React.useState(
+    splitOrderEdit?.initialStatus === "FORCE_CONFIRMED"
+  )
+  const [useForceConfirmed, setUseForceConfirmed] = React.useState(
+    splitOrderEdit?.initialStatus === "FORCE_CONFIRMED"
+  )
   const [forceReasons, setForceReasons] = React.useState<string[]>([])
   const [isCreatingOrder, setIsCreatingOrder] = React.useState(false)
   const [isCreatingSplitOrders, setIsCreatingSplitOrders] =
@@ -205,6 +251,15 @@ export function SellerOrderCreation({
 
   const [isCustomerOpen, setIsCustomerOpen] = React.useState(true)
   const productsRef = React.useRef<HTMLDivElement>(null)
+  const hasInitializedSplitEditStatusRef = React.useRef(false)
+  const customerFormInitialDataRef = React.useRef<CustomerInfo | null>(
+    splitOrderEdit
+      ? {
+          ...splitOrderEdit.initialCustomerInfo,
+          city: "",
+        }
+      : null
+  )
   const debouncedProductSearch = useDebounce(productSearch, 300)
 
   const localizedOrdersPath = React.useMemo(
@@ -234,11 +289,15 @@ export function SellerOrderCreation({
   const totalsDictionary = summaryDictionary?.totals
   const profitDictionary = summaryDictionary?.profit
   const buttonsDictionary = dictionary?.buttons
+  const dialogsDictionary = dictionary?.dialogs
+  const toastsDictionary = dictionary?.toasts
   const customerFormDictionary = dictionary?.customerForm
   const cartTableDictionary = dictionary?.cartTable
   const notesFormDictionary = dictionary?.notesForm
   const forceConfirmDictionary = dictionary?.forceConfirm
   const productSelectionDictionary = dictionary?.productSelection
+  const productDialogDictionary = dictionary?.productDialog
+  const splitGroupDictionary = editDictionary?.splitGroup
 
   const isBaseCustomerInfoComplete = !!(
     baseCustomerInfo &&
@@ -258,7 +317,7 @@ export function SellerOrderCreation({
     (sum, item) => sum + item.customPrice * item.quantity,
     0
   )
-  const orderGrandTotal = totalSellingPrice + deliveryFee
+  const orderGrandTotal = totalSellingPrice
   const sellerProfit = totalSellingPrice - totalCostPrice - deliveryFee
 
   const routeItems = React.useMemo(
@@ -276,7 +335,8 @@ export function SellerOrderCreation({
   const canCreateOrder = Boolean(
     baseCustomerInfo && selectedCityId && cartItems.length > 0
   )
-  const splitOrderSuggestionEnabled = isSplitOrderSuggestionEnabled()
+  const splitOrderSuggestionEnabled =
+    isSplitEditMode || isSplitOrderSuggestionEnabled()
 
   const formatItemsBadge = (count: number) => {
     const badgeDict = dictionary?.steps?.products?.itemsBadge
@@ -379,8 +439,12 @@ export function SellerOrderCreation({
       } catch (error) {
         console.error("Failed to load products:", error)
         toast({
-          title: "Failed to load products",
-          description: "Please try again.",
+          title:
+            toastsDictionary?.loadProductsFailed?.title ??
+            "Failed to load products",
+          description:
+            toastsDictionary?.loadProductsFailed?.description ??
+            "Please try again.",
           variant: "destructive",
         })
       } finally {
@@ -396,6 +460,7 @@ export function SellerOrderCreation({
     return () => {
       cancelled = true
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canShowProducts, debouncedProductSearch, selectedCategory, productPage])
 
   const handleBaseCustomerInfoComplete = React.useCallback(
@@ -420,10 +485,26 @@ export function SellerOrderCreation({
       const isForce = effectiveRiskDecision === "FORCE_CONFIRMED"
       setHasForceConfirmRisk(isForce)
       setForceReasons(effectiveRiskReasons)
+
+      if (isSplitEditMode && !hasInitializedSplitEditStatusRef.current) {
+        hasInitializedSplitEditStatusRef.current = true
+
+        if (isForce) {
+          setUseForceConfirmed(true)
+          setIsConfirmed(false)
+        }
+
+        return
+      }
+
       setUseForceConfirmed(isForce)
       setIsConfirmed(false)
     },
-    [baseCustomerInfo?.riskDecision, baseCustomerInfo?.riskReasons]
+    [
+      baseCustomerInfo?.riskDecision,
+      baseCustomerInfo?.riskReasons,
+      isSplitEditMode,
+    ]
   )
 
   const handleCitySelect = React.useCallback(
@@ -466,8 +547,10 @@ export function SellerOrderCreation({
 
     if (totals.available <= 0) {
       toast({
-        title: "Out of stock",
-        description: "No available variant to add.",
+        title: toastsDictionary?.outOfStock?.title ?? "Out of stock",
+        description:
+          toastsDictionary?.outOfStock?.description ??
+          "No available variant to add.",
         variant: "destructive",
       })
       return
@@ -713,11 +796,13 @@ export function SellerOrderCreation({
       console.error("Failed to preview route:", error)
       return {
         ok: false,
-        error: "Failed to resolve route. Please try again.",
+        error: toastsDictionary?.routingFailed?.description ??
+          "Failed to resolve route. Please try again.",
       }
     } finally {
       setIsRouteLoading(false)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeContext?.cityId, routeContext?.city, routeItems])
 
   const runSplitPreviewForCurrentCart = React.useCallback(async () => {
@@ -748,6 +833,7 @@ export function SellerOrderCreation({
           ok: false,
           error:
             splitPreview.error ??
+            toastsDictionary?.splitPreviewFailed?.description ??
             "No split order suggestion is available for this cart.",
         }
       }
@@ -781,11 +867,13 @@ export function SellerOrderCreation({
       setSplitPlan(null)
       return {
         ok: false,
-        error: "Failed to generate split order suggestion.",
+        error: toastsDictionary?.splitPreviewError?.description ??
+          "Failed to generate split order suggestion.",
       }
     } finally {
       setIsSplitPreviewLoading(false)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cartItems, routeContext?.cityId, routeItems])
 
   React.useEffect(() => {
@@ -837,6 +925,12 @@ export function SellerOrderCreation({
     setCartValidationErrors([])
   }
 
+  const currentOrderStatus = useForceConfirmed
+    ? ("FORCE_CONFIRMED" as const)
+    : isConfirmed
+      ? ("CONFIRMED" as const)
+      : ("NOT_CONFIRMED" as const)
+
   const handleCreateOrder = async () => {
     if (
       !baseCustomerInfo ||
@@ -847,7 +941,7 @@ export function SellerOrderCreation({
         title: dictionary?.toasts?.missingInfo?.title ?? "Missing Information",
         description:
           dictionary?.toasts?.missingInfo?.description ??
-          "Please complete all required fields before creating the order.",
+          toastsDictionary?.missingInfo?.description ?? "Please complete all required fields before creating the order.",
         variant: "destructive",
       })
       return
@@ -858,7 +952,7 @@ export function SellerOrderCreation({
         title: dictionary?.toasts?.missingInfo?.title ?? "Missing Information",
         description:
           dictionary?.toasts?.missingInfo?.description ??
-          "Please complete all required fields before creating the order.",
+          toastsDictionary?.missingInfo?.description ?? "Please complete all required fields before creating the order.",
         variant: "destructive",
       })
       return
@@ -869,6 +963,7 @@ export function SellerOrderCreation({
       toast({
         title: "Stock updated",
         description:
+          toastsDictionary?.stockUpdated?.description ??
           "Some cart items changed stock availability. Please review cart errors.",
         variant: "destructive",
       })
@@ -878,9 +973,10 @@ export function SellerOrderCreation({
     const routePreview = await runRoutePreviewForCurrentCart()
     if (!routePreview.ok) {
       toast({
-        title: "Routing failed",
+        title: toastsDictionary?.routingFailed?.title ?? "Routing failed",
         description:
           routePreview.error ??
+          toastsDictionary?.routingFailed?.description ??
           "Could not resolve route for current city and cart items.",
         variant: "destructive",
       })
@@ -889,10 +985,9 @@ export function SellerOrderCreation({
 
     setIsCreatingOrder(true)
     try {
-      const orderData = {
-        warehouseId: routeContext.routedWarehouseId,
+      const baseOrderData = {
         destinationCityId: routeContext.cityId,
-        customerId: baseCustomerInfo.id,
+        customerId: baseCustomerInfo.id || undefined,
         customerInfo: {
           phone: baseCustomerInfo.phone,
           name: baseCustomerInfo.name,
@@ -906,49 +1001,83 @@ export function SellerOrderCreation({
           quantity: item.quantity,
           sellingPrice: item.customPrice,
         })),
-        deliveryFeeId: routeContext.deliveryFeeId,
-        deliveryFeeAmount: routeContext.deliveryFee,
-        pricingPolicyId: routeContext.pricingPolicyId,
-        pricingSource: routeContext.pricingSource,
-        paymentMethod: "CASH_ON_DELIVERY" as const,
-        status: useForceConfirmed
-          ? ("FORCE_CONFIRMED" as const)
-          : isConfirmed
-            ? ("CONFIRMED" as const)
-            : ("NOT_CONFIRMED" as const),
+        paymentMethod:
+          splitOrderEdit?.paymentMethod ?? ("CASH_ON_DELIVERY" as const),
+        status: currentOrderStatus,
         notes: orderNotes || undefined,
       }
 
-      const result = await createOrder(orderData)
+      const result = isSplitEditMode
+        ? await editOrderGroup({
+            splitGroupId: splitOrderEdit!.splitGroupId,
+            ...baseOrderData,
+            destinationCityId: routeContext.cityId,
+            paymentStatus: splitOrderEdit!.paymentStatus,
+            maxSplitOrders: 3,
+          })
+        : await createOrder({
+            ...baseOrderData,
+            warehouseId: routeContext.routedWarehouseId,
+            deliveryFeeId: routeContext.deliveryFeeId,
+            deliveryFeeAmount: routeContext.deliveryFee,
+            pricingPolicyId: routeContext.pricingPolicyId,
+            pricingSource: routeContext.pricingSource,
+          })
 
       if (result.success) {
-        const orderNumber = result.orderNumber ?? "#"
+        const createdOrderLabel = Array.isArray(result.orderNumbers)
+          ? result.orderNumbers.join(", ")
+          : result.orderNumber ?? "#"
         const totalItemsCreated = result.totalItems ?? totalItems
 
         toast({
-          title:
-            dictionary?.toasts?.success?.title ?? "Order Created Successfully",
+          title: isSplitEditMode
+            ? splitGroupDictionary?.toasts?.successTitle ??
+              "Split order group updated"
+            : dictionary?.toasts?.success?.title ?? "Order Created Successfully",
           description:
-            formatTemplate(dictionary?.toasts?.success?.description, {
-              orderNumber,
-              itemCount: totalItemsCreated.toString(),
-            }) ??
-            `Order ${orderNumber} has been created with ${totalItemsCreated} items.`,
+            isSplitEditMode
+              ? formatTemplate(splitGroupDictionary?.toasts?.successDescription, {
+                  orderNumbers: createdOrderLabel,
+                  itemCount: totalItemsCreated.toString(),
+                }) ??
+                `Replacement order set created: ${createdOrderLabel}`
+              : formatTemplate(dictionary?.toasts?.success?.description, {
+                    orderNumber: createdOrderLabel,
+                    itemCount: totalItemsCreated.toString(),
+                  }) ??
+                `Order ${createdOrderLabel} has been created with ${totalItemsCreated} items.`,
         })
 
         router.push(localizedOrdersPath)
       } else {
-        throw new Error(result.error || "Failed to create order")
+        throw new Error(
+          result.error ||
+            (isSplitEditMode
+              ? splitGroupDictionary?.toasts?.errorTitle ??
+                "Failed to update split order group"
+              : toastsDictionary?.error?.title ?? "Failed to create order")
+        )
       }
     } catch (error) {
-      console.error("Failed to create order:", error)
+      console.error(
+        isSplitEditMode
+          ? "Failed to update split order group:"
+          : "Failed to create order:",        error
+      )
       toast({
-        title: dictionary?.toasts?.error?.title ?? "Order Creation Failed",
+        title: isSplitEditMode
+          ? splitGroupDictionary?.toasts?.errorTitle ??
+            "Split order update failed"
+          : dictionary?.toasts?.error?.title ?? "Order Creation Failed",
         description:
           error instanceof Error && error.message
             ? error.message
-            : (dictionary?.toasts?.error?.defaultDescription ??
-              "An unexpected error occurred"),
+            : isSplitEditMode
+              ? splitGroupDictionary?.toasts?.errorDescription ??
+                "An unexpected error occurred"
+              : (dictionary?.toasts?.error?.defaultDescription ??
+                "An unexpected error occurred"),
         variant: "destructive",
       })
     } finally {
@@ -959,8 +1088,9 @@ export function SellerOrderCreation({
   const handleCreateSplitOrders = async () => {
     if (!baseCustomerInfo || !routeContext?.cityId || !splitPlan) {
       toast({
-        title: "Missing information",
+        title: toastsDictionary?.missingInfoSplit?.title ?? "Missing information",
         description:
+          toastsDictionary?.missingInfoSplit?.description ??
           "Please complete customer details, city, and split suggestion before continuing.",
         variant: "destructive",
       })
@@ -969,9 +1099,9 @@ export function SellerOrderCreation({
 
     setIsCreatingSplitOrders(true)
     try {
-      const result = await createSplitOrders({
+      const baseOrderData = {
         destinationCityId: routeContext.cityId,
-        customerId: baseCustomerInfo.id,
+        customerId: baseCustomerInfo.id || undefined,
         customerInfo: {
           phone: baseCustomerInfo.phone,
           name: baseCustomerInfo.name,
@@ -985,15 +1115,20 @@ export function SellerOrderCreation({
           quantity: item.quantity,
           sellingPrice: item.customPrice,
         })),
-        paymentMethod: "CASH_ON_DELIVERY" as const,
-        status: useForceConfirmed
-          ? ("FORCE_CONFIRMED" as const)
-          : isConfirmed
-            ? ("CONFIRMED" as const)
-            : ("NOT_CONFIRMED" as const),
+        paymentMethod:
+          splitOrderEdit?.paymentMethod ?? ("CASH_ON_DELIVERY" as const),
+        status: currentOrderStatus,
         notes: orderNotes || undefined,
         maxSplitOrders: 3,
-      })
+      }
+
+      const result = isSplitEditMode
+        ? await editOrderGroup({
+            splitGroupId: splitOrderEdit!.splitGroupId,
+            ...baseOrderData,
+            paymentStatus: splitOrderEdit!.paymentStatus,
+          })
+        : await createSplitOrders(baseOrderData)
 
       if (result.success) {
         const orderNumbers = Array.isArray(result.orderNumbers)
@@ -1001,11 +1136,18 @@ export function SellerOrderCreation({
           : ""
 
         toast({
-          title: "Split orders created",
+          title: isSplitEditMode
+            ? splitGroupDictionary?.toasts?.splitSuccessTitle ??
+              "Split order group updated"
+            : "Split orders created",
           description:
             orderNumbers.length > 0
-              ? `Created ${result.splitCount ?? splitPlan.splitCount} orders: ${orderNumbers}`
-              : `Created ${result.splitCount ?? splitPlan.splitCount} split orders successfully.`,
+              ? isSplitEditMode
+                ? `Replaced the split group with ${result.splitCount ?? splitPlan.splitCount} orders: ${orderNumbers}`
+                : `Created ${result.splitCount ?? splitPlan.splitCount} orders: ${orderNumbers}`
+              : isSplitEditMode
+                ? `Updated the split group with ${result.splitCount ?? splitPlan.splitCount} orders.`
+                : `Created ${result.splitCount ?? splitPlan.splitCount} split orders successfully.`,
         })
 
         setIsSplitDialogOpen(false)
@@ -1013,15 +1155,32 @@ export function SellerOrderCreation({
         return
       }
 
-      throw new Error(result.error || "Failed to create split orders")
+      throw new Error(
+        result.error ||
+          (isSplitEditMode
+            ? "Failed to update split order group"
+            : "Failed to create split orders")
+      )
     } catch (error) {
-      console.error("Failed to create split orders:", error)
+      console.error(
+        isSplitEditMode
+          ? "Failed to update split order group:"
+          : "Failed to create split orders:",
+        error
+      )
       toast({
-        title: "Split order creation failed",
+        title: isSplitEditMode
+          ? splitGroupDictionary?.toasts?.errorTitle ??
+            "Split order update failed"
+          : toastsDictionary?.error?.title ?? "Split order creation failed",
         description:
           error instanceof Error && error.message
             ? error.message
-            : "An unexpected error occurred",
+            : isSplitEditMode
+              ? splitGroupDictionary?.toasts?.errorDescription ??
+                "An unexpected error occurred"
+              : toastsDictionary?.error?.defaultDescription ??
+                "An unexpected error occurred",
         variant: "destructive",
       })
     } finally {
@@ -1035,7 +1194,7 @@ export function SellerOrderCreation({
         title: dictionary?.toasts?.missingInfo?.title ?? "Missing Information",
         description:
           dictionary?.toasts?.missingInfo?.description ??
-          "Please complete all required fields before creating the order.",
+          toastsDictionary?.missingInfo?.description ?? "Please complete all required fields before creating the order.",
         variant: "destructive",
       })
       return
@@ -1048,6 +1207,7 @@ export function SellerOrderCreation({
       toast({
         title: "Stock updated",
         description:
+          toastsDictionary?.stockUpdated?.description ??
           "Some cart items changed stock availability. Please review cart errors.",
         variant: "destructive",
       })
@@ -1060,10 +1220,11 @@ export function SellerOrderCreation({
     if (!routePreview.ok) {
       if (!splitOrderSuggestionEnabled) {
         toast({
-          title: "Routing failed",
+          title: toastsDictionary?.routingFailed?.title ?? "Routing failed",
           description:
             routePreview.error ??
-            "Could not resolve route for current city and cart items.",
+            toastsDictionary?.routingFailed?.description ??
+          "Could not resolve route for current city and cart items.",
           variant: "destructive",
         })
         return
@@ -1074,18 +1235,29 @@ export function SellerOrderCreation({
       if (splitPreview.ok) {
         setIsSplitDialogOpen(true)
         toast({
-          title: "Split suggestion available",
+          title: isSplitEditMode
+            ? splitGroupDictionary?.dialogs?.splitTitle ??
+              toastsDictionary?.replacementSplitAvailable?.title ??
+              "Replacement split plan available"
+            : toastsDictionary?.splitAvailable?.title ??
+              "Split suggestion available",
           description:
-            "No single warehouse can fulfill this cart. Review suggested split orders.",
+            isSplitEditMode
+              ? splitGroupDictionary?.dialogs?.splitDescription ??
+                toastsDictionary?.replacementSplitAvailable?.description ??
+                "No single warehouse can fulfill this cart. Review the replacement split plan."
+              : toastsDictionary?.splitAvailable?.description ??
+                "No single warehouse can fulfill this cart. Review suggested split orders.",
         })
         return
       }
 
       toast({
-        title: "Routing failed",
+        title: toastsDictionary?.routingFailed?.title ?? "Routing failed",
         description:
           splitPreview.error ??
           routePreview.error ??
+          toastsDictionary?.routingFailed?.description ??
           "Could not resolve route for current city and cart items.",
         variant: "destructive",
       })
@@ -1095,15 +1267,103 @@ export function SellerOrderCreation({
     setIsCreateDialogOpen(true)
   }
 
-  const creatingButtonLabel = buttonsDictionary?.creating ?? "Creating Order…"
-  const createButtonLabel =
-    buttonsDictionary?.create?.replace(
-      "{total}",
-      formatAmount(orderGrandTotal)
-    ) ?? `Create Order (${formatAmount(orderGrandTotal)})`
+  const creatingButtonLabel = isSplitEditMode
+    ? splitGroupDictionary?.buttons?.saving ?? "Saving split order changes..."
+    : buttonsDictionary?.creating ?? "Creating Order…"
+  const createButtonLabel = isSplitEditMode
+    ? splitGroupDictionary?.buttons?.save?.replace(
+        "{total}",
+        formatAmount(orderGrandTotal)
+      ) ?? `Save Split Group Changes (${formatAmount(orderGrandTotal)})`
+    : buttonsDictionary?.create?.replace(
+          "{total}",
+          formatAmount(orderGrandTotal)
+        ) ?? `Create Order (${formatAmount(orderGrandTotal)})`
 
   return (
     <div className="space-y-3">
+      {isSplitEditMode ? (
+        <Alert>
+          <AlertDescription className="space-y-3">
+            {splitOrderEdit!.orderCount > 1 ? (
+              <>
+                <div className="space-y-1">
+                  <p className="font-medium">
+                    {formatTemplate(splitGroupDictionary?.notice?.title, {
+                      count: String(splitOrderEdit!.orderCount),
+                    }) ??
+                      `Editing all ${splitOrderEdit!.orderCount} orders in this split group.`}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {splitGroupDictionary?.notice?.description ??
+                      "Saving replaces the current split children with a freshly routed order result."}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {splitOrderEdit!.siblingOrders.map((order) => (
+                    <Badge key={order.id} variant="outline">
+                      {order.orderNumber} - {order.warehouseName}
+                    </Badge>
+                  ))}
+                </div>
+
+                {Object.values(splitOrderEdit!.warnings).some(Boolean) ? (
+                  <div className="space-y-1 text-xs text-muted-foreground">
+                    <p className="font-medium text-foreground">
+                      {splitGroupDictionary?.conflicts?.title ??
+                        "Existing child orders differ. The opened order is used as the starting point for conflicting fields."}
+                    </p>
+                    {splitOrderEdit!.warnings.mixedStatuses ? (
+                      <p>
+                        {splitGroupDictionary?.conflicts?.statuses ??
+                          "Child orders had different statuses."}
+                      </p>
+                    ) : null}
+                    {splitOrderEdit!.warnings.mixedAddresses ? (
+                      <p>
+                        {splitGroupDictionary?.conflicts?.addresses ??
+                          "Child orders had different addresses."}
+                      </p>
+                    ) : null}
+                    {splitOrderEdit!.warnings.mixedCities ? (
+                      <p>
+                        {splitGroupDictionary?.conflicts?.cities ??
+                          "Child orders had different cities."}
+                      </p>
+                    ) : null}
+                    {splitOrderEdit!.warnings.mixedNotes ? (
+                      <p>
+                        {splitGroupDictionary?.conflicts?.notes ??
+                          "Child orders had different notes."}
+                      </p>
+                    ) : null}
+                    {splitOrderEdit!.warnings.mixedPrices ? (
+                      <p>
+                        {splitGroupDictionary?.conflicts?.prices ??
+                          "Some shared variants had different customer prices."}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <div className="space-y-1">
+                <p className="font-medium">
+                  {formatTemplate(splitGroupDictionary?.notice?.singleTitle, {
+                    orderNumber: splitOrderEdit!.sourceOrderNumber,
+                  }) ?? `Editing Order ${splitOrderEdit!.sourceOrderNumber}`}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {splitGroupDictionary?.notice?.singleDescription ??
+                    "Saving will re-route and replace the order with updated details."}
+                </p>
+              </div>
+            )}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
       <section className="overflow-hidden rounded-xl border bg-card">
         <button
           type="button"
@@ -1163,14 +1423,7 @@ export function SellerOrderCreation({
               locale={locale}
               hideCitySelector
               showDeliveryPreview={false}
-              initialData={
-                baseCustomerInfo
-                  ? {
-                      ...baseCustomerInfo,
-                      city: "",
-                    }
-                  : null
-              }
+              initialData={customerFormInitialDataRef.current}
             />
           </div>
         </div>
@@ -1322,10 +1575,10 @@ export function SellerOrderCreation({
                         {isLoadingMoreProducts ? (
                           <>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Loading...
+                            {productSelectionDictionary?.buttons?.loading ?? "Loading..."}
                           </>
                         ) : (
-                          "Load More"
+                          productSelectionDictionary?.buttons?.loadMore ?? "Load More"
                         )}
                       </Button>
                     </div>
@@ -1357,13 +1610,13 @@ export function SellerOrderCreation({
             <DialogTitle className="flex flex-wrap items-center justify-center gap-2 text-center sm:justify-start sm:text-left">
               <ShoppingCart className="h-5 w-5" />
               {selectedProduct
-                ? `${selectedProduct.name} - Select Variant to Order`
-                : "Loading..."}
+                ? `${selectedProduct.name} - ${productDialogDictionary?.table?.title ?? "Select Variant to Order"}`
+                : productDialogDictionary?.titles?.loading ?? "Loading..."}
             </DialogTitle>
             <DialogDescription className="text-center text-sm text-muted-foreground sm:text-left">
               {selectedProduct
-                ? `Choose a variant of ${selectedProduct.code} to add to your order`
-                : "Loading product information..."}
+                ? (productDialogDictionary?.descriptions?.default ?? "Choose a variant of {code} to add to your order").replace("{code}", selectedProduct.code)
+                : productDialogDictionary?.descriptions?.loading ?? "Loading product information..."}
             </DialogDescription>
           </DialogHeader>
 
@@ -1611,8 +1864,12 @@ export function SellerOrderCreation({
                                               error
                                             )
                                             toast({
-                                              title: "Failed to add variant",
-                                              description: "Please try again.",
+                                              title:
+                                                productDialogDictionary?.messages?.addFailed ??
+                                                "Failed to add variant",
+                                              description:
+                                                toastsDictionary?.retryFailed?.description ??
+                                                "Please try again.",
                                               variant: "destructive",
                                             })
                                           } finally {
@@ -1661,12 +1918,12 @@ export function SellerOrderCreation({
                                               {isAdding ? (
                                                 <>
                                                   <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                                                  Adding...
+                                                  {productDialogDictionary?.buttons?.add ?? "Adding..."}...
                                                 </>
                                               ) : canAddMore ? (
-                                                "+ Add"
+                                                `+ ${productDialogDictionary?.buttons?.add ?? "Add"}`
                                               ) : (
-                                                "Max"
+                                                productDialogDictionary?.buttons?.max ?? "Max"
                                               )}
                                             </Button>
                                           </div>
@@ -1748,7 +2005,13 @@ export function SellerOrderCreation({
             noResultsText={
               customerFormDictionary?.citySelector?.empty ?? "No city found."
             }
-            loadingText="Loading cities..."
+            loadingText={
+              customerFormDictionary?.citySelector?.loading ?? "Loading cities..."
+            }
+            scrollForMoreText={
+              customerFormDictionary?.citySelector?.scrollForMore ??
+              "Scroll for more ({count} of {total})"
+            }
           />
         </section>
       )}
@@ -1766,7 +2029,7 @@ export function SellerOrderCreation({
           <div className="grid grid-cols-2 gap-2.5 text-sm sm:grid-cols-4">
             <div className="rounded-lg bg-muted/50 p-2.5">
               <span className="text-xs text-muted-foreground">
-                {totalsDictionary?.items ?? "Cost"}
+                {profitDictionary?.costPrice ?? "Cost Price"}
               </span>
               <p className="font-semibold tabular-nums">
                 {formatAmount(totalCostPrice)}
@@ -1774,12 +2037,13 @@ export function SellerOrderCreation({
             </div>
             <div className="rounded-lg bg-muted/50 p-2.5">
               <span className="text-xs text-muted-foreground">
-                {totalsDictionary?.deliveryFee ?? "Delivery"}
+                {totalsDictionary?.deliveryFee ?? "Delivery Fee"}
               </span>
               <p className="font-semibold tabular-nums">
                 {hasRoute
                   ? formatAmount(deliveryFee)
-                  : "Resolved at create step"}
+                  : totalsDictionary?.resolvedAtCreateStep ??
+                    "Resolved at create step"}
               </p>
             </div>
             <div
@@ -1791,7 +2055,7 @@ export function SellerOrderCreation({
               )}
             >
               <span className="text-xs text-muted-foreground">
-                {profitDictionary?.title ?? "Profit"}
+                {profitDictionary?.title ?? "Your Profit"}
               </span>
               <p
                 className={cn(
@@ -1803,7 +2067,7 @@ export function SellerOrderCreation({
               </p>
             </div>
             <div className="rounded-lg bg-primary/5 p-2.5">
-              <span className="text-xs text-muted-foreground">Grand Total</span>
+              <span className="text-xs text-muted-foreground">Total</span>
               <p className="font-bold tabular-nums text-primary">
                 {formatAmount(orderGrandTotal)}
               </p>
@@ -1917,7 +2181,7 @@ export function SellerOrderCreation({
                   onClick={() => setIsSplitDialogOpen(true)}
                   disabled={isCreatingOrder || isCreatingSplitOrders}
                 >
-                  Review split suggestion
+                  {dialogsDictionary?.reviewSplitSuggestion ?? "Review split suggestion"}
                 </Button>
               </AlertDescription>
             </Alert>
@@ -1928,42 +2192,60 @@ export function SellerOrderCreation({
             onOpenChange={setIsCreateDialogOpen}
           >
             <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Confirm order summary</AlertDialogTitle>
+                <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {isSplitEditMode
+                    ? splitGroupDictionary?.dialogs?.singleTitle ??
+                      dialogsDictionary?.editTitle ??
+                      "Confirm order changes"
+                    : dialogsDictionary?.createTitle ?? "Confirm order summary"}
+                </AlertDialogTitle>
                 <AlertDialogDescription>
-                  Verify customer, route, fees, and cart metrics before final
-                  order creation.
+                  {isSplitEditMode
+                    ? splitGroupDictionary?.dialogs?.singleDescription ??
+                      dialogsDictionary?.editDescription ??
+                      "Verify customer, route, fees, and cart metrics before saving order changes."
+                    : dialogsDictionary?.createDescription ??
+                      "Verify customer, route, fees, and cart metrics before final order creation."}
                 </AlertDialogDescription>
               </AlertDialogHeader>
 
               <div className="space-y-3 text-sm">
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">Customer</p>
+                    <p className="text-xs text-muted-foreground">
+                      {dialogsDictionary?.customer ?? "Customer"}
+                    </p>
                     <p className="font-medium">
                       {baseCustomerInfo?.name ?? "-"}
                     </p>
                   </div>
                   <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">City</p>
+                    <p className="text-xs text-muted-foreground">
+                      {dialogsDictionary?.city ?? "City"}
+                    </p>
                     <p className="font-medium">{routeContext?.city ?? "-"}</p>
                   </div>
                   <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">Warehouse</p>
+                    <p className="text-xs text-muted-foreground">
+                      {dialogsDictionary?.warehouse ?? "Warehouse"}
+                    </p>
                     <p className="font-medium">
                       {routeContext?.routedWarehouseName ?? "-"}
                     </p>
                   </div>
                   <div className="rounded-md border p-2">
                     <p className="text-xs text-muted-foreground">
-                      Delivery fee
+                      {dialogsDictionary?.deliveryFee ?? "Delivery fee"}
                     </p>
                     <p className="font-medium">{formatAmount(deliveryFee)}</p>
                   </div>
                 </div>
 
                 <div className="rounded-md border p-2">
-                  <p className="text-xs text-muted-foreground">Items</p>
+                  <p className="text-xs text-muted-foreground">
+                    {dialogsDictionary?.items ?? "Items"}
+                  </p>
                   <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto">
                     {cartItems.map((item) => (
                       <li
@@ -1984,17 +2266,23 @@ export function SellerOrderCreation({
 
                 <div className="grid grid-cols-3 gap-2">
                   <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">Items Total</p>
+                    <p className="text-xs text-muted-foreground">
+                      {dialogsDictionary?.itemsTotal ?? "Items Total"}
+                    </p>
                     <p className="font-semibold">
                       {formatAmount(totalSellingPrice)}
                     </p>
                   </div>
                   <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">Delivery</p>
+                    <p className="text-xs text-muted-foreground">
+                      {dialogsDictionary?.delivery ?? "Delivery"}
+                    </p>
                     <p className="font-semibold">{formatAmount(deliveryFee)}</p>
                   </div>
                   <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">Grand Total</p>
+                    <p className="text-xs text-muted-foreground">
+                      {dialogsDictionary?.total ?? "Total"}
+                    </p>
                     <p className="font-semibold text-primary">
                       {formatAmount(orderGrandTotal)}
                     </p>
@@ -2003,7 +2291,9 @@ export function SellerOrderCreation({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">Profit</p>
+                    <p className="text-xs text-muted-foreground">
+                      {dialogsDictionary?.profit ?? "Profit"}
+                    </p>
                     <p
                       className={cn(
                         "font-semibold",
@@ -2016,7 +2306,9 @@ export function SellerOrderCreation({
                     </p>
                   </div>
                   <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">Items</p>
+                    <p className="text-xs text-muted-foreground">
+                      {dialogsDictionary?.items ?? "Items"}
+                    </p>
                     <p className="font-semibold">{formatNumber(totalItems)}</p>
                   </div>
                 </div>
@@ -2024,7 +2316,7 @@ export function SellerOrderCreation({
 
               <AlertDialogFooter>
                 <AlertDialogCancel disabled={isCreatingOrder}>
-                  Cancel
+                  {dialogsDictionary?.cancel ?? "Cancel"}
                 </AlertDialogCancel>
                 <AlertDialogAction
                   disabled={isCreatingOrder || isRoutingForCreate}
@@ -2032,15 +2324,19 @@ export function SellerOrderCreation({
                     event.preventDefault()
                     void (async () => {
                       await handleCreateOrder()
-                      setIsCreateDialogOpen(false)
                     })()
                   }}
                 >
                   {isCreatingOrder
-                    ? "Creating..."
+                    ? isSplitEditMode
+                      ? splitGroupDictionary?.buttons?.savingDialog ?? "Saving..."
+                      : dialogsDictionary?.creating ?? "Creating..."
                     : isRoutingForCreate
-                      ? "Resolving route..."
-                      : "Confirm and create"}
+                      ? dialogsDictionary?.resolvingRoute ?? "Resolving route..."
+                      : isSplitEditMode
+                        ? splitGroupDictionary?.buttons?.confirmSingle ??
+                          "Confirm and replace"
+                        : dialogsDictionary?.confirmCreate ?? "Confirm and create"}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -2052,24 +2348,34 @@ export function SellerOrderCreation({
           >
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Confirm split orders</AlertDialogTitle>
+                <AlertDialogTitle>
+                  {isSplitEditMode
+                    ? splitGroupDictionary?.dialogs?.splitTitle ??
+                      "Confirm replacement split orders"
+                    : dialogsDictionary?.splitTitle ?? "Confirm split orders"}
+                </AlertDialogTitle>
                 <AlertDialogDescription>
-                  No single warehouse can fulfill this cart. This plan creates
-                  multiple orders from different warehouses.
+                  {isSplitEditMode
+                    ? splitGroupDictionary?.dialogs?.splitDescription ??
+                      "No single warehouse can fulfill this cart. Review the replacement split plan before saving."
+                    : dialogsDictionary?.splitDescription ??
+                      "No single warehouse can fulfill this cart. This plan creates multiple orders from different warehouses."}
                 </AlertDialogDescription>
               </AlertDialogHeader>
 
               <div className="space-y-3 text-sm">
                 <Alert className="border-amber-300 bg-amber-50 text-amber-900">
                   <AlertDescription className="text-xs">
-                    Customer may receive separate deliveries and separate
-                    tracking updates for each split order.
+                    {dialogsDictionary?.splitWarning ??
+                      "Customer may receive separate deliveries and separate tracking updates for each split order."}
                   </AlertDescription>
                 </Alert>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">City</p>
+                    <p className="text-xs text-muted-foreground">
+                      {dialogsDictionary?.city ?? "City"}
+                    </p>
                     <p className="font-medium">
                       {splitPlan?.destinationCityName ??
                         routeContext?.city ??
@@ -2078,7 +2384,7 @@ export function SellerOrderCreation({
                   </div>
                   <div className="rounded-md border p-2">
                     <p className="text-xs text-muted-foreground">
-                      Split orders
+                      {dialogsDictionary?.splitOrders ?? "Split orders"}
                     </p>
                     <p className="font-medium">{splitPlan?.splitCount ?? 0}</p>
                   </div>
@@ -2093,13 +2399,13 @@ export function SellerOrderCreation({
                       <div className="flex items-center justify-between gap-2">
                         <p className="font-medium">{order.warehouseName}</p>
                         <Badge variant="secondary">
-                          {order.itemCount} items
+                          {order.itemCount} {dialogsDictionary?.itemsLabel ?? "items"}
                         </Badge>
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Delivery: {formatAmount(order.deliveryFeeAmount)}
+                        {dialogsDictionary?.splitDelivery ?? "Delivery"}: {formatAmount(order.deliveryFeeAmount)}
                         {order.orderTotal !== null
-                          ? ` • Total: ${formatAmount(order.orderTotal)}`
+                          ? ` • ${dialogsDictionary?.splitTotal ?? "Total"}: ${formatAmount(order.orderTotal)}`
                           : ""}
                       </p>
                     </div>
@@ -2108,7 +2414,9 @@ export function SellerOrderCreation({
 
                 <div className="grid grid-cols-3 gap-2">
                   <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">Items Total</p>
+                    <p className="text-xs text-muted-foreground">
+                      {dialogsDictionary?.itemsTotal ?? "Items Total"}
+                    </p>
                     <p className="font-semibold">
                       {splitPlan?.totalItemsSubtotal !== null &&
                       splitPlan?.totalItemsSubtotal !== undefined
@@ -2117,17 +2425,21 @@ export function SellerOrderCreation({
                     </p>
                   </div>
                   <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">Delivery</p>
+                    <p className="text-xs text-muted-foreground">
+                      {dialogsDictionary?.delivery ?? "Delivery"}
+                    </p>
                     <p className="font-semibold">
                       {formatAmount(splitPlan?.totalDeliveryFee ?? 0)}
                     </p>
                   </div>
                   <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">Grand Total</p>
+                    <p className="text-xs text-muted-foreground">
+                      {dialogsDictionary?.total ?? "Total"}
+                    </p>
                     <p className="font-semibold text-primary">
-                      {splitPlan?.grandTotal !== null &&
-                      splitPlan?.grandTotal !== undefined
-                        ? formatAmount(splitPlan.grandTotal)
+                      {splitPlan?.totalItemsSubtotal !== null &&
+                      splitPlan?.totalItemsSubtotal !== undefined
+                        ? formatAmount(splitPlan.totalItemsSubtotal)
                         : "-"}
                     </p>
                   </div>
@@ -2138,7 +2450,7 @@ export function SellerOrderCreation({
                 <AlertDialogCancel
                   disabled={isCreatingSplitOrders || isRoutingForCreate}
                 >
-                  Cancel
+                  {dialogsDictionary?.cancel ?? "Cancel"}
                 </AlertDialogCancel>
                 <AlertDialogAction
                   disabled={isCreatingSplitOrders || isRoutingForCreate}
@@ -2148,8 +2460,14 @@ export function SellerOrderCreation({
                   }}
                 >
                   {isCreatingSplitOrders
-                    ? "Creating split orders..."
-                    : "Confirm and create split orders"}
+                    ? isSplitEditMode
+                      ? splitGroupDictionary?.buttons?.savingDialog ?? "Saving..."
+                      : dialogsDictionary?.creatingSplit ?? "Creating split orders..."
+                    : isSplitEditMode
+                      ? splitGroupDictionary?.buttons?.confirmSplit ??
+                        "Confirm and replace with split orders"
+                      : dialogsDictionary?.confirmSplitCreate ??
+                        "Confirm and create split orders"}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

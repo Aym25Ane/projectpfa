@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { previewOrderRoute } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_lib/actions"
 import { toast } from "sonner"
@@ -9,6 +10,7 @@ import {
   ChevronDown,
   Eye,
   EyeOff,
+  GitBranch,
   Grid3X3,
   Loader2,
   Package,
@@ -217,81 +219,87 @@ export function SinglePageOrderEdit({
   )
 
   // Handle adding item to cart
-  const handleAddToCart = React.useCallback((item: any) => {
-    setCartItems((prev) => {
-      const existingIndex = prev.findIndex(
-        (cartItem) =>
-          !cartItem.isRemoved &&
-          cartItem.variantAssignmentId === item.variantAssignmentId
+  const handleAddToCart = React.useCallback(
+    (item: any) => {
+      setCartItems((prev) => {
+        const existingIndex = prev.findIndex(
+          (cartItem) =>
+            !cartItem.isRemoved &&
+            cartItem.variantAssignmentId === item.variantAssignmentId
+        )
+
+        if (existingIndex >= 0) {
+          // Update existing item
+          const updated = [...prev]
+          updated[existingIndex] = {
+            ...updated[existingIndex],
+            quantity: updated[existingIndex].quantity + item.quantity,
+            customPrice: item.customPrice || updated[existingIndex].customPrice,
+            isModified: true,
+          }
+          return updated
+        } else {
+          // Add new item
+          const newCartItem = {
+            id: `new-${Date.now()}-${Math.random()}`,
+            orderItemId: undefined,
+            productId: item.productId,
+            variantAssignmentId: item.variantAssignmentId,
+            warehouseStockId: item.warehouseStockId,
+            productName: item.productName,
+            variantDetails: item.variantDetails,
+            productCode: item.productCode,
+            customPrice: item.customPrice || item.sellingPrice,
+            sellingPrice: item.sellingPrice || item.customPrice,
+            quantity: item.quantity,
+            availableStock: item.availableStock,
+            imageUrl: item.imageUrl,
+            addedAt: new Date(),
+            addMethod: item.addMethod || ("MANUAL" as const),
+            isExisting: false,
+            isModified: false,
+            isRemoved: false,
+          }
+          return [...prev, newCartItem]
+        }
+      })
+
+      toast.success(
+        addedToastTemplate?.replace("{product}", item.productName) ??
+          `Added ${item.productName} to cart`
       )
-
-      if (existingIndex >= 0) {
-        // Update existing item
-        const updated = [...prev]
-        updated[existingIndex] = {
-          ...updated[existingIndex],
-          quantity: updated[existingIndex].quantity + item.quantity,
-          customPrice: item.customPrice || updated[existingIndex].customPrice,
-          isModified: true,
-        }
-        return updated
-      } else {
-        // Add new item
-        const newCartItem = {
-          id: `new-${Date.now()}-${Math.random()}`,
-          orderItemId: undefined,
-          productId: item.productId,
-          variantAssignmentId: item.variantAssignmentId,
-          warehouseStockId: item.warehouseStockId,
-          productName: item.productName,
-          variantDetails: item.variantDetails,
-          productCode: item.productCode,
-          customPrice: item.customPrice || item.sellingPrice,
-          sellingPrice: item.sellingPrice || item.customPrice,
-          quantity: item.quantity,
-          availableStock: item.availableStock,
-          imageUrl: item.imageUrl,
-          addedAt: new Date(),
-          addMethod: item.addMethod || ("MANUAL" as const),
-          isExisting: false,
-          isModified: false,
-          isRemoved: false,
-        }
-        return [...prev, newCartItem]
-      }
-    })
-
-    toast.success(
-      addedToastTemplate?.replace("{product}", item.productName) ??
-        `Added ${item.productName} to cart`
-    )
-  }, [addedToastTemplate])
+    },
+    [addedToastTemplate]
+  )
 
   // Handle removing item from cart
-  const handleRemoveFromCart = React.useCallback((itemId: string) => {
-    setCartItems((prev) => {
-      return prev
-        .map((item) => {
-          if (item.id === itemId) {
-            if (item.isExisting) {
-              // Mark existing items as removed
-              return {
-                ...item,
-                isRemoved: true,
-                isModified: true,
+  const handleRemoveFromCart = React.useCallback(
+    (itemId: string) => {
+      setCartItems((prev) => {
+        return prev
+          .map((item) => {
+            if (item.id === itemId) {
+              if (item.isExisting) {
+                // Mark existing items as removed
+                return {
+                  ...item,
+                  isRemoved: true,
+                  isModified: true,
+                }
+              } else {
+                // Remove new items completely
+                return null
               }
-            } else {
-              // Remove new items completely
-              return null
             }
-          }
-          return item
-        })
-        .filter(Boolean) as any[]
-    })
+            return item
+          })
+          .filter(Boolean) as any[]
+      })
 
-    toast.success(removedToastMessage ?? "Item removed from cart")
-  }, [removedToastMessage])
+      toast.success(removedToastMessage ?? "Item removed from cart")
+    },
+    [removedToastMessage]
+  )
 
   // Handle updating cart item
   const handleUpdateCartItem = React.useCallback(
@@ -503,6 +511,38 @@ export function SinglePageOrderEdit({
           {dictionary?.warehouse?.fixed ?? "Fixed"}
         </Badge>
       </div>
+
+      {/* ── Split Group Notice ── */}
+      {order.splitGroup && order.splitGroup.orders.length > 1 && (
+        <div className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 dark:border-blue-800 dark:bg-blue-950">
+          <div className="shrink-0 rounded-lg bg-blue-100 p-2 dark:bg-blue-900">
+            <GitBranch className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-blue-800 dark:text-blue-300">
+              Split Order Group ({order.splitGroup.orders.length} orders)
+            </p>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {order.splitGroup.orders.map((sibling) => (
+                <Button
+                  key={sibling.id}
+                  variant={sibling.id === orderId ? "default" : "outline"}
+                  size="sm"
+                  asChild
+                  className="h-6 gap-1 text-xs"
+                >
+                  <Link href={`${basePath}/orders/${sibling.id}/edit`}>
+                    {sibling.orderNumber}
+                    <span className="text-[10px] opacity-70">
+                      ({sibling.fulfillmentWarehouse.name})
+                    </span>
+                  </Link>
+                </Button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Customer — collapsible, keeps form mounted via CSS ── */}
       <section className="overflow-hidden rounded-xl border bg-card">

@@ -3,6 +3,9 @@ import type {
   Customer,
   Order,
   OrderItem,
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
   ProductVariantAssignment,
   WarehouseStock,
 } from "@prisma/client"
@@ -62,6 +65,65 @@ export type OrderForEdit = Order & {
       }
     }
   >
+  splitGroup: {
+    id: string
+    orders: Array<{
+      id: number
+      orderNumber: string
+      status: string
+      fulfillmentWarehouseId: number
+      fulfillmentWarehouse: { id: number; name: string }
+    }>
+  } | null
+}
+
+export interface SplitOrderGroupForEdit {
+  splitGroupId: string
+  sourceOrderId: number
+  sourceOrderNumber: string
+  orderCount: number
+  sellerId: string
+  customer: {
+    id: number
+    name: string | null
+    phone: string
+  }
+  destinationCityId: number | null
+  destinationCityName: string | null
+  address: string
+  notes: string | null
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentStatus
+  initialStatus: Extract<
+    OrderStatus,
+    "NOT_CONFIRMED" | "FORCE_CONFIRMED" | "CONFIRMED"
+  >
+  warnings: {
+    mixedStatuses: boolean
+    mixedAddresses: boolean
+    mixedCities: boolean
+    mixedNotes: boolean
+    mixedPrices: boolean
+  }
+  orders: Array<{
+    id: number
+    orderNumber: string
+    status: OrderStatus
+    fulfillmentWarehouseId: number
+    fulfillmentWarehouse: { id: number; name: string }
+  }>
+  combinedItems: Array<{
+    productId: number
+    variantAssignmentId: number
+    productName: string
+    productCode: string
+    variantDetails: string
+    imageUrl?: string
+    sellingPrice: number
+    customPrice: number
+    quantity: number
+    availableStock: number
+  }>
 }
 
 // Customer with order history for edit

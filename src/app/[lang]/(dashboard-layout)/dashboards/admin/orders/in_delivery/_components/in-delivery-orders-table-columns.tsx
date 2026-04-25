@@ -34,6 +34,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { SplitGroupBadge } from "../../_components/split-group-badge"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
 import { returnToConfirmed, updateOrder } from "../../_lib/actions"
 
@@ -119,19 +120,26 @@ export function getInDeliveryOrdersTableColumns({
         <DataTableColumnHeader column={column} title="Order" />
       ),
       cell: ({ row }) => (
-        <Button
-          variant="link"
-          asChild
-          className="h-auto p-0 font-medium text-primary hover:underline whitespace-nowrap"
-        >
-          <Link
-            href={localizeHrefForCurrentPathname(
-              `/dashboards/admin/orders/${row.original.id}`
-            )}
+        <div className="flex items-center gap-1.5">
+          <Button
+            variant="link"
+            asChild
+            className="h-auto p-0 font-medium text-primary hover:underline whitespace-nowrap"
           >
-            {row.original.orderNumber}
-          </Link>
-        </Button>
+            <Link
+              href={localizeHrefForCurrentPathname(
+                `/dashboards/admin/orders/${row.original.id}`
+              )}
+            >
+              {row.original.orderNumber}
+            </Link>
+          </Button>
+          <SplitGroupBadge
+            splitGroupId={row.original.splitGroupId}
+            splitGroupTotal={row.original.splitGroup?._count.orders ?? 1}
+            basePath="/dashboards/admin/orders/in_delivery"
+          />
+        </div>
       ),
       meta: {
         label: "Search",

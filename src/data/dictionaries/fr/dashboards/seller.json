@@ -638,7 +638,8 @@
           "totals": {
             "title": "Totaux de la commande",
             "items": "Coût :",
-            "deliveryFee": "Frais de livraison :"
+            "deliveryFee": "Frais de livraison :",
+            "resolvedAtCreateStep": "Résolu à l'étape de création"
           },
           "profit": {
             "title": "Votre bénéfice",
@@ -650,6 +651,35 @@
           "cartPreview": {
             "title": "Articles dans le panier"
           }
+        },
+        "dialogs": {
+          "createTitle": "Confirmer le résumé de la commande",
+          "createDescription": "Vérifiez le client, le routage, les frais et le panier avant la création définitive de la commande.",
+          "editTitle": "Confirmer les modifications de la commande",
+          "editDescription": "Vérifiez le client, le routage, les frais et le panier avant d'enregistrer les modifications.",
+          "customer": "Client",
+          "city": "Ville",
+          "warehouse": "Entrepôt",
+          "deliveryFee": "Frais de livraison",
+          "items": "Articles",
+          "itemsTotal": "Total articles",
+          "delivery": "Livraison",
+          "total": "Total",
+          "profit": "Bénéfice",
+          "cancel": "Annuler",
+          "confirmCreate": "Confirmer et créer",
+          "creating": "Création...",
+          "resolvingRoute": "Résolution du routage...",
+          "splitTitle": "Confirmer les commandes fractionnées",
+          "splitDescription": "Aucun entrepôt unique ne peut traiter ce panier. Ce plan crée plusieurs commandes depuis différents entrepôts.",
+          "splitWarning": "Le client peut recevoir des livraisons séparées et des suivis distincts pour chaque commande fractionnée.",
+          "splitOrders": "Commandes fractionnées",
+          "splitDelivery": "Livraison",
+          "splitTotal": "Total",
+          "itemsLabel": "articles",
+          "confirmSplitCreate": "Confirmer et créer les commandes fractionnées",
+          "creatingSplit": "Création des commandes fractionnées...",
+          "reviewSplitSuggestion": "Voir la suggestion de fractionnement"
         },
         "buttons": {
           "create": "Créer la commande ({total})",
@@ -671,6 +701,45 @@
           "forceConfirmAckRequired": {
             "title": "Accusé requis",
             "description": "Veuillez accuser la responsabilité Force Confirmed avant de créer cette commande."
+          },
+          "stockUpdated": {
+            "title": "Stock mis à jour",
+            "description": "Certains articles du panier ont changé de disponibilité. Veuillez vérifier les erreurs."
+          },
+          "routingFailed": {
+            "title": "Échec du routage",
+            "description": "Impossible de résoudre le routage pour la ville et le panier actuels."
+          },
+          "loadProductsFailed": {
+            "title": "Échec du chargement des produits",
+            "description": "Veuillez réessayer."
+          },
+          "outOfStock": {
+            "title": "Rupture de stock",
+            "description": "Aucune variante disponible à ajouter."
+          },
+          "splitPreviewFailed": {
+            "title": "Suggestion de fractionnement indisponible",
+            "description": "Aucune suggestion de commande fractionnée n'est disponible pour ce panier."
+          },
+          "splitPreviewError": {
+            "title": "Échec de la suggestion de fractionnement",
+            "description": "Impossible de générer la suggestion de commande fractionnée."
+          },
+          "missingInfoSplit": {
+            "title": "Informations manquantes",
+            "description": "Veuillez compléter les détails client, la ville et la suggestion de fractionnement avant de continuer."
+          },
+          "splitAvailable": {
+            "title": "Suggestion de fractionnement disponible",
+            "description": "Aucun entrepôt unique ne peut traiter ce panier. Consultez les commandes fractionnées suggérées."
+          },
+          "replacementSplitAvailable": {
+            "title": "Plan de remplacement fractionné disponible",
+            "description": "Aucun entrepôt unique ne peut traiter ce panier. Consultez le plan de remplacement fractionné."
+          },
+          "retryFailed": {
+            "description": "Veuillez réessayer."
           }
         },
         "forceConfirm": {
@@ -714,6 +783,8 @@
           "citySelector": {
             "searchPlaceholder": "Rechercher des villes...",
             "empty": "Aucune ville trouvée.",
+            "loading": "Chargement des villes...",
+            "scrollForMore": "Défiler pour plus ({count} sur {total})",
             "rateBadge": {
               "singular": "{count} tarif",
               "plural": "{count} tarifs"
@@ -724,6 +795,7 @@
             "local": "Livraison locale",
             "localHint": "(même ville que l'entrepôt)",
             "intercity": "Livraison inter-ville",
+            "via": "via",
             "localNote": "Tarif local appliqué"
           },
           "messages": {
@@ -1059,6 +1131,42 @@
             "invalidCode": "Code QR invalide ou produit non disponible",
             "scanFailed": "Échec du scan"
           }
+        },
+        "splitGroup": {
+          "notice": {
+            "title": "Modification des {count} commandes de ce groupe fractionné.",
+            "description": "L'enregistrement remplace les commandes fractionnées actuelles par un nouveau résultat routé.",
+            "singleTitle": "Modification de la commande {orderNumber}",
+            "singleDescription": "L'enregistrement va rerouter et remplacer la commande avec les détails mis à jour."
+          },
+          "conflicts": {
+            "title": "Les commandes enfants diffèrent déjà. La commande ouverte est utilisée comme point de départ pour les champs en conflit.",
+            "statuses": "Les commandes enfants avaient des statuts différents.",
+            "addresses": "Les commandes enfants avaient des adresses différentes.",
+            "cities": "Les commandes enfants avaient des villes différentes.",
+            "notes": "Les commandes enfants avaient des notes différentes.",
+            "prices": "Certaines variantes partagées avaient des prix client différents."
+          },
+          "buttons": {
+            "save": "Enregistrer les modifications du groupe ({total})",
+            "saving": "Enregistrement des modifications du groupe...",
+            "savingDialog": "Enregistrement...",
+            "confirmSingle": "Confirmer et remplacer",
+            "confirmSplit": "Confirmer et remplacer par des commandes fractionnées"
+          },
+          "dialogs": {
+            "singleTitle": "Confirmer la commande de remplacement",
+            "singleDescription": "Vérifiez le client, le routage, les frais et le panier avant de remplacer le groupe fractionné actuel.",
+            "splitTitle": "Confirmer les commandes fractionnées de remplacement",
+            "splitDescription": "Aucun entrepôt unique ne peut traiter ce panier. Vérifiez le plan fractionné de remplacement avant d'enregistrer."
+          },
+          "toasts": {
+            "successTitle": "Groupe fractionné mis à jour",
+            "successDescription": "Nouvel ensemble de commandes créé : {orderNumbers}",
+            "splitSuccessTitle": "Groupe fractionné mis à jour",
+            "errorTitle": "Échec de la mise à jour du groupe fractionné",
+            "errorDescription": "Une erreur inattendue s'est produite"
+          }
         }
       },
       "list": {
@@ -1127,7 +1235,10 @@
             "paymentUpdated": "Statut de paiement mis à jour"
           },
           "createOrder": "Créer une commande",
-          "at": "à"
+          "at": "à",
+          "splitGroup": {
+            "tooltip": "Fait partie d'un groupe de commandes fractionnées ({count} commandes). Cliquez pour filtrer par ce groupe."
+          }
         },
         "actionBar": {
           "confirmNotConfirmed": "Confirmer les commandes non confirmées sélectionnées",
@@ -1290,7 +1401,10 @@
             "cancel": "Annuler",
             "clickToEdit": "Cliquer pour modifier la ville"
           },
-          "at": "à"
+          "at": "à",
+          "splitGroup": {
+            "tooltip": "Fait partie d'un groupe de commandes fractionnées ({count} commandes). Cliquez pour filtrer par ce groupe."
+          }
         },
         "processingActionBar": {
           "sendToDelivery": "Envoyer en livraison",

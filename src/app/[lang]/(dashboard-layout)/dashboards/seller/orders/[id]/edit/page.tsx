@@ -7,11 +7,13 @@ import type { LocaleType } from "@/types"
 
 import { getEffectiveSellerId } from "@/lib/data-scope"
 import { getDictionary } from "@/lib/get-dictionary"
-import { isSellerEditableOrderStatus } from "@/lib/order-risk/order-status"
 
 import { Skeleton } from "@/components/ui/skeleton"
-import { SinglePageOrderEdit } from "../../../../admin/orders/[id]/edit/_components/single-page-order-edit"
-import { getOrderForEdit } from "../../../../admin/orders/[id]/edit/_lib/queries"
+import {
+  ensureSingleOrderSplitGroup,
+  getOrderForEdit,
+} from "../../../../admin/orders/[id]/edit/_lib/queries"
+import { SellerSplitOrderEdit } from "../../new/_components/seller-split-order-edit"
 
 interface EditOrderPageProps {
   params: Promise<{
@@ -25,16 +27,13 @@ export default async function SellerEditOrderPage(props: EditOrderPageProps) {
   const orderId = parseInt(params.id)
   const locale = params.lang
 
-  // Check seller authorization
   const session = await auth()
   if (!session?.user?.id) {
     redirect("/sign-in")
   }
 
-  // Get effective seller ID (handles team members)
   const effectiveSellerId = await getEffectiveSellerId(session.user.id)
 
-  // Fetch order data and dictionary in parallel
   const [order, fullDictionary] = await Promise.all([
     getOrderForEdit(orderId),
     getDictionary(locale),
@@ -44,15 +43,30 @@ export default async function SellerEditOrderPage(props: EditOrderPageProps) {
     notFound()
   }
 
-  // Verify the order belongs to this seller (or parent seller for team members)
   if (order.sellerId !== effectiveSellerId) {
     redirect("/dashboards/seller/orders")
   }
 
-  // Sellers can only edit orders in NOT_CONFIRMED, FORCE_CONFIRMED, or CONFIRMED status
-  // PROCESSING, IN_DELIVERY, COMPLETED, RETURNED, CANCELLED orders cannot be edited by sellers
-  if (!isSellerEditableOrderStatus(order.status)) {
+  const editableStatuses: string[] = [
+    "NOT_CONFIRMED",
+    "FORCE_CONFIRMED",
+    "CONFIRMED",
+  ]
+  if (!editableStatuses.includes(order.status)) {
     redirect(`/dashboards/seller/orders/${orderId}`)
+  }
+
+  const splitGroupId = await ensureSingleOrderSplitGroup(orderId)
+  if (!splitGroupId) {
+    redirect(`/dashboards/seller/orders/${orderId}`)
+  }
+
+  const { getSplitOrderGroupForEdit } = await import(
+    "../../../../admin/orders/[id]/edit/_lib/queries"
+  )
+  const splitGroupData = await getSplitOrderGroupForEdit(orderId)
+  if (!splitGroupData) {
+    notFound()
   }
 
   const editDictionary = fullDictionary.sellerDashboard.orders?.edit
@@ -61,12 +75,11 @@ export default async function SellerEditOrderPage(props: EditOrderPageProps) {
   return (
     <div className="p-2 sm:p-4">
       <Suspense fallback={<EditOrderPageSkeleton />}>
-        <SinglePageOrderEdit
-          orderId={orderId}
-          order={order}
-          isSellerContext={true}
-          dictionary={editDictionary}
-          createDictionary={createDictionary}
+        <SellerSplitOrderEdit
+          locale={locale}
+          groupData={splitGroupData}
+          dictionary={createDictionary}
+          editDictionary={editDictionary}
         />
       </Suspense>
     </div>
@@ -76,7 +89,6 @@ export default async function SellerEditOrderPage(props: EditOrderPageProps) {
 function EditOrderPageSkeleton() {
   return (
     <div className="space-y-3">
-      {/* Warehouse bar skeleton */}
       <div className="flex items-center gap-3 rounded-xl border p-3">
         <Skeleton className="h-8 w-8 rounded-lg" />
         <div className="flex-1 space-y-1">
@@ -86,7 +98,6 @@ function EditOrderPageSkeleton() {
         <Skeleton className="h-5 w-12" />
       </div>
 
-      {/* Customer section skeleton */}
       <div className="rounded-xl border p-4">
         <div className="flex items-center gap-2.5">
           <Skeleton className="h-7 w-7 rounded-full" />
@@ -94,7 +105,6 @@ function EditOrderPageSkeleton() {
         </div>
       </div>
 
-      {/* Products skeleton */}
       <div className="rounded-xl border">
         <div className="p-4 flex items-center gap-2.5">
           <Skeleton className="h-7 w-7 rounded-full" />
@@ -105,7 +115,6 @@ function EditOrderPageSkeleton() {
         </div>
       </div>
 
-      {/* Cart skeleton */}
       <div className="rounded-xl border">
         <div className="p-4 flex items-center gap-2.5">
           <Skeleton className="h-7 w-7 rounded-full" />
