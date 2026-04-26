@@ -1163,6 +1163,530 @@
         "created": "Asset created successfully.",
         "updated": "Asset updated successfully."
       }
+    },
+    "orders": {
+      "create": {
+        "pageTitle": "Create New Order",
+        "pageDescription": "Create a new order by selecting products and customer information",
+        "noWarehouses": {
+          "title": "No Warehouses Available",
+          "description": "No active warehouses with stock found. Please ensure at least one warehouse has available products."
+        },
+        "steps": {
+          "customer": {
+            "title": "1. Customer Information",
+            "completeBadge": "Complete"
+          },
+          "products": {
+            "title": "2. Select Products",
+            "description": "Scan QR codes or manually browse products to add to the order",
+            "toggle": {
+              "show": "Show Products",
+              "hide": "Hide Products"
+            },
+            "manualBadge": "Manual Product Selection",
+            "itemsBadge": {
+              "singular": "{count} item",
+              "plural": "{count} items"
+            },
+            "requirements": "Complete customer information to enable product selection"
+          },
+          "cart": {
+            "title": "3. Order Items",
+            "description": "Review and adjust order items, quantities, and prices"
+          },
+          "notes": {
+            "title": "4. Order Notes & Status",
+            "confirmLabel": "Mark as confirmed"
+          }
+        },
+        "summary": {
+          "title": "Order Summary",
+          "details": {
+            "title": "Order Details",
+            "warehouse": "Routed warehouse:",
+            "customer": "Customer:",
+            "city": "City:",
+            "fallbacks": {
+              "warehouse": "Auto-resolved after city selection",
+              "customer": "Not entered",
+              "city": "Not selected"
+            }
+          },
+          "totals": {
+            "title": "Order Totals",
+            "items": "Cost:",
+            "deliveryFee": "Delivery Fee:",
+            "resolvedAtCreateStep": "Resolved at create step"
+          },
+          "profit": {
+            "title": "Seller Profit",
+            "costPrice": "Cost Price:",
+            "sellingPrice": "Selling Price:",
+            "deliveryCost": "Delivery Cost:",
+            "profit": "Profit:"
+          },
+          "cartPreview": {
+            "title": "Items in Cart"
+          }
+        },
+        "dialogs": {
+          "createTitle": "Confirm order summary",
+          "createDescription": "Verify customer, route, fees, and cart metrics before final order creation.",
+          "editTitle": "Confirm order changes",
+          "editDescription": "Verify customer, route, fees, and cart metrics before saving order changes.",
+          "customer": "Customer",
+          "city": "City",
+          "warehouse": "Warehouse",
+          "deliveryFee": "Delivery fee",
+          "items": "Items",
+          "itemsTotal": "Items Total",
+          "delivery": "Delivery",
+          "total": "Total",
+          "profit": "Profit",
+          "cancel": "Cancel",
+          "confirmCreate": "Confirm and create",
+          "creating": "Creating...",
+          "resolvingRoute": "Resolving route...",
+          "splitTitle": "Confirm split orders",
+          "splitDescription": "No single warehouse can fulfill this cart. This plan creates multiple orders from different warehouses.",
+          "splitWarning": "Customer may receive separate deliveries and separate tracking updates for each split order.",
+          "splitOrders": "Split orders",
+          "splitDelivery": "Delivery",
+          "splitTotal": "Total",
+          "itemsLabel": "items",
+          "confirmSplitCreate": "Confirm and create split orders",
+          "creatingSplit": "Creating split orders...",
+          "reviewSplitSuggestion": "Review split suggestion"
+        },
+        "buttons": {
+          "create": "Create Order ({total})",
+          "creating": "Creating Order..."
+        },
+        "toasts": {
+          "missingInfo": {
+            "title": "Missing Information",
+            "description": "Please complete all required fields before creating the order."
+          },
+          "success": {
+            "title": "Order Created Successfully",
+            "description": "Order {orderNumber} has been created with {itemCount} items."
+          },
+          "error": {
+            "title": "Order Creation Failed",
+            "defaultDescription": "An unexpected error occurred"
+          },
+          "forceConfirmAckRequired": {
+            "title": "Acknowledgement required",
+            "description": "Please acknowledge Force Confirmed liability before creating this order."
+          },
+          "stockUpdated": {
+            "title": "Stock updated",
+            "description": "Some cart items changed stock availability. Please review cart errors."
+          },
+          "routingFailed": {
+            "title": "Routing failed",
+            "description": "Could not resolve route for current city and cart items."
+          },
+          "loadProductsFailed": {
+            "title": "Failed to load products",
+            "description": "Please try again."
+          },
+          "outOfStock": {
+            "title": "Out of stock",
+            "description": "No available variant to add."
+          },
+          "splitPreviewFailed": {
+            "title": "Split suggestion unavailable",
+            "description": "No split order suggestion is available for this cart."
+          },
+          "splitPreviewError": {
+            "title": "Split suggestion failed",
+            "description": "Failed to generate split order suggestion."
+          },
+          "missingInfoSplit": {
+            "title": "Missing information",
+            "description": "Please complete customer details, city, and split suggestion before continuing."
+          },
+          "splitAvailable": {
+            "title": "Split suggestion available",
+            "description": "No single warehouse can fulfill this cart. Review suggested split orders."
+          },
+          "replacementSplitAvailable": {
+            "title": "Replacement split plan available",
+            "description": "No single warehouse can fulfill this cart. Review the replacement split plan."
+          },
+          "retryFailed": {
+            "description": "Please try again."
+          }
+        },
+        "forceConfirm": {
+          "alertTitle": "Force Confirmed order detected",
+          "liabilityNote": "If this client refuses delivery, the return fee will be charged to the seller.",
+          "ackLabel": "I understand and accept seller liability for refusal returns.",
+          "statusForcedLabel": "Status set to Force Confirmed by risk policy",
+          "selectForcedLabel": "Create as Force Confirmed"
+        },
+        "customerForm": {
+          "labels": {
+            "name": "Customer Name",
+            "phone": "Phone Number",
+            "address": "Delivery Address",
+            "city": "Delivery City",
+            "reason": "Reason:"
+          },
+          "placeholders": {
+            "name": "Enter full name",
+            "phone": "Enter phone number",
+            "address": "Enter delivery address",
+            "city": "Select delivery city"
+          },
+          "status": {
+            "blacklisted": "Blacklisted Customer:",
+            "ordersBadge": "{count} orders",
+            "spentBadge": "{amount} spent",
+            "noReason": "No reason provided",
+            "counts": {
+              "pending": "Pending",
+              "confirmed": "Confirmed",
+              "inDelivery": "In delivery",
+              "delivered": "Delivered",
+              "returned": "Returned"
+            },
+            "returnReasonsLabel": "Return reasons",
+            "risk": {
+              "suggestedTitle": "Risk Flag: Force Confirmed suggested"
+            }
+          },
+          "citySelector": {
+            "searchPlaceholder": "Search cities...",
+            "empty": "No city found.",
+            "loading": "Loading cities...",
+            "scrollForMore": "Scroll for more ({count} of {total})",
+            "rateBadge": {
+              "singular": "{count} rate",
+              "plural": "{count} rates"
+            }
+          },
+          "delivery": {
+            "title": "Delivery to {city}",
+            "local": "Local delivery",
+            "localHint": "(same city as warehouse)",
+            "intercity": "Inter-city delivery",
+            "via": "via",
+            "localNote": "Local rate applied"
+          },
+          "messages": {
+            "loadDeliveryFailed": "Failed to load delivery information",
+            "noDeliveryFee": "No delivery fee found for this city",
+            "calculateDeliveryFailed": "Failed to calculate delivery fee",
+            "lookupBlacklisted": "Customer is blacklisted: {reason}",
+            "lookupBlacklistedNoReason": "Customer is blacklisted",
+            "lookupFound": "Customer found!",
+            "lookupNew": "New customer - please fill in details",
+            "lookupFailed": "Failed to lookup customer"
+          }
+        },
+        "productSelection": {
+          "search": {
+            "placeholder": "Search products by name or code..."
+          },
+          "filters": {
+            "categoryPlaceholder": "All Categories"
+          },
+          "results": {
+            "empty": "No products found",
+            "count": {
+              "singular": "Showing {count} product",
+              "plural": "Showing {count} products"
+            }
+          },
+          "emptyState": {
+            "title": "No products found",
+            "description": "Try adjusting your search criteria or filters."
+          },
+          "statuses": {
+            "outOfStock": {
+              "badge": "No Stock"
+            },
+            "lowStock": {
+              "badge": "Low Stock"
+            },
+            "inStock": {
+              "badge": "In Stock"
+            }
+          },
+          "metrics": {
+            "totalItems": "Total Items",
+            "available": "Available",
+            "reserved": "Reserved",
+            "variantsLabel": "Variants",
+            "variants": {
+              "singular": "{count} variant",
+              "plural": "{count} variants"
+            },
+            "totalValue": "Total Value"
+          },
+          "messages": {
+            "loadFailed": "Failed to load products",
+            "initialHint": "Showing 2 sample products only. Use the search above to find specific products."
+          },
+          "buttons": {
+            "viewDetails": "View Stock Details",
+            "loadMore": "Load More",
+            "loading": "Loading..."
+          },
+          "qrScanner": {
+            "title": "QR Code Scanner",
+            "processing": "Processing",
+            "status": {
+              "processingScans": "Processing scans...",
+              "readyToScan": "Ready to scan"
+            },
+            "scanned": "{count} scanned",
+            "inCart": "{count} in cart",
+            "queue": "{count} items in queue",
+            "label": "Scan or enter QR code",
+            "placeholder": "Point scanner here or type QR code...",
+            "lastScan": "Last scan:",
+            "instructions": [
+              "Point your handheld scanner at a QR code",
+              "Only products from this warehouse will be added",
+              "Duplicate scans will increase quantity",
+              "Stock availability is checked in real-time"
+            ],
+            "toasts": {
+              "updated": "Updated quantity for {product}",
+              "added": "Added {product} to cart",
+              "invalidCode": "Invalid QR code or product not available",
+              "scanFailed": "Scanning failed"
+            }
+          },
+          "tabs": {
+            "scanner": "QR Scanner",
+            "manual": "Manual Selection"
+          }
+        },
+        "productDialog": {
+          "titles": {
+            "default": "{product} – Select Variant to Order",
+            "loading": "Loading..."
+          },
+          "descriptions": {
+            "default": "Choose a variant of {code} to add to your order",
+            "loading": "Loading product information..."
+          },
+          "productInfo": {
+            "priceLabel": "Price:"
+          },
+          "summary": {
+            "totalItems": {
+              "label": "Total Items",
+              "caption": "In this warehouse"
+            },
+            "available": {
+              "label": "Available",
+              "caption": "Ready for sale"
+            },
+            "totalValue": {
+              "label": "Total Value",
+              "caption": "Inventory valuation"
+            }
+          },
+          "reserved": {
+            "label": "{count} items reserved",
+            "caption": "These items are reserved for not confirmed orders"
+          },
+          "table": {
+            "title": "Select Variant to Add to Order",
+            "variantsBadge": "{count} variants",
+            "columnLabel": "Color / Size",
+            "noVariantsTitle": "No Variants Found",
+            "noVariantsDescription": "This product doesn't have any variants in this warehouse."
+          },
+          "badges": {
+            "available": "Available quantity",
+            "reserved": "Reserved quantity",
+            "cart": "Cart: {count}"
+          },
+          "buttons": {
+            "add": "Add",
+            "max": "Max",
+            "retry": "Try Again"
+          },
+          "messages": {
+            "loadFailed": "Failed to load product data",
+            "notFound": "Product not found in this warehouse",
+            "addLimit": "Cannot add more items. Available: {available}, In cart: {inCart}",
+            "addSuccess": "Added {product} to cart",
+            "addFailed": "Failed to add product to cart"
+          }
+        },
+        "cartTable": {
+          "emptyState": {
+            "title": "No Items in Cart",
+            "description": "Add some products to the cart to see them here"
+          },
+          "mobile": {
+            "code": "Code:",
+            "available": "available",
+            "lowStock": "Low Stock",
+            "adminPrice": "Admin Price",
+            "customerPrice": "Customer Price",
+            "quantity": "Quantity",
+            "total": "Total"
+          },
+          "table": {
+            "image": "Image",
+            "product": "Product",
+            "adminPrice": "Admin Price",
+            "customerPrice": "Customer Price",
+            "quantity": "Quantity",
+            "total": "Total",
+            "actions": "Actions"
+          },
+          "summary": {
+            "totalItems": "Total Items:",
+            "totalAmount": "Total Amount"
+          }
+        },
+        "notesForm": {
+          "label": "Notes (Optional)",
+          "placeholder": "Add any special instructions, delivery notes, or comments about this order..."
+        }
+      },
+      "edit": {
+        "warehouse": {
+          "fixed": "Fixed"
+        },
+        "customer": {
+          "title": "Customer Information"
+        },
+        "products": {
+          "title": "Products",
+          "show": "Show",
+          "hide": "Hide"
+        },
+        "cart": {
+          "title": "Order Items",
+          "changesPending": "Changes Pending",
+          "itemsBadge": {
+            "singular": "{count} item",
+            "plural": "{count} items"
+          }
+        },
+        "summary": {
+          "cost": "Cost",
+          "delivery": "Delivery",
+          "profit": "Profit",
+          "total": "Total",
+          "items": "Items",
+          "changes": "Changes"
+        },
+        "noVariant": "No Variant",
+        "buttons": {
+          "save": "Save Order Changes ({total})",
+          "saving": "Saving Changes..."
+        },
+        "toasts": {
+          "added": "Added {product} to cart",
+          "removed": "Item removed from cart",
+          "missingInfo": "Please complete all required fields before saving the order.",
+          "deliveryError": "Could not calculate delivery fee for selected city",
+          "success": "Order updated successfully",
+          "error": "Failed to update order",
+          "genericError": "An error occurred while saving changes"
+        },
+        "tabs": {
+          "scanner": "QR Scanner",
+          "manual": "Manual Selection"
+        },
+        "editCartTable": {
+          "emptyState": "No items in cart. Add products using the scanner or manual selection.",
+          "headers": {
+            "product": "Product",
+            "variant": "Variant",
+            "price": "Price",
+            "quantity": "Quantity",
+            "total": "Total",
+            "status": "Status",
+            "actions": "Actions"
+          },
+          "original": "Original: {price}",
+          "available": "Available: {count}",
+          "badges": {
+            "existing": "Existing",
+            "new": "New",
+            "modified": "Modified"
+          },
+          "summary": {
+            "total": "Total: {count} items",
+            "value": "Value: {amount}"
+          }
+        },
+        "qrScanner": {
+          "title": "QR Code Scanner",
+          "processing": "Processing",
+          "status": {
+            "processingScans": "Processing scans...",
+            "readyToScan": "Ready to scan"
+          },
+          "scanned": "{count} scanned",
+          "inCart": "{count} in cart",
+          "queue": "{count} items in queue",
+          "label": "Scan or enter QR code",
+          "placeholder": "Point scanner here or type QR code...",
+          "lastScan": "Last scan:",
+          "instructions": [
+            "Point your handheld scanner at a QR code",
+            "Only products from this warehouse will be added",
+            "Duplicate scans will increase quantity",
+            "Stock availability is checked in real-time"
+          ],
+          "toasts": {
+            "updated": "Updated quantity for {product}",
+            "added": "Added {product} to cart",
+            "invalidCode": "Invalid QR code or product not available",
+            "scanFailed": "Scanning failed"
+          }
+        },
+        "splitGroup": {
+          "notice": {
+            "title": "Editing all {count} orders in this split group.",
+            "description": "Saving replaces the current split children with a freshly routed order result.",
+            "singleTitle": "Editing Order {orderNumber}",
+            "singleDescription": "Saving will re-route and replace the order with updated details."
+          },
+          "conflicts": {
+            "title": "Existing child orders differ. The opened order is used as the starting point for conflicting fields.",
+            "statuses": "Child orders had different statuses.",
+            "addresses": "Child orders had different addresses.",
+            "cities": "Child orders had different cities.",
+            "notes": "Child orders had different notes.",
+            "prices": "Some shared variants had different customer prices."
+          },
+          "buttons": {
+            "save": "Save Order Changes ({total})",
+            "saving": "Saving order changes...",
+            "savingDialog": "Saving...",
+            "confirmSingle": "Confirm and replace",
+            "confirmSplit": "Confirm and replace with split orders"
+          },
+          "dialogs": {
+            "singleTitle": "Confirm replacement order",
+            "singleDescription": "Verify customer, route, fees, and cart metrics before replacing the current split group.",
+            "splitTitle": "Confirm replacement split orders",
+            "splitDescription": "No single warehouse can fulfill this cart. Review the replacement split plan before saving."
+          },
+          "toasts": {
+            "successTitle": "Order updated",
+            "successDescription": "Replacement order set created: {orderNumbers}",
+            "splitSuccessTitle": "Order updated",
+            "errorTitle": "Order update failed",
+            "errorDescription": "An unexpected error occurred"
+          }
+        }
+      }
     }
   }
 }

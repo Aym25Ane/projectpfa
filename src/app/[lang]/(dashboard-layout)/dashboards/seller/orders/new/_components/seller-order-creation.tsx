@@ -12,6 +12,7 @@ import {
 } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_lib/actions"
 import { editOrderGroup } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/actions"
 import {
+  getAdminRoutableProductsForOrder,
   getCategoriesForOrder,
   getSellerRoutableProductsForOrder,
 } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_lib/queries"
@@ -31,9 +32,13 @@ import type {
   CustomerInfo,
   OrderCartItem,
 } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/types"
-import type { LocaleType, SellerDashboardDictionary } from "@/types"
+import type {
+  AdminDashboardDictionary,
+  LocaleType,
+  SellerDashboardDictionary,
+} from "@/types"
 
-import { isSplitOrderSuggestionEnabled } from "@/lib/feature-flags"
+import { isSplitOrderSuggestionEnabled as isSplitOrderSuggestionFeatureEnabled } from "@/lib/feature-flags"
 import { ensureLocalizedPathname } from "@/lib/i18n"
 import { cn, formatCurrency } from "@/lib/utils"
 import {
@@ -86,6 +91,10 @@ type VariantMatrixEntry = RoutableVariant & {
 
 type SellerOrderCreateDictionary = SellerDashboardDictionary["orders"]["create"]
 type SellerOrderEditDictionary = SellerDashboardDictionary["orders"]["edit"]
+type AdminOrderCreateDictionary = AdminDashboardDictionary["orders"]["create"]
+type AdminOrderEditDictionary = AdminDashboardDictionary["orders"]["edit"]
+type OrderCreateDictionary = SellerOrderCreateDictionary | AdminOrderCreateDictionary
+type OrderEditDictionary = SellerOrderEditDictionary | AdminOrderEditDictionary
 
 export interface SellerSplitOrderEditConfig {
   splitGroupId: string
@@ -114,10 +123,12 @@ export interface SellerSplitOrderEditConfig {
 }
 
 interface SellerOrderCreationProps {
-  dictionary?: SellerOrderCreateDictionary
-  editDictionary?: SellerOrderEditDictionary
+  context?: "seller" | "admin"
+  dictionary?: OrderCreateDictionary
+  editDictionary?: OrderEditDictionary
   locale: LocaleType
   splitOrderEdit?: SellerSplitOrderEditConfig
+  redirectUrl?: string
 }
 
 type RouteContext = {
@@ -185,13 +196,16 @@ type RoutableProduct = {
 }
 
 export function SellerOrderCreation({
+  context = "seller",
   dictionary,
   editDictionary,
   locale,
   splitOrderEdit,
+  redirectUrl,
 }: SellerOrderCreationProps) {
   const router = useRouter()
   const isSplitEditMode = Boolean(splitOrderEdit)
+  const isAdmin = context === "admin"
 
   const [baseCustomerInfo, setBaseCustomerInfo] =
     React.useState<CustomerInfo | null>(
@@ -264,8 +278,10 @@ export function SellerOrderCreation({
 
   const localizedOrdersPath = React.useMemo(
     () =>
-      ensureLocalizedPathname("/dashboards/seller/orders/new-orders", locale),
-    [locale]
+      redirectUrl
+        ? ensureLocalizedPathname(redirectUrl, locale)
+        : ensureLocalizedPathname("/dashboards/seller/orders/new-orders", locale),
+    [locale, redirectUrl]
   )
 
   const formatAmount = React.useCallback(
@@ -333,10 +349,12 @@ export function SellerOrderCreation({
 
   const canShowProducts = isBaseCustomerInfoComplete
   const canCreateOrder = Boolean(
-    baseCustomerInfo && selectedCityId && cartItems.length > 0
+    baseCustomerInfo &&
+      selectedCityId &&
+      cartItems.length > 0
   )
   const splitOrderSuggestionEnabled =
-    isSplitEditMode || isSplitOrderSuggestionEnabled()
+    isSplitEditMode || isSplitOrderSuggestionFeatureEnabled()
 
   const formatItemsBadge = (count: number) => {
     const badgeDict = dictionary?.steps?.products?.itemsBadge
@@ -412,12 +430,19 @@ export function SellerOrderCreation({
       }
 
       try {
-        const result = await getSellerRoutableProductsForOrder({
-          search: debouncedProductSearch,
-          category: selectedCategory,
-          page: productPage,
-          limit: 4,
-        })
+        const result = isAdmin
+          ? await getAdminRoutableProductsForOrder({
+              search: debouncedProductSearch,
+              category: selectedCategory,
+              page: productPage,
+              limit: 4,
+            })
+          : await getSellerRoutableProductsForOrder({
+              search: debouncedProductSearch,
+              category: selectedCategory,
+              page: productPage,
+              limit: 4,
+            })
 
         if (cancelled) return
 
@@ -508,15 +533,45 @@ export function SellerOrderCreation({
   )
 
   const handleCitySelect = React.useCallback(
-    (cityId: number, cityName: string) => {
+    async (cityId: number, cityName: string) => {
       setRouteContext({
         city: cityName,
         cityId,
       })
       setSplitPlan(null)
       setIsSplitDialogOpen(false)
+
+      if (isAdmin) {
+        setIsRouteLoading(true)
+        try {
+          const result = await previewOrderRoute({
+            destinationCityId: cityId,
+            sellerScoped: true,
+            items: routeItems.length > 0 ? routeItems : [],
+          })
+
+          if (result.success && result.route) {
+            setRouteContext({
+              city: cityName,
+              cityId,
+              deliveryFeeId: result.route.deliveryFeeId,
+              deliveryFee: result.route.deliveryFeeAmount,
+              routedWarehouseId: result.route.warehouseId,
+              routedWarehouseName: result.route.warehouseName,
+              routedDeliveryType: result.route.deliveryType,
+              routedIsLocal: result.route.isLocal,
+              pricingPolicyId: result.route.pricingPolicyId,
+              pricingSource: result.route.pricingSource,
+            })
+          }
+        } catch {
+          // Routing will be retried at order creation time
+        } finally {
+          setIsRouteLoading(false)
+        }
+      }
     },
-    []
+    [isAdmin, routeItems]
   )
 
   const getVariantLabel = (variant: RoutableVariant) => {
@@ -1278,7 +1333,7 @@ export function SellerOrderCreation({
     : buttonsDictionary?.create?.replace(
           "{total}",
           formatAmount(orderGrandTotal)
-        ) ?? `Create Order (${formatAmount(orderGrandTotal)})`
+         ) ?? `Create Order (${formatAmount(orderGrandTotal)})`
 
   return (
     <div className="space-y-3">
@@ -1421,7 +1476,7 @@ export function SellerOrderCreation({
               onCustomerInfoComplete={handleBaseCustomerInfoComplete}
               dictionary={customerFormDictionary}
               locale={locale}
-              hideCitySelector
+              hideCitySelector={true}
               showDeliveryPreview={false}
               initialData={customerFormInitialDataRef.current}
             />
@@ -2013,6 +2068,29 @@ export function SellerOrderCreation({
               "Scroll for more ({count} of {total})"
             }
           />
+
+          {isRouteLoading && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              {customerFormDictionary?.citySelector?.loading ?? "Loading..."}
+            </div>
+          )}
+
+          {routeContext?.routedWarehouseId && routeContext.routedWarehouseName && (
+            <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2.5 text-sm">
+              <Package className="h-4 w-4 text-muted-foreground" />
+              <span className="text-muted-foreground">
+                {customerFormDictionary?.delivery?.via ?? "via"}
+              </span>
+              <span className="font-medium">{routeContext.routedWarehouseName}</span>
+              {routeContext.deliveryFee != null && (
+                <>
+                  <span className="text-muted-foreground mx-1">|</span>
+                  <span className="font-medium">{formatAmount(routeContext.deliveryFee)}</span>
+                </>
+              )}
+            </div>
+          )}
         </section>
       )}
 
@@ -2055,7 +2133,7 @@ export function SellerOrderCreation({
               )}
             >
               <span className="text-xs text-muted-foreground">
-                {profitDictionary?.title ?? "Your Profit"}
+                {profitDictionary?.title ?? (isAdmin ? "Seller Profit" : "Your Profit")}
               </span>
               <p
                 className={cn(

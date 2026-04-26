@@ -1163,6 +1163,530 @@
         "created": "Asset created successfully.",
         "updated": "Asset updated successfully."
       }
+    },
+    "orders": {
+      "create": {
+        "pageTitle": "Créer une nouvelle commande",
+        "pageDescription": "Créez une nouvelle commande en sélectionnant des produits et les informations client",
+        "noWarehouses": {
+          "title": "Aucun entrepôt disponible",
+          "description": "Aucun entrepôt actif avec du stock trouvé. Veuillez vous assurer qu'au moins un entrepôt a des produits disponibles."
+        },
+        "steps": {
+          "customer": {
+            "title": "1. Informations client",
+            "completeBadge": "Complet"
+          },
+          "products": {
+            "title": "2. Sélectionner des produits",
+            "description": "Scannez les codes QR ou parcourez manuellement les produits pour les ajouter à la commande",
+            "toggle": {
+              "show": "Afficher les produits",
+              "hide": "Masquer les produits"
+            },
+            "manualBadge": "Sélection manuelle de produits",
+            "itemsBadge": {
+              "singular": "{count} article",
+              "plural": "{count} articles"
+            },
+            "requirements": "Complétez les informations client pour activer la sélection de produits"
+          },
+          "cart": {
+            "title": "3. Articles de la commande",
+            "description": "Examinez et ajustez les articles, quantités et prix de la commande"
+          },
+          "notes": {
+            "title": "4. Notes et statut de la commande",
+            "confirmLabel": "Marquer comme confirmé"
+          }
+        },
+        "summary": {
+          "title": "Résumé de la commande",
+          "details": {
+            "title": "Détails de la commande",
+            "warehouse": "Entrepôt routé :",
+            "customer": "Client :",
+            "city": "Ville :",
+            "fallbacks": {
+              "warehouse": "Résolu automatiquement après la sélection de la ville",
+              "customer": "Non saisi",
+              "city": "Non sélectionnée"
+            }
+          },
+          "totals": {
+            "title": "Totaux de la commande",
+            "items": "Coût :",
+            "deliveryFee": "Frais de livraison :",
+            "resolvedAtCreateStep": "Résolu à l'étape de création"
+          },
+          "profit": {
+            "title": "Bénéfice vendeur",
+            "costPrice": "Prix de revient :",
+            "sellingPrice": "Prix de vente :",
+            "deliveryCost": "Coût de livraison :",
+            "profit": "Bénéfice :"
+          },
+          "cartPreview": {
+            "title": "Articles dans le panier"
+          }
+        },
+        "dialogs": {
+          "createTitle": "Confirmer le résumé de la commande",
+          "createDescription": "Vérifiez le client, l'itinéraire, les frais et les métriques du panier avant la création finale de la commande.",
+          "editTitle": "Confirmer les modifications de la commande",
+          "editDescription": "Vérifiez le client, l'itinéraire, les frais et les métriques du panier avant d'enregistrer les modifications.",
+          "customer": "Client",
+          "city": "Ville",
+          "warehouse": "Entrepôt",
+          "deliveryFee": "Frais de livraison",
+          "items": "Articles",
+          "itemsTotal": "Total des articles",
+          "delivery": "Livraison",
+          "total": "Total",
+          "profit": "Bénéfice",
+          "cancel": "Annuler",
+          "confirmCreate": "Confirmer et créer",
+          "creating": "Création...",
+          "resolvingRoute": "Résolution de l'itinéraire...",
+          "splitTitle": "Confirmer les commandes fractionnées",
+          "splitDescription": "Aucun entrepôt unique ne peut traiter ce panier. Ce plan crée plusieurs commandes depuis différents entrepôts.",
+          "splitWarning": "Le client peut recevoir des livraisons séparées et des mises à jour de suivi distinctes pour chaque commande fractionnée.",
+          "splitOrders": "Commandes fractionnées",
+          "splitDelivery": "Livraison",
+          "splitTotal": "Total",
+          "itemsLabel": "articles",
+          "confirmSplitCreate": "Confirmer et créer les commandes fractionnées",
+          "creatingSplit": "Création des commandes fractionnées...",
+          "reviewSplitSuggestion": "Examiner la suggestion de fractionnement"
+        },
+        "buttons": {
+          "create": "Créer la commande ({total})",
+          "creating": "Création de la commande..."
+        },
+        "toasts": {
+          "missingInfo": {
+            "title": "Informations manquantes",
+            "description": "Veuillez compléter tous les champs requis avant de créer la commande."
+          },
+          "success": {
+            "title": "Commande créée avec succès",
+            "description": "La commande {orderNumber} a été créée avec {itemCount} articles."
+          },
+          "error": {
+            "title": "Échec de la création de la commande",
+            "defaultDescription": "Une erreur inattendue s'est produite"
+          },
+          "forceConfirmAckRequired": {
+            "title": "Accusé de réception requis",
+            "description": "Veuillez accuser réception de la responsabilité Force Confirmée avant de créer cette commande."
+          },
+          "stockUpdated": {
+            "title": "Stock mis à jour",
+            "description": "Certains articles du panier ont changé de disponibilité. Veuillez examiner les erreurs du panier."
+          },
+          "routingFailed": {
+            "title": "Échec du routage",
+            "description": "Impossible de résoudre l'itinéraire pour la ville et les articles actuels du panier."
+          },
+          "loadProductsFailed": {
+            "title": "Échec du chargement des produits",
+            "description": "Veuillez réessayer."
+          },
+          "outOfStock": {
+            "title": "Rupture de stock",
+            "description": "Aucune variante disponible à ajouter."
+          },
+          "splitPreviewFailed": {
+            "title": "Suggestion de fractionnement indisponible",
+            "description": "Aucune suggestion de commande fractionnée n'est disponible pour ce panier."
+          },
+          "splitPreviewError": {
+            "title": "Échec de la suggestion de fractionnement",
+            "description": "Impossible de générer la suggestion de commande fractionnée."
+          },
+          "missingInfoSplit": {
+            "title": "Informations manquantes",
+            "description": "Veuillez compléter les détails du client, la ville et la suggestion de fractionnement avant de continuer."
+          },
+          "splitAvailable": {
+            "title": "Suggestion de fractionnement disponible",
+            "description": "Aucun entrepôt unique ne peut traiter ce panier. Examinez les commandes fractionnées suggérées."
+          },
+          "replacementSplitAvailable": {
+            "title": "Plan de remplacement fractionné disponible",
+            "description": "Aucun entrepôt unique ne peut traiter ce panier. Examinez le plan de remplacement fractionné."
+          },
+          "retryFailed": {
+            "description": "Veuillez réessayer."
+          }
+        },
+        "forceConfirm": {
+          "alertTitle": "Commande Force Confirmée détectée",
+          "liabilityNote": "Si ce client refuse la livraison, les frais de retour seront facturés au vendeur.",
+          "ackLabel": "Je comprends et j'accepte la responsabilité du vendeur pour les retours de refus.",
+          "statusForcedLabel": "Statut défini sur Force Confirmé par la politique de risque",
+          "selectForcedLabel": "Créer en tant que Force Confirmé"
+        },
+        "customerForm": {
+          "labels": {
+            "name": "Nom du client",
+            "phone": "Numéro de téléphone",
+            "address": "Adresse de livraison",
+            "city": "Ville de livraison",
+            "reason": "Raison :"
+          },
+          "placeholders": {
+            "name": "Entrez le nom complet",
+            "phone": "Entrez le numéro de téléphone",
+            "address": "Entrez l'adresse de livraison",
+            "city": "Sélectionnez la ville de livraison"
+          },
+          "status": {
+            "blacklisted": "Client sur liste noire :",
+            "ordersBadge": "{count} commandes",
+            "spentBadge": "{amount} dépensé",
+            "noReason": "Aucune raison fournie",
+            "counts": {
+              "pending": "En attente",
+              "confirmed": "Confirmé",
+              "inDelivery": "En livraison",
+              "delivered": "Livré",
+              "returned": "Retourné"
+            },
+            "returnReasonsLabel": "Raisons de retour",
+            "risk": {
+              "suggestedTitle": "Indicateur de risque : Force Confirmé suggéré"
+            }
+          },
+          "citySelector": {
+            "searchPlaceholder": "Rechercher des villes...",
+            "empty": "Aucune ville trouvée.",
+            "loading": "Chargement des villes...",
+            "scrollForMore": "Défiler pour plus ({count} sur {total})",
+            "rateBadge": {
+              "singular": "{count} tarif",
+              "plural": "{count} tarifs"
+            }
+          },
+          "delivery": {
+            "title": "Livraison à {city}",
+            "local": "Livraison locale",
+            "localHint": "(même ville que l'entrepôt)",
+            "intercity": "Livraison inter-villes",
+            "via": "via",
+            "localNote": "Tarif local appliqué"
+          },
+          "messages": {
+            "loadDeliveryFailed": "Échec du chargement des informations de livraison",
+            "noDeliveryFee": "Aucun frais de livraison trouvé pour cette ville",
+            "calculateDeliveryFailed": "Échec du calcul des frais de livraison",
+            "lookupBlacklisted": "Le client est sur liste noire : {reason}",
+            "lookupBlacklistedNoReason": "Le client est sur liste noire",
+            "lookupFound": "Client trouvé !",
+            "lookupNew": "Nouveau client - veuillez remplir les détails",
+            "lookupFailed": "Échec de la recherche du client"
+          }
+        },
+        "productSelection": {
+          "search": {
+            "placeholder": "Rechercher des produits par nom ou code..."
+          },
+          "filters": {
+            "categoryPlaceholder": "Toutes les catégories"
+          },
+          "results": {
+            "empty": "Aucun produit trouvé",
+            "count": {
+              "singular": "{count} produit affiché",
+              "plural": "{count} produits affichés"
+            }
+          },
+          "emptyState": {
+            "title": "Aucun produit trouvé",
+            "description": "Essayez d'ajuster vos critères de recherche ou vos filtres."
+          },
+          "statuses": {
+            "outOfStock": {
+              "badge": "Rupture de stock"
+            },
+            "lowStock": {
+              "badge": "Stock faible"
+            },
+            "inStock": {
+              "badge": "En stock"
+            }
+          },
+          "metrics": {
+            "totalItems": "Total des articles",
+            "available": "Disponible",
+            "reserved": "Réservé",
+            "variantsLabel": "Variantes",
+            "variants": {
+              "singular": "{count} variante",
+              "plural": "{count} variantes"
+            },
+            "totalValue": "Valeur totale"
+          },
+          "messages": {
+            "loadFailed": "Échec du chargement des produits",
+            "initialHint": "Affichage de 2 exemples de produits uniquement. Utilisez la recherche ci-dessus pour trouver des produits spécifiques."
+          },
+          "buttons": {
+            "viewDetails": "Voir les détails du stock",
+            "loadMore": "Charger plus",
+            "loading": "Chargement..."
+          },
+          "qrScanner": {
+            "title": "Scanner de code QR",
+            "processing": "Traitement",
+            "status": {
+              "processingScans": "Traitement des scans...",
+              "readyToScan": "Prêt à scanner"
+            },
+            "scanned": "{count} scannés",
+            "inCart": "{count} dans le panier",
+            "queue": "{count} articles en file d'attente",
+            "label": "Scannez ou entrez le code QR",
+            "placeholder": "Pointez le scanner ici ou tapez le code QR...",
+            "lastScan": "Dernier scan :",
+            "instructions": [
+              "Pointez votre scanner portable vers un code QR",
+              "Seuls les produits de cet entrepôt seront ajoutés",
+              "Les scans en double augmenteront la quantité",
+              "La disponibilité du stock est vérifiée en temps réel"
+            ],
+            "toasts": {
+              "updated": "Quantité mise à jour pour {product}",
+              "added": "{product} ajouté au panier",
+              "invalidCode": "Code QR invalide ou produit non disponible",
+              "scanFailed": "Échec du scan"
+            }
+          },
+          "tabs": {
+            "scanner": "Scanner QR",
+            "manual": "Sélection manuelle"
+          }
+        },
+        "productDialog": {
+          "titles": {
+            "default": "{product} – Sélectionner une variante à commander",
+            "loading": "Chargement..."
+          },
+          "descriptions": {
+            "default": "Choisissez une variante de {code} à ajouter à votre commande",
+            "loading": "Chargement des informations du produit..."
+          },
+          "productInfo": {
+            "priceLabel": "Prix :"
+          },
+          "summary": {
+            "totalItems": {
+              "label": "Total des articles",
+              "caption": "Dans cet entrepôt"
+            },
+            "available": {
+              "label": "Disponible",
+              "caption": "Prêt à la vente"
+            },
+            "totalValue": {
+              "label": "Valeur totale",
+              "caption": "Valorisation de l'inventaire"
+            }
+          },
+          "reserved": {
+            "label": "{count} articles réservés",
+            "caption": "Ces articles sont réservés pour les commandes non confirmées"
+          },
+          "table": {
+            "title": "Sélectionner une variante à ajouter à la commande",
+            "variantsBadge": "{count} variantes",
+            "columnLabel": "Couleur / Taille",
+            "noVariantsTitle": "Aucune variante trouvée",
+            "noVariantsDescription": "Ce produit n'a aucune variante dans cet entrepôt."
+          },
+          "badges": {
+            "available": "Quantité disponible",
+            "reserved": "Quantité réservée",
+            "cart": "Panier : {count}"
+          },
+          "buttons": {
+            "add": "Ajouter",
+            "max": "Max",
+            "retry": "Réessayer"
+          },
+          "messages": {
+            "loadFailed": "Échec du chargement des données du produit",
+            "notFound": "Produit non trouvé dans cet entrepôt",
+            "addLimit": "Impossible d'ajouter plus d'articles. Disponible : {available}, Dans le panier : {inCart}",
+            "addSuccess": "{product} ajouté au panier",
+            "addFailed": "Échec de l'ajout du produit au panier"
+          }
+        },
+        "cartTable": {
+          "emptyState": {
+            "title": "Aucun article dans le panier",
+            "description": "Ajoutez des produits au panier pour les voir ici"
+          },
+          "mobile": {
+            "code": "Code :",
+            "available": "disponible",
+            "lowStock": "Stock faible",
+            "adminPrice": "Prix admin",
+            "customerPrice": "Prix client",
+            "quantity": "Quantité",
+            "total": "Total"
+          },
+          "table": {
+            "image": "Image",
+            "product": "Produit",
+            "adminPrice": "Prix admin",
+            "customerPrice": "Prix client",
+            "quantity": "Quantité",
+            "total": "Total",
+            "actions": "Actions"
+          },
+          "summary": {
+            "totalItems": "Total des articles :",
+            "totalAmount": "Montant total"
+          }
+        },
+        "notesForm": {
+          "label": "Notes (Optionnel)",
+          "placeholder": "Ajoutez des instructions spéciales, des notes de livraison ou des commentaires sur cette commande..."
+        }
+      },
+      "edit": {
+        "warehouse": {
+          "fixed": "Fixé"
+        },
+        "customer": {
+          "title": "Informations client"
+        },
+        "products": {
+          "title": "Produits",
+          "show": "Afficher",
+          "hide": "Masquer"
+        },
+        "cart": {
+          "title": "Articles de la commande",
+          "changesPending": "Modifications en attente",
+          "itemsBadge": {
+            "singular": "{count} article",
+            "plural": "{count} articles"
+          }
+        },
+        "summary": {
+          "cost": "Coût",
+          "delivery": "Livraison",
+          "profit": "Bénéfice",
+          "total": "Total",
+          "items": "Articles",
+          "changes": "Modifications"
+        },
+        "noVariant": "Aucune variante",
+        "buttons": {
+          "save": "Enregistrer les modifications ({total})",
+          "saving": "Enregistrement..."
+        },
+        "toasts": {
+          "added": "{product} ajouté au panier",
+          "removed": "Article retiré du panier",
+          "missingInfo": "Veuillez compléter tous les champs requis avant d'enregistrer la commande.",
+          "deliveryError": "Impossible de calculer les frais de livraison pour la ville sélectionnée",
+          "success": "Commande mise à jour avec succès",
+          "error": "Échec de la mise à jour de la commande",
+          "genericError": "Une erreur s'est produite lors de l'enregistrement des modifications"
+        },
+        "tabs": {
+          "scanner": "Scanner QR",
+          "manual": "Sélection manuelle"
+        },
+        "editCartTable": {
+          "emptyState": "Aucun article dans le panier. Ajoutez des produits via le scanner ou la sélection manuelle.",
+          "headers": {
+            "product": "Produit",
+            "variant": "Variante",
+            "price": "Prix",
+            "quantity": "Quantité",
+            "total": "Total",
+            "status": "Statut",
+            "actions": "Actions"
+          },
+          "original": "Original : {price}",
+          "available": "Disponible : {count}",
+          "badges": {
+            "existing": "Existant",
+            "new": "Nouveau",
+            "modified": "Modifié"
+          },
+          "summary": {
+            "total": "Total : {count} articles",
+            "value": "Valeur : {amount}"
+          }
+        },
+        "qrScanner": {
+          "title": "Scanner de code QR",
+          "processing": "Traitement",
+          "status": {
+            "processingScans": "Traitement des scans...",
+            "readyToScan": "Prêt à scanner"
+          },
+          "scanned": "{count} scannés",
+          "inCart": "{count} dans le panier",
+          "queue": "{count} articles en file d'attente",
+          "label": "Scannez ou entrez le code QR",
+          "placeholder": "Pointez le scanner ici ou tapez le code QR...",
+          "lastScan": "Dernier scan :",
+          "instructions": [
+            "Pointez votre scanner portable vers un code QR",
+            "Seuls les produits de cet entrepôt seront ajoutés",
+            "Les scans en double augmenteront la quantité",
+            "La disponibilité du stock est vérifiée en temps réel"
+          ],
+          "toasts": {
+            "updated": "Quantité mise à jour pour {product}",
+            "added": "{product} ajouté au panier",
+            "invalidCode": "Code QR invalide ou produit non disponible",
+            "scanFailed": "Échec du scan"
+          }
+        },
+        "splitGroup": {
+          "notice": {
+            "title": "Modification de toutes les {count} commandes de ce groupe fractionné.",
+            "description": "L'enregistrement remplace les enfants fractionnés actuels par un résultat d'itinéraire fraîchement routé.",
+            "singleTitle": "Modification de la commande {orderNumber}",
+            "singleDescription": "L'enregistrement re-routera et remplacera la commande avec les détails mis à jour."
+          },
+          "conflicts": {
+            "title": "Les commandes enfants existantes diffèrent. La commande ouverte est utilisée comme point de départ pour les champs en conflit.",
+            "statuses": "Les commandes enfants avaient des statuts différents.",
+            "addresses": "Les commandes enfants avaient des adresses différentes.",
+            "cities": "Les commandes enfants avaient des villes différentes.",
+            "notes": "Les commandes enfants avaient des notes différentes.",
+            "prices": "Certaines variantes partagées avaient des prix client différents."
+          },
+          "buttons": {
+            "save": "Enregistrer les modifications ({total})",
+            "saving": "Enregistrement des modifications...",
+            "savingDialog": "Enregistrement...",
+            "confirmSingle": "Confirmer et remplacer",
+            "confirmSplit": "Confirmer et remplacer par des commandes fractionnées"
+          },
+          "dialogs": {
+            "singleTitle": "Confirmer la commande de remplacement",
+            "singleDescription": "Vérifiez le client, l'itinéraire, les frais et les métriques du panier avant de remplacer le groupe fractionné actuel.",
+            "splitTitle": "Confirmer les commandes fractionnées de remplacement",
+            "splitDescription": "Aucun entrepôt unique ne peut traiter ce panier. Examinez le plan de remplacement fractionné avant d'enregistrer."
+          },
+          "toasts": {
+            "successTitle": "Commande mise à jour",
+            "successDescription": "Ensemble de commandes de remplacement créé : {orderNumbers}",
+            "splitSuccessTitle": "Commande mise à jour",
+            "errorTitle": "Échec de la mise à jour de la commande",
+            "errorDescription": "Une erreur inattendue s'est produite"
+          }
+        }
+      }
     }
   }
 }

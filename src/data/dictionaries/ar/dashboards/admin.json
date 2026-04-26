@@ -1163,6 +1163,530 @@
         "created": "Asset created successfully.",
         "updated": "Asset updated successfully."
       }
+    },
+    "orders": {
+      "create": {
+        "pageTitle": "إنشاء طلب جديد",
+        "pageDescription": "أنشئ طلبًا جديدًا عن طريق اختيار المنتجات ومعلومات العميل",
+        "noWarehouses": {
+          "title": "لا توجد مستودعات متاحة",
+          "description": "لم يتم العثور على مستودعات نشطة بها مخزون. يرجى التأكد من أن مستودعًا واحدًا على الأقل لديه منتجات متاحة."
+        },
+        "steps": {
+          "customer": {
+            "title": "1. معلومات العميل",
+            "completeBadge": "مكتمل"
+          },
+          "products": {
+            "title": "2. اختيار المنتجات",
+            "description": "امسح رموز QR أو تصفح المنتجات يدويًا لإضافتها إلى الطلب",
+            "toggle": {
+              "show": "إظهار المنتجات",
+              "hide": "إخفاء المنتجات"
+            },
+            "manualBadge": "اختيار يدوي للمنتجات",
+            "itemsBadge": {
+              "singular": "{count} عنصر",
+              "plural": "{count} عناصر"
+            },
+            "requirements": "أكمل معلومات العميل لتفعيل اختيار المنتجات"
+          },
+          "cart": {
+            "title": "3. عناصر الطلب",
+            "description": "راجع وعدّل عناصر الطلب والكميات والأسعار"
+          },
+          "notes": {
+            "title": "4. ملاحظات وحالة الطلب",
+            "confirmLabel": "وضع علامة مؤكد"
+          }
+        },
+        "summary": {
+          "title": "ملخص الطلب",
+          "details": {
+            "title": "تفاصيل الطلب",
+            "warehouse": "المستودع المحدد:",
+            "customer": "العميل:",
+            "city": "المدينة:",
+            "fallbacks": {
+              "warehouse": "يتم التحديد تلقائيًا بعد اختيار المدينة",
+              "customer": "لم يتم الإدخال",
+              "city": "لم يتم الاختيار"
+            }
+          },
+          "totals": {
+            "title": "إجماليات الطلب",
+            "items": "التكلفة:",
+            "deliveryFee": "رسوم التوصيل:",
+            "resolvedAtCreateStep": "يتم التحديد عند خطوة الإنشاء"
+          },
+          "profit": {
+            "title": "ربح البائع",
+            "costPrice": "سعر التكلفة:",
+            "sellingPrice": "سعر البيع:",
+            "deliveryCost": "تكلفة التوصيل:",
+            "profit": "الربح:"
+          },
+          "cartPreview": {
+            "title": "العناصر في السلة"
+          }
+        },
+        "dialogs": {
+          "createTitle": "تأكيد ملخص الطلب",
+          "createDescription": "تحقق من العميل والمسار والرسوم ومقاييس السلة قبل الإنشاء النهائي للطلب.",
+          "editTitle": "تأكيد تغييرات الطلب",
+          "editDescription": "تحقق من العميل والمسار والرسوم ومقاييس السلة قبل حفظ تغييرات الطلب.",
+          "customer": "العميل",
+          "city": "المدينة",
+          "warehouse": "المستودع",
+          "deliveryFee": "رسوم التوصيل",
+          "items": "العناصر",
+          "itemsTotal": "إجمالي العناصر",
+          "delivery": "التوصيل",
+          "total": "الإجمالي",
+          "profit": "الربح",
+          "cancel": "إلغاء",
+          "confirmCreate": "تأكيد وإنشاء",
+          "creating": "جارٍ الإنشاء...",
+          "resolvingRoute": "جارٍ تحديد المسار...",
+          "splitTitle": "تأكيد الطلبات المقسمة",
+          "splitDescription": "لا يمكن لأي مستودع واحد تلبية هذا الطلب. ستقوم هذه الخطة بإنشاء طلبات متعددة من مستودعات مختلفة.",
+          "splitWarning": "قد يتلقى العميل توصيلات منفصلة وتحديثات تتبع منفصلة لكل طلب مقسم.",
+          "splitOrders": "الطلبات المقسمة",
+          "splitDelivery": "التوصيل",
+          "splitTotal": "الإجمالي",
+          "itemsLabel": "عناصر",
+          "confirmSplitCreate": "تأكيد وإنشاء الطلبات المقسمة",
+          "creatingSplit": "جارٍ إنشاء الطلبات المقسمة...",
+          "reviewSplitSuggestion": "مراجعة اقتراح التقسيم"
+        },
+        "buttons": {
+          "create": "إنشاء طلب ({total})",
+          "creating": "جارٍ إنشاء الطلب..."
+        },
+        "toasts": {
+          "missingInfo": {
+            "title": "معلومات ناقصة",
+            "description": "يرجى إكمال جميع الحقول المطلوبة قبل إنشاء الطلب."
+          },
+          "success": {
+            "title": "تم إنشاء الطلب بنجاح",
+            "description": "تم إنشاء الطلب {orderNumber} مع {itemCount} عناصر."
+          },
+          "error": {
+            "title": "فشل إنشاء الطلب",
+            "defaultDescription": "حدث خطأ غير متوقع"
+          },
+          "forceConfirmAckRequired": {
+            "title": "مطلوب إقرار",
+            "description": "يرجى الإقرار بمسؤولية التأكيد القسري قبل إنشاء هذا الطلب."
+          },
+          "stockUpdated": {
+            "title": "تم تحديث المخزون",
+            "description": "تغيرت توفر المخزون لبعض العناصر في السلة. يرجى مراجعة أخطاء السلة."
+          },
+          "routingFailed": {
+            "title": "فشل التوجيه",
+            "description": "تعذر تحديد المسار للمدينة الحالية وعناصر السلة."
+          },
+          "loadProductsFailed": {
+            "title": "فشل تحميل المنتجات",
+            "description": "يرجى المحاولة مرة أخرى."
+          },
+          "outOfStock": {
+            "title": "نفد المخزون",
+            "description": "لا يوجد متغير متاح للإضافة."
+          },
+          "splitPreviewFailed": {
+            "title": "اقتراح التقسيم غير متاح",
+            "description": "لا يوجد اقتراح طلب مقسم متاح لهذه السلة."
+          },
+          "splitPreviewError": {
+            "title": "فشل اقتراح التقسيم",
+            "description": "فشل إنشاء اقتراح الطلب المقسم."
+          },
+          "missingInfoSplit": {
+            "title": "معلومات ناقصة",
+            "description": "يرجى إكمال تفاصيل العميل والمدينة واقتراح التقسيم قبل المتابعة."
+          },
+          "splitAvailable": {
+            "title": "اقتراح تقسيم متاح",
+            "description": "لا يمكن لأي مستودع واحد تلبية هذه السلة. راجع الطلبات المقسمة المقترحة."
+          },
+          "replacementSplitAvailable": {
+            "title": "خطة استبدال مقسمة متاحة",
+            "description": "لا يمكن لأي مستودع واحد تلبية هذه السلة. راجع خطة الاستبدال المقسمة."
+          },
+          "retryFailed": {
+            "description": "يرجى المحاولة مرة أخرى."
+          }
+        },
+        "forceConfirm": {
+          "alertTitle": "تم اكتشاف طلب مؤكد قسريًا",
+          "liabilityNote": "إذا رفض هذا العميل التسليم، سيتم تحميل رسوم الإرجاع للبائع.",
+          "ackLabel": "أفهم وأقبل مسؤولية البائع عن إرجاعات الرفض.",
+          "statusForcedLabel": "تم تعيين الحالة إلى مؤكد قسريًا بواسطة سياسة المخاطر",
+          "selectForcedLabel": "إنشاء كطلب مؤكد قسريًا"
+        },
+        "customerForm": {
+          "labels": {
+            "name": "اسم العميل",
+            "phone": "رقم الهاتف",
+            "address": "عنوان التوصيل",
+            "city": "مدينة التوصيل",
+            "reason": "السبب:"
+          },
+          "placeholders": {
+            "name": "أدخل الاسم الكامل",
+            "phone": "أدخل رقم الهاتف",
+            "address": "أدخل عنوان التوصيل",
+            "city": "اختر مدينة التوصيل"
+          },
+          "status": {
+            "blacklisted": "عميل في القائمة السوداء:",
+            "ordersBadge": "{count} طلبات",
+            "spentBadge": "{amount} تم إنفاقها",
+            "noReason": "لم يتم تقديم سبب",
+            "counts": {
+              "pending": "قيد الانتظار",
+              "confirmed": "مؤكد",
+              "inDelivery": "قيد التوصيل",
+              "delivered": "تم التوصيل",
+              "returned": "مرتجع"
+            },
+            "returnReasonsLabel": "أسباب الإرجاع",
+            "risk": {
+              "suggestedTitle": "علامة المخاطر: التأكيد القسري مقترح"
+            }
+          },
+          "citySelector": {
+            "searchPlaceholder": "ابحث عن المدن...",
+            "empty": "لم يتم العثور على مدينة.",
+            "loading": "جارٍ تحميل المدن...",
+            "scrollForMore": "مرر للمزيد ({count} من {total})",
+            "rateBadge": {
+              "singular": "{count} سعر",
+              "plural": "{count} أسعار"
+            }
+          },
+          "delivery": {
+            "title": "التوصيل إلى {city}",
+            "local": "توصيل محلي",
+            "localHint": "(نفس مدينة المستودع)",
+            "intercity": "توصيل بين المدن",
+            "via": "عبر",
+            "localNote": "تم تطبيق السعر المحلي"
+          },
+          "messages": {
+            "loadDeliveryFailed": "فشل تحميل معلومات التوصيل",
+            "noDeliveryFee": "لم يتم العثور على رسوم توصيل لهذه المدينة",
+            "calculateDeliveryFailed": "فشل حساب رسوم التوصيل",
+            "lookupBlacklisted": "العميل في القائمة السوداء: {reason}",
+            "lookupBlacklistedNoReason": "العميل في القائمة السوداء",
+            "lookupFound": "تم العثور على العميل!",
+            "lookupNew": "عميل جديد - يرجى ملء التفاصيل",
+            "lookupFailed": "فشل البحث عن العميل"
+          }
+        },
+        "productSelection": {
+          "search": {
+            "placeholder": "ابحث عن المنتجات بالاسم أو الكود..."
+          },
+          "filters": {
+            "categoryPlaceholder": "جميع الفئات"
+          },
+          "results": {
+            "empty": "لم يتم العثور على منتجات",
+            "count": {
+              "singular": "عرض {count} منتج",
+              "plural": "عرض {count} منتجات"
+            }
+          },
+          "emptyState": {
+            "title": "لم يتم العثور على منتجات",
+            "description": "حاول تعديل معايير البحث أو الفلاتر."
+          },
+          "statuses": {
+            "outOfStock": {
+              "badge": "نفد المخزون"
+            },
+            "lowStock": {
+              "badge": "مخزون منخفض"
+            },
+            "inStock": {
+              "badge": "متوفر"
+            }
+          },
+          "metrics": {
+            "totalItems": "إجمالي العناصر",
+            "available": "متاح",
+            "reserved": "محجوز",
+            "variantsLabel": "المتغيرات",
+            "variants": {
+              "singular": "{count} متغير",
+              "plural": "{count} متغيرات"
+            },
+            "totalValue": "القيمة الإجمالية"
+          },
+          "messages": {
+            "loadFailed": "فشل تحميل المنتجات",
+            "initialHint": "عرض منتجين نموذجيين فقط. استخدم البحث أعلاه للعثور على منتجات محددة."
+          },
+          "buttons": {
+            "viewDetails": "عرض تفاصيل المخزون",
+            "loadMore": "تحميل المزيد",
+            "loading": "جارٍ التحميل..."
+          },
+          "qrScanner": {
+            "title": "ماسح رمز QR",
+            "processing": "جارٍ المعالجة",
+            "status": {
+              "processingScans": "جارٍ معالجة المسوحات...",
+              "readyToScan": "جاهز للمسح"
+            },
+            "scanned": "{count} تم مسحها",
+            "inCart": "{count} في السلة",
+            "queue": "{count} عناصر في الانتظار",
+            "label": "امسح أو أدخل رمز QR",
+            "placeholder": "وجه الماسح هنا أو اكتب رمز QR...",
+            "lastScan": "آخر مسح:",
+            "instructions": [
+              "وجه الماسح اليدوي نحو رمز QR",
+              "سيتم إضافة المنتجات من هذا المستودع فقط",
+              "المسوحات المكررة ستزيد الكمية",
+              "يتم التحقق من توفر المخزون في الوقت الفعلي"
+            ],
+            "toasts": {
+              "updated": "تم تحديث الكمية لـ {product}",
+              "added": "تمت إضافة {product} إلى السلة",
+              "invalidCode": "رمز QR غير صالح أو المنتج غير متاح",
+              "scanFailed": "فشل المسح"
+            }
+          },
+          "tabs": {
+            "scanner": "ماسح QR",
+            "manual": "اختيار يدوي"
+          }
+        },
+        "productDialog": {
+          "titles": {
+            "default": "{product} – اختر متغيرًا للطلب",
+            "loading": "جارٍ التحميل..."
+          },
+          "descriptions": {
+            "default": "اختر متغيرًا من {code} لإضافته إلى طلبك",
+            "loading": "جارٍ تحميل معلومات المنتج..."
+          },
+          "productInfo": {
+            "priceLabel": "السعر:"
+          },
+          "summary": {
+            "totalItems": {
+              "label": "إجمالي العناصر",
+              "caption": "في هذا المستودع"
+            },
+            "available": {
+              "label": "متاح",
+              "caption": "جاهز للبيع"
+            },
+            "totalValue": {
+              "label": "القيمة الإجمالية",
+              "caption": "تقييم المخزون"
+            }
+          },
+          "reserved": {
+            "label": "{count} عناصر محجوزة",
+            "caption": "هذه العناصر محجوزة للطلبات غير المؤكدة"
+          },
+          "table": {
+            "title": "اختر متغيرًا لإضافته إلى الطلب",
+            "variantsBadge": "{count} متغيرات",
+            "columnLabel": "اللون / المقاس",
+            "noVariantsTitle": "لم يتم العثور على متغيرات",
+            "noVariantsDescription": "هذا المنتج ليس لديه متغيرات في هذا المستودع."
+          },
+          "badges": {
+            "available": "الكمية المتاحة",
+            "reserved": "الكمية المحجوزة",
+            "cart": "السلة: {count}"
+          },
+          "buttons": {
+            "add": "إضافة",
+            "max": "الحد الأقصى",
+            "retry": "إعادة المحاولة"
+          },
+          "messages": {
+            "loadFailed": "فشل تحميل بيانات المنتج",
+            "notFound": "المنتج غير موجود في هذا المستودع",
+            "addLimit": "لا يمكن إضافة المزيد من العناصر. المتاح: {available}، في السلة: {inCart}",
+            "addSuccess": "تمت إضافة {product} إلى السلة",
+            "addFailed": "فشل إضافة المنتج إلى السلة"
+          }
+        },
+        "cartTable": {
+          "emptyState": {
+            "title": "لا توجد عناصر في السلة",
+            "description": "أضف بعض المنتجات إلى السلة لرؤيتها هنا"
+          },
+          "mobile": {
+            "code": "الكود:",
+            "available": "متاح",
+            "lowStock": "مخزون منخفض",
+            "adminPrice": "سعر المشرف",
+            "customerPrice": "سعر العميل",
+            "quantity": "الكمية",
+            "total": "الإجمالي"
+          },
+          "table": {
+            "image": "الصورة",
+            "product": "المنتج",
+            "adminPrice": "سعر المشرف",
+            "customerPrice": "سعر العميل",
+            "quantity": "الكمية",
+            "total": "الإجمالي",
+            "actions": "الإجراءات"
+          },
+          "summary": {
+            "totalItems": "إجمالي العناصر:",
+            "totalAmount": "المبلغ الإجمالي"
+          }
+        },
+        "notesForm": {
+          "label": "ملاحظات (اختياري)",
+          "placeholder": "أضف أي تعليمات خاصة أو ملاحظات توصيل أو تعليقات حول هذا الطلب..."
+        }
+      },
+      "edit": {
+        "warehouse": {
+          "fixed": "ثابت"
+        },
+        "customer": {
+          "title": "معلومات العميل"
+        },
+        "products": {
+          "title": "المنتجات",
+          "show": "إظهار",
+          "hide": "إخفاء"
+        },
+        "cart": {
+          "title": "عناصر الطلب",
+          "changesPending": "تغييرات معلقة",
+          "itemsBadge": {
+            "singular": "{count} عنصر",
+            "plural": "{count} عناصر"
+          }
+        },
+        "summary": {
+          "cost": "التكلفة",
+          "delivery": "التوصيل",
+          "profit": "الربح",
+          "total": "الإجمالي",
+          "items": "العناصر",
+          "changes": "التغييرات"
+        },
+        "noVariant": "لا يوجد متغير",
+        "buttons": {
+          "save": "حفظ تغييرات الطلب ({total})",
+          "saving": "جارٍ الحفظ..."
+        },
+        "toasts": {
+          "added": "تمت إضافة {product} إلى السلة",
+          "removed": "تمت إزالة العنصر من السلة",
+          "missingInfo": "يرجى إكمال جميع الحقول المطلوبة قبل حفظ الطلب.",
+          "deliveryError": "تعذر حساب رسوم التوصيل للمدينة المحددة",
+          "success": "تم تحديث الطلب بنجاح",
+          "error": "فشل تحديث الطلب",
+          "genericError": "حدث خطأ أثناء حفظ التغييرات"
+        },
+        "tabs": {
+          "scanner": "ماسح QR",
+          "manual": "اختيار يدوي"
+        },
+        "editCartTable": {
+          "emptyState": "لا توجد عناصر في السلة. أضف المنتجات باستخدام الماسح أو الاختيار اليدوي.",
+          "headers": {
+            "product": "المنتج",
+            "variant": "المتغير",
+            "price": "السعر",
+            "quantity": "الكمية",
+            "total": "الإجمالي",
+            "status": "الحالة",
+            "actions": "الإجراءات"
+          },
+          "original": "الأصلي: {price}",
+          "available": "المتاح: {count}",
+          "badges": {
+            "existing": "موجود",
+            "new": "جديد",
+            "modified": "معدّل"
+          },
+          "summary": {
+            "total": "الإجمالي: {count} عناصر",
+            "value": "القيمة: {amount}"
+          }
+        },
+        "qrScanner": {
+          "title": "ماسح رمز QR",
+          "processing": "جارٍ المعالجة",
+          "status": {
+            "processingScans": "جارٍ معالجة المسوحات...",
+            "readyToScan": "جاهز للمسح"
+          },
+          "scanned": "{count} تم مسحها",
+          "inCart": "{count} في السلة",
+          "queue": "{count} عناصر في الانتظار",
+          "label": "امسح أو أدخل رمز QR",
+          "placeholder": "وجه الماسح هنا أو اكتب رمز QR...",
+          "lastScan": "آخر مسح:",
+          "instructions": [
+            "وجه الماسح اليدوي نحو رمز QR",
+            "سيتم إضافة المنتجات من هذا المستودع فقط",
+            "المسوحات المكررة ستزيد الكمية",
+            "يتم التحقق من توفر المخزون في الوقت الفعلي"
+          ],
+          "toasts": {
+            "updated": "تم تحديث الكمية لـ {product}",
+            "added": "تمت إضافة {product} إلى السلة",
+            "invalidCode": "رمز QR غير صالح أو المنتج غير متاح",
+            "scanFailed": "فشل المسح"
+          }
+        },
+        "splitGroup": {
+          "notice": {
+            "title": "تعديل جميع الطلبات الـ {count} في هذه المجموعة المقسمة.",
+            "description": "سيؤدي الحفظ إلى استبدال العناصر الفرعية الحالية بنتيجة توجيه جديدة.",
+            "singleTitle": "تعديل الطلب {orderNumber}",
+            "singleDescription": "سيؤدي الحفظ إلى إعادة التوجيه واستبدال الطلب بالتفاصيل المحدثة."
+          },
+          "conflicts": {
+            "title": "الطلبات الفرعية الحالية مختلفة. يتم استخدام الطلب المفتوح كنقطة انطلاق للحقول المتضاربة.",
+            "statuses": "كانت للطلبات الفرعية حالات مختلفة.",
+            "addresses": "كانت للطلبات الفرعية عناوين مختلفة.",
+            "cities": "كانت للطلبات الفرعية مدن مختلفة.",
+            "notes": "كانت للطلبات الفرعية ملاحظات مختلفة.",
+            "prices": "بعض المتغيرات المشتركة كان لها أسعار عملاء مختلفة."
+          },
+          "buttons": {
+            "save": "حفظ تغييرات الطلب ({total})",
+            "saving": "جارٍ حفظ تغييرات الطلب...",
+            "savingDialog": "جارٍ الحفظ...",
+            "confirmSingle": "تأكيد واستبدال",
+            "confirmSplit": "تأكيد واستبدال بطلبات مقسمة"
+          },
+          "dialogs": {
+            "singleTitle": "تأكيد طلب الاستبدال",
+            "singleDescription": "تحقق من العميل والمسار والرسوم ومقاييس السلة قبل استبدال المجموعة المقسمة الحالية.",
+            "splitTitle": "تأكيد طلبات الاستبدال المقسمة",
+            "splitDescription": "لا يمكن لأي مستودع واحد تلبية هذه السلة. راجع خطة الاستبدال المقسمة قبل الحفظ."
+          },
+          "toasts": {
+            "successTitle": "تم تحديث الطلب",
+            "successDescription": "تم إنشاء مجموعة طلبات الاستبدال: {orderNumbers}",
+            "splitSuccessTitle": "تم تحديث الطلب",
+            "errorTitle": "فشل تحديث الطلب",
+            "errorDescription": "حدث خطأ غير متوقع"
+          }
+        }
+      }
     }
   }
 }

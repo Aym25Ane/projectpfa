@@ -128,7 +128,7 @@ If any step fails (stock insufficient, routing fails, etc.), the entire transact
 
 As of 2026-04-25, orders without `splitGroupId` also use the unified `SellerOrderCreation` component. The `ensureSingleOrderSplitGroup` action creates a virtual split group on-the-fly, and the same `editOrderGroup` cancel-and-replace flow handles both cases uniformly. The old `SinglePageOrderEdit` is no longer used for seller edits.
 
-See [Unified Order Creation & Edit Plan](./unified-order-creation-edit-plan.md) for the full plan to extend this to admin.
+As of 2026-04-25, admin edits also use the same unified flow. `ensureSingleOrderSplitGroup` now supports admin users. See [Unified Order Creation & Edit Plan](./unified-order-creation-edit-plan.md) for the full implementation details.
 
 ## Edge Cases
 

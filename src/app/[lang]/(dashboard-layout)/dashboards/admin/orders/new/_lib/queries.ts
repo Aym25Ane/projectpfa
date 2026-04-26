@@ -995,6 +995,226 @@ export async function getSellerRoutableProductsForOrder(params: {
 }
 
 // Get categories for filtering
+export async function getAdminRoutableProductsForOrder(params: {
+  search?: string
+  category?: string
+  page?: number
+  limit?: number
+}) {
+  await requirePermission("orders:create")
+
+  const search = params.search?.trim()
+  const category = params.category?.trim()
+  const page = params.page && params.page > 0 ? params.page : 1
+  const limit =
+    params.limit && params.limit > 0 ? Math.min(params.limit, 100) : 24
+
+  const visibleWarehouses = await db.warehouse.findMany({
+    where: { isActive: true },
+    select: { id: true },
+    orderBy: { id: "asc" },
+  })
+
+  const visibleWarehouseIds = visibleWarehouses.map((w) => w.id)
+
+  if (!visibleWarehouseIds.length) {
+    return {
+      products: [],
+      pagination: { page, limit, total: 0, totalPages: 0 },
+    }
+  }
+
+  return await unstable_cache(
+    async () => {
+      const productFilters: Prisma.ProductWhereInput[] = []
+
+      if (search) {
+        productFilters.push({
+          OR: [
+            { name: { contains: search, mode: "insensitive" } },
+            { code: { contains: search, mode: "insensitive" } },
+          ],
+        })
+      }
+
+      if (category) {
+        productFilters.push({
+          category: { slug: category },
+        })
+      }
+
+      const productWhere: Prisma.ProductWhereInput =
+        productFilters.length === 1
+          ? productFilters[0]
+          : productFilters.length > 1
+            ? { AND: productFilters }
+            : {}
+
+      const stockRows = await db.warehouseStock.findMany({
+        where: {
+          warehouseId: { in: visibleWarehouseIds },
+          quantity: { gt: 0 },
+          productVariantAssignment: {
+            product: productWhere,
+          },
+        },
+        include: {
+          productVariantAssignment: {
+            include: {
+              product: {
+                include: { category: true },
+              },
+              productVariant: {
+                include: {
+                  color: true,
+                  size: true,
+                  customType: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: { id: "asc" },
+      })
+
+      const productMap = new Map<
+        number,
+        {
+          id: number
+          name: string
+          code: string
+          categoryName: string
+          sellingPrice: number
+          image?: string
+          totalQuantity: number
+          availableQuantity: number
+          reservedQuantity: number
+          variantMap: Map<
+            number,
+            {
+              variantAssignmentId: number
+              variantId: number
+              variantName: string
+              sku: string
+              colorName?: string
+              colorHex?: string
+              sizeName?: string
+              sizeSortOrder?: number
+              customType?: string
+              customValue?: string
+              quantity: number
+              reservedQuantity: number
+              availableQuantity: number
+              lastMovementAt?: Date
+            }
+          >
+        }
+      >()
+
+      for (const stock of stockRows) {
+        const assignment = stock.productVariantAssignment
+        const product = assignment.product
+        const variant = assignment.productVariant
+
+        if (!productMap.has(product.id)) {
+          productMap.set(product.id, {
+            id: product.id,
+            name: product.name,
+            code: product.code,
+            categoryName: product.category.name,
+            sellingPrice: product.sellingPrice,
+            image: product.images?.[0],
+            totalQuantity: 0,
+            availableQuantity: 0,
+            reservedQuantity: 0,
+            variantMap: new Map(),
+          })
+        }
+
+        const productEntry = productMap.get(product.id)!
+        const availableQuantity = stock.quantity - stock.reservedQuantity
+        productEntry.totalQuantity += stock.quantity
+        productEntry.reservedQuantity += stock.reservedQuantity
+        productEntry.availableQuantity += availableQuantity
+
+        const existingVariant = productEntry.variantMap.get(assignment.id)
+        if (existingVariant) {
+          existingVariant.quantity += stock.quantity
+          existingVariant.reservedQuantity += stock.reservedQuantity
+          existingVariant.availableQuantity += availableQuantity
+          if (
+            stock.updatedAt &&
+            (!existingVariant.lastMovementAt ||
+              stock.updatedAt > existingVariant.lastMovementAt)
+          ) {
+            existingVariant.lastMovementAt = stock.updatedAt
+          }
+        } else {
+          productEntry.variantMap.set(assignment.id, {
+            variantAssignmentId: assignment.id,
+            variantId: variant.id,
+            variantName: variant.name,
+            sku: variant.sku ?? "",
+            colorName: variant.color?.name,
+            colorHex: variant.color?.hexCode ?? undefined,
+            sizeName: variant.size?.name,
+            sizeSortOrder: variant.size?.sortOrder ?? undefined,
+            customType: variant.customType?.name,
+            customValue: variant.customValue ?? undefined,
+            quantity: stock.quantity,
+            reservedQuantity: stock.reservedQuantity,
+            availableQuantity,
+            lastMovementAt: stock.updatedAt,
+          })
+        }
+      }
+
+      const collator = new Intl.Collator(undefined, {
+        sensitivity: "base",
+        numeric: true,
+      })
+
+      const allProducts = Array.from(productMap.values())
+        .map((product) => ({
+          id: product.id,
+          name: product.name,
+          code: product.code,
+          categoryName: product.categoryName,
+          sellingPrice: product.sellingPrice,
+          image: product.image,
+          totalQuantity: product.totalQuantity,
+          availableQuantity: product.availableQuantity,
+          reservedQuantity: product.reservedQuantity,
+          variantCount: product.variantMap.size,
+          variants: Array.from(product.variantMap.values()),
+        }))
+        .sort((a, b) => collator.compare(a.name, b.name))
+
+      const total = allProducts.length
+      const totalPages = total === 0 ? 0 : Math.ceil(total / limit)
+      const offset = (page - 1) * limit
+      const products = allProducts.slice(offset, offset + limit)
+
+      return {
+        products,
+        pagination: { page, limit, total, totalPages },
+      }
+    },
+    [
+      "admin-routable-order-products",
+      JSON.stringify({ search, category, page, limit, warehouses: visibleWarehouseIds }),
+    ],
+    {
+      revalidate: 60,
+      tags: [
+        "warehouse-stock",
+        "products",
+        ...visibleWarehouseIds.map((id) => `warehouse-${id}`),
+      ],
+    }
+  )()
+}
+
 export async function getCategoriesForOrder() {
   await requirePermission("orders:view")
 

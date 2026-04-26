@@ -5,20 +5,27 @@ import { getWarehousesForOrder } from "@/app/[lang]/(dashboard-layout)/dashboard
 import { auth } from "@/auth"
 import { AlertTriangle } from "lucide-react"
 
+import type { LocaleType } from "@/types"
+
+import { getDictionary } from "@/lib/get-dictionary"
 import { db } from "@/lib/prisma"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { SinglePageOrderCreation } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_components/single-page-order-creation"
+import { SellerOrderCreation } from "@/app/[lang]/(dashboard-layout)/dashboards/seller/orders/new/_components/seller-order-creation"
 import { Shell } from "@/components/shell"
 
-export default async function WarehouseCreateOrderPage() {
-  // Get current session
+export default async function WarehouseCreateOrderPage({
+  params,
+}: {
+  params: Promise<{ lang: LocaleType }>
+}) {
+  const { lang: locale } = await params
+
   const session = await auth()
   if (!session?.user?.id) {
     redirect("/sign-in")
   }
 
-  // Check if the user manages a warehouse
   const warehouse = await db.warehouse.findFirst({
     where: {
       managers: {
@@ -31,8 +38,9 @@ export default async function WarehouseCreateOrderPage() {
     redirect("/dashboards/warehouse/no-warehouse")
   }
 
-  // Get all warehouses with stock (not just the user's warehouse)
   const warehouses = await getWarehousesForOrder()
+  const dictionary = await getDictionary(locale)
+  const pageDictionary = dictionary.adminDashboard.orders?.create
 
   if (warehouses.length === 0) {
     return (
@@ -41,13 +49,13 @@ export default async function WarehouseCreateOrderPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-destructive" />
-              No Warehouses Available
+              {pageDictionary?.noWarehouses?.title ?? "No Warehouses Available"}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground">
-              No active warehouses with stock found. Please contact your admin
-              for assistance.
+              {pageDictionary?.noWarehouses?.description ??
+                "No active warehouses with stock found. Please contact your admin for assistance."}
             </p>
           </CardContent>
         </Card>
@@ -56,17 +64,16 @@ export default async function WarehouseCreateOrderPage() {
   }
 
   return (
-    <Shell className="gap-6">
-      <div className="flex flex-col space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">Create New Order</h1>
-        <p className="text-muted-foreground">
-          Create a new order from any available warehouse
-        </p>
-      </div>
+    <Shell className="gap-4 md:gap-6">
+      <h1 className="text-xl font-bold tracking-tight md:text-2xl">
+        {pageDictionary?.pageTitle ?? "Create New Order"}
+      </h1>
 
       <Suspense fallback={<CreateOrderPageSkeleton />}>
-        <SinglePageOrderCreation
-          warehouses={warehouses}
+        <SellerOrderCreation
+          context="admin"
+          dictionary={pageDictionary}
+          locale={locale}
           redirectUrl="/dashboards/warehouse/orders/new-orders"
         />
       </Suspense>
@@ -76,43 +83,15 @@ export default async function WarehouseCreateOrderPage() {
 
 function CreateOrderPageSkeleton() {
   return (
-    <div className="space-y-6">
-      {/* Header skeleton */}
-      <Card>
-        <CardHeader>
-          <div className="h-6 w-48 bg-muted animate-pulse rounded" />
-          <div className="h-4 w-96 bg-muted animate-pulse rounded" />
-        </CardHeader>
-      </Card>
-
-      {/* Content skeleton */}
-      <div className="grid lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          {/* Customer info skeleton */}
-          <Card>
-            <CardHeader>
-              <div className="h-5 w-32 bg-muted animate-pulse rounded" />
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-10 bg-muted animate-pulse rounded" />
-              ))}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Cart skeleton */}
-        <div className="lg:col-span-1">
-          <Card>
-            <CardHeader>
-              <div className="h-5 w-24 bg-muted animate-pulse rounded" />
-            </CardHeader>
-            <CardContent>
-              <div className="h-64 bg-muted animate-pulse rounded" />
-            </CardContent>
-          </Card>
-        </div>
+    <div className="space-y-4">
+      <div className="h-16 animate-pulse rounded-lg bg-muted" />
+      <div className="space-y-3 rounded-lg border p-4">
+        <div className="h-5 w-40 animate-pulse rounded bg-muted" />
+        <div className="h-10 animate-pulse rounded bg-muted" />
+        <div className="h-10 animate-pulse rounded bg-muted" />
+        <div className="h-10 animate-pulse rounded bg-muted" />
       </div>
+      <div className="h-48 animate-pulse rounded-lg bg-muted" />
     </div>
   )
 }

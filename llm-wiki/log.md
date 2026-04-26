@@ -1,5 +1,39 @@
 # LLM Wiki Log
 
+## [2026-04-26] feature | Unified city selection flow — admin/warehouse same as seller
+
+- Moved city selection from inline `CustomerInfoForm` to a separate step AFTER products/cart (same as seller step 3).
+- `CustomerInfoForm` now always uses `hideCitySelector={true}` and `routeItems={[]}` for both contexts.
+- Admin/warehouse now uses same product search/browse UI as seller (no more QR Scanner + OrderProductGrid tabs).
+- Added `getAdminRoutableProductsForOrder` query — fetches all products across active warehouses without seller-scoping.
+- `canShowProducts` simplified: only requires `isBaseCustomerInfoComplete` (no `routedWarehouseId` needed).
+- `handleCitySelect` now resolves routing asynchronously for admin (calls `previewOrderRoute` to get warehouse + delivery fee).
+- City section shows route info (warehouse name, delivery fee) and loading spinner after selection.
+- Removed admin-specific states: `activeTab`, `isAdminProductsVisible`, `adminSelectedProductId`, `isAdminProductDialogOpen`, `hasAutoShownProducts`.
+- Removed `handleAddToCartAdmin` — admin uses same cart flow as seller.
+- Removed unused imports: `OrderProductDialog`, `OrderProductGrid`, `OrderQRScanner`, `Tabs`, `Scan`, `Grid3X3`, `EyeOff`.
+- Key files: `seller-order-creation.tsx`, `admin/orders/new/_lib/queries.ts`.
+
+## [2026-04-25] feature | Unified warehouse order creation/edit — same as admin
+
+- Warehouse creation page (`warehouse/orders/new/page.tsx`) now uses `SellerOrderCreation context="admin"` with admin dictionary (`adminDashboard.orders?.create`) and warehouse redirect URL.
+- Warehouse edit page (`warehouse/orders/[id]/edit/page.tsx`) now uses `SellerOrderCreation context="admin"` + `splitOrderEdit` prop (same pattern as admin edit). Keeps warehouse authorization check (order must belong to user's managed warehouse).
+- Updated `ensureSingleOrderSplitGroup` to accept warehouse managers (`dashboard:warehouse:access`) alongside admin users.
+- Deleted old unused components: `SinglePageOrderCreation`, `SinglePageOrderEdit`, `EditOrderCartTable`, `EditOrderProductGrid`, `EditOrderQRScanner`, `EditOrderProgress`, `index.ts` barrel, and `edit/_lib/actions.ts` (~1600 lines removed).
+- Warehouse reuses admin dictionary — no separate warehouse dictionary entries needed.
+- Key files: `warehouse/orders/new/page.tsx`, `warehouse/orders/[id]/edit/page.tsx`, `admin/orders/[id]/edit/_lib/queries.ts`.
+
+## [2026-04-25] feature | Unified admin order creation/edit — context-aware SellerOrderCreation
+
+- Added `context: "seller" | "admin"` prop to `SellerOrderCreation` (defaults to `"seller"` for zero behavioral change).
+- When `context="admin"`: shows QR Scanner + OrderProductGrid tabs (warehouse-scoped) instead of inline seller product search; uses `routedWarehouseId` from `CustomerInfoForm` for warehouse; disables split order suggestion; shows "Seller Profit" label; uses same `createOrder`/`editOrderGroup` actions.
+- Replaced admin creation page (`admin/orders/new/page.tsx`): now renders `SellerOrderCreation` with `context="admin"`, admin dictionary, and admin redirect URL. Full i18n (en/fr/ar) via new `orders.create` section in admin dictionaries.
+- Replaced admin edit page (`admin/orders/[id]/edit/page.tsx`): uses `ensureSingleOrderSplitGroup` + `getSplitOrderGroupForEdit` + `splitOrderEdit` prop pattern (same as seller edit). Uses `editOrderGroup` (cancel-and-replace) instead of old `editOrder` (in-place mutation).
+- Updated `ensureSingleOrderSplitGroup` to support admin users: added `isAdmin` check via `hasPermission("dashboard:admin:access")` so admin users skip the seller ownership check.
+- Added full `orders.create` and `orders.edit` dictionary sections to all three admin dictionaries (en/fr/ar) with admin-appropriate labels.
+- Old admin components (`SinglePageOrderCreation`, `SinglePageOrderEdit`, `EditOrderCartTable`, `EditOrderProductGrid`, `EditOrderQRScanner`, `editOrder` action) are NOT deleted yet because the warehouse context still uses them. Cleanup deferred until warehouse is also unified.
+- Key files: `seller-order-creation.tsx`, `admin/orders/new/page.tsx`, `admin/orders/[id]/edit/page.tsx`, `admin/orders/[id]/edit/_lib/queries.ts`, `en/fr/ar admin.json`.
+
 ## [2026-04-25] feature | Unified seller order creation/edit — i18n, pricing, single-order edit, admin plan
 
 - Fixed infinite re-render loop in `SellerOrderCreation` caused by unstable `initialData` object identity on every render. Stabilized with `useRef`.

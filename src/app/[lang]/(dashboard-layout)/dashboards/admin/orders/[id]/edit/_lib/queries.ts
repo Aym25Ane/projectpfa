@@ -7,6 +7,7 @@ import { auth } from "@/auth"
 import { requirePermission } from "@/lib/authorize"
 import { getEffectiveSellerId } from "@/lib/data-scope"
 import { db } from "@/lib/prisma"
+import { hasPermission } from "@/lib/rbac"
 import { unstable_cache } from "@/lib/unstable-cache"
 
 export async function ensureSingleOrderSplitGroup(
@@ -36,8 +37,14 @@ export async function ensureSingleOrderSplitGroup(
   const session = await auth()
   if (!session?.user?.id) return null
 
-  const effectiveSellerId = await getEffectiveSellerId(session.user.id)
-  if (order.sellerId !== effectiveSellerId) return null
+  const isAdminOrWarehouse =
+    (await hasPermission(session.user.id, "dashboard:admin:access")) ||
+    (await hasPermission(session.user.id, "dashboard:warehouse:access"))
+
+  if (!isAdminOrWarehouse) {
+    const effectiveSellerId = await getEffectiveSellerId(session.user.id)
+    if (order.sellerId !== effectiveSellerId) return null
+  }
 
   const splitGroup = await db.orderSplitGroup.create({
     data: {

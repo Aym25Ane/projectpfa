@@ -1,5 +1,18 @@
 # Unified Order Creation & Edit Plan
 
+## Implementation Status
+
+**Fully implemented on 2026-04-25** for admin, warehouse, and seller. Old duplicated components deleted.
+
+- `SellerOrderCreation` accepts `context: "seller" | "admin"` prop (defaults `"seller"`).
+- Admin creation page uses `context="admin"` with QR Scanner + OrderProductGrid, admin dictionaries, admin redirect URL.
+- Admin edit page uses `context="admin"` with `splitOrderEdit` prop via `ensureSingleOrderSplitGroup` + `getSplitOrderGroupForEdit` + `editOrderGroup`.
+- Warehouse creation page uses `context="admin"` with admin dictionaries, warehouse redirect URL.
+- Warehouse edit page uses `context="admin"` with `splitOrderEdit`, same pattern as admin edit (plus warehouse authorization check).
+- Full i18n (en/fr/ar) in admin dictionaries (`orders.create` and `orders.edit` sections). Warehouse reuses admin dictionary.
+- `ensureSingleOrderSplitGroup` supports admin and warehouse managers (skips seller ownership check).
+- Deleted: `SinglePageOrderCreation`, `SinglePageOrderEdit`, `EditOrderCartTable`, `EditOrderProductGrid`, `EditOrderQRScanner`, `EditOrderProgress`, `edit/_lib/actions.ts` (~1600 lines removed).
+
 ## Related Notes
 
 - [Seller Order Creation Flow](./seller-order-creation-flow.md)
