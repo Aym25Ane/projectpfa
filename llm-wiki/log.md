@@ -1509,3 +1509,41 @@
   - `llm-wiki/warehouse-fulfillment-system.md`
 - Validation:
   - `pnpm typecheck` ✅
+
+## [2026-04-23] feat | Add responsive seller content banner carousel with global Banner fields
+
+- Extended global `Banner` schema for seller hub carousel presentation:
+  - added optional `imageUrl`, `textColor`, `ctaLabel`, `ctaLink`, and numeric `priority` (`default 0`),
+  - added index `@@index([isActive, priority, createdAt])`,
+  - files:
+    - `prisma/schema.prisma`
+    - `prisma/migrations/20260423094500_extend_banner_fields_for_seller_hub_carousel/migration.sql`
+- Updated seller content banner query contract to support carousel data and ordering:
+  - maps `description -> message`,
+  - selects `imageUrl/backgroundColor/textColor/ctaLabel/ctaLink/priority`,
+  - limits active banners to max 3,
+  - orders by `priority desc`, then `createdAt desc`,
+  - file: `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_lib/queries.ts`
+- Rebuilt seller content top banners as a responsive auto-playing carousel:
+  - full-width container within content hub,
+  - fixed compact height (`152px` mobile / `168px` desktop),
+  - auto-slide every 5s, pause on hover,
+  - manual previous/next arrows + dot navigation,
+  - hidden when no active banners,
+  - sliding controls disabled when only one visible banner,
+  - optional CTA button,
+  - optional image background with dark overlay for readability,
+  - optional dismiss button that persists hidden banner IDs in localStorage (`seller-content-hub-dismissed-banners-v1`),
+  - files:
+    - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_components/content-banners.tsx`
+    - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_components/content-feed.tsx`
+- Updated seller banner type contract:
+  - `message`, `imageUrl`, `textColor`, `ctaLabel`, `ctaLink`, `priority`,
+  - file: `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_lib/types.ts`
+- Updated wiki memory and index links:
+  - `llm-wiki/seller-content-hub-routing-and-banners.md`
+  - `llm-wiki/index.md`
+- Validation:
+  - `pnpm exec prisma generate` ✅
+  - `pnpm exec tsc --noEmit` ✅
+  - `pnpm lint` ✅ (warnings-only baseline)

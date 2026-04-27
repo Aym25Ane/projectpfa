@@ -1,5 +1,28 @@
 import { z } from "zod"
 
+const hexColorRegex = /^#[0-9A-Fa-f]{6}$/
+
+const optionalUrlSchema = z
+  .string()
+  .trim()
+  .transform((v) => (v === "" ? null : v))
+  .pipe(z.string().url("Must be a valid URL").nullable())
+  .optional()
+  .nullable()
+
+const optionalHexColorSchema = z
+  .string()
+  .trim()
+  .transform((v) => (v === "" ? null : v))
+  .pipe(
+    z
+      .string()
+      .regex(hexColorRegex, "Background color must be in HEX format (#RRGGBB)")
+      .nullable()
+  )
+  .optional()
+  .nullable()
+
 // Search schema for content data table
 export const getContentSchema = z.object({
   page: z.coerce.number().default(1),
@@ -77,18 +100,9 @@ export const createContentSchema = z
     title: z.string().min(1, "Title is required").max(255, "Title is too long"),
     summary: z.string().max(500, "Summary is too long").optional().nullable(),
     body: z.string().optional().nullable(),
-    videoUrl: z
-      .string()
-      .transform((v) => (v === "" ? null : v))
-      .pipe(z.string().url("Must be a valid URL").nullable())
-      .optional()
-      .nullable(),
-    coverImage: z
-      .string()
-      .transform((v) => (v === "" ? null : v))
-      .pipe(z.string().url("Must be a valid URL").nullable())
-      .optional()
-      .nullable(),
+    videoUrl: optionalUrlSchema,
+    coverImage: optionalUrlSchema,
+    backgroundColor: optionalHexColorSchema,
     isPinned: z.boolean().default(false),
     status: z.enum(["DRAFT", "PUBLISHED"]).default("DRAFT"),
   })
@@ -143,18 +157,9 @@ export const updateContentSchema = z
     title: z.string().min(1, "Title is required").max(255, "Title is too long"),
     summary: z.string().max(500, "Summary is too long").optional().nullable(),
     body: z.string().optional().nullable(),
-    videoUrl: z
-      .string()
-      .transform((v) => (v === "" ? null : v))
-      .pipe(z.string().url("Must be a valid URL").nullable())
-      .optional()
-      .nullable(),
-    coverImage: z
-      .string()
-      .transform((v) => (v === "" ? null : v))
-      .pipe(z.string().url("Must be a valid URL").nullable())
-      .optional()
-      .nullable(),
+    videoUrl: optionalUrlSchema,
+    coverImage: optionalUrlSchema,
+    backgroundColor: optionalHexColorSchema,
     isPinned: z.boolean().default(false),
     status: z.enum(["DRAFT", "PUBLISHED"]).default("DRAFT"),
   })

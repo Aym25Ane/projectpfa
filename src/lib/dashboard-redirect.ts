@@ -11,7 +11,7 @@ export function getUserDashboardUrl(session: Session | null): string | null {
 
   // Priority order: admin first, then seller, then warehouse, then delivery
   if (admin) return "/dashboards/admin/analytics"
-  if (seller) return "/dashboards/seller"
+  if (seller) return "/dashboards/seller/content"
   if (warehouse) return "/dashboards/warehouse"
   if (delivery) return "/delivery"
 
@@ -42,7 +42,7 @@ export function getUserAvailableDashboards(session: Session | null): Array<{
   if (seller) {
     dashboards.push({
       type: "seller" as const,
-      url: "/dashboards/seller",
+      url: "/dashboards/seller/content",
       label: "Seller Dashboard",
     })
   }

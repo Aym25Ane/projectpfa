@@ -176,6 +176,7 @@ export const warehouseNavigationPermissions: NavigationPermissionMap = {
 export const sellerNavigationPermissions: NavigationPermissionMap = {
   // Dashboard
   "/dashboards/seller": "dashboard:seller:access",
+  "/dashboards/seller/overview": "dashboard:seller:access",
 
   // Inventory
   "/dashboards/seller/inventory": "inventory:view",

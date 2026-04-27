@@ -156,7 +156,7 @@ export async function POST(req: Request) {
     // Determine the default dashboard for this user
     let defaultDashboard = `/${locale}/dashboards`
     if (dashboards.seller) {
-      defaultDashboard = `/${locale}/dashboards/seller`
+      defaultDashboard = `/${locale}/dashboards/seller/content`
     } else if (dashboards.warehouse) {
       defaultDashboard = `/${locale}/dashboards/warehouse`
     } else if (dashboards.admin) {
@@ -237,7 +237,7 @@ export async function GET(req: Request) {
     // Determine the default dashboard for this user
     let defaultDashboard = `/${locale}/dashboards`
     if (dashboards.seller) {
-      defaultDashboard = `/${locale}/dashboards/seller`
+      defaultDashboard = `/${locale}/dashboards/seller/content`
     } else if (dashboards.warehouse) {
       defaultDashboard = `/${locale}/dashboards/warehouse`
     } else if (dashboards.admin) {

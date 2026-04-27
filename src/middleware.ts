@@ -127,7 +127,7 @@ export default auth(async function middleware(request: NextRequest) {
         if (dashboards.admin) {
           redirectPath = "/dashboards/admin/analytics"
         } else if (dashboards.seller) {
-          redirectPath = "/dashboards/seller"
+          redirectPath = "/dashboards/seller/content"
         } else if (dashboards.warehouse) {
           redirectPath = "/dashboards/warehouse"
         } else if (dashboards.delivery) {

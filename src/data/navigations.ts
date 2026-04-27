@@ -270,6 +270,11 @@ export const adminNavigationsData: NavigationType[] = [
         iconName: "Image",
         label: "New",
       },
+      {
+        title: "Banners",
+        href: "/dashboards/admin/banners",
+        iconName: "PanelsTopLeft",
+      },
     ],
   },
   {
@@ -554,7 +559,7 @@ export const sellerNavigationsData: NavigationType[] = [
     items: [
       {
         title: "Overview",
-        href: "/dashboards/seller",
+        href: "/dashboards/seller/overview",
         iconName: "LayoutDashboard",
       },
     ],
