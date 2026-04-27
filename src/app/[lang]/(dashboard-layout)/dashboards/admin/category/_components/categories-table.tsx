@@ -12,6 +12,7 @@ import {
 
 import type {
   ColumnFiltersState,
+  PaginationState,
   SortingState,
   VisibilityState,
 } from "@tanstack/react-table"
@@ -48,7 +49,6 @@ export function CategoriesTable({
   const pathname = usePathname()
   const params = useSearchParams()
 
-  // State for dialogs
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
@@ -58,16 +58,26 @@ export function CategoriesTable({
     CategoryWithProductCount[]
   >([])
 
-  // State for search
   const [search, setSearch] = useState(searchParams.search?.toString() || "")
 
-  // Table state
   const [rowSelection, setRowSelection] = useState({})
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [sorting, setSorting] = useState<SortingState>([])
 
-  // Table columns
+  const currentPage = Number(searchParams.page) || 1
+  const currentLimit = Number(searchParams.limit) || 10
+
+  const [{ pageIndex, pageSize }, setPagination] = useState<PaginationState>({
+    pageIndex: currentPage - 1,
+    pageSize: currentLimit,
+  })
+
+  const pagination = useMemo(
+    () => ({ pageIndex, pageSize }),
+    [pageIndex, pageSize]
+  )
+
   const columns = useMemo(
     () =>
       getCategoryColumns({
@@ -77,14 +87,27 @@ export function CategoriesTable({
         },
         onDelete: (category) => {
           setSelectedCategory(category)
-          setSelectedCategories([category]) // Set single category for deletion
+          setSelectedCategories([category])
           setDeleteDialogOpen(true)
         },
       }),
     []
   )
 
-  // Initialize table
+  const onPaginationChange = (updaterOrValue: PaginationState | ((old: PaginationState) => PaginationState)) => {
+    const newPagination = typeof updaterOrValue === "function"
+      ? updaterOrValue({ pageIndex, pageSize })
+      : updaterOrValue
+
+    setPagination(newPagination)
+
+    const newParams = new URLSearchParams(params.toString())
+    newParams.set("page", String(newPagination.pageIndex + 1))
+    newParams.set("limit", String(newPagination.pageSize))
+
+    router.replace(`${pathname}?${newParams.toString()}`)
+  }
+
   const table = useReactTable({
     data,
     columns,
@@ -94,12 +117,14 @@ export function CategoriesTable({
       columnVisibility,
       rowSelection,
       columnFilters,
+      pagination,
     },
     enableRowSelection: true,
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
+    onPaginationChange,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
@@ -109,7 +134,6 @@ export function CategoriesTable({
     manualFiltering: true,
   })
 
-  // Handle search with URL updates
   const updateSearch = (value: string) => {
     setSearch(value)
     const newParams = new URLSearchParams(params.toString())
@@ -120,13 +144,12 @@ export function CategoriesTable({
       newParams.delete("search")
     }
 
-    // Reset to first page when searching
     newParams.set("page", "1")
+    setPagination({ pageIndex: 0, pageSize })
 
     router.replace(`${pathname}?${newParams.toString()}`)
   }
 
-  // Handle delete selected
   const handleDeleteSelected = () => {
     const selectedRows = table.getFilteredSelectedRowModel().rows
     const selectedCats = selectedRows.map((row) => row.original)
@@ -134,10 +157,8 @@ export function CategoriesTable({
     setDeleteDialogOpen(true)
   }
 
-  // Handle dialog success
   const handleDialogSuccess = () => {
     setRowSelection({})
-    // This will trigger a re-fetch
     router.refresh()
   }
 
@@ -206,14 +227,12 @@ export function CategoriesTable({
         <DataTablePagination table={table} />
       </div>
 
-      {/* Create Dialog */}
       <CategoryFormDialog
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
         onSuccess={handleDialogSuccess}
       />
 
-      {/* Edit Dialog */}
       <CategoryFormDialog
         open={editDialogOpen}
         onOpenChange={setEditDialogOpen}
@@ -221,7 +240,6 @@ export function CategoriesTable({
         onSuccess={handleDialogSuccess}
       />
 
-      {/* Delete Dialog */}
       <DeleteCategoryDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
