@@ -365,8 +365,11 @@ function HeroSection({
                     {t.cta || "Start Selling Today"}
                     <ArrowRight className="w-5 h-5" />
                   </Link>
-                  <Link href="#how-it-works" className={styles.ctaSecondaryBtn}>
-                    {t.ctaSecondary || "See How It Works"}
+                  <Link
+                    href={ensureLocalizedPathname("/sign-in", lang)}
+                    className={styles.ctaSecondaryBtn}
+                  >
+                    {t.ctaSecondary || "Sign In"}
                   </Link>
                 </>
               )}
