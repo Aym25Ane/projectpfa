@@ -1,8 +1,8 @@
 "use client"
 
 import { useEffect, useMemo, useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { VariantType } from "@prisma/client"
 import { FormProvider, useFieldArray, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { Loader2, Shield, X } from "lucide-react"
@@ -14,6 +14,8 @@ import type {
   ProductWithRelations,
   SpecialSellerPricingInput,
 } from "../types"
+
+import { ensureLocalizedPathname } from "@/lib/i18n"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -48,7 +50,6 @@ import RichTextEditor from "@/components/rich-text-editor"
 import { updateProductAction } from "../_lib/actions"
 import { createEditProductSchemaWithContext } from "../_lib/validations"
 import UploadComponent from "./upload"
-import { VariantManagementSection } from "./variant-management-section"
 
 interface EditProductFormProps {
   product: ProductWithRelations
@@ -85,7 +86,6 @@ const FIELD_ANCHOR_MAP: Record<string, string> = {
   providerId: "basic-info",
   categoryId: "basic-info",
   ratingStars: "basic-info",
-  variantType: "basic-info",
   buyPrice: "pricing",
   sellingPrice: "pricing",
   oldPrice: "pricing",
@@ -118,6 +118,7 @@ export function EditProductForm({
   dictionary,
   locale,
 }: EditProductFormProps) {
+  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [selectedSellers, setSelectedSellers] = useState<string[]>(
     product.allowedSellerIds
@@ -139,6 +140,9 @@ export function EditProductForm({
   const hasStockMovements = product.productVariantAssignments.some(
     (assignment) => assignment._count.stockMovements > 0
   )
+
+  const hasVariantAssignments =
+    product.productVariantAssignments.length > 0
 
   const restrictions = {
     canChangeCode: !hasOrders,
@@ -172,7 +176,7 @@ export function EditProductForm({
         hasPurchases,
         hasStockMovements,
         canChangeCode: !hasOrders,
-        canChangeVariantType: !hasOrders,
+        canChangeVariantType: !hasVariantAssignments,
       })
     ),
     defaultValues: {
@@ -249,7 +253,7 @@ export function EditProductForm({
           video: data.video,
           description: data.description,
           ratingStars: data.ratingStars,
-          variantType: data.variantType as any,
+          variantType: product.variantType as any,
           minimumSellerType: data.minimumSellerType as any,
           isPublic: data.isPublic,
           allowedSellerIds: data.allowedSellerIds,
@@ -265,8 +269,12 @@ export function EditProductForm({
 
         if (result.success) {
           toast.success(result.message || editDict.toasts.updateSuccess)
-          // Refresh the page to show updated data
-          window.location.reload()
+          router.push(
+            ensureLocalizedPathname(
+              `/dashboards/admin/products/${product.id}`,
+              locale
+            )
+          )
         } else {
           toast.error(editDict.toasts.updateError, {
             description: result.error,
@@ -462,46 +470,12 @@ export function EditProductForm({
                         <FormMessage />
                       </FormItem>
                     )}
-                  />
+                   />
+                 </div>
 
-                  <FormField
-                    control={methods.control}
-                    name="variantType"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>
-                          {createDict.settings.variantTypeLabel}
-                        </FormLabel>
-                        <Select
-                          value={field.value}
-                          onValueChange={field.onChange}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value={VariantType.NONE}>
-                              {createDict.settings.variantTypes.none}
-                            </SelectItem>
-                            <SelectItem value={VariantType.COLOR_SIZE}>
-                              {createDict.settings.variantTypes.colorSize}
-                            </SelectItem>
-                            <SelectItem value={VariantType.CUSTOM}>
-                              {createDict.settings.variantTypes.custom}
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <FormField
-                  control={methods.control}
-                  name="ratingStars"
+                 <FormField
+                   control={methods.control}
+                   name="ratingStars"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>{createDict.basicInfo.ratingLabel}</FormLabel>
@@ -1089,14 +1063,6 @@ export function EditProductForm({
               )}
             </Button>
           </div>
-
-          {/* Product Variants Management */}
-          <VariantManagementSection
-            product={product}
-            onVariantsChange={() => window.location.reload()}
-            dictionary={dictionary}
-            locale={locale}
-          />
         </form>
       </FormProvider>
     </>

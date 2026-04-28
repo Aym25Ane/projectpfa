@@ -195,8 +195,7 @@ export function DeleteProductsDialog({
           </DialogDescription>
           <Alert>
             <AlertDescription>
-              Archive is the default safe action for products with history. Hard
-              delete is allowed only for empty products.
+              Hard delete removes the product, its variant assignments, barcodes, and stock data. Blocked only when purchases or orders exist.
             </AlertDescription>
           </Alert>
           {dependencyPreview}

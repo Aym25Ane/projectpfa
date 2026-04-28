@@ -508,3 +508,44 @@ export async function getAvailableVariantsAction(input: {
     }
   }
 }
+
+export async function updateProductVariantType(input: {
+  productId: number
+  variantType: string
+}): Promise<UpdateProductResult> {
+  await requirePermission("products:update")
+
+  try {
+    const assignmentCount = await db.productVariantAssignment.count({
+      where: { productId: input.productId },
+    })
+
+    if (assignmentCount > 0) {
+      return {
+        success: false,
+        error:
+          "Cannot change variant type while variant assignments exist. Remove all variants first.",
+      }
+    }
+
+    await db.product.update({
+      where: { id: input.productId },
+      data: { variantType: input.variantType as any },
+    })
+
+    revalidateTag("products")
+    revalidateTag(`product-${input.productId}`)
+    revalidatePath(`/dashboards/admin/products/${input.productId}`)
+
+    return {
+      success: true,
+      message: "Variant type updated successfully",
+    }
+  } catch (error: unknown) {
+    console.error("Error updating variant type:", error)
+    return {
+      success: false,
+      error: "Failed to update variant type",
+    }
+  }
+}

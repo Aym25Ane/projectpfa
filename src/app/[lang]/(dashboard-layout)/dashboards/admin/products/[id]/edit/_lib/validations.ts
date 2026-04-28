@@ -98,7 +98,7 @@ export function createEditProductSchemaWithContext(
         },
         {
           message:
-            "Variant type cannot be changed because it has existing variants with stock or orders",
+            "Variant type cannot be changed because this product has existing variant assignments. Remove all variants first.",
           path: ["variantType"],
         }
       )

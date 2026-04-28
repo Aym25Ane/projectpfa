@@ -1,4 +1,4 @@
-import { unstable_noStore as noStore, unstable_cache } from "next/cache"
+import { unstable_cache } from "next/cache"
 
 import type { EditValidationContext, ProductWithRelations } from "../types"
 
@@ -74,7 +74,7 @@ export async function getProductForEdit(
     [`product-edit-${productId}`],
     {
       tags: [`product-${productId}`],
-      revalidate: 300, // 5 minutes
+      revalidate: 300,
     }
   )()
 }
@@ -85,88 +85,77 @@ export async function getProductForEdit(
 export async function getProductEditRestrictions(productId: number) {
   await requirePermission("products:view")
 
-  return await unstable_cache(
-    async () => {
-      const product = await getProductForEdit(productId)
+  const product = await getProductForEdit(productId)
 
-      if (!product) {
-        return {
-          canEdit: false,
-          canDelete: false,
-          restrictions: ["Product not found"],
-        }
-      }
-
-      const restrictions: string[] = []
-
-      // Check if product has any business relationships
-      const hasAnyRelations = product.productVariantAssignments.some(
-        (assignment: any) =>
-          assignment._count.warehouseStocks > 0 ||
-          assignment._count.purchases > 0 ||
-          assignment._count.orderItems > 0 ||
-          assignment._count.stockMovements > 0 ||
-          assignment._count.barcodes > 0
-      )
-
-      const hasStockMovements = product.productVariantAssignments.some(
-        (assignment: any) => assignment._count.stockMovements > 0
-      )
-
-      const hasOrders = product.productVariantAssignments.some(
-        (assignment: any) => assignment._count.orderItems > 0
-      )
-
-      const hasPurchases = product.productVariantAssignments.some(
-        (assignment: any) => assignment._count.purchases > 0
-      )
-
-      // Editing restrictions
-      if (hasOrders) {
-        restrictions.push(
-          "Product code cannot be changed due to existing orders"
-        )
-        restrictions.push(
-          "Variant structure cannot be changed due to existing orders"
-        )
-      }
-
-      if (hasPurchases) {
-        restrictions.push("Buy price history is preserved for accounting")
-      }
-
-      if (hasStockMovements) {
-        restrictions.push(
-          "Some variant changes restricted due to stock movements"
-        )
-      }
-
-      return {
-        canEdit: true, // Products can always be edited (with restrictions)
-        canDelete: !hasAnyRelations,
-        canChangeCode: !hasOrders,
-        canChangeVariantType: !hasOrders,
-        canChangePrices: {
-          buyPrice: true, // Can change but old values preserved
-          sellingPrice: true,
-          posPrice: true,
-          wareHousePrice: true,
-        },
-        restrictions,
-        hasRelations: hasAnyRelations,
-        relationSummary: {
-          orders: hasOrders,
-          purchases: hasPurchases,
-          stockMovements: hasStockMovements,
-        },
-      }
-    },
-    [`product-edit-restrictions-${productId}`],
-    {
-      tags: [`product-${productId}`],
-      revalidate: 300,
+  if (!product) {
+    return {
+      canEdit: false,
+      canDelete: false,
+      restrictions: ["Product not found"],
     }
-  )()
+  }
+
+  const restrictions: string[] = []
+
+  const hasAnyRelations = product.productVariantAssignments.some(
+    (assignment: any) =>
+      assignment._count.warehouseStocks > 0 ||
+      assignment._count.purchases > 0 ||
+      assignment._count.orderItems > 0 ||
+      assignment._count.stockMovements > 0 ||
+      assignment._count.barcodes > 0
+  )
+
+  const hasStockMovements = product.productVariantAssignments.some(
+    (assignment: any) => assignment._count.stockMovements > 0
+  )
+
+  const hasOrders = product.productVariantAssignments.some(
+    (assignment: any) => assignment._count.orderItems > 0
+  )
+
+  const hasPurchases = product.productVariantAssignments.some(
+    (assignment: any) => assignment._count.purchases > 0
+  )
+
+  if (hasOrders) {
+    restrictions.push(
+      "Product code cannot be changed due to existing orders"
+    )
+    restrictions.push(
+      "Variant structure cannot be changed due to existing orders"
+    )
+  }
+
+  if (hasPurchases) {
+    restrictions.push("Buy price history is preserved for accounting")
+  }
+
+  if (hasStockMovements) {
+    restrictions.push(
+      "Some variant changes restricted due to stock movements"
+    )
+  }
+
+  return {
+    canEdit: true,
+    canDelete: !hasAnyRelations,
+    canChangeCode: !hasOrders,
+    canChangeVariantType: !hasOrders,
+    canChangePrices: {
+      buyPrice: true,
+      sellingPrice: true,
+      posPrice: true,
+      wareHousePrice: true,
+    },
+    restrictions,
+    hasRelations: hasAnyRelations,
+    relationSummary: {
+      orders: hasOrders,
+      purchases: hasPurchases,
+      stockMovements: hasStockMovements,
+    },
+  }
 }
 
 /**
@@ -183,7 +172,6 @@ export async function getProductFormOptions() {
             orderBy: { name: "asc" },
           }),
 
-          // Get providers (users with provider roles)
           db.user.findMany({
             where: {
               userRoles: {
@@ -203,7 +191,6 @@ export async function getProductFormOptions() {
             orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
           }),
 
-          // Get sellers (users with seller dashboard access)
           db.user.findMany({
             where: {
               userRoles: {
@@ -229,7 +216,6 @@ export async function getProductFormOptions() {
             orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
           }),
 
-          // Variant option lookups reused by the inline creator
           Promise.all([
             db.colorVariant.findMany({
               orderBy: { name: "asc" },
@@ -262,7 +248,7 @@ export async function getProductFormOptions() {
     ["product-form-options"],
     {
       tags: ["product-form-options"],
-      revalidate: 3600, // 1 hour
+      revalidate: 3600,
     }
   )()
 }
@@ -318,7 +304,7 @@ export async function checkVariantAssignmentDeletion(assignmentId: number) {
     [`variant-assignment-deletion-${assignmentId}`],
     {
       tags: [`variant-assignment-${assignmentId}`],
-      revalidate: 60, // 1 minute for safety checks
+      revalidate: 60,
     }
   )()
 }
@@ -392,42 +378,32 @@ export async function getEditValidationContext(
 ): Promise<EditValidationContext | null> {
   await requirePermission("products:view")
 
-  return await unstable_cache(
-    async () => {
-      const product = await getProductForEdit(productId)
+  const product = await getProductForEdit(productId)
 
-      if (!product) {
-        return null
-      }
+  if (!product) {
+    return null
+  }
 
-      // Check if product has any business relationships that restrict editing
-      const hasOrders = product.productVariantAssignments.some(
-        (assignment: any) => assignment._count.orderItems > 0
-      )
+  const hasOrders = product.productVariantAssignments.some(
+    (assignment: any) => assignment._count.orderItems > 0
+  )
 
-      const hasPurchases = product.productVariantAssignments.some(
-        (assignment: any) => assignment._count.purchases > 0
-      )
+  const hasPurchases = product.productVariantAssignments.some(
+    (assignment: any) => assignment._count.purchases > 0
+  )
 
-      const hasStockMovements = product.productVariantAssignments.some(
-        (assignment: any) => assignment._count.stockMovements > 0
-      )
+  const hasStockMovements = product.productVariantAssignments.some(
+    (assignment: any) => assignment._count.stockMovements > 0
+  )
 
-      return {
-        originalProduct: product,
-        hasOrders,
-        hasPurchases,
-        hasStockMovements,
-        canChangeCode: !hasOrders,
-        canChangeVariantType: !hasOrders,
-      }
-    },
-    [`edit-validation-context-${productId}`],
-    {
-      tags: [`product-${productId}`],
-      revalidate: 300,
-    }
-  )()
+  return {
+    originalProduct: product,
+    hasOrders,
+    hasPurchases,
+    hasStockMovements,
+    canChangeCode: !hasOrders,
+    canChangeVariantType: !hasOrders,
+  }
 }
 
 /**
@@ -439,11 +415,8 @@ export async function checkVariantDeletionSafety(assignmentId: number) {
   return await checkVariantAssignmentDeletion(assignmentId)
 }
 
-// Get product variants filtered by variant type (matching creation form logic)
 export async function getProductVariantsByType(variantType: string) {
   await requirePermission("products:view")
-
-  noStore()
 
   try {
     let whereClause: any = {}
@@ -465,7 +438,6 @@ export async function getProductVariantsByType(variantType: string) {
         }
         break
       default:
-        // Return all variants for unknown types
         whereClause = {}
     }
 

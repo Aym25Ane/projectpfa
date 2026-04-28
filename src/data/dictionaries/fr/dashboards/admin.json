@@ -389,7 +389,8 @@
           "codeLabel": "Code produit",
           "codePlaceholder": "Code produit",
           "protectedBadge": "Protégé",
-          "codeLockedDescription": "Le code ne peut pas être modifié en raison de commandes existantes."
+          "codeLockedDescription": "Le code ne peut pas être modifié en raison de commandes existantes.",
+          "variantTypeLockedDescription": "Le type de variante ne peut pas être modifié car ce produit a des variantes attribuées. Supprimez toutes les variantes d'abord."
         },
         "media": {
           "imagesDescription": "Téléchargez au moins une image du produit. Maximum 10 Mo par image.",
@@ -481,6 +482,10 @@
             "fetchError": "Échec du chargement des variantes disponibles",
             "unexpectedError": "Une erreur inattendue s'est produite"
           }
+        },
+        "tabs": {
+          "product": "Détails du produit",
+          "variants": "Gestion des variantes"
         }
       }
     },

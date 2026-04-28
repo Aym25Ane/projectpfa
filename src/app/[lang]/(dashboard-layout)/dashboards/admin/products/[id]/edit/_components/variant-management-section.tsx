@@ -14,6 +14,8 @@ import {
   Trash2,
 } from "lucide-react"
 
+import { VariantType } from "@prisma/client"
+
 import type { AdminDashboardDictionary, LocaleType } from "@/types"
 import type { ProductWithRelations } from "../types"
 
@@ -29,6 +31,13 @@ import {
 } from "@/components/ui/card"
 import { MultiSelect } from "@/components/ui/multi-select"
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
   Table,
   TableBody,
   TableCell,
@@ -41,26 +50,39 @@ import {
   getAvailableVariantsAction,
   removeVariantFromProductAction,
   toggleVariantActiveAction,
+  updateProductVariantType,
 } from "../_lib/actions"
 
 interface VariantManagementSectionProps {
   product: ProductWithRelations
-  onVariantsChange: () => void // Callback to refresh parent form
+  variantType?: string
+  onVariantsChange: () => void
   dictionary: AdminDashboardDictionary["products"]
   locale: LocaleType
 }
 
 export function VariantManagementSection({
   product,
+  variantType: variantTypeProp,
   onVariantsChange,
   dictionary,
 }: VariantManagementSectionProps) {
   const [isPending, startTransition] = useTransition()
+  const [isUpdatingType, startUpdateTypeTransition] = useTransition()
+  const [localVariantType, setLocalVariantType] = useState(
+    variantTypeProp ?? (product.variantType as string)
+  )
+
+  useEffect(() => {
+    setLocalVariantType(variantTypeProp ?? (product.variantType as string))
+  }, [variantTypeProp, product.variantType])
   const [availableVariants, setAvailableVariants] = useState<any[]>([])
   const [selectedNewVariants, setSelectedNewVariants] = useState<string[]>([])
   const [loadingAvailable, setLoadingAvailable] = useState(false)
   const [showAddSection, setShowAddSection] = useState(false)
   const vmDict = dictionary.edit.variantManagement
+  const createDict = dictionary.create
+  const editDict = dictionary.edit
   const formatCountMessage = (template: string, count: number) =>
     template.replace("{count}", count.toString())
 
@@ -89,15 +111,18 @@ export function VariantManagementSection({
     })
   )
 
+  const canChangeVariantType = currentVariants.length === 0
+
   const safeToDeleteCount = currentVariants.filter((v) => v.canDelete).length
   const protectedCount = currentVariants.filter((v) => !v.canDelete).length
 
-  // Fetch available variants that can be added (not already assigned)
+  const activeVariantType = localVariantType
+
   const fetchAvailableVariants = useCallback(async () => {
     setLoadingAvailable(true)
     try {
       const result = await getAvailableVariantsAction({
-        variantType: product.variantType,
+        variantType: activeVariantType,
         excludeProductId: product.id,
       })
 
@@ -114,7 +139,7 @@ export function VariantManagementSection({
     } finally {
       setLoadingAvailable(false)
     }
-  }, [product.variantType, product.id, vmDict.toasts.fetchError])
+  }, [activeVariantType, product.id, vmDict.toasts.fetchError])
 
   // Load available variants on mount
   useEffect(() => {
@@ -286,8 +311,76 @@ export function VariantManagementSection({
     return items.length > 0 ? items.join(", ") : vmDict.relationLabels.none
   }
 
+  const handleVariantTypeChange = (newType: string) => {
+    startUpdateTypeTransition(async () => {
+      const result = await updateProductVariantType({
+        productId: product.id,
+        variantType: newType,
+      })
+
+      if (result.success) {
+        setLocalVariantType(newType)
+        toast.success(result.message)
+        onVariantsChange()
+      } else {
+        toast.error(result.error)
+      }
+    })
+  }
+
   return (
     <div className="space-y-6">
+      {/* Variant Type Selector */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            {createDict.settings.variantTypeLabel}
+            {!canChangeVariantType && (
+              <Badge variant="secondary" className="text-xs">
+                <Shield className="h-3 w-3 mr-1" />
+                {editDict.basicInfo.protectedBadge}
+              </Badge>
+            )}
+          </CardTitle>
+          {!canChangeVariantType && (
+            <CardDescription className="text-amber-600">
+              {editDict.basicInfo.variantTypeLockedDescription}
+            </CardDescription>
+          )}
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-4">
+            <Select
+              value={localVariantType}
+              onValueChange={handleVariantTypeChange}
+              disabled={!canChangeVariantType || isUpdatingType}
+            >
+              <SelectTrigger className="w-64">
+                {isUpdatingType ? (
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Updating...</span>
+                  </div>
+                ) : (
+                  <SelectValue />
+                )}
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={VariantType.NONE}>
+                  {createDict.settings.variantTypes.none}
+                </SelectItem>
+                <SelectItem value={VariantType.COLOR_SIZE}>
+                  {createDict.settings.variantTypes.colorSize}
+                </SelectItem>
+                <SelectItem value={VariantType.CUSTOM}>
+                  {createDict.settings.variantTypes.custom}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Summary Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-blue-50 dark:bg-blue-950 p-4 rounded-lg">

@@ -389,7 +389,8 @@
           "codeLabel": "Product Code",
           "codePlaceholder": "Product code",
           "protectedBadge": "Protected",
-          "codeLockedDescription": "Code cannot be changed due to existing orders."
+          "codeLockedDescription": "Code cannot be changed due to existing orders.",
+          "variantTypeLockedDescription": "Variant type cannot be changed because this product has variants assigned. Remove all variants first."
         },
         "media": {
           "imagesDescription": "Upload at least one product image. Maximum 10MB per image.",
@@ -481,6 +482,10 @@
             "fetchError": "Failed to fetch available variants",
             "unexpectedError": "An unexpected error occurred"
           }
+        },
+        "tabs": {
+          "product": "Product Details",
+          "variants": "Variant Management"
         }
       }
     },

@@ -1,10 +1,14 @@
 "use client"
 
+import { useRouter } from "next/navigation"
+
 import type { AdminDashboardDictionary, LocaleType } from "@/types"
 import type { ProductFormOptions, ProductWithRelations } from "../types"
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+
 import { EditProductForm } from "./edit-product-form"
-import { VariantManagementPanel } from "./variant-management-panel"
+import { VariantManagementSection } from "./variant-management-section"
 
 interface EditProductPageContentProps {
   product: ProductWithRelations
@@ -19,26 +23,38 @@ export function EditProductPageContent({
   dictionary,
   locale,
 }: EditProductPageContentProps) {
+  const router = useRouter()
+  const tabsDict = dictionary.edit.tabs ?? {
+    product: "Product Details",
+    variants: "Variant Management",
+  }
+
   return (
     <section className="container p-4">
-      {/* Product Edit Section */}
-      <div className="space-y-4">
-        <EditProductForm
-          product={product}
-          options={options}
-          dictionary={dictionary}
-          locale={locale}
-        />
-      </div>
+      <Tabs defaultValue="product" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="product">{tabsDict.product}</TabsTrigger>
+          <TabsTrigger value="variants">{tabsDict.variants}</TabsTrigger>
+        </TabsList>
 
-      {/* Variant Management Section */}
-      <div className="pt-6">
-        <VariantManagementPanel
-          options={options}
-          dictionary={dictionary}
-          locale={locale}
-        />
-      </div>
+        <TabsContent value="product">
+          <EditProductForm
+            product={product}
+            options={options}
+            dictionary={dictionary}
+            locale={locale}
+          />
+        </TabsContent>
+
+        <TabsContent value="variants">
+          <VariantManagementSection
+            product={product}
+            onVariantsChange={() => router.refresh()}
+            dictionary={dictionary}
+            locale={locale}
+          />
+        </TabsContent>
+      </Tabs>
     </section>
   )
 }

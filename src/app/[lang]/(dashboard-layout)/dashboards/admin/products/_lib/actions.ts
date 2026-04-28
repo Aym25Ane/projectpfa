@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidateTag } from "next/cache"
+import { UTApi } from "uploadthing/server"
 import { z } from "zod"
 
 import type {
@@ -46,19 +47,39 @@ function sanitizeProductIds(ids: number[]) {
   )
 }
 
+function extractUploadThingKeys(urls: string[]): string[] {
+  return urls
+    .map((url) => {
+      try {
+        const u = new URL(url)
+        const match = u.pathname.match(/^\/f\/(.+)$/)
+        return match ? match[1] : null
+      } catch {
+        return null
+      }
+    })
+    .filter((k): k is string => k !== null)
+}
+
+async function deleteUploadThingFiles(urls: string[]) {
+  const keys = extractUploadThingKeys(urls)
+  if (keys.length === 0) return
+  try {
+    const utapi = new UTApi()
+    await utapi.deleteFiles(keys)
+  } catch (error) {
+    console.error("Failed to delete files from UploadThing:", error)
+  }
+}
+
 function buildProductBlockingReasons(impact: ProductDeletionImpact): string[] {
   const reasons: string[] = []
 
-  if (impact.dependencies.variantAssignments > 0) {
-    reasons.push(
-      `${impact.dependencies.variantAssignments} variant assignment row(s)`
-    )
+  if (impact.dependencies.purchases > 0) {
+    reasons.push(`${impact.dependencies.purchases} purchase row(s)`)
   }
   if (impact.dependencies.orderItems > 0) {
     reasons.push(`${impact.dependencies.orderItems} order item row(s)`)
-  }
-  if (impact.dependencies.purchases > 0) {
-    reasons.push(`${impact.dependencies.purchases} purchase row(s)`)
   }
   if (impact.dependencies.posSaleItems > 0) {
     reasons.push(`${impact.dependencies.posSaleItems} POS sale item row(s)`)
@@ -67,26 +88,6 @@ function buildProductBlockingReasons(impact: ProductDeletionImpact): string[] {
     reasons.push(
       `${impact.dependencies.posCartHoldItems} POS cart-hold item row(s)`
     )
-  }
-  if (impact.dependencies.reminderSelections > 0) {
-    reasons.push(
-      `${impact.dependencies.reminderSelections} reminder selection row(s)`
-    )
-  }
-  if (impact.dependencies.barcodes > 0) {
-    reasons.push(`${impact.dependencies.barcodes} barcode row(s)`)
-  }
-  if (impact.dependencies.sellerPrices > 0) {
-    reasons.push(`${impact.dependencies.sellerPrices} seller price row(s)`)
-  }
-  if (impact.dependencies.reactions > 0) {
-    reasons.push(`${impact.dependencies.reactions} reaction row(s)`)
-  }
-  if (impact.dependencies.comments > 0) {
-    reasons.push(`${impact.dependencies.comments} comment row(s)`)
-  }
-  if (impact.dependencies.trendingScores > 0) {
-    reasons.push(`${impact.dependencies.trendingScores} trending score row(s)`)
   }
 
   return reasons
@@ -422,25 +423,51 @@ export async function deleteProducts(input: DeleteProductsSchema) {
 
       return {
         data: null,
-        error: `Hard delete is blocked for non-empty products. Archive instead. ${preview}${suffix}`,
+        error: `Cannot delete: products have existing purchases or orders. ${preview}${suffix}`,
         success: null,
       }
     }
 
-    const deletedProducts = await db.product.deleteMany({
-      where: {
-        id: {
-          in: ids,
+    const products = await db.product.findMany({
+      where: { id: { in: ids } },
+      select: {
+        id: true,
+        images: true,
+        video: true,
+        productVariantAssignments: {
+          select: { id: true },
         },
       },
     })
 
+    const allMediaUrls = products.flatMap((p) => [
+      ...p.images,
+      ...(p.video ? [p.video] : []),
+    ])
+
+    const allAssignmentIds = products.flatMap((p) =>
+      p.productVariantAssignments.map((a) => a.id)
+    )
+
+    if (allAssignmentIds.length > 0) {
+      await db.barcode.deleteMany({
+        where: { productVariantAssignmentId: { in: allAssignmentIds } },
+      })
+    }
+
+    await db.product.deleteMany({
+      where: { id: { in: ids } },
+    })
+
+    await deleteUploadThingFiles(allMediaUrls)
+
     revalidateTag("products")
+    revalidateTag("product-status-counts")
 
     return {
       data: null,
       error: null,
-      success: `Deleted ${deletedProducts.count} product(s)`,
+      success: `Deleted ${ids.length} product(s)`,
     }
   } catch (error) {
     console.error("Error deleting products:", error)
