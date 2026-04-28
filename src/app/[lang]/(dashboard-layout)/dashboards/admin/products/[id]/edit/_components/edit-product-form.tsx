@@ -79,6 +79,39 @@ type FormData = {
   specialSellerPricing: SpecialSellerPricingInput[]
 }
 
+const FIELD_ANCHOR_MAP: Record<string, string> = {
+  name: "basic-info",
+  code: "basic-info",
+  providerId: "basic-info",
+  categoryId: "basic-info",
+  ratingStars: "basic-info",
+  variantType: "basic-info",
+  buyPrice: "pricing",
+  sellingPrice: "pricing",
+  oldPrice: "pricing",
+  posPrice: "pricing",
+  wareHousePrice: "pricing",
+  specialSellerPricing: "pricing",
+  images: "media",
+  video: "media",
+  description: "description",
+  minimumSellerType: "settings",
+  isPublic: "settings",
+  allowedSellerIds: "settings",
+}
+
+function scrollToFirstError(fieldName: string) {
+  const section = FIELD_ANCHOR_MAP[fieldName] ?? fieldName
+  const anchor = document.querySelector(`[data-error-anchor="${section}"]`)
+  if (anchor) {
+    anchor.scrollIntoView({ behavior: "smooth", block: "start" })
+    const element = anchor.querySelector("input, select, textarea")
+    if (element instanceof HTMLElement) {
+      element.focus({ preventScroll: true })
+    }
+  }
+}
+
 export function EditProductForm({
   product,
   options,
@@ -277,10 +310,28 @@ export function EditProductForm({
       )}
 
       <FormProvider {...methods}>
-        <form onSubmit={methods.handleSubmit(onSubmit)} className="space-y-6">
+        <form
+          onSubmit={(e) => {
+            methods.handleSubmit(onSubmit, (errors) => {
+              const firstKey = Object.keys(errors)[0]
+              if (firstKey) {
+                const firstError = errors[firstKey as keyof typeof errors]
+                const message =
+                  firstError && typeof firstError === "object" && "message" in firstError
+                    ? String(firstError.message)
+                    : createDict.toasts.validationFailed
+                toast.error(message)
+                scrollToFirstError(firstKey)
+              } else {
+                toast.error(createDict.toasts.validationFailed)
+              }
+            })(e)
+          }}
+          className="space-y-6"
+        >
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Basic Information */}
-            <Card>
+            <Card data-error-anchor="basic-info">
               <CardHeader>
                 <CardTitle>{createDict.basicInfo.title}</CardTitle>
                 <CardDescription>
@@ -495,7 +546,7 @@ export function EditProductForm({
             </Card>
 
             {/* Pricing Information */}
-            <Card>
+            <Card data-error-anchor="pricing">
               <CardHeader>
                 <CardTitle>{createDict.pricing.title}</CardTitle>
                 <CardDescription>
@@ -834,7 +885,7 @@ export function EditProductForm({
           </div>
 
           {/* Media Upload */}
-          <Card>
+          <Card data-error-anchor="media">
             <CardHeader>
               <CardTitle>{createDict.media.title}</CardTitle>
               <CardDescription>{createDict.media.description}</CardDescription>
@@ -889,7 +940,7 @@ export function EditProductForm({
           </Card>
 
           {/* Product Description */}
-          <Card>
+          <Card data-error-anchor="description">
             <CardHeader>
               <CardTitle>{descriptionCardDict.title}</CardTitle>
               <CardDescription>
@@ -919,7 +970,7 @@ export function EditProductForm({
           </Card>
 
           {/* Access Control */}
-          <Card>
+          <Card data-error-anchor="settings">
             <CardHeader>
               <CardTitle>{createDict.settings.title}</CardTitle>
               <CardDescription>
@@ -1026,16 +1077,7 @@ export function EditProductForm({
             </CardContent>
           </Card>
 
-          {/* Product Variants Management */}
-          <VariantManagementSection
-            product={product}
-            onVariantsChange={() => window.location.reload()}
-            dictionary={dictionary}
-            locale={locale}
-          />
-
-          {/* Submit Button */}
-          <div className="flex justify-end pt-6">
+          <div className="flex justify-end">
             <Button type="submit" size="lg" disabled={isPending}>
               {isPending ? (
                 <>
@@ -1047,6 +1089,14 @@ export function EditProductForm({
               )}
             </Button>
           </div>
+
+          {/* Product Variants Management */}
+          <VariantManagementSection
+            product={product}
+            onVariantsChange={() => window.location.reload()}
+            dictionary={dictionary}
+            locale={locale}
+          />
         </form>
       </FormProvider>
     </>
