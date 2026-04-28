@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState, useTransition } from "react"
+import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { SellerType, VariantType } from "@prisma/client"
@@ -9,7 +9,6 @@ import {
   useFieldArray,
   useForm,
 } from "react-hook-form"
-import type { FieldErrors } from "react-hook-form"
 import { toast } from "sonner"
 import { Loader2, RefreshCw, X } from "lucide-react"
 
@@ -59,11 +58,6 @@ interface ProductCreateFormProps {
   locale: LocaleType
 }
 
-interface ErrorSummaryItem {
-  field: string
-  message: string
-}
-
 const FIELD_ANCHOR_MAP: Record<string, string> = {
   name: "basic-info",
   code: "basic-info",
@@ -84,50 +78,6 @@ const FIELD_ANCHOR_MAP: Record<string, string> = {
   isPublic: "settings",
   allowedSellerIds: "visibility",
   productVariantIds: "variants",
-}
-
-function collectErrorSummary(
-  errors: FieldErrors<CreateProductInput>
-): ErrorSummaryItem[] {
-  const items: ErrorSummaryItem[] = []
-  const seen = new Set<string>()
-
-  const walk = (node: unknown, path: string[] = []) => {
-    if (!node || typeof node !== "object") {
-      return
-    }
-
-    const withMessage = node as { message?: unknown }
-    if (typeof withMessage.message === "string" && path.length > 0) {
-      const field = path[0]
-      if (!seen.has(field)) {
-        seen.add(field)
-        items.push({
-          field,
-          message: withMessage.message,
-        })
-      }
-      return
-    }
-
-    if (Array.isArray(node)) {
-      node.forEach((child, index) => {
-        walk(child, [...path, index.toString()])
-      })
-      return
-    }
-
-    Object.entries(node).forEach(([key, value]) => {
-      if (key === "ref" || key === "type" || key === "types") {
-        return
-      }
-
-      walk(value, [...path, key])
-    })
-  }
-
-  walk(errors)
-  return items
 }
 
 export default function ProductCreateForm({
@@ -292,11 +242,6 @@ export default function ProductCreateForm({
     }
   }
 
-  const errorSummary = useMemo(
-    () => collectErrorSummary(methods.formState.errors),
-    [methods.formState.errors]
-  )
-
   const onSubmit = async (data: CreateProductInput) => {
     startTransition(async () => {
       try {
@@ -393,12 +338,15 @@ export default function ProductCreateForm({
         <form
           onSubmit={(e) => {
             methods.handleSubmit(onSubmit, (errors) => {
-              const summary = collectErrorSummary(errors)
-              const firstError = summary[0]
-
-              if (firstError) {
-                toast.error(firstError.message)
-                scrollToFirstError(firstError.field)
+              const firstKey = Object.keys(errors)[0]
+              if (firstKey) {
+                const firstError = errors[firstKey as keyof typeof errors]
+                const message =
+                  firstError && typeof firstError === "object" && "message" in firstError
+                    ? String(firstError.message)
+                    : dictionary.toasts.validationFailed
+                toast.error(message)
+                scrollToFirstError(firstKey)
               } else {
                 toast.error(dictionary.toasts.validationFailed)
               }
@@ -406,26 +354,6 @@ export default function ProductCreateForm({
           }}
           className="space-y-6"
         >
-          {errorSummary.length > 0 && (
-            <Card className="border-red-500/40" data-error-anchor="form-error-summary">
-              <CardHeader>
-                <CardTitle className="text-red-600">
-                  {dictionary.toasts.validationFailed}
-                </CardTitle>
-                <CardDescription>
-                  Please fix the following fields before creating the product.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ul className="list-disc pl-5 space-y-1 text-sm text-red-700">
-                  {errorSummary.map((item) => (
-                    <li key={`${item.field}-${item.message}`}>{item.message}</li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          )}
-
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Basic Information */}
             <Card data-error-anchor="basic-info">
