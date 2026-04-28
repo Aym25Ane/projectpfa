@@ -1,10 +1,15 @@
 "use client"
 
-import { useEffect, useState, useTransition } from "react"
+import { useEffect, useMemo, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { SellerType, VariantType } from "@prisma/client"
-import { FormProvider, useFieldArray, useForm } from "react-hook-form"
+import {
+  FormProvider,
+  useFieldArray,
+  useForm,
+} from "react-hook-form"
+import type { FieldErrors } from "react-hook-form"
 import { toast } from "sonner"
 import { Loader2, RefreshCw, X } from "lucide-react"
 
@@ -52,6 +57,77 @@ interface ProductCreateFormProps {
   options: ProductFormOptions
   dictionary: AdminDashboardDictionary["products"]["create"]
   locale: LocaleType
+}
+
+interface ErrorSummaryItem {
+  field: string
+  message: string
+}
+
+const FIELD_ANCHOR_MAP: Record<string, string> = {
+  name: "basic-info",
+  code: "basic-info",
+  providerId: "basic-info",
+  categoryId: "basic-info",
+  ratingStars: "basic-info",
+  description: "basic-info",
+  buyPrice: "pricing",
+  sellingPrice: "pricing",
+  oldPrice: "pricing",
+  posPrice: "pricing",
+  wareHousePrice: "pricing",
+  specialSellerPricing: "pricing",
+  images: "media",
+  video: "media",
+  minimumSellerType: "settings",
+  variantType: "settings",
+  isPublic: "settings",
+  allowedSellerIds: "visibility",
+  productVariantIds: "variants",
+}
+
+function collectErrorSummary(
+  errors: FieldErrors<CreateProductInput>
+): ErrorSummaryItem[] {
+  const items: ErrorSummaryItem[] = []
+  const seen = new Set<string>()
+
+  const walk = (node: unknown, path: string[] = []) => {
+    if (!node || typeof node !== "object") {
+      return
+    }
+
+    const withMessage = node as { message?: unknown }
+    if (typeof withMessage.message === "string" && path.length > 0) {
+      const field = path[0]
+      if (!seen.has(field)) {
+        seen.add(field)
+        items.push({
+          field,
+          message: withMessage.message,
+        })
+      }
+      return
+    }
+
+    if (Array.isArray(node)) {
+      node.forEach((child, index) => {
+        walk(child, [...path, index.toString()])
+      })
+      return
+    }
+
+    Object.entries(node).forEach(([key, value]) => {
+      if (key === "ref" || key === "type" || key === "types") {
+        return
+      }
+
+      walk(value, [...path, key])
+    })
+  }
+
+  walk(errors)
+  return items
 }
 
 export default function ProductCreateForm({
@@ -192,34 +268,39 @@ export default function ProductCreateForm({
 
   const isPublic = methods.watch("isPublic")
 
-  const onSubmit = async (data: CreateProductInput) => {
-    console.log("=== FORM SUBMISSION DEBUG ===")
-    console.log("Form submission started with data:", data)
-    console.log("Selected variants:", selectedVariants)
-    console.log("Selected sellers:", selectedSellers)
-    console.log("Form validation state:", methods.formState.isValid)
-    console.log("Form errors:", methods.formState.errors)
-
-    // Check if form validation is passing
-    const validationResult = createProductSchemaRefined.safeParse(data)
-
-    if (!validationResult.success) {
-      console.log("=== VALIDATION ERRORS ===")
-      console.log(
-        "Validation failed with errors:",
-        validationResult.error.errors
-      )
-      toast.error(dictionary.toasts.validationFailed)
+  const scrollToFirstError = (fieldName?: string | null) => {
+    if (!fieldName) {
       return
     }
 
-    console.log("Validation passed, proceeding with submission")
+    const anchor = FIELD_ANCHOR_MAP[fieldName] ?? fieldName
 
+    const selector = [
+      `[data-error-anchor=\"${anchor}\"]`,
+      `[name=\"${fieldName}\"]`,
+      `[data-field=\"${fieldName}\"]`,
+    ].join(",")
+
+    const element = document.querySelector(selector)
+    if (!element) {
+      return
+    }
+
+    element.scrollIntoView({ behavior: "smooth", block: "center" })
+    if (element instanceof HTMLElement) {
+      element.focus({ preventScroll: true })
+    }
+  }
+
+  const errorSummary = useMemo(
+    () => collectErrorSummary(methods.formState.errors),
+    [methods.formState.errors]
+  )
+
+  const onSubmit = async (data: CreateProductInput) => {
     startTransition(async () => {
       try {
-        console.log("Submitting data:", data)
         const result = await createProductAction(data)
-        console.log("Action result:", result)
 
         if (result.success) {
           toast.success(
@@ -230,6 +311,14 @@ export default function ProductCreateForm({
             ensureLocalizedPathname("/dashboards/admin/products", locale)
           )
         } else {
+          if (result.error?.toLowerCase().includes("product code")) {
+            methods.setError("code", {
+              type: "server",
+              message: result.error,
+            })
+            scrollToFirstError("code")
+          }
+
           toast.error(result.error || dictionary.toasts.productCreatedError)
         }
       } catch (error) {
@@ -303,25 +392,43 @@ export default function ProductCreateForm({
       <FormProvider {...methods}>
         <form
           onSubmit={(e) => {
-            console.log("=== FORM SUBMISSION DEBUG ===")
-            console.log("Submit event fired")
-            console.log("Form validation state:", methods.formState.isValid)
-            console.log("Form errors:", methods.formState.errors)
-            console.log("Selected variants:", selectedVariants)
-            console.log("Selected sellers:", selectedSellers)
-            console.log("Form values:", methods.getValues())
-
-            // Call handleSubmit properly
             methods.handleSubmit(onSubmit, (errors) => {
-              console.log("=== VALIDATION ERRORS ===")
-              console.log("Validation failed with errors:", errors)
+              const summary = collectErrorSummary(errors)
+              const firstError = summary[0]
+
+              if (firstError) {
+                toast.error(firstError.message)
+                scrollToFirstError(firstError.field)
+              } else {
+                toast.error(dictionary.toasts.validationFailed)
+              }
             })(e)
           }}
           className="space-y-6"
         >
+          {errorSummary.length > 0 && (
+            <Card className="border-red-500/40" data-error-anchor="form-error-summary">
+              <CardHeader>
+                <CardTitle className="text-red-600">
+                  {dictionary.toasts.validationFailed}
+                </CardTitle>
+                <CardDescription>
+                  Please fix the following fields before creating the product.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="list-disc pl-5 space-y-1 text-sm text-red-700">
+                  {errorSummary.map((item) => (
+                    <li key={`${item.field}-${item.message}`}>{item.message}</li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Basic Information */}
-            <Card>
+            <Card data-error-anchor="basic-info">
               <CardHeader>
                 <CardTitle>{dictionary.basicInfo.title}</CardTitle>
                 <CardDescription>
@@ -355,6 +462,7 @@ export default function ProductCreateForm({
                         {dictionary.basicInfo.providerLabel}
                       </FormLabel>
                       <Select
+                        name={field.name}
                         value={field.value}
                         onValueChange={field.onChange}
                       >
@@ -390,6 +498,7 @@ export default function ProductCreateForm({
                         {dictionary.basicInfo.categoryLabel}
                       </FormLabel>
                       <Select
+                        name={field.name}
                         value={field.value.toString()}
                         onValueChange={(value) =>
                           field.onChange(Number.parseInt(value))
@@ -430,6 +539,7 @@ export default function ProductCreateForm({
                     <FormItem>
                       <FormLabel>{dictionary.basicInfo.ratingLabel}</FormLabel>
                       <Select
+                        name={field.name}
                         value={field.value.toString()}
                         onValueChange={(value) =>
                           field.onChange(Number.parseInt(value))
@@ -482,11 +592,18 @@ export default function ProductCreateForm({
                     </FormItem>
                   )}
                 />
+
+                <Input
+                  type="hidden"
+                  name="description"
+                  value={methods.watch("description") || ""}
+                  readOnly
+                />
               </CardContent>
             </Card>
 
             {/* Pricing */}
-            <Card>
+            <Card data-error-anchor="pricing">
               <CardHeader>
                 <CardTitle>{dictionary.pricing.title}</CardTitle>
                 <CardDescription>
@@ -560,6 +677,7 @@ export default function ProductCreateForm({
                       <FormLabel>{dictionary.pricing.oldPriceLabel}</FormLabel>
                       <FormControl>
                         <Input
+                          name={field.name}
                           type="number"
                           step="0.01"
                           placeholder={dictionary.pricing.oldPricePlaceholder}
@@ -774,7 +892,7 @@ export default function ProductCreateForm({
           </div>
 
           {/* Media */}
-          <Card>
+          <Card data-error-anchor="media">
             <CardHeader>
               <CardTitle>{dictionary.media.title}</CardTitle>
               <CardDescription>{dictionary.media.description}</CardDescription>
@@ -782,6 +900,12 @@ export default function ProductCreateForm({
             <CardContent>
               <div className="space-y-4">
                 <div>
+                  <Input
+                    type="hidden"
+                    name="images"
+                    value={methods.watch("images").length.toString()}
+                    readOnly
+                  />
                   <h3 className="text-lg font-semibold mb-4">
                     {dictionary.media.imagesHeading}
                   </h3>
@@ -796,6 +920,11 @@ export default function ProductCreateForm({
                     dictionary={dictionary.media}
                     locale={locale}
                   />
+                  {methods.formState.errors.images?.message ? (
+                    <p className="mt-2 text-sm font-medium text-destructive">
+                      {methods.formState.errors.images.message}
+                    </p>
+                  ) : null}
                 </div>
 
                 <div>
@@ -817,7 +946,7 @@ export default function ProductCreateForm({
           </Card>
 
           {/* Settings */}
-          <Card>
+          <Card data-error-anchor="settings">
             <CardHeader>
               <CardTitle>{dictionary.settings.title}</CardTitle>
               <CardDescription>
@@ -835,6 +964,7 @@ export default function ProductCreateForm({
                         {dictionary.settings.minimumSellerTypeLabel}
                       </FormLabel>
                       <Select
+                        name={field.name}
                         value={field.value}
                         onValueChange={field.onChange}
                       >
@@ -869,6 +999,7 @@ export default function ProductCreateForm({
                         {dictionary.settings.variantTypeLabel}
                       </FormLabel>
                       <Select
+                        name={field.name}
                         value={field.value}
                         onValueChange={field.onChange}
                       >
@@ -923,7 +1054,13 @@ export default function ProductCreateForm({
                 />
 
                 {!isPublic && (
-                  <div className="space-y-2">
+                  <div className="space-y-2" data-error-anchor="visibility">
+                    <Input
+                      type="hidden"
+                      name="allowedSellerIds"
+                      value={selectedSellers.join(",")}
+                      readOnly
+                    />
                     <FormLabel>
                       {dictionary.settings.allowedSellersLabel}
                     </FormLabel>
@@ -962,6 +1099,11 @@ export default function ProductCreateForm({
                         ))}
                       </div>
                     )}
+                    {methods.formState.errors.allowedSellerIds?.message ? (
+                      <p className="text-sm font-medium text-destructive">
+                        {methods.formState.errors.allowedSellerIds.message}
+                      </p>
+                    ) : null}
                   </div>
                 )}
               </div>
@@ -969,7 +1111,7 @@ export default function ProductCreateForm({
           </Card>
 
           {/* Product Variants */}
-          <Card>
+          <Card data-error-anchor="variants">
             <CardHeader>
               <CardTitle>{dictionary.variants.title}</CardTitle>
               <CardDescription>
@@ -1011,6 +1153,12 @@ export default function ProductCreateForm({
                 </div>
               ) : (
                 <>
+                  <Input
+                    type="hidden"
+                    name="productVariantIds"
+                    value={selectedVariants.join(",")}
+                    readOnly
+                  />
                   <MultiSelect
                     options={variantSelectOptions}
                     selected={selectedVariants.map(String)}
@@ -1120,6 +1268,12 @@ export default function ProductCreateForm({
                       </div>
                     </div>
                   )}
+
+                  {methods.formState.errors.productVariantIds?.message ? (
+                    <p className="text-sm font-medium text-destructive">
+                      {methods.formState.errors.productVariantIds.message}
+                    </p>
+                  ) : null}
                 </>
               )}
             </CardContent>
