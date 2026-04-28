@@ -1,5 +1,22 @@
 # LLM Wiki Log
 
+## [2026-04-28] fix | Stabilize product media previews (HEIC detection + UploadThing URL/caching hardening)
+
+- Investigated repeated broken-image previews in admin product media uploader despite successful UploadThing callbacks.
+- Confirmed root cause with file-signature probing: some files uploaded as `.jpg` / `image/jpeg` actually contain HEIC (`ftypheic`) payloads, which browsers often cannot decode.
+- Added in-browser HEIC normalization before compression/upload via `heic2any` in `src/utils/image-compression.ts`:
+  - detect HEIC/HEIF by MIME and binary signature,
+  - convert to JPEG before `browser-image-compression`,
+  - keep graceful fallback to original file if conversion fails.
+- Hardened upload preview behavior in `src/app/[lang]/(dashboard-layout)/dashboards/admin/products/new/_components/upload.tsx`:
+  - resilient preview-url lifecycle and stale cleanup,
+  - multi-source image fallback attempts (`preview`, `ufs/url`, canonical, cache-busted retry),
+  - deterministic broken-file UI state with actionable guidance for unsupported browser formats.
+- Kept UploadThing response handling aligned to `ufsUrl` in `src/app/api/uploadthing/core.ts` (deprecation-safe path).
+- Updated PWA runtime caching in `next.config.mjs` to avoid caching UploadThing image responses (`NetworkOnly` for `utfs.io` and `*.ufs.sh`) and added `*.ufs.sh` image remote pattern.
+- Added dedicated wiki note for this domain and linked from index:
+  - `llm-wiki/media-upload-reliability-notes.md`.
+
 ## [2026-04-26] feature | Unified city selection flow — admin/warehouse same as seller
 
 - Moved city selection from inline `CustomerInfoForm` to a separate step AFTER products/cart (same as seller step 3).

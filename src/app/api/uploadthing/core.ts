@@ -36,13 +36,15 @@ export const ourFileRouter = {
         console.log("Image upload complete for userId:", metadata.userId)
         console.log("Image file details:", {
           url: file.url,
+          ufsUrl: file.ufsUrl,
           name: file.name,
           size: file.size,
         })
 
         // Return the file information for the client (v7 format)
         return {
-          url: file.url,
+          url: file.ufsUrl,
+          ufsUrl: file.ufsUrl,
           name: file.name,
           size: file.size,
           key: file.key,
@@ -63,13 +65,15 @@ export const ourFileRouter = {
         console.log("Video upload complete for userId:", metadata.userId)
         console.log("Video file details:", {
           url: file.url,
+          ufsUrl: file.ufsUrl,
           name: file.name,
           size: file.size,
         })
 
         // Return the file information for the client (v7 format)
         return {
-          url: file.url,
+          url: file.ufsUrl,
+          ufsUrl: file.ufsUrl,
           name: file.name,
           size: file.size,
           key: file.key,

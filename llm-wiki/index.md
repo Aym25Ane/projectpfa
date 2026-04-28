@@ -21,6 +21,7 @@ Use this file as the entry point for agent sessions.
 - [Split Order Suggestion Plan](./split-order-suggestion-plan.md) - Plan for suggesting multi-warehouse split orders when no single warehouse can fulfill the full cart.
 - [Split Order Group Edit Plan](./split-order-group-edit-plan.md) - Full re-planning edit flow for split order groups with atomic replace and comprehensive test matrix.
 - [Unified Order Creation & Edit Plan](./unified-order-creation-edit-plan.md) - Plan to unify admin and seller order creation/edit into a single context-aware component, replacing ~2600 lines of duplicated admin code.
+- [Media Upload Reliability Notes](./media-upload-reliability-notes.md) - UploadThing + client compression reliability notes, HEIC root-cause findings, and low-cost mitigation path.
 - [Warehouse Deletion Safety Notes](./warehouse-deletion-safety-notes.md) - Archive-first warehouse lifecycle guardrails, dependency checks, and hard-delete gating.
 - [Delivery Company Lifecycle Safety Notes](./delivery-company-lifecycle-safety-notes.md) - Archive-first delivery-company lifecycle guardrails and hard-delete dependency gating.
 - [Product Lifecycle Safety Notes](./product-lifecycle-safety-notes.md) - Archive-first product lifecycle guardrails and hard-delete dependency gating.

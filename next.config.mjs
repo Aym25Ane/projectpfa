@@ -19,6 +19,12 @@ const nextConfig = {
         port: "",
         pathname: "/**",
       },
+      {
+        protocol: "https",
+        hostname: "**.ufs.sh",
+        port: "",
+        pathname: "/**",
+      },
     ],
   },
 
@@ -152,17 +158,10 @@ const withPWAConfig = withPWA({
       },
     },
     {
-      urlPattern: /^https:\/\/utfs\.io\/.*/i,
-      handler: "StaleWhileRevalidate",
+      urlPattern: /^https:\/\/(utfs\.io|.*\.ufs\.sh)\/.*/i,
+      handler: "NetworkOnly",
       options: {
-        cacheName: "uploadthing-images-cache",
-        expiration: {
-          maxEntries: 100,
-          maxAgeSeconds: 60 * 60 * 24 * 7, // <== 7 days
-        },
-        cacheableResponse: {
-          statuses: [0, 200],
-        },
+        cacheName: "uploadthing-images-network-only",
       },
     },
     {

@@ -17,21 +17,23 @@ export async function compressImage(
   file: File,
   options: CompressionOptions = {}
 ): Promise<File> {
+  const normalizedInputFile = await normalizeHeicIfNeeded(file)
+
   // Skip compression for non-image files
-  if (!file.type.startsWith("image/")) {
-    return file
+  if (!normalizedInputFile.type.startsWith("image/")) {
+    return normalizedInputFile
   }
 
   // Skip compression for already small files (< 100KB)
-  if (file.size < 100 * 1024) {
+  if (normalizedInputFile.size < 100 * 1024) {
     console.log(
-      `[ImageCompression] Skipping ${file.name} - already small (${formatFileSize(file.size)})`
+      `[ImageCompression] Skipping ${normalizedInputFile.name} - already small (${formatFileSize(normalizedInputFile.size)})`
     )
-    return file
+    return normalizedInputFile
   }
 
   const finalOptions = {
-    maxSizeMB: options.maxSizeMB ?? 0.5,
+    maxSizeMB: options.maxSizeMB ?? 0.7,
     maxWidthOrHeight: options.maxWidthOrHeight ?? 1200,
     useWebWorker: options.useWebWorker ?? true,
     fileType: options.fileType ?? ("image/webp" as const),
@@ -40,26 +42,57 @@ export async function compressImage(
   }
 
   try {
-    const compressedBlob = await imageCompression(file, finalOptions)
+    const compressedBlob = await imageCompression(normalizedInputFile, finalOptions)
+    const compressedFile = buildCompressedFile(
+      normalizedInputFile,
+      compressedBlob,
+      finalOptions.fileType
+    )
 
-    // Generate new filename with correct extension
-    const extension = finalOptions.fileType.split("/")[1]
-    const newName = file.name.replace(/\.[^/.]+$/, `.${extension}`)
-
-    const compressedFile = new File([compressedBlob], newName, {
-      type: finalOptions.fileType,
-    })
-
-    const savings = ((1 - compressedFile.size / file.size) * 100).toFixed(1)
+    const savings = (
+      (1 - compressedFile.size / normalizedInputFile.size) *
+      100
+    ).toFixed(1)
     console.log(
-      `[ImageCompression] ${file.name}: ${formatFileSize(file.size)} → ${formatFileSize(compressedFile.size)} (${savings}% saved)`
+      `[ImageCompression] ${normalizedInputFile.name}: ${formatFileSize(normalizedInputFile.size)} → ${formatFileSize(compressedFile.size)} (${savings}% saved)`
     )
 
     return compressedFile
-  } catch (error) {
-    console.error("[ImageCompression] Failed to compress:", file.name, error)
-    // Return original file if compression fails
-    return file
+  } catch (primaryError) {
+    try {
+      const fallbackOptions = {
+        ...finalOptions,
+        useWebWorker: false,
+      }
+
+      const compressedBlob = await imageCompression(
+        normalizedInputFile,
+        fallbackOptions
+      )
+      const compressedFile = buildCompressedFile(
+        normalizedInputFile,
+        compressedBlob,
+        fallbackOptions.fileType
+      )
+
+      const savings = (
+        (1 - compressedFile.size / normalizedInputFile.size) *
+        100
+      ).toFixed(1)
+      console.log(
+        `[ImageCompression] ${normalizedInputFile.name}: ${formatFileSize(normalizedInputFile.size)} → ${formatFileSize(compressedFile.size)} (${savings}% saved, worker fallback)`
+      )
+
+      return compressedFile
+    } catch (fallbackError) {
+      console.warn("[ImageCompression] Compression skipped:", file.name, {
+        type: file.type,
+        size: file.size,
+        primaryError: normalizeError(primaryError),
+        fallbackError: normalizeError(fallbackError),
+      })
+      return normalizedInputFile
+    }
   }
 }
 
@@ -70,9 +103,12 @@ export async function compressImages(
   files: File[],
   options: CompressionOptions = {}
 ): Promise<File[]> {
-  const results = await Promise.all(
-    files.map((file) => compressImage(file, options))
-  )
+  const results: File[] = []
+
+  for (const file of files) {
+    const compressed = await compressImage(file, options)
+    results.push(compressed)
+  }
 
   // Log total savings
   const originalTotal = files.reduce((sum, f) => sum + f.size, 0)
@@ -95,6 +131,98 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(2)} MB`
 }
 
+function buildCompressedFile(file: File, blob: Blob, fileType: string): File {
+  const extension = fileType.split("/")[1]
+  const newName = file.name.replace(/\.[^/.]+$/, `.${extension}`)
+
+  return new File([blob], newName, {
+    type: fileType,
+  })
+}
+
+function normalizeError(error: unknown): string {
+  if (error instanceof Error) {
+    return `${error.name}: ${error.message}`
+  }
+
+  try {
+    return JSON.stringify(error)
+  } catch {
+    return String(error)
+  }
+}
+
+const HEIF_BRANDS = new Set([
+  "heic",
+  "heix",
+  "hevc",
+  "hevx",
+  "mif1",
+  "msf1",
+])
+
+async function normalizeHeicIfNeeded(file: File): Promise<File> {
+  if (!(await isHeicOrHeif(file))) {
+    return file
+  }
+
+  try {
+    const { default: heic2any } = await import("heic2any")
+    const converted = await heic2any({
+      blob: file,
+      toType: "image/jpeg",
+      quality: 0.9,
+    })
+
+    const convertedBlob = Array.isArray(converted) ? converted[0] : converted
+    if (!convertedBlob) {
+      return file
+    }
+
+    const baseName = file.name.replace(/\.[^/.]+$/, "")
+    const convertedFile = new File([convertedBlob], `${baseName}.jpg`, {
+      type: "image/jpeg",
+    })
+
+    console.log(
+      `[ImageCompression] HEIC normalized: ${file.name} (${formatFileSize(file.size)}) → ${convertedFile.name} (${formatFileSize(convertedFile.size)})`
+    )
+
+    return convertedFile
+  } catch (error) {
+    console.warn("[ImageCompression] Failed HEIC normalization:", file.name, {
+      type: file.type,
+      error: normalizeError(error),
+    })
+    return file
+  }
+}
+
+async function isHeicOrHeif(file: File): Promise<boolean> {
+  const mime = file.type.toLowerCase()
+  if (mime === "image/heic" || mime === "image/heif") {
+    return true
+  }
+
+  if (!mime.startsWith("image/")) {
+    return false
+  }
+
+  try {
+    const header = new Uint8Array(await file.slice(0, 16).arrayBuffer())
+    if (header.length < 12) {
+      return false
+    }
+
+    const boxType = String.fromCharCode(...header.slice(4, 8)).toLowerCase()
+    const majorBrand = String.fromCharCode(...header.slice(8, 12)).toLowerCase()
+
+    return boxType === "ftyp" && HEIF_BRANDS.has(majorBrand)
+  } catch {
+    return false
+  }
+}
+
 /**
  * Preset configurations for different use cases
  */
@@ -108,7 +236,7 @@ export const compressionPresets = {
   },
   /** For product detail images */
   product: {
-    maxSizeMB: 0.5,
+    maxSizeMB: 0.7,
     maxWidthOrHeight: 1200,
     fileType: "image/webp" as const,
     initialQuality: 0.85,

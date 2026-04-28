@@ -1,7 +1,6 @@
 "use client"
 
-import { useCallback, useState } from "react"
-import Image from "next/image"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { compressImages, compressionPresets } from "@/utils/image-compression"
 import { UploadDropzone } from "@/utils/uploadthing"
 import { toast } from "sonner"
@@ -16,6 +15,48 @@ interface UploadedFile {
   url: string
   name: string
   key: string
+}
+
+interface UploadThingResponseFile {
+  url?: string
+  appUrl?: string
+  ufsUrl?: string
+  serverData?: {
+    url?: string
+    ufsUrl?: string
+  } | null
+  name: string
+  key: string
+  size: number
+}
+
+function getCanonicalUploadUrl(file: { key?: string; url?: string; ufsUrl?: string }) {
+  if (file.ufsUrl) {
+    return file.ufsUrl
+  }
+
+  if (file.key) {
+    return `https://utfs.io/f/${file.key}`
+  }
+
+  return file.url ?? ""
+}
+
+function withCacheBust(url: string) {
+  return `${url}${url.includes("?") ? "&" : "?"}__cb=${Date.now()}`
+}
+
+function getLikelyMimeTypeFromFileName(name: string): string | null {
+  const lowered = name.toLowerCase()
+
+  if (lowered.endsWith(".avif")) return "image/avif"
+  if (lowered.endsWith(".webp")) return "image/webp"
+  if (lowered.endsWith(".png")) return "image/png"
+  if (lowered.endsWith(".gif")) return "image/gif"
+  if (lowered.endsWith(".jpg") || lowered.endsWith(".jpeg")) return "image/jpeg"
+  if (lowered.endsWith(".heic") || lowered.endsWith(".heif")) return "image/heic"
+
+  return null
 }
 
 interface UploadComponentProps {
@@ -35,10 +76,87 @@ export default function UploadComponent({
 }: UploadComponentProps) {
   const [isUploading, setIsUploading] = useState(false)
   const [isCompressing, setIsCompressing] = useState(false)
+  const [previewUrlsByKey, setPreviewUrlsByKey] = useState<
+    Record<string, string>
+  >({})
+  const [deletingFileKeys, setDeletingFileKeys] = useState<Set<string>>(
+    () => new Set()
+  )
+  const [brokenImageKeys, setBrokenImageKeys] = useState<Set<string>>(
+    () => new Set()
+  )
+  const currentBatchPreviewUrlsRef = useRef<string[]>([])
+  const objectUrlsRef = useRef<Set<string>>(new Set())
 
   const isImageUpload = endpoint === "imageUploader"
   const maxFiles = isImageUpload ? 20 : 1
   const remainingSlots = maxFiles - value.length
+
+  const clearCurrentBatchPreviewUrls = useCallback((revoke: boolean) => {
+    if (revoke) {
+      for (const previewUrl of currentBatchPreviewUrlsRef.current) {
+        URL.revokeObjectURL(previewUrl)
+        objectUrlsRef.current.delete(previewUrl)
+      }
+    }
+
+    currentBatchPreviewUrlsRef.current = []
+  }, [])
+
+  useEffect(() => {
+    const objectUrls = objectUrlsRef.current
+
+    return () => {
+      for (const url of objectUrls) {
+        URL.revokeObjectURL(url)
+      }
+      objectUrls.clear()
+    }
+  }, [])
+
+  useEffect(() => {
+    const activeKeys = new Set(value.map((file) => file.key))
+
+    setPreviewUrlsByKey((prev) => {
+      const entries = Object.entries(prev)
+      if (entries.length === 0) {
+        return prev
+      }
+
+      const next: Record<string, string> = {}
+
+      for (const [key, previewUrl] of entries) {
+        if (activeKeys.has(key)) {
+          next[key] = previewUrl
+          continue
+        }
+
+        URL.revokeObjectURL(previewUrl)
+        objectUrlsRef.current.delete(previewUrl)
+      }
+
+      return next
+    })
+  }, [value])
+
+  useEffect(() => {
+    const activeKeys = new Set(value.map((file) => file.key || file.url))
+
+    setBrokenImageKeys((prev) => {
+      if (prev.size === 0) {
+        return prev
+      }
+
+      const next = new Set<string>()
+      for (const key of prev) {
+        if (activeKeys.has(key)) {
+          next.add(key)
+        }
+      }
+
+      return next.size === prev.size ? prev : next
+    })
+  }, [value])
 
   /**
    * Compress images before upload to reduce file size.
@@ -58,20 +176,44 @@ export default function UploadComponent({
           files,
           compressionPresets.product
         )
-        setIsCompressing(false)
+
+        clearCurrentBatchPreviewUrls(false)
+        const previewUrls: string[] = []
+
+        for (const file of compressedFiles) {
+          const previewUrl = URL.createObjectURL(file)
+          objectUrlsRef.current.add(previewUrl)
+          previewUrls.push(previewUrl)
+        }
+
+        currentBatchPreviewUrlsRef.current = previewUrls
+
         return compressedFiles
       } catch (error) {
         console.error("Image compression failed:", error)
-        setIsCompressing(false)
+
+        clearCurrentBatchPreviewUrls(false)
+        const previewUrls: string[] = []
+
+        for (const file of files) {
+          const previewUrl = URL.createObjectURL(file)
+          objectUrlsRef.current.add(previewUrl)
+          previewUrls.push(previewUrl)
+        }
+
+        currentBatchPreviewUrlsRef.current = previewUrls
+
         // Return original files if compression fails
         return files
+      } finally {
+        setIsCompressing(false)
       }
     },
-    [isImageUpload]
+    [isImageUpload, clearCurrentBatchPreviewUrls]
   )
 
   const handleClientUploadComplete = useCallback(
-    (res: Array<{ url: string; name: string; key: string; size: number }>) => {
+    (res: UploadThingResponseFile[]) => {
       setIsUploading(false)
       console.log("UploadThing client upload complete:", res)
 
@@ -81,11 +223,51 @@ export default function UploadComponent({
       }
 
       // Transform uploadthing response to our format
-      const uploadedFiles: UploadedFile[] = res.map((file) => ({
-        url: file.url,
-        name: file.name,
-        key: file.key,
-      }))
+      const uploadedFiles: UploadedFile[] = res
+        .map<UploadedFile | null>((file) => {
+          const resolvedUrl =
+            file.serverData?.ufsUrl ||
+            file.ufsUrl ||
+            file.serverData?.url ||
+            file.url ||
+            file.appUrl ||
+            getCanonicalUploadUrl({ key: file.key })
+
+          if (!resolvedUrl) {
+            console.warn("UploadThing response missing URL fields:", file)
+            return null
+          }
+
+          return {
+            url: resolvedUrl,
+            name: file.name,
+            key: file.key,
+          }
+        })
+        .filter((file): file is UploadedFile => file !== null)
+
+      const batchPreviewUrls = [...currentBatchPreviewUrlsRef.current]
+
+      if (isImageUpload) {
+        setPreviewUrlsByKey((prev) => {
+          const next = { ...prev }
+
+          uploadedFiles.forEach((file, index) => {
+            const previewUrl = batchPreviewUrls[index]
+            if (!previewUrl || !file.key) return
+            next[file.key] = previewUrl
+          })
+
+          return next
+        })
+      }
+
+      clearCurrentBatchPreviewUrls(false)
+
+      if (uploadedFiles.length === 0) {
+        toast.error(dictionary.uploadError.replace("{message}", "Missing uploaded file URL"))
+        return
+      }
 
       const newFiles = [...value, ...uploadedFiles]
 
@@ -96,12 +278,13 @@ export default function UploadComponent({
         dictionary.successUpload.replace("{count}", res.length.toString())
       )
     },
-    [value, onChange, dictionary]
+    [value, onChange, dictionary, isImageUpload, clearCurrentBatchPreviewUrls]
   )
 
   const handleUploadError = useCallback(
     (error: Error) => {
       setIsUploading(false)
+      clearCurrentBatchPreviewUrls(true)
       console.error("UploadThing error:", error)
       console.error("Error details:", {
         name: error.name,
@@ -122,14 +305,45 @@ export default function UploadComponent({
 
       toast.error(dictionary.uploadError.replace("{message}", errorMessage))
     },
-    [dictionary]
+    [dictionary, clearCurrentBatchPreviewUrls]
   )
 
   const removeFile = useCallback(
     async (indexToRemove: number) => {
       const fileToRemove = value[indexToRemove]
+      if (!fileToRemove) return
 
-      if (fileToRemove?.key) {
+      const previewUrl = previewUrlsByKey[fileToRemove.key]
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl)
+        objectUrlsRef.current.delete(previewUrl)
+        setPreviewUrlsByKey((prev) => {
+          const next = { ...prev }
+          delete next[fileToRemove.key]
+          return next
+        })
+      }
+
+      const fileKey = fileToRemove.key || fileToRemove.url
+      if (deletingFileKeys.has(fileKey)) return
+
+      setBrokenImageKeys((prev) => {
+        if (!prev.has(fileKey)) {
+          return prev
+        }
+
+        const next = new Set(prev)
+        next.delete(fileKey)
+        return next
+      })
+
+      setDeletingFileKeys((prev) => {
+        const next = new Set(prev)
+        next.add(fileKey)
+        return next
+      })
+
+      if (fileToRemove.key) {
         try {
           // Delete from UploadThing using the file key
           const response = await fetch("/api/uploadthing/delete", {
@@ -155,8 +369,14 @@ export default function UploadComponent({
       const newFiles = value.filter((_, index) => index !== indexToRemove)
       onChange?.(newFiles)
       toast.success(dictionary.fileRemoved)
+
+      setDeletingFileKeys((prev) => {
+        const next = new Set(prev)
+        next.delete(fileKey)
+        return next
+      })
     },
-    [value, onChange, dictionary]
+    [value, onChange, dictionary, deletingFileKeys, previewUrlsByKey]
   )
 
   return (
@@ -182,19 +402,85 @@ export default function UploadComponent({
       {value.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {value.map((file, index) => (
+            // Track loading state per file
+            // Keep key fallback for legacy values without a key
             <div
               key={file.key || file.url}
               className="relative group aspect-square"
             >
               {isImageUpload ? (
-                <Image
-                  src={file.url}
-                  alt={file.name}
-                  fill
-                  className="object-cover rounded-lg"
-                  loading="lazy"
-                  decoding="async"
-                />
+                brokenImageKeys.has(file.key || file.url) ? (
+                  <div className="w-full h-full rounded-lg border border-dashed border-red-500/60 bg-red-500/10 text-red-200 p-3 flex flex-col justify-center">
+                    <p className="text-xs font-semibold truncate" title={file.name}>
+                      {file.name}
+                    </p>
+                    <p className="mt-1 text-[11px] leading-4 text-red-200/90">
+                      {dictionary.uploadError.replace(
+                        "{message}",
+                        "This file format is not supported by this browser."
+                      )}
+                    </p>
+                    <p className="mt-1 text-[11px] text-red-200/80">
+                      {getLikelyMimeTypeFromFileName(file.name) === "image/heic"
+                        ? "Detected HEIC/HEIF content. Convert to JPG/PNG/WebP on device and re-upload."
+                        : "Try re-exporting as JPG/PNG/WebP and upload again."}
+                    </p>
+                  </div>
+                ) : (
+                  <img
+                    src={previewUrlsByKey[file.key] ?? file.url}
+                    alt={file.name}
+                    className="w-full h-full object-cover rounded-lg"
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    onError={(event) => {
+                      const attemptedRaw =
+                        event.currentTarget.dataset.attemptedSrcs
+                      const attempted = attemptedRaw
+                        ? new Set(attemptedRaw.split("||"))
+                        : new Set<string>()
+
+                      attempted.add(event.currentTarget.src)
+
+                      const previewUrl = previewUrlsByKey[file.key]
+                      const canonicalUrl = getCanonicalUploadUrl({
+                        key: file.key,
+                      })
+
+                      const candidates = [
+                        previewUrl,
+                        file.url,
+                        canonicalUrl,
+                        file.url ? withCacheBust(file.url) : "",
+                        canonicalUrl ? withCacheBust(canonicalUrl) : "",
+                      ].filter(Boolean)
+
+                      const nextSrc = candidates.find((candidate) => {
+                        return !attempted.has(candidate)
+                      })
+
+                      if (nextSrc) {
+                        attempted.add(nextSrc)
+                        event.currentTarget.dataset.attemptedSrcs =
+                          Array.from(attempted).join("||")
+                        event.currentTarget.src = nextSrc
+                        return
+                      }
+
+                      const fileKey = file.key || file.url
+                      setBrokenImageKeys((prev) => {
+                        if (prev.has(fileKey)) {
+                          return prev
+                        }
+
+                        const next = new Set(prev)
+                        next.add(fileKey)
+                        return next
+                      })
+                    }}
+                  />
+                )
               ) : (
                 <video
                   src={file.url}
@@ -206,10 +492,15 @@ export default function UploadComponent({
                 type="button"
                 variant="destructive"
                 size="icon"
-                className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute top-2 right-2"
                 onClick={() => removeFile(index)}
+                disabled={deletingFileKeys.has(file.key || file.url)}
               >
-                <X className="h-4 w-4" />
+                {deletingFileKeys.has(file.key || file.url) ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <X className="h-4 w-4" />
+                )}
               </Button>
             </div>
           ))}

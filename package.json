@@ -102,6 +102,7 @@
     "embla-carousel-autoplay": "8.5.1",
     "embla-carousel-react": "8.5.1",
     "emoji-picker-react": "4.12.2",
+    "heic2any": "^0.0.4",
     "html2canvas": "^1.4.1",
     "input-otp": "1.4.2",
     "ioredis": "^5.4.1",
