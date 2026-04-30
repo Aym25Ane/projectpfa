@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type { ColumnDef } from "@tanstack/react-table"
 import type { VariantWithCategory } from "../types"
 import { VariantCategory } from "../types"
@@ -31,15 +32,21 @@ import { DataTableColumnHeader } from "@/components/data-table/data-table-column
 
 interface GetColumnsProps {
   categoryCounts?: Record<string, number>
+  dictionary: DictionaryType["adminDashboard"]["variants"]
   onEdit?: (variant: VariantWithCategory) => void
   onDelete?: (variant: VariantWithCategory) => void
 }
 
 export function getColumns({
   categoryCounts = {},
+  dictionary,
   onEdit,
   onDelete,
-}: GetColumnsProps = {}): ColumnDef<VariantWithCategory>[] {
+}: GetColumnsProps): ColumnDef<VariantWithCategory>[] {
+  const dict = dictionary.table
+  const { actions } = dictionary
+  const categories = dict.categories
+
   return [
     {
       id: "select",
@@ -50,7 +57,7 @@ export function getColumns({
             (table.getIsSomePageRowsSelected() && "indeterminate")
           }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
+          aria-label={dict.filters.selectAllAriaLabel}
           className="translate-y-0.5"
         />
       ),
@@ -58,7 +65,7 @@ export function getColumns({
         <Checkbox
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
+          aria-label={dict.filters.selectRowAriaLabel}
           className="translate-y-0.5"
         />
       ),
@@ -69,7 +76,7 @@ export function getColumns({
       id: "search",
       accessorFn: (row) => `${row.name} ${row.category}`,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Variant" />
+        <DataTableColumnHeader column={column} title={dict.columns.variant} />
       ),
       cell: ({ row }) => {
         const variant = row.original
@@ -86,8 +93,8 @@ export function getColumns({
         )
       },
       meta: {
-        label: "Variant Name",
-        placeholder: "Search variants...",
+        label: dict.columns.variantName,
+        placeholder: dict.filters.searchPlaceholder,
         variant: "text",
         icon: Tag,
       },
@@ -98,23 +105,23 @@ export function getColumns({
       id: "category",
       accessorKey: "category",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Category" />
+        <DataTableColumnHeader column={column} title={dict.columns.category} />
       ),
       cell: ({ row }) => {
         const category = row.getValue("category") as VariantCategory
         const categoryConfig = {
           [VariantCategory.COLOR]: {
-            label: "Color",
+            label: categories.COLOR,
             variant: "default" as const,
             className: "bg-blue-50 text-blue-700 hover:bg-blue-100",
           },
           [VariantCategory.SIZE]: {
-            label: "Size",
+            label: categories.SIZE,
             variant: "secondary" as const,
             className: "bg-green-50 text-green-700 hover:bg-green-100",
           },
           [VariantCategory.CUSTOM]: {
-            label: "Custom",
+            label: categories.CUSTOM,
             variant: "outline" as const,
             className: "bg-purple-50 text-purple-700 hover:bg-purple-100",
           },
@@ -134,22 +141,21 @@ export function getColumns({
           : value === rowValue
       },
       meta: {
-        label: "Category",
+        label: dict.columns.category,
         variant: "multiSelect",
         options:
           Object.entries(categoryCounts).length > 0
             ? Object.entries(categoryCounts).map(([category, count]) => ({
                 label:
-                  category.charAt(0).toUpperCase() +
-                  category.slice(1).toLowerCase(),
+                  categories[category as keyof typeof categories] || category,
                 value: category,
                 count,
                 icon: Tag,
               }))
             : [
-                { label: "Color", value: "COLOR", icon: Palette },
-                { label: "Size", value: "SIZE", icon: Hash },
-                { label: "Custom", value: "CUSTOM", icon: Tag },
+                { label: categories.COLOR, value: "COLOR", icon: Palette },
+                { label: categories.SIZE, value: "SIZE", icon: Hash },
+                { label: categories.CUSTOM, value: "CUSTOM", icon: Tag },
               ],
         icon: Tag,
       },
@@ -160,12 +166,15 @@ export function getColumns({
     {
       accessorKey: "hexCode",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Color Value" />
+        <DataTableColumnHeader
+          column={column}
+          title={dict.columns.colorValue}
+        />
       ),
       cell: ({ row }) => {
         const variant = row.original
         if (variant.category !== VariantCategory.COLOR || !variant.hexCode) {
-          return <span className="text-muted-foreground">—</span>
+          return <span className="text-muted-foreground">&mdash;</span>
         }
         return (
           <div className="flex items-center gap-2">
@@ -183,7 +192,10 @@ export function getColumns({
     {
       accessorKey: "sortOrder",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Sort Order" />
+        <DataTableColumnHeader
+          column={column}
+          title={dict.columns.sortOrder}
+        />
       ),
       cell: ({ row }) => {
         const variant = row.original
@@ -191,7 +203,7 @@ export function getColumns({
           variant.category !== VariantCategory.SIZE ||
           variant.sortOrder === undefined
         ) {
-          return <span className="text-muted-foreground">—</span>
+          return <span className="text-muted-foreground">&mdash;</span>
         }
         return <span className="font-medium">{variant.sortOrder}</span>
       },
@@ -201,13 +213,19 @@ export function getColumns({
     {
       accessorKey: "_count.productVariants",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Products" />
+        <DataTableColumnHeader
+          column={column}
+          title={dict.columns.products}
+        />
       ),
       cell: ({ row }) => {
         const count = row.original._count?.productVariants || 0
         return (
           <span className="font-medium">
-            {count} {count === 1 ? "product" : "products"}
+            {count}{" "}
+            {count === 1
+              ? dict.columns.product
+              : dict.columns.productsPlural}
           </span>
         )
       },
@@ -218,14 +236,17 @@ export function getColumns({
       id: "createdAt",
       accessorKey: "createdAt",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Created At" />
+        <DataTableColumnHeader
+          column={column}
+          title={dict.columns.createdAt}
+        />
       ),
       cell: ({ row }) => {
         const date = row.getValue("createdAt") as Date
         return formatDate(date)
       },
       meta: {
-        label: "Created At",
+        label: dict.columns.createdAt,
         variant: "dateRange",
         icon: CalendarIcon,
       },
@@ -242,7 +263,7 @@ export function getColumns({
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button
-                aria-label="Open menu"
+                aria-label={actions.openMenu}
                 variant="ghost"
                 className="flex h-8 w-8 p-0 data-[state=open]:bg-muted"
               >
@@ -253,20 +274,18 @@ export function getColumns({
               <DropdownMenuItem
                 onSelect={(e) => {
                   e.preventDefault()
-                  // Use setTimeout to ensure dropdown closes before opening dialog
                   setTimeout(() => {
                     onEdit?.(variant)
                   }, 0)
                 }}
               >
                 <Edit2 className="mr-2 h-4 w-4" aria-hidden="true" />
-                Edit
+                {actions.edit}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onSelect={(e) => {
                   e.preventDefault()
-                  // Use setTimeout to ensure dropdown closes before opening dialog
                   setTimeout(() => {
                     onDelete?.(variant)
                   }, 0)
@@ -274,7 +293,7 @@ export function getColumns({
                 className="text-destructive focus:text-destructive"
               >
                 <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
-                Delete
+                {actions.delete}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

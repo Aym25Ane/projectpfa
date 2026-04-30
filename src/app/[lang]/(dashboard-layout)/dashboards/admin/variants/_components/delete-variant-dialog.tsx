@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { toast } from "sonner"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type { VariantWithCategory } from "../types"
 
 import {
@@ -23,6 +24,7 @@ interface DeleteVariantDialogProps {
   variant?: VariantWithCategory | null
   variants?: VariantWithCategory[]
   onSuccess?: () => void
+  dictionary: DictionaryType["adminDashboard"]["variants"]
 }
 
 export function DeleteVariantDialog({
@@ -31,8 +33,10 @@ export function DeleteVariantDialog({
   variant,
   variants,
   onSuccess,
+  dictionary,
 }: DeleteVariantDialogProps) {
   const [isLoading, setIsLoading] = useState(false)
+  const { deleteDialog } = dictionary
 
   const isMultiple = variants && variants.length > 1
   const itemsToDelete = isMultiple ? variants : variant ? [variant] : []
@@ -47,10 +51,9 @@ export function DeleteVariantDialog({
       let result
 
       if (isMultiple && variants) {
-        // Check if all variants are of the same category
         const categories = [...new Set(variants.map((v) => v.category))]
         if (categories.length > 1) {
-          toast.error("Cannot delete variants of different categories at once")
+          toast.error(deleteDialog.toasts.differentCategories)
           return
         }
 
@@ -68,16 +71,21 @@ export function DeleteVariantDialog({
       if (result?.success) {
         toast.success(
           isMultiple
-            ? `Successfully deleted ${count} variants`
-            : "Variant deleted successfully"
+            ? deleteDialog.toasts.pluralSuccess.replace(
+                "{count}",
+                String(count)
+              )
+            : deleteDialog.toasts.singleSuccess
         )
         onOpenChange(false)
         onSuccess?.()
       } else {
-        toast.error(result?.error?.message || "Failed to delete variant(s)")
+        toast.error(
+          result?.error?.message || deleteDialog.toasts.failed
+        )
       }
     } catch (_error) {
-      toast.error("Something went wrong")
+      toast.error(deleteDialog.toasts.error)
     } finally {
       setIsLoading(false)
     }
@@ -85,18 +93,20 @@ export function DeleteVariantDialog({
 
   const getTitle = () => {
     if (isMultiple) {
-      return `Delete ${count} variants?`
+      return deleteDialog.pluralTitle.replace("{count}", String(count))
     }
-    return variant ? `Delete "${variant.name}"?` : "Delete variant?"
+    return variant
+      ? deleteDialog.singleTitle.replace("{name}", variant.name)
+      : deleteDialog.defaultTitle
   }
 
   const getDescription = () => {
     if (isMultiple) {
-      return `Are you sure you want to delete these ${count} variants? This action cannot be undone.`
+      return deleteDialog.pluralDescription.replace("{count}", String(count))
     }
     return variant
-      ? `Are you sure you want to delete "${variant.name}"? This action cannot be undone.`
-      : "Are you sure you want to delete this variant? This action cannot be undone."
+      ? deleteDialog.singleDescription.replace("{name}", variant.name)
+      : deleteDialog.defaultDescription
   }
 
   return (
@@ -107,7 +117,9 @@ export function DeleteVariantDialog({
           <AlertDialogDescription>{getDescription()}</AlertDialogDescription>
           {count > 0 && (
             <div className="mt-4">
-              <p className="text-sm font-medium mb-2">Variants to delete:</p>
+              <p className="text-sm font-medium mb-2">
+                {deleteDialog.variantsToDelete}
+              </p>
               <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground">
                 {itemsToDelete.slice(0, 5).map((item) => (
                   <li key={item.id}>
@@ -122,7 +134,10 @@ export function DeleteVariantDialog({
                 ))}
                 {count > 5 && (
                   <li className="text-muted-foreground">
-                    ...and {count - 5} more
+                    {deleteDialog.andMore.replace(
+                      "{count}",
+                      String(count - 5)
+                    )}
                   </li>
                 )}
               </ul>
@@ -130,13 +145,15 @@ export function DeleteVariantDialog({
           )}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={isLoading}>
+            {deleteDialog.cancel}
+          </AlertDialogCancel>
           <AlertDialogAction
             onClick={handleDelete}
             disabled={isLoading || count === 0}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            {isLoading ? "Deleting..." : "Delete"}
+            {isLoading ? deleteDialog.deleting : deleteDialog.delete}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

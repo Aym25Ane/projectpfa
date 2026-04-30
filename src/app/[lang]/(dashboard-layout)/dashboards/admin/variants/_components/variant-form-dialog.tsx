@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type {
   CreateColorVariantInput,
   CreateCustomVariantTypeInput,
@@ -64,6 +65,7 @@ interface VariantFormDialogProps {
   onOpenChange: (open: boolean) => void
   variant?: VariantWithCategory | null
   onSuccess?: () => void
+  dictionary: DictionaryType["adminDashboard"]["variants"]
 }
 
 export function VariantFormDialog({
@@ -71,6 +73,7 @@ export function VariantFormDialog({
   onOpenChange,
   variant,
   onSuccess,
+  dictionary,
 }: VariantFormDialogProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [selectedCategory, setSelectedCategory] = useState<VariantCategory>(
@@ -78,8 +81,8 @@ export function VariantFormDialog({
   )
 
   const isEditing = !!variant
+  const { formDialog, table } = dictionary
 
-  // Form for color variants
   const colorForm = useForm<CreateColorVariantInput | UpdateColorVariantInput>({
     resolver: zodResolver(
       isEditing ? updateColorVariantSchema : createColorVariantSchema
@@ -90,7 +93,6 @@ export function VariantFormDialog({
     },
   })
 
-  // Form for size variants
   const sizeForm = useForm<CreateSizeVariantInput | UpdateSizeVariantInput>({
     resolver: zodResolver(
       isEditing ? updateSizeVariantSchema : createSizeVariantSchema
@@ -101,7 +103,6 @@ export function VariantFormDialog({
     },
   })
 
-  // Form for custom variants
   const customForm = useForm<
     CreateCustomVariantTypeInput | UpdateCustomVariantTypeInput
   >({
@@ -113,7 +114,6 @@ export function VariantFormDialog({
     },
   })
 
-  // Reset forms when dialog opens/closes or variant changes
   useEffect(() => {
     if (open) {
       if (variant) {
@@ -169,16 +169,16 @@ export function VariantFormDialog({
       if (result?.success) {
         toast.success(
           isEditing
-            ? "Variant updated successfully"
-            : "Variant created successfully"
+            ? formDialog.toasts.updatedSuccess
+            : formDialog.toasts.createdSuccess
         )
         onOpenChange(false)
         onSuccess?.()
       } else {
-        toast.error(result?.error?.message || "Something went wrong")
+        toast.error(result?.error?.message || formDialog.toasts.error)
       }
     } catch (_error) {
-      toast.error("Something went wrong")
+      toast.error(formDialog.toasts.error)
     } finally {
       setIsLoading(false)
     }
@@ -189,19 +189,21 @@ export function VariantFormDialog({
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>
-            {isEditing ? "Edit Variant" : "Create New Variant"}
+            {isEditing ? formDialog.editTitle : formDialog.createTitle}
           </DialogTitle>
           <DialogDescription>
             {isEditing
-              ? "Make changes to the variant details below."
-              : "Add a new variant to your catalog. Choose the type and fill in the details."}
+              ? formDialog.editDescription
+              : formDialog.createDescription}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           {!isEditing && (
             <div className="space-y-2">
-              <label className="text-sm font-medium">Category</label>
+              <label className="text-sm font-medium">
+                {formDialog.categoryLabel}
+              </label>
               <Select
                 value={selectedCategory}
                 onValueChange={(value) =>
@@ -209,12 +211,18 @@ export function VariantFormDialog({
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select variant category" />
+                  <SelectValue placeholder={formDialog.categoryPlaceholder} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={VariantCategory.COLOR}>Color</SelectItem>
-                  <SelectItem value={VariantCategory.SIZE}>Size</SelectItem>
-                  <SelectItem value={VariantCategory.CUSTOM}>Custom</SelectItem>
+                  <SelectItem value={VariantCategory.COLOR}>
+                    {table.categories.COLOR}
+                  </SelectItem>
+                  <SelectItem value={VariantCategory.SIZE}>
+                    {table.categories.SIZE}
+                  </SelectItem>
+                  <SelectItem value={VariantCategory.CUSTOM}>
+                    {table.categories.CUSTOM}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -231,10 +239,10 @@ export function VariantFormDialog({
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Name</FormLabel>
+                      <FormLabel>{formDialog.nameLabel}</FormLabel>
                       <FormControl>
                         <Input
-                          placeholder="e.g., Red, Blue, Green"
+                          placeholder={formDialog.namePlaceholders.color}
                           {...field}
                         />
                       </FormControl>
@@ -248,7 +256,7 @@ export function VariantFormDialog({
                   name="hexCode"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Color</FormLabel>
+                      <FormLabel>{formDialog.colorLabel}</FormLabel>
                       <FormControl>
                         <ColorPicker
                           value={field.value}
@@ -267,10 +275,14 @@ export function VariantFormDialog({
                     onClick={() => onOpenChange(false)}
                     disabled={isLoading}
                   >
-                    Cancel
+                    {formDialog.cancel}
                   </Button>
                   <Button type="submit" disabled={isLoading}>
-                    {isLoading ? "Saving..." : isEditing ? "Update" : "Create"}
+                    {isLoading
+                      ? formDialog.saving
+                      : isEditing
+                        ? formDialog.update
+                        : formDialog.create}
                   </Button>
                 </DialogFooter>
               </form>
@@ -288,9 +300,12 @@ export function VariantFormDialog({
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Name</FormLabel>
+                      <FormLabel>{formDialog.nameLabel}</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g., S, M, L, XL" {...field} />
+                        <Input
+                          placeholder={formDialog.namePlaceholders.size}
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -302,7 +317,7 @@ export function VariantFormDialog({
                   name="sortOrder"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Sort Order</FormLabel>
+                      <FormLabel>{formDialog.sortOrderLabel}</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -327,10 +342,14 @@ export function VariantFormDialog({
                     onClick={() => onOpenChange(false)}
                     disabled={isLoading}
                   >
-                    Cancel
+                    {formDialog.cancel}
                   </Button>
                   <Button type="submit" disabled={isLoading}>
-                    {isLoading ? "Saving..." : isEditing ? "Update" : "Create"}
+                    {isLoading
+                      ? formDialog.saving
+                      : isEditing
+                        ? formDialog.update
+                        : formDialog.create}
                   </Button>
                 </DialogFooter>
               </form>
@@ -348,10 +367,10 @@ export function VariantFormDialog({
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Name</FormLabel>
+                      <FormLabel>{formDialog.nameLabel}</FormLabel>
                       <FormControl>
                         <Input
-                          placeholder="e.g., Material, Pattern"
+                          placeholder={formDialog.namePlaceholders.custom}
                           {...field}
                         />
                       </FormControl>
@@ -367,10 +386,14 @@ export function VariantFormDialog({
                     onClick={() => onOpenChange(false)}
                     disabled={isLoading}
                   >
-                    Cancel
+                    {formDialog.cancel}
                   </Button>
                   <Button type="submit" disabled={isLoading}>
-                    {isLoading ? "Saving..." : isEditing ? "Update" : "Create"}
+                    {isLoading
+                      ? formDialog.saving
+                      : isEditing
+                        ? formDialog.update
+                        : formDialog.create}
                   </Button>
                 </DialogFooter>
               </form>

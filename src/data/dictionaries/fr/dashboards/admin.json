@@ -1692,6 +1692,92 @@
           }
         }
       }
+    },
+    "variants": {
+      "table": {
+        "columns": {
+          "variant": "Variante",
+          "variantName": "Nom de la variante",
+          "category": "Catégorie",
+          "colorValue": "Valeur couleur",
+          "sortOrder": "Ordre de tri",
+          "products": "Produits",
+          "product": "produit",
+          "productsPlural": "produits",
+          "createdAt": "Créé le",
+          "actions": "Actions"
+        },
+        "filters": {
+          "searchPlaceholder": "Rechercher des variantes...",
+          "selectAllAriaLabel": "Tout sélectionner",
+          "selectRowAriaLabel": "Sélectionner la ligne",
+          "categoryTitle": "Catégorie",
+          "reset": "Réinitialiser"
+        },
+        "categories": {
+          "COLOR": "Couleur",
+          "SIZE": "Taille",
+          "CUSTOM": "Personnalisé"
+        }
+      },
+      "actions": {
+        "createVariant": "Créer une variante",
+        "addVariant": "Ajouter une variante",
+        "edit": "Modifier",
+        "delete": "Supprimer",
+        "export": "Exporter les variantes",
+        "deleteVariants": "Supprimer les variantes",
+        "deleteWithCount": "Supprimer ({count})",
+        "openMenu": "Ouvrir le menu"
+      },
+      "formDialog": {
+        "createTitle": "Créer une nouvelle variante",
+        "editTitle": "Modifier la variante",
+        "createDescription": "Ajoutez une nouvelle variante à votre catalogue. Choisissez le type et remplissez les détails.",
+        "editDescription": "Apportez des modifications aux détails de la variante ci-dessous.",
+        "categoryLabel": "Catégorie",
+        "categoryPlaceholder": "Sélectionner la catégorie de variante",
+        "nameLabel": "Nom",
+        "namePlaceholders": {
+          "color": "ex. Rouge, Bleu, Vert",
+          "size": "ex. S, M, L, XL",
+          "custom": "ex. Matière, Motif"
+        },
+        "colorLabel": "Couleur",
+        "sortOrderLabel": "Ordre de tri",
+        "cancel": "Annuler",
+        "saving": "Enregistrement...",
+        "update": "Mettre à jour",
+        "create": "Créer",
+        "toasts": {
+          "createdSuccess": "Variante créée avec succès",
+          "updatedSuccess": "Variante mise à jour avec succès",
+          "error": "Une erreur est survenue"
+        }
+      },
+      "deleteDialog": {
+        "singleTitle": "Supprimer « {name} » ?",
+        "pluralTitle": "Supprimer {count} variantes ?",
+        "defaultTitle": "Supprimer la variante ?",
+        "singleDescription": "Êtes-vous sûr de vouloir supprimer « {name} » ? Cette action est irréversible.",
+        "pluralDescription": "Êtes-vous sûr de vouloir supprimer ces {count} variantes ? Cette action est irréversible.",
+        "defaultDescription": "Êtes-vous sûr de vouloir supprimer cette variante ? Cette action est irréversible.",
+        "variantsToDelete": "Variantes à supprimer :",
+        "andMore": "...et {count} de plus",
+        "cancel": "Annuler",
+        "deleting": "Suppression...",
+        "delete": "Supprimer",
+        "toasts": {
+          "singleSuccess": "Variante supprimée avec succès",
+          "pluralSuccess": "{count} variantes supprimées avec succès",
+          "differentCategories": "Impossible de supprimer des variantes de catégories différentes en une seule fois",
+          "failed": "Échec de la suppression de variante(s)",
+          "error": "Une erreur est survenue"
+        }
+      },
+      "actionBar": {
+        "deleteToast": "{count} variante(s) seront supprimées"
+      }
     }
   }
 }

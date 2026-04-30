@@ -1692,6 +1692,92 @@
           }
         }
       }
+    },
+    "variants": {
+      "table": {
+        "columns": {
+          "variant": "المتغير",
+          "variantName": "اسم المتغير",
+          "category": "الفئة",
+          "colorValue": "قيمة اللون",
+          "sortOrder": "ترتيب الفرز",
+          "products": "المنتجات",
+          "product": "منتج",
+          "productsPlural": "منتجات",
+          "createdAt": "تاريخ الإنشاء",
+          "actions": "الإجراءات"
+        },
+        "filters": {
+          "searchPlaceholder": "البحث في المتغيرات...",
+          "selectAllAriaLabel": "تحديد الكل",
+          "selectRowAriaLabel": "تحديد الصف",
+          "categoryTitle": "الفئة",
+          "reset": "إعادة تعيين"
+        },
+        "categories": {
+          "COLOR": "اللون",
+          "SIZE": "المقاس",
+          "CUSTOM": "مخصص"
+        }
+      },
+      "actions": {
+        "createVariant": "إنشاء متغير",
+        "addVariant": "إضافة متغير",
+        "edit": "تعديل",
+        "delete": "حذف",
+        "export": "تصدير المتغيرات",
+        "deleteVariants": "حذف المتغيرات",
+        "deleteWithCount": "حذف ({count})",
+        "openMenu": "فتح القائمة"
+      },
+      "formDialog": {
+        "createTitle": "إنشاء متغير جديد",
+        "editTitle": "تعديل المتغير",
+        "createDescription": "أضف متغيرًا جديدًا إلى الكتالوج الخاص بك. اختر النوع واملأ التفاصيل.",
+        "editDescription": "قم بإجراء التغييرات على تفاصيل المتغير أدناه.",
+        "categoryLabel": "الفئة",
+        "categoryPlaceholder": "اختر فئة المتغير",
+        "nameLabel": "الاسم",
+        "namePlaceholders": {
+          "color": "مثال: أحمر، أزرق، أخضر",
+          "size": "مثال: S, M, L, XL",
+          "custom": "مثال: المادة، النمط"
+        },
+        "colorLabel": "اللون",
+        "sortOrderLabel": "ترتيب الفرز",
+        "cancel": "إلغاء",
+        "saving": "جارٍ الحفظ...",
+        "update": "تحديث",
+        "create": "إنشاء",
+        "toasts": {
+          "createdSuccess": "تم إنشاء المتغير بنجاح",
+          "updatedSuccess": "تم تحديث المتغير بنجاح",
+          "error": "حدث خطأ ما"
+        }
+      },
+      "deleteDialog": {
+        "singleTitle": "حذف \"{name}\"؟",
+        "pluralTitle": "حذف {count} متغيرات؟",
+        "defaultTitle": "حذف المتغير؟",
+        "singleDescription": "هل أنت متأكد أنك تريد حذف \"{name}\"؟ لا يمكن التراجع عن هذا الإجراء.",
+        "pluralDescription": "هل أنت متأكد أنك تريد حذف هذه {count} متغيرات؟ لا يمكن التراجع عن هذا الإجراء.",
+        "defaultDescription": "هل أنت متأكد أنك تريد حذف هذا المتغير؟ لا يمكن التراجع عن هذا الإجراء.",
+        "variantsToDelete": "المتغيرات المراد حذفها:",
+        "andMore": "...و{count} أخرى",
+        "cancel": "إلغاء",
+        "deleting": "جارٍ الحذف...",
+        "delete": "حذف",
+        "toasts": {
+          "singleSuccess": "تم حذف المتغير بنجاح",
+          "pluralSuccess": "تم حذف {count} متغيرات بنجاح",
+          "differentCategories": "لا يمكن حذف متغيرات من فئات مختلفة في نفس الوقت",
+          "failed": "فشل حذف المتغير(s)",
+          "error": "حدث خطأ ما"
+        }
+      },
+      "actionBar": {
+        "deleteToast": "سيتم حذف {count} متغير(s)"
+      }
     }
   }
 }

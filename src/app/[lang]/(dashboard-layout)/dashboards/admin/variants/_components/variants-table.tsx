@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Plus } from "lucide-react"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type { DataTableRowAction } from "@/types/data-table"
 import type { getVariantCategoryCounts, getVariants } from "../_lib/queries"
 import type { VariantWithCategory } from "../types"
@@ -24,9 +25,10 @@ interface VariantsTableProps {
       Awaited<ReturnType<typeof getVariantCategoryCounts>>,
     ]
   >
+  dictionary: DictionaryType["adminDashboard"]["variants"]
 }
 
-export function VariantsTable({ promises }: VariantsTableProps) {
+export function VariantsTable({ promises, dictionary }: VariantsTableProps) {
   const [{ data, pageCount, totalCount }, categoryCounts] = React.use(promises)
 
   const [rowAction, setRowAction] =
@@ -41,15 +43,14 @@ export function VariantsTable({ promises }: VariantsTableProps) {
     () =>
       getColumns({
         categoryCounts,
+        dictionary,
         onEdit: (variant) => {
-          // Add a small delay to allow dropdown to close properly
           setTimeout(() => {
             setSelectedVariant(variant)
             setEditDialogOpen(true)
           }, 0)
         },
         onDelete: (variant) => {
-          // Add a small delay to allow dropdown to close properly
           setTimeout(() => {
             setRowAction({
               variant: "delete",
@@ -58,7 +59,7 @@ export function VariantsTable({ promises }: VariantsTableProps) {
           }, 0)
         },
       }),
-    [categoryCounts]
+    [categoryCounts, dictionary]
   )
 
   const { table } = useDataTable({
@@ -81,7 +82,9 @@ export function VariantsTable({ promises }: VariantsTableProps) {
     <>
       <DataTable
         table={table}
-        actionBar={<VariantsTableActionBar table={table} />}
+        actionBar={
+          <VariantsTableActionBar table={table} dictionary={dictionary} />
+        }
       >
         <DataTableToolbar table={table}>
           <Button
@@ -90,7 +93,7 @@ export function VariantsTable({ promises }: VariantsTableProps) {
             onClick={() => setCreateDialogOpen(true)}
           >
             <Plus className="mr-2 size-4" />
-            Create Variant
+            {dictionary.actions.createVariant}
           </Button>
           <DataTableSortList table={table} align="end" />
         </DataTableToolbar>
@@ -100,11 +103,13 @@ export function VariantsTable({ promises }: VariantsTableProps) {
         onOpenChange={() => setRowAction(null)}
         variant={rowAction?.row.original ? rowAction?.row.original : null}
         onSuccess={() => rowAction?.row.toggleSelected(false)}
+        dictionary={dictionary}
       />
       <VariantFormDialog
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
         onSuccess={() => setCreateDialogOpen(false)}
+        dictionary={dictionary}
       />
       <VariantFormDialog
         open={editDialogOpen}
@@ -114,6 +119,7 @@ export function VariantsTable({ promises }: VariantsTableProps) {
           setEditDialogOpen(false)
           setSelectedVariant(null)
         }}
+        dictionary={dictionary}
       />
     </>
   )

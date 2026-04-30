@@ -4,6 +4,7 @@ import * as React from "react"
 import { toast } from "sonner"
 import { Download, Trash2 } from "lucide-react"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type { Table } from "@tanstack/react-table"
 import type { VariantWithCategory } from "../types"
 
@@ -23,9 +24,13 @@ type Action = (typeof _actions)[number]
 
 interface VariantsTableActionBarProps {
   table: Table<VariantWithCategory>
+  dictionary: DictionaryType["adminDashboard"]["variants"]
 }
 
-export function VariantsTableActionBar({ table }: VariantsTableActionBarProps) {
+export function VariantsTableActionBar({
+  table,
+  dictionary,
+}: VariantsTableActionBarProps) {
   const rows = table.getFilteredSelectedRowModel().rows
   const [isPending, startTransition] = React.useTransition()
   const [currentAction, setCurrentAction] = React.useState<Action | null>(null)
@@ -48,11 +53,15 @@ export function VariantsTableActionBar({ table }: VariantsTableActionBarProps) {
   const onVariantDelete = React.useCallback(() => {
     setCurrentAction("delete")
     startTransition(async () => {
-      // TODO: Implement delete variants action
-      toast.success(`${rows.length} variant(s) will be deleted`)
+      toast.success(
+        dictionary.actionBar.deleteToast.replace(
+          "{count}",
+          String(rows.length)
+        )
+      )
       table.toggleAllRowsSelected(false)
     })
-  }, [rows, table])
+  }, [rows, table, dictionary])
 
   return (
     <DataTableActionBar table={table} visible={rows.length > 0}>
@@ -65,7 +74,7 @@ export function VariantsTableActionBar({ table }: VariantsTableActionBarProps) {
         <PermissionGate permission="variants:view">
           <DataTableActionBarAction
             size="icon"
-            tooltip="Export variants"
+            tooltip={dictionary.actions.export}
             isPending={getIsActionPending("export")}
             onClick={onVariantExport}
           >
@@ -75,7 +84,7 @@ export function VariantsTableActionBar({ table }: VariantsTableActionBarProps) {
         <PermissionGate permission="variants:manage">
           <DataTableActionBarAction
             size="icon"
-            tooltip="Delete variants"
+            tooltip={dictionary.actions.deleteVariants}
             isPending={getIsActionPending("delete")}
             onClick={onVariantDelete}
           >
