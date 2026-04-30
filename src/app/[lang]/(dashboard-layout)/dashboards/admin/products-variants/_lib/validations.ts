@@ -1,5 +1,16 @@
 import { z } from "zod"
 
+const variantTypeFilterSchema = z.preprocess(
+  (value) => {
+    if (typeof value === "string") {
+      return value.split(",").filter(Boolean)
+    }
+
+    return value
+  },
+  z.array(z.enum(["color-size", "custom", "none"])).optional()
+)
+
 // Base product variant schema
 const baseProductVariantSchema = z.object({
   name: z
@@ -123,19 +134,19 @@ export const productVariantsSearchSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   perPage: z.coerce.number().int().min(1).max(100).default(10),
   search: z.string().optional(),
-  variantType: z.enum(["color-size", "custom", "none"]).optional(),
+  variantType: variantTypeFilterSchema,
   colorId: z.coerce.number().int().positive().optional(),
   sizeId: z.coerce.number().int().positive().optional(),
   customTypeId: z.coerce.number().int().positive().optional(),
   sort: z
     .string()
     .optional()
-    .default("createdAt:desc")
+    .default('[{"id":"createdAt","desc":true}]')
     .transform((val) => {
       try {
         return JSON.parse(val).map((item: any) => ({
-          field: item.field || "createdAt",
-          direction: item.direction || "desc",
+          field: item.field || item.id || "createdAt",
+          direction: item.direction || (item.desc ? "desc" : "asc"),
         }))
       } catch {
         return [{ field: "createdAt", direction: "desc" }]

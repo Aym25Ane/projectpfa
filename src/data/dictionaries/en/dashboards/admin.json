@@ -129,6 +129,105 @@
         }
       }
     },
+    "categories": {
+      "toolbar": {
+        "searchPlaceholder": "Search categories...",
+        "reset": "Reset",
+        "deleteSelected": "Delete ({count})",
+        "deleteSelectedShort": "Del ({count})",
+        "addCategory": "Add Category",
+        "add": "Add"
+      },
+      "table": {
+        "name": "Name",
+        "description": "Description",
+        "products": "Products",
+        "created": "Created",
+        "actions": "Actions",
+        "empty": "No categories found.",
+        "noDescription": "No description",
+        "productCount": "{count} product(s)",
+        "selectAllAriaLabel": "Select all",
+        "selectRowAriaLabel": "Select row"
+      },
+      "columnHeader": {
+        "asc": "Asc",
+        "desc": "Desc",
+        "hide": "Hide"
+      },
+      "viewOptions": {
+        "view": "View",
+        "toggleColumns": "Toggle columns"
+      },
+      "pagination": {
+        "selectedRows": "{selected} of {total} row(s) selected.",
+        "rowsPerPage": "Rows per page",
+        "pageStatus": "Page {page} of {count}",
+        "firstPage": "Go to first page",
+        "previousPage": "Go to previous page",
+        "nextPage": "Go to next page",
+        "lastPage": "Go to last page"
+      },
+      "form": {
+        "createTitle": "Create Category",
+        "editTitle": "Edit Category",
+        "createDescription": "Create a new category for organizing your products.",
+        "editDescription": "Update the category information below.",
+        "nameLabel": "Name",
+        "namePlaceholder": "Enter category name",
+        "slugLabel": "Slug",
+        "slugPlaceholder": "category-slug",
+        "slugDescription": "URL-friendly version of the name. Only lowercase letters, numbers, and hyphens.",
+        "descriptionLabel": "Description",
+        "descriptionPlaceholder": "Enter category description (optional)"
+      },
+      "deleteDialog": {
+        "titleSingle": "Delete category?",
+        "titleMultiple": "Delete {count} categories?",
+        "descriptionSingle": "Are you sure you want to delete \"{name}\"? This action cannot be undone.",
+        "descriptionMultiple": "Are you sure you want to delete {count} categories? This action cannot be undone.",
+        "descriptionFallback": "Are you sure you want to delete this category? This action cannot be undone.",
+        "hasProducts": "Cannot delete \"{name}\" because it has {count} products associated with it. Please remove or reassign the products first.",
+        "someHaveProducts": "Some categories have products associated with them and cannot be deleted."
+      },
+      "actions": {
+        "cancel": "Cancel",
+        "createCategory": "Create Category",
+        "updateCategory": "Update Category",
+        "creating": "Creating...",
+        "updating": "Updating...",
+        "delete": "Delete",
+        "deleting": "Deleting...",
+        "editCategory": "Edit category",
+        "deleteCategory": "Delete category"
+      },
+      "toasts": {
+        "created": "Category created successfully",
+        "updated": "Category updated successfully",
+        "deleted": "Category deleted successfully",
+        "deletedMultiple": "{count} categories deleted successfully",
+        "somethingWentWrong": "Something went wrong"
+      },
+      "errors": {
+        "slugExists": "A category with this slug already exists",
+        "notFound": "Category not found",
+        "createFailed": "Failed to create category",
+        "updateFailed": "Failed to update category",
+        "deleteFailed": "Failed to delete",
+        "noCategorySelected": "No category selected"
+      },
+      "validation": {
+        "nameRequired": "Name is required",
+        "nameMax": "Name must be less than 100 characters",
+        "nameEmpty": "Name cannot be empty",
+        "slugRequired": "Slug is required",
+        "slugMax": "Slug must be less than 100 characters",
+        "slugFormat": "Slug must be lowercase letters, numbers, and hyphens only",
+        "slugEmpty": "Slug cannot be empty",
+        "descriptionMax": "Description must be less than 500 characters",
+        "invalidCategoryId": "Invalid category ID"
+      }
+    },
     "products": {
       "list": {
         "title": "Products",
@@ -486,6 +585,299 @@
         "tabs": {
           "product": "Product Details",
           "variants": "Variant Management"
+        }
+      }
+    },
+    "purchases": {
+      "metadata": {
+        "title": "Purchase Management",
+        "description": "Manage product purchases and inventory"
+      },
+      "list": {
+        "actions": {
+          "newPurchase": "New Purchase"
+        },
+        "table": {
+          "batchNumber": "Batch #{id}",
+          "itemsCount": "{count} items",
+          "columns": {
+            "selectAll": "Select all",
+            "selectRow": "Select row",
+            "purchaseBatch": "Purchase Batch",
+            "admin": "Admin",
+            "items": "Items",
+            "totalQuantity": "Total Quantity",
+            "totalPrice": "Total Price",
+            "notes": "Notes",
+            "createdAt": "Created At"
+          },
+          "filters": {
+            "adminNameOrNotes": "Admin Name or Notes",
+            "searchPlaceholder": "Search batches..."
+          },
+          "actions": {
+            "openMenu": "Open menu",
+            "viewDetails": "View Details"
+          }
+        }
+      },
+      "new": {
+        "title": "New Purchase",
+        "description": "Scan products or add manually to create a purchase batch",
+        "summaryBadge": "{count} items - {total}",
+        "status": {
+          "ready": "Ready",
+          "processing": "Processing"
+        },
+        "tabs": {
+          "scanner": "Scanner",
+          "manual": "Manual"
+        },
+        "toasts": {
+          "cartCleared": "Cart cleared",
+          "activityHistoryCleared": "Activity history cleared",
+          "cartEmpty": "Cart is empty",
+          "validationFailed": "Validation failed",
+          "someItemsInvalid": "Some items are invalid",
+          "purchaseCompleted": "Purchase completed successfully",
+          "purchaseFailed": "Purchase failed"
+        },
+        "errors": {
+          "unexpected": "Unexpected error occurred"
+        },
+        "activity": {
+          "updatedQuantityFor": "Updated quantity for {product}",
+          "scannedProduct": "Scanned {product}",
+          "manuallyAddedProduct": "Manually added {product}",
+          "operationFailed": "Operation failed",
+          "updatedQuantityTo": "Updated quantity to {quantity}",
+          "removedProduct": "Removed {product}",
+          "clearedCart": "Cleared cart ({count} items)",
+          "validationError": "Validation error",
+          "purchaseCompleted": "Purchase completed: {count} items for {total}",
+          "purchaseFailed": "Purchase failed"
+        },
+        "scanner": {
+          "title": "QR Code Scanner",
+          "status": {
+            "processing": "Processing",
+            "processingEllipsis": "Processing...",
+            "readyToScan": "Ready to scan"
+          },
+          "counts": {
+            "inCart": "{count} in cart",
+            "scanned": "{count} scanned"
+          },
+          "queue": {
+            "inQueue": "{count} item(s) in queue"
+          },
+          "input": {
+            "label": "Scan or type QR code",
+            "placeholder": "Point scanner here...",
+            "submitTitle": "Submit scan",
+            "clearTitle": "Clear scanner"
+          },
+          "result": {
+            "incremented": "+1",
+            "added": "Added",
+            "error": "Error"
+          },
+          "instructions": {
+            "rapidScanning": "Rapid scanning: Scan as fast as your scanner allows",
+            "sameProduct": "Same product: Each scan adds +1 quantity",
+            "queue": "Queue: Scans are queued and processed in order",
+            "manual": "Manual: Type code and press Enter or click scan"
+          },
+          "toasts": {
+            "addedProduct": "Added {product}",
+            "quantityUpdated": "Quantity updated",
+            "scannerCleared": "Scanner cleared"
+          },
+          "errors": {
+            "invalidQrCode": "Invalid QR code",
+            "scanFailed": "Scan failed"
+          }
+        },
+        "manual": {
+          "title": "Manual Selection",
+          "search": {
+            "label": "Search Products",
+            "placeholder": "Search by name, code, or description..."
+          },
+          "filters": {
+            "category": "Category",
+            "provider": "Provider",
+            "status": "Status",
+            "variantType": "Variant Type",
+            "allCategories": "All categories",
+            "allProviders": "All providers",
+            "allStatuses": "All statuses",
+            "allTypes": "All types",
+            "clear": "Clear Filters"
+          },
+          "statuses": {
+            "AVAILABLE": "Available",
+            "DRAFT": "Draft",
+            "SOLD_OUT": "Sold Out"
+          },
+          "variantTypes": {
+            "COLOR_SIZE": "Color & Size",
+            "CUSTOM": "Custom",
+            "NONE": "No Variants"
+          },
+          "productsFound": "{count} product(s) found",
+          "productCard": {
+            "code": "Code",
+            "variants": "variant(s)",
+            "addToCart": "Add to Cart"
+          },
+          "empty": {
+            "title": "No products found",
+            "description": "Try adjusting your search criteria"
+          },
+          "toasts": {
+            "productNotFound": "Product not found",
+            "loadVariantsFailed": "Failed to load product variants",
+            "addedToCart": "Added {count} item(s) to cart"
+          },
+          "errors": {
+            "searchFailed": "Failed to search products",
+            "addFailed": "Failed to add items"
+          },
+          "variantModal": {
+            "title": "Select Variants - {product}",
+            "productInfo": {
+              "code": "Code",
+              "buyPrice": "Buy Price",
+              "sku": "SKU"
+            },
+            "setAll": {
+              "label": "Set quantity for all:",
+              "apply": "Apply to all"
+            },
+            "variantsTitle": "Available Variants:",
+            "searchPlaceholder": "Search by color or size...",
+            "quantityLabel": "Qty:",
+            "noVariants": "No variants match this color/size search",
+            "totalSelected": {
+              "label": "Total selected:",
+              "value": "{count} items"
+            },
+            "cancel": "Cancel",
+            "adding": "Adding...",
+            "addSelected": "Add Selected ({count})",
+            "toasts": {
+              "selectVariant": "Please select at least one variant with quantity > 0",
+              "addFailed": "Failed to add items"
+            }
+          }
+        },
+        "history": {
+          "title": "Activity History",
+          "events": "{count} events",
+          "types": {
+            "SCAN": "Scan",
+            "MANUAL_ADD": "Manual add",
+            "REMOVE": "Remove",
+            "UPDATE": "Update",
+            "ERROR": "Error"
+          },
+          "empty": {
+            "title": "No activity yet",
+            "description": "Activity will appear here as you work"
+          },
+          "labels": {
+            "product": "Product",
+            "variant": "Variant",
+            "quantity": "Quantity",
+            "error": "Error"
+          },
+          "relative": {
+            "secondsAgo": "{count}s ago",
+            "minutesAgo": "{count}m ago",
+            "hoursAgo": "{count}h ago"
+          }
+        },
+        "cart": {
+          "title": "Cart",
+          "expandTitle": "Expand cart",
+          "counts": {
+            "items": "{count} items"
+          },
+          "empty": {
+            "title": "Cart is empty",
+            "description": "Scan or add products to get started"
+          },
+          "summary": {
+            "items": "Items",
+            "providers": "Providers",
+            "total": "Total"
+          },
+          "notes": {
+            "label": "Notes (optional)",
+            "placeholder": "Add notes..."
+          },
+          "actions": {
+            "clear": "Clear",
+            "processing": "Processing...",
+            "purchase": "Purchase ({count})"
+          },
+          "clearDialog": {
+            "title": "Clear Cart",
+            "description": "Remove all {count} items from the cart? This cannot be undone.",
+            "cancel": "Cancel",
+            "confirm": "Clear Cart"
+          },
+          "dialog": {
+            "title": "Cart Details",
+            "searchPlaceholder": "Search by product name, code, variant, or provider...",
+            "showing": "Showing {filtered} of {total} items",
+            "noItemsTitle": "No items found",
+            "noItemsDescription": "Try adjusting your search query"
+          },
+          "item": {
+            "unit": "Unit"
+          }
+        }
+      },
+      "detail": {
+        "backToPurchases": "Back to Purchases",
+        "title": "Purchase Batch #{id}",
+        "description": "View purchase batch details and items",
+        "metadata": {
+          "title": "Purchase Batch #{id}",
+          "description": "Purchase batch created by {admin}",
+          "notFoundTitle": "Purchase Batch Not Found"
+        },
+        "info": {
+          "admin": "Admin",
+          "createdDate": "Created Date",
+          "totalPrice": "Total Price",
+          "totalQuantity": "Total Quantity",
+          "itemsCount": "{count} items",
+          "notes": "Notes"
+        },
+        "items": {
+          "title": "Purchase Items ({count})",
+          "columns": {
+            "product": "Product",
+            "code": "Code",
+            "variant": "Variant",
+            "quantity": "Quantity",
+            "remaining": "Remaining",
+            "unitPrice": "Unit Price",
+            "totalPrice": "Total Price",
+            "status": "Status"
+          },
+          "variant": {
+            "noVariant": "No variant",
+            "standard": "Standard"
+          },
+          "statuses": {
+            "PENDING": "Pending",
+            "CONFIRMED": "Confirmed",
+            "CANCELLED": "Cancelled"
+          }
         }
       }
     },
@@ -1690,6 +2082,167 @@
             "errorTitle": "Order update failed",
             "errorDescription": "An unexpected error occurred"
           }
+        }
+      }
+    },
+    "productVariants": {
+      "title": "Product Variants",
+      "description": "Manage reusable product variant templates. These can be used when creating products.",
+      "table": {
+        "columns": {
+          "productVariant": "Product Variant",
+          "sku": "SKU",
+          "variantType": "Variant Type",
+          "variantDetails": "Variant Details",
+          "assignedProducts": "Assigned Products",
+          "product": "product",
+          "products": "products",
+          "createdAt": "Created At",
+          "actions": "Actions"
+        },
+        "filters": {
+          "searchLabel": "Search",
+          "searchPlaceholder": "Search variants...",
+          "variantTypeTitle": "Variant Type",
+          "selectAllAriaLabel": "Select all",
+          "selectRowAriaLabel": "Select row"
+        },
+        "empty": {
+          "noVariantDetails": "No variant details",
+          "notAssigned": "Not assigned"
+        }
+      },
+      "variantTypes": {
+        "color-size": "Color & Size",
+        "custom": "Custom",
+        "none": "No Variant"
+      },
+      "actions": {
+        "createVariant": "Create Variant",
+        "openMenu": "Open menu",
+        "copySku": "Copy SKU",
+        "editVariant": "Edit variant",
+        "viewAssignments": "View assignments",
+        "deleteVariant": "Delete variant"
+      },
+      "create": {
+        "loading": "Loading...",
+        "title": "Create Product Variant",
+        "description": "Configure the variant details below. SKU will be auto-generated.",
+        "tabs": {
+          "select": "Select Existing",
+          "create": "Create New"
+        },
+        "fields": {
+          "variantType": "Variant Type",
+          "customVariant": "Custom Variant",
+          "color": "Color",
+          "size": "Size",
+          "customType": "Custom Type",
+          "customValue": "Custom Value",
+          "generatedSku": "Generated SKU (Auto-generated)"
+        },
+        "placeholders": {
+          "selectColor": "Select color...",
+          "searchColors": "Search colors...",
+          "selectSize": "Select size...",
+          "searchSizes": "Search sizes...",
+          "selectType": "Select type...",
+          "searchCustomTypes": "Search custom types...",
+          "customValue": "Enter custom value...",
+          "generatedSku": "SKU will be generated automatically"
+        },
+        "empty": {
+          "noColors": "No colors found.",
+          "noSizes": "No sizes found.",
+          "noCustomTypes": "No custom types found."
+        },
+        "createOptions": {
+          "color": {
+            "label": "Create New Color",
+            "button": "New Color",
+            "title": "Create New Color",
+            "description": "Add a new color variant that can be used across products.",
+            "nameLabel": "Color Name",
+            "namePlaceholder": "e.g., Navy Blue",
+            "submit": "Create Color"
+          },
+          "size": {
+            "label": "Create New Size",
+            "button": "New Size",
+            "title": "Create New Size",
+            "description": "Add a new size variant that can be used across products.",
+            "nameLabel": "Size Name",
+            "namePlaceholder": "e.g., XL",
+            "submit": "Create Size"
+          },
+          "customType": {
+            "label": "Create New Custom Type",
+            "button": "New Custom Type",
+            "title": "Create New Custom Type",
+            "description": "Add a new custom variant type that can be used across products.",
+            "nameLabel": "Type Name",
+            "namePlaceholder": "e.g., Material, Pattern, Engraving",
+            "submit": "Create Type"
+          }
+        },
+        "actions": {
+          "back": "Back",
+          "cancel": "Cancel",
+          "createVariant": "Create Variant"
+        },
+        "toasts": {
+          "productVariantCreated": "Product variant created successfully",
+          "colorCreated": "Color created successfully",
+          "sizeCreated": "Size created successfully",
+          "customTypeCreated": "Custom type created successfully",
+          "enterColorName": "Please enter a color name",
+          "enterSizeName": "Please enter a size name",
+          "enterCustomTypeName": "Please enter a custom type name",
+          "failedToCreateProductVariant": "Failed to create product variant",
+          "failedToCreateColor": "Failed to create color",
+          "failedToCreateSize": "Failed to create size",
+          "failedToCreateCustomType": "Failed to create custom type",
+          "errors": {
+            "A variant with this SKU already exists": "A variant with this SKU already exists",
+            "Failed to create product variant": "Failed to create product variant",
+            "A color with this name already exists": "A color with this name already exists",
+            "Failed to create color variant": "Failed to create color variant",
+            "A size with this name already exists": "A size with this name already exists",
+            "Failed to create size variant": "Failed to create size variant",
+            "A custom type with this name already exists": "A custom type with this name already exists",
+            "Failed to create custom variant type": "Failed to create custom variant type"
+          }
+        }
+      },
+      "deleteDialog": {
+        "singleTitle": "Delete Product Variant",
+        "pluralTitle": "Delete {count} Product Variants",
+        "defaultTitle": "Delete Product Variant",
+        "singleDescription": "Are you sure you want to delete the variant \"{name}\" (SKU: {sku})? This action cannot be undone and will remove all associated data.",
+        "pluralDescription": "Are you sure you want to delete {count} product variants? This action cannot be undone and will remove all associated data.",
+        "defaultDescription": "No variant selected for deletion.",
+        "warning": {
+          "title": "Warning",
+          "singleDescription": "Deleting this variant will also remove:",
+          "pluralDescription": "Deleting these variants will also remove:",
+          "items": [
+            "All product assignments using this variant",
+            "Stock information in main and warehouse stocks",
+            "Barcode associations",
+            "Purchase and order history",
+            "Stock movement records"
+          ]
+        },
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "deleteSingle": "Delete Variant",
+        "deletePlural": "Delete {count} Variants",
+        "toasts": {
+          "singleSuccess": "Product variant deleted successfully",
+          "pluralSuccess": "Successfully deleted {count} product variants",
+          "partialFailure": "Failed to delete {failed} variants. {successful} deleted successfully.",
+          "failed": "Failed to delete product variant(s)"
         }
       }
     },

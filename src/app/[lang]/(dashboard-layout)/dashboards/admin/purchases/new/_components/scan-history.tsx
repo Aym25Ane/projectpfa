@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 
 import type { ActivityLogEntry } from "../types"
+import type { AdminDashboardDictionary } from "@/types"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,9 +24,14 @@ import { Separator } from "@/components/ui/separator"
 interface ScanHistoryProps {
   activities: ActivityLogEntry[]
   onClearHistory?: () => void
+  dictionary: AdminDashboardDictionary["purchases"]["new"]["history"]
 }
 
-export function ScanHistory({ activities, onClearHistory }: ScanHistoryProps) {
+export function ScanHistory({
+  activities,
+  onClearHistory,
+  dictionary,
+}: ScanHistoryProps) {
   const getActivityIcon = (type: ActivityLogEntry["type"]) => {
     switch (type) {
       case "SCAN":
@@ -75,11 +81,20 @@ export function ScanHistory({ activities, onClearHistory }: ScanHistoryProps) {
     const seconds = Math.floor(diff / 1000)
 
     if (seconds < 60) {
-      return `${seconds}s ago`
+        return dictionary.relative.secondsAgo.replace(
+          "{count}",
+          seconds.toString()
+        )
     } else if (seconds < 3600) {
-      return `${Math.floor(seconds / 60)}m ago`
+      return dictionary.relative.minutesAgo.replace(
+        "{count}",
+        Math.floor(seconds / 60).toString()
+      )
     } else {
-      return `${Math.floor(seconds / 3600)}h ago`
+      return dictionary.relative.hoursAgo.replace(
+        "{count}",
+        Math.floor(seconds / 3600).toString()
+      )
     }
   }
 
@@ -102,10 +117,15 @@ export function ScanHistory({ activities, onClearHistory }: ScanHistoryProps) {
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <History className="h-5 w-5" />
-            Activity History
+            {dictionary.title}
           </CardTitle>
           <div className="flex items-center gap-2">
-            <Badge variant="outline">{activities.length} events</Badge>
+            <Badge variant="outline">
+              {dictionary.events.replace(
+                "{count}",
+                activities.length.toString()
+              )}
+            </Badge>
             {onClearHistory && activities.length > 0 && (
               <Button variant="ghost" size="sm" onClick={onClearHistory}>
                 <RotateCcw className="h-4 w-4" />
@@ -129,7 +149,7 @@ export function ScanHistory({ activities, onClearHistory }: ScanHistoryProps) {
                   <span className="mr-1">
                     {getActivityIcon(type as ActivityLogEntry["type"])}
                   </span>
-                  {type}: {count}
+                  {dictionary.types[type as ActivityLogEntry["type"]]}: {count}
                 </Badge>
               ))}
             </div>
@@ -141,8 +161,8 @@ export function ScanHistory({ activities, onClearHistory }: ScanHistoryProps) {
         {activities.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <History className="h-12 w-12 mx-auto mb-2" />
-            <p>No activity yet</p>
-            <p className="text-sm">Activity will appear here as you work</p>
+            <p>{dictionary.empty.title}</p>
+            <p className="text-sm">{dictionary.empty.description}</p>
           </div>
         ) : (
           <ScrollArea className="h-[300px]">
@@ -170,25 +190,26 @@ export function ScanHistory({ activities, onClearHistory }: ScanHistoryProps) {
 
                         {activity.productName && (
                           <p className="text-xs text-muted-foreground mt-1">
-                            Product: {activity.productName}
+                            {dictionary.labels.product}: {activity.productName}
                           </p>
                         )}
 
                         {activity.variantDetails && (
                           <p className="text-xs text-muted-foreground">
-                            Variant: {activity.variantDetails}
+                            {dictionary.labels.variant}:{" "}
+                            {activity.variantDetails}
                           </p>
                         )}
 
                         {activity.quantity && (
                           <p className="text-xs text-muted-foreground">
-                            Quantity: {activity.quantity}
+                            {dictionary.labels.quantity}: {activity.quantity}
                           </p>
                         )}
 
                         {activity.error && (
                           <p className="text-xs text-destructive mt-1 bg-destructive/10 p-1 rounded">
-                            Error: {activity.error}
+                            {dictionary.labels.error}: {activity.error}
                           </p>
                         )}
                       </div>

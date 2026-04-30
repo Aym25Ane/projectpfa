@@ -6,6 +6,7 @@ import { useParams } from "next/navigation"
 import { Plus } from "lucide-react"
 
 import type { LocaleType } from "@/types"
+import type { AdminDashboardDictionary } from "@/types"
 import type {
   getPurchaseBatchAdminCounts,
   getPurchaseBatches,
@@ -27,9 +28,13 @@ interface PurchaseBatchesTableProps {
       Awaited<ReturnType<typeof getPurchaseBatchAdminCounts>>,
     ]
   >
+  dictionary: AdminDashboardDictionary["purchases"]["list"]
 }
 
-export function PurchaseBatchesTable({ promises }: PurchaseBatchesTableProps) {
+export function PurchaseBatchesTable({
+  promises,
+  dictionary,
+}: PurchaseBatchesTableProps) {
   const params = useParams()
   const locale = params.lang as LocaleType
   const [{ data, pageCount, totalCount }, adminCounts] = React.use(promises)
@@ -38,8 +43,9 @@ export function PurchaseBatchesTable({ promises }: PurchaseBatchesTableProps) {
     () =>
       getPurchaseBatchesTableColumns({
         adminCounts,
+        dictionary: dictionary.table,
       }),
-    [adminCounts]
+    [adminCounts, dictionary.table]
   )
 
   const { table } = useDataTable({
@@ -70,7 +76,7 @@ export function PurchaseBatchesTable({ promises }: PurchaseBatchesTableProps) {
               )}
             >
               <Plus className="mr-2 size-4" />
-              New Purchase
+              {dictionary.actions.newPurchase}
             </Link>
           </Button>
           <DataTableSortList table={table} align="end" />

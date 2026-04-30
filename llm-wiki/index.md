@@ -28,6 +28,7 @@ Use this file as the entry point for agent sessions.
 - [User Lifecycle Safety Notes](./user-lifecycle-safety-notes.md) - Archive-first user/seller lifecycle guardrails and hard-delete dependency gating.
 - [Cities Admin + Routing UI Cleanup Plan](./cities-admin-and-routing-ui-cleanup-plan.md) - Execution plan for cities CRUD, company city-mapping UX, and warehouse-agnostic order UI cleanup.
 - [Admin DataTable Pattern](./admin-data-table-pattern.md) - Reference contract for server-driven admin tables (filters/sort/query-state) and common failure modes.
+- [Admin Purchases Localization](./admin-purchases-localization.md) - Dictionary contract for admin purchase list, creation, and detail pages.
 - [Seller New Order Page - Auto-Routing UI Notes](./seller-order-new-page-auto-routing-ui.md) - Seller `/orders/new` UI alignment with warehouse-agnostic route preview/commit flow.
 - [G-LOG City Import Mapping](./glog-city-import-mapping.md) - Script contract for canonical city matching, override handling, and safe apply flow.
 

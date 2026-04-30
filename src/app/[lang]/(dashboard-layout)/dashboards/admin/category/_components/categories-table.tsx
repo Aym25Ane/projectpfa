@@ -10,6 +10,8 @@ import {
   useReactTable,
 } from "@tanstack/react-table"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
+import type { LocaleType } from "@/types"
 import type {
   ColumnFiltersState,
   PaginationState,
@@ -37,6 +39,8 @@ interface CategoriesTableProps {
   totalCount: number
   pageCount: number
   searchParams: Record<string, string | string[] | undefined>
+  dictionary: DictionaryType["adminDashboard"]["categories"]
+  locale: LocaleType
 }
 
 export function CategoriesTable({
@@ -44,6 +48,8 @@ export function CategoriesTable({
   totalCount: _totalCount,
   pageCount,
   searchParams,
+  dictionary,
+  locale,
 }: CategoriesTableProps) {
   const router = useRouter()
   const pathname = usePathname()
@@ -81,6 +87,8 @@ export function CategoriesTable({
   const columns = useMemo(
     () =>
       getCategoryColumns({
+        dictionary,
+        locale,
         onEdit: (category) => {
           setSelectedCategory(category)
           setEditDialogOpen(true)
@@ -91,13 +99,18 @@ export function CategoriesTable({
           setDeleteDialogOpen(true)
         },
       }),
-    []
+    [dictionary, locale]
   )
 
-  const onPaginationChange = (updaterOrValue: PaginationState | ((old: PaginationState) => PaginationState)) => {
-    const newPagination = typeof updaterOrValue === "function"
-      ? updaterOrValue({ pageIndex, pageSize })
-      : updaterOrValue
+  const onPaginationChange = (
+    updaterOrValue:
+      | PaginationState
+      | ((old: PaginationState) => PaginationState)
+  ) => {
+    const newPagination =
+      typeof updaterOrValue === "function"
+        ? updaterOrValue({ pageIndex, pageSize })
+        : updaterOrValue
 
     setPagination(newPagination)
 
@@ -171,6 +184,7 @@ export function CategoriesTable({
           onDeleteSelected={handleDeleteSelected}
           searchValue={search}
           onSearchChange={updateSearch}
+          dictionary={dictionary}
         />
 
         <div className="rounded-md border">
@@ -216,7 +230,7 @@ export function CategoriesTable({
                     colSpan={columns.length}
                     className="h-24 text-center"
                   >
-                    No categories found.
+                    {dictionary.table.empty}
                   </TableCell>
                 </TableRow>
               )}
@@ -224,13 +238,14 @@ export function CategoriesTable({
           </Table>
         </div>
 
-        <DataTablePagination table={table} />
+        <DataTablePagination table={table} dictionary={dictionary.pagination} />
       </div>
 
       <CategoryFormDialog
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
         onSuccess={handleDialogSuccess}
+        dictionary={dictionary}
       />
 
       <CategoryFormDialog
@@ -238,6 +253,7 @@ export function CategoriesTable({
         onOpenChange={setEditDialogOpen}
         category={selectedCategory}
         onSuccess={handleDialogSuccess}
+        dictionary={dictionary}
       />
 
       <DeleteCategoryDialog
@@ -250,6 +266,7 @@ export function CategoriesTable({
           selectedCategories.length > 1 ? selectedCategories : undefined
         }
         onSuccess={handleDialogSuccess}
+        dictionary={dictionary}
       />
     </>
   )

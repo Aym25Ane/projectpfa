@@ -16,21 +16,28 @@ import {
 
 interface DataTableViewOptionsProps<TData> {
   table: Table<TData>
+  dictionary?: {
+    view: string
+    toggleColumns: string
+  }
 }
 
 export function DataTableViewOptions<TData>({
   table,
+  dictionary,
 }: DataTableViewOptionsProps<TData>) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className="h-9">
           <Settings2 className="me-2 size-3" />
-          View
+          {dictionary?.view ?? "View"}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
+        <DropdownMenuLabel>
+          {dictionary?.toggleColumns ?? "Toggle columns"}
+        </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {table
           .getAllColumns()

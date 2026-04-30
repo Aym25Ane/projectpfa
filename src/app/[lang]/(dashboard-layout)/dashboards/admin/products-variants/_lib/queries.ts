@@ -12,6 +12,29 @@ import { unstable_cache } from "@/lib/unstable-cache"
 
 import { productVariantsSearchSchema, variantSearchSchema } from "./validations"
 
+type ProductVariantType = "color-size" | "custom" | "none"
+
+function getVariantTypeWhere(variantType: ProductVariantType) {
+  if (variantType === "color-size") {
+    return { AND: [{ colorId: { not: null } }, { sizeId: { not: null } }] }
+  }
+
+  if (variantType === "custom") {
+    return {
+      AND: [{ customTypeId: { not: null } }, { customValue: { not: null } }],
+    }
+  }
+
+  return {
+    AND: [
+      { colorId: null },
+      { sizeId: null },
+      { customTypeId: null },
+      { customValue: null },
+    ],
+  }
+}
+
 // Get product variants with pagination and filtering
 export async function getProductVariants(input: any) {
   await requirePermission("variants:view")
@@ -34,36 +57,30 @@ export async function getProductVariants(input: any) {
         const offset = (page - 1) * perPage
 
         // Build where clause
-        const where: any = {}
+        const filters: any[] = []
 
         if (search) {
-          where.OR = [
-            { name: { contains: search, mode: "insensitive" } },
-            { sku: { contains: search, mode: "insensitive" } },
-            { color: { name: { contains: search, mode: "insensitive" } } },
-            { size: { name: { contains: search, mode: "insensitive" } } },
-            { customType: { name: { contains: search, mode: "insensitive" } } },
-            { customValue: { contains: search, mode: "insensitive" } },
-          ]
+          filters.push({
+            OR: [
+              { name: { contains: search, mode: "insensitive" } },
+              { sku: { contains: search, mode: "insensitive" } },
+              { color: { name: { contains: search, mode: "insensitive" } } },
+              { size: { name: { contains: search, mode: "insensitive" } } },
+              {
+                customType: { name: { contains: search, mode: "insensitive" } },
+              },
+              { customValue: { contains: search, mode: "insensitive" } },
+            ],
+          })
         }
 
-        if (variantType) {
-          if (variantType === "color-size") {
-            where.AND = [{ colorId: { not: null } }, { sizeId: { not: null } }]
-          } else if (variantType === "custom") {
-            where.AND = [
-              { customTypeId: { not: null } },
-              { customValue: { not: null } },
-            ]
-          } else if (variantType === "none") {
-            where.AND = [
-              { colorId: null },
-              { sizeId: null },
-              { customTypeId: null },
-              { customValue: null },
-            ]
-          }
+        if (variantType?.length) {
+          filters.push({
+            OR: variantType.map((type) => getVariantTypeWhere(type)),
+          })
         }
+
+        const where: any = filters.length ? { AND: filters } : {}
 
         if (colorId) {
           where.colorId = colorId
@@ -141,6 +158,40 @@ export async function getProductVariants(input: any) {
       }
     },
     [JSON.stringify(input)],
+    {
+      revalidate: 1,
+      tags: ["product-variants"],
+    }
+  )()
+}
+
+export async function getProductVariantTypeCounts() {
+  await requirePermission("variants:view")
+
+  return await unstable_cache(
+    async () => {
+      try {
+        const [colorSize, custom, none] = await Promise.all([
+          db.productVariant.count({ where: getVariantTypeWhere("color-size") }),
+          db.productVariant.count({ where: getVariantTypeWhere("custom") }),
+          db.productVariant.count({ where: getVariantTypeWhere("none") }),
+        ])
+
+        return {
+          "color-size": colorSize,
+          custom,
+          none,
+        }
+      } catch (_error) {
+        console.error("Error fetching product variant type counts:", _error)
+        return {
+          "color-size": 0,
+          custom: 0,
+          none: 0,
+        }
+      }
+    },
+    ["product-variant-type-counts"],
     {
       revalidate: 1,
       tags: ["product-variants"],

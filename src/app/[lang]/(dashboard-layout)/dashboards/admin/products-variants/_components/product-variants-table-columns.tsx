@@ -1,7 +1,16 @@
 "use client"
 
-import { Edit, Eye, MoreHorizontal, Search, Trash2 } from "lucide-react"
+import {
+  Edit,
+  Eye,
+  MoreHorizontal,
+  Package,
+  Search,
+  Shapes,
+  Trash2,
+} from "lucide-react"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type { ColumnDef } from "@tanstack/react-table"
 import type { ProductVariantWithDetails } from "../types"
 
@@ -21,14 +30,26 @@ import {
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
 
 interface GetProductVariantColumnsProps {
+  dictionary: DictionaryType["adminDashboard"]["productVariants"]
+  variantTypeCounts: Record<string, number>
   onEdit: (variant: ProductVariantWithDetails) => void
   onDelete: (variant: ProductVariantWithDetails) => void
 }
 
+function getVariantType(variant: ProductVariantWithDetails) {
+  if (variant.color && variant.size) return "color-size"
+  if (variant.customType) return "custom"
+  return "none"
+}
+
 export function getProductVariantColumns({
+  dictionary,
+  variantTypeCounts,
   onEdit,
   onDelete,
 }: GetProductVariantColumnsProps): ColumnDef<ProductVariantWithDetails>[] {
+  const { table: tableDict, variantTypes, actions } = dictionary
+
   return [
     {
       id: "select",
@@ -39,14 +60,14 @@ export function getProductVariantColumns({
             (table.getIsSomePageRowsSelected() && "indeterminate")
           }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
+          aria-label={tableDict.filters.selectAllAriaLabel}
         />
       ),
       cell: ({ row }) => (
         <Checkbox
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
+          aria-label={tableDict.filters.selectRowAriaLabel}
         />
       ),
       enableSorting: false,
@@ -57,7 +78,10 @@ export function getProductVariantColumns({
       accessorFn: (row) =>
         `${row.name} ${row.sku} ${row.color?.name || ""} ${row.size?.name || ""} ${row.customType?.name || ""} ${row.customValue || ""}`,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Product Variant" />
+        <DataTableColumnHeader
+          column={column}
+          title={tableDict.columns.productVariant}
+        />
       ),
       cell: ({ row }) => {
         const variant = row.original
@@ -65,14 +89,14 @@ export function getProductVariantColumns({
           <div className="flex flex-col">
             <span className="font-medium">{variant.name}</span>
             <span className="text-sm text-muted-foreground">
-              SKU: {variant.sku}
+              {tableDict.columns.sku}: {variant.sku}
             </span>
           </div>
         )
       },
       meta: {
-        label: "Search",
-        placeholder: "Search variants...",
+        label: tableDict.filters.searchLabel,
+        placeholder: tableDict.filters.searchPlaceholder,
         variant: "text",
         icon: Search,
       },
@@ -80,27 +104,22 @@ export function getProductVariantColumns({
       enableSorting: false,
     },
     {
-      accessorKey: "type",
+      id: "variantType",
+      accessorFn: (row) => getVariantType(row),
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Variant Type" />
+        <DataTableColumnHeader
+          column={column}
+          title={tableDict.columns.variantType}
+        />
       ),
       cell: ({ row }) => {
         const variant = row.original
-        let variantType = "NONE"
-        let typeLabel = "No Variant"
-
-        if (variant.color && variant.size) {
-          variantType = "COLOR_SIZE"
-          typeLabel = "Color & Size"
-        } else if (variant.customType) {
-          variantType = "CUSTOM"
-          typeLabel = "Custom"
-        }
+        const variantType = getVariantType(variant)
 
         const typeColors = {
-          COLOR_SIZE: "bg-blue-100 text-blue-800",
-          CUSTOM: "bg-purple-100 text-purple-800",
-          NONE: "bg-gray-100 text-gray-800",
+          "color-size": "bg-blue-100 text-blue-800",
+          custom: "bg-purple-100 text-purple-800",
+          none: "bg-gray-100 text-gray-800",
         }
 
         return (
@@ -108,15 +127,44 @@ export function getProductVariantColumns({
             variant="secondary"
             className={typeColors[variantType as keyof typeof typeColors]}
           >
-            {typeLabel}
+            {variantTypes[variantType]}
           </Badge>
         )
       },
+      meta: {
+        label: tableDict.filters.variantTypeTitle,
+        variant: "multiSelect",
+        options: [
+          {
+            label: variantTypes["color-size"],
+            value: "color-size",
+            count: variantTypeCounts["color-size"] ?? 0,
+            icon: Shapes,
+          },
+          {
+            label: variantTypes.custom,
+            value: "custom",
+            count: variantTypeCounts.custom ?? 0,
+            icon: Package,
+          },
+          {
+            label: variantTypes.none,
+            value: "none",
+            count: variantTypeCounts.none ?? 0,
+            icon: Package,
+          },
+        ],
+        icon: Shapes,
+      },
+      enableColumnFilter: true,
     },
     {
       accessorKey: "details",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Variant Details" />
+        <DataTableColumnHeader
+          column={column}
+          title={tableDict.columns.variantDetails}
+        />
       ),
       cell: ({ row }) => {
         const variant = row.original
@@ -147,27 +195,41 @@ export function getProductVariantColumns({
           )
         }
 
-        return <span className="text-muted-foreground">No variant details</span>
+        return (
+          <span className="text-muted-foreground">
+            {tableDict.empty.noVariantDetails}
+          </span>
+        )
       },
       enableSorting: false,
     },
     {
       accessorKey: "assignedProducts",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Assigned Products" />
+        <DataTableColumnHeader
+          column={column}
+          title={tableDict.columns.assignedProducts}
+        />
       ),
       cell: ({ row }) => {
         const variant = row.original
         const assignmentCount = variant._count?.productAssignments || 0
 
         if (assignmentCount === 0) {
-          return <span className="text-muted-foreground">Not assigned</span>
+          return (
+            <span className="text-muted-foreground">
+              {tableDict.empty.notAssigned}
+            </span>
+          )
         }
 
         return (
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="text-xs">
-              {assignmentCount} {assignmentCount === 1 ? "product" : "products"}
+              {assignmentCount}{" "}
+              {assignmentCount === 1
+                ? tableDict.columns.product
+                : tableDict.columns.products}
             </Badge>
           </div>
         )
@@ -177,13 +239,16 @@ export function getProductVariantColumns({
     {
       accessorKey: "createdAt",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Created At" />
+        <DataTableColumnHeader
+          column={column}
+          title={tableDict.columns.createdAt}
+        />
       ),
       cell: ({ row }) => formatDate(row.original.createdAt),
     },
     {
       id: "actions",
-      header: "Actions",
+      header: tableDict.columns.actions,
       cell: ({ row }) => {
         const variant = row.original
 
@@ -191,25 +256,25 @@ export function getProductVariantColumns({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-8 w-8 p-0">
-                <span className="sr-only">Open menu</span>
+                <span className="sr-only">{actions.openMenu}</span>
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+              <DropdownMenuLabel>{tableDict.columns.actions}</DropdownMenuLabel>
               <DropdownMenuItem
                 onClick={() => navigator.clipboard.writeText(variant.sku)}
               >
-                Copy SKU
+                {actions.copySku}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => onEdit(variant)}>
                 <Edit className="mr-2 h-4 w-4" />
-                Edit variant
+                {actions.editVariant}
               </DropdownMenuItem>
               <DropdownMenuItem>
                 <Eye className="mr-2 h-4 w-4" />
-                View assignments
+                {actions.viewAssignments}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -217,7 +282,7 @@ export function getProductVariantColumns({
                 className="text-destructive"
               >
                 <Trash2 className="mr-2 h-4 w-4" />
-                Delete variant
+                {actions.deleteVariant}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

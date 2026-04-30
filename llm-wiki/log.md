@@ -1,5 +1,34 @@
 # LLM Wiki Log
 
+## [2026-04-30] feature | Localize admin product variant creation page
+
+- Localized `/dashboards/admin/products-variants/create` through `adminDashboard.productVariants.create` dictionary entries for `en`, `fr`, and `ar`.
+- Passed the resolved locale dictionary from the server route into the client create form and localized form labels, tabs, dialogs, placeholders, loading text, buttons, and toast messages.
+- Canonical code paths:
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/products-variants/create/page.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/products-variants/create/_components/product-variant-create-form.tsx`
+  - `src/data/dictionaries/{en,fr,ar}/dashboards/admin.json`
+- Validation:
+  - `pnpm typecheck` passed.
+  - `pnpm lint` passed with existing unrelated warnings.
+
+## [2026-04-30] feature | Localize admin product variants list and add variant-type filter
+
+- Localized `/dashboards/admin/products-variants` list page/table/delete dialog through `adminDashboard.productVariants` dictionary entries for `en`, `fr`, and `ar`.
+- Added a server-driven variant type faceted filter (`color-size`, `custom`, `none`) with counts and tolerant URL parsing for comma-separated filter values.
+- Normalized product-variant table sort parsing to support the shared `useDataTable` JSON sort shape.
+- Canonical code paths:
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/products-variants/page.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/products-variants/_components/product-variants-table.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/products-variants/_components/product-variants-table-columns.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/products-variants/_lib/queries.ts`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/products-variants/_lib/validations.ts`
+  - `src/data/dictionaries/{en,fr,ar}/dashboards/admin.json`
+- Updated `llm-wiki/admin-data-table-pattern.md` with the product variants table as another DataTable reference.
+- Validation:
+  - `pnpm typecheck` passed.
+  - `pnpm lint` passed with existing unrelated warnings.
+
 ## [2026-04-30] fix | Enforce unique phone number for users + Moroccan phone validation
 
 - Added `@unique` constraint on `User.phone` in Prisma schema and created migration `20260430120000_add_unique_phone_constraint`.
@@ -1606,3 +1635,21 @@
   - `llm-wiki/warehouse-fulfillment-system.md`
 - Validation:
   - `pnpm typecheck` ✅
+
+## [2026-04-30] i18n | Localize admin purchase list, creation, and detail pages
+
+- Added `adminDashboard.purchases` dictionary coverage for English, French, and Arabic:
+  - layout metadata,
+  - purchase batches table labels/actions,
+  - new purchase scanner/manual/cart/history UI and toasts,
+  - purchase batch detail summary and item table labels.
+- Converted the new purchase route to a server dictionary wrapper with a client content component:
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/purchases/new/page.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/purchases/new/_components/new-purchase-page-content.tsx`
+- Threaded dictionary slices through purchase list/detail/new child components instead of hard-coded page strings.
+- Added wiki memory:
+  - `llm-wiki/admin-purchases-localization.md`
+- Validation:
+  - `node -e` JSON parse check for admin dictionaries ✅
+  - `pnpm exec tsc --noEmit` ✅
+  - `pnpm lint` ✅ with pre-existing warnings outside purchase files

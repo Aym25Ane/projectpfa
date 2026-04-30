@@ -4,6 +4,7 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { AlertTriangle, Loader2 } from "lucide-react"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type { ProductVariantWithDetails } from "../types"
 
 import {
@@ -24,6 +25,7 @@ interface DeleteProductVariantDialogProps {
   variant?: ProductVariantWithDetails | null
   variants?: ProductVariantWithDetails[]
   onSuccess?: () => void
+  dictionary: DictionaryType["adminDashboard"]["productVariants"]
 }
 
 export function DeleteProductVariantDialog({
@@ -32,8 +34,10 @@ export function DeleteProductVariantDialog({
   variant,
   variants,
   onSuccess,
+  dictionary,
 }: DeleteProductVariantDialogProps) {
   const [isLoading, setIsLoading] = useState(false)
+  const dict = dictionary.deleteDialog
 
   const handleDelete = async () => {
     setIsLoading(true)
@@ -44,7 +48,7 @@ export function DeleteProductVariantDialog({
         if (result.error) {
           toast.error(result.error)
         } else {
-          toast.success("Product variant deleted successfully")
+          toast.success(dict.toasts.singleSuccess)
           onSuccess?.()
           onOpenChange(false)
         }
@@ -61,17 +65,21 @@ export function DeleteProductVariantDialog({
 
         if (failed > 0) {
           toast.error(
-            `Failed to delete ${failed} variants. ${successful} deleted successfully.`
+            dict.toasts.partialFailure
+              .replace("{failed}", String(failed))
+              .replace("{successful}", String(successful))
           )
         } else {
-          toast.success(`Successfully deleted ${successful} product variants`)
+          toast.success(
+            dict.toasts.pluralSuccess.replace("{count}", String(successful))
+          )
         }
 
         onSuccess?.()
         onOpenChange(false)
       }
     } catch (_error) {
-      toast.error("Failed to delete product variant(s)")
+      toast.error(dict.toasts.failed)
       console.error("Error deleting product variant(s):")
     } finally {
       setIsLoading(false)
@@ -80,17 +88,22 @@ export function DeleteProductVariantDialog({
 
   const displayText = variant
     ? {
-        title: "Delete Product Variant",
-        description: `Are you sure you want to delete the variant "${variant.name}" (SKU: ${variant.sku})? This action cannot be undone and will remove all associated data.`,
+        title: dict.singleTitle,
+        description: dict.singleDescription
+          .replace("{name}", variant.name)
+          .replace("{sku}", variant.sku),
       }
     : variants && variants.length > 0
       ? {
-          title: "Delete Product Variants",
-          description: `Are you sure you want to delete ${variants.length} product variants? This action cannot be undone and will remove all associated data.`,
+          title: dict.pluralTitle.replace("{count}", String(variants.length)),
+          description: dict.pluralDescription.replace(
+            "{count}",
+            String(variants.length)
+          ),
         }
       : {
-          title: "Delete Product Variant",
-          description: "No variant selected for deletion.",
+          title: dict.defaultTitle,
+          description: dict.defaultDescription,
         }
 
   return (
@@ -112,18 +125,19 @@ export function DeleteProductVariantDialog({
             <div className="flex">
               <AlertTriangle className="h-5 w-5 text-yellow-400" />
               <div className="ml-3">
-                <h3 className="text-sm font-medium text-yellow-800">Warning</h3>
+                <h3 className="text-sm font-medium text-yellow-800">
+                  {dict.warning.title}
+                </h3>
                 <div className="mt-2 text-sm text-yellow-700">
                   <p>
-                    Deleting {variant ? "this variant" : "these variants"} will
-                    also remove:
+                    {variant
+                      ? dict.warning.singleDescription
+                      : dict.warning.pluralDescription}
                   </p>
                   <ul className="mt-1 list-disc list-inside">
-                    <li>All product assignments using this variant</li>
-                    <li>Stock information in main and warehouse stocks</li>
-                    <li>Barcode associations</li>
-                    <li>Purchase and order history</li>
-                    <li>Stock movement records</li>
+                    {dict.warning.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
                   </ul>
                 </div>
               </div>
@@ -132,19 +146,20 @@ export function DeleteProductVariantDialog({
         )}
 
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={isLoading}>
+            {dict.cancel}
+          </AlertDialogCancel>
           <AlertDialogAction
             onClick={handleDelete}
             disabled={isLoading}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Delete{" "}
             {variant
-              ? "Variant"
+              ? dict.deleteSingle
               : variants
-                ? `${variants.length} Variants`
-                : ""}
+                ? dict.deletePlural.replace("{count}", String(variants.length))
+                : dict.delete}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

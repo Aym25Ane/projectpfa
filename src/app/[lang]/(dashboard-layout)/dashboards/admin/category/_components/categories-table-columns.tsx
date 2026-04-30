@@ -2,6 +2,8 @@
 
 import { Edit, Trash2 } from "lucide-react"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
+import type { LocaleType } from "@/types"
 import type { ColumnDef } from "@tanstack/react-table"
 import type { CategoryWithProductCount } from "../types"
 
@@ -13,11 +15,15 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header"
 
 interface CategoryColumnsProps {
+  dictionary: DictionaryType["adminDashboard"]["categories"]
+  locale: LocaleType
   onEdit: (category: CategoryWithProductCount) => void
   onDelete: (category: CategoryWithProductCount) => void
 }
 
 export function getCategoryColumns({
+  dictionary,
+  locale,
   onEdit,
   onDelete,
 }: CategoryColumnsProps): ColumnDef<CategoryWithProductCount>[] {
@@ -31,7 +37,7 @@ export function getCategoryColumns({
             (table.getIsSomePageRowsSelected() && "indeterminate")
           }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
+          aria-label={dictionary.table.selectAllAriaLabel}
           className="translate-y-[2px]"
         />
       ),
@@ -39,7 +45,7 @@ export function getCategoryColumns({
         <Checkbox
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
+          aria-label={dictionary.table.selectRowAriaLabel}
           className="translate-y-[2px]"
         />
       ),
@@ -49,7 +55,11 @@ export function getCategoryColumns({
     {
       accessorKey: "name",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Name" />
+        <DataTableColumnHeader
+          column={column}
+          title={dictionary.table.name}
+          dictionary={dictionary.columnHeader}
+        />
       ),
       cell: ({ row }) => {
         const category = row.original
@@ -66,7 +76,11 @@ export function getCategoryColumns({
     {
       accessorKey: "description",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Description" />
+        <DataTableColumnHeader
+          column={column}
+          title={dictionary.table.description}
+          dictionary={dictionary.columnHeader}
+        />
       ),
       cell: ({ row }) => {
         const description = row.getValue("description") as string
@@ -76,7 +90,7 @@ export function getCategoryColumns({
               <span className="truncate text-sm">{description}</span>
             ) : (
               <span className="text-sm text-muted-foreground">
-                No description
+                {dictionary.table.noDescription}
               </span>
             )}
           </div>
@@ -86,13 +100,17 @@ export function getCategoryColumns({
     {
       accessorKey: "_count.products",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Products" />
+        <DataTableColumnHeader
+          column={column}
+          title={dictionary.table.products}
+          dictionary={dictionary.columnHeader}
+        />
       ),
       cell: ({ row }) => {
         const count = row.original._count.products
         return (
           <Badge variant={count > 0 ? "default" : "secondary"}>
-            {count} {count === 1 ? "product" : "products"}
+            {dictionary.table.productCount.replace("{count}", String(count))}
           </Badge>
         )
       },
@@ -100,21 +118,29 @@ export function getCategoryColumns({
     {
       accessorKey: "createdAt",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Created" />
+        <DataTableColumnHeader
+          column={column}
+          title={dictionary.table.created}
+          dictionary={dictionary.columnHeader}
+        />
       ),
       cell: ({ row }) => {
         const date = row.getValue("createdAt") as Date
         return (
           <div className="flex flex-col">
             <span className="text-sm">
-              {formatDate(date, {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              })}
+              {formatDate(
+                date,
+                {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                },
+                locale
+              )}
             </span>
             <span className="text-xs text-muted-foreground">
-              {formatDate(date, { hour: "2-digit", minute: "2-digit" })}
+              {formatDate(date, { hour: "2-digit", minute: "2-digit" }, locale)}
             </span>
           </div>
         )
@@ -122,7 +148,7 @@ export function getCategoryColumns({
     },
     {
       id: "actions",
-      header: "Actions",
+      header: dictionary.table.actions,
       cell: ({ row }) => {
         const category = row.original
 
@@ -135,7 +161,7 @@ export function getCategoryColumns({
               className="h-8 w-8 p-0"
             >
               <Edit className="h-4 w-4" />
-              <span className="sr-only">Edit category</span>
+              <span className="sr-only">{dictionary.actions.editCategory}</span>
             </Button>
             <Button
               variant="ghost"
@@ -144,7 +170,9 @@ export function getCategoryColumns({
               className="h-8 w-8 p-0 text-destructive hover:text-destructive"
             >
               <Trash2 className="h-4 w-4" />
-              <span className="sr-only">Delete category</span>
+              <span className="sr-only">
+                {dictionary.actions.deleteCategory}
+              </span>
             </Button>
           </div>
         )

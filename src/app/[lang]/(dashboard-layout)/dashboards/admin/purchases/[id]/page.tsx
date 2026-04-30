@@ -4,6 +4,8 @@ import { notFound } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 
 import { ensureLocalizedPathname } from "@/lib/i18n"
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 
 import { Button } from "@/components/ui/button"
 import { PurchaseBatchInfo } from "./_components/purchase-batch-info"
@@ -19,6 +21,7 @@ export default async function PurchaseBatchDetailPage(
   props: PurchaseBatchDetailPageProps
 ) {
   const params = await props.params
+  const locale = resolveLocaleParam(params.lang)
   const localizedHref = ensureLocalizedPathname(
     "/dashboards/admin/purchases",
     params.lang
@@ -29,7 +32,11 @@ export default async function PurchaseBatchDetailPage(
     notFound()
   }
 
-  const batch = await getPurchaseBatchById(batchId)
+  const [dictionary, batch] = await Promise.all([
+    getDictionary(locale),
+    getPurchaseBatchById(batchId),
+  ])
+  const detailDictionary = dictionary.adminDashboard.purchases.detail
 
   return (
     <Shell className="gap-6">
@@ -38,43 +45,54 @@ export default async function PurchaseBatchDetailPage(
           <Button asChild variant="outline" size="sm">
             <Link href={localizedHref}>
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Purchases
+              {detailDictionary.backToPurchases}
             </Link>
           </Button>
           <div>
-            <h1 className="text-3xl font-bold">Purchase Batch #{batch.id}</h1>
+            <h1 className="text-3xl font-bold">
+              {detailDictionary.title.replace("{id}", batch.id.toString())}
+            </h1>
             <p className="text-muted-foreground">
-              View purchase batch details and items
+              {detailDictionary.description}
             </p>
           </div>
         </div>
       </div>
 
-      <PurchaseBatchInfo batch={batch} />
-      <PurchaseItemsTable batch={batch} />
+      <PurchaseBatchInfo batch={batch} dictionary={detailDictionary.info} />
+      <PurchaseItemsTable batch={batch} dictionary={detailDictionary.items} />
     </Shell>
   )
 }
 
 export async function generateMetadata(props: PurchaseBatchDetailPageProps) {
   const params = await props.params
+  const locale = resolveLocaleParam(params.lang)
   const batchId = parseInt(params.id)
+  const dictionary = await getDictionary(locale)
+  const detailDictionary = dictionary.adminDashboard.purchases.detail
 
   if (!batchId || isNaN(batchId)) {
     return {
-      title: "Purchase Batch Not Found",
+      title: detailDictionary.metadata.notFoundTitle,
     }
   }
 
   try {
     const batch = await getPurchaseBatchById(batchId)
     return {
-      title: `Purchase Batch #${batch.id}`,
-      description: `Purchase batch created by ${batch.admin.firstName} ${batch.admin.lastName}`,
+      title: detailDictionary.metadata.title.replace(
+        "{id}",
+        batch.id.toString()
+      ),
+      description: detailDictionary.metadata.description.replace(
+        "{admin}",
+        `${batch.admin.firstName} ${batch.admin.lastName}`
+      ),
     }
   } catch {
     return {
-      title: "Purchase Batch Not Found",
+      title: detailDictionary.metadata.notFoundTitle,
     }
   }
 }

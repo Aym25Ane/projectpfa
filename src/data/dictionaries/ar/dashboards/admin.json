@@ -129,6 +129,105 @@
         }
       }
     },
+    "categories": {
+      "toolbar": {
+        "searchPlaceholder": "ابحث في الفئات...",
+        "reset": "إعادة ضبط",
+        "deleteSelected": "حذف ({count})",
+        "deleteSelectedShort": "حذف ({count})",
+        "addCategory": "إضافة فئة",
+        "add": "إضافة"
+      },
+      "table": {
+        "name": "الاسم",
+        "description": "الوصف",
+        "products": "المنتجات",
+        "created": "تاريخ الإنشاء",
+        "actions": "الإجراءات",
+        "empty": "لم يتم العثور على فئات.",
+        "noDescription": "لا يوجد وصف",
+        "productCount": "{count} منتج",
+        "selectAllAriaLabel": "تحديد الكل",
+        "selectRowAriaLabel": "تحديد الصف"
+      },
+      "columnHeader": {
+        "asc": "تصاعدي",
+        "desc": "تنازلي",
+        "hide": "إخفاء"
+      },
+      "viewOptions": {
+        "view": "العرض",
+        "toggleColumns": "تبديل الأعمدة"
+      },
+      "pagination": {
+        "selectedRows": "تم تحديد {selected} من {total} صف.",
+        "rowsPerPage": "الصفوف في الصفحة",
+        "pageStatus": "الصفحة {page} من {count}",
+        "firstPage": "الانتقال إلى الصفحة الأولى",
+        "previousPage": "الانتقال إلى الصفحة السابقة",
+        "nextPage": "الانتقال إلى الصفحة التالية",
+        "lastPage": "الانتقال إلى الصفحة الأخيرة"
+      },
+      "form": {
+        "createTitle": "إنشاء فئة",
+        "editTitle": "تعديل الفئة",
+        "createDescription": "أنشئ فئة جديدة لتنظيم منتجاتك.",
+        "editDescription": "حدّث معلومات الفئة أدناه.",
+        "nameLabel": "الاسم",
+        "namePlaceholder": "أدخل اسم الفئة",
+        "slugLabel": "الرابط المختصر",
+        "slugPlaceholder": "slug-category",
+        "slugDescription": "نسخة مناسبة للرابط من الاسم. استخدم أحرفًا إنجليزية صغيرة وأرقامًا وشرطات فقط.",
+        "descriptionLabel": "الوصف",
+        "descriptionPlaceholder": "أدخل وصف الفئة (اختياري)"
+      },
+      "deleteDialog": {
+        "titleSingle": "حذف الفئة؟",
+        "titleMultiple": "حذف {count} فئات؟",
+        "descriptionSingle": "هل أنت متأكد من حذف \"{name}\"؟ لا يمكن التراجع عن هذا الإجراء.",
+        "descriptionMultiple": "هل أنت متأكد من حذف {count} فئات؟ لا يمكن التراجع عن هذا الإجراء.",
+        "descriptionFallback": "هل أنت متأكد من حذف هذه الفئة؟ لا يمكن التراجع عن هذا الإجراء.",
+        "hasProducts": "لا يمكن حذف \"{name}\" لأن هناك {count} منتجات مرتبطة بها. يرجى إزالة المنتجات أو نقلها أولاً.",
+        "someHaveProducts": "بعض الفئات لديها منتجات مرتبطة ولا يمكن حذفها."
+      },
+      "actions": {
+        "cancel": "إلغاء",
+        "createCategory": "إنشاء الفئة",
+        "updateCategory": "تحديث الفئة",
+        "creating": "جارٍ الإنشاء...",
+        "updating": "جارٍ التحديث...",
+        "delete": "حذف",
+        "deleting": "جارٍ الحذف...",
+        "editCategory": "تعديل الفئة",
+        "deleteCategory": "حذف الفئة"
+      },
+      "toasts": {
+        "created": "تم إنشاء الفئة بنجاح",
+        "updated": "تم تحديث الفئة بنجاح",
+        "deleted": "تم حذف الفئة بنجاح",
+        "deletedMultiple": "تم حذف {count} فئات بنجاح",
+        "somethingWentWrong": "حدث خطأ ما"
+      },
+      "errors": {
+        "slugExists": "توجد فئة بهذا الرابط المختصر بالفعل",
+        "notFound": "الفئة غير موجودة",
+        "createFailed": "فشل إنشاء الفئة",
+        "updateFailed": "فشل تحديث الفئة",
+        "deleteFailed": "فشل الحذف",
+        "noCategorySelected": "لم يتم تحديد فئة"
+      },
+      "validation": {
+        "nameRequired": "الاسم مطلوب",
+        "nameMax": "يجب أن يكون الاسم أقل من 100 حرف",
+        "nameEmpty": "لا يمكن أن يكون الاسم فارغًا",
+        "slugRequired": "الرابط المختصر مطلوب",
+        "slugMax": "يجب أن يكون الرابط المختصر أقل من 100 حرف",
+        "slugFormat": "يجب أن يحتوي الرابط المختصر على أحرف إنجليزية صغيرة وأرقام وشرطات فقط",
+        "slugEmpty": "لا يمكن أن يكون الرابط المختصر فارغًا",
+        "descriptionMax": "يجب أن يكون الوصف أقل من 500 حرف",
+        "invalidCategoryId": "معرّف الفئة غير صالح"
+      }
+    },
     "products": {
       "list": {
         "title": "المنتجات",
@@ -486,6 +585,299 @@
         "tabs": {
           "product": "تفاصيل المنتج",
           "variants": "إدارة المتغيرات"
+        }
+      }
+    },
+    "purchases": {
+      "metadata": {
+        "title": "إدارة المشتريات",
+        "description": "إدارة مشتريات المنتجات والمخزون"
+      },
+      "list": {
+        "actions": {
+          "newPurchase": "شراء جديد"
+        },
+        "table": {
+          "batchNumber": "دفعة #{id}",
+          "itemsCount": "{count} عناصر",
+          "columns": {
+            "selectAll": "تحديد الكل",
+            "selectRow": "تحديد الصف",
+            "purchaseBatch": "دفعة الشراء",
+            "admin": "المشرف",
+            "items": "العناصر",
+            "totalQuantity": "إجمالي الكمية",
+            "totalPrice": "إجمالي السعر",
+            "notes": "ملاحظات",
+            "createdAt": "تاريخ الإنشاء"
+          },
+          "filters": {
+            "adminNameOrNotes": "اسم المشرف أو الملاحظات",
+            "searchPlaceholder": "ابحث في الدفعات..."
+          },
+          "actions": {
+            "openMenu": "فتح القائمة",
+            "viewDetails": "عرض التفاصيل"
+          }
+        }
+      },
+      "new": {
+        "title": "شراء جديد",
+        "description": "امسح المنتجات أو أضفها يدويا لإنشاء دفعة شراء",
+        "summaryBadge": "{count} عناصر - {total}",
+        "status": {
+          "ready": "جاهز",
+          "processing": "قيد المعالجة"
+        },
+        "tabs": {
+          "scanner": "الماسح",
+          "manual": "يدوي"
+        },
+        "toasts": {
+          "cartCleared": "تم مسح السلة",
+          "activityHistoryCleared": "تم مسح سجل النشاط",
+          "cartEmpty": "السلة فارغة",
+          "validationFailed": "فشل التحقق",
+          "someItemsInvalid": "بعض العناصر غير صالحة",
+          "purchaseCompleted": "اكتمل الشراء بنجاح",
+          "purchaseFailed": "فشل الشراء"
+        },
+        "errors": {
+          "unexpected": "حدث خطأ غير متوقع"
+        },
+        "activity": {
+          "updatedQuantityFor": "تم تحديث كمية {product}",
+          "scannedProduct": "تم مسح {product}",
+          "manuallyAddedProduct": "تمت إضافة {product} يدويا",
+          "operationFailed": "فشلت العملية",
+          "updatedQuantityTo": "تم تحديث الكمية إلى {quantity}",
+          "removedProduct": "تم حذف {product}",
+          "clearedCart": "تم مسح السلة ({count} عناصر)",
+          "validationError": "خطأ في التحقق",
+          "purchaseCompleted": "اكتمل الشراء: {count} عناصر بقيمة {total}",
+          "purchaseFailed": "فشل الشراء"
+        },
+        "scanner": {
+          "title": "ماسح رمز QR",
+          "status": {
+            "processing": "قيد المعالجة",
+            "processingEllipsis": "قيد المعالجة...",
+            "readyToScan": "جاهز للمسح"
+          },
+          "counts": {
+            "inCart": "{count} في السلة",
+            "scanned": "{count} تم مسحها"
+          },
+          "queue": {
+            "inQueue": "{count} عنصر في قائمة الانتظار"
+          },
+          "input": {
+            "label": "امسح أو اكتب رمز QR",
+            "placeholder": "وجه الماسح هنا...",
+            "submitTitle": "إرسال المسح",
+            "clearTitle": "مسح الماسح"
+          },
+          "result": {
+            "incremented": "+1",
+            "added": "تمت الإضافة",
+            "error": "خطأ"
+          },
+          "instructions": {
+            "rapidScanning": "المسح السريع: امسح بالسرعة التي يسمح بها الماسح",
+            "sameProduct": "نفس المنتج: كل مسح يضيف +1 للكمية",
+            "queue": "قائمة الانتظار: تتم معالجة عمليات المسح بالترتيب",
+            "manual": "يدوي: اكتب الرمز واضغط Enter أو اضغط على المسح"
+          },
+          "toasts": {
+            "addedProduct": "تمت إضافة {product}",
+            "quantityUpdated": "تم تحديث الكمية",
+            "scannerCleared": "تم مسح الماسح"
+          },
+          "errors": {
+            "invalidQrCode": "رمز QR غير صالح",
+            "scanFailed": "فشل المسح"
+          }
+        },
+        "manual": {
+          "title": "اختيار يدوي",
+          "search": {
+            "label": "البحث عن المنتجات",
+            "placeholder": "ابحث بالاسم أو الرمز أو الوصف..."
+          },
+          "filters": {
+            "category": "الفئة",
+            "provider": "المورد",
+            "status": "الحالة",
+            "variantType": "نوع المتغير",
+            "allCategories": "كل الفئات",
+            "allProviders": "كل الموردين",
+            "allStatuses": "كل الحالات",
+            "allTypes": "كل الأنواع",
+            "clear": "مسح الفلاتر"
+          },
+          "statuses": {
+            "AVAILABLE": "متاح",
+            "DRAFT": "مسودة",
+            "SOLD_OUT": "نفد المخزون"
+          },
+          "variantTypes": {
+            "COLOR_SIZE": "اللون والمقاس",
+            "CUSTOM": "مخصص",
+            "NONE": "بدون متغيرات"
+          },
+          "productsFound": "تم العثور على {count} منتجات",
+          "productCard": {
+            "code": "الرمز",
+            "variants": "متغيرات",
+            "addToCart": "أضف إلى السلة"
+          },
+          "empty": {
+            "title": "لم يتم العثور على منتجات",
+            "description": "جرب تعديل معايير البحث"
+          },
+          "toasts": {
+            "productNotFound": "المنتج غير موجود",
+            "loadVariantsFailed": "فشل تحميل المتغيرات",
+            "addedToCart": "تمت إضافة {count} عناصر إلى السلة"
+          },
+          "errors": {
+            "searchFailed": "فشل البحث عن المنتجات",
+            "addFailed": "فشلت إضافة العناصر"
+          },
+          "variantModal": {
+            "title": "اختر المتغيرات - {product}",
+            "productInfo": {
+              "code": "الرمز",
+              "buyPrice": "سعر الشراء",
+              "sku": "SKU"
+            },
+            "setAll": {
+              "label": "تعيين الكمية للجميع:",
+              "apply": "تطبيق على الكل"
+            },
+            "variantsTitle": "المتغيرات المتاحة:",
+            "searchPlaceholder": "ابحث باللون أو المقاس...",
+            "quantityLabel": "الكمية:",
+            "noVariants": "لا توجد متغيرات تطابق هذا البحث",
+            "totalSelected": {
+              "label": "إجمالي المحدد:",
+              "value": "{count} عناصر"
+            },
+            "cancel": "إلغاء",
+            "adding": "جار الإضافة...",
+            "addSelected": "إضافة المحدد ({count})",
+            "toasts": {
+              "selectVariant": "يرجى اختيار متغير واحد على الأقل بكمية أكبر من 0",
+              "addFailed": "فشلت إضافة العناصر"
+            }
+          }
+        },
+        "history": {
+          "title": "سجل النشاط",
+          "events": "{count} أحداث",
+          "types": {
+            "SCAN": "مسح",
+            "MANUAL_ADD": "إضافة يدوية",
+            "REMOVE": "حذف",
+            "UPDATE": "تحديث",
+            "ERROR": "خطأ"
+          },
+          "empty": {
+            "title": "لا يوجد نشاط بعد",
+            "description": "سيظهر النشاط هنا أثناء العمل"
+          },
+          "labels": {
+            "product": "المنتج",
+            "variant": "المتغير",
+            "quantity": "الكمية",
+            "error": "الخطأ"
+          },
+          "relative": {
+            "secondsAgo": "منذ {count}ث",
+            "minutesAgo": "منذ {count}د",
+            "hoursAgo": "منذ {count}س"
+          }
+        },
+        "cart": {
+          "title": "السلة",
+          "expandTitle": "تكبير السلة",
+          "counts": {
+            "items": "{count} عناصر"
+          },
+          "empty": {
+            "title": "السلة فارغة",
+            "description": "امسح أو أضف منتجات للبدء"
+          },
+          "summary": {
+            "items": "العناصر",
+            "providers": "الموردون",
+            "total": "الإجمالي"
+          },
+          "notes": {
+            "label": "ملاحظات (اختياري)",
+            "placeholder": "أضف ملاحظات..."
+          },
+          "actions": {
+            "clear": "مسح",
+            "processing": "قيد المعالجة...",
+            "purchase": "شراء ({count})"
+          },
+          "clearDialog": {
+            "title": "مسح السلة",
+            "description": "هل تريد حذف كل العناصر ({count}) من السلة؟ لا يمكن التراجع عن هذا الإجراء.",
+            "cancel": "إلغاء",
+            "confirm": "مسح السلة"
+          },
+          "dialog": {
+            "title": "تفاصيل السلة",
+            "searchPlaceholder": "ابحث باسم المنتج أو الرمز أو المتغير أو المورد...",
+            "showing": "عرض {filtered} من {total} عناصر",
+            "noItemsTitle": "لم يتم العثور على عناصر",
+            "noItemsDescription": "جرب تعديل عبارة البحث"
+          },
+          "item": {
+            "unit": "الوحدة"
+          }
+        }
+      },
+      "detail": {
+        "backToPurchases": "العودة إلى المشتريات",
+        "title": "دفعة الشراء #{id}",
+        "description": "عرض تفاصيل دفعة الشراء وعناصرها",
+        "metadata": {
+          "title": "دفعة الشراء #{id}",
+          "description": "دفعة شراء أنشأها {admin}",
+          "notFoundTitle": "دفعة الشراء غير موجودة"
+        },
+        "info": {
+          "admin": "المشرف",
+          "createdDate": "تاريخ الإنشاء",
+          "totalPrice": "إجمالي السعر",
+          "totalQuantity": "إجمالي الكمية",
+          "itemsCount": "{count} عناصر",
+          "notes": "ملاحظات"
+        },
+        "items": {
+          "title": "عناصر الشراء ({count})",
+          "columns": {
+            "product": "المنتج",
+            "code": "الرمز",
+            "variant": "المتغير",
+            "quantity": "الكمية",
+            "remaining": "المتبقي",
+            "unitPrice": "سعر الوحدة",
+            "totalPrice": "إجمالي السعر",
+            "status": "الحالة"
+          },
+          "variant": {
+            "noVariant": "بدون متغير",
+            "standard": "قياسي"
+          },
+          "statuses": {
+            "PENDING": "قيد الانتظار",
+            "CONFIRMED": "مؤكد",
+            "CANCELLED": "ملغى"
+          }
         }
       }
     },
@@ -1690,6 +2082,167 @@
             "errorTitle": "فشل تحديث الطلب",
             "errorDescription": "حدث خطأ غير متوقع"
           }
+        }
+      }
+    },
+    "productVariants": {
+      "title": "متغيرات المنتجات",
+      "description": "إدارة قوالب متغيرات المنتجات القابلة لإعادة الاستخدام عند إنشاء المنتجات.",
+      "table": {
+        "columns": {
+          "productVariant": "متغير المنتج",
+          "sku": "رمز SKU",
+          "variantType": "نوع المتغير",
+          "variantDetails": "تفاصيل المتغير",
+          "assignedProducts": "المنتجات المرتبطة",
+          "product": "منتج",
+          "products": "منتجات",
+          "createdAt": "تاريخ الإنشاء",
+          "actions": "الإجراءات"
+        },
+        "filters": {
+          "searchLabel": "البحث",
+          "searchPlaceholder": "ابحث في المتغيرات...",
+          "variantTypeTitle": "نوع المتغير",
+          "selectAllAriaLabel": "تحديد الكل",
+          "selectRowAriaLabel": "تحديد الصف"
+        },
+        "empty": {
+          "noVariantDetails": "لا توجد تفاصيل للمتغير",
+          "notAssigned": "غير مرتبط"
+        }
+      },
+      "variantTypes": {
+        "color-size": "اللون والمقاس",
+        "custom": "مخصص",
+        "none": "بدون متغير"
+      },
+      "actions": {
+        "createVariant": "إنشاء متغير",
+        "openMenu": "فتح القائمة",
+        "copySku": "نسخ SKU",
+        "editVariant": "تعديل المتغير",
+        "viewAssignments": "عرض الارتباطات",
+        "deleteVariant": "حذف المتغير"
+      },
+      "create": {
+        "loading": "جار التحميل...",
+        "title": "إنشاء متغير منتج",
+        "description": "اضبط تفاصيل المتغير أدناه. سيتم إنشاء رمز SKU تلقائيا.",
+        "tabs": {
+          "select": "اختيار موجود",
+          "create": "إنشاء جديد"
+        },
+        "fields": {
+          "variantType": "نوع المتغير",
+          "customVariant": "متغير مخصص",
+          "color": "اللون",
+          "size": "المقاس",
+          "customType": "النوع المخصص",
+          "customValue": "القيمة المخصصة",
+          "generatedSku": "رمز SKU المنشأ تلقائيا"
+        },
+        "placeholders": {
+          "selectColor": "اختر لونا...",
+          "searchColors": "ابحث في الألوان...",
+          "selectSize": "اختر مقاسا...",
+          "searchSizes": "ابحث في المقاسات...",
+          "selectType": "اختر نوعا...",
+          "searchCustomTypes": "ابحث في الأنواع المخصصة...",
+          "customValue": "أدخل قيمة مخصصة...",
+          "generatedSku": "سيتم إنشاء رمز SKU تلقائيا"
+        },
+        "empty": {
+          "noColors": "لم يتم العثور على ألوان.",
+          "noSizes": "لم يتم العثور على مقاسات.",
+          "noCustomTypes": "لم يتم العثور على أنواع مخصصة."
+        },
+        "createOptions": {
+          "color": {
+            "label": "إنشاء لون جديد",
+            "button": "لون جديد",
+            "title": "إنشاء لون جديد",
+            "description": "أضف لون متغير يمكن استخدامه عبر المنتجات.",
+            "nameLabel": "اسم اللون",
+            "namePlaceholder": "مثال: أزرق داكن",
+            "submit": "إنشاء اللون"
+          },
+          "size": {
+            "label": "إنشاء مقاس جديد",
+            "button": "مقاس جديد",
+            "title": "إنشاء مقاس جديد",
+            "description": "أضف مقاس متغير يمكن استخدامه عبر المنتجات.",
+            "nameLabel": "اسم المقاس",
+            "namePlaceholder": "مثال: XL",
+            "submit": "إنشاء المقاس"
+          },
+          "customType": {
+            "label": "إنشاء نوع مخصص جديد",
+            "button": "نوع مخصص جديد",
+            "title": "إنشاء نوع مخصص جديد",
+            "description": "أضف نوع متغير مخصص يمكن استخدامه عبر المنتجات.",
+            "nameLabel": "اسم النوع",
+            "namePlaceholder": "مثال: المادة، النمط، النقش",
+            "submit": "إنشاء النوع"
+          }
+        },
+        "actions": {
+          "back": "رجوع",
+          "cancel": "إلغاء",
+          "createVariant": "إنشاء المتغير"
+        },
+        "toasts": {
+          "productVariantCreated": "تم إنشاء متغير المنتج بنجاح",
+          "colorCreated": "تم إنشاء اللون بنجاح",
+          "sizeCreated": "تم إنشاء المقاس بنجاح",
+          "customTypeCreated": "تم إنشاء النوع المخصص بنجاح",
+          "enterColorName": "يرجى إدخال اسم اللون",
+          "enterSizeName": "يرجى إدخال اسم المقاس",
+          "enterCustomTypeName": "يرجى إدخال اسم النوع المخصص",
+          "failedToCreateProductVariant": "فشل إنشاء متغير المنتج",
+          "failedToCreateColor": "فشل إنشاء اللون",
+          "failedToCreateSize": "فشل إنشاء المقاس",
+          "failedToCreateCustomType": "فشل إنشاء النوع المخصص",
+          "errors": {
+            "A variant with this SKU already exists": "يوجد متغير بهذا الرمز SKU بالفعل",
+            "Failed to create product variant": "فشل إنشاء متغير المنتج",
+            "A color with this name already exists": "يوجد لون بهذا الاسم بالفعل",
+            "Failed to create color variant": "فشل إنشاء لون المتغير",
+            "A size with this name already exists": "يوجد مقاس بهذا الاسم بالفعل",
+            "Failed to create size variant": "فشل إنشاء مقاس المتغير",
+            "A custom type with this name already exists": "يوجد نوع مخصص بهذا الاسم بالفعل",
+            "Failed to create custom variant type": "فشل إنشاء نوع المتغير المخصص"
+          }
+        }
+      },
+      "deleteDialog": {
+        "singleTitle": "حذف متغير المنتج",
+        "pluralTitle": "حذف {count} من متغيرات المنتجات",
+        "defaultTitle": "حذف متغير المنتج",
+        "singleDescription": "هل أنت متأكد من حذف المتغير \"{name}\" (SKU: {sku})؟ لا يمكن التراجع عن هذا الإجراء وسيتم حذف كل البيانات المرتبطة.",
+        "pluralDescription": "هل أنت متأكد من حذف {count} من متغيرات المنتجات؟ لا يمكن التراجع عن هذا الإجراء وسيتم حذف كل البيانات المرتبطة.",
+        "defaultDescription": "لم يتم تحديد أي متغير للحذف.",
+        "warning": {
+          "title": "تحذير",
+          "singleDescription": "حذف هذا المتغير سيؤدي أيضا إلى حذف:",
+          "pluralDescription": "حذف هذه المتغيرات سيؤدي أيضا إلى حذف:",
+          "items": [
+            "كل ارتباطات المنتجات التي تستخدم هذا المتغير",
+            "معلومات المخزون الرئيسي ومخزون المستودعات",
+            "ارتباطات الباركود",
+            "سجل المشتريات والطلبات",
+            "سجلات حركة المخزون"
+          ]
+        },
+        "cancel": "إلغاء",
+        "delete": "حذف",
+        "deleteSingle": "حذف المتغير",
+        "deletePlural": "حذف {count} متغيرات",
+        "toasts": {
+          "singleSuccess": "تم حذف متغير المنتج بنجاح",
+          "pluralSuccess": "تم حذف {count} من متغيرات المنتجات بنجاح",
+          "partialFailure": "فشل حذف {failed} من المتغيرات. تم حذف {successful} بنجاح.",
+          "failed": "فشل حذف متغيرات المنتجات"
         }
       }
     },

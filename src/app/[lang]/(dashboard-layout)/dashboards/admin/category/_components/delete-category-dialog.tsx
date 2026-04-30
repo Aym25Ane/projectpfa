@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { toast } from "sonner"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type { CategoryWithProductCount } from "../types"
 
 import {
@@ -17,12 +18,32 @@ import {
 } from "@/components/ui/alert-dialog"
 import { deleteCategories, deleteCategory } from "../_lib/actions"
 
+function getDeleteErrorMessage(
+  error: string | undefined,
+  dictionary: DictionaryType["adminDashboard"]["categories"]
+) {
+  if (!error) {
+    return dictionary.errors.deleteFailed
+  }
+
+  const errorMap: Record<string, string> = {
+    "No categories selected": dictionary.errors.noCategorySelected,
+    "Category not found": dictionary.errors.notFound,
+    "Failed to delete": dictionary.errors.deleteFailed,
+    "Failed to delete category": dictionary.errors.deleteFailed,
+    "Failed to delete categories": dictionary.errors.deleteFailed,
+  }
+
+  return errorMap[error] ?? error
+}
+
 interface DeleteCategoryDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   category?: CategoryWithProductCount | null
   categories?: CategoryWithProductCount[]
   onSuccess?: () => void
+  dictionary: DictionaryType["adminDashboard"]["categories"]
 }
 
 export function DeleteCategoryDialog({
@@ -31,6 +52,7 @@ export function DeleteCategoryDialog({
   category,
   categories,
   onSuccess,
+  dictionary,
 }: DeleteCategoryDialogProps) {
   const [isLoading, setIsLoading] = useState(false)
 
@@ -49,22 +71,25 @@ export function DeleteCategoryDialog({
       } else if (isSingle && category) {
         result = await deleteCategory({ id: category.id })
       } else {
-        toast.error("No category selected")
+        toast.error(dictionary.errors.noCategorySelected)
         return
       }
 
       if (result.success) {
         const message = isMultiple
-          ? `${categories.length} categories deleted successfully`
-          : "Category deleted successfully"
+          ? dictionary.toasts.deletedMultiple.replace(
+              "{count}",
+              String(categories.length)
+            )
+          : dictionary.toasts.deleted
         toast.success(message)
         onOpenChange(false)
         onSuccess?.()
       } else {
-        toast.error(result.error || "Failed to delete")
+        toast.error(getDeleteErrorMessage(result.error, dictionary))
       }
     } catch (error) {
-      toast.error("Something went wrong")
+      toast.error(dictionary.toasts.somethingWentWrong)
       console.error("Delete category error:", error)
     } finally {
       setIsLoading(false)
@@ -73,25 +98,36 @@ export function DeleteCategoryDialog({
 
   const getTitle = () => {
     if (isMultiple) {
-      return `Delete ${categories?.length} categories?`
+      return dictionary.deleteDialog.titleMultiple.replace(
+        "{count}",
+        String(categories?.length ?? 0)
+      )
     }
-    return "Delete category?"
+    return dictionary.deleteDialog.titleSingle
   }
 
   const getDescription = () => {
     if (isMultiple) {
-      return `Are you sure you want to delete ${categories?.length} categories? This action cannot be undone.`
+      return dictionary.deleteDialog.descriptionMultiple.replace(
+        "{count}",
+        String(categories?.length ?? 0)
+      )
     }
 
     if (category) {
       const hasProducts = category._count.products > 0
       if (hasProducts) {
-        return `Cannot delete "${category.name}" because it has ${category._count.products} products associated with it. Please remove or reassign the products first.`
+        return dictionary.deleteDialog.hasProducts
+          .replace("{name}", category.name)
+          .replace("{count}", String(category._count.products))
       }
-      return `Are you sure you want to delete "${category.name}"? This action cannot be undone.`
+      return dictionary.deleteDialog.descriptionSingle.replace(
+        "{name}",
+        category.name
+      )
     }
 
-    return "Are you sure you want to delete this category? This action cannot be undone."
+    return dictionary.deleteDialog.descriptionFallback
   }
 
   const hasProductsError = category && category._count.products > 0
@@ -107,20 +143,23 @@ export function DeleteCategoryDialog({
             {getDescription()}
             {hasAnyProductsError && isMultiple && (
               <div className="mt-2 text-destructive">
-                Some categories have products associated with them and cannot be
-                deleted.
+                {dictionary.deleteDialog.someHaveProducts}
               </div>
             )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={isLoading}>
+            {dictionary.actions.cancel}
+          </AlertDialogCancel>
           <AlertDialogAction
             onClick={handleDelete}
             disabled={isLoading || !canDelete}
             className={!canDelete ? "opacity-50 cursor-not-allowed" : ""}
           >
-            {isLoading ? "Deleting..." : "Delete"}
+            {isLoading
+              ? dictionary.actions.deleting
+              : dictionary.actions.delete}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

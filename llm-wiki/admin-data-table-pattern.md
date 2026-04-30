@@ -13,6 +13,13 @@ Primary reference: products list.
 - Query: `src/app/[lang]/(dashboard-layout)/dashboards/admin/products/_lib/queries.ts`
 - Client table: `src/app/[lang]/(dashboard-layout)/dashboards/admin/products/_components/products-table.tsx`
 
+Product variant templates also follow this pattern for localized copy and a server-side variant-type faceted filter:
+
+- Page: `src/app/[lang]/(dashboard-layout)/dashboards/admin/products-variants/page.tsx`
+- Validation: `src/app/[lang]/(dashboard-layout)/dashboards/admin/products-variants/_lib/validations.ts`
+- Query/counts: `src/app/[lang]/(dashboard-layout)/dashboards/admin/products-variants/_lib/queries.ts`
+- Client table/columns: `src/app/[lang]/(dashboard-layout)/dashboards/admin/products-variants/_components/product-variants-table.tsx`
+
 ## Required Flow
 
 1. Parse URL query params with a Zod schema on the server page (`get*Schema.parse(searchParams)`).

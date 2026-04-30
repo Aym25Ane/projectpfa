@@ -1,6 +1,7 @@
 "use client"
 
 import type { PurchaseBatchDetailWithRelations } from "../types"
+import type { AdminDashboardDictionary } from "@/types"
 
 import { formatCurrency } from "@/lib/utils"
 
@@ -17,13 +18,17 @@ import {
 
 interface PurchaseItemsTableProps {
   batch: PurchaseBatchDetailWithRelations
+  dictionary: AdminDashboardDictionary["purchases"]["detail"]["items"]
 }
 
-export function PurchaseItemsTable({ batch }: PurchaseItemsTableProps) {
+export function PurchaseItemsTable({
+  batch,
+  dictionary,
+}: PurchaseItemsTableProps) {
   const getVariantDisplay = (
     purchase: PurchaseBatchDetailWithRelations["purchases"][0]
   ) => {
-    if (!purchase.productVariantAssignment) return "No variant"
+    if (!purchase.productVariantAssignment) return dictionary.variant.noVariant
 
     const { productVariant } = purchase.productVariantAssignment
     const parts: string[] = []
@@ -40,7 +45,7 @@ export function PurchaseItemsTable({ batch }: PurchaseItemsTableProps) {
       parts.push(productVariant.customType.name)
     }
 
-    return parts.length > 0 ? parts.join(" / ") : "Standard"
+    return parts.length > 0 ? parts.join(" / ") : dictionary.variant.standard
   }
 
   const getStatusColor = (status: string) => {
@@ -59,20 +64,35 @@ export function PurchaseItemsTable({ batch }: PurchaseItemsTableProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Purchase Items ({batch.purchases.length})</CardTitle>
+        <CardTitle>
+          {dictionary.title.replace(
+            "{count}",
+            batch.purchases.length.toString()
+          )}
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Product</TableHead>
-              <TableHead>Code</TableHead>
-              <TableHead>Variant</TableHead>
-              <TableHead className="text-center">Quantity</TableHead>
-              <TableHead className="text-center">Remaining</TableHead>
-              <TableHead className="text-right">Unit Price</TableHead>
-              <TableHead className="text-right">Total Price</TableHead>
-              <TableHead className="text-center">Status</TableHead>
+              <TableHead>{dictionary.columns.product}</TableHead>
+              <TableHead>{dictionary.columns.code}</TableHead>
+              <TableHead>{dictionary.columns.variant}</TableHead>
+              <TableHead className="text-center">
+                {dictionary.columns.quantity}
+              </TableHead>
+              <TableHead className="text-center">
+                {dictionary.columns.remaining}
+              </TableHead>
+              <TableHead className="text-right">
+                {dictionary.columns.unitPrice}
+              </TableHead>
+              <TableHead className="text-right">
+                {dictionary.columns.totalPrice}
+              </TableHead>
+              <TableHead className="text-center">
+                {dictionary.columns.status}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -101,7 +121,7 @@ export function PurchaseItemsTable({ batch }: PurchaseItemsTableProps) {
                 </TableCell>
                 <TableCell className="text-center">
                   <Badge variant={getStatusColor(purchase.status)}>
-                    {purchase.status}
+                    {dictionary.statuses[purchase.status] ?? purchase.status}
                   </Badge>
                 </TableCell>
               </TableRow>

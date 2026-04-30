@@ -12,8 +12,10 @@ import type {
   ProductWithVariants,
   ScannedItem,
 } from "../types"
+import type { AdminDashboardDictionary } from "@/types"
 
 import { useDebounce } from "@/hooks/use-debounce"
+import { formatCurrency } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -47,6 +49,7 @@ interface ManualProductSelectorProps {
   onItemsAdded: (items: ScannedItem[]) => void
   onError: (error: string) => void
   isProcessing: boolean
+  dictionary: AdminDashboardDictionary["purchases"]["new"]["manual"]
 }
 
 interface VariantSelectionModalProps {
@@ -54,6 +57,7 @@ interface VariantSelectionModalProps {
   isOpen: boolean
   onClose: () => void
   onAdd: (items: ManualSelectionItem[]) => void
+  dictionary: AdminDashboardDictionary["purchases"]["new"]["manual"]["variantModal"]
 }
 
 function VariantSelectionModal({
@@ -61,6 +65,7 @@ function VariantSelectionModal({
   isOpen,
   onClose,
   onAdd,
+  dictionary,
 }: VariantSelectionModalProps) {
   const [selectedVariants, setSelectedVariants] = React.useState<
     Record<number, number>
@@ -122,7 +127,7 @@ function VariantSelectionModal({
       }))
 
     if (items.length === 0) {
-      toast.error("Please select at least one variant with quantity > 0")
+      toast.error(dictionary.toasts.selectVariant)
       return
     }
 
@@ -132,7 +137,7 @@ function VariantSelectionModal({
       setSelectedVariants({})
       onClose()
     } catch (_err) {
-      toast.error("Failed to add items")
+      toast.error(dictionary.toasts.addFailed)
     } finally {
       setIsLoading(false)
     }
@@ -151,7 +156,7 @@ function VariantSelectionModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Package className="h-5 w-5" />
-            Select Variants - {product.name}
+            {dictionary.title.replace("{product}", product.name)}
           </DialogTitle>
         </DialogHeader>
         <ScrollArea className="max-h-[60vh]">
@@ -170,11 +175,13 @@ function VariantSelectionModal({
               <div className="flex-1">
                 <h3 className="font-semibold">{product.name}</h3>
                 <p className="text-sm text-muted-foreground">
-                  Code: {product.code}
+                  {dictionary.productInfo.code}: {product.code}
                 </p>
                 <p className="text-sm">
-                  Buy Price:{" "}
-                  <span className="font-semibold">${product.buyPrice}</span>
+                  {dictionary.productInfo.buyPrice}:{" "}
+                  <span className="font-semibold">
+                    {formatCurrency(product.buyPrice)}
+                  </span>
                 </p>
                 <Badge variant="outline">{product.category.name}</Badge>
               </div>
@@ -183,7 +190,7 @@ function VariantSelectionModal({
             {/* Set quantity for all variants */}
             <div className="flex items-center gap-2 mb-2">
               <Label htmlFor="all-qty" className="text-sm font-medium">
-                Set quantity for all:
+                {dictionary.setAll.label}
               </Label>
               <Input
                 id="all-qty"
@@ -202,20 +209,20 @@ function VariantSelectionModal({
                 onClick={() => handleSetAllQuantity(allQuantity)}
                 disabled={product.productVariantAssignments.length === 0}
               >
-                Apply to all
+                {dictionary.setAll.apply}
               </Button>
             </div>
 
             {/* Variants */}
             <div className="space-y-3">
-              <h4 className="font-medium">Available Variants:</h4>
+              <h4 className="font-medium">{dictionary.variantsTitle}</h4>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   type="text"
                   value={variantSearchTerm}
                   onChange={(e) => setVariantSearchTerm(e.target.value)}
-                  placeholder="Search by color or size..."
+                  placeholder={dictionary.searchPlaceholder}
                   className="pl-9"
                 />
               </div>
@@ -230,7 +237,7 @@ function VariantSelectionModal({
                       {assignment.productVariant.name}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      SKU: {assignment.productVariant.sku}
+                      {dictionary.productInfo.sku}: {assignment.productVariant.sku}
                     </p>
                     {assignment.productVariant.color &&
                       assignment.productVariant.size && (
@@ -246,7 +253,7 @@ function VariantSelectionModal({
                   </div>
                   <div className="flex items-center gap-2">
                     <Label htmlFor={`qty-${assignment.id}`} className="text-sm">
-                      Qty:
+                      {dictionary.quantityLabel}
                     </Label>
                     <Input
                       id={`qty-${assignment.id}`}
@@ -268,7 +275,7 @@ function VariantSelectionModal({
 
               {filteredAssignments.length === 0 && (
                 <div className="text-sm text-muted-foreground text-center py-6 border rounded-lg">
-                  No variants match this color/size search
+                  {dictionary.noVariants}
                 </div>
               )}
             </div>
@@ -277,23 +284,28 @@ function VariantSelectionModal({
 
         <div className="flex items-center justify-between pt-4 border-t">
           <div className="text-sm text-muted-foreground">
-            Total selected:{" "}
-            <span className="font-semibold">{totalItems} items</span>
+            {dictionary.totalSelected.label}{" "}
+            <span className="font-semibold">
+              {dictionary.totalSelected.value.replace(
+                "{count}",
+                totalItems.toString()
+              )}
+            </span>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={onClose} disabled={isLoading}>
-              Cancel
+              {dictionary.cancel}
             </Button>
             <Button
               onClick={handleAddSelected}
               disabled={totalItems === 0 || isLoading}
             >
               {isLoading ? (
-                <span className="mr-2">Adding...</span>
+                <span className="mr-2">{dictionary.adding}</span>
               ) : (
                 <Plus className="h-4 w-4 mr-2" />
               )}
-              Add Selected ({totalItems})
+              {dictionary.addSelected.replace("{count}", totalItems.toString())}
             </Button>
           </div>
         </div>
@@ -306,6 +318,7 @@ export function ManualProductSelector({
   onItemsAdded,
   onError,
   isProcessing,
+  dictionary,
 }: ManualProductSelectorProps) {
   const [searchTerm, setSearchTerm] = React.useState("")
   const [selectedCategory, setSelectedCategory] = React.useState<string>("all")
@@ -377,7 +390,7 @@ export function ManualProductSelector({
         setProducts(result.products)
       } catch (error) {
         console.error("Error searching products:", error)
-        onError("Failed to search products")
+        onError(dictionary.errors.searchFailed)
       } finally {
         setLoading(false)
       }
@@ -391,6 +404,7 @@ export function ManualProductSelector({
     selectedStatus,
     selectedVariantType,
     onError,
+    dictionary.errors.searchFailed,
   ])
 
   const handleViewVariants = async (productId: number) => {
@@ -400,10 +414,10 @@ export function ManualProductSelector({
         setSelectedProduct(product)
         setIsVariantModalOpen(true)
       } else {
-        toast.error("Product not found")
+        toast.error(dictionary.toasts.productNotFound)
       }
     } catch (_error) {
-      toast.error("Failed to load product variants")
+      toast.error(dictionary.toasts.loadVariantsFailed)
     }
   }
 
@@ -412,14 +426,19 @@ export function ManualProductSelector({
       const result = await addManualItems(items)
       if (result.success && result.items) {
         onItemsAdded(result.items)
-        toast.success(`Added ${items.length} item(s) to cart`)
+        toast.success(
+          dictionary.toasts.addedToCart.replace(
+            "{count}",
+            items.length.toString()
+          )
+        )
       } else {
-        onError(result.error || "Failed to add items")
-        toast.error(result.error || "Failed to add items")
+        onError(result.error || dictionary.errors.addFailed)
+        toast.error(result.error || dictionary.errors.addFailed)
       }
     } catch (_error) {
-      onError("Failed to add items")
-      toast.error("Failed to add items")
+      onError(dictionary.errors.addFailed)
+      toast.error(dictionary.errors.addFailed)
     }
   }
 
@@ -437,19 +456,19 @@ export function ManualProductSelector({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Search className="h-5 w-5" />
-            Manual Selection
+            {dictionary.title}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Search Input */}
           <div className="space-y-2">
-            <Label htmlFor="product-search">Search Products</Label>
+            <Label htmlFor="product-search">{dictionary.search.label}</Label>
             <Input
               id="product-search"
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search by name, code, or description..."
+              placeholder={dictionary.search.placeholder}
               disabled={isProcessing}
             />
           </div>
@@ -457,16 +476,18 @@ export function ManualProductSelector({
           {/* Filters */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Category</Label>
+              <Label>{dictionary.filters.category}</Label>
               <Select
                 value={selectedCategory}
                 onValueChange={setSelectedCategory}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="All categories" />
+                  <SelectValue placeholder={dictionary.filters.allCategories} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All categories</SelectItem>
+                  <SelectItem value="all">
+                    {dictionary.filters.allCategories}
+                  </SelectItem>
                   {categories.map((category) => (
                     <SelectItem
                       key={category.id}
@@ -480,16 +501,18 @@ export function ManualProductSelector({
             </div>
 
             <div className="space-y-2">
-              <Label>Provider</Label>
+              <Label>{dictionary.filters.provider}</Label>
               <Select
                 value={selectedProvider}
                 onValueChange={setSelectedProvider}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="All providers" />
+                  <SelectValue placeholder={dictionary.filters.allProviders} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All providers</SelectItem>
+                  <SelectItem value="all">
+                    {dictionary.filters.allProviders}
+                  </SelectItem>
                   {providers.map((provider) => (
                     <SelectItem key={provider.id} value={provider.id}>
                       {provider.name}
@@ -500,34 +523,46 @@ export function ManualProductSelector({
             </div>
 
             <div className="space-y-2">
-              <Label>Status</Label>
+              <Label>{dictionary.filters.status}</Label>
               <Select value={selectedStatus} onValueChange={setSelectedStatus}>
                 <SelectTrigger>
-                  <SelectValue placeholder="All statuses" />
+                  <SelectValue placeholder={dictionary.filters.allStatuses} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All statuses</SelectItem>
-                  <SelectItem value="AVAILABLE">Available</SelectItem>
-                  <SelectItem value="DRAFT">Draft</SelectItem>
-                  <SelectItem value="SOLD_OUT">Sold Out</SelectItem>
+                  <SelectItem value="all">
+                    {dictionary.filters.allStatuses}
+                  </SelectItem>
+                  <SelectItem value="AVAILABLE">
+                    {dictionary.statuses.AVAILABLE}
+                  </SelectItem>
+                  <SelectItem value="DRAFT">{dictionary.statuses.DRAFT}</SelectItem>
+                  <SelectItem value="SOLD_OUT">
+                    {dictionary.statuses.SOLD_OUT}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
-              <Label>Variant Type</Label>
+              <Label>{dictionary.filters.variantType}</Label>
               <Select
                 value={selectedVariantType}
                 onValueChange={setSelectedVariantType}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="All types" />
+                  <SelectValue placeholder={dictionary.filters.allTypes} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All types</SelectItem>
-                  <SelectItem value="COLOR_SIZE">Color & Size</SelectItem>
-                  <SelectItem value="CUSTOM">Custom</SelectItem>
-                  <SelectItem value="NONE">No Variants</SelectItem>
+                  <SelectItem value="all">{dictionary.filters.allTypes}</SelectItem>
+                  <SelectItem value="COLOR_SIZE">
+                    {dictionary.variantTypes.COLOR_SIZE}
+                  </SelectItem>
+                  <SelectItem value="CUSTOM">
+                    {dictionary.variantTypes.CUSTOM}
+                  </SelectItem>
+                  <SelectItem value="NONE">
+                    {dictionary.variantTypes.NONE}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -535,10 +570,13 @@ export function ManualProductSelector({
 
           <div className="flex justify-between items-center">
             <Button variant="outline" onClick={clearFilters} size="sm">
-              Clear Filters
+              {dictionary.filters.clear}
             </Button>
             <span className="text-sm text-muted-foreground">
-              {products.length} product(s) found
+              {dictionary.productsFound.replace(
+                "{count}",
+                products.length.toString()
+              )}
             </span>
           </div>
 
@@ -581,13 +619,15 @@ export function ManualProductSelector({
                       <div>
                         <h4 className="font-medium truncate">{product.name}</h4>
                         <p className="text-sm text-muted-foreground truncate">
-                          Code: {product.code}
+                          {dictionary.productCard.code}: {product.code}
                         </p>
                         <div className="flex flex-wrap items-center gap-2 mt-1">
-                          <Badge variant="outline">${product.buyPrice}</Badge>
+                          <Badge variant="outline">
+                            {formatCurrency(product.buyPrice)}
+                          </Badge>
                           <Badge variant="secondary">
                             {product.productVariantAssignments.length}{" "}
-                            variant(s)
+                            {dictionary.productCard.variants}
                           </Badge>
                           <Badge
                             variant={
@@ -596,7 +636,8 @@ export function ManualProductSelector({
                                 : "secondary"
                             }
                           >
-                            {product.status}
+                            {dictionary.statuses[product.status] ??
+                              product.status}
                           </Badge>
                         </div>
                       </div>
@@ -609,7 +650,7 @@ export function ManualProductSelector({
                         className="w-full sm:w-auto"
                       >
                         <ShoppingCart className="h-4 w-4 mr-1" />
-                        Add to Cart
+                        {dictionary.productCard.addToCart}
                       </Button>
                     </div>
                   </div>
@@ -618,9 +659,9 @@ export function ManualProductSelector({
                 {!loading && products.length === 0 && (
                   <div className="text-center py-8 text-muted-foreground">
                     <Package className="h-12 w-12 mx-auto mb-2" />
-                    <p>No products found</p>
+                    <p>{dictionary.empty.title}</p>
                     <p className="text-sm">
-                      Try adjusting your search criteria
+                      {dictionary.empty.description}
                     </p>
                   </div>
                 )}
@@ -635,6 +676,7 @@ export function ManualProductSelector({
         isOpen={isVariantModalOpen}
         onClose={() => setIsVariantModalOpen(false)}
         onAdd={handleAddManualItems}
+        dictionary={dictionary.variantModal}
       />
     </>
   )

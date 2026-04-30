@@ -17,6 +17,7 @@ import {
 } from "lucide-react"
 
 import type { PurchaseCart, ScannedItem } from "../types"
+import type { AdminDashboardDictionary } from "@/types"
 
 import { cn, formatCurrency } from "@/lib/utils"
 
@@ -61,6 +62,7 @@ interface PurchaseCartProps {
   isProcessing: boolean
   notes: string
   onNotesChange: (notes: string) => void
+  dictionary: AdminDashboardDictionary["purchases"]["new"]["cart"]
 }
 
 // Reusable cart item component
@@ -72,6 +74,7 @@ function CartItem({
   onDecrement,
   onRemove,
   formatPrice,
+  dictionary,
   compact = false,
 }: {
   item: ScannedItem
@@ -81,6 +84,7 @@ function CartItem({
   onDecrement: () => void
   onRemove: () => void
   formatPrice: (amount: number) => string
+  dictionary: AdminDashboardDictionary["purchases"]["new"]["cart"]["item"]
   compact?: boolean
 }) {
   return (
@@ -135,7 +139,7 @@ function CartItem({
       {/* Item Footer: Price & Quantity */}
       <div className="flex items-center justify-between">
         <div className="text-xs">
-          <span className="text-muted-foreground">Unit: </span>
+          <span className="text-muted-foreground">{dictionary.unit}: </span>
           <span className="font-medium">{formatPrice(item.buyPrice)}</span>
         </div>
 
@@ -180,6 +184,7 @@ export function PurchaseCartComponent({
   isProcessing,
   notes,
   onNotesChange,
+  dictionary,
 }: PurchaseCartProps) {
   const [isFullscreenOpen, setIsFullscreenOpen] = React.useState(false)
   const [searchQuery, setSearchQuery] = React.useState("")
@@ -224,11 +229,14 @@ export function PurchaseCartComponent({
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2 text-base">
               <ShoppingCart className="h-4 w-4" />
-              Cart
+              {dictionary.title}
             </CardTitle>
             <div className="flex items-center gap-1.5">
               <Badge variant="secondary" className="text-xs">
-                {cart.totalItems} items
+                {dictionary.counts.items.replace(
+                  "{count}",
+                  cart.totalItems.toString()
+                )}
               </Badge>
               <Badge variant="default" className="text-xs font-semibold">
                 {formatPrice(cart.totalValue)}
@@ -239,7 +247,7 @@ export function PurchaseCartComponent({
                   size="icon"
                   className="h-7 w-7 ml-1"
                   onClick={() => setIsFullscreenOpen(true)}
-                  title="Expand cart"
+                  title={dictionary.expandTitle}
                 >
                   <Expand className="h-3.5 w-3.5" />
                 </Button>
@@ -255,9 +263,9 @@ export function PurchaseCartComponent({
               <div className="rounded-full bg-muted p-4 mb-4">
                 <Package className="h-8 w-8 text-muted-foreground" />
               </div>
-              <h3 className="font-medium mb-1">Cart is empty</h3>
+              <h3 className="font-medium mb-1">{dictionary.empty.title}</h3>
               <p className="text-sm text-muted-foreground">
-                Scan or add products to get started
+                {dictionary.empty.description}
               </p>
             </div>
           ) : (
@@ -277,6 +285,7 @@ export function PurchaseCartComponent({
                     }
                     onRemove={() => onRemoveItem(item.id)}
                     formatPrice={formatPrice}
+                    dictionary={dictionary.item}
                     compact
                   />
                 ))}
@@ -291,16 +300,20 @@ export function PurchaseCartComponent({
             {/* Summary */}
             <div className="w-full pt-3 space-y-1.5">
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Items</span>
+                <span className="text-muted-foreground">
+                  {dictionary.summary.items}
+                </span>
                 <span className="tabular-nums">{cart.totalItems}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Providers</span>
+                <span className="text-muted-foreground">
+                  {dictionary.summary.providers}
+                </span>
                 <span className="tabular-nums">{cart.providers.length}</span>
               </div>
               <Separator className="my-2" />
               <div className="flex justify-between font-semibold">
-                <span>Total</span>
+                <span>{dictionary.summary.total}</span>
                 <span className="tabular-nums">
                   {formatPrice(cart.totalValue)}
                 </span>
@@ -314,11 +327,11 @@ export function PurchaseCartComponent({
                 className="text-xs flex items-center gap-1.5"
               >
                 <FileText className="h-3 w-3" />
-                Notes (optional)
+                {dictionary.notes.label}
               </Label>
               <Textarea
                 id="purchase-notes"
-                placeholder="Add notes..."
+                placeholder={dictionary.notes.placeholder}
                 value={notes}
                 onChange={(e) => onNotesChange(e.target.value)}
                 rows={2}
@@ -338,24 +351,28 @@ export function PurchaseCartComponent({
                     disabled={isProcessing}
                   >
                     <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
-                    Clear
+                    {dictionary.actions.clear}
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Clear Cart</AlertDialogTitle>
+                    <AlertDialogTitle>{dictionary.clearDialog.title}</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Remove all {cart.totalItems} items from the cart? This
-                      cannot be undone.
+                      {dictionary.clearDialog.description.replace(
+                        "{count}",
+                        cart.totalItems.toString()
+                      )}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>
+                      {dictionary.clearDialog.cancel}
+                    </AlertDialogCancel>
                     <AlertDialogAction
                       onClick={onClearCart}
                       className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     >
-                      Clear Cart
+                      {dictionary.clearDialog.confirm}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
@@ -368,8 +385,11 @@ export function PurchaseCartComponent({
                 disabled={isProcessing}
               >
                 {isProcessing
-                  ? "Processing..."
-                  : `Purchase (${cart.totalItems})`}
+                  ? dictionary.actions.processing
+                  : dictionary.actions.purchase.replace(
+                      "{count}",
+                      cart.totalItems.toString()
+                    )}
               </Button>
             </div>
           </CardFooter>
@@ -383,9 +403,12 @@ export function PurchaseCartComponent({
           <DialogHeader className="px-6 py-4 border-b shrink-0">
             <DialogTitle className="flex items-center gap-2">
               <ShoppingCart className="h-5 w-5" />
-              Cart Details
+              {dictionary.dialog.title}
               <Badge variant="secondary" className="ml-2">
-                {cart.totalItems} items
+                {dictionary.counts.items.replace(
+                  "{count}",
+                  cart.totalItems.toString()
+                )}
               </Badge>
               <Badge variant="default" className="font-semibold">
                 {formatPrice(cart.totalValue)}
@@ -396,7 +419,7 @@ export function PurchaseCartComponent({
             <div className="relative mt-4">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search by product name, code, variant, or provider..."
+                placeholder={dictionary.dialog.searchPlaceholder}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9 pr-9"
@@ -414,7 +437,9 @@ export function PurchaseCartComponent({
             </div>
             {searchQuery && (
               <p className="text-sm text-muted-foreground mt-2">
-                Showing {filteredItems.length} of {cart.items.length} items
+                {dictionary.dialog.showing
+                  .replace("{filtered}", filteredItems.length.toString())
+                  .replace("{total}", cart.items.length.toString())}
               </p>
             )}
           </DialogHeader>
@@ -424,9 +449,11 @@ export function PurchaseCartComponent({
             {filteredItems.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-center">
                 <Search className="h-12 w-12 text-muted-foreground mb-4" />
-                <h3 className="font-medium mb-1">No items found</h3>
+                <h3 className="font-medium mb-1">
+                  {dictionary.dialog.noItemsTitle}
+                </h3>
                 <p className="text-sm text-muted-foreground">
-                  Try adjusting your search query
+                  {dictionary.dialog.noItemsDescription}
                 </p>
               </div>
             ) : (
@@ -445,6 +472,7 @@ export function PurchaseCartComponent({
                     }
                     onRemove={() => onRemoveItem(item.id)}
                     formatPrice={formatPrice}
+                    dictionary={dictionary.item}
                   />
                 ))}
               </div>
@@ -457,15 +485,19 @@ export function PurchaseCartComponent({
               {/* Summary */}
               <div className="flex flex-wrap items-center gap-4">
                 <div className="text-sm">
-                  <span className="text-muted-foreground">Items: </span>
+                  <span className="text-muted-foreground">
+                    {dictionary.summary.items}:{" "}
+                  </span>
                   <span className="font-medium">{cart.totalItems}</span>
                 </div>
                 <div className="text-sm">
-                  <span className="text-muted-foreground">Providers: </span>
+                  <span className="text-muted-foreground">
+                    {dictionary.summary.providers}:{" "}
+                  </span>
                   <span className="font-medium">{cart.providers.length}</span>
                 </div>
                 <div className="text-lg font-semibold">
-                  Total: {formatPrice(cart.totalValue)}
+                  {dictionary.summary.total}: {formatPrice(cart.totalValue)}
                 </div>
               </div>
 
@@ -475,19 +507,23 @@ export function PurchaseCartComponent({
                   <AlertDialogTrigger asChild>
                     <Button variant="outline" disabled={isProcessing}>
                       <RotateCcw className="h-4 w-4 mr-2" />
-                      Clear Cart
+                      {dictionary.clearDialog.confirm}
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Clear Cart</AlertDialogTitle>
+                      <AlertDialogTitle>{dictionary.clearDialog.title}</AlertDialogTitle>
                       <AlertDialogDescription>
-                        Remove all {cart.totalItems} items from the cart? This
-                        cannot be undone.
+                        {dictionary.clearDialog.description.replace(
+                          "{count}",
+                          cart.totalItems.toString()
+                        )}
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogCancel>
+                        {dictionary.clearDialog.cancel}
+                      </AlertDialogCancel>
                       <AlertDialogAction
                         onClick={() => {
                           onClearCart()
@@ -495,7 +531,7 @@ export function PurchaseCartComponent({
                         }}
                         className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                       >
-                        Clear Cart
+                        {dictionary.clearDialog.confirm}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
@@ -510,8 +546,11 @@ export function PurchaseCartComponent({
                   className="flex-1 sm:flex-none"
                 >
                   {isProcessing
-                    ? "Processing..."
-                    : `Purchase (${cart.totalItems})`}
+                    ? dictionary.actions.processing
+                    : dictionary.actions.purchase.replace(
+                        "{count}",
+                        cart.totalItems.toString()
+                      )}
                 </Button>
               </div>
             </div>

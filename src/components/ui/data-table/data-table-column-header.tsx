@@ -19,12 +19,18 @@ interface DataTableColumnHeaderProps<TData, TValue>
   column: Column<TData, TValue>
   title: string
   className?: string
+  dictionary?: {
+    asc: string
+    desc: string
+    hide: string
+  }
 }
 
 export function DataTableColumnHeader<TData, TValue>({
   column,
   title,
   className,
+  dictionary,
 }: DataTableColumnHeaderProps<TData, TValue>) {
   if (!column.getCanSort()) {
     return <div className={cn(className)}>{title}</div>
@@ -52,16 +58,16 @@ export function DataTableColumnHeader<TData, TValue>({
         <DropdownMenuContent align="start">
           <DropdownMenuItem onClick={() => column.toggleSorting(false)}>
             <ArrowUp className="me-2 h-4 w-4 text-muted-foreground/70" />
-            Asc
+            {dictionary?.asc ?? "Asc"}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => column.toggleSorting(true)}>
             <ArrowDown className="me-2 h-4 w-4 text-muted-foreground/70" />
-            Desc
+            {dictionary?.desc ?? "Desc"}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => column.toggleVisibility(false)}>
             <EyeOff className="me-2 h-4 w-4 text-muted-foreground/70" />
-            Hide
+            {dictionary?.hide ?? "Hide"}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

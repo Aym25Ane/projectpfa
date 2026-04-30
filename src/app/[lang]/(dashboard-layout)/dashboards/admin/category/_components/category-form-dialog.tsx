@@ -4,7 +4,9 @@ import { useEffect, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
+import { z } from "zod"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type {
   CreateCategoryInput,
   UpdateCategoryInput,
@@ -32,13 +34,13 @@ import {
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { createCategory, updateCategory } from "../_lib/actions"
-import { createCategorySchema, updateCategorySchema } from "../_lib/validations"
 
 interface CategoryFormDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   category?: CategoryWithProductCount | null
   onSuccess?: () => void
+  dictionary: DictionaryType["adminDashboard"]["categories"]
 }
 
 // Helper function to generate slug from name
@@ -51,19 +53,66 @@ function generateSlug(name: string): string {
     .replace(/^-+|-+$/g, "") // Remove leading/trailing hyphens
 }
 
+function createCategoryFormSchema(
+  validation: DictionaryType["adminDashboard"]["categories"]["validation"]
+) {
+  return z.object({
+    name: z
+      .string()
+      .min(1, validation.nameRequired)
+      .max(100, validation.nameMax)
+      .refine((val) => val.trim().length > 0, validation.nameEmpty),
+    slug: z
+      .string()
+      .min(1, validation.slugRequired)
+      .max(100, validation.slugMax)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, validation.slugFormat)
+      .refine((val) => val.trim().length > 0, validation.slugEmpty),
+    description: z
+      .string()
+      .max(500, validation.descriptionMax)
+      .optional()
+      .nullable()
+      .transform((val) => val || undefined),
+  })
+}
+
+function getActionErrorMessage(
+  error: string | undefined,
+  dictionary: DictionaryType["adminDashboard"]["categories"]
+) {
+  if (!error) {
+    return dictionary.toasts.somethingWentWrong
+  }
+
+  const errorMap: Record<string, string> = {
+    "A category with this slug already exists": dictionary.errors.slugExists,
+    "Category not found": dictionary.errors.notFound,
+    "Failed to create category": dictionary.errors.createFailed,
+    "Failed to update category": dictionary.errors.updateFailed,
+  }
+
+  return errorMap[error] ?? error
+}
+
 export function CategoryFormDialog({
   open,
   onOpenChange,
   category,
   onSuccess,
+  dictionary,
 }: CategoryFormDialogProps) {
   const [isLoading, setIsLoading] = useState(false)
   const isEditing = !!category
+  const categorySchema = createCategoryFormSchema(dictionary.validation)
+  const formSchema = isEditing
+    ? categorySchema.extend({
+        id: z.number().positive(dictionary.validation.invalidCategoryId),
+      })
+    : categorySchema
 
   const form = useForm<CreateCategoryInput | UpdateCategoryInput>({
-    resolver: zodResolver(
-      isEditing ? updateCategorySchema : createCategorySchema
-    ),
+    resolver: zodResolver(formSchema),
     defaultValues: {
       name: "",
       slug: "",
@@ -117,18 +166,16 @@ export function CategoryFormDialog({
 
       if (result.success) {
         toast.success(
-          isEditing
-            ? "Category updated successfully"
-            : "Category created successfully"
+          isEditing ? dictionary.toasts.updated : dictionary.toasts.created
         )
         onOpenChange(false)
         form.reset()
         onSuccess?.()
       } else {
-        toast.error(result.error || "Something went wrong")
+        toast.error(getActionErrorMessage(result.error, dictionary))
       }
     } catch (error) {
-      toast.error("Something went wrong")
+      toast.error(dictionary.toasts.somethingWentWrong)
       console.error("Category form submission error:", error)
     } finally {
       setIsLoading(false)
@@ -140,12 +187,14 @@ export function CategoryFormDialog({
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>
-            {isEditing ? "Edit Category" : "Create Category"}
+            {isEditing
+              ? dictionary.form.editTitle
+              : dictionary.form.createTitle}
           </DialogTitle>
           <DialogDescription>
             {isEditing
-              ? "Update the category information below."
-              : "Create a new category for organizing your products."}
+              ? dictionary.form.editDescription
+              : dictionary.form.createDescription}
           </DialogDescription>
         </DialogHeader>
 
@@ -156,10 +205,10 @@ export function CategoryFormDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name</FormLabel>
+                  <FormLabel>{dictionary.form.nameLabel}</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Enter category name"
+                      placeholder={dictionary.form.namePlaceholder}
                       {...field}
                       disabled={isLoading}
                     />
@@ -174,17 +223,16 @@ export function CategoryFormDialog({
               name="slug"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Slug</FormLabel>
+                  <FormLabel>{dictionary.form.slugLabel}</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="category-slug"
+                      placeholder={dictionary.form.slugPlaceholder}
                       {...field}
                       disabled={isLoading}
                     />
                   </FormControl>
                   <FormDescription>
-                    URL-friendly version of the name. Only lowercase letters,
-                    numbers, and hyphens.
+                    {dictionary.form.slugDescription}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -196,10 +244,10 @@ export function CategoryFormDialog({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Description</FormLabel>
+                  <FormLabel>{dictionary.form.descriptionLabel}</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Enter category description (optional)"
+                      placeholder={dictionary.form.descriptionPlaceholder}
                       className="resize-none"
                       rows={3}
                       {...field}
@@ -218,16 +266,16 @@ export function CategoryFormDialog({
                 onClick={() => onOpenChange(false)}
                 disabled={isLoading}
               >
-                Cancel
+                {dictionary.actions.cancel}
               </Button>
               <Button type="submit" disabled={isLoading}>
                 {isLoading
                   ? isEditing
-                    ? "Updating..."
-                    : "Creating..."
+                    ? dictionary.actions.updating
+                    : dictionary.actions.creating
                   : isEditing
-                    ? "Update Category"
-                    : "Create Category"}
+                    ? dictionary.actions.updateCategory
+                    : dictionary.actions.createCategory}
               </Button>
             </DialogFooter>
           </form>

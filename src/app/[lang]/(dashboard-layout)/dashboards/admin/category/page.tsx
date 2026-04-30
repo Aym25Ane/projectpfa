@@ -1,15 +1,24 @@
 import { Suspense } from "react"
 import { Loader2 } from "lucide-react"
 
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
+
 import CategoriesContent from "./_components/categories-content"
 
 export default async function CategoryPage({
+  params,
   searchParams,
 }: {
+  params: Promise<{ lang: string }>
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  // Await the searchParams promise
-  const resolvedSearchParams = await searchParams
+  const [{ lang }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ])
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
 
   return (
     <div className="container p-4">
@@ -20,7 +29,11 @@ export default async function CategoryPage({
           </div>
         }
       >
-        <CategoriesContent searchParams={resolvedSearchParams} />
+        <CategoriesContent
+          searchParams={resolvedSearchParams}
+          dictionary={dictionary.adminDashboard.categories}
+          locale={locale}
+        />
       </Suspense>
     </div>
   )

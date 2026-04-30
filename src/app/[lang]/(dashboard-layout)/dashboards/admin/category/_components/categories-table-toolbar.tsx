@@ -2,6 +2,7 @@
 
 import { Plus, Trash2, X } from "lucide-react"
 
+import type { DictionaryType } from "@/lib/get-dictionary"
 import type { Table } from "@tanstack/react-table"
 import type { CategoryWithProductCount } from "../types"
 
@@ -16,6 +17,7 @@ interface CategoriesTableToolbarProps {
   onDeleteSelected: () => void
   searchValue: string
   onSearchChange: (value: string) => void
+  dictionary: DictionaryType["adminDashboard"]["categories"]
 }
 
 export function CategoriesTableToolbar({
@@ -24,6 +26,7 @@ export function CategoriesTableToolbar({
   onDeleteSelected,
   searchValue,
   onSearchChange,
+  dictionary,
 }: CategoriesTableToolbarProps) {
   const isFiltered = searchValue !== ""
   const selectedRows = table.getFilteredSelectedRowModel().rows
@@ -34,10 +37,10 @@ export function CategoriesTableToolbar({
   }
 
   return (
-    <div className="flex flex-col space-y-2 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
-      <div className="flex flex-1 items-center space-x-2">
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-1 items-center gap-2">
         <Input
-          placeholder="Search categories..."
+          placeholder={dictionary.toolbar.searchPlaceholder}
           value={searchValue}
           onChange={(event) => onSearchChange(event.target.value)}
           className="h-8 w-full sm:w-[150px] lg:w-[250px]"
@@ -49,13 +52,13 @@ export function CategoriesTableToolbar({
             onClick={resetFilters}
             className="h-8 px-2 lg:px-3"
           >
-            Reset
+            {dictionary.toolbar.reset}
             <X className="ml-2 h-4 w-4" />
           </Button>
         )}
       </div>
 
-      <div className="flex items-center space-x-2">
+      <div className="flex items-center gap-2">
         <PermissionGate permission="categories:manage">
           {hasSelection && (
             <Button
@@ -66,20 +69,33 @@ export function CategoriesTableToolbar({
             >
               <Trash2 className="mr-2 h-4 w-4" />
               <span className="hidden sm:inline">
-                Delete ({selectedRows.length})
+                {dictionary.toolbar.deleteSelected.replace(
+                  "{count}",
+                  String(selectedRows.length)
+                )}
               </span>
-              <span className="sm:hidden">Del ({selectedRows.length})</span>
+              <span className="sm:hidden">
+                {dictionary.toolbar.deleteSelectedShort.replace(
+                  "{count}",
+                  String(selectedRows.length)
+                )}
+              </span>
             </Button>
           )}
 
           <Button onClick={onCreateNew} size="sm" className="h-8">
             <Plus className="mr-2 h-4 w-4" />
-            <span className="hidden sm:inline">Add Category</span>
-            <span className="sm:hidden">Add</span>
+            <span className="hidden sm:inline">
+              {dictionary.toolbar.addCategory}
+            </span>
+            <span className="sm:hidden">{dictionary.toolbar.add}</span>
           </Button>
         </PermissionGate>
 
-        <DataTableViewOptions table={table} />
+        <DataTableViewOptions
+          table={table}
+          dictionary={dictionary.viewOptions}
+        />
       </div>
     </div>
   )

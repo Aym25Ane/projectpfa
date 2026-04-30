@@ -129,6 +129,105 @@
         }
       }
     },
+    "categories": {
+      "toolbar": {
+        "searchPlaceholder": "Rechercher des catégories...",
+        "reset": "Réinitialiser",
+        "deleteSelected": "Supprimer ({count})",
+        "deleteSelectedShort": "Suppr. ({count})",
+        "addCategory": "Ajouter une catégorie",
+        "add": "Ajouter"
+      },
+      "table": {
+        "name": "Nom",
+        "description": "Description",
+        "products": "Produits",
+        "created": "Créé le",
+        "actions": "Actions",
+        "empty": "Aucune catégorie trouvée.",
+        "noDescription": "Aucune description",
+        "productCount": "{count} produit(s)",
+        "selectAllAriaLabel": "Tout sélectionner",
+        "selectRowAriaLabel": "Sélectionner la ligne"
+      },
+      "columnHeader": {
+        "asc": "Asc",
+        "desc": "Desc",
+        "hide": "Masquer"
+      },
+      "viewOptions": {
+        "view": "Vue",
+        "toggleColumns": "Afficher les colonnes"
+      },
+      "pagination": {
+        "selectedRows": "{selected} sur {total} ligne(s) sélectionnée(s).",
+        "rowsPerPage": "Lignes par page",
+        "pageStatus": "Page {page} sur {count}",
+        "firstPage": "Aller à la première page",
+        "previousPage": "Aller à la page précédente",
+        "nextPage": "Aller à la page suivante",
+        "lastPage": "Aller à la dernière page"
+      },
+      "form": {
+        "createTitle": "Créer une catégorie",
+        "editTitle": "Modifier la catégorie",
+        "createDescription": "Créez une nouvelle catégorie pour organiser vos produits.",
+        "editDescription": "Mettez à jour les informations de la catégorie ci-dessous.",
+        "nameLabel": "Nom",
+        "namePlaceholder": "Saisissez le nom de la catégorie",
+        "slugLabel": "Slug",
+        "slugPlaceholder": "slug-categorie",
+        "slugDescription": "Version compatible avec l'URL du nom. Uniquement lettres minuscules, chiffres et tirets.",
+        "descriptionLabel": "Description",
+        "descriptionPlaceholder": "Saisissez la description de la catégorie (optionnel)"
+      },
+      "deleteDialog": {
+        "titleSingle": "Supprimer la catégorie ?",
+        "titleMultiple": "Supprimer {count} catégories ?",
+        "descriptionSingle": "Voulez-vous vraiment supprimer \"{name}\" ? Cette action est irréversible.",
+        "descriptionMultiple": "Voulez-vous vraiment supprimer {count} catégories ? Cette action est irréversible.",
+        "descriptionFallback": "Voulez-vous vraiment supprimer cette catégorie ? Cette action est irréversible.",
+        "hasProducts": "Impossible de supprimer \"{name}\" car {count} produits y sont associés. Retirez ou réaffectez d'abord les produits.",
+        "someHaveProducts": "Certaines catégories ont des produits associés et ne peuvent pas être supprimées."
+      },
+      "actions": {
+        "cancel": "Annuler",
+        "createCategory": "Créer la catégorie",
+        "updateCategory": "Mettre à jour la catégorie",
+        "creating": "Création...",
+        "updating": "Mise à jour...",
+        "delete": "Supprimer",
+        "deleting": "Suppression...",
+        "editCategory": "Modifier la catégorie",
+        "deleteCategory": "Supprimer la catégorie"
+      },
+      "toasts": {
+        "created": "Catégorie créée avec succès",
+        "updated": "Catégorie mise à jour avec succès",
+        "deleted": "Catégorie supprimée avec succès",
+        "deletedMultiple": "{count} catégories supprimées avec succès",
+        "somethingWentWrong": "Une erreur est survenue"
+      },
+      "errors": {
+        "slugExists": "Une catégorie avec ce slug existe déjà",
+        "notFound": "Catégorie introuvable",
+        "createFailed": "Échec de la création de la catégorie",
+        "updateFailed": "Échec de la mise à jour de la catégorie",
+        "deleteFailed": "Échec de la suppression",
+        "noCategorySelected": "Aucune catégorie sélectionnée"
+      },
+      "validation": {
+        "nameRequired": "Le nom est requis",
+        "nameMax": "Le nom doit contenir moins de 100 caractères",
+        "nameEmpty": "Le nom ne peut pas être vide",
+        "slugRequired": "Le slug est requis",
+        "slugMax": "Le slug doit contenir moins de 100 caractères",
+        "slugFormat": "Le slug doit contenir uniquement des lettres minuscules, des chiffres et des tirets",
+        "slugEmpty": "Le slug ne peut pas être vide",
+        "descriptionMax": "La description doit contenir moins de 500 caractères",
+        "invalidCategoryId": "ID de catégorie invalide"
+      }
+    },
     "products": {
       "list": {
         "title": "Produits",
@@ -486,6 +585,299 @@
         "tabs": {
           "product": "Détails du produit",
           "variants": "Gestion des variantes"
+        }
+      }
+    },
+    "purchases": {
+      "metadata": {
+        "title": "Gestion des achats",
+        "description": "Gerer les achats produits et le stock"
+      },
+      "list": {
+        "actions": {
+          "newPurchase": "Nouvel achat"
+        },
+        "table": {
+          "batchNumber": "Lot #{id}",
+          "itemsCount": "{count} articles",
+          "columns": {
+            "selectAll": "Tout selectionner",
+            "selectRow": "Selectionner la ligne",
+            "purchaseBatch": "Lot d'achat",
+            "admin": "Admin",
+            "items": "Articles",
+            "totalQuantity": "Quantite totale",
+            "totalPrice": "Prix total",
+            "notes": "Notes",
+            "createdAt": "Cree le"
+          },
+          "filters": {
+            "adminNameOrNotes": "Nom admin ou notes",
+            "searchPlaceholder": "Rechercher des lots..."
+          },
+          "actions": {
+            "openMenu": "Ouvrir le menu",
+            "viewDetails": "Voir les details"
+          }
+        }
+      },
+      "new": {
+        "title": "Nouvel achat",
+        "description": "Scannez des produits ou ajoutez-les manuellement pour creer un lot d'achat",
+        "summaryBadge": "{count} articles - {total}",
+        "status": {
+          "ready": "Pret",
+          "processing": "Traitement"
+        },
+        "tabs": {
+          "scanner": "Scanner",
+          "manual": "Manuel"
+        },
+        "toasts": {
+          "cartCleared": "Panier vide",
+          "activityHistoryCleared": "Historique efface",
+          "cartEmpty": "Le panier est vide",
+          "validationFailed": "Validation echouee",
+          "someItemsInvalid": "Certains articles sont invalides",
+          "purchaseCompleted": "Achat termine avec succes",
+          "purchaseFailed": "Achat echoue"
+        },
+        "errors": {
+          "unexpected": "Une erreur inattendue est survenue"
+        },
+        "activity": {
+          "updatedQuantityFor": "Quantite mise a jour pour {product}",
+          "scannedProduct": "{product} scanne",
+          "manuallyAddedProduct": "{product} ajoute manuellement",
+          "operationFailed": "Operation echouee",
+          "updatedQuantityTo": "Quantite mise a jour a {quantity}",
+          "removedProduct": "{product} supprime",
+          "clearedCart": "Panier vide ({count} articles)",
+          "validationError": "Erreur de validation",
+          "purchaseCompleted": "Achat termine : {count} articles pour {total}",
+          "purchaseFailed": "Achat echoue"
+        },
+        "scanner": {
+          "title": "Scanner QR code",
+          "status": {
+            "processing": "Traitement",
+            "processingEllipsis": "Traitement...",
+            "readyToScan": "Pret a scanner"
+          },
+          "counts": {
+            "inCart": "{count} dans le panier",
+            "scanned": "{count} scannes"
+          },
+          "queue": {
+            "inQueue": "{count} article(s) en file"
+          },
+          "input": {
+            "label": "Scanner ou saisir le code QR",
+            "placeholder": "Pointez le scanner ici...",
+            "submitTitle": "Envoyer le scan",
+            "clearTitle": "Reinitialiser le scanner"
+          },
+          "result": {
+            "incremented": "+1",
+            "added": "Ajoute",
+            "error": "Erreur"
+          },
+          "instructions": {
+            "rapidScanning": "Scan rapide : scannez aussi vite que votre scanner le permet",
+            "sameProduct": "Meme produit : chaque scan ajoute +1 quantite",
+            "queue": "File : les scans sont traites dans l'ordre",
+            "manual": "Manuel : saisissez le code puis appuyez sur Entree ou cliquez sur scanner"
+          },
+          "toasts": {
+            "addedProduct": "{product} ajoute",
+            "quantityUpdated": "Quantite mise a jour",
+            "scannerCleared": "Scanner reinitialise"
+          },
+          "errors": {
+            "invalidQrCode": "Code QR invalide",
+            "scanFailed": "Scan echoue"
+          }
+        },
+        "manual": {
+          "title": "Selection manuelle",
+          "search": {
+            "label": "Rechercher des produits",
+            "placeholder": "Rechercher par nom, code ou description..."
+          },
+          "filters": {
+            "category": "Categorie",
+            "provider": "Fournisseur",
+            "status": "Statut",
+            "variantType": "Type de variante",
+            "allCategories": "Toutes les categories",
+            "allProviders": "Tous les fournisseurs",
+            "allStatuses": "Tous les statuts",
+            "allTypes": "Tous les types",
+            "clear": "Effacer les filtres"
+          },
+          "statuses": {
+            "AVAILABLE": "Disponible",
+            "DRAFT": "Brouillon",
+            "SOLD_OUT": "Rupture"
+          },
+          "variantTypes": {
+            "COLOR_SIZE": "Couleur et taille",
+            "CUSTOM": "Personnalise",
+            "NONE": "Sans variantes"
+          },
+          "productsFound": "{count} produit(s) trouve(s)",
+          "productCard": {
+            "code": "Code",
+            "variants": "variante(s)",
+            "addToCart": "Ajouter au panier"
+          },
+          "empty": {
+            "title": "Aucun produit trouve",
+            "description": "Essayez d'ajuster vos criteres de recherche"
+          },
+          "toasts": {
+            "productNotFound": "Produit introuvable",
+            "loadVariantsFailed": "Impossible de charger les variantes",
+            "addedToCart": "{count} article(s) ajoute(s) au panier"
+          },
+          "errors": {
+            "searchFailed": "Impossible de rechercher les produits",
+            "addFailed": "Impossible d'ajouter les articles"
+          },
+          "variantModal": {
+            "title": "Selectionner les variantes - {product}",
+            "productInfo": {
+              "code": "Code",
+              "buyPrice": "Prix d'achat",
+              "sku": "SKU"
+            },
+            "setAll": {
+              "label": "Definir la quantite pour tous :",
+              "apply": "Appliquer a tous"
+            },
+            "variantsTitle": "Variantes disponibles :",
+            "searchPlaceholder": "Rechercher par couleur ou taille...",
+            "quantityLabel": "Qte :",
+            "noVariants": "Aucune variante ne correspond a cette recherche",
+            "totalSelected": {
+              "label": "Total selectionne :",
+              "value": "{count} articles"
+            },
+            "cancel": "Annuler",
+            "adding": "Ajout...",
+            "addSelected": "Ajouter la selection ({count})",
+            "toasts": {
+              "selectVariant": "Selectionnez au moins une variante avec une quantite > 0",
+              "addFailed": "Impossible d'ajouter les articles"
+            }
+          }
+        },
+        "history": {
+          "title": "Historique d'activite",
+          "events": "{count} evenements",
+          "types": {
+            "SCAN": "Scan",
+            "MANUAL_ADD": "Ajout manuel",
+            "REMOVE": "Suppression",
+            "UPDATE": "Mise a jour",
+            "ERROR": "Erreur"
+          },
+          "empty": {
+            "title": "Aucune activite pour le moment",
+            "description": "L'activite apparaitra ici pendant votre travail"
+          },
+          "labels": {
+            "product": "Produit",
+            "variant": "Variante",
+            "quantity": "Quantite",
+            "error": "Erreur"
+          },
+          "relative": {
+            "secondsAgo": "il y a {count}s",
+            "minutesAgo": "il y a {count}m",
+            "hoursAgo": "il y a {count}h"
+          }
+        },
+        "cart": {
+          "title": "Panier",
+          "expandTitle": "Agrandir le panier",
+          "counts": {
+            "items": "{count} articles"
+          },
+          "empty": {
+            "title": "Le panier est vide",
+            "description": "Scannez ou ajoutez des produits pour commencer"
+          },
+          "summary": {
+            "items": "Articles",
+            "providers": "Fournisseurs",
+            "total": "Total"
+          },
+          "notes": {
+            "label": "Notes (facultatif)",
+            "placeholder": "Ajouter des notes..."
+          },
+          "actions": {
+            "clear": "Effacer",
+            "processing": "Traitement...",
+            "purchase": "Acheter ({count})"
+          },
+          "clearDialog": {
+            "title": "Vider le panier",
+            "description": "Supprimer les {count} articles du panier ? Cette action est irreversible.",
+            "cancel": "Annuler",
+            "confirm": "Vider le panier"
+          },
+          "dialog": {
+            "title": "Details du panier",
+            "searchPlaceholder": "Rechercher par nom, code, variante ou fournisseur...",
+            "showing": "{filtered} sur {total} articles affiches",
+            "noItemsTitle": "Aucun article trouve",
+            "noItemsDescription": "Essayez d'ajuster votre recherche"
+          },
+          "item": {
+            "unit": "Unite"
+          }
+        }
+      },
+      "detail": {
+        "backToPurchases": "Retour aux achats",
+        "title": "Lot d'achat #{id}",
+        "description": "Voir les details et les articles du lot d'achat",
+        "metadata": {
+          "title": "Lot d'achat #{id}",
+          "description": "Lot d'achat cree par {admin}",
+          "notFoundTitle": "Lot d'achat introuvable"
+        },
+        "info": {
+          "admin": "Admin",
+          "createdDate": "Date de creation",
+          "totalPrice": "Prix total",
+          "totalQuantity": "Quantite totale",
+          "itemsCount": "{count} articles",
+          "notes": "Notes"
+        },
+        "items": {
+          "title": "Articles d'achat ({count})",
+          "columns": {
+            "product": "Produit",
+            "code": "Code",
+            "variant": "Variante",
+            "quantity": "Quantite",
+            "remaining": "Restant",
+            "unitPrice": "Prix unitaire",
+            "totalPrice": "Prix total",
+            "status": "Statut"
+          },
+          "variant": {
+            "noVariant": "Sans variante",
+            "standard": "Standard"
+          },
+          "statuses": {
+            "PENDING": "En attente",
+            "CONFIRMED": "Confirme",
+            "CANCELLED": "Annule"
+          }
         }
       }
     },
@@ -1690,6 +2082,167 @@
             "errorTitle": "Échec de la mise à jour de la commande",
             "errorDescription": "Une erreur inattendue s'est produite"
           }
+        }
+      }
+    },
+    "productVariants": {
+      "title": "Variantes de produit",
+      "description": "Gérez les modèles de variantes réutilisables pour la création de produits.",
+      "table": {
+        "columns": {
+          "productVariant": "Variante de produit",
+          "sku": "SKU",
+          "variantType": "Type de variante",
+          "variantDetails": "Détails de la variante",
+          "assignedProducts": "Produits assignés",
+          "product": "produit",
+          "products": "produits",
+          "createdAt": "Créée le",
+          "actions": "Actions"
+        },
+        "filters": {
+          "searchLabel": "Recherche",
+          "searchPlaceholder": "Rechercher des variantes...",
+          "variantTypeTitle": "Type de variante",
+          "selectAllAriaLabel": "Tout sélectionner",
+          "selectRowAriaLabel": "Sélectionner la ligne"
+        },
+        "empty": {
+          "noVariantDetails": "Aucun détail de variante",
+          "notAssigned": "Non assignée"
+        }
+      },
+      "variantTypes": {
+        "color-size": "Couleur et taille",
+        "custom": "Personnalisée",
+        "none": "Aucune variante"
+      },
+      "actions": {
+        "createVariant": "Créer une variante",
+        "openMenu": "Ouvrir le menu",
+        "copySku": "Copier le SKU",
+        "editVariant": "Modifier la variante",
+        "viewAssignments": "Voir les assignations",
+        "deleteVariant": "Supprimer la variante"
+      },
+      "create": {
+        "loading": "Chargement...",
+        "title": "Créer une variante de produit",
+        "description": "Configurez les détails de la variante ci-dessous. Le SKU sera généré automatiquement.",
+        "tabs": {
+          "select": "Sélectionner l'existant",
+          "create": "Créer"
+        },
+        "fields": {
+          "variantType": "Type de variante",
+          "customVariant": "Variante personnalisée",
+          "color": "Couleur",
+          "size": "Taille",
+          "customType": "Type personnalisé",
+          "customValue": "Valeur personnalisée",
+          "generatedSku": "SKU généré (automatique)"
+        },
+        "placeholders": {
+          "selectColor": "Sélectionner une couleur...",
+          "searchColors": "Rechercher des couleurs...",
+          "selectSize": "Sélectionner une taille...",
+          "searchSizes": "Rechercher des tailles...",
+          "selectType": "Sélectionner un type...",
+          "searchCustomTypes": "Rechercher des types personnalisés...",
+          "customValue": "Saisir une valeur personnalisée...",
+          "generatedSku": "Le SKU sera généré automatiquement"
+        },
+        "empty": {
+          "noColors": "Aucune couleur trouvée.",
+          "noSizes": "Aucune taille trouvée.",
+          "noCustomTypes": "Aucun type personnalisé trouvé."
+        },
+        "createOptions": {
+          "color": {
+            "label": "Créer une nouvelle couleur",
+            "button": "Nouvelle couleur",
+            "title": "Créer une nouvelle couleur",
+            "description": "Ajoutez une couleur de variante utilisable sur plusieurs produits.",
+            "nameLabel": "Nom de la couleur",
+            "namePlaceholder": "ex. Bleu marine",
+            "submit": "Créer la couleur"
+          },
+          "size": {
+            "label": "Créer une nouvelle taille",
+            "button": "Nouvelle taille",
+            "title": "Créer une nouvelle taille",
+            "description": "Ajoutez une taille de variante utilisable sur plusieurs produits.",
+            "nameLabel": "Nom de la taille",
+            "namePlaceholder": "ex. XL",
+            "submit": "Créer la taille"
+          },
+          "customType": {
+            "label": "Créer un nouveau type personnalisé",
+            "button": "Nouveau type personnalisé",
+            "title": "Créer un nouveau type personnalisé",
+            "description": "Ajoutez un type de variante personnalisé utilisable sur plusieurs produits.",
+            "nameLabel": "Nom du type",
+            "namePlaceholder": "ex. Matière, Motif, Gravure",
+            "submit": "Créer le type"
+          }
+        },
+        "actions": {
+          "back": "Retour",
+          "cancel": "Annuler",
+          "createVariant": "Créer la variante"
+        },
+        "toasts": {
+          "productVariantCreated": "Variante de produit créée avec succès",
+          "colorCreated": "Couleur créée avec succès",
+          "sizeCreated": "Taille créée avec succès",
+          "customTypeCreated": "Type personnalisé créé avec succès",
+          "enterColorName": "Veuillez saisir un nom de couleur",
+          "enterSizeName": "Veuillez saisir un nom de taille",
+          "enterCustomTypeName": "Veuillez saisir un nom de type personnalisé",
+          "failedToCreateProductVariant": "Échec de création de la variante de produit",
+          "failedToCreateColor": "Échec de création de la couleur",
+          "failedToCreateSize": "Échec de création de la taille",
+          "failedToCreateCustomType": "Échec de création du type personnalisé",
+          "errors": {
+            "A variant with this SKU already exists": "Une variante avec ce SKU existe déjà",
+            "Failed to create product variant": "Échec de création de la variante de produit",
+            "A color with this name already exists": "Une couleur avec ce nom existe déjà",
+            "Failed to create color variant": "Échec de création de la couleur",
+            "A size with this name already exists": "Une taille avec ce nom existe déjà",
+            "Failed to create size variant": "Échec de création de la taille",
+            "A custom type with this name already exists": "Un type personnalisé avec ce nom existe déjà",
+            "Failed to create custom variant type": "Échec de création du type personnalisé"
+          }
+        }
+      },
+      "deleteDialog": {
+        "singleTitle": "Supprimer la variante de produit",
+        "pluralTitle": "Supprimer {count} variantes de produit",
+        "defaultTitle": "Supprimer la variante de produit",
+        "singleDescription": "Voulez-vous vraiment supprimer la variante \"{name}\" (SKU : {sku}) ? Cette action est irréversible et supprimera toutes les données associées.",
+        "pluralDescription": "Voulez-vous vraiment supprimer {count} variantes de produit ? Cette action est irréversible et supprimera toutes les données associées.",
+        "defaultDescription": "Aucune variante sélectionnée pour la suppression.",
+        "warning": {
+          "title": "Attention",
+          "singleDescription": "La suppression de cette variante supprimera aussi :",
+          "pluralDescription": "La suppression de ces variantes supprimera aussi :",
+          "items": [
+            "Toutes les assignations de produits utilisant cette variante",
+            "Les informations de stock principal et d'entrepôt",
+            "Les associations de codes-barres",
+            "L'historique des achats et commandes",
+            "Les mouvements de stock"
+          ]
+        },
+        "cancel": "Annuler",
+        "delete": "Supprimer",
+        "deleteSingle": "Supprimer la variante",
+        "deletePlural": "Supprimer {count} variantes",
+        "toasts": {
+          "singleSuccess": "Variante de produit supprimée avec succès",
+          "pluralSuccess": "{count} variantes de produit supprimées avec succès",
+          "partialFailure": "Échec de suppression de {failed} variantes. {successful} supprimées avec succès.",
+          "failed": "Échec de suppression des variantes de produit"
         }
       }
     },

@@ -12,6 +12,7 @@ import {
 } from "lucide-react"
 
 import type { ScannedItem } from "../types"
+import type { AdminDashboardDictionary } from "@/types"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -26,6 +27,7 @@ interface QRScannerInputProps {
   scanCount: number
   isProcessing: boolean
   cartItems: ScannedItem[]
+  dictionary: AdminDashboardDictionary["purchases"]["new"]["scanner"]
 }
 
 interface QueueItem {
@@ -58,6 +60,7 @@ export function QRScannerInput({
   scanCount,
   isProcessing,
   cartItems,
+  dictionary,
 }: QRScannerInputProps) {
   const [scannerInput, setScannerInput] = React.useState("")
   const [lastScanResult, setLastScanResult] =
@@ -116,7 +119,7 @@ export function QRScannerInput({
             isDuplicate,
           }
         } else {
-          const errorMessage = result.error || "Invalid QR code"
+          const errorMessage = result.error || dictionary.errors.invalidQrCode
           onError(errorMessage)
           return {
             qrCode,
@@ -126,7 +129,7 @@ export function QRScannerInput({
         }
       } catch (error) {
         const errorMessage =
-          error instanceof Error ? error.message : "Scanning failed"
+          error instanceof Error ? error.message : dictionary.errors.scanFailed
         onError(errorMessage)
         return {
           qrCode,
@@ -135,7 +138,12 @@ export function QRScannerInput({
         }
       }
     },
-    [onItemScanned, onError]
+    [
+      onItemScanned,
+      onError,
+      dictionary.errors.invalidQrCode,
+      dictionary.errors.scanFailed,
+    ]
   )
 
   // Process the queue sequentially
@@ -161,16 +169,22 @@ export function QRScannerInput({
       if (result.success) {
         if (result.isDuplicate) {
           toast.success(`+1 ${result.productName}`, {
-            description: "Quantity updated",
+            description: dictionary.toasts.quantityUpdated,
             duration: 1500,
           })
         } else {
-          toast.success(`Added ${result.productName}`, {
+          toast.success(
+            dictionary.toasts.addedProduct.replace(
+              "{product}",
+              result.productName ?? ""
+            ),
+            {
             duration: 1500,
-          })
+            }
+          )
         }
       } else {
-        toast.error(result.error || "Scan failed", {
+        toast.error(result.error || dictionary.errors.scanFailed, {
           duration: 2000,
         })
       }
@@ -187,7 +201,7 @@ export function QRScannerInput({
 
     processingRef.current = false
     setIsProcessingQueue(false)
-  }, [processQRCode])
+  }, [processQRCode, dictionary])
 
   // Add a scan to the queue
   const addToQueue = React.useCallback(
@@ -293,7 +307,7 @@ export function QRScannerInput({
     // Refocus
     inputRef.current?.focus()
 
-    toast.info("Scanner cleared")
+    toast.info(dictionary.toasts.scannerCleared)
   }
 
   // Cleanup on unmount
@@ -313,11 +327,11 @@ export function QRScannerInput({
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2">
           <Scan className="h-5 w-5" />
-          QR Code Scanner
+          {dictionary.title}
           {isActive && (
             <Badge variant="secondary" className="ml-auto">
               <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-              Processing
+              {dictionary.status.processing}
             </Badge>
           )}
         </CardTitle>
@@ -332,15 +346,23 @@ export function QRScannerInput({
               }`}
             />
             <span className="text-sm text-muted-foreground">
-              {isActive ? "Processing..." : "Ready to scan"}
+              {isActive
+                ? dictionary.status.processingEllipsis
+                : dictionary.status.readyToScan}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="tabular-nums">
-              {inCartCount} in cart
+              {dictionary.counts.inCart.replace(
+                "{count}",
+                inCartCount.toString()
+              )}
             </Badge>
             <Badge variant="secondary" className="tabular-nums">
-              {scanCount} scanned
+              {dictionary.counts.scanned.replace(
+                "{count}",
+                scanCount.toString()
+              )}
             </Badge>
           </div>
         </div>
@@ -351,10 +373,13 @@ export function QRScannerInput({
             <Zap className="h-4 w-4" />
             <AlertDescription className="flex items-center justify-between">
               <span>
-                {queueLength} item{queueLength > 1 ? "s" : ""} in queue
+                {dictionary.queue.inQueue.replace(
+                  "{count}",
+                  queueLength.toString()
+                )}
               </span>
               <span className="text-xs text-muted-foreground">
-                Processing...
+                {dictionary.status.processingEllipsis}
               </span>
             </AlertDescription>
           </Alert>
@@ -364,7 +389,7 @@ export function QRScannerInput({
         <form onSubmit={handleManualSubmit}>
           <div className="space-y-2">
             <label htmlFor="scanner-input" className="text-sm font-medium">
-              Scan or type QR code
+              {dictionary.input.label}
             </label>
             <div className="flex gap-2">
               <Input
@@ -374,7 +399,7 @@ export function QRScannerInput({
                 value={scannerInput}
                 onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
-                placeholder="Point scanner here..."
+                placeholder={dictionary.input.placeholder}
                 className="font-mono text-base"
                 disabled={isProcessing}
                 autoComplete="off"
@@ -387,7 +412,7 @@ export function QRScannerInput({
                 type="submit"
                 disabled={!scannerInput.trim() || isProcessing}
                 size="icon"
-                title="Submit scan"
+                title={dictionary.input.submitTitle}
               >
                 <Scan className="h-4 w-4" />
               </Button>
@@ -396,7 +421,7 @@ export function QRScannerInput({
                 variant="outline"
                 onClick={handleClear}
                 size="icon"
-                title="Clear scanner"
+                title={dictionary.input.clearTitle}
               >
                 <RotateCcw className="h-4 w-4" />
               </Button>
@@ -418,14 +443,17 @@ export function QRScannerInput({
                 <>
                   <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
                   <span className="font-medium">
-                    {lastScanResult.isDuplicate ? "+1" : "Added"}:
+                    {lastScanResult.isDuplicate
+                      ? dictionary.result.incremented
+                      : dictionary.result.added}
+                    :
                   </span>
                   <span>{lastScanResult.productName}</span>
                 </>
               ) : (
                 <>
                   <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
-                  <span className="font-medium">Error:</span>
+                  <span className="font-medium">{dictionary.result.error}:</span>
                   <span>{lastScanResult.error}</span>
                 </>
               )}
@@ -439,17 +467,16 @@ export function QRScannerInput({
         {/* Instructions */}
         <div className="text-xs text-muted-foreground space-y-1 pt-2 border-t">
           <p>
-            • <strong>Rapid scanning:</strong> Scan as fast as your scanner
-            allows
+            {dictionary.instructions.rapidScanning}
           </p>
           <p>
-            • <strong>Same product:</strong> Each scan adds +1 quantity
+            {dictionary.instructions.sameProduct}
           </p>
           <p>
-            • <strong>Queue:</strong> Scans are queued and processed in order
+            {dictionary.instructions.queue}
           </p>
           <p>
-            • <strong>Manual:</strong> Type code and press Enter or click scan
+            {dictionary.instructions.manual}
           </p>
         </div>
       </CardContent>

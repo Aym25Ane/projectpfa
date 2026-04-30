@@ -1,5 +1,8 @@
 import * as React from "react"
 
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
+
 import { PurchaseBatchesTable } from "./_components/purchase-batches-table"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
@@ -9,11 +12,16 @@ import { getPurchaseBatchesSchema } from "./_lib/validations"
 type SearchParams = Record<string, string | string[] | undefined>
 
 interface PurchasesPageProps {
+  params: Promise<{ lang: string }>
   searchParams: Promise<SearchParams>
 }
 
 export default async function PurchasesPage(props: PurchasesPageProps) {
-  const searchParams = await props.searchParams
+  const [{ lang }, searchParams] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ])
+  const locale = resolveLocaleParam(lang)
   console.log("🔍 Raw searchParams:", searchParams)
   const search = getPurchaseBatchesSchema.parse(searchParams)
   console.log("🔍 Parsed search:", search)
@@ -22,6 +30,7 @@ export default async function PurchasesPage(props: PurchasesPageProps) {
     getPurchaseBatches(search),
     getPurchaseBatchAdminCounts(),
   ])
+  const dictionary = await getDictionary(locale)
 
   return (
     <Shell className="gap-2">
@@ -44,7 +53,10 @@ export default async function PurchasesPage(props: PurchasesPageProps) {
           />
         }
       >
-        <PurchaseBatchesTable promises={promises} />
+        <PurchaseBatchesTable
+          promises={promises}
+          dictionary={dictionary.adminDashboard.purchases.list}
+        />
       </React.Suspense>
     </Shell>
   )
