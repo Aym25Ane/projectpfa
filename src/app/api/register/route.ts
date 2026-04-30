@@ -3,9 +3,10 @@ import bcrypt from "bcryptjs"
 
 import type { LocaleType, RegisterFormType } from "@/types"
 
-import { RegisterSchema } from "@/schemas/register-schema"
+import { createRegisterSchema } from "@/schemas/register-schema"
 
 import { i18n } from "@/configs/i18n"
+import { getDictionary } from "@/lib/get-dictionary"
 import { sendVerificationEmail } from "@/lib/mail"
 import { db } from "@/lib/prisma"
 import { generateVerificationToken } from "@/lib/tokens"
@@ -35,10 +36,32 @@ const resolveRequestBaseUrl = (request: Request) => {
   return `${forwardedProto}://${forwardedHost}`
 }
 
+function resolveLocale(req: Request): LocaleType {
+  const localeHeader =
+    req.headers.get("x-client-locale")?.trim() ||
+    req.headers.get("accept-language")?.split(",")[0]?.trim()
+
+  if (localeHeader) {
+    const candidate = localeHeader.split("-")[0].toLowerCase()
+    if ((i18n.locales as readonly string[]).includes(candidate)) {
+      return candidate as LocaleType
+    }
+  }
+
+  return i18n.defaultLocale as LocaleType
+}
+
 export async function POST(req: Request) {
+  const locale = resolveLocale(req)
+  const dictionary = await getDictionary(locale)
+  const signUpDict = dictionary.auth?.signUp ?? {}
+  const dbErrors = signUpDict.dbErrors ?? {}
+  const schemaErrors = signUpDict.schemaErrors ?? {}
+
   try {
     const body = await req.json()
-    const parsed = RegisterSchema.safeParse(body)
+    const LocalizedRegisterSchema = createRegisterSchema(schemaErrors)
+    const parsed = LocalizedRegisterSchema.safeParse(body)
 
     if (!parsed.success) {
       const issues: FieldError[] = parsed.error.issues.map((issue) => ({
@@ -52,38 +75,21 @@ export async function POST(req: Request) {
     const { email, password, firstName, lastName, phone, storeName } =
       parsed.data
 
-    const localeHeader =
-      req.headers.get("x-client-locale")?.trim() ||
-      req.headers.get("accept-language")?.split(",")[0]?.trim()
-
-    const normalizedLocale = (() => {
-      if (!localeHeader) {
-        return undefined
-      }
-
-      const candidate = localeHeader.split("-")[0].toLowerCase()
-      return (i18n.locales as readonly string[]).includes(candidate)
-        ? (candidate as LocaleType)
-        : undefined
-    })()
-
-    const localeForUser = normalizedLocale ?? (i18n.defaultLocale as LocaleType)
-
-    // Check if email already exists
     const existingUser = await db.user.findUnique({ where: { email } })
 
     if (existingUser) {
       const issues: FieldError[] = [
         {
           path: ["email"],
-          message: "An account with this email already exists.",
+          message:
+            dbErrors.emailAlreadyExists ??
+            "An account with this email already exists.",
         },
       ]
 
       return NextResponse.json({ issues }, { status: 400 })
     }
 
-    // Check if phone number already exists
     const existingPhone = await db.user.findUnique({
       where: { phone: phone },
     })
@@ -93,6 +99,7 @@ export async function POST(req: Request) {
         {
           path: ["phone"],
           message:
+            dbErrors.phoneAlreadyExists ??
             "An account with this phone number already exists.",
         },
       ]
@@ -100,7 +107,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ issues }, { status: 400 })
     }
 
-    // Check if store name already exists
     const existingStoreName = await db.user.findUnique({ where: { storeName } })
 
     if (existingStoreName) {
@@ -108,6 +114,7 @@ export async function POST(req: Request) {
         {
           path: ["storeName"],
           message:
+            dbErrors.storeNameAlreadyTaken ??
             "This store name is already taken. Please choose a different one.",
         },
       ]
@@ -120,7 +127,11 @@ export async function POST(req: Request) {
     if (!sellerRole) {
       console.error("Register API: seller role not found")
       return NextResponse.json(
-        { message: "Registration is temporarily unavailable." },
+        {
+          message:
+            dbErrors.registrationUnavailable ??
+            "Registration is temporarily unavailable.",
+        },
         { status: 500 }
       )
     }
@@ -137,7 +148,7 @@ export async function POST(req: Request) {
           password: hashedPassword,
           phone: phone,
           isVerifiedByAdmin: false,
-          language: localeForUser,
+          language: locale,
         },
       })
 
@@ -158,7 +169,7 @@ export async function POST(req: Request) {
         email: verificationToken.email,
         token: verificationToken.token,
         displayName: firstName,
-        locale: localeForUser,
+        locale: locale,
         baseUrlOverride,
       })
     } catch (emailError) {
@@ -170,6 +181,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       message:
+        dbErrors.unableToCreate ??
         "Account created. Please verify your email address and wait for admin approval.",
     })
   } catch (error) {
@@ -185,8 +197,10 @@ export async function POST(req: Request) {
           {
             path: [isPhone ? "phone" : "email"],
             message: isPhone
-              ? "An account with this phone number already exists."
-              : "An account with this email already exists.",
+              ? (dbErrors.phoneAlreadyExists ??
+                "An account with this phone number already exists.")
+              : (dbErrors.emailAlreadyExists ??
+                "An account with this email already exists."),
           },
         ]
 
@@ -195,7 +209,11 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json(
-      { message: "Unable to create account at this time." },
+      {
+        message:
+          dbErrors.unableToCreate ??
+          "Unable to create account at this time.",
+      },
       { status: 500 }
     )
   }

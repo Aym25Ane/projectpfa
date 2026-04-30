@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -10,7 +10,7 @@ import { Eye, EyeOff } from "lucide-react"
 import type { DictionaryType } from "@/lib/get-dictionary"
 import type { LocaleType, RegisterFormType } from "@/types"
 
-import { RegisterSchema } from "@/schemas/register-schema"
+import { createRegisterSchema } from "@/schemas/register-schema"
 
 import { ensureLocalizedPathname } from "@/lib/i18n"
 import { ensureRedirectPathname } from "@/lib/utils"
@@ -34,8 +34,16 @@ export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
   const params = useParams()
   const searchParams = useSearchParams()
 
+  const signUpCopy = dictionary.signUp ?? {}
+  const schemaErrors = signUpCopy.schemaErrors ?? {}
+
+  const LocalizedRegisterSchema = useMemo(
+    () => createRegisterSchema(schemaErrors),
+    [schemaErrors]
+  )
+
   const form = useForm<RegisterFormType>({
-    resolver: zodResolver(RegisterSchema),
+    resolver: zodResolver(LocalizedRegisterSchema),
     defaultValues: {
       firstName: "",
       lastName: "",
@@ -55,7 +63,6 @@ export function RegisterForm({ dictionary }: { dictionary: AuthDictionary }) {
   const shared = dictionary.shared ?? {}
   const fields = shared.fields ?? {}
   const links = shared.links ?? {}
-  const signUpCopy = dictionary.signUp ?? {}
   const signUpButton = signUpCopy.button ?? {}
   const signUpFooter = signUpCopy.footer ?? {}
   const signUpToast = signUpCopy.toast ?? {}
