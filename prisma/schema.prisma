@@ -70,7 +70,7 @@ model User {
   password          String
   emailVerified     DateTime?
   image             String?
-  phone             String
+  phone             String   @unique
   isVerifiedByAdmin Boolean   @default(false)
 
   // Team Member specific fields

@@ -470,6 +470,50 @@ export async function createUser(input: CreateUserSchema) {
   }
 }
 
+export async function updateEmailVerification(input: {
+  userId: string
+  emailVerified: boolean
+}) {
+  await requirePermission("users:manage")
+
+  unstable_noStore()
+  try {
+    const { userId, emailVerified } = input
+
+    const existingUser = await db.user.findUnique({
+      where: { id: userId },
+    })
+
+    if (!existingUser) {
+      return {
+        data: null,
+        error: "User not found",
+      }
+    }
+
+    await db.user.update({
+      where: { id: userId },
+      data: {
+        emailVerified: emailVerified ? new Date() : null,
+        sessionVersion: { increment: 1 },
+      },
+    })
+
+    revalidateTag("users")
+    revalidateTag("user-verification-counts")
+
+    return {
+      data: null,
+      error: null,
+    }
+  } catch (err) {
+    return {
+      data: null,
+      error: getErrorMessage(err),
+    }
+  }
+}
+
 export async function updateUser(input: UpdateUserSchema & { id: string }) {
   await requirePermission("users:manage")
 
@@ -482,6 +526,7 @@ export async function updateUser(input: UpdateUserSchema & { id: string }) {
       email,
       phone,
       isVerifiedByAdmin,
+      emailVerified,
       roleId,
       sellerType,
       storeName,
@@ -519,6 +564,23 @@ export async function updateUser(input: UpdateUserSchema & { id: string }) {
       }
     }
 
+    // Check if phone number is being changed and if it's already taken
+    if (phone && phone !== existingUser.phone) {
+      const existingPhoneUser = await db.user.findFirst({
+        where: {
+          phone,
+          id: { not: id },
+        },
+      })
+
+      if (existingPhoneUser) {
+        return {
+          data: null,
+          error: "This phone number is already taken by another user.",
+        }
+      }
+    }
+
     // Update user basic info
     await db.user.update({
       where: { id },
@@ -528,11 +590,9 @@ export async function updateUser(input: UpdateUserSchema & { id: string }) {
         email,
         phone,
         isVerifiedByAdmin,
+        emailVerified: emailVerified ? new Date() : null,
         ...(sellerType ? { sellerType } : {}),
         ...(storeName !== undefined ? { storeName: storeName || null } : {}),
-        ...(isVerifiedByAdmin && !existingUser.emailVerified
-          ? { emailVerified: new Date() }
-          : {}),
       },
     })
 

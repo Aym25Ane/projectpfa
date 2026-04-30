@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs"
 import type { z } from "zod"
 
 import { getUserByEmail } from "@/data/user"
+import { getUserByPhone } from "@/data/user"
 
 import { RegisterSchema } from "@/schemas/user-schema"
 
@@ -30,6 +31,14 @@ export const register = async (
 
   if (existingUser) {
     return JSON.parse(JSON.stringify({ error: "Email already in Used" }))
+  }
+
+  const existingPhoneUser = await getUserByPhone(phone)
+
+  if (existingPhoneUser) {
+    return JSON.parse(
+      JSON.stringify({ error: "Phone number already in use" })
+    )
   }
 
   if (

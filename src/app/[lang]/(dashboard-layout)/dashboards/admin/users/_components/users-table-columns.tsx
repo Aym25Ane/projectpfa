@@ -9,6 +9,8 @@ import {
   Ellipsis,
   ExternalLink,
   Mail,
+  MailCheck,
+  MailX,
   Shield,
   Store,
   User,
@@ -52,6 +54,7 @@ import {
 } from "@/components/ui/tooltip"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
 import { updateUser } from "../_lib/actions"
+import { updateEmailVerification } from "../_lib/actions"
 import { SELLER_TYPE_LABELS, SELLER_TYPE_OPTIONS } from "../_lib/constants"
 
 export type UserWithRoles = PrismaUser & {
@@ -81,7 +84,11 @@ export type UserWithRoles = PrismaUser & {
 export type UserRow = UserWithRoles
 
 interface GetUsersTableColumnsProps {
-  verificationCounts: Record<string, number>
+  verificationCounts: {
+    verified: number
+    unverified: number
+    emailVerified: { verified: number; unverified: number }
+  }
   roleCounts: Record<string, number>
   setRowAction: React.Dispatch<
     React.SetStateAction<DataTableRowAction<UserWithRoles> | null>
@@ -145,36 +152,6 @@ export function getUsersTableColumns({
       },
       enableColumnFilter: true,
       enableSorting: false,
-    },
-    {
-      id: "firstName",
-      accessorKey: "firstName",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="First Name" />
-      ),
-      cell: ({ row }) => (
-        <span className="max-w-32 truncate font-medium">
-          {row.getValue("firstName")}
-        </span>
-      ),
-      enableColumnFilter: false,
-      enableHiding: true,
-      enableSorting: true,
-    },
-    {
-      id: "lastName",
-      accessorKey: "lastName",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Last Name" />
-      ),
-      cell: ({ row }) => (
-        <span className="max-w-32 truncate font-medium">
-          {row.getValue("lastName")}
-        </span>
-      ),
-      enableColumnFilter: false,
-      enableHiding: true,
-      enableSorting: true,
     },
     {
       id: "email",
@@ -408,7 +385,42 @@ export function getUsersTableColumns({
       enableColumnFilter: true,
     },
     {
-      id: "createdAt",
+      id: "emailVerified",
+      accessorFn: (row) => (row.emailVerified ? "true" : "false"),
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Email Verified" />
+      ),
+      cell: ({ row }) => {
+        const isVerified = !!row.original.emailVerified
+
+        return (
+          <Badge variant={isVerified ? "default" : "secondary"}>
+            {isVerified ? "Verified" : "Unverified"}
+          </Badge>
+        )
+      },
+      meta: {
+        label: "Email Verification",
+        variant: "select",
+        options: [
+          {
+            label: "Verified",
+            value: "true",
+            count: verificationCounts.emailVerified?.verified || 0,
+            icon: MailCheck,
+          },
+          {
+            label: "Unverified",
+            value: "false",
+            count: verificationCounts.emailVerified?.unverified || 0,
+            icon: MailX,
+          },
+        ],
+        icon: MailCheck,
+      },
+      enableColumnFilter: true,
+    },
+    {
       accessorKey: "createdAt",
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Created At" />
@@ -510,6 +522,42 @@ export function getUsersTableColumns({
                           {
                             loading: "Updating...",
                             success: "User verification updated",
+                            error: (err) => getErrorMessage(err),
+                          }
+                        )
+                      })
+                    }}
+                  >
+                    <DropdownMenuRadioItem
+                      value="verified"
+                      disabled={isUpdatePending}
+                    >
+                      Verified
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem
+                      value="unverified"
+                      disabled={isUpdatePending}
+                    >
+                      Unverified
+                    </DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>Email Verification</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuRadioGroup
+                    value={row.original.emailVerified ? "verified" : "unverified"}
+                    onValueChange={(value) => {
+                      startUpdateTransition(() => {
+                        toast.promise(
+                          updateEmailVerification({
+                            userId: row.original.id,
+                            emailVerified: value === "verified",
+                          }),
+                          {
+                            loading: "Updating...",
+                            success: "Email verification updated",
                             error: (err) => getErrorMessage(err),
                           }
                         )

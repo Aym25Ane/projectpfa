@@ -1,5 +1,19 @@
 # LLM Wiki Log
 
+## [2026-04-30] fix | Enforce unique phone number for users + Moroccan phone validation
+
+- Added `@unique` constraint on `User.phone` in Prisma schema and created migration `20260430120000_add_unique_phone_constraint`.
+- Created reusable Moroccan phone validation utility in `src/lib/phone-validation.ts` (`isValidMoroccanPhone`, `moroccanPhoneSchema`).
+- Updated all Zod schemas to use `moroccanPhoneSchema`: `RegisterSchema` (both `register-schema.ts` and `user-schema.ts`), `createUserSchema`, `updateUserSchema`, `updateSettingsSchema`, `updateBasicInfoSchema`, `updateContactInfoSchema`, `updateProfileSchema`.
+- Added phone uniqueness checks at application level in:
+  - Signup: `src/app/api/register/route.ts` + `src/actions/user/register.ts`
+  - Admin user creation: `src/actions/user/user.ts` `createUser`
+  - Admin user update: `src/actions/user/user.ts` `updateUser` + `src/app/[lang]/(dashboard-layout)/dashboards/admin/users/_lib/actions.ts` `updateUser`
+  - Seller settings: `src/components/dashboards/profile/_lib/actions.ts` `updateSettings`
+- Added `getUserByPhone` data accessor in `src/data/user.ts`.
+- Removed redundant `firstName` and `lastName` columns from admin users data table (`users-table-columns.tsx`) since they are already shown in the "Name / Phone" column.
+- Updated P2002 error handling in register route to distinguish phone vs email unique violations.
+
 ## [2026-04-28] fix | Stabilize product media previews (HEIC detection + UploadThing URL/caching hardening)
 
 - Investigated repeated broken-image previews in admin product media uploader despite successful UploadThing callbacks.

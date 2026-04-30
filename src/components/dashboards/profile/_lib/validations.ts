@@ -1,9 +1,9 @@
 import { Gender } from "@prisma/client"
 import { z } from "zod"
 
-// Profile update schema
+import { moroccanPhoneSchema } from "@/schemas/register-schema"
+
 export const updateProfileSchema = z.object({
-  // Basic Information
   firstName: z
     .string()
     .min(1, "First name is required")
@@ -13,7 +13,7 @@ export const updateProfileSchema = z.object({
     .min(1, "Last name is required")
     .max(50, "Last name too long"),
   email: z.string().email("Invalid email address"),
-  phone: z.string().min(1, "Phone number is required"),
+  phone: moroccanPhoneSchema,
   image: z.string().url("Invalid image URL").optional().or(z.literal("")),
 
   // Contact Information
@@ -53,12 +53,12 @@ export const updateBasicInfoSchema = z.object({
     .min(1, "Last name is required")
     .max(50, "Last name too long"),
   email: z.string().email("Invalid email address"),
-  phone: z.string().min(1, "Phone number is required"),
+  phone: moroccanPhoneSchema,
   image: z.string().url("Invalid image URL").optional().or(z.literal("")),
 })
 
 export const updateContactInfoSchema = z.object({
-  phone: z.string().min(1, "Primary phone is required"),
+  phone: moroccanPhoneSchema,
   secondaryPhone: z.string().optional().or(z.literal("")),
   whatsappNumber: z.string().optional().or(z.literal("")),
 })
@@ -162,7 +162,7 @@ export const updateSettingsSchema = z.object({
     .min(1, "Last name is required")
     .max(50, "Last name too long"),
   email: z.string().email("Invalid email address"),
-  phone: z.string().min(1, "Phone number is required"),
+  phone: moroccanPhoneSchema,
   image: z
     .string()
     .url("Invalid image URL")

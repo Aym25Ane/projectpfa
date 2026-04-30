@@ -1,6 +1,8 @@
 import { SellerType, VehicleType } from "@prisma/client"
 import { z } from "zod"
 
+import { moroccanPhoneSchema } from "@/schemas/register-schema"
+
 export const ChangePasswordSchema = z
   .object({
     password: z.optional(z.string()),
@@ -102,12 +104,7 @@ export const RegisterSchema = z.object({
   lastName: z.string().min(1, {
     message: "lastname is require",
   }),
-  phone: z
-    .string()
-    .min(10, {
-      message: "Phone number is required",
-    })
-    .max(13),
+  phone: moroccanPhoneSchema,
 })
 
 // User creation schema
@@ -129,7 +126,7 @@ export const createUserSchema = z.object({
     .regex(/(?=.*[0-9])/, {
       message: "Password must contain at least one number.",
     }),
-  phone: z.string().min(1, "Phone number is required"),
+  phone: moroccanPhoneSchema,
   roleId: z.string().min(1, "Role is required"),
   affiliateId: z.string().optional().nullable(),
   commissionRate: z.number().min(0).max(100).optional().nullable(),
@@ -150,11 +147,12 @@ export const updateUserSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
   email: z.string().email("Invalid email address"),
-  phone: z.string().min(1, "Phone number is required"),
+  phone: moroccanPhoneSchema,
   roleId: z.string().optional(),
   affiliateId: z.string().optional().nullable(),
   commissionRate: z.number().min(0).max(100).optional().nullable(),
   isVerifiedByAdmin: z.boolean().optional(),
+  emailVerified: z.boolean().optional(),
   sellerType: z.nativeEnum(SellerType).optional(),
   storeName: z.string().optional().nullable(),
 })
@@ -189,7 +187,19 @@ export const searchParamsSchema = z.object({
     .transform((val) => {
       if (!val) return undefined
       if (typeof val === "string") {
-        // Handle comma-separated string like "true,false"
+        return val
+          .split(",")
+          .map((v) => v.trim())
+          .filter(Boolean)
+      }
+      return val
+    }),
+  emailVerified: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((val) => {
+      if (!val) return undefined
+      if (typeof val === "string") {
         return val
           .split(",")
           .map((v) => v.trim())

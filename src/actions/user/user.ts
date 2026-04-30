@@ -8,6 +8,7 @@ import type { Prisma } from "@prisma/client"
 import type { z } from "zod"
 
 import { getUserByEmail } from "@/data/user"
+import { getUserByPhone } from "@/data/user"
 
 import {
   createUserSchema,
@@ -234,6 +235,20 @@ export const updateUser = async (input: UpdateUserSchema) => {
       return { success: false, error: "User not found" }
     }
 
+    // Check if phone number is being changed and if it's already taken
+    if (phone && phone !== existingUser.phone) {
+      const existingPhoneUser = await db.user.findUnique({
+        where: { phone },
+      })
+
+      if (existingPhoneUser) {
+        return {
+          success: false,
+          error: "This phone number is already taken by another user.",
+        }
+      }
+    }
+
     // Start a transaction to update user and roles
     const updatedUser = await db.user.update({
       where: { id },
@@ -303,6 +318,12 @@ export const createUser = async (input: CreateUserSchema) => {
 
     if (existingUser) {
       return { success: false, error: "Email already in use" }
+    }
+
+    const existingPhoneUser = await getUserByPhone(phone)
+
+    if (existingPhoneUser) {
+      return { success: false, error: "Phone number already in use" }
     }
 
     const hashedPassword = await bcrypt.hash(password, 10)

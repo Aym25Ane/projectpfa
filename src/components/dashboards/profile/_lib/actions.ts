@@ -655,6 +655,29 @@ export async function updateSettings(input: UpdateSettingsSchema) {
 
     const validatedInput = updateSettingsSchema.parse(input)
 
+    // Check phone uniqueness if phone is being changed
+    const currentUser = await db.user.findUnique({
+      where: { id: session.user.id },
+      select: { phone: true },
+    })
+
+    if (
+      validatedInput.phone &&
+      currentUser &&
+      validatedInput.phone !== currentUser.phone
+    ) {
+      const existingPhoneUser = await db.user.findUnique({
+        where: { phone: validatedInput.phone },
+      })
+
+      if (existingPhoneUser) {
+        return {
+          success: false,
+          message: "This phone number is already taken by another user.",
+        }
+      }
+    }
+
     const updatedUser = await db.user.update({
       where: { id: session.user.id },
       data: {

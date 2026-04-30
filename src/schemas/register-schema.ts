@@ -1,5 +1,17 @@
 import { z } from "zod"
 
+import {
+  getMoroccanPhoneValidationMessage,
+  isValidMoroccanPhone,
+} from "@/lib/phone-validation"
+
+export const moroccanPhoneSchema = z
+  .string()
+  .trim()
+  .refine(isValidMoroccanPhone, {
+    message: getMoroccanPhoneValidationMessage(),
+  })
+
 export const RegisterSchema = z.object({
   firstName: z
     .string()
@@ -25,11 +37,7 @@ export const RegisterSchema = z.object({
     .email({ message: "Invalid email address" })
     .toLowerCase()
     .trim(),
-  phone: z
-    .string()
-    .trim()
-    .min(8, { message: "Phone number must contain at least 8 characters." })
-    .max(20, { message: "Phone number must contain at most 20 characters." }),
+  phone: moroccanPhoneSchema,
   password: z
     .string()
     .min(8, {

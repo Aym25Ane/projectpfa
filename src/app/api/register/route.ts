@@ -83,6 +83,23 @@ export async function POST(req: Request) {
       return NextResponse.json({ issues }, { status: 400 })
     }
 
+    // Check if phone number already exists
+    const existingPhone = await db.user.findUnique({
+      where: { phone: phone },
+    })
+
+    if (existingPhone) {
+      const issues: FieldError[] = [
+        {
+          path: ["phone"],
+          message:
+            "An account with this phone number already exists.",
+        },
+      ]
+
+      return NextResponse.json({ issues }, { status: 400 })
+    }
+
     // Check if store name already exists
     const existingStoreName = await db.user.findUnique({ where: { storeName } })
 
@@ -161,10 +178,15 @@ export async function POST(req: Request) {
     if (typeof error === "object" && error !== null && "code" in error) {
       const prismaCode = (error as { code?: string }).code
       if (prismaCode === "P2002") {
+        const meta = (error as { meta?: { target?: string[] } }).meta
+        const target = meta?.target?.join(", ") ?? ""
+        const isPhone = target.includes("phone")
         const issues: FieldError[] = [
           {
-            path: ["email"],
-            message: "An account with this email already exists.",
+            path: [isPhone ? "phone" : "email"],
+            message: isPhone
+              ? "An account with this phone number already exists."
+              : "An account with this email already exists.",
           },
         ]
 

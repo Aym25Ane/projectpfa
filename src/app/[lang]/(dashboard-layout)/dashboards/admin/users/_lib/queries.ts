@@ -70,14 +70,11 @@ export async function getUsers(input: GetUsersSchema) {
         if (input.isVerifiedByAdmin !== undefined) {
           const verificationValues = parseFilterValue(input.isVerifiedByAdmin)
           if (verificationValues.length > 0) {
-            // For boolean fields, we need to handle this differently
             if (verificationValues.length === 1) {
-              // Single value - direct boolean comparison
               filters.push({
                 isVerifiedByAdmin: verificationValues[0] === "true",
               })
             } else {
-              // Multiple values - use OR condition
               const booleanValues = verificationValues.map(
                 (val) => val === "true"
               )
@@ -85,13 +82,31 @@ export async function getUsers(input: GetUsersSchema) {
                 booleanValues.includes(true) &&
                 booleanValues.includes(false)
               ) {
-                // Both true and false selected - no filter needed (show all)
               } else {
-                // Only one type selected
                 filters.push({
                   isVerifiedByAdmin: booleanValues[0],
                 })
               }
+            }
+          }
+        }
+
+        // Email verification filter
+        if (input.emailVerified !== undefined) {
+          const emailVerificationValues = parseFilterValue(input.emailVerified)
+          if (emailVerificationValues.length > 0) {
+            if (emailVerificationValues.length === 1) {
+              if (emailVerificationValues[0] === "true") {
+                filters.push({
+                  emailVerified: { not: null },
+                })
+              } else {
+                filters.push({
+                  emailVerified: null,
+                })
+              }
+            } else {
+              // Both selected - no filter needed
             }
           }
         }
@@ -274,14 +289,22 @@ export async function getUserVerificationCounts() {
   return unstable_cache(
     async () => {
       try {
-        const counts = await db.user.groupBy({
-          by: ["isVerifiedByAdmin"],
-          _count: {
-            isVerifiedByAdmin: true,
-          },
-        })
+        const [adminCounts, emailCounts] = await Promise.all([
+          db.user.groupBy({
+            by: ["isVerifiedByAdmin"],
+            _count: {
+              isVerifiedByAdmin: true,
+            },
+          }),
+          db.user.groupBy({
+            by: ["emailVerified"],
+            _count: {
+              emailVerified: true,
+            },
+          }),
+        ])
 
-        return counts.reduce(
+        const adminVerification = adminCounts.reduce(
           (acc, { isVerifiedByAdmin, _count }) => {
             acc[isVerifiedByAdmin ? "verified" : "unverified"] =
               _count.isVerifiedByAdmin
@@ -289,9 +312,24 @@ export async function getUserVerificationCounts() {
           },
           { verified: 0, unverified: 0 }
         )
+
+        const emailVerification = emailCounts.reduce(
+          (acc, { emailVerified, _count }) => {
+            acc[emailVerified ? "verified" : "unverified"] =
+              _count.emailVerified
+            return acc
+          },
+          { verified: 0, unverified: 0 }
+        )
+
+        return { ...adminVerification, emailVerified: emailVerification }
       } catch (error) {
         console.error("Error fetching verification counts:", error)
-        return { verified: 0, unverified: 0 }
+        return {
+          verified: 0,
+          unverified: 0,
+          emailVerified: { verified: 0, unverified: 0 },
+        }
       }
     },
     ["user-verification-counts"],
