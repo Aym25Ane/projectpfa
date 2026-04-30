@@ -62,6 +62,9 @@ export async function getProductDetails(productId: number) {
             },
           },
           productVariantAssignments: {
+            where: {
+              isActive: true,
+            },
             include: {
               productVariant: {
                 include: {

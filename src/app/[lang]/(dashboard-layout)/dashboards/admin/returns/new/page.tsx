@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useRouter } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { toast } from "sonner"
 
 import type { ReturnItem } from "./types"
@@ -14,7 +14,9 @@ import { Shell } from "@/components/shell"
 import { processReturn } from "./_lib/actions"
 
 export default function NewReturnPage() {
+  const params = useParams()
   const router = useRouter()
+  const lang = typeof params.lang === "string" ? params.lang : "en"
   const [returnItems, setReturnItems] = React.useState<ReturnItem[]>([])
   const [notes, setNotes] = React.useState("")
   const [isProcessing, setIsProcessing] = React.useState(false)
@@ -112,7 +114,7 @@ export default function NewReturnPage() {
 
       if (result.success && result.batchId) {
         toast.success("Return processed successfully!")
-        router.push(`/en/dashboards/admin/returns/${result.batchId}`)
+        router.push(`/${lang}/dashboards/admin/returns/${result.batchId}`)
       } else {
         toast.error(result.error || "Failed to process return")
       }
@@ -124,7 +126,7 @@ export default function NewReturnPage() {
     } finally {
       setIsProcessing(false)
     }
-  }, [returnItems, notes, router])
+  }, [lang, notes, returnItems, router])
 
   return (
     <Shell className="gap-6">

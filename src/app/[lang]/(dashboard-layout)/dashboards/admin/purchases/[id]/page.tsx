@@ -8,7 +8,6 @@ import { getDictionary } from "@/lib/get-dictionary"
 import { resolveLocaleParam } from "@/lib/locale"
 
 import { Button } from "@/components/ui/button"
-import { PurchaseDetailHeaderActions } from "./_components/purchase-detail-header-actions"
 import { PurchaseBatchInfo } from "./_components/purchase-batch-info"
 import { PurchaseItemsTable } from "./_components/purchase-items-table"
 import { Shell } from "@/components/shell"
@@ -44,32 +43,32 @@ export default async function PurchaseBatchDetailPage(
 
   return (
     <Shell className="gap-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button asChild variant="outline" size="sm">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <Button asChild variant="outline" size="sm" className="w-full sm:w-auto">
             <Link href={localizedHref}>
               <ArrowLeft className="mr-2 h-4 w-4" />
               {detailDictionary.backToPurchases}
             </Link>
           </Button>
-          <div>
-            <h1 className="text-3xl font-bold">
+          <div className="min-w-0 space-y-1">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
               {detailDictionary.title.replace("{id}", batch.id.toString())}
             </h1>
-            <p className="text-muted-foreground">
+            <p className="text-sm text-muted-foreground sm:text-base">
               {detailDictionary.description}
             </p>
           </div>
         </div>
-        <PurchaseDetailHeaderActions
-          batch={batch}
-          warehouses={warehouses}
-          dictionary={listTableDictionary}
-        />
       </div>
 
       <PurchaseBatchInfo batch={batch} dictionary={detailDictionary.info} />
-      <PurchaseItemsTable batch={batch} dictionary={detailDictionary.items} />
+      <PurchaseItemsTable
+        batch={batch}
+        dictionary={detailDictionary.items}
+        transferDictionary={listTableDictionary.transferDialog}
+        warehouses={warehouses}
+      />
     </Shell>
   )
 }

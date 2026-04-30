@@ -9,7 +9,10 @@ import type { PurchaseBatchWithRelations } from "../types"
 import type { AdminDashboardDictionary } from "@/types"
 
 import { localizeHrefForCurrentPathname } from "@/lib/i18n"
-import { isPurchaseBatchTransferred } from "@/lib/purchase-transfer"
+import {
+  isPurchaseBatchPartiallyTransferred,
+  isPurchaseBatchTransferred,
+} from "@/lib/purchase-transfer"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -34,7 +37,9 @@ export function PurchaseBatchActions({
   const [open, setOpen] = React.useState(false)
   const [showDropdown, setShowDropdown] = React.useState(false)
   const isTransferred = isPurchaseBatchTransferred(batch)
-  const canTransfer = warehouses.length > 0 && !isTransferred
+  const isPartiallyTransferred = isPurchaseBatchPartiallyTransferred(batch)
+  const canTransfer =
+    warehouses.length > 0 && (!isTransferred || isPartiallyTransferred)
 
   const handleTransferSelect = React.useCallback(() => {
     setShowDropdown(false)

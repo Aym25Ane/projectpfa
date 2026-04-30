@@ -36,13 +36,19 @@ interface PurchaseBatchTransferDialogProps {
     id: number
     totalPrice: number
     purchases: Array<{
+      id: number
       quantity: number
+      remainingQuantity: number
     }>
   }
   warehouses: TransferWarehouse[]
   open: boolean
   onOpenChange: (open: boolean) => void
   dictionary: AdminDashboardDictionary["purchases"]["list"]["table"]["transferDialog"]
+  lines?: Array<{
+    purchaseId: number
+    quantity: number
+  }>
 }
 
 export function PurchaseBatchTransferDialog({
@@ -51,6 +57,7 @@ export function PurchaseBatchTransferDialog({
   open,
   onOpenChange,
   dictionary,
+  lines,
 }: PurchaseBatchTransferDialogProps) {
   const router = useRouter()
   const [selectedWarehouseId, setSelectedWarehouseId] = React.useState("")
@@ -64,9 +71,27 @@ export function PurchaseBatchTransferDialog({
     }
   }, [open])
 
+  const transferLines = React.useMemo(() => {
+    if (lines && lines.length > 0) {
+      return lines.filter((line) => line.quantity > 0)
+    }
+
+    return batch.purchases
+      .filter((purchase) => purchase.remainingQuantity > 0)
+      .map((purchase) => ({
+        purchaseId: purchase.id,
+        quantity: purchase.remainingQuantity,
+      }))
+  }, [batch.purchases, lines])
+
   const totalItems = batch.purchases.length
-  const totalQuantity = batch.purchases.reduce(
-    (sum, purchase) => sum + purchase.quantity,
+  const selectedCount = transferLines.length
+  const selectedQuantity = transferLines.reduce(
+    (sum, line) => sum + line.quantity,
+    0
+  )
+  const totalRemainingQuantity = batch.purchases.reduce(
+    (sum, purchase) => sum + purchase.remainingQuantity,
     0
   )
 
@@ -76,11 +101,17 @@ export function PurchaseBatchTransferDialog({
       return
     }
 
+    if (transferLines.length === 0) {
+      toast.error(dictionary.toasts.selectQuantity)
+      return
+    }
+
     startTransition(async () => {
       const result = await transferPurchaseBatchStock({
         batchId: batch.id,
         warehouseId: Number(selectedWarehouseId),
         notes: notes.trim() || undefined,
+        lines: transferLines,
       })
 
       if (!result.success) {
@@ -96,7 +127,7 @@ export function PurchaseBatchTransferDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ArrowRightLeft className="h-5 w-5" />
@@ -108,7 +139,7 @@ export function PurchaseBatchTransferDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="rounded-lg border bg-muted/30 p-4">
+          <div className="rounded-md border bg-muted/30 p-4">
             <div className="mb-3 flex items-center justify-between">
               <div className="text-sm font-medium">
                 {dictionary.summary.batchLabel.replace(
@@ -126,9 +157,21 @@ export function PurchaseBatchTransferDialog({
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div>
                 <div className="text-muted-foreground">
-                  {dictionary.summary.totalQuantity}
+                  {dictionary.summary.selectedLines}
                 </div>
-                <div className="font-medium">{totalQuantity}</div>
+                <div className="font-medium">{selectedCount}</div>
+              </div>
+              <div>
+                <div className="text-muted-foreground">
+                  {dictionary.summary.selectedQuantity}
+                </div>
+                <div className="font-medium">{selectedQuantity}</div>
+              </div>
+              <div>
+                <div className="text-muted-foreground">
+                  {dictionary.summary.remainingQuantity}
+                </div>
+                <div className="font-medium">{totalRemainingQuantity}</div>
               </div>
               <div>
                 <div className="text-muted-foreground">
@@ -195,7 +238,9 @@ export function PurchaseBatchTransferDialog({
           <Button
             type="button"
             onClick={handleSubmit}
-            disabled={isPending || warehouses.length === 0}
+            disabled={
+              isPending || warehouses.length === 0 || transferLines.length === 0
+            }
           >
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isPending

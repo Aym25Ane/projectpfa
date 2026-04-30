@@ -601,6 +601,7 @@
           "batchNumber": "دفعة #{id}",
           "itemsCount": "{count} عناصر",
           "transferredBadge": "تم النقل",
+          "partialTransferredBadge": "تم نقل جزء",
           "columns": {
             "selectAll": "تحديد الكل",
             "selectRow": "تحديد الصف",
@@ -623,14 +624,20 @@
           },
           "transferDialog": {
             "title": "نقل المخزون",
-            "description": "انقل كل مخزون دفعة الشراء #{id} إلى مستودع.",
+            "description": "انقل الكميات المحددة من دفعة الشراء #{id} إلى مستودع.",
             "summary": {
               "batchLabel": "دفعة الشراء #{id}",
               "items": "{count} عناصر",
+              "selectedLines": "السطور المحددة",
               "totalQuantity": "إجمالي الكمية",
+              "remainingQuantity": "الكمية المتبقية",
+              "selectedQuantity": "الكمية المحددة",
               "totalPrice": "إجمالي السعر"
             },
             "fields": {
+              "quantities": "كميات السطور",
+              "quantitiesHint": "حدد الكمية المراد نقلها لكل سطر شراء.",
+              "quantity": "كمية النقل",
               "warehouse": "المستودع الهدف",
               "warehousePlaceholder": "اختر مستودعا",
               "notes": "ملاحظة",
@@ -643,6 +650,8 @@
             },
             "toasts": {
               "selectWarehouse": "يرجى اختيار مستودع",
+              "selectQuantity": "يرجى تحديد كمية واحدة على الأقل للنقل",
+              "invalidQuantity": "إحدى الكميات المحددة تتجاوز الكمية المتبقية",
               "success": "تم نقل المخزون بنجاح",
               "failed": "فشل نقل المخزون"
             }
@@ -887,13 +896,17 @@
           "transferStatus": {
             "title": "حالة النقل",
             "transferred": "تم النقل",
+            "partiallyTransferred": "تم النقل جزئيا",
             "notTransferred": "لم يتم النقل",
+            "quantities": "{transferred} تم نقلها / {remaining} متبقية",
             "destination": "الوجهة: {warehouse}"
           }
         },
         "items": {
           "title": "عناصر الشراء ({count})",
           "columns": {
+            "selectAll": "تحديد كل السطور القابلة للنقل",
+            "selectRow": "تحديد الصف",
             "product": "المنتج",
             "code": "الرمز",
             "variant": "المتغير",
@@ -909,9 +922,23 @@
             "noVariant": "بدون متغير",
             "standard": "قياسي"
           },
+          "selection": {
+            "empty": "حدد سطور الشراء لتجهيز عملية النقل.",
+            "selectedRows": "{count} سطور محددة",
+            "selectedQuantity": "{count} وحدات محددة",
+            "transferReady": "التحديد جاهز للنقل",
+            "transferHint": "تم تحديد {rows} سطور لكمية {quantity}.",
+            "transferQty": "كمية النقل",
+            "maxQty": "الحد الأقصى {count}",
+            "invalidQty": "أدخل رقما صحيحا بين 1 و {count}.",
+            "clear": "مسح",
+            "transfer": "نقل المحدد"
+          },
           "transfer": {
             "transferred": "تم النقل",
+            "partiallyTransferred": "تم النقل جزئيا",
             "notTransferred": "لم يتم النقل",
+            "multipleWarehouses": "عدة مستودعات",
             "notAvailable": "-"
           },
           "statuses": {

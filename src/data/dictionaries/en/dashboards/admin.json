@@ -601,6 +601,7 @@
           "batchNumber": "Batch #{id}",
           "itemsCount": "{count} items",
           "transferredBadge": "Transferred",
+          "partialTransferredBadge": "Partially transferred",
           "columns": {
             "selectAll": "Select all",
             "selectRow": "Select row",
@@ -623,14 +624,20 @@
           },
           "transferDialog": {
             "title": "Transfer Stock",
-            "description": "Transfer all stock from purchase batch #{id} to a warehouse.",
+            "description": "Transfer selected stock from purchase batch #{id} to a warehouse.",
             "summary": {
               "batchLabel": "Purchase batch #{id}",
               "items": "{count} items",
+              "selectedLines": "Selected lines",
               "totalQuantity": "Total quantity",
+              "remainingQuantity": "Remaining quantity",
+              "selectedQuantity": "Selected quantity",
               "totalPrice": "Total price"
             },
             "fields": {
+              "quantities": "Line quantities",
+              "quantitiesHint": "Set the quantity to transfer for each purchase line.",
+              "quantity": "Transfer qty",
               "warehouse": "Target warehouse",
               "warehousePlaceholder": "Select a warehouse",
               "notes": "Note",
@@ -643,6 +650,8 @@
             },
             "toasts": {
               "selectWarehouse": "Please select a warehouse",
+              "selectQuantity": "Please select at least one quantity to transfer",
+              "invalidQuantity": "One or more selected quantities exceed the remaining stock",
               "success": "Stock transferred successfully",
               "failed": "Failed to transfer stock"
             }
@@ -887,13 +896,17 @@
           "transferStatus": {
             "title": "Transfer Status",
             "transferred": "Transferred",
+            "partiallyTransferred": "Partially transferred",
             "notTransferred": "Not transferred",
+            "quantities": "{transferred} transferred / {remaining} remaining",
             "destination": "Destination: {warehouse}"
           }
         },
         "items": {
           "title": "Purchase Items ({count})",
           "columns": {
+            "selectAll": "Select all transferable rows",
+            "selectRow": "Select row",
             "product": "Product",
             "code": "Code",
             "variant": "Variant",
@@ -909,9 +922,23 @@
             "noVariant": "No variant",
             "standard": "Standard"
           },
+          "selection": {
+            "empty": "Select purchase rows to prepare a transfer.",
+            "selectedRows": "{count} rows selected",
+            "selectedQuantity": "{count} units selected",
+            "transferReady": "Transfer selection ready",
+            "transferHint": "{rows} rows selected for {quantity} units.",
+            "transferQty": "Transfer qty",
+            "maxQty": "Max {count}",
+            "invalidQty": "Enter a whole number between 1 and {count}.",
+            "clear": "Clear",
+            "transfer": "Transfer selected"
+          },
           "transfer": {
             "transferred": "Transferred",
+            "partiallyTransferred": "Partially transferred",
             "notTransferred": "Not transferred",
+            "multipleWarehouses": "Multiple warehouses",
             "notAvailable": "-"
           },
           "statuses": {

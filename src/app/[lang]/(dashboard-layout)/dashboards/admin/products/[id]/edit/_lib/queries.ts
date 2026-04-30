@@ -102,8 +102,7 @@ export async function getProductEditRestrictions(productId: number) {
       assignment._count.warehouseStocks > 0 ||
       assignment._count.purchases > 0 ||
       assignment._count.orderItems > 0 ||
-      assignment._count.stockMovements > 0 ||
-      assignment._count.barcodes > 0
+      assignment._count.stockMovements > 0
   )
 
   const hasStockMovements = product.productVariantAssignments.some(
@@ -284,8 +283,7 @@ export async function checkVariantAssignmentDeletion(assignmentId: number) {
         assignment._count.warehouseStocks > 0 ||
         assignment._count.purchases > 0 ||
         assignment._count.orderItems > 0 ||
-        assignment._count.stockMovements > 0 ||
-        assignment._count.barcodes > 0
+        assignment._count.stockMovements > 0
 
       return {
         canDelete: !hasRelations,
@@ -344,8 +342,7 @@ export async function getSafelyRemovableVariants(productId: number) {
           assignment._count.warehouseStocks > 0 ||
           assignment._count.purchases > 0 ||
           assignment._count.orderItems > 0 ||
-          assignment._count.stockMovements > 0 ||
-          assignment._count.barcodes > 0
+          assignment._count.stockMovements > 0
 
         return {
           id: assignment.id,

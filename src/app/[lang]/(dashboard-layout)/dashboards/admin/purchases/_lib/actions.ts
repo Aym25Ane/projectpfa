@@ -15,12 +15,24 @@ const transferPurchaseBatchSchema = z.object({
   batchId: z.number().positive(),
   warehouseId: z.number().positive(),
   notes: z.string().trim().max(1000).optional(),
+  lines: z
+    .array(
+      z.object({
+        purchaseId: z.number().positive(),
+        quantity: z.number().int().positive(),
+      })
+    )
+    .min(1),
 })
 
 export async function transferPurchaseBatchStock(input: {
   batchId: number
   warehouseId: number
   notes?: string
+  lines: Array<{
+    purchaseId: number
+    quantity: number
+  }>
 }) {
   await requirePermission("stock:transfer")
 
@@ -33,7 +45,7 @@ export async function transferPurchaseBatchStock(input: {
       }
     }
 
-    const { batchId, warehouseId, notes } = parsed.data
+    const { batchId, warehouseId, notes, lines } = parsed.data
 
     const [warehouse, batch] = await Promise.all([
       db.warehouse.findFirst({
@@ -113,11 +125,18 @@ export async function transferPurchaseBatchStock(input: {
 
     let payload
     try {
-      payload = buildPurchaseBatchTransferPayload(batch)
+      payload = buildPurchaseBatchTransferPayload(batch, lines)
     } catch (error) {
       return {
         success: false as const,
         error: error instanceof Error ? error.message : "Invalid purchase batch",
+      }
+    }
+
+    if (payload.items.length === 0 || payload.purchaseLinks.length === 0) {
+      return {
+        success: false as const,
+        error: "Select at least one purchase line quantity to transfer",
       }
     }
 

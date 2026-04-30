@@ -13,7 +13,10 @@ import type { PurchaseBatchWithRelations } from "../types"
 import type { AdminDashboardDictionary } from "@/types"
 import type { Warehouse } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/stock/transfer/types"
 
-import { isPurchaseBatchTransferred } from "@/lib/purchase-transfer"
+import {
+  isPurchaseBatchPartiallyTransferred,
+  isPurchaseBatchTransferred,
+} from "@/lib/purchase-transfer"
 import { formatCurrency, formatDate } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
@@ -74,6 +77,9 @@ export function getPurchaseBatchesTableColumns({
       ),
       cell: ({ row }) => {
         const isTransferred = isPurchaseBatchTransferred(row.original)
+        const isPartiallyTransferred = isPurchaseBatchPartiallyTransferred(
+          row.original
+        )
 
         return (
           <div className="flex items-center space-x-3">
@@ -96,6 +102,11 @@ export function getPurchaseBatchesTableColumns({
               {isTransferred && (
                 <Badge variant="secondary" className="text-xs w-fit">
                   {dictionary.transferredBadge}
+                </Badge>
+              )}
+              {isPartiallyTransferred && (
+                <Badge variant="secondary" className="text-xs w-fit">
+                  {dictionary.partialTransferredBadge}
                 </Badge>
               )}
             </div>

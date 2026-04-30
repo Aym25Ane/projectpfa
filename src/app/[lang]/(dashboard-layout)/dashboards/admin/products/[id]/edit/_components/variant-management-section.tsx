@@ -93,10 +93,12 @@ export function VariantManagementSection({
       productVariantId: assignment.productVariantId,
       productVariant: assignment.productVariant,
       isActive: assignment.isActive,
-      // Safety check - variant cannot be deleted if it has barcodes
-      canDelete: assignment._count.barcodes === 0,
+      canDelete:
+        assignment._count.warehouseStocks === 0 &&
+        assignment._count.purchases === 0 &&
+        assignment._count.orderItems === 0 &&
+        assignment._count.stockMovements === 0,
       hasRelations:
-        assignment._count.barcodes > 0 ||
         assignment._count.warehouseStocks > 0 ||
         assignment._count.purchases > 0 ||
         assignment._count.orderItems > 0 ||

@@ -1675,3 +1675,11 @@
 
 - Documented the admin table pattern for opening dialogs from row action menus without freezing the UI.
 - Aligned purchase history transfer action with the controlled dropdown + `onSelect` handoff pattern used by admin products.
+## [2026-04-30] feature | Add partial purchase transfer support
+
+- Extended purchase-history and purchase-detail transfer flows to support per-line partial quantities.
+- Updated purchase transfer state to use remaining quantity and partial/full indicators instead of a binary transferred flag.
+## [2026-04-30] fix | Relax barcode-only variant assignment protection
+
+- Variant assignments are now removable when they only have barcode rows and no purchase/order/stock history.
+- Seller inventory detail now excludes inactive variant assignments so deactivated bad size rows do not render in the variant matrix.

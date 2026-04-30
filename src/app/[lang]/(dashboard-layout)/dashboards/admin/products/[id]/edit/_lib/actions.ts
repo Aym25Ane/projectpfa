@@ -371,13 +371,21 @@ export async function removeVariantFromProductAction(input: {
       }
     }
 
-    // Remove the assignment
-    await db.productVariantAssignment.delete({
-      where: { id: input.assignmentId },
+    await db.$transaction(async (tx) => {
+      await tx.barcode.deleteMany({
+        where: {
+          productVariantAssignmentId: input.assignmentId,
+        },
+      })
+
+      await tx.productVariantAssignment.delete({
+        where: { id: input.assignmentId },
+      })
     })
 
     // Revalidate
     revalidateTag("products")
+    revalidateTag("barcodes")
     revalidateTag(`product-${input.productId}`)
     revalidatePath(`/dashboards/admin/products`)
     revalidatePath(`/dashboards/admin/products/${input.productId}`)

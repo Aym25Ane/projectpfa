@@ -422,14 +422,25 @@ export async function executeTransfer(data: TransferFormData) {
 
         if (purchaseLinks && purchaseLinks.length > 0) {
           for (const link of purchaseLinks) {
-            await tx.purchase.update({
+            const updateResult = await tx.purchase.updateMany({
               where: {
                 id: link.purchaseId,
+                remainingQuantity: {
+                  gte: link.quantity,
+                },
               },
               data: {
-                remainingQuantity: 0,
+                remainingQuantity: {
+                  decrement: link.quantity,
+                },
               },
             })
+
+            if (updateResult.count !== 1) {
+              throw new Error(
+                "Purchase remaining quantity changed during transfer. Refresh and try again."
+              )
+            }
           }
         }
       },
@@ -456,7 +467,10 @@ export async function executeTransfer(data: TransferFormData) {
     console.error("Error executing transfer:", error)
     return {
       success: false,
-      error: "Failed to execute transfer. Please try again.",
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to execute transfer. Please try again.",
     }
   }
 }
