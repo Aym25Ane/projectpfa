@@ -35,10 +35,17 @@ export const transferItemSchema = z.object({
   quantity: z.number().positive().min(1),
 })
 
+export const purchaseTransferLinkSchema = z.object({
+  purchaseId: z.number().positive(),
+  variantAssignmentId: z.number().positive(),
+  quantity: z.number().positive().min(1),
+})
+
 export const transferFormSchema = z.object({
   warehouseId: z.number().positive(),
   items: z.array(transferItemSchema).min(1, "At least one item is required"),
   notes: z.string().optional(),
+  purchaseLinks: z.array(purchaseTransferLinkSchema).optional(),
 })
 
 // Warehouse validation
@@ -51,4 +58,5 @@ export type AddToCartData = z.infer<typeof addToCartSchema>
 export type UpdateCartItemData = z.infer<typeof updateCartItemSchema>
 export type TransferFormData = z.infer<typeof transferFormSchema>
 export type TransferItemData = z.infer<typeof transferItemSchema>
+export type PurchaseTransferLinkData = z.infer<typeof purchaseTransferLinkSchema>
 export type WarehouseSelectData = z.infer<typeof warehouseSelectSchema>

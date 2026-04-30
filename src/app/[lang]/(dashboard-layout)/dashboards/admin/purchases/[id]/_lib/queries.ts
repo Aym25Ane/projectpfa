@@ -27,6 +27,34 @@ export async function getPurchaseBatchById(id: number) {
             },
             purchases: {
               include: {
+                stockMovements: {
+                  where: {
+                    type: "TRANSFER",
+                  },
+                  select: {
+                    id: true,
+                    type: true,
+                    quantity: true,
+                    fromLocation: true,
+                    fromWarehouseId: true,
+                    toLocation: true,
+                    toWarehouseId: true,
+                    purchaseId: true,
+                    orderId: true,
+                    userId: true,
+                    barcodeId: true,
+                    posSaleId: true,
+                    notes: true,
+                    createdAt: true,
+                    toWarehouse: {
+                      select: {
+                        id: true,
+                        name: true,
+                        city: true,
+                      },
+                    },
+                  },
+                },
                 product: {
                   select: {
                     id: true,

@@ -193,7 +193,7 @@ export async function executeTransfer(data: TransferFormData) {
       }
     }
 
-    const { warehouseId, items, notes } = result.data
+    const { warehouseId, items, notes, purchaseLinks } = result.data
     const mainWarehouseId = await getMainWarehouseId()
 
     // Verify warehouse exists and is active
@@ -306,27 +306,63 @@ export async function executeTransfer(data: TransferFormData) {
 
     const trimmedNotes = notes?.trim()
     const movementData: Prisma.StockMovementCreateManyInput[] = []
-    for (const assignment of assignments) {
-      const quantity = aggregatedItems.get(assignment.id)
-      if (!quantity || quantity <= 0) {
-        continue
+    if (purchaseLinks && purchaseLinks.length > 0) {
+      const purchaseLinkTotals = purchaseLinks.reduce((map, link) => {
+        const existing = map.get(link.variantAssignmentId) ?? 0
+        map.set(link.variantAssignmentId, existing + link.quantity)
+        return map
+      }, new Map<number, number>())
+
+      for (const [variantAssignmentId, quantity] of aggregatedItems) {
+        if ((purchaseLinkTotals.get(variantAssignmentId) ?? 0) !== quantity) {
+          return {
+            success: false,
+            error: "Purchase transfer quantities do not match transfer items",
+          }
+        }
       }
 
-      movementData.push({
-        id: `${transferId}-${assignment.id}`,
-        type: "TRANSFER",
-        productVariantAssignmentId: assignment.id,
-        quantity,
-        fromLocation: "WAREHOUSE",
-        fromWarehouseId: mainWarehouseId,
-        toLocation: "WAREHOUSE",
-        toWarehouseId: warehouseId,
-        userId: session.user.id,
-        notes:
-          trimmedNotes && trimmedNotes.length > 0
-            ? trimmedNotes
-            : `Transfer to ${warehouse.name}`,
-      })
+      for (const link of purchaseLinks) {
+        movementData.push({
+          id: `${transferId}-${link.purchaseId}`,
+          type: "TRANSFER",
+          productVariantAssignmentId: link.variantAssignmentId,
+          quantity: link.quantity,
+          fromLocation: "WAREHOUSE",
+          fromWarehouseId: mainWarehouseId,
+          toLocation: "WAREHOUSE",
+          toWarehouseId: warehouseId,
+          userId: session.user.id,
+          purchaseId: link.purchaseId,
+          notes:
+            trimmedNotes && trimmedNotes.length > 0
+              ? trimmedNotes
+              : `Transfer to ${warehouse.name}`,
+        })
+      }
+    } else {
+      for (const assignment of assignments) {
+        const quantity = aggregatedItems.get(assignment.id)
+        if (!quantity || quantity <= 0) {
+          continue
+        }
+
+        movementData.push({
+          id: `${transferId}-${assignment.id}`,
+          type: "TRANSFER",
+          productVariantAssignmentId: assignment.id,
+          quantity,
+          fromLocation: "WAREHOUSE",
+          fromWarehouseId: mainWarehouseId,
+          toLocation: "WAREHOUSE",
+          toWarehouseId: warehouseId,
+          userId: session.user.id,
+          notes:
+            trimmedNotes && trimmedNotes.length > 0
+              ? trimmedNotes
+              : `Transfer to ${warehouse.name}`,
+        })
+      }
     }
 
     const variantCount = movementData.length
@@ -383,6 +419,19 @@ export async function executeTransfer(data: TransferFormData) {
         await tx.stockMovement.createMany({
           data: movementData,
         })
+
+        if (purchaseLinks && purchaseLinks.length > 0) {
+          for (const link of purchaseLinks) {
+            await tx.purchase.update({
+              where: {
+                id: link.purchaseId,
+              },
+              data: {
+                remainingQuantity: 0,
+              },
+            })
+          }
+        }
       },
       TRANSFER_TX_OPTIONS
     )

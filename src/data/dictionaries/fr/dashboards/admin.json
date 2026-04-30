@@ -600,6 +600,7 @@
         "table": {
           "batchNumber": "Lot #{id}",
           "itemsCount": "{count} articles",
+          "transferredBadge": "Transfere",
           "columns": {
             "selectAll": "Tout selectionner",
             "selectRow": "Selectionner la ligne",
@@ -617,7 +618,34 @@
           },
           "actions": {
             "openMenu": "Ouvrir le menu",
-            "viewDetails": "Voir les details"
+            "viewDetails": "Voir les details",
+            "transferStock": "Transferer le stock"
+          },
+          "transferDialog": {
+            "title": "Transferer le stock",
+            "description": "Transferer tout le stock du lot d'achat #{id} vers un entrepot.",
+            "summary": {
+              "batchLabel": "Lot d'achat #{id}",
+              "items": "{count} articles",
+              "totalQuantity": "Quantite totale",
+              "totalPrice": "Prix total"
+            },
+            "fields": {
+              "warehouse": "Entrepot cible",
+              "warehousePlaceholder": "Selectionner un entrepot",
+              "notes": "Note",
+              "notesPlaceholder": "Ajouter une note de transfert..."
+            },
+            "actions": {
+              "cancel": "Annuler",
+              "confirm": "Transferer le stock",
+              "transferring": "Transfert..."
+            },
+            "toasts": {
+              "selectWarehouse": "Veuillez selectionner un entrepot",
+              "success": "Stock transfere avec succes",
+              "failed": "Echec du transfert du stock"
+            }
           }
         }
       },
@@ -855,7 +883,13 @@
           "totalPrice": "Prix total",
           "totalQuantity": "Quantite totale",
           "itemsCount": "{count} articles",
-          "notes": "Notes"
+          "notes": "Notes",
+          "transferStatus": {
+            "title": "Statut du transfert",
+            "transferred": "Transfere",
+            "notTransferred": "Non transfere",
+            "destination": "Destination : {warehouse}"
+          }
         },
         "items": {
           "title": "Articles d'achat ({count})",
@@ -865,6 +899,8 @@
             "variant": "Variante",
             "quantity": "Quantite",
             "remaining": "Restant",
+            "transferredTo": "Transfere vers",
+            "transferredAt": "Transfere le",
             "unitPrice": "Prix unitaire",
             "totalPrice": "Prix total",
             "status": "Statut"
@@ -872,6 +908,11 @@
           "variant": {
             "noVariant": "Sans variante",
             "standard": "Standard"
+          },
+          "transfer": {
+            "transferred": "Transfere",
+            "notTransferred": "Non transfere",
+            "notAvailable": "-"
           },
           "statuses": {
             "PENDING": "En attente",

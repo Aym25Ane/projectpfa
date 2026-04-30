@@ -3,7 +3,8 @@
 import type { PurchaseBatchDetailWithRelations } from "../types"
 import type { AdminDashboardDictionary } from "@/types"
 
-import { formatCurrency } from "@/lib/utils"
+import { getPurchaseTransferMovement, isPurchaseTransferred } from "@/lib/purchase-transfer"
+import { formatCurrency, formatDate } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -84,6 +85,8 @@ export function PurchaseItemsTable({
               <TableHead className="text-center">
                 {dictionary.columns.remaining}
               </TableHead>
+              <TableHead>{dictionary.columns.transferredTo}</TableHead>
+              <TableHead>{dictionary.columns.transferredAt}</TableHead>
               <TableHead className="text-right">
                 {dictionary.columns.unitPrice}
               </TableHead>
@@ -112,6 +115,37 @@ export function PurchaseItemsTable({
                   <Badge variant="secondary">
                     {purchase.remainingQuantity}
                   </Badge>
+                </TableCell>
+                <TableCell>
+                  {isPurchaseTransferred(purchase) ? (
+                    <div className="flex flex-col">
+                      <span className="font-medium">
+                        {getPurchaseTransferMovement(purchase)?.toWarehouse?.name ??
+                          dictionary.transfer.notAvailable}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {dictionary.transfer.transferred}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-muted-foreground">
+                      {dictionary.transfer.notTransferred}
+                    </span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  {isPurchaseTransferred(purchase) ? (
+                    <span className="text-sm">
+                      {formatDate(
+                        getPurchaseTransferMovement(purchase)?.createdAt ??
+                          purchase.createdAt
+                      )}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">
+                      {dictionary.transfer.notAvailable}
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell className="text-right">
                   {formatCurrency(purchase.totalPrice / purchase.quantity)}

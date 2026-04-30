@@ -8,10 +8,12 @@ import { getDictionary } from "@/lib/get-dictionary"
 import { resolveLocaleParam } from "@/lib/locale"
 
 import { Button } from "@/components/ui/button"
+import { PurchaseDetailHeaderActions } from "./_components/purchase-detail-header-actions"
 import { PurchaseBatchInfo } from "./_components/purchase-batch-info"
 import { PurchaseItemsTable } from "./_components/purchase-items-table"
 import { Shell } from "@/components/shell"
 import { getPurchaseBatchById } from "./_lib/queries"
+import { getPurchaseTransferWarehouses } from "../_lib/queries"
 
 interface PurchaseBatchDetailPageProps {
   params: Promise<{ id: string; lang: string }>
@@ -32,11 +34,13 @@ export default async function PurchaseBatchDetailPage(
     notFound()
   }
 
-  const [dictionary, batch] = await Promise.all([
+  const [dictionary, batch, warehouses] = await Promise.all([
     getDictionary(locale),
     getPurchaseBatchById(batchId),
+    getPurchaseTransferWarehouses(),
   ])
   const detailDictionary = dictionary.adminDashboard.purchases.detail
+  const listTableDictionary = dictionary.adminDashboard.purchases.list.table
 
   return (
     <Shell className="gap-6">
@@ -57,6 +61,11 @@ export default async function PurchaseBatchDetailPage(
             </p>
           </div>
         </div>
+        <PurchaseDetailHeaderActions
+          batch={batch}
+          warehouses={warehouses}
+          dictionary={listTableDictionary}
+        />
       </div>
 
       <PurchaseBatchInfo batch={batch} dictionary={detailDictionary.info} />

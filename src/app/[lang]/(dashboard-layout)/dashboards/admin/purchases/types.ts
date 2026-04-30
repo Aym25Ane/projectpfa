@@ -7,13 +7,20 @@ import type {
   Purchase,
   PurchaseBatch,
   SizeVariant,
+  StockMovement,
   User,
+  Warehouse,
 } from "@prisma/client"
+
+type PurchaseTransferMovement = StockMovement & {
+  toWarehouse: Pick<Warehouse, "id" | "name" | "city"> | null
+}
 
 export type PurchaseBatchWithRelations = PurchaseBatch & {
   admin: User
   purchases: (Purchase & {
     product: Product
+    stockMovements: PurchaseTransferMovement[]
     productVariantAssignment?:
       | (ProductVariantAssignment & {
           productVariant: ProductVariant & {
@@ -31,6 +38,7 @@ export type PurchaseBatchWithRelations = PurchaseBatch & {
 
 export type PurchaseWithRelations = Purchase & {
   product: Product
+  stockMovements: PurchaseTransferMovement[]
   productVariantAssignment?:
     | (ProductVariantAssignment & {
         productVariant: ProductVariant & {

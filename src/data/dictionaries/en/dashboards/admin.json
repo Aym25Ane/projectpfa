@@ -600,6 +600,7 @@
         "table": {
           "batchNumber": "Batch #{id}",
           "itemsCount": "{count} items",
+          "transferredBadge": "Transferred",
           "columns": {
             "selectAll": "Select all",
             "selectRow": "Select row",
@@ -617,7 +618,34 @@
           },
           "actions": {
             "openMenu": "Open menu",
-            "viewDetails": "View Details"
+            "viewDetails": "View Details",
+            "transferStock": "Transfer Stock"
+          },
+          "transferDialog": {
+            "title": "Transfer Stock",
+            "description": "Transfer all stock from purchase batch #{id} to a warehouse.",
+            "summary": {
+              "batchLabel": "Purchase batch #{id}",
+              "items": "{count} items",
+              "totalQuantity": "Total quantity",
+              "totalPrice": "Total price"
+            },
+            "fields": {
+              "warehouse": "Target warehouse",
+              "warehousePlaceholder": "Select a warehouse",
+              "notes": "Note",
+              "notesPlaceholder": "Add a transfer note..."
+            },
+            "actions": {
+              "cancel": "Cancel",
+              "confirm": "Transfer Stock",
+              "transferring": "Transferring..."
+            },
+            "toasts": {
+              "selectWarehouse": "Please select a warehouse",
+              "success": "Stock transferred successfully",
+              "failed": "Failed to transfer stock"
+            }
           }
         }
       },
@@ -855,7 +883,13 @@
           "totalPrice": "Total Price",
           "totalQuantity": "Total Quantity",
           "itemsCount": "{count} items",
-          "notes": "Notes"
+          "notes": "Notes",
+          "transferStatus": {
+            "title": "Transfer Status",
+            "transferred": "Transferred",
+            "notTransferred": "Not transferred",
+            "destination": "Destination: {warehouse}"
+          }
         },
         "items": {
           "title": "Purchase Items ({count})",
@@ -865,6 +899,8 @@
             "variant": "Variant",
             "quantity": "Quantity",
             "remaining": "Remaining",
+            "transferredTo": "Transferred To",
+            "transferredAt": "Transferred At",
             "unitPrice": "Unit Price",
             "totalPrice": "Total Price",
             "status": "Status"
@@ -872,6 +908,11 @@
           "variant": {
             "noVariant": "No variant",
             "standard": "Standard"
+          },
+          "transfer": {
+            "transferred": "Transferred",
+            "notTransferred": "Not transferred",
+            "notAvailable": "-"
           },
           "statuses": {
             "PENDING": "Pending",

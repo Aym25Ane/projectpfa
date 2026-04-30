@@ -231,6 +231,7 @@ export async function processPurchase(
               productId: item.productId,
               productVariantAssignmentId: item.variantAssignmentId,
               quantity: item.quantity,
+              remainingQuantity: item.quantity,
               totalPrice: item.buyPrice * item.quantity,
               status: "CONFIRMED",
             },

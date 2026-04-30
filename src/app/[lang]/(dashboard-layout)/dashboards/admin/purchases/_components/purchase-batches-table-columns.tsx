@@ -1,11 +1,8 @@
 "use client"
 
 import * as React from "react"
-import Link from "next/link"
 import {
   CalendarIcon,
-  Eye,
-  MoreHorizontal,
   Package,
   ShoppingCart,
   User,
@@ -14,20 +11,15 @@ import {
 import type { ColumnDef } from "@tanstack/react-table"
 import type { PurchaseBatchWithRelations } from "../types"
 import type { AdminDashboardDictionary } from "@/types"
+import type { Warehouse } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/stock/transfer/types"
 
-import { localizeHrefForCurrentPathname } from "@/lib/i18n"
+import { isPurchaseBatchTransferred } from "@/lib/purchase-transfer"
 import { formatCurrency, formatDate } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header"
+import { PurchaseBatchActions } from "./purchase-batch-actions"
 
 export type PurchaseBatchTableData = PurchaseBatchWithRelations
 
@@ -36,11 +28,13 @@ interface GetPurchaseBatchesTableColumnsProps {
     byName: Record<string, number>
     byId: Record<string, string>
   }
+  warehouses: Warehouse[]
   dictionary: AdminDashboardDictionary["purchases"]["list"]["table"]
 }
 
 export function getPurchaseBatchesTableColumns({
   adminCounts,
+  warehouses,
   dictionary,
 }: GetPurchaseBatchesTableColumnsProps): ColumnDef<PurchaseBatchTableData>[] {
   return [
@@ -79,6 +73,8 @@ export function getPurchaseBatchesTableColumns({
         />
       ),
       cell: ({ row }) => {
+        const isTransferred = isPurchaseBatchTransferred(row.original)
+
         return (
           <div className="flex items-center space-x-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted">
@@ -97,6 +93,11 @@ export function getPurchaseBatchesTableColumns({
                   row.original._count.purchases.toString()
                 )}
               </Badge>
+              {isTransferred && (
+                <Badge variant="secondary" className="text-xs w-fit">
+                  {dictionary.transferredBadge}
+                </Badge>
+              )}
             </div>
           </div>
         )
@@ -224,29 +225,11 @@ export function getPurchaseBatchesTableColumns({
     {
       id: "actions",
       cell: ({ row }) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              aria-label={dictionary.actions.openMenu}
-              variant="ghost"
-              className="flex size-8 p-0 data-[state=open]:bg-muted"
-            >
-              <MoreHorizontal className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-40">
-            <DropdownMenuItem asChild>
-              <Link
-                href={localizeHrefForCurrentPathname(
-                  `/dashboards/admin/purchases/${row.original.id}`
-                )}
-              >
-                <Eye className="mr-2 size-4" />
-                {dictionary.actions.viewDetails}
-              </Link>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <PurchaseBatchActions
+          batch={row.original}
+          warehouses={warehouses}
+          dictionary={dictionary}
+        />
       ),
       enableSorting: false,
       enableHiding: false,

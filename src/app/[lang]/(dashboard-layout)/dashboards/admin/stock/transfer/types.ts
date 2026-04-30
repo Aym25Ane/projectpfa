@@ -68,9 +68,16 @@ export interface TransferFormData {
   warehouseId: number
   items: TransferItemData[]
   notes?: string
+  purchaseLinks?: PurchaseTransferLink[]
 }
 
 export interface TransferItemData {
+  variantAssignmentId: number
+  quantity: number
+}
+
+export interface PurchaseTransferLink {
+  purchaseId: number
   variantAssignmentId: number
   quantity: number
 }

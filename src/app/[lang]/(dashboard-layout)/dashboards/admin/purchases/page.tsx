@@ -6,7 +6,11 @@ import { resolveLocaleParam } from "@/lib/locale"
 import { PurchaseBatchesTable } from "./_components/purchase-batches-table"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
-import { getPurchaseBatchAdminCounts, getPurchaseBatches } from "./_lib/queries"
+import {
+  getPurchaseBatchAdminCounts,
+  getPurchaseBatches,
+  getPurchaseTransferWarehouses,
+} from "./_lib/queries"
 import { getPurchaseBatchesSchema } from "./_lib/validations"
 
 type SearchParams = Record<string, string | string[] | undefined>
@@ -29,6 +33,7 @@ export default async function PurchasesPage(props: PurchasesPageProps) {
   const promises = Promise.all([
     getPurchaseBatches(search),
     getPurchaseBatchAdminCounts(),
+    getPurchaseTransferWarehouses(),
   ])
   const dictionary = await getDictionary(locale)
 

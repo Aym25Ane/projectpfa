@@ -7,9 +7,11 @@ import { Plus } from "lucide-react"
 
 import type { LocaleType } from "@/types"
 import type { AdminDashboardDictionary } from "@/types"
+import type { Warehouse } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/stock/transfer/types"
 import type {
   getPurchaseBatchAdminCounts,
   getPurchaseBatches,
+  getPurchaseTransferWarehouses,
 } from "../_lib/queries"
 
 import { ensureLocalizedPathname } from "@/lib/i18n"
@@ -26,6 +28,7 @@ interface PurchaseBatchesTableProps {
     [
       Awaited<ReturnType<typeof getPurchaseBatches>>,
       Awaited<ReturnType<typeof getPurchaseBatchAdminCounts>>,
+      Awaited<ReturnType<typeof getPurchaseTransferWarehouses>>,
     ]
   >
   dictionary: AdminDashboardDictionary["purchases"]["list"]
@@ -37,15 +40,17 @@ export function PurchaseBatchesTable({
 }: PurchaseBatchesTableProps) {
   const params = useParams()
   const locale = params.lang as LocaleType
-  const [{ data, pageCount, totalCount }, adminCounts] = React.use(promises)
+  const [{ data, pageCount, totalCount }, adminCounts, warehouses] =
+    React.use(promises)
 
   const columns = React.useMemo(
     () =>
       getPurchaseBatchesTableColumns({
         adminCounts,
+        warehouses: warehouses as Warehouse[],
         dictionary: dictionary.table,
       }),
-    [adminCounts, dictionary.table]
+    [adminCounts, warehouses, dictionary.table]
   )
 
   const { table } = useDataTable({

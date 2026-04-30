@@ -1653,3 +1653,25 @@
   - `node -e` JSON parse check for admin dictionaries ✅
   - `pnpm exec tsc --noEmit` ✅
   - `pnpm lint` ✅ with pre-existing warnings outside purchase files
+
+## [2026-04-30] feature | Add purchase-history transfer-to-warehouse action
+
+- Added a purchase batch action-menu flow to transfer stock directly from purchase history:
+  - action button on purchase batch rows,
+  - confirmation dialog with target warehouse selection and note,
+  - transferred indicator in purchase history and batch detail.
+- Reused the existing admin stock transfer action path instead of duplicating stock movement logic:
+  - extended `executeTransfer(...)` to optionally accept purchase-linked transfer metadata,
+  - purchase-origin transfers now create `TRANSFER` stock movements with `purchaseId` populated.
+- Added purchase transfer server orchestration:
+  - validates batch existence and prevents duplicate transfers for already-transferred batches,
+  - aggregates batch quantities by variant assignment and delegates the actual stock move to the shared transfer action.
+- Updated purchase data loading so transfer state can be derived from linked transfer movements.
+- Also corrected new purchase creation so future purchases initialize `remainingQuantity` to the purchased quantity.
+- Validation:
+  - `timeout 60s pnpm exec tsc --noEmit` ✅
+  - `pnpm lint` ✅ with pre-existing warnings outside touched purchase/transfer files
+## [2026-04-30] fix | Document Radix dropdown-to-dialog handoff pattern
+
+- Documented the admin table pattern for opening dialogs from row action menus without freezing the UI.
+- Aligned purchase history transfer action with the controlled dropdown + `onSelect` handoff pattern used by admin products.

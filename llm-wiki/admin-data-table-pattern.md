@@ -83,6 +83,24 @@ Example applied in company city mappings page:
 
 - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/[id]/page.tsx`
 
+## Dropdown Menu -> Dialog Pattern
+
+When a row action opens a dialog from a `DropdownMenuItem`, do not rely on a plain `onClick` inside an uncontrolled Radix dropdown. That can leave focus/overlay state in a bad state and make the UI appear frozen.
+
+Use the products list pattern instead:
+
+1. Control the dropdown with local `open` state.
+2. Handle the action from `DropdownMenuItem onSelect`.
+3. Close the dropdown first.
+4. Open the dialog on the next frame or through parent row-action state.
+
+Reference implementations:
+
+- Product list row action state handoff:
+  `src/app/[lang]/(dashboard-layout)/dashboards/admin/products/_components/products-table-columns.tsx`
+- Purchase transfer row action:
+  `src/app/[lang]/(dashboard-layout)/dashboards/admin/purchases/_components/purchase-batch-actions.tsx`
+
 ## Do/Don't
 
 ### Do

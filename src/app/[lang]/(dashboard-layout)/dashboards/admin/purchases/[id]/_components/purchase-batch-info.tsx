@@ -1,10 +1,14 @@
 "use client"
 
-import { Calendar, DollarSign, Package, User } from "lucide-react"
+import { ArrowRightLeft, Calendar, DollarSign, Package, User } from "lucide-react"
 
 import type { PurchaseBatchDetailWithRelations } from "../types"
 import type { AdminDashboardDictionary } from "@/types"
 
+import {
+  getPurchaseTransferMovement,
+  isPurchaseBatchTransferred,
+} from "@/lib/purchase-transfer"
 import { formatCurrency, formatDate } from "@/lib/utils"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -22,6 +26,10 @@ export function PurchaseBatchInfo({
     (sum, purchase) => sum + purchase.quantity,
     0
   )
+  const isTransferred = isPurchaseBatchTransferred(batch)
+  const transferDestination = batch.purchases[0]
+    ? getPurchaseTransferMovement(batch.purchases[0])?.toWarehouse
+    : null
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -86,6 +94,30 @@ export function PurchaseBatchInfo({
               batch.purchases.length.toString()
             )}
           </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium">
+            {dictionary.transferStatus.title}
+          </CardTitle>
+          <ArrowRightLeft className="h-4 w-4 text-muted-foreground" />
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold">
+            {isTransferred
+              ? dictionary.transferStatus.transferred
+              : dictionary.transferStatus.notTransferred}
+          </div>
+          {isTransferred && transferDestination ? (
+            <p className="text-xs text-muted-foreground">
+              {dictionary.transferStatus.destination.replace(
+                "{warehouse}",
+                transferDestination.name
+              )}
+            </p>
+          ) : null}
         </CardContent>
       </Card>
 
