@@ -987,11 +987,14 @@ export function SellerOrderCreation({
       : ("NOT_CONFIRMED" as const)
 
   const handleCreateOrder = async () => {
+    setIsCreatingOrder(true)
+
     if (
       !baseCustomerInfo ||
       !routeContext?.cityId ||
       !routeContext?.routedWarehouseId
     ) {
+      setIsCreatingOrder(false)
       toast({
         title: dictionary?.toasts?.missingInfo?.title ?? "Missing Information",
         description:
@@ -1003,6 +1006,7 @@ export function SellerOrderCreation({
     }
 
     if (cartItems.length === 0) {
+      setIsCreatingOrder(false)
       toast({
         title: dictionary?.toasts?.missingInfo?.title ?? "Missing Information",
         description:
@@ -1015,6 +1019,7 @@ export function SellerOrderCreation({
 
     const stockValidation = await validateCartAgainstDatabase()
     if (!stockValidation.valid) {
+      setIsCreatingOrder(false)
       toast({
         title: "Stock updated",
         description:
@@ -1027,6 +1032,7 @@ export function SellerOrderCreation({
 
     const routePreview = await runRoutePreviewForCurrentCart()
     if (!routePreview.ok) {
+      setIsCreatingOrder(false)
       toast({
         title: toastsDictionary?.routingFailed?.title ?? "Routing failed",
         description:
@@ -1037,8 +1043,6 @@ export function SellerOrderCreation({
       })
       return
     }
-
-    setIsCreatingOrder(true)
     try {
       const baseOrderData = {
         destinationCityId: routeContext.cityId,
@@ -1334,6 +1338,7 @@ export function SellerOrderCreation({
           "{total}",
           formatAmount(orderGrandTotal)
          ) ?? `Create Order (${formatAmount(orderGrandTotal)})`
+  const itemLineCountLabel = `${cartItems.length} line${cartItems.length === 1 ? "" : "s"}`
 
   return (
     <div className="space-y-3">
@@ -2269,154 +2274,199 @@ export function SellerOrderCreation({
             open={isCreateDialogOpen}
             onOpenChange={setIsCreateDialogOpen}
           >
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {isSplitEditMode
-                    ? splitGroupDictionary?.dialogs?.singleTitle ??
-                      dialogsDictionary?.editTitle ??
-                      "Confirm order changes"
-                    : dialogsDictionary?.createTitle ?? "Confirm order summary"}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {isSplitEditMode
-                    ? splitGroupDictionary?.dialogs?.singleDescription ??
-                      dialogsDictionary?.editDescription ??
-                      "Verify customer, route, fees, and cart metrics before saving order changes."
-                    : dialogsDictionary?.createDescription ??
-                      "Verify customer, route, fees, and cart metrics before final order creation."}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
+            <AlertDialogContent className="max-h-[92vh] overflow-x-hidden overflow-y-auto border-0 bg-transparent p-0 shadow-none sm:max-w-2xl">
+              <div className="relative overflow-hidden rounded-[1.5rem] border border-slate-200/80 bg-[linear-gradient(160deg,rgba(255,255,255,0.98),rgba(248,250,252,0.96))] p-3 shadow-[0_28px_90px_-40px_rgba(15,23,42,0.45)] backdrop-blur dark:border-slate-800/80 dark:bg-[linear-gradient(160deg,rgba(2,6,23,0.98),rgba(15,23,42,0.96))] dark:shadow-[0_28px_90px_-35px_rgba(0,0,0,0.8)] sm:p-5 md:rounded-[2rem] md:p-6">
+                <div className="pointer-events-none absolute inset-x-8 top-0 h-24 rounded-b-[2rem] bg-[radial-gradient(circle_at_top,rgba(16,185,129,0.16),transparent_70%)] dark:bg-[radial-gradient(circle_at_top,rgba(16,185,129,0.2),transparent_72%)]" />
+                <div className="pointer-events-none absolute -right-10 top-8 h-32 w-32 rounded-full bg-emerald-100/70 blur-3xl dark:bg-emerald-500/10" />
+                <div className="pointer-events-none absolute -left-8 bottom-8 h-28 w-28 rounded-full bg-sky-100/70 blur-3xl dark:bg-sky-500/10" />
 
-              <div className="space-y-3 text-sm">
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">
-                      {dialogsDictionary?.customer ?? "Customer"}
-                    </p>
-                    <p className="font-medium">
-                      {baseCustomerInfo?.name ?? "-"}
-                    </p>
-                  </div>
-                  <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">
-                      {dialogsDictionary?.city ?? "City"}
-                    </p>
-                    <p className="font-medium">{routeContext?.city ?? "-"}</p>
-                  </div>
-                  <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">
-                      {dialogsDictionary?.warehouse ?? "Warehouse"}
-                    </p>
-                    <p className="font-medium">
-                      {routeContext?.routedWarehouseName ?? "-"}
-                    </p>
-                  </div>
-                  <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">
-                      {dialogsDictionary?.deliveryFee ?? "Delivery fee"}
-                    </p>
-                    <p className="font-medium">{formatAmount(deliveryFee)}</p>
-                  </div>
-                </div>
+                <AlertDialogHeader className="relative space-y-3">
+                  <div className="space-y-1.5">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      {isSplitEditMode
+                        ? splitGroupDictionary?.buttons?.confirmSingle ??
+                          "Review changes"
+                        : dialogsDictionary?.confirmCreate ??
+                            "Confirm and create"}
+                    </div>
 
-                <div className="rounded-md border p-2">
-                  <p className="text-xs text-muted-foreground">
-                    {dialogsDictionary?.items ?? "Items"}
-                  </p>
-                  <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto">
-                    {cartItems.map((item) => (
-                      <li
-                        key={item.variantAssignmentId}
-                        className="flex items-center justify-between gap-2 text-xs"
+                    <div className="space-y-2">
+                      <AlertDialogTitle className="max-w-xl text-left font-serif text-xl tracking-tight text-slate-950 dark:text-slate-50 sm:text-2xl">
+                        {isSplitEditMode
+                          ? splitGroupDictionary?.dialogs?.singleTitle ??
+                            dialogsDictionary?.editTitle ??
+                            "Confirm order changes"
+                          : dialogsDictionary?.createTitle ??
+                            "Confirm order summary"}
+                      </AlertDialogTitle>
+                    </div>
+                  </div>
+                </AlertDialogHeader>
+
+                <div className="relative mt-4 space-y-3 text-sm">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="rounded-2xl border border-slate-200/80 bg-white/85 p-3 shadow-sm shadow-slate-200/50 dark:border-slate-800/80 dark:bg-slate-950/60 dark:shadow-black/20">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-lg shadow-slate-300/50 dark:bg-slate-100 dark:text-slate-900 dark:shadow-black/20">
+                          <User className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+                            {dialogsDictionary?.customer ?? "Customer"}
+                          </p>
+                          <p className="truncate text-sm font-semibold text-slate-950 dark:text-slate-50 sm:text-base">
+                            {baseCustomerInfo?.name ?? "-"}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-200/80 bg-white/85 p-3 shadow-sm shadow-slate-200/50 dark:border-slate-800/80 dark:bg-slate-950/60 dark:shadow-black/20">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-200/80">
+                          <MapPin className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+                            {dialogsDictionary?.city ?? "City"}
+                          </p>
+                          <p className="truncate text-sm font-semibold text-slate-950 dark:text-slate-50 sm:text-base">
+                            {routeContext?.city ?? "-"}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-200/80 bg-white/85 p-3 shadow-sm shadow-slate-200/50 dark:border-slate-800/80 dark:bg-slate-950/60 dark:shadow-black/20">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-600 text-white shadow-lg shadow-sky-200/80">
+                          <Package className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+                            {dialogsDictionary?.warehouse ?? "Warehouse"}
+                          </p>
+                          <p className="truncate text-sm font-semibold text-slate-950 dark:text-slate-50 sm:text-base">
+                            {routeContext?.routedWarehouseName ?? "-"}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-amber-200/80 bg-[linear-gradient(135deg,rgba(255,251,235,0.95),rgba(255,255,255,0.95))] p-3 shadow-sm shadow-amber-100/70 dark:border-amber-500/30 dark:bg-[linear-gradient(135deg,rgba(120,53,15,0.18),rgba(15,23,42,0.55))] dark:shadow-black/20">
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-700/80 dark:text-amber-300">
+                            {dialogsDictionary?.deliveryFee ?? "Delivery fee"}
+                          </p>
+                          <p className="text-sm font-semibold text-slate-950 dark:text-slate-50 sm:text-base">
+                            {formatAmount(deliveryFee)}
+                          </p>
+                        </div>
+                        <div className="rounded-full border border-amber-200 bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-700 dark:border-amber-400/30 dark:bg-slate-950/40 dark:text-amber-300">
+                          {routeContext?.routedIsLocal ? "Local" : "Inter-city"}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="overflow-hidden rounded-[1.5rem] border border-slate-200/80 bg-white/90 shadow-sm shadow-slate-200/60 dark:border-slate-800/80 dark:bg-slate-950/60 dark:shadow-black/20">
+                    <div className="flex items-start gap-3 border-b border-slate-200/80 bg-slate-50/80 px-3 py-2.5 dark:border-slate-800/80 dark:bg-slate-900/60">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+                          <ShoppingCart className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
+                            {dialogsDictionary?.items ?? "Items"} · {formatNumber(totalItems)}
+                          </p>
+                          <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                            {itemLineCountLabel} in this order
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <ul className="max-h-44 divide-y divide-slate-100 overflow-y-auto px-3 dark:divide-slate-800">
+                      {cartItems.map((item) => (
+                        <li
+                          key={item.variantAssignmentId}
+                          className="flex items-center justify-between gap-3 py-2.5"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
+                              {item.quantity}x {item.productName}
+                            </p>
+                            <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                              {item.variantDetails}
+                            </p>
+                          </div>
+                          <div className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                            {formatAmount(item.customPrice * item.quantity)}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="rounded-2xl border border-emerald-200/80 bg-[linear-gradient(135deg,rgba(236,253,245,0.95),rgba(255,255,255,0.98))] p-3 shadow-sm shadow-emerald-100/80 dark:border-emerald-500/30 dark:bg-[linear-gradient(135deg,rgba(6,78,59,0.3),rgba(15,23,42,0.55))] dark:shadow-black/20">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700/80 dark:text-emerald-300">
+                        {dialogsDictionary?.itemsTotal ?? "Items Total"}
+                      </p>
+                      <p className="mt-1 text-lg font-semibold text-slate-950 dark:text-slate-50 sm:text-xl">
+                        {formatAmount(totalSellingPrice)}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-emerald-200/80 bg-[linear-gradient(135deg,rgba(236,253,245,0.95),rgba(255,255,255,0.98))] p-3 shadow-sm shadow-emerald-100/80 dark:border-emerald-500/30 dark:bg-[linear-gradient(135deg,rgba(6,78,59,0.3),rgba(15,23,42,0.55))] dark:shadow-black/20">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700/80 dark:text-emerald-300">
+                        {dialogsDictionary?.profit ?? "Profit"}
+                      </p>
+                      <p
+                        className={cn(
+                          "mt-1 text-lg font-semibold sm:text-xl",
+                          sellerProfit >= 0
+                            ? "text-emerald-600 dark:text-emerald-300"
+                            : "text-rose-600 dark:text-rose-300"
+                        )}
                       >
-                        <span className="truncate">
-                          {item.quantity}x {item.productName} (
-                          {item.variantDetails})
-                        </span>
-                        <span className="font-medium">
-                          {formatAmount(item.customPrice * item.quantity)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">
-                      {dialogsDictionary?.itemsTotal ?? "Items Total"}
-                    </p>
-                    <p className="font-semibold">
-                      {formatAmount(totalSellingPrice)}
-                    </p>
-                  </div>
-                  <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">
-                      {dialogsDictionary?.delivery ?? "Delivery"}
-                    </p>
-                    <p className="font-semibold">{formatAmount(deliveryFee)}</p>
-                  </div>
-                  <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">
-                      {dialogsDictionary?.total ?? "Total"}
-                    </p>
-                    <p className="font-semibold text-primary">
-                      {formatAmount(orderGrandTotal)}
-                    </p>
+                        {formatAmount(sellerProfit, {
+                          signDisplay: "always",
+                        })}
+                      </p>
+                    </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">
-                      {dialogsDictionary?.profit ?? "Profit"}
-                    </p>
-                    <p
-                      className={cn(
-                        "font-semibold",
-                        sellerProfit >= 0 ? "text-green-600" : "text-red-600"
-                      )}
-                    >
-                      {formatAmount(sellerProfit, {
-                        signDisplay: "always",
-                      })}
-                    </p>
-                  </div>
-                  <div className="rounded-md border p-2">
-                    <p className="text-xs text-muted-foreground">
-                      {dialogsDictionary?.items ?? "Items"}
-                    </p>
-                    <p className="font-semibold">{formatNumber(totalItems)}</p>
-                  </div>
-                </div>
-              </div>
-
-              <AlertDialogFooter>
-                <AlertDialogCancel disabled={isCreatingOrder}>
-                  {dialogsDictionary?.cancel ?? "Cancel"}
-                </AlertDialogCancel>
-                <AlertDialogAction
-                  disabled={isCreatingOrder || isRoutingForCreate}
-                  onClick={(event) => {
-                    event.preventDefault()
-                    void (async () => {
-                      await handleCreateOrder()
-                    })()
-                  }}
-                >
-                  {isCreatingOrder
-                    ? isSplitEditMode
-                      ? splitGroupDictionary?.buttons?.savingDialog ?? "Saving..."
-                      : dialogsDictionary?.creating ?? "Creating..."
-                    : isRoutingForCreate
-                      ? dialogsDictionary?.resolvingRoute ?? "Resolving route..."
+                <AlertDialogFooter className="relative mt-4 flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                  <AlertDialogCancel
+                    disabled={isCreatingOrder}
+                    className="w-full rounded-xl border-slate-300 bg-white/90 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:bg-slate-800 sm:w-auto"
+                  >
+                    {dialogsDictionary?.cancel ?? "Cancel"}
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    disabled={isCreatingOrder || isRoutingForCreate}
+                    className="w-full rounded-xl border-0 bg-slate-950 px-5 text-white shadow-lg shadow-slate-300 transition hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:shadow-black/30 dark:hover:bg-slate-200 sm:w-auto"
+                    onClick={(event) => {
+                      event.preventDefault()
+                      void handleCreateOrder()
+                    }}
+                  >
+                    {isCreatingOrder
+                      ? isSplitEditMode
+                        ? splitGroupDictionary?.buttons?.savingDialog ?? "Saving..."
+                        : dialogsDictionary?.creating ?? "Creating..."
+                      : isRoutingForCreate
+                        ? dialogsDictionary?.resolvingRoute ?? "Resolving route..."
                       : isSplitEditMode
                         ? splitGroupDictionary?.buttons?.confirmSingle ??
                           "Confirm and replace"
-                        : dialogsDictionary?.confirmCreate ?? "Confirm and create"}
-                </AlertDialogAction>
-              </AlertDialogFooter>
+                          : "Create"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </div>
             </AlertDialogContent>
           </AlertDialog>
 
