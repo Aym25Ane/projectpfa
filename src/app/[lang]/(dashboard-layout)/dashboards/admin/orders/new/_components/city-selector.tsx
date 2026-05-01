@@ -26,12 +26,13 @@ import { searchDeliveryCities } from "../_lib/actions"
 interface CityOption {
   city: string
   cityId: number
+  baseFee: number | null
 }
 
 interface CitySelectorProps {
   warehouseId: number | undefined
   value: string
-  onSelect: (city: { city: string; cityId: number }) => void
+  onSelect: (city: { city: string; cityId: number; baseFee: number | null }) => void
   disabled?: boolean
   placeholder?: string
   searchPlaceholder?: string
@@ -148,7 +149,11 @@ export function CitySelector({
   const handleSelect = (cityName: string) => {
     const selected = cities.find((city) => city.city === cityName)
     if (!selected) return
-    onSelect({ city: selected.city, cityId: selected.cityId })
+    onSelect({
+      city: selected.city,
+      cityId: selected.cityId,
+      baseFee: selected.baseFee,
+    })
     setOpen(false)
   }
 

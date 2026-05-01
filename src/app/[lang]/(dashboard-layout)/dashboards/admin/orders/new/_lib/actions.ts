@@ -1441,6 +1441,7 @@ export interface SearchCitiesResult {
   cities: Array<{
     city: string
     cityId: number
+    baseFee: number | null
   }>
   hasMore: boolean
   total: number
@@ -1550,6 +1551,20 @@ export async function searchDeliveryCities(
       select: {
         id: true,
         name: true,
+        pricingPolicies: {
+          where: {
+            isActive: true,
+            effectiveFrom: { lte: new Date() },
+            OR: [{ effectiveTo: null }, { effectiveTo: { gt: new Date() } }],
+          },
+          select: {
+            baseFee: true,
+          },
+          orderBy: {
+            effectiveFrom: "desc",
+          },
+          take: 1,
+        },
       },
       orderBy: { name: "asc" },
       skip: cursor,
@@ -1560,6 +1575,7 @@ export async function searchDeliveryCities(
       cities: cities.map((c) => ({
         city: c.name,
         cityId: c.id,
+        baseFee: c.pricingPolicies[0]?.baseFee ?? null,
       })),
       hasMore: cursor + cities.length < total,
       total,

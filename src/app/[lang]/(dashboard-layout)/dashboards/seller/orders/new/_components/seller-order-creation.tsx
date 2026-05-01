@@ -134,6 +134,7 @@ interface SellerOrderCreationProps {
 type RouteContext = {
   city: string
   cityId?: number
+  estimatedDeliveryFee?: number | null
   deliveryFeeId?: number
   deliveryFee?: number
   routedWarehouseId?: number
@@ -265,6 +266,7 @@ export function SellerOrderCreation({
 
   const [isCustomerOpen, setIsCustomerOpen] = React.useState(true)
   const productsRef = React.useRef<HTMLDivElement>(null)
+  const postCitySectionRef = React.useRef<HTMLElement>(null)
   const hasInitializedSplitEditStatusRef = React.useRef(false)
   const customerFormInitialDataRef = React.useRef<CustomerInfo | null>(
     splitOrderEdit
@@ -386,6 +388,23 @@ export function SellerOrderCreation({
       }, 120)
     }
   }, [canShowProducts, isCustomerOpen])
+
+  React.useEffect(() => {
+    if (!selectedCityId || cartItems.length === 0) {
+      return
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      postCitySectionRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      })
+    }, 150)
+
+    return () => {
+      window.clearTimeout(timeoutId)
+    }
+  }, [selectedCityId, cartItems.length])
 
   React.useEffect(() => {
     let cancelled = false
@@ -533,10 +552,11 @@ export function SellerOrderCreation({
   )
 
   const handleCitySelect = React.useCallback(
-    async (cityId: number, cityName: string) => {
+    async (cityId: number, cityName: string, baseFee?: number | null) => {
       setRouteContext({
         city: cityName,
         cityId,
+        estimatedDeliveryFee: baseFee ?? null,
       })
       setSplitPlan(null)
       setIsSplitDialogOpen(false)
@@ -554,6 +574,7 @@ export function SellerOrderCreation({
             setRouteContext({
               city: cityName,
               cityId,
+              estimatedDeliveryFee: result.route.deliveryFeeAmount,
               deliveryFeeId: result.route.deliveryFeeId,
               deliveryFee: result.route.deliveryFeeAmount,
               routedWarehouseId: result.route.warehouseId,
@@ -2052,7 +2073,11 @@ export function SellerOrderCreation({
             warehouseId={undefined}
             value={routeContext?.city ?? ""}
             onSelect={(selection) => {
-              handleCitySelect(selection.cityId, selection.city)
+              handleCitySelect(
+                selection.cityId,
+                selection.city,
+                selection.baseFee
+              )
             }}
             placeholder={
               customerFormDictionary?.placeholders?.city ??
@@ -2081,7 +2106,7 @@ export function SellerOrderCreation({
             </div>
           )}
 
-          {routeContext?.routedWarehouseId && routeContext.routedWarehouseName && (
+          {routeContext?.routedWarehouseId && routeContext.routedWarehouseName ? (
             <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2.5 text-sm">
               <Package className="h-4 w-4 text-muted-foreground" />
               <span className="text-muted-foreground">
@@ -2095,12 +2120,25 @@ export function SellerOrderCreation({
                 </>
               )}
             </div>
-          )}
+          ) : routeContext?.cityId && routeContext.estimatedDeliveryFee != null ? (
+            <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-2.5 text-sm">
+              <MapPin className="h-4 w-4 text-muted-foreground" />
+              <span className="text-muted-foreground">
+                {totalsDictionary?.deliveryFee ?? "Delivery Fee"}
+              </span>
+              <span className="font-medium">
+                {formatAmount(routeContext.estimatedDeliveryFee)}
+              </span>
+            </div>
+          ) : null}
         </section>
       )}
 
-      {cartItems.length > 0 && (
-        <section className="overflow-hidden rounded-xl border bg-card p-4 space-y-4">
+      {cartItems.length > 0 && selectedCityId && (
+        <section
+          ref={postCitySectionRef}
+          className="overflow-hidden rounded-xl border bg-card p-4 space-y-4"
+        >
           <OrderNotesForm
             value={orderNotes}
             onChange={setOrderNotes}
@@ -2125,8 +2163,10 @@ export function SellerOrderCreation({
               <p className="font-semibold tabular-nums">
                 {hasRoute
                   ? formatAmount(deliveryFee)
-                  : totalsDictionary?.resolvedAtCreateStep ??
-                    "Resolved at create step"}
+                  : routeContext?.estimatedDeliveryFee != null
+                    ? formatAmount(routeContext.estimatedDeliveryFee)
+                    : totalsDictionary?.resolvedAtCreateStep ??
+                      "Resolved at create step"}
               </p>
             </div>
             <div
@@ -2363,9 +2403,6 @@ export function SellerOrderCreation({
                           <p className="text-sm font-semibold text-slate-950 dark:text-slate-50 sm:text-base">
                             {formatAmount(deliveryFee)}
                           </p>
-                        </div>
-                        <div className="rounded-full border border-amber-200 bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-700 dark:border-amber-400/30 dark:bg-slate-950/40 dark:text-amber-300">
-                          {routeContext?.routedIsLocal ? "Local" : "Inter-city"}
                         </div>
                       </div>
                     </div>

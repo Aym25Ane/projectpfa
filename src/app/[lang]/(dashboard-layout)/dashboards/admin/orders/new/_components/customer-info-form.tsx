@@ -172,13 +172,28 @@ export function CustomerInfoForm({
 
   // Handle city selection and delivery fee calculation
   const handleCitySelect = React.useCallback(
-    async (selection: { city: string; cityId: number }) => {
+    async (selection: {
+      city: string
+      cityId: number
+      baseFee: number | null
+    }) => {
       const cityName = selection.city
       form.setValue("city", cityName)
 
       if (!cityName) {
         setCurrentDeliveryFee(null)
         return
+      }
+
+      if (selection.baseFee != null) {
+        setCurrentDeliveryFee({
+          fee: selection.baseFee,
+          cityId: selection.cityId,
+          isLocal: false,
+          deliveryType: "INTER_CITY",
+        })
+      } else {
+        setCurrentDeliveryFee(null)
       }
 
       try {
