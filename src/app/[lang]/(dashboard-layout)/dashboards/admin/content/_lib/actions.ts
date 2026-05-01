@@ -28,6 +28,7 @@ export async function createContent(input: CreateContentSchema) {
         body: input.body ?? null,
         videoUrl: input.videoUrl ?? null,
         coverImage: input.coverImage ?? null,
+        backgroundColor: input.backgroundColor ?? null,
         isPinned: input.isPinned,
         status: input.status,
         authorId: session.user.id,
@@ -35,6 +36,7 @@ export async function createContent(input: CreateContentSchema) {
     })
 
     revalidateTag("content")
+    revalidateTag("seller-content-banners")
 
     return {
       data: content,
@@ -65,6 +67,7 @@ export async function updateContent(input: UpdateContentSchema) {
         body: updateData.body ?? null,
         videoUrl: updateData.videoUrl ?? null,
         coverImage: updateData.coverImage ?? null,
+        backgroundColor: updateData.backgroundColor ?? null,
         isPinned: updateData.isPinned,
         status: updateData.status,
       },
@@ -72,6 +75,7 @@ export async function updateContent(input: UpdateContentSchema) {
 
     revalidateTag("content")
     revalidateTag(`content-${id}`)
+    revalidateTag("seller-content-banners")
 
     return {
       data: content,
@@ -96,6 +100,7 @@ export async function deleteContent(input: { ids: string[] }) {
     })
 
     revalidateTag("content")
+    revalidateTag("seller-content-banners")
 
     return {
       data: null,
@@ -152,6 +157,7 @@ export async function updateContentStatus(input: {
     })
 
     revalidateTag("content")
+    revalidateTag("seller-content-banners")
 
     return {
       data: null,

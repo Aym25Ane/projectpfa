@@ -32,6 +32,7 @@ Use this file as the entry point for agent sessions.
 - [Admin Purchases Localization](./admin-purchases-localization.md) - Dictionary contract for admin purchase list, creation, and detail pages.
 - [Seller New Order Page - Auto-Routing UI Notes](./seller-order-new-page-auto-routing-ui.md) - Seller `/orders/new` UI alignment with warehouse-agnostic route preview/commit flow.
 - [G-LOG City Import Mapping](./glog-city-import-mapping.md) - Script contract for canonical city matching, override handling, and safe apply flow.
+- [Seller Content Hub Routing and Banners](./seller-content-hub-routing-and-banners.md) - Seller dashboard default route, content hub rendering, global banner model, and carousel behavior.
 
 ## Governance
 

@@ -2812,6 +2812,10 @@ model Content {
   body       String?       @db.Text // Rich HTML content for announcements/educational posts
   videoUrl   String?       // YouTube/Vimeo embed URL (for VIDEO_TUTORIAL type)
   coverImage String?       // Optional thumbnail/cover image URL
+  bannerImageUrl String?   // Optional seller hub banner image URL
+  bannerLinkUrl  String?   // Optional banner destination URL
+  bannerIsActive Boolean   @default(false)
+  backgroundColor String?  // Optional hex background color for feed cards
   isPinned   Boolean       @default(false)
 
   authorId String
@@ -2823,6 +2827,7 @@ model Content {
   updatedAt DateTime @updatedAt
 
   @@index([status, type, isPinned, createdAt])
+  @@index([status, bannerIsActive, createdAt])
   @@index([authorId])
 }
 
@@ -2836,6 +2841,23 @@ model ContentReadReceipt {
 
   @@unique([contentId, userId])
   @@index([userId])
+}
+
+model Banner {
+  id              String   @id @default(cuid())
+  title           String
+  description     String   @default("")
+  imageUrl        String?
+  backgroundColor String?
+  textColor       String?
+  ctaLabel        String?
+  ctaLink         String?
+  priority        Int      @default(0)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([isActive, priority, createdAt])
 }
 
 // =============================================================================
@@ -2914,4 +2936,3 @@ model SellerAssetInteraction {
   @@index([sellerId, status])
   @@index([assetId])
 }
-

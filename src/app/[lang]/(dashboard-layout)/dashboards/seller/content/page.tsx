@@ -4,7 +4,7 @@ import type { Metadata } from "next"
 
 import { Shell } from "@/components/shell"
 import { ContentFeed, ContentFeedFilters } from "./_components"
-import { getSellerContentFeed } from "./_lib/queries"
+import { getSellerContentBanners, getSellerContentFeed } from "./_lib/queries"
 
 export const metadata: Metadata = {
   title: "Content Hub",
@@ -24,21 +24,29 @@ export default async function SellerContentPage({
     typeof resolvedSearchParams.type === "string"
       ? resolvedSearchParams.type
       : undefined
+  const search =
+    typeof resolvedSearchParams.q === "string"
+      ? resolvedSearchParams.q
+      : undefined
+  const unreadOnly = resolvedSearchParams.unread === "true"
 
-  const items = await getSellerContentFeed({ type })
+  const [banners, items] = await Promise.all([
+    getSellerContentBanners(),
+    getSellerContentFeed({ type, search, unreadOnly }),
+  ])
 
   return (
-    <Shell className="gap-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Content Hub</h1>
-        <p className="text-muted-foreground">
-          Announcements, educational posts, and video tutorials.
+    <Shell className="mx-auto w-full max-w-4xl gap-4 p-2 sm:gap-5 sm:p-4">
+      <div className="space-y-1">
+        <h1 className="text-xl font-semibold tracking-tight">Content Hub</h1>
+        <p className="text-xs text-muted-foreground">
+          Announcements, tutorials, and updates from the platform.
         </p>
       </div>
 
       <ContentFeedFilters />
 
-      <ContentFeed items={items} />
+      <ContentFeed banners={banners} items={items} />
     </Shell>
   )
 }

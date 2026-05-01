@@ -240,7 +240,7 @@ export function SignInForm({ dictionary }: { dictionary: AuthDictionary }) {
             )
           } else if (dashboards.seller) {
             redirectPath = ensureLocalizedPathname(
-              "/dashboards/seller",
+              "/dashboards/seller/content",
               params.lang as LocaleType
             )
           } else if (dashboards.delivery) {

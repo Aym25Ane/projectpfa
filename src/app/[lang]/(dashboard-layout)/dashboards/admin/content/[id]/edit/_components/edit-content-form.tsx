@@ -3,6 +3,7 @@
 import * as React from "react"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
+import { UploadButton } from "@/utils/uploadthing"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { toast } from "sonner"
@@ -18,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { ColorPicker } from "@/components/ui/color-picker"
 import {
   Form,
   FormControl,
@@ -58,6 +60,7 @@ const formSchema = z.object({
   body: z.string().optional().nullable(),
   videoUrl: z.string().optional().nullable(),
   coverImage: z.string().optional().nullable(),
+  backgroundColor: z.string().optional().nullable(),
   isPinned: z.boolean().default(false),
   status: z.enum(["DRAFT", "PUBLISHED"]).default("DRAFT"),
 })
@@ -81,6 +84,7 @@ export function EditContentForm({ content }: EditContentFormProps) {
       body: content.body ?? "",
       videoUrl: content.videoUrl ?? null,
       coverImage: content.coverImage ?? null,
+      backgroundColor: content.backgroundColor ?? null,
       isPinned: content.isPinned,
       status: content.status as FormValues["status"],
     },
@@ -323,6 +327,26 @@ export function EditContentForm({ content }: EditContentFormProps) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Image URL</FormLabel>
+                    <div className="mb-2">
+                      <UploadButton
+                        endpoint="imageUploader"
+                        onClientUploadComplete={(res) => {
+                          const uploadedUrl = res?.[0]?.url
+                          if (!uploadedUrl) return
+                          field.onChange(uploadedUrl)
+                          toast.success("Cover image uploaded")
+                        }}
+                        onUploadError={(error: Error) => {
+                          toast.error(`Upload failed: ${error.message}`)
+                        }}
+                        appearance={{
+                          button:
+                            "ut-ready:h-9 ut-ready:px-3 ut-ready:rounded-md ut-ready:border ut-ready:border-input ut-ready:bg-background ut-ready:text-foreground ut-ready:text-sm ut-ready:font-medium ut-ready:hover:bg-accent ut-uploading:opacity-80",
+                          allowedContent: "hidden",
+                        }}
+                        content={{ button: "Upload image" }}
+                      />
+                    </div>
                     <FormControl>
                       <Input
                         placeholder="https://..."
@@ -330,6 +354,45 @@ export function EditContentForm({ content }: EditContentFormProps) {
                         value={field.value ?? ""}
                       />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Card Styling</CardTitle>
+              <CardDescription>
+                Optional visual settings for seller content cards.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <FormField
+                control={form.control}
+                name="backgroundColor"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Background Color (HEX)</FormLabel>
+                    <div className="space-y-2">
+                      <ColorPicker
+                        value={field.value ?? "#F8FAFC"}
+                        onChange={(value) => field.onChange(value)}
+                      />
+                      <FormControl>
+                        <Input
+                          value={field.value ?? ""}
+                          onChange={(e) => field.onChange(e.target.value)}
+                          placeholder="#F8FAFC"
+                          className="font-mono"
+                          maxLength={7}
+                        />
+                      </FormControl>
+                    </div>
+                    <FormDescription>
+                      Leave empty to use the default seller card background.
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
