@@ -1,5 +1,24 @@
 # LLM Wiki Log
 
+## [2026-05-01] feature | Add seller-scoped customers CRM page
+
+- Added seller `/dashboards/seller/customers` as a dedicated CRM-style page instead of reusing the shared admin/warehouse customers table.
+- Implemented seller-scoped aggregation with authenticated `getEffectiveSellerId(...)` ownership rules and server-side list/detail queries.
+- Added URL-backed filters for search, segment, activity, sort, pagination, and lazy detail drawer selection via `customerId`.
+- Added responsive card-based UI, KPI strip, and customer detail sheet with recent orders, top products, WhatsApp/copy-phone actions, and blacklist visibility.
+- Added dedicated `seller:customers:view` RBAC permission, seller page enforcement, seller navigation permission mapping, seed baseline entry, and a safe sync script to assign it to seller/admin roles.
+- Added seller sidebar navigation entry and localized dictionary strings for `en`, `fr`, and `ar`.
+- Canonical code paths:
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/customers/page.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/customers/_lib/queries.ts`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/customers/_components/*`
+  - `src/configs/navigation-permissions.ts`
+  - `src/data/navigations.ts`
+  - `src/data/dictionaries/{en,fr,ar}/dashboards/seller.json`
+  - `scripts/add-seller-customers-view-permission.js`
+- Validation:
+  - `pnpm exec tsc --noEmit` passed.
+
 ## [2026-05-01] fix | Correct local-fee routing classification for seller/admin order preview
 
 - Investigated seller `/orders/new` previews showing `deliveryFeeAmount = 0` when the expected fee was `25`.

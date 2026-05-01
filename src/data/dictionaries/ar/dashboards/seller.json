@@ -2304,6 +2304,112 @@
         }
       }
     },
+    "customers": {
+      "header": {
+        "eyebrow": "إدارة عملاء البائع",
+        "title": "العملاء",
+        "description": "تابع الأشخاص الذين سبق أن طلبوا من متجرك، وحدد العملاء المتكررين، وابدأ المتابعة بسرعة أكبر.",
+        "createOrder": "إنشاء طلب"
+      },
+      "kpis": {
+        "totalCustomers": "إجمالي العملاء",
+        "repeatCustomers": "عملاء متكررون",
+        "activeCustomers": "نشطون خلال 30 يوماً",
+        "blacklistedCustomers": "في القائمة السوداء",
+        "atRiskCustomers": "عالي المخاطر"
+      },
+      "filters": {
+        "searchPlaceholder": "ابحث بالاسم أو رقم الهاتف",
+        "matchesLabel": "عملاء",
+        "clear": "مسح",
+        "segmentLabel": "التصنيفات",
+        "activityLabel": "النشاط",
+        "sortLabel": "الترتيب",
+        "perPageLabel": "حجم الصفحة",
+        "tipLabel": "تركيز",
+        "tipText": "استخدم عرض العملاء المتكررين وعرض المخاطر لمعرفة من يحتاج متابعة أولاً.",
+        "segments": {
+          "all": "الكل",
+          "repeat": "متكررون",
+          "new": "جدد",
+          "inactive": "غير نشطين",
+          "blacklisted": "قائمة سوداء",
+          "at-risk": "عالي المخاطر"
+        },
+        "activities": {
+          "all": "كل النشاط",
+          "30d": "آخر 30 يوماً",
+          "90d": "آخر 90 يوماً",
+          "over90d": "بدون طلبات حديثة"
+        },
+        "sorts": {
+          "recent": "الأحدث",
+          "revenue": "أعلى إيراد",
+          "orders": "أكثر طلبات",
+          "name": "الاسم أ-ي"
+        }
+      },
+      "tags": {
+        "repeat": "متكرر",
+        "new": "جديد",
+        "atRisk": "عالي المخاطر",
+        "blacklisted": "قائمة سوداء"
+      },
+      "list": {
+        "unknownCustomer": "عميل بدون اسم",
+        "blacklistedBadge": "محظور",
+        "totalRevenueLabel": "الإيراد",
+        "lastCityLabel": "آخر مدينة",
+        "lastOrderLabel": "آخر طلب",
+        "ordersLabel": "الطلبات",
+        "averageOrderLabel": "متوسط الطلب",
+        "completedRateLabel": "نسبة الإكمال",
+        "noCity": "لا توجد مدينة مسجلة"
+      },
+      "detail": {
+        "eyebrow": "ملف العميل",
+        "blacklisted": "عميل في القائمة السوداء",
+        "createOrder": "إنشاء طلب",
+        "copyPhone": "نسخ الهاتف",
+        "copySuccess": "تم نسخ رقم الهاتف",
+        "copyError": "فشل نسخ رقم الهاتف",
+        "whatsapp": "واتساب",
+        "blacklistReasonLabel": "سبب الإدراج في القائمة السوداء",
+        "recentOrdersTitle": "الطلبات الأخيرة",
+        "recentOrdersHint": "أحدث الطلبات التي أنشأها هذا البائع.",
+        "topProductsTitle": "المنتجات الأكثر طلباً",
+        "topProductsHint": "ما الذي يطلبه هذا العميل غالباً.",
+        "emptyOrders": "لا توجد طلبات حديثة.",
+        "emptyProducts": "لا توجد منتجات متكررة حتى الآن.",
+        "deliveryFeeLabel": "التوصيل:",
+        "quantityLabel": "الكمية",
+        "revenueLabel": "الإيراد",
+        "metrics": {
+          "firstOrder": "أول طلب",
+          "lastOrder": "آخر طلب",
+          "totalRevenue": "إجمالي الإيراد",
+          "averageOrder": "متوسط الطلب",
+          "totalOrders": "إجمالي الطلبات",
+          "completedOrders": "مكتملة",
+          "riskOrders": "طلبات عالية المخاطر"
+        },
+        "statuses": {
+          "NOT_CONFIRMED": "غير مؤكد",
+          "FORCE_CONFIRMED": "مؤكد قسرياً",
+          "CONFIRMED": "مؤكد",
+          "PROCESSING": "قيد المعالجة",
+          "IN_DELIVERY": "قيد التوصيل",
+          "COMPLETED": "مكتمل",
+          "RETURNED": "مرتجع",
+          "CANCELLED": "ملغي"
+        }
+      },
+      "empty": {
+        "title": "لم يتم العثور على عملاء",
+        "description": "يمتلئ هذا الدليل بعد إنشاء الطلبات. عدّل الفلاتر أو أنشئ طلباً جديداً للبدء.",
+        "cta": "أنشئ أول طلب"
+      }
+    },
     "marketingAssets": {
       "header": {
         "title": "Marketing Board",

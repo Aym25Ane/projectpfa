@@ -2323,6 +2323,112 @@
         }
       }
     },
+    "customers": {
+      "header": {
+        "eyebrow": "Seller CRM",
+        "title": "Customers",
+        "description": "Track the people who already ordered from your store, spot repeat buyers, and reopen the conversation faster.",
+        "createOrder": "Create order"
+      },
+      "kpis": {
+        "totalCustomers": "Total customers",
+        "repeatCustomers": "Repeat buyers",
+        "activeCustomers": "Active in 30 days",
+        "blacklistedCustomers": "Blacklisted",
+        "atRiskCustomers": "At risk"
+      },
+      "filters": {
+        "searchPlaceholder": "Search by customer name or phone",
+        "matchesLabel": "customers",
+        "clear": "Clear",
+        "segmentLabel": "Segments",
+        "activityLabel": "Activity",
+        "sortLabel": "Sort",
+        "perPageLabel": "Page size",
+        "tipLabel": "Focus",
+        "tipText": "Use repeat and at-risk views to decide who needs follow-up first.",
+        "segments": {
+          "all": "All",
+          "repeat": "Repeat",
+          "new": "New",
+          "inactive": "Inactive",
+          "blacklisted": "Blacklisted",
+          "at-risk": "At risk"
+        },
+        "activities": {
+          "all": "All activity",
+          "30d": "Last 30 days",
+          "90d": "Last 90 days",
+          "over90d": "No recent orders"
+        },
+        "sorts": {
+          "recent": "Most recent",
+          "revenue": "Highest revenue",
+          "orders": "Most orders",
+          "name": "Name A-Z"
+        }
+      },
+      "tags": {
+        "repeat": "Repeat",
+        "new": "New",
+        "atRisk": "At risk",
+        "blacklisted": "Blacklisted"
+      },
+      "list": {
+        "unknownCustomer": "Unnamed customer",
+        "blacklistedBadge": "Blocked",
+        "totalRevenueLabel": "Revenue",
+        "lastCityLabel": "Last city",
+        "lastOrderLabel": "Last order",
+        "ordersLabel": "Orders",
+        "averageOrderLabel": "Avg order",
+        "completedRateLabel": "Completion",
+        "noCity": "No city recorded"
+      },
+      "detail": {
+        "eyebrow": "Customer profile",
+        "blacklisted": "Blacklisted customer",
+        "createOrder": "Create order",
+        "copyPhone": "Copy phone",
+        "copySuccess": "Phone copied",
+        "copyError": "Failed to copy phone",
+        "whatsapp": "WhatsApp",
+        "blacklistReasonLabel": "Blacklist reason",
+        "recentOrdersTitle": "Recent orders",
+        "recentOrdersHint": "Latest orders created by this seller.",
+        "topProductsTitle": "Most ordered products",
+        "topProductsHint": "What this customer tends to buy most often.",
+        "emptyOrders": "No recent orders available.",
+        "emptyProducts": "No recurring products found yet.",
+        "deliveryFeeLabel": "Delivery:",
+        "quantityLabel": "Quantity",
+        "revenueLabel": "Revenue",
+        "metrics": {
+          "firstOrder": "First order",
+          "lastOrder": "Last order",
+          "totalRevenue": "Total revenue",
+          "averageOrder": "Average order",
+          "totalOrders": "Total orders",
+          "completedOrders": "Completed",
+          "riskOrders": "Risk orders"
+        },
+        "statuses": {
+          "NOT_CONFIRMED": "Not confirmed",
+          "FORCE_CONFIRMED": "Force confirmed",
+          "CONFIRMED": "Confirmed",
+          "PROCESSING": "Processing",
+          "IN_DELIVERY": "In delivery",
+          "COMPLETED": "Completed",
+          "RETURNED": "Returned",
+          "CANCELLED": "Cancelled"
+        }
+      },
+      "empty": {
+        "title": "No customers found",
+        "description": "This seller directory fills up after orders are created. Adjust your filters or create a new order to start building it.",
+        "cta": "Create your first order"
+      }
+    },
     "marketingAssets": {
       "header": {
         "title": "Marketing Board",

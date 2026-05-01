@@ -9,6 +9,7 @@ Use this file as the entry point for agent sessions.
 - [Workflows](./workflows.md) - Common operational flows and where to find implementation.
 - [Warehouse Fulfillment System](./warehouse-fulfillment-system.md) - Main stock, warehouse stock, transfers, and delivery-coupled warehouse behavior.
 - [Seller Order Creation Flow](./seller-order-creation-flow.md) - Current seller dashboard order path and shared admin order stack.
+- [Seller Customers Page](./seller-customers-page.md) - Seller-scoped CRM-style customer directory, query contract, and detail drawer behavior.
 - [Fulfillment Routing Evolution Notes](./fulfillment-routing-evolution-notes.md) - Impact map and design options for main-stock fulfillment and smart warehouse routing.
 - [Main Warehouse Strategy](./main-warehouse-strategy.md) - Selected architecture for treating central stock as a system-managed fulfillment warehouse with auto-routing.
 - [Main Warehouse Cutover Plan](./main-warehouse-cutover-plan.md) - Phased execution plan for hard cutover from `MainStock` to `WarehouseStock(mainWarehouseId)` and seller auto-routing.

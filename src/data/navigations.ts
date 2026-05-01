@@ -575,6 +575,11 @@ export const sellerNavigationsData: NavigationType[] = [
     title: "Order Management",
     items: [
       {
+        title: "Customers",
+        href: "/dashboards/seller/customers",
+        iconName: "Users",
+      },
+      {
         title: "Create Order",
         href: "/dashboards/seller/orders/new",
         iconName: "Plus",

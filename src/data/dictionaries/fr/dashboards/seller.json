@@ -2310,6 +2310,112 @@
         }
       }
     },
+    "customers": {
+      "header": {
+        "eyebrow": "CRM vendeur",
+        "title": "Clients",
+        "description": "Suivez les personnes qui ont déjà commandé chez vous, repérez les acheteurs récurrents et relancez plus vite.",
+        "createOrder": "Créer une commande"
+      },
+      "kpis": {
+        "totalCustomers": "Clients totaux",
+        "repeatCustomers": "Clients récurrents",
+        "activeCustomers": "Actifs sur 30 jours",
+        "blacklistedCustomers": "Blacklistés",
+        "atRiskCustomers": "À risque"
+      },
+      "filters": {
+        "searchPlaceholder": "Rechercher par nom ou téléphone",
+        "matchesLabel": "clients",
+        "clear": "Effacer",
+        "segmentLabel": "Segments",
+        "activityLabel": "Activité",
+        "sortLabel": "Tri",
+        "perPageLabel": "Taille de page",
+        "tipLabel": "Focus",
+        "tipText": "Utilisez les vues récurrents et à risque pour savoir qui relancer d’abord.",
+        "segments": {
+          "all": "Tous",
+          "repeat": "Récurrents",
+          "new": "Nouveaux",
+          "inactive": "Inactifs",
+          "blacklisted": "Blacklistés",
+          "at-risk": "À risque"
+        },
+        "activities": {
+          "all": "Toute activité",
+          "30d": "30 derniers jours",
+          "90d": "90 derniers jours",
+          "over90d": "Aucune commande récente"
+        },
+        "sorts": {
+          "recent": "Plus récents",
+          "revenue": "Revenus les plus élevés",
+          "orders": "Plus de commandes",
+          "name": "Nom A-Z"
+        }
+      },
+      "tags": {
+        "repeat": "Récurrent",
+        "new": "Nouveau",
+        "atRisk": "À risque",
+        "blacklisted": "Blacklisté"
+      },
+      "list": {
+        "unknownCustomer": "Client sans nom",
+        "blacklistedBadge": "Bloqué",
+        "totalRevenueLabel": "Revenus",
+        "lastCityLabel": "Dernière ville",
+        "lastOrderLabel": "Dernière commande",
+        "ordersLabel": "Commandes",
+        "averageOrderLabel": "Panier moyen",
+        "completedRateLabel": "Complétion",
+        "noCity": "Aucune ville enregistrée"
+      },
+      "detail": {
+        "eyebrow": "Profil client",
+        "blacklisted": "Client blacklisté",
+        "createOrder": "Créer une commande",
+        "copyPhone": "Copier le téléphone",
+        "copySuccess": "Téléphone copié",
+        "copyError": "Échec de copie du téléphone",
+        "whatsapp": "WhatsApp",
+        "blacklistReasonLabel": "Raison de blacklist",
+        "recentOrdersTitle": "Commandes récentes",
+        "recentOrdersHint": "Dernières commandes créées par ce vendeur.",
+        "topProductsTitle": "Produits les plus commandés",
+        "topProductsHint": "Ce que ce client commande le plus souvent.",
+        "emptyOrders": "Aucune commande récente disponible.",
+        "emptyProducts": "Aucun produit récurrent trouvé pour le moment.",
+        "deliveryFeeLabel": "Livraison :",
+        "quantityLabel": "Quantité",
+        "revenueLabel": "Revenus",
+        "metrics": {
+          "firstOrder": "Première commande",
+          "lastOrder": "Dernière commande",
+          "totalRevenue": "Revenus totaux",
+          "averageOrder": "Panier moyen",
+          "totalOrders": "Total commandes",
+          "completedOrders": "Terminées",
+          "riskOrders": "Commandes à risque"
+        },
+        "statuses": {
+          "NOT_CONFIRMED": "Non confirmée",
+          "FORCE_CONFIRMED": "Forcée",
+          "CONFIRMED": "Confirmée",
+          "PROCESSING": "En traitement",
+          "IN_DELIVERY": "En livraison",
+          "COMPLETED": "Terminée",
+          "RETURNED": "Retournée",
+          "CANCELLED": "Annulée"
+        }
+      },
+      "empty": {
+        "title": "Aucun client trouvé",
+        "description": "Ce répertoire se remplit après la création de commandes. Ajustez vos filtres ou créez une nouvelle commande pour l’alimenter.",
+        "cta": "Créer votre première commande"
+      }
+    },
     "marketingAssets": {
       "header": {
         "title": "Marketing Board",

@@ -255,6 +255,11 @@ const PERMISSIONS = [
     module: "customers",
     description: "Manage customers (blacklist, loyalty, etc.)",
   },
+  {
+    name: "seller:customers:view",
+    module: "customers",
+    description: "View seller-scoped customer CRM page",
+  },
 
   // ========================
   // Users
@@ -550,6 +555,8 @@ const ROLE_POLICIES = {
     // Orders
     "orders:view",
     "orders:create",
+    // Seller customers CRM
+    "seller:customers:view",
     // Withdrawals
     "withdrawals:view",
     "withdrawals:create",
