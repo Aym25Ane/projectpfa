@@ -1599,45 +1599,36 @@ export async function saveWarehouseCityRoutingPolicies(input: {
       }
     }
 
-    let updatedCount = 0
-    let unmappedCount = 0
+    const normalizedPolicies = sanitized.map((policy) => {
+      const mapped = Boolean(policy.mapped)
 
-    await db.$transaction(async (tx) => {
-      for (const policy of sanitized) {
-        const mapped = Boolean(policy.mapped)
-
-        await tx.cityWarehousePolicy.upsert({
-          where: {
-            cityId_warehouseId: {
-              cityId: policy.cityId,
-              warehouseId: input.warehouseId,
-            },
-          },
-          create: {
-            cityId: policy.cityId,
-            warehouseId: input.warehouseId,
-            isVisible: mapped ? policy.isVisible : false,
-            isEligible: mapped ? policy.isEligible : false,
-            priority: mapped
-              ? Math.max(0, Math.trunc(policy.priority || 0))
-              : 0,
-          },
-          update: {
-            isVisible: mapped ? policy.isVisible : false,
-            isEligible: mapped ? policy.isEligible : false,
-            priority: mapped
-              ? Math.max(0, Math.trunc(policy.priority || 0))
-              : 0,
-          },
-        })
-
-        if (mapped) {
-          updatedCount += 1
-        } else {
-          unmappedCount += 1
-        }
+      return {
+        cityId: policy.cityId,
+        warehouseId: input.warehouseId,
+        isVisible: mapped ? policy.isVisible : false,
+        isEligible: mapped ? policy.isEligible : false,
+        priority: mapped ? Math.max(0, Math.trunc(policy.priority || 0)) : 0,
       }
     })
+
+    const updatedCount = normalizedPolicies.filter(
+      (policy) => policy.isVisible || policy.isEligible
+    ).length
+    const unmappedCount = normalizedPolicies.length - updatedCount
+
+    await db.$transaction([
+      db.cityWarehousePolicy.deleteMany({
+        where: {
+          warehouseId: input.warehouseId,
+          cityId: {
+            in: normalizedPolicies.map((policy) => policy.cityId),
+          },
+        },
+      }),
+      db.cityWarehousePolicy.createMany({
+        data: normalizedPolicies,
+      }),
+    ])
 
     revalidateTag(`warehouse-${input.warehouseId}`)
     revalidateTag("warehouses")
