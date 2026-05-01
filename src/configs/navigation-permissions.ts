@@ -209,7 +209,7 @@ export const sellerNavigationPermissions: NavigationPermissionMap = {
 
   // Content Hub
   "/dashboards/seller/content": "content:view",
-  "/dashboards/seller/marketing-assets": "content:view",
+  "/dashboards/seller/marketing-assets": "marketing-assets:view",
 }
 
 /**
@@ -581,6 +581,11 @@ export const ALL_NAVIGATION_PERMISSIONS = [
     name: "content:create",
     module: "content",
     description: "Create content hub items",
+  },
+  {
+    name: "marketing-assets:view",
+    module: "marketing-assets",
+    description: "View seller marketing assets board",
   },
   {
     name: "content:update",

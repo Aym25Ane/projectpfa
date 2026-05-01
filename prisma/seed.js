@@ -456,6 +456,11 @@ const PERMISSIONS = [
     description: "Create content hub items",
   },
   {
+    name: "marketing-assets:view",
+    module: "marketing-assets",
+    description: "View seller marketing assets board",
+  },
+  {
     name: "content:update",
     module: "content",
     description: "Update content hub items",
@@ -563,6 +568,7 @@ const ROLE_POLICIES = {
     "withdrawals:cancel",
     // Content Hub
     "content:view",
+    "marketing-assets:view",
     // Support
     "support:view",
     // Account
