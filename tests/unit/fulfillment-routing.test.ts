@@ -7,6 +7,7 @@ function createMockDb(config: {
   warehouses: Array<{
     id: number
     name: string
+    city?: string
     deliveryCompanyId: number | null
     isVisibleToSeller?: boolean
     isSystem?: boolean
@@ -62,6 +63,7 @@ function createMockDb(config: {
       findUnique: async () => ({
         id: 100,
         name: "Casablanca",
+        normalizedName: "casablanca",
         isActive: config.cityActive ?? true,
       }),
     },
@@ -70,6 +72,7 @@ function createMockDb(config: {
         config.warehouses.map((warehouse) => ({
           id: warehouse.id,
           name: warehouse.name,
+          city: warehouse.city ?? "Remote",
           deliveryCompanyId: warehouse.deliveryCompanyId,
           routingPriority: warehouse.routingPriority ?? 0,
         })),
@@ -223,8 +226,8 @@ describe("resolveOrderRoute", () => {
   it("chooses local fee candidate when available", async () => {
     const db = createMockDb({
       warehouses: [
-        { id: 1, name: "W1", deliveryCompanyId: 10 },
-        { id: 2, name: "W2", deliveryCompanyId: 11 },
+        { id: 1, name: "W1", city: "Casablanca", deliveryCompanyId: 10 },
+        { id: 2, name: "W2", city: "Rabat", deliveryCompanyId: 11 },
       ],
       stocks: [
         {
@@ -305,8 +308,20 @@ describe("resolveOrderRoute", () => {
   it("keeps local fee precedence over better non-local priority", async () => {
     const db = createMockDb({
       warehouses: [
-        { id: 1, name: "W1", deliveryCompanyId: 10, routingPriority: 9 },
-        { id: 2, name: "W2", deliveryCompanyId: 11, routingPriority: 0 },
+        {
+          id: 1,
+          name: "W1",
+          city: "Casablanca",
+          deliveryCompanyId: 10,
+          routingPriority: 9,
+        },
+        {
+          id: 2,
+          name: "W2",
+          city: "Rabat",
+          deliveryCompanyId: 11,
+          routingPriority: 0,
+        },
       ],
       stocks: [
         {
@@ -655,8 +670,8 @@ describe("resolveOrderRoute", () => {
   it("applies city local fee for linked preferred warehouse", async () => {
     const db = createMockDb({
       warehouses: [
-        { id: 1, name: "W1", deliveryCompanyId: 10 },
-        { id: 2, name: "W2", deliveryCompanyId: 10 },
+        { id: 1, name: "W1", city: "Rabat", deliveryCompanyId: 10 },
+        { id: 2, name: "W2", city: "Casablanca", deliveryCompanyId: 10 },
       ],
       stocks: [
         {
@@ -773,6 +788,65 @@ describe("resolveOrderRoute", () => {
 
     expect(result?.warehouseId).toBe(2)
     expect(result?.deliveryFeeAmount).toBe(18)
+    expect(result?.isLocal).toBe(false)
+    expect(result?.deliveryType).toBe("INTER_CITY")
+  })
+
+  it("does not apply city local fee to a linked warehouse in a different city", async () => {
+    const db = createMockDb({
+      warehouses: [
+        {
+          id: 3,
+          name: "Main Warehouse",
+          city: "System",
+          deliveryCompanyId: 10,
+        },
+      ],
+      stocks: [
+        {
+          id: 103,
+          warehouseId: 3,
+          productVariantAssignmentId: 1000,
+          quantity: 10,
+          reservedQuantity: 0,
+        },
+      ],
+      fees: [
+        {
+          id: 203,
+          companyId: 10,
+          deliveryType: "INTER_CITY",
+          fee: 25,
+        },
+      ],
+      cityPricingPolicies: [
+        {
+          id: 9007,
+          cityId: 100,
+          baseFee: 25,
+          localFee: 0,
+          isActive: true,
+        },
+      ],
+      cityWarehousePolicies: [
+        {
+          cityId: 100,
+          warehouseId: 3,
+          isVisible: true,
+          isEligible: true,
+          priority: 0,
+        },
+      ],
+    }) as any
+
+    const result = await resolveOrderRoute(db, {
+      destinationCityId: 100,
+      items: [{ variantAssignmentId: 1000, quantity: 1 }],
+      sellerScoped: true,
+    })
+
+    expect(result?.warehouseId).toBe(3)
+    expect(result?.deliveryFeeAmount).toBe(25)
     expect(result?.isLocal).toBe(false)
     expect(result?.deliveryType).toBe("INTER_CITY")
   })

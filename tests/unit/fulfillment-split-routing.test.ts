@@ -7,6 +7,7 @@ function createMockDb(config: {
   warehouses: Array<{
     id: number
     name: string
+    city?: string
     deliveryCompanyId: number | null
     routingPriority?: number
     isVisibleToSeller?: boolean
@@ -45,6 +46,7 @@ function createMockDb(config: {
       findUnique: async () => ({
         id: 77,
         name: "Rabat",
+        normalizedName: "rabat",
         isActive: config.cityActive ?? true,
       }),
     },
@@ -63,6 +65,7 @@ function createMockDb(config: {
           .map((warehouse) => ({
             id: warehouse.id,
             name: warehouse.name,
+            city: warehouse.city ?? "Remote",
             deliveryCompanyId: warehouse.deliveryCompanyId,
             routingPriority: warehouse.routingPriority ?? 0,
           })),
@@ -153,6 +156,7 @@ describe("planSplitOrderRoutes", () => {
         {
           id: 1,
           name: "W1",
+          city: "Rabat",
           deliveryCompanyId: 101,
           routingPriority: 0,
           isVisibleToSeller: true,
@@ -160,6 +164,7 @@ describe("planSplitOrderRoutes", () => {
         {
           id: 2,
           name: "W2",
+          city: "Casablanca",
           deliveryCompanyId: 102,
           routingPriority: 1,
           isVisibleToSeller: true,
@@ -410,5 +415,60 @@ describe("planSplitOrderRoutes", () => {
     expect(result.success).toBe(false)
     if (result.success) return
     expect(result.reason).toBe("INSUFFICIENT_STOCK")
+  })
+
+  it("does not apply local fee to a linked warehouse whose city differs from the destination", async () => {
+    const db = createMockDb({
+      warehouses: [
+        {
+          id: 3,
+          name: "Main Warehouse",
+          city: "System",
+          deliveryCompanyId: 101,
+          routingPriority: 0,
+          isVisibleToSeller: true,
+        },
+      ],
+      stocks: [
+        {
+          id: 1301,
+          warehouseId: 3,
+          productVariantAssignmentId: 3301,
+          quantity: 3,
+          reservedQuantity: 0,
+        },
+      ],
+      deliveryFees: [
+        { id: 5301, cityId: 77, companyId: 101, deliveryType: "INTER_CITY" },
+      ],
+      cityPricingPolicy: {
+        id: 9301,
+        cityId: 77,
+        baseFee: 25,
+        localFee: 0,
+      },
+      cityWarehousePolicies: [
+        {
+          cityId: 77,
+          warehouseId: 3,
+          isVisible: true,
+          isEligible: true,
+          priority: 0,
+        },
+      ],
+    }) as any
+
+    const result = await planSplitOrderRoutes(db, {
+      destinationCityId: 77,
+      sellerScoped: true,
+      items: [{ variantAssignmentId: 3301, quantity: 1 }],
+      maxSplitOrders: 3,
+    })
+
+    expect(result.success).toBe(true)
+    if (!result.success) return
+    expect(result.orders[0]?.deliveryFeeAmount).toBe(25)
+    expect(result.orders[0]?.isLocal).toBe(false)
+    expect(result.orders[0]?.deliveryType).toBe("INTER_CITY")
   })
 })

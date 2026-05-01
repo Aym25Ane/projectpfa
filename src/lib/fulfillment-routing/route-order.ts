@@ -5,6 +5,7 @@ import {
   resolveCityPricingForWarehouse,
   resolveLegacyDeliveryFeeReference,
 } from "@/lib/city-routing-policy"
+import { normalizeCityName } from "@/lib/city-domain"
 
 type DbClient =
   | Prisma.TransactionClient
@@ -59,6 +60,18 @@ function isWarehouseLinkedForLocalFee(
   }
 
   return policy.isVisible && policy.isEligible
+}
+
+function isWarehouseLocalToDestination(
+  warehouseCity: string,
+  destinationCityNormalizedName: string
+) {
+  const normalizedWarehouseCity = normalizeCityName(warehouseCity)
+
+  return (
+    normalizedWarehouseCity.length > 0 &&
+    normalizedWarehouseCity === destinationCityNormalizedName
+  )
 }
 
 export type RouteOrderItemInput = {
@@ -116,6 +129,7 @@ export async function resolveOrderRoute(
     select: {
       id: true,
       name: true,
+      normalizedName: true,
       isActive: true,
     },
   })
@@ -158,6 +172,7 @@ export async function resolveOrderRoute(
     select: {
       id: true,
       name: true,
+      city: true,
       deliveryCompanyId: true,
       routingPriority: true,
     },
@@ -267,6 +282,10 @@ export async function resolveOrderRoute(
     const effectivePricing =
       selectedPricing.pricingSource === "CITY_POLICY" &&
       isLinkedWarehouse &&
+      isWarehouseLocalToDestination(
+        warehouse.city,
+        destinationCity.normalizedName
+      ) &&
       cityLocalFee !== null
         ? {
             ...selectedPricing,

@@ -1,5 +1,27 @@
 # LLM Wiki Log
 
+## [2026-05-01] fix | Correct local-fee routing classification for seller/admin order preview
+
+- Investigated seller `/orders/new` previews showing `deliveryFeeAmount = 0` when the expected fee was `25`.
+- Confirmed production root cause in canonical routing data and code:
+  - active `CityPricingPolicy` rows currently use `baseFee = 25` and `localFee = 0`,
+  - `Main Warehouse` has `city = "System"` but is linked to many cities through `CityWarehousePolicy`,
+  - `resolveOrderRoute` and split planning previously treated "city-linked" as equivalent to "local", so linked catch-all warehouses incorrectly received `localFee`.
+- Fixed routing so city-policy `localFee` is applied only when:
+  - the warehouse is city-linked and eligible, and
+  - `normalizeCityName(Warehouse.city)` matches the destination canonical city.
+- Preserved explicit warehouse-local overrides (`overrideLocalFee`) as authoritative local pricing.
+- Added regression coverage for both single-route and split-route engines.
+- Canonical code paths:
+  - `src/lib/fulfillment-routing/route-order.ts`
+  - `src/lib/fulfillment-routing/plan-split-order.ts`
+  - `tests/unit/fulfillment-routing.test.ts`
+  - `tests/unit/fulfillment-split-routing.test.ts`
+- Validation:
+  - `pnpm vitest run tests/unit/fulfillment-routing.test.ts` passed.
+  - `pnpm vitest run tests/unit/fulfillment-split-routing.test.ts` passed.
+  - `pnpm exec tsc --noEmit` passed.
+
 ## [2026-04-30] feature | Localize admin product variant creation page
 
 - Localized `/dashboards/admin/products-variants/create` through `adminDashboard.productVariants.create` dictionary entries for `en`, `fr`, and `ar`.

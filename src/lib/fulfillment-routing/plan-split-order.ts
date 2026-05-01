@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from "@prisma/client"
 
 import { getWarehousePolicyMapForCity } from "@/lib/city-routing-policy"
+import { normalizeCityName } from "@/lib/city-domain"
 
 type DbClient =
   | Prisma.TransactionClient
@@ -27,6 +28,18 @@ export type SplitOrderPlanFailureReason =
   | "NO_ELIGIBLE_WAREHOUSES"
   | "INSUFFICIENT_STOCK"
   | "SPLIT_LIMIT_EXCEEDED"
+
+function isWarehouseLocalToDestination(
+  warehouseCity: string,
+  destinationCityNormalizedName: string
+) {
+  const normalizedWarehouseCity = normalizeCityName(warehouseCity)
+
+  return (
+    normalizedWarehouseCity.length > 0 &&
+    normalizedWarehouseCity === destinationCityNormalizedName
+  )
+}
 
 type AggregatedRequestedItem = {
   variantAssignmentId: number
@@ -186,6 +199,7 @@ export async function planSplitOrderRoutes(
     select: {
       id: true,
       name: true,
+      normalizedName: true,
       isActive: true,
     },
   })
@@ -210,6 +224,7 @@ export async function planSplitOrderRoutes(
     select: {
       id: true,
       name: true,
+      city: true,
       deliveryCompanyId: true,
       routingPriority: true,
     },
@@ -402,7 +417,14 @@ export async function planSplitOrderRoutes(
         ? policy.isVisible && policy.isEligible
         : false
 
-      if (isLinkedWarehouse && cityLocalFee !== null) {
+      if (
+        isLinkedWarehouse &&
+        cityLocalFee !== null &&
+        isWarehouseLocalToDestination(
+          warehouse.city,
+          destinationCity.normalizedName
+        )
+      ) {
         amount = cityLocalFee
         isLocal = true
         deliveryType = "LOCAL"

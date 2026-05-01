@@ -163,6 +163,7 @@ Implementation touchpoints:
 Stabilization notes:
 
 - City-policy local fee application is finalized in route resolution (not in `resolveCityPricingForWarehouse`), so city policy resolver now always returns base/inter-city for `CITY_POLICY`; `resolveOrderRoute` applies local fee only for city-linked warehouse candidates.
+- Local-fee classification is now additionally constrained by the warehouse's own city identity: a warehouse must be city-linked **and** its normalized `Warehouse.city` must match the destination canonical city before `CityPricingPolicy.localFee` is applied. This prevents catch-all warehouses like `Main Warehouse (city = "System")` from incorrectly producing `LOCAL` / zero-fee previews for every linked city.
 - Routing rank now prioritizes local first, then city warehouse policy priority, then global warehouse routing priority, then fee tie-breakers. If a city has no warehouse-policy rows, all active candidate warehouses are allowed as fallback.
 - Seller variant add flow now has per-cell loading state with `try/catch/finally` cleanup to avoid stuck loading chips when stock fetch fails.
 - Remaining route helper contract is covered by targeted tests:
