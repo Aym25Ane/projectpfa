@@ -2,34 +2,27 @@
 
 import * as React from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import {
+  AlertTriangle,
+  ArrowDownAZ,
+  ArrowUpAZ,
+  CheckCircle2,
+  DollarSign,
+  LayoutGrid,
+  Package,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  Type,
+  X,
+  XCircle,
+} from "lucide-react"
 
-import type {
-  DynamicIconNameType,
-  LocaleType,
-  SellerDashboardDictionary,
-} from "@/types"
+import type { SellerDashboardDictionary } from "@/types"
 
 import { cn } from "@/lib/utils"
 
 import { useDebounce } from "@/hooks/use-debounce"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet"
-import { DynamicIcon } from "@/components/dynamic-icon"
 
 interface InventoryFiltersProps {
   categories: Array<{
@@ -46,53 +39,64 @@ interface InventoryFiltersProps {
     order: string
   }
   dictionary: SellerDashboardDictionary["inventory"]["filters"]
-  locale: LocaleType
 }
 
-// Quick filter chip component
-function FilterChip({
-  active,
-  onClick,
-  children,
-  icon,
-  variant = "default",
-}: {
-  active: boolean
-  onClick: () => void
-  children: React.ReactNode
-  icon?: DynamicIconNameType
-  variant?: "default" | "trending" | "success" | "warning" | "danger"
-}) {
-  const variantStyles = {
-    default: active
-      ? "bg-primary text-primary-foreground border-primary shadow-sm"
-      : "bg-background text-muted-foreground border-border hover:border-primary/50 hover:text-foreground",
-    trending: active
-      ? "bg-gradient-to-r from-orange-500 to-pink-500 text-white border-transparent shadow-sm"
-      : "bg-background text-muted-foreground border-border hover:border-orange-300",
-    success: active
-      ? "bg-emerald-500 text-white border-emerald-500 shadow-sm"
-      : "bg-background text-muted-foreground border-border hover:border-emerald-300",
-    warning: active
-      ? "bg-amber-500 text-white border-amber-500 shadow-sm"
-      : "bg-background text-muted-foreground border-border hover:border-amber-300",
-    danger: active
-      ? "bg-red-500 text-white border-red-500 shadow-sm"
-      : "bg-background text-muted-foreground border-border hover:border-red-300",
-  }
+const SORT_FILTERS = [
+  {
+    id: "recommended",
+    icon: Sparkles,
+    dictionaryKey: "recommended",
+    order: "desc",
+  },
+  {
+    id: "name",
+    icon: Type,
+    dictionaryKey: "name",
+    order: "asc",
+  },
+  {
+    id: "price",
+    icon: DollarSign,
+    dictionaryKey: "price",
+    order: "asc",
+  },
+  {
+    id: "quantity",
+    icon: Package,
+    dictionaryKey: "quantity",
+    order: "desc",
+  },
+] as const
 
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        "inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-full border transition-all duration-200 whitespace-nowrap",
-        variantStyles[variant]
-      )}
-    >
-      {icon && <DynamicIcon name={icon} className="h-3.5 w-3.5" />}
-      {children}
-    </button>
-  )
+const STOCK_OPTIONS = [
+  {
+    id: "all",
+    icon: LayoutGrid,
+    dictionaryKey: "all",
+    colorClassName: "text-muted-foreground",
+  },
+  {
+    id: "in-stock",
+    icon: CheckCircle2,
+    dictionaryKey: "inStock",
+    colorClassName: "text-success",
+  },
+  {
+    id: "low-stock",
+    icon: AlertTriangle,
+    dictionaryKey: "lowStock",
+    colorClassName: "text-primary",
+  },
+  {
+    id: "out-of-stock",
+    icon: XCircle,
+    dictionaryKey: "outOfStock",
+    colorClassName: "text-destructive",
+  },
+] as const
+
+function replaceCount(template: string, count: number) {
+  return template.replace("{count}", count.toString())
 }
 
 export function InventoryFilters({
@@ -104,13 +108,12 @@ export function InventoryFilters({
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const inputRef = React.useRef<HTMLInputElement>(null)
   const [searchValue, setSearchValue] = React.useState(currentFilters.search)
-  const [isFilterSheetOpen, setIsFilterSheetOpen] = React.useState(false)
+  const [filterOpen, setFilterOpen] = React.useState(false)
 
-  // Debounce search to avoid excessive API calls
   const debouncedSearch = useDebounce(searchValue, 500)
 
-  // Update URL when debounced search changes
   const updateFilters = React.useCallback(
     (newFilters: Record<string, string>) => {
       const params = new URLSearchParams(searchParams.toString())
@@ -124,10 +127,16 @@ export function InventoryFilters({
       })
 
       params.delete("page")
-      router.push(`${pathname}?${params.toString()}`)
+
+      const query = params.toString()
+      router.push(query ? `${pathname}?${query}` : pathname)
     },
     [pathname, router, searchParams]
   )
+
+  React.useEffect(() => {
+    setSearchValue(currentFilters.search)
+  }, [currentFilters.search])
 
   React.useEffect(() => {
     if (debouncedSearch !== currentFilters.search) {
@@ -136,358 +145,272 @@ export function InventoryFilters({
   }, [currentFilters.search, debouncedSearch, updateFilters])
 
   const clearAllFilters = React.useCallback(() => {
-    const params = new URLSearchParams()
     setSearchValue("")
-    router.push(`${pathname}?${params.toString()}`)
+    router.push(pathname)
   }, [pathname, router])
 
-  const activeFiltersCount = [
-    currentFilters.search,
-    currentFilters.category !== "all" ? currentFilters.category : null,
-    currentFilters.stockLevel !== "all" ? currentFilters.stockLevel : null,
-  ].filter(Boolean).length
+  const activeFilterCount = [
+    currentFilters.stockLevel !== "all" ? 1 : 0,
+    currentFilters.category && currentFilters.category !== "all" ? 1 : 0,
+    currentFilters.order !== "asc" ? 1 : 0,
+  ].reduce((total, value) => total + value, 0)
 
-  const hasActiveFilters =
-    currentFilters.search ||
-    currentFilters.category ||
-    currentFilters.stockLevel !== "all"
+  const resultCountLabel =
+    totalCount === undefined
+      ? null
+      : replaceCount(
+          totalCount === 1
+            ? dictionary.resultsFound.singular
+            : dictionary.resultsFound.plural,
+          totalCount
+        )
 
   return (
-    <div className="space-y-3">
-      {/* Search Bar - Always visible, mobile optimized */}
-      <div className="relative">
-        <DynamicIcon
-          name="Search"
-          className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
-        />
-        <Input
-          placeholder={dictionary.searchPlaceholder}
-          value={searchValue}
-          onChange={(e) => setSearchValue(e.target.value)}
-          className="pl-10 pr-10 h-11 bg-background/80 backdrop-blur-sm border-border/50 rounded-xl text-base"
-        />
-        {searchValue && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 p-0 rounded-lg"
-            onClick={() => setSearchValue("")}
-          >
-            <DynamicIcon name="X" className="h-4 w-4" />
-          </Button>
-        )}
-      </div>
-
-      {/* Quick Sort Chips - Horizontal scroll on mobile */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide -mx-1 px-1">
-        <FilterChip
-          active={currentFilters.sort === "recommended"}
-          onClick={() => updateFilters({ sort: "recommended", order: "desc" })}
-          icon="Sparkles"
-          variant="trending"
-        >
-          {dictionary.sortOptions.recommended}
-        </FilterChip>
-
-        <FilterChip
-          active={currentFilters.sort === "name"}
-          onClick={() => updateFilters({ sort: "name", order: "asc" })}
-          icon="Type"
-        >
-          {dictionary.sortOptions.name}
-        </FilterChip>
-
-        <FilterChip
-          active={currentFilters.sort === "price"}
-          onClick={() => updateFilters({ sort: "price", order: "asc" })}
-          icon="DollarSign"
-        >
-          {dictionary.sortOptions.price}
-        </FilterChip>
-
-        <FilterChip
-          active={currentFilters.sort === "quantity"}
-          onClick={() => updateFilters({ sort: "quantity", order: "desc" })}
-          icon="Package"
-        >
-          {dictionary.sortOptions.quantity}
-        </FilterChip>
-
-        {/* More Filters Button */}
-        <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
-          <SheetTrigger asChild>
+    <div className="space-y-2">
+      <div className="flex flex-col gap-1.5">
+        <div className="rounded-xl border border-border/70 bg-card/95 p-1.5 shadow-[0_14px_40px_-24px_color-mix(in_oklab,var(--color-foreground)_22%,transparent)] backdrop-blur">
+          <div className="flex items-center gap-1.5 rounded-lg bg-background/80 px-3 py-1.5">
             <button
+              type="button"
+              className="flex min-w-0 flex-1 cursor-text items-center gap-2"
+              onClick={() => inputRef.current?.focus()}
+            >
+              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <input
+                ref={inputRef}
+                type="text"
+                placeholder={dictionary.searchPlaceholder}
+                value={searchValue}
+                onChange={(event) => setSearchValue(event.target.value)}
+                className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/90"
+              />
+            </button>
+
+            {searchValue ? (
+              <button
+                type="button"
+                onClick={() => setSearchValue("")}
+                aria-label={dictionary.clearSearch}
+                className="shrink-0 rounded-full p-0.5 text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+
+            <div className="hidden h-5 w-px shrink-0 bg-border sm:block" />
+
+            <div className="hidden items-center gap-1 sm:flex">
+              {SORT_FILTERS.map((filter) => {
+                const Icon = filter.icon
+                const isActive = currentFilters.sort === filter.id
+                return (
+                  <button
+                    key={filter.id}
+                    type="button"
+                    onClick={() =>
+                      updateFilters({ sort: filter.id, order: filter.order })
+                    }
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all",
+                      isActive
+                        ? "bg-foreground text-background"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    )}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{dictionary.sortOptions[filter.dictionaryKey]}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="hidden h-5 w-px shrink-0 bg-border sm:block" />
+
+            <button
+              type="button"
+              onClick={() => setFilterOpen((current) => !current)}
               className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-full border transition-all duration-200 whitespace-nowrap",
-                activeFiltersCount > 0
-                  ? "bg-primary/10 text-primary border-primary/30"
-                  : "bg-background text-muted-foreground border-border hover:border-primary/50"
+                "flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all",
+                filterOpen || activeFilterCount > 0
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >
-              <DynamicIcon name="SlidersHorizontal" className="h-3.5 w-3.5" />
-              Filters
-              {activeFiltersCount > 0 && (
-                <span className="ml-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
-                  {activeFiltersCount}
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">
+                {dictionary.filtersLabel}
+              </span>
+              {activeFilterCount > 0 ? (
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary-foreground text-[10px] font-bold leading-none text-primary">
+                  {activeFilterCount}
                 </span>
-              )}
+              ) : null}
             </button>
-          </SheetTrigger>
+          </div>
+        </div>
 
-          <SheetContent
-            side="bottom"
-            className="h-auto max-h-[85vh] rounded-t-2xl"
-          >
-            <SheetHeader className="pb-4">
-              <SheetTitle className="text-center">Filters</SheetTitle>
-            </SheetHeader>
-
-            <div className="space-y-6 pb-8">
-              {/* Stock Status Quick Filters */}
-              <div className="space-y-3">
-                <label className="text-sm font-medium text-foreground">
-                  {dictionary.stockStatusLabel}
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  <FilterChip
-                    active={
-                      !currentFilters.stockLevel ||
-                      currentFilters.stockLevel === "all"
-                    }
-                    onClick={() => updateFilters({ stockLevel: "all" })}
-                    icon="Package"
-                  >
-                    {dictionary.stockLevels.all}
-                  </FilterChip>
-                  <FilterChip
-                    active={currentFilters.stockLevel === "in-stock"}
-                    onClick={() => updateFilters({ stockLevel: "in-stock" })}
-                    icon="Check"
-                    variant="success"
-                  >
-                    {dictionary.stockLevels.inStock}
-                  </FilterChip>
-                  <FilterChip
-                    active={currentFilters.stockLevel === "low-stock"}
-                    onClick={() => updateFilters({ stockLevel: "low-stock" })}
-                    icon="TriangleAlert"
-                    variant="warning"
-                  >
-                    {dictionary.stockLevels.lowStock}
-                  </FilterChip>
-                  <FilterChip
-                    active={currentFilters.stockLevel === "out-of-stock"}
-                    onClick={() =>
-                      updateFilters({ stockLevel: "out-of-stock" })
-                    }
-                    icon="CircleX"
-                    variant="danger"
-                  >
-                    {dictionary.stockLevels.outOfStock}
-                  </FilterChip>
-                </div>
-              </div>
-
-              {/* Category Select */}
-              <div className="space-y-3">
-                <label className="text-sm font-medium text-foreground">
-                  {dictionary.categoryLabel}
-                </label>
-                <Select
-                  value={currentFilters.category || "all"}
-                  onValueChange={(value) => updateFilters({ category: value })}
-                >
-                  <SelectTrigger className="h-12 rounded-xl bg-muted/50 border-border/50">
-                    <SelectValue placeholder={dictionary.allCategories} />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl max-h-[300px]">
-                    <SelectItem value="all" className="rounded-lg">
-                      <div className="flex items-center gap-2">
-                        <DynamicIcon
-                          name="Grid3x3"
-                          className="h-4 w-4 text-muted-foreground"
-                        />
-                        {dictionary.allCategories}
-                      </div>
-                    </SelectItem>
-                    {categories.map((category) => (
-                      <SelectItem
-                        key={category.id}
-                        value={category.slug}
-                        className="rounded-lg"
-                      >
-                        <div className="flex items-center gap-2">
-                          <DynamicIcon
-                            name="Tag"
-                            className="h-4 w-4 text-primary"
-                          />
-                          {category.name}
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Sort Order */}
-              <div className="space-y-3">
-                <label className="text-sm font-medium text-foreground">
-                  {dictionary.orderLabel}
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    variant={
-                      currentFilters.order === "asc" ? "default" : "outline"
-                    }
-                    className="h-12 rounded-xl"
-                    onClick={() => updateFilters({ order: "asc" })}
-                  >
-                    <DynamicIcon name="ArrowUp" className="h-4 w-4 mr-2" />
-                    {dictionary.orderOptions.asc}
-                  </Button>
-                  <Button
-                    variant={
-                      currentFilters.order === "desc" ? "default" : "outline"
-                    }
-                    className="h-12 rounded-xl"
-                    onClick={() => updateFilters({ order: "desc" })}
-                  >
-                    <DynamicIcon name="ArrowDown" className="h-4 w-4 mr-2" />
-                    {dictionary.orderOptions.desc}
-                  </Button>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex gap-3 pt-4">
-                {hasActiveFilters && (
-                  <Button
-                    variant="outline"
-                    className="flex-1 h-12 rounded-xl"
-                    onClick={() => {
-                      clearAllFilters()
-                      setIsFilterSheetOpen(false)
-                    }}
-                  >
-                    <DynamicIcon name="RotateCcw" className="h-4 w-4 mr-2" />
-                    {dictionary.resetFilters}
-                  </Button>
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:hidden scrollbar-hide">
+          {SORT_FILTERS.map((filter) => {
+            const Icon = filter.icon
+            const isActive = currentFilters.sort === filter.id
+            return (
+              <button
+                key={filter.id}
+                type="button"
+                onClick={() =>
+                  updateFilters({ sort: filter.id, order: filter.order })
+                }
+                className={cn(
+                  "flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-all",
+                  isActive
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border bg-card text-muted-foreground"
                 )}
-                <Button
-                  className="flex-1 h-12 rounded-xl"
-                  onClick={() => setIsFilterSheetOpen(false)}
-                >
-                  <DynamicIcon name="Check" className="h-4 w-4 mr-2" />
-                  Apply
-                </Button>
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{dictionary.sortOptions[filter.dictionaryKey]}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {filterOpen ? (
+        <div className="overflow-hidden rounded-xl border border-border/70 bg-card shadow-[0_18px_48px_-28px_color-mix(in_oklab,var(--color-foreground)_22%,transparent)]">
+          <div className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="flex flex-col gap-3 p-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                {dictionary.stockStatusLabel}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {STOCK_OPTIONS.map((option) => {
+                  const Icon = option.icon
+                  const isActive = currentFilters.stockLevel === option.id
+
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => updateFilters({ stockLevel: option.id })}
+                      className={cn(
+                        "flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all",
+                        isActive
+                          ? "border-foreground bg-foreground text-background"
+                          : "border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+                      )}
+                    >
+                      <Icon
+                        className={cn(
+                          "h-3.5 w-3.5",
+                          !isActive && option.colorClassName
+                        )}
+                      />
+                      <span>
+                        {dictionary.stockLevels[option.dictionaryKey]}
+                      </span>
+                    </button>
+                  )
+                })}
               </div>
             </div>
-          </SheetContent>
-        </Sheet>
-      </div>
 
-      {/* Active Filters Pills */}
-      {hasActiveFilters && (
-        <div className="flex flex-wrap items-center gap-2">
-          {currentFilters.search && (
-            <Badge
-              variant="secondary"
-              className="rounded-full pl-2 pr-1 py-1 gap-1 bg-primary/10 text-primary border-0"
+            <div className="flex flex-col gap-3 p-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                {dictionary.categoryLabel}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => updateFilters({ category: "all" })}
+                  className={cn(
+                    "rounded-lg border px-3 py-1.5 text-xs font-medium transition-all",
+                    !currentFilters.category ||
+                      currentFilters.category === "all"
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+                  )}
+                >
+                  {dictionary.allCategories}
+                </button>
+                {categories.map((category) => {
+                  const isActive = currentFilters.category === category.slug
+
+                  return (
+                    <button
+                      key={category.id}
+                      type="button"
+                      onClick={() => updateFilters({ category: category.slug })}
+                      className={cn(
+                        "rounded-lg border px-3 py-1.5 text-xs font-medium transition-all",
+                        isActive
+                          ? "border-foreground bg-foreground text-background"
+                          : "border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+                      )}
+                    >
+                      {category.name}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3 p-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                {dictionary.orderLabel}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => updateFilters({ order: "asc" })}
+                  className={cn(
+                    "flex flex-1 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-all",
+                    currentFilters.order === "asc"
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+                  )}
+                >
+                  <ArrowUpAZ className="h-3.5 w-3.5" />
+                  {dictionary.orderOptions.asc}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateFilters({ order: "desc" })}
+                  className={cn(
+                    "flex flex-1 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-all",
+                    currentFilters.order === "desc"
+                      ? "border-foreground bg-foreground text-background"
+                      : "border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+                  )}
+                >
+                  <ArrowDownAZ className="h-3.5 w-3.5" />
+                  {dictionary.orderOptions.desc}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-border bg-muted/40 px-3 py-2">
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="text-xs text-muted-foreground transition-colors hover:text-foreground hover:underline"
             >
-              <DynamicIcon name="Search" className="h-3 w-3" />
-              <span className="max-w-[100px] truncate">
-                &quot;{currentFilters.search}&quot;
-              </span>
-              <button
-                onClick={() => {
-                  setSearchValue("")
-                  updateFilters({ search: "" })
-                }}
-                className="ml-1 p-0.5 rounded-full hover:bg-primary/20"
-              >
-                <DynamicIcon name="X" className="h-3 w-3" />
-              </button>
-            </Badge>
-          )}
-
-          {currentFilters.category && currentFilters.category !== "all" && (
-            <Badge
-              variant="secondary"
-              className="rounded-full pl-2 pr-1 py-1 gap-1 bg-blue-500/10 text-blue-600 dark:text-blue-400 border-0"
+              {dictionary.resetFilters}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterOpen(false)}
+              className="rounded-lg bg-foreground px-4 py-1.5 text-xs font-semibold text-background transition-opacity hover:opacity-90"
             >
-              <DynamicIcon name="Tag" className="h-3 w-3" />
-              <span className="max-w-[100px] truncate">
-                {categories.find((c) => c.slug === currentFilters.category)
-                  ?.name || currentFilters.category}
-              </span>
-              <button
-                onClick={() => updateFilters({ category: "all" })}
-                className="ml-1 p-0.5 rounded-full hover:bg-blue-500/20"
-              >
-                <DynamicIcon name="X" className="h-3 w-3" />
-              </button>
-            </Badge>
-          )}
-
-          {currentFilters.stockLevel && currentFilters.stockLevel !== "all" && (
-            <Badge
-              variant="secondary"
-              className={cn(
-                "rounded-full pl-2 pr-1 py-1 gap-1 border-0",
-                currentFilters.stockLevel === "in-stock" &&
-                  "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-                currentFilters.stockLevel === "low-stock" &&
-                  "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-                currentFilters.stockLevel === "out-of-stock" &&
-                  "bg-red-500/10 text-red-600 dark:text-red-400"
-              )}
-            >
-              <DynamicIcon
-                name={
-                  currentFilters.stockLevel === "in-stock"
-                    ? "Check"
-                    : currentFilters.stockLevel === "low-stock"
-                      ? "TriangleAlert"
-                      : "CircleX"
-                }
-                className="h-3 w-3"
-              />
-              <span>
-                {
-                  dictionary.stockLevels[
-                    currentFilters.stockLevel === "in-stock"
-                      ? "inStock"
-                      : currentFilters.stockLevel === "low-stock"
-                        ? "lowStock"
-                        : "outOfStock"
-                  ]
-                }
-              </span>
-              <button
-                onClick={() => updateFilters({ stockLevel: "all" })}
-                className="ml-1 p-0.5 rounded-full hover:bg-current/20"
-              >
-                <DynamicIcon name="X" className="h-3 w-3" />
-              </button>
-            </Badge>
-          )}
-
-          {/* Clear all button */}
-          <button
-            onClick={clearAllFilters}
-            className="text-xs text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
-          >
-            Clear all
-          </button>
+              {dictionary.applyFilters}
+            </button>
+          </div>
         </div>
-      )}
+      ) : null}
 
-      {/* Results count - subtle */}
-      {totalCount !== undefined && (
-        <p className="text-xs text-muted-foreground">
-          {totalCount} {totalCount === 1 ? "product" : "products"} found
-        </p>
-      )}
+      {resultCountLabel ? (
+        <p className="px-1 text-xs text-muted-foreground">{resultCountLabel}</p>
+      ) : null}
     </div>
   )
 }

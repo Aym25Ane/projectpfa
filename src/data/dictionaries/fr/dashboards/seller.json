@@ -287,6 +287,9 @@
       "filters": {
         "searchPlaceholder": "Rechercher des produits, codes ou catégories...",
         "activeFiltersCount": "{count} filtres actifs",
+        "filtersLabel": "Filtres",
+        "applyFilters": "Appliquer",
+        "clearSearch": "Effacer la recherche",
         "categoryLabel": "Catégorie",
         "allCategories": "Toutes les catégories",
         "stockStatusLabel": "Statut du stock",
@@ -310,6 +313,10 @@
         "orderOptions": {
           "asc": "Croissant",
           "desc": "Décroissant"
+        },
+        "resultsFound": {
+          "singular": "{count} produit trouvé",
+          "plural": "{count} produits trouvés"
         }
       },
       "productCard": {

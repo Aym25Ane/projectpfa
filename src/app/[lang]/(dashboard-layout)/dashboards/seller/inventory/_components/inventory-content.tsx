@@ -195,7 +195,6 @@ export function InventoryContent({
         currentFilters={currentFilters}
         totalCount={pagination.total}
         dictionary={dictionary.filters}
-        locale={locale}
       />
 
       {isLoading ? (

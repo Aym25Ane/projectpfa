@@ -287,6 +287,9 @@
       "filters": {
         "searchPlaceholder": "Search products, codes, or categories...",
         "activeFiltersCount": "{count} active filters",
+        "filtersLabel": "Filters",
+        "applyFilters": "Apply",
+        "clearSearch": "Clear search",
         "categoryLabel": "Category",
         "allCategories": "All Categories",
         "stockStatusLabel": "Stock Status",
@@ -310,6 +313,10 @@
         "orderOptions": {
           "asc": "Ascending",
           "desc": "Descending"
+        },
+        "resultsFound": {
+          "singular": "{count} product found",
+          "plural": "{count} products found"
         }
       },
       "productCard": {

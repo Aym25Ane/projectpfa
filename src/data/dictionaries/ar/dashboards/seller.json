@@ -287,6 +287,9 @@
       "filters": {
         "searchPlaceholder": "ابحث عن المنتجات أو الرموز أو الفئات...",
         "activeFiltersCount": "{count} فلاتر نشطة",
+        "filtersLabel": "الفلاتر",
+        "applyFilters": "تطبيق",
+        "clearSearch": "مسح البحث",
         "categoryLabel": "الفئة",
         "allCategories": "جميع الفئات",
         "stockStatusLabel": "حالة المخزون",
@@ -310,6 +313,10 @@
         "orderOptions": {
           "asc": "تصاعدي",
           "desc": "تنازلي"
+        },
+        "resultsFound": {
+          "singular": "تم العثور على {count} منتج",
+          "plural": "تم العثور على {count} منتجات"
         }
       },
       "productCard": {

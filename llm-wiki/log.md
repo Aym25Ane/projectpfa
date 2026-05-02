@@ -1868,3 +1868,25 @@
   - `llm-wiki/seller-content-hub-routing-and-banners.md`
 - Validation:
   - `pnpm exec tsc --noEmit` ✅
+
+## [2026-05-03] feat | Refresh seller inventory search and filter surface
+
+- Reworked seller inventory list filters to use a compact inline toolbar instead of the previous sheet-first presentation:
+  - integrated search, desktop sort pills, and filter toggle in one primary bar,
+  - added a dedicated mobile sort-pill row,
+  - replaced the old bottom-sheet filter flow with an inline expanding filter panel.
+- Preserved the existing seller inventory query behavior:
+  - debounced `search`,
+  - URL-driven `category`, `stockLevel`, `sort`, and `order`,
+  - page reset on filter changes,
+  - unchanged product loading and infinite-scroll flow.
+- Localized the new filter copy in seller inventory dictionaries for `en`, `fr`, and `ar`, including filter labels, search-clear label, apply action, and result-count text.
+- Updated canonical paths:
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/inventory/_components/inventory-filters.tsx`
+  - `src/data/dictionaries/en/dashboards/seller.json`
+  - `src/data/dictionaries/fr/dashboards/seller.json`
+  - `src/data/dictionaries/ar/dashboards/seller.json`
+- Updated wiki memory:
+  - `llm-wiki/seller-inventory-filter-surface.md`
+- Validation:
+  - `pnpm exec tsc --noEmit` ✅
