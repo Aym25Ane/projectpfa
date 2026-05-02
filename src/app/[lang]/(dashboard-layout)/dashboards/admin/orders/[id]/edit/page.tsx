@@ -65,6 +65,7 @@ export default async function EditOrderPage(props: EditOrderPageProps) {
           editDictionary={editDictionary}
           splitOrderEdit={{
             splitGroupId: splitGroupData.splitGroupId,
+            sellerId: splitGroupData.sellerId,
             sourceOrderId: splitGroupData.sourceOrderId,
             sourceOrderNumber: splitGroupData.sourceOrderNumber,
             orderCount: splitGroupData.orderCount,

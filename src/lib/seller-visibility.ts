@@ -111,6 +111,14 @@ export async function loadSellerVisibilityContext(
   // Get effective seller ID (handles team members)
   const effectiveSellerId = await getEffectiveSellerId(userId)
 
+  return loadSellerVisibilityContextBySellerId(effectiveSellerId)
+}
+
+export async function loadSellerVisibilityContextBySellerId(
+  sellerId: string
+): Promise<SellerVisibilityContext> {
+  const effectiveSellerId = sellerId
+
   const user = await db.user.findUnique({
     where: { id: effectiveSellerId },
     select: {

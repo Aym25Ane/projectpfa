@@ -841,6 +841,7 @@
           "metrics": {
             "totalItems": "إجمالي العناصر",
             "available": "متاح",
+            "price": "السعر",
             "reserved": "محجوز",
             "variantsLabel": "الأنواع",
             "variants": {

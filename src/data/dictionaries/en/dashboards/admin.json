@@ -1884,6 +1884,7 @@
           "metrics": {
             "totalItems": "Total Items",
             "available": "Available",
+            "price": "Price",
             "reserved": "Reserved",
             "variantsLabel": "Variants",
             "variants": {

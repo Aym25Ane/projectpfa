@@ -92,6 +92,7 @@ export default async function WarehouseEditOrderPage(props: EditOrderPageProps) 
           editDictionary={editDictionary}
           splitOrderEdit={{
             splitGroupId: splitGroupData.splitGroupId,
+            sellerId: splitGroupData.sellerId,
             sourceOrderId: splitGroupData.sourceOrderId,
             sourceOrderNumber: splitGroupData.sourceOrderNumber,
             orderCount: splitGroupData.orderCount,

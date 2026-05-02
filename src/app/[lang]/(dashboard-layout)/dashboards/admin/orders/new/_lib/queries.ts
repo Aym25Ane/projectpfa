@@ -13,9 +13,12 @@ import type {
 import { requirePermission } from "@/lib/authorize"
 import { evaluateForceConfirmRisk } from "@/lib/order-risk/engine"
 import { db } from "@/lib/prisma"
+import { getEffectiveSellerId } from "@/lib/data-scope"
+import { hasPermission } from "@/lib/rbac"
 import {
   buildProductVisibilityWhere,
   loadSellerVisibilityContext,
+  loadSellerVisibilityContextBySellerId,
 } from "@/lib/seller-visibility"
 
 // Get warehouses available for order creation
@@ -723,6 +726,7 @@ export async function getCanonicalCitiesForOrder(input?: {
 }
 
 export async function getSellerRoutableProductsForOrder(params: {
+  sellerId?: string
   search?: string
   category?: string
   page?: number
@@ -735,7 +739,27 @@ export async function getSellerRoutableProductsForOrder(params: {
     throw new Error("Unauthorized")
   }
 
-  const sellerContext = await loadSellerVisibilityContext(session.user.id)
+  const actorSellerId = await getEffectiveSellerId(session.user.id)
+  const requestedSellerId = params.sellerId?.trim()
+  const targetSellerId =
+    requestedSellerId && requestedSellerId.length > 0
+      ? requestedSellerId
+      : actorSellerId
+
+  if (targetSellerId !== actorSellerId) {
+    const isAdminOrWarehouse =
+      (await hasPermission(session.user.id, "dashboard:admin:access")) ||
+      (await hasPermission(session.user.id, "dashboard:warehouse:access"))
+
+    if (!isAdminOrWarehouse) {
+      throw new Error("Unauthorized seller context")
+    }
+  }
+
+  const sellerContext =
+    targetSellerId === actorSellerId
+      ? await loadSellerVisibilityContext(session.user.id)
+      : await loadSellerVisibilityContextBySellerId(targetSellerId)
 
   const search = params.search?.trim()
   const category = params.category?.trim()

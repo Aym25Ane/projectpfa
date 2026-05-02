@@ -23,6 +23,7 @@ export function SellerSplitOrderEdit({
       editDictionary={editDictionary}
       splitOrderEdit={{
         splitGroupId: groupData.splitGroupId,
+        sellerId: groupData.sellerId,
         sourceOrderId: groupData.sourceOrderId,
         sourceOrderNumber: groupData.sourceOrderNumber,
         orderCount: groupData.orderCount,

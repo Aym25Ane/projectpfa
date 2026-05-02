@@ -23,6 +23,8 @@ This page documents how seller dashboard order creation currently works and whic
 - Warehouse selector is removed from seller create/edit split-group UX.
 - Customer form, product grid/dialog, cart table, and notes reuse admin order creation components from `admin/orders/new/_components/*`.
 - Seller computes local UI totals/profit, resolves city + route after cart composition, then submits through shared admin actions.
+- Product selection cards now surface the effective product selling price directly in the grid. In seller-scoped flows, that price comes from seller-specific pricing when configured; in admin/warehouse edit flows for a seller-owned order, the grid now reuses the same seller visibility/pricing query instead of falling back to base product pricing (`src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/new/_lib/queries.ts`, `src/app/[lang]/(dashboard-layout)/dashboards/seller/orders/new/_components/seller-order-creation.tsx`).
+- Split-order edit bootstrap now preserves the original confirmation state from the anchor order across both initial customer-form hydration and the follow-up automatic customer lookup. Confirmed orders stay checked on entry instead of being silently cleared by passive customer-info refreshes, and force-confirmed orders stay in force-confirm mode unless current risk evaluation explicitly overrides them (`src/app/[lang]/(dashboard-layout)/dashboards/seller/orders/new/_components/seller-order-creation.tsx`).
 
 ## Customer + City + Delivery Fee Resolution
 

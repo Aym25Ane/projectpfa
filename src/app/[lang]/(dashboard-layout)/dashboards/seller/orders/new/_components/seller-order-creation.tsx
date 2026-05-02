@@ -98,6 +98,7 @@ type OrderEditDictionary = SellerOrderEditDictionary | AdminOrderEditDictionary
 
 export interface SellerSplitOrderEditConfig {
   splitGroupId: string
+  sellerId: string
   sourceOrderId: number
   sourceOrderNumber: string
   orderCount: number
@@ -302,6 +303,7 @@ export function SellerOrderCreation({
   const productsRef = React.useRef<HTMLDivElement>(null)
   const postCitySectionRef = React.useRef<HTMLElement>(null)
   const hasInitializedSplitEditStatusRef = React.useRef(false)
+  const initialSplitEditStatus = splitOrderEdit?.initialStatus ?? null
   const customerFormInitialDataRef = React.useRef<CustomerInfo | null>(
     splitOrderEdit
       ? {
@@ -483,14 +485,18 @@ export function SellerOrderCreation({
       }
 
       try {
-        const result = isAdmin
-          ? await getAdminRoutableProductsForOrder({
+        const shouldUseSellerScopedProducts =
+          !isAdmin || Boolean(splitOrderEdit?.sellerId)
+
+        const result = shouldUseSellerScopedProducts
+          ? await getSellerRoutableProductsForOrder({
+              sellerId: splitOrderEdit?.sellerId,
               search: debouncedProductSearch,
               category: selectedCategory,
               page: productPage,
               limit: 4,
             })
-          : await getSellerRoutableProductsForOrder({
+          : await getAdminRoutableProductsForOrder({
               search: debouncedProductSearch,
               category: selectedCategory,
               page: productPage,
@@ -539,7 +545,14 @@ export function SellerOrderCreation({
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canShowProducts, debouncedProductSearch, selectedCategory, productPage])
+  }, [
+    canShowProducts,
+    debouncedProductSearch,
+    selectedCategory,
+    productPage,
+    isAdmin,
+    splitOrderEdit?.sellerId,
+  ])
 
   const handleBaseCustomerInfoComplete = React.useCallback(
     (info: CustomerInfo) => {
@@ -561,12 +574,26 @@ export function SellerOrderCreation({
         info.riskReasons ?? baseCustomerInfo?.riskReasons ?? []
 
       const isForce = effectiveRiskDecision === "FORCE_CONFIRMED"
-      setHasForceConfirmRisk(isForce)
+      const shouldPreserveForceStatus =
+        isSplitEditMode && initialSplitEditStatus === "FORCE_CONFIRMED"
+      setHasForceConfirmRisk(isForce || shouldPreserveForceStatus)
       setForceReasons(effectiveRiskReasons)
 
       if (isSplitEditMode && !hasInitializedSplitEditStatusRef.current) {
         hasInitializedSplitEditStatusRef.current = true
 
+        if (isForce || shouldPreserveForceStatus) {
+          setUseForceConfirmed(true)
+          setIsConfirmed(false)
+        } else {
+          setUseForceConfirmed(false)
+          setIsConfirmed(initialSplitEditStatus === "CONFIRMED")
+        }
+
+        return
+      }
+
+      if (isSplitEditMode) {
         if (isForce) {
           setUseForceConfirmed(true)
           setIsConfirmed(false)
@@ -581,6 +608,7 @@ export function SellerOrderCreation({
     [
       baseCustomerInfo?.riskDecision,
       baseCustomerInfo?.riskReasons,
+      initialSplitEditStatus,
       isSplitEditMode,
     ]
   )
@@ -1700,6 +1728,16 @@ export function SellerOrderCreation({
                               <p className="text-xs text-muted-foreground">
                                 {product.code}
                               </p>
+                            </div>
+
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-muted-foreground">
+                                {productSelectionDictionary?.metrics?.price ??
+                                  "Price"}
+                              </span>
+                              <span className="font-semibold">
+                                {formatAmount(product.sellingPrice)}
+                              </span>
                             </div>
 
                             <Button

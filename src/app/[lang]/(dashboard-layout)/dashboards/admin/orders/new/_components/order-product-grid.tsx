@@ -15,6 +15,7 @@ import {
 import type { LocaleType, SellerDashboardDictionary } from "@/types"
 import type { OrderCartItem, ProductStockForOrder } from "../types"
 
+import { formatCurrency } from "@/lib/utils"
 import { useDebounce } from "@/hooks/use-debounce"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -155,6 +156,13 @@ export function OrderProductGrid({
   const formatNumber = (num: number) => {
     return new Intl.NumberFormat(resolvedLocale).format(num)
   }
+
+  const formatPrice = (value: number) =>
+    formatCurrency(value, {
+      locale: resolvedLocale,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
 
   const getStockStatus = (product: ProductStockForOrder) => {
     if (product.totalQuantity === 0) {
@@ -324,6 +332,15 @@ export function OrderProductGrid({
                       <p className="text-xs text-muted-foreground">
                         {product.code}
                       </p>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">
+                        {metricsDictionary?.price ?? "Price"}
+                      </span>
+                      <span className="font-semibold">
+                        {formatPrice(product.sellingPrice)}
+                      </span>
                     </div>
 
                     <div className="flex items-center justify-between text-xs">

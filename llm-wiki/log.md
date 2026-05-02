@@ -1803,6 +1803,8 @@
   - seller lookup/order-number prefix now uses the original order seller,
   - notifications target the original seller,
   - split-group creator lineage is preserved across replacement edits.
+- Added effective selling-price display to shared order product cards and routed admin/warehouse edit product loading through seller-scoped visibility/pricing when editing seller-owned orders, so special seller prices and product visibility match the seller-facing flow.
+- Preserved the original confirmed/force-confirmed checkbox state when opening split-order edit, so neither initial customer-info hydration nor the follow-up automatic customer lookup silently clears confirmation on already confirmed orders.
 - Updated split-order edit preload data to carry per-warehouse stock credits/original warehouse IDs for accurate preview-time stock behavior.
 - Updated wiki memory:
   - `llm-wiki/seller-order-creation-flow.md`
