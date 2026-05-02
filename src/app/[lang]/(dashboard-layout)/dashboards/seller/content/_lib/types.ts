@@ -30,3 +30,49 @@ export type SellerContentBanner = {
   priority: number
   createdAt: Date
 }
+
+export type SellerContentHubDictionary = {
+  locale: string
+  pageTitle: string
+  pageDescription: string
+  banner: {
+    featured: string
+    regionLabel: string
+    goToBanner: string
+    previous: string
+    next: string
+  }
+  filters: {
+    searchPlaceholder: string
+    unreadOnly: string
+    all: string
+    announcements: string
+    educational: string
+    videos: string
+  }
+  feed: {
+    pinned: string
+    latest: string
+    emptyTitle: string
+    emptyDescription: string
+  }
+  detail: {
+    title: string
+    back: string
+    close: string
+    noBody: string
+  }
+  labels: {
+    announcement: string
+    educational: string
+    video: string
+    content: string
+    pinned: string
+    unread: string
+    today: string
+    yesterday: string
+    daysAgo: string
+    weeksAgo: string
+    unknownAuthor: string
+  }
+}

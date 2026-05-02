@@ -1,5 +1,7 @@
 export { ContentCard } from "./content-card"
 export { ContentBanners } from "./content-banners"
+export { ContentDetailSheet } from "./content-detail-sheet"
 export { ContentFeed } from "./content-feed"
 export { ContentFeedFilters } from "./content-feed-filters"
+export { ContentHubClient } from "./content-hub-client"
 export { ContentDetailView } from "./content-detail-view"

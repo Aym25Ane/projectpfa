@@ -2432,6 +2432,51 @@
           "title": "No assets found"
         }
       }
+    },
+    "contentHub": {
+      "locale": "fr",
+      "pageTitle": "Centre de contenu",
+      "pageDescription": "Annonces, articles éducatifs et tutoriels vidéo de la plateforme.",
+      "banner": {
+        "featured": "À la une",
+        "regionLabel": "Bannières du centre de contenu",
+        "goToBanner": "Aller à la bannière",
+        "previous": "Bannière précédente",
+        "next": "Bannière suivante"
+      },
+      "filters": {
+        "searchPlaceholder": "Rechercher des mises à jour, tutoriels...",
+        "unreadOnly": "Non lus uniquement",
+        "all": "Tous",
+        "announcements": "Annonces",
+        "educational": "Éducatif",
+        "videos": "Vidéos"
+      },
+      "feed": {
+        "pinned": "Épinglés",
+        "latest": "Récents",
+        "emptyTitle": "Aucun contenu trouvé",
+        "emptyDescription": "Essayez une autre recherche, changez de type ou désactivez le filtre non lus."
+      },
+      "detail": {
+        "title": "Détails du contenu",
+        "back": "Retour",
+        "close": "Fermer les détails",
+        "noBody": "Aucun contenu détaillé n'est encore disponible pour cet élément."
+      },
+      "labels": {
+        "announcement": "Annonce",
+        "educational": "Éducatif",
+        "video": "Vidéo",
+        "content": "Contenu",
+        "pinned": "Épinglé",
+        "unread": "Non lu",
+        "today": "Aujourd'hui",
+        "yesterday": "Hier",
+        "daysAgo": "il y a {count} j",
+        "weeksAgo": "il y a {count} sem",
+        "unknownAuthor": "Inconnu"
+      }
     }
   }
 }

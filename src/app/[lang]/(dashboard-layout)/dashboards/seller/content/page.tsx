@@ -2,24 +2,46 @@ import * as React from "react"
 
 import type { Metadata } from "next"
 
-import { Shell } from "@/components/shell"
-import { ContentFeed, ContentFeedFilters } from "./_components"
-import { getSellerContentBanners, getSellerContentFeed } from "./_lib/queries"
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 
-export const metadata: Metadata = {
-  title: "Content Hub",
-  description:
-    "Announcements, educational posts, and video tutorials from the platform.",
+import { Shell } from "@/components/shell"
+import { ContentHubClient } from "./_components"
+import {
+  getSellerContentBanners,
+  getSellerContentById,
+  getSellerContentFeed,
+} from "./_lib/queries"
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string }>
+}): Promise<Metadata> {
+  const { lang } = await params
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+
+  return {
+    title: dictionary.sellerDashboard.contentHub.pageTitle,
+    description: dictionary.sellerDashboard.contentHub.pageDescription,
+  }
 }
 
 interface SellerContentPageProps {
+  params: Promise<{ lang: string }>
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
 export default async function SellerContentPage({
+  params,
   searchParams,
 }: SellerContentPageProps) {
-  const resolvedSearchParams = await searchParams
+  const [{ lang }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ])
+  const locale = resolveLocaleParam(lang)
   const type =
     typeof resolvedSearchParams.type === "string"
       ? resolvedSearchParams.type
@@ -28,25 +50,27 @@ export default async function SellerContentPage({
     typeof resolvedSearchParams.q === "string"
       ? resolvedSearchParams.q
       : undefined
+  const contentId =
+    typeof resolvedSearchParams.content === "string"
+      ? resolvedSearchParams.content
+      : undefined
   const unreadOnly = resolvedSearchParams.unread === "true"
 
-  const [banners, items] = await Promise.all([
+  const [dictionary, banners, items, selectedContent] = await Promise.all([
+    getDictionary(locale),
     getSellerContentBanners(),
     getSellerContentFeed({ type, search, unreadOnly }),
+    contentId ? getSellerContentById(contentId) : Promise.resolve(null),
   ])
 
   return (
-    <Shell className="mx-auto w-full max-w-4xl gap-4 p-2 sm:gap-5 sm:p-4">
-      <div className="space-y-1">
-        <h1 className="text-xl font-semibold tracking-tight">Content Hub</h1>
-        <p className="text-xs text-muted-foreground">
-          Announcements, tutorials, and updates from the platform.
-        </p>
-      </div>
-
-      <ContentFeedFilters />
-
-      <ContentFeed banners={banners} items={items} />
+    <Shell className="mx-auto w-full max-w-none gap-4 py-8 sm:py-10">
+      <ContentHubClient
+        dictionary={dictionary.sellerDashboard.contentHub}
+        banners={banners}
+        items={items}
+        initialSelectedContent={selectedContent}
+      />
     </Shell>
   )
 }

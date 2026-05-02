@@ -1,7 +1,9 @@
 {
   "navigation": {
     "marketingAssets": "Marketing Assets",
+    "marketing": "Marketing",
     "dashboards": "Dashboards",
+    "updates": "Updates",
     "analytics": "Analytics",
     "crm": "CRM",
     "ecommerce": "eCommerce",

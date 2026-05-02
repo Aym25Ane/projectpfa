@@ -1,7 +1,9 @@
 {
   "navigation": {
     "marketingAssets": "Actifs Marketing",
+    "marketing": "Marketing",
     "dashboards": "Tableaux de bord",
+    "updates": "Actualités",
     "analytics": "Analytique",
     "crm": "CRM",
     "ecommerce": "Commerce électronique",

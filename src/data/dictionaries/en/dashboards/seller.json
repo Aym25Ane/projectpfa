@@ -2445,6 +2445,51 @@
           "title": "No assets found"
         }
       }
+    },
+    "contentHub": {
+      "locale": "en",
+      "pageTitle": "Content Hub",
+      "pageDescription": "Announcements, educational posts, and video tutorials from the platform.",
+      "banner": {
+        "featured": "Featured",
+        "regionLabel": "Content hub banners",
+        "goToBanner": "Go to banner",
+        "previous": "Previous banner",
+        "next": "Next banner"
+      },
+      "filters": {
+        "searchPlaceholder": "Search updates, tutorials...",
+        "unreadOnly": "Unread only",
+        "all": "All",
+        "announcements": "Announcements",
+        "educational": "Educational",
+        "videos": "Videos"
+      },
+      "feed": {
+        "pinned": "Pinned",
+        "latest": "Latest",
+        "emptyTitle": "No content found",
+        "emptyDescription": "Try a different search, switch the type tab, or clear unread-only."
+      },
+      "detail": {
+        "title": "Content details",
+        "back": "Back",
+        "close": "Close details",
+        "noBody": "No detailed body is available for this content yet."
+      },
+      "labels": {
+        "announcement": "Announcement",
+        "educational": "Educational",
+        "video": "Video",
+        "content": "Content",
+        "pinned": "Pinned",
+        "unread": "Unread",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "daysAgo": "{count}d ago",
+        "weeksAgo": "{count}w ago",
+        "unknownAuthor": "Unknown"
+      }
     }
   }
 }

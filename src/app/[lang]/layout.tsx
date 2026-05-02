@@ -1,4 +1,4 @@
-import { Cairo, Lato } from "next/font/google"
+import { Cairo, Fraunces, Lato } from "next/font/google"
 import { auth } from "@/auth"
 
 import { i18n } from "@/configs/i18n"
@@ -114,6 +114,13 @@ const cairoFont = Cairo({
   variable: "--font-cairo",
 })
 
+const frauncesFont = Fraunces({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal"],
+  variable: "--font-fraunces",
+})
+
 export default async function RootLayout({
   children,
   params,
@@ -134,7 +141,8 @@ export default async function RootLayout({
           "[&:lang(en)]:font-lato [&:lang(ar)]:font-cairo", // Set font styles based on the language
           "bg-background text-foreground antialiased overscroll-none", // Set background, text, , anti-aliasing styles, and overscroll behavior
           latoFont.variable, // Include Lato font variable
-          cairoFont.variable // Include Cairo font variable
+          cairoFont.variable, // Include Cairo font variable
+          frauncesFont.variable
         )}
       >
         <NextSSRPlugin

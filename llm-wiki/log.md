@@ -1,5 +1,23 @@
 # LLM Wiki Log
 
+## [2026-05-02] feature | Port seller content hub to Lovable design system
+
+- Reworked seller `/dashboards/seller/content` to match the provided `../seller-hub` Lovable layout while keeping the existing Next.js server data flow, admin-authored content, banner carousel data, query-param filters, and read-receipt behavior intact.
+- Replaced the previous dark custom seller hub treatment with:
+  - editorial workspace header and summary chips,
+  - Lovable-style themed banner carousel,
+  - sticky compact filter bar,
+  - neutral row-based feed cards with generated/tinted covers,
+  - shared detail article used by both the in-page sheet and direct detail route.
+- Added Fraunces as a display font plus reusable content-hub presentation helpers and cover/tone CSS primitives.
+- Updated seller content hub wiki notes to reflect the Lovable-aligned design layer.
+- Canonical code paths:
+  - `src/app/[lang]/layout.tsx`
+  - `src/app/globals.css`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/page.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_lib/presentation.ts`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_components/*`
+
 ## [2026-05-01] feature | Add seller-scoped customers CRM page
 
 - Added seller `/dashboards/seller/customers` as a dedicated CRM-style page instead of reusing the shared admin/warehouse customers table.
@@ -1811,3 +1829,42 @@
 - Validation:
   - `pnpm test:unit tests/unit/fulfillment-routing.test.ts tests/unit/fulfillment-split-routing.test.ts` ✅
   - `pnpm typecheck` ✅
+
+## [2026-05-02] feat | Refine seller content hub banner parity and localize seller copy
+
+- Removed the seller content hub summary header so the page opens directly into the Lovable-style banner and feed layout.
+- Refined the seller banner presentation to better match the Lovable reference:
+  - moved slide controls inside the banner surface to remove the white gutter below the carousel,
+  - strengthened the decorative grid overlay,
+  - kept the banner stretched across the seller page width with minimal shell spacing.
+- Localized seller content hub metadata and UI copy through `sellerDashboard.contentHub` dictionaries for `en`, `fr`, and `ar`, including filter labels, feed sections, banner control labels, detail actions, unread state, and relative date text.
+- Preserved locale when leaving the standalone seller content detail page back to the seller content hub.
+- Updated visual and routing paths:
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/page.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/[id]/page.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_components/content-banners.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_components/content-card.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_components/content-detail-article.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_components/content-detail-sheet.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_components/content-detail-view.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_lib/presentation.ts`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_lib/types.ts`
+  - `src/data/dictionaries/en/dashboards/seller.json`
+  - `src/data/dictionaries/fr/dashboards/seller.json`
+  - `src/data/dictionaries/ar/dashboards/seller.json`
+- Updated wiki memory:
+  - `llm-wiki/seller-content-hub-routing-and-banners.md`
+- Validation:
+  - `pnpm exec tsc --noEmit` ✅
+
+## [2026-05-02] chore | Reorder seller navigation around the content entry page
+
+- Reordered seller dashboard navigation so the seller content entry page appears first under `Dashboard` as `Updates`, ahead of `Overview`.
+- Removed `Customers` from `Order Management` and moved it into a dedicated `CRM` section.
+- Renamed the seller `Resources` section to `Marketing` now that it only contains `Marketing Assets`.
+- Updated canonical navigation path:
+  - `src/data/navigations.ts`
+- Updated wiki memory:
+  - `llm-wiki/seller-content-hub-routing-and-banners.md`
+- Validation:
+  - `pnpm exec tsc --noEmit` ✅

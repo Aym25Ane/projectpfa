@@ -558,6 +558,11 @@ export const sellerNavigationsData: NavigationType[] = [
     title: "Dashboard",
     items: [
       {
+        title: "Updates",
+        href: "/dashboards/seller/content",
+        iconName: "Newspaper",
+      },
+      {
         title: "Overview",
         href: "/dashboards/seller/overview",
         iconName: "LayoutDashboard",
@@ -579,11 +584,6 @@ export const sellerNavigationsData: NavigationType[] = [
   {
     title: "Order Management",
     items: [
-      {
-        title: "Customers",
-        href: "/dashboards/seller/customers",
-        iconName: "Users",
-      },
       {
         title: "Create Order",
         href: "/dashboards/seller/orders/new",
@@ -607,6 +607,16 @@ export const sellerNavigationsData: NavigationType[] = [
     ],
   },
   {
+    title: "CRM",
+    items: [
+      {
+        title: "Customers",
+        href: "/dashboards/seller/customers",
+        iconName: "Users",
+      },
+    ],
+  },
+  {
     title: "Finance",
     items: [
       {
@@ -617,13 +627,8 @@ export const sellerNavigationsData: NavigationType[] = [
     ],
   },
   {
-    title: "Resources",
+    title: "Marketing",
     items: [
-      {
-        title: "Content Hub",
-        href: "/dashboards/seller/content",
-        iconName: "Newspaper",
-      },
       {
         title: "Marketing Assets",
         href: "/dashboards/seller/marketing-assets",

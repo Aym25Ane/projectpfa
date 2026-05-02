@@ -2,32 +2,35 @@
 
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import {
-  GraduationCap,
-  ListFilter,
-  Megaphone,
-  Search,
-  Video,
-} from "lucide-react"
+import { Search } from "lucide-react"
+
+import type { SellerContentHubDictionary } from "../_lib/types"
 
 import { cn } from "@/lib/utils"
 
 import { Input } from "@/components/ui/input"
+import { Switch } from "@/components/ui/switch"
 
-const filterOptions = [
-  { value: "ALL", label: "All", icon: ListFilter },
-  { value: "ANNOUNCEMENT", label: "Announcements", icon: Megaphone },
-  { value: "EDUCATIONAL_POST", label: "Educational", icon: GraduationCap },
-  { value: "VIDEO_TUTORIAL", label: "Videos", icon: Video },
-]
+interface ContentFeedFiltersProps {
+  dictionary: SellerContentHubDictionary["filters"]
+}
 
-export function ContentFeedFilters() {
+export function ContentFeedFilters({ dictionary }: ContentFeedFiltersProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const currentType = searchParams.get("type") ?? "ALL"
   const currentUnread = searchParams.get("unread") === "true"
   const currentSearch = searchParams.get("q") ?? ""
   const [searchValue, setSearchValue] = React.useState(currentSearch)
+  const filterOptions = React.useMemo(
+    () => [
+      { value: "ALL", label: dictionary.all },
+      { value: "ANNOUNCEMENT", label: dictionary.announcements },
+      { value: "EDUCATIONAL_POST", label: dictionary.educational },
+      { value: "VIDEO_TUTORIAL", label: dictionary.videos },
+    ],
+    [dictionary]
+  )
 
   React.useEffect(() => {
     setSearchValue(currentSearch)
@@ -42,7 +45,10 @@ export function ContentFeedFilters() {
         params.set(key, value)
       }
     }
-    router.push(`?${params.toString()}`)
+    const query = params.toString()
+    router.replace(query ? `?${query}` : window.location.pathname, {
+      scroll: false,
+    })
   }
 
   function handleFilter(value: string) {
@@ -70,57 +76,48 @@ export function ContentFeedFilters() {
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1">
-          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/60" />
+    <div className="sticky top-0 z-20 -mx-4 border-b border-border/60 bg-background/80 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/60 sm:mx-0 sm:rounded-xl sm:border sm:border-border/60 sm:bg-card/60 sm:px-3 sm:py-2.5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative w-full sm:max-w-xs">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search content..."
+            placeholder={dictionary.searchPlaceholder}
             value={searchValue}
             onChange={(e) => handleSearchChange(e.target.value)}
-            className="h-8 pl-8 text-sm"
+            className="h-9 bg-background/80 pl-8 text-sm"
           />
         </div>
-        <button
-          type="button"
-          onClick={handleUnreadToggle}
-          className={cn(
-            "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors duration-150",
-            currentUnread
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-input bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
-          )}
-        >
-          <span
-            className={cn(
-              "h-1.5 w-1.5 rounded-full",
-              currentUnread ? "bg-primary-foreground" : "bg-primary"
-            )}
+
+        <div className="-mx-1 flex flex-1 gap-1 overflow-x-auto px-1 sm:mx-0 sm:px-0">
+          {filterOptions.map((option) => {
+            const isActive = currentType === option.value
+            return (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => handleFilter(option.value)}
+                className={cn(
+                  "shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition",
+                  isActive
+                    ? "bg-foreground text-background shadow-sm"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                )}
+              >
+                <span>{option.label}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        <label className="flex items-center justify-between gap-2 sm:justify-start">
+          <span className="text-xs font-medium text-muted-foreground">
+            {dictionary.unreadOnly}
+          </span>
+          <Switch
+            checked={currentUnread}
+            onCheckedChange={handleUnreadToggle}
           />
-          Unread
-        </button>
-      </div>
-      <div className="flex items-center gap-1">
-        {filterOptions.map((option) => {
-          const Icon = option.icon
-          const isActive = currentType === option.value
-          return (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => handleFilter(option.value)}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors duration-150",
-                isActive
-                  ? "bg-foreground text-background"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              )}
-            >
-              <Icon className="h-3 w-3" />
-              <span className="hidden sm:inline">{option.label}</span>
-            </button>
-          )
-        })}
+        </label>
       </div>
     </div>
   )

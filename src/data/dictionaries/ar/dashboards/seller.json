@@ -2426,6 +2426,51 @@
           "title": "No assets found"
         }
       }
+    },
+    "contentHub": {
+      "locale": "ar",
+      "pageTitle": "مركز المحتوى",
+      "pageDescription": "إعلانات ومقالات تعليمية ودروس فيديو من المنصة.",
+      "banner": {
+        "featured": "مميز",
+        "regionLabel": "لافتات مركز المحتوى",
+        "goToBanner": "اذهب إلى اللافتة",
+        "previous": "اللافتة السابقة",
+        "next": "اللافتة التالية"
+      },
+      "filters": {
+        "searchPlaceholder": "ابحث عن التحديثات والدروس...",
+        "unreadOnly": "غير المقروء فقط",
+        "all": "الكل",
+        "announcements": "الإعلانات",
+        "educational": "تعليمي",
+        "videos": "فيديوهات"
+      },
+      "feed": {
+        "pinned": "مثبت",
+        "latest": "الأحدث",
+        "emptyTitle": "لم يتم العثور على محتوى",
+        "emptyDescription": "جرّب بحثًا آخر أو غيّر النوع أو أزل فلتر غير المقروء."
+      },
+      "detail": {
+        "title": "تفاصيل المحتوى",
+        "back": "رجوع",
+        "close": "إغلاق التفاصيل",
+        "noBody": "لا يوجد محتوى تفصيلي متاح لهذا العنصر حتى الآن."
+      },
+      "labels": {
+        "announcement": "إعلان",
+        "educational": "تعليمي",
+        "video": "فيديو",
+        "content": "محتوى",
+        "pinned": "مثبت",
+        "unread": "غير مقروء",
+        "today": "اليوم",
+        "yesterday": "أمس",
+        "daysAgo": "منذ {count} يوم",
+        "weeksAgo": "منذ {count} أسبوع",
+        "unknownAuthor": "غير معروف"
+      }
     }
   }
 }
