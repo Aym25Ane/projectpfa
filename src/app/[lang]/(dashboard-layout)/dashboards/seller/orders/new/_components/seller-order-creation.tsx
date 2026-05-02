@@ -101,6 +101,12 @@ export interface SellerSplitOrderEditConfig {
   sourceOrderId: number
   sourceOrderNumber: string
   orderCount: number
+  originalWarehouseIds: number[]
+  stockCredits: Array<{
+    warehouseId: number
+    variantAssignmentId: number
+    quantity: number
+  }>
   paymentMethod: PaymentMethod
   paymentStatus: PaymentStatus
   initialStatus: "NOT_CONFIRMED" | "FORCE_CONFIRMED" | "CONFIRMED"
@@ -220,6 +226,34 @@ export function SellerOrderCreation({
   )
   const [orderNotes, setOrderNotes] = React.useState(
     splitOrderEdit?.initialNotes ?? ""
+  )
+  const editAvailableCreditByVariant = React.useMemo(() => {
+    const credits = new Map<number, number>()
+
+    for (const credit of splitOrderEdit?.stockCredits ?? []) {
+      credits.set(
+        credit.variantAssignmentId,
+        (credits.get(credit.variantAssignmentId) ?? 0) + credit.quantity
+      )
+    }
+
+    return credits
+  }, [splitOrderEdit?.stockCredits])
+  const getEditStockCreditForVariant = React.useCallback(
+    (variantAssignmentId: number) =>
+      isSplitEditMode
+        ? editAvailableCreditByVariant.get(variantAssignmentId) ?? 0
+        : 0,
+    [editAvailableCreditByVariant, isSplitEditMode]
+  )
+  const getEffectiveVariantAvailability = React.useCallback(
+    (variant: Pick<RoutableVariant, "variantAssignmentId" | "availableQuantity">) =>
+      Math.max(
+        variant.availableQuantity +
+          getEditStockCreditForVariant(variant.variantAssignmentId),
+        0
+      ),
+    [getEditStockCreditForVariant]
   )
   const [isConfirmed, setIsConfirmed] = React.useState(
     splitOrderEdit?.initialStatus === "CONFIRMED"
@@ -566,7 +600,9 @@ export function SellerOrderCreation({
         try {
           const result = await previewOrderRoute({
             destinationCityId: cityId,
+            allowedWarehouseIds: splitOrderEdit?.originalWarehouseIds,
             sellerScoped: true,
+            stockCredits: splitOrderEdit?.stockCredits,
             items: routeItems.length > 0 ? routeItems : [],
           })
 
@@ -592,7 +628,12 @@ export function SellerOrderCreation({
         }
       }
     },
-    [isAdmin, routeItems]
+    [
+      isAdmin,
+      routeItems,
+      splitOrderEdit?.originalWarehouseIds,
+      splitOrderEdit?.stockCredits,
+    ]
   )
 
   const getVariantLabel = (variant: RoutableVariant) => {
@@ -618,7 +659,7 @@ export function SellerOrderCreation({
     const totals = {
       quantity: Math.max(variant.quantity ?? 0, 0),
       reserved: Math.max(variant.reservedQuantity ?? 0, 0),
-      available: Math.max(variant.availableQuantity, 0),
+      available: getEffectiveVariantAvailability(variant),
     }
 
     if (totals.available <= 0) {
@@ -699,6 +740,20 @@ export function SellerOrderCreation({
     () => products.find((product) => product.id === selectedProductId) ?? null,
     [products, selectedProductId]
   )
+  const selectedProductEffectiveAvailable = React.useMemo(() => {
+    if (!selectedProduct) {
+      return 0
+    }
+
+    if (selectedProduct.variants.length > 0) {
+      return selectedProduct.variants.reduce(
+        (sum, variant) => sum + getEffectiveVariantAvailability(variant),
+        0
+      )
+    }
+
+    return Math.max(selectedProduct.availableQuantity, 0)
+  }, [getEffectiveVariantAvailability, selectedProduct])
 
   const variantMatrix = React.useMemo(
     () =>
@@ -788,17 +843,19 @@ export function SellerOrderCreation({
         item.variantAssignmentId
       )
       const totalAvailable = totals.available
+      const editCredit = getEditStockCreditForVariant(item.variantAssignmentId)
+      const adjustedAvailable = totalAvailable + editCredit
 
-      if (totalAvailable <= 0) {
+      if (adjustedAvailable <= 0) {
         nextErrors.push(
           `${item.productName} (${item.variantDetails}) is no longer available.`
         )
         continue
       }
 
-      if (item.quantity > totalAvailable) {
+      if (item.quantity > adjustedAvailable) {
         nextErrors.push(
-          `${item.productName} (${item.variantDetails}) has only ${formatNumber(totalAvailable)} available, but cart has ${formatNumber(item.quantity)}.`
+          `${item.productName} (${item.variantDetails}) has only ${formatNumber(adjustedAvailable)} available, but cart has ${formatNumber(item.quantity)}.`
         )
       }
     }
@@ -809,7 +866,14 @@ export function SellerOrderCreation({
       valid: nextErrors.length === 0,
       errors: nextErrors,
     }
-  }, [cartItems, formatNumber, getRealtimeVariantAvailability])
+  }, [
+    cartItems,
+    editAvailableCreditByVariant,
+    formatNumber,
+    getEditStockCreditForVariant,
+    getRealtimeVariantAvailability,
+    isSplitEditMode,
+  ])
 
   const runRoutePreviewForCurrentCart = React.useCallback(async () => {
     if (!routeContext?.cityId || !routeContext.city) {
@@ -830,7 +894,9 @@ export function SellerOrderCreation({
     try {
       const result = await previewOrderRoute({
         destinationCityId: routeContext.cityId,
+        allowedWarehouseIds: splitOrderEdit?.originalWarehouseIds,
         sellerScoped: true,
+        stockCredits: splitOrderEdit?.stockCredits,
         items: routeItems,
       })
 
@@ -879,7 +945,13 @@ export function SellerOrderCreation({
       setIsRouteLoading(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeContext?.cityId, routeContext?.city, routeItems])
+  }, [
+    routeContext?.cityId,
+    routeContext?.city,
+    routeItems,
+    splitOrderEdit?.originalWarehouseIds,
+    splitOrderEdit?.stockCredits,
+  ])
 
   const runSplitPreviewForCurrentCart = React.useCallback(async () => {
     if (!routeContext?.cityId || !routeItems.length) {
@@ -894,8 +966,10 @@ export function SellerOrderCreation({
     try {
       const splitPreview = await previewSplitOrderPlan({
         destinationCityId: routeContext.cityId,
+        allowedWarehouseIds: splitOrderEdit?.originalWarehouseIds,
         sellerScoped: true,
         maxSplitOrders: 3,
+        stockCredits: splitOrderEdit?.stockCredits,
         items: cartItems.map((item) => ({
           variantAssignmentId: item.variantAssignmentId,
           quantity: item.quantity,
@@ -950,7 +1024,13 @@ export function SellerOrderCreation({
       setIsSplitPreviewLoading(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cartItems, routeContext?.cityId, routeItems])
+  }, [
+    cartItems,
+    routeContext?.cityId,
+    routeItems,
+    splitOrderEdit?.originalWarehouseIds,
+    splitOrderEdit?.stockCredits,
+  ])
 
   React.useEffect(() => {
     setRouteContext((previous) => {
@@ -1737,7 +1817,7 @@ export function SellerOrderCreation({
                       Available
                     </p>
                     <p className="text-lg font-bold text-green-600 sm:text-2xl">
-                      {formatNumber(selectedProduct.availableQuantity)}
+                      {formatNumber(selectedProductEffectiveAvailable)}
                     </p>
                   </div>
                 </div>
@@ -1834,10 +1914,10 @@ export function SellerOrderCreation({
                                         getVariantCartQuantity(
                                           variant.variantAssignmentId
                                         )
-                                      const availableQuantity = Math.max(
-                                        variant.availableQuantity,
-                                        0
-                                      )
+                                      const availableQuantity =
+                                        getEffectiveVariantAvailability(
+                                          variant
+                                        )
                                       const reservedQuantity = Math.max(
                                         variant.reservedQuantity ?? 0,
                                         0
@@ -1862,9 +1942,16 @@ export function SellerOrderCreation({
                                               await getRealtimeVariantAvailability(
                                                 variantId
                                               )
+                                            const rawAvailable = Math.max(
+                                              totals.available,
+                                              0
+                                            )
 
                                             const refreshedAvailable = Math.max(
-                                              totals.available,
+                                              rawAvailable +
+                                                getEditStockCreditForVariant(
+                                                  variantId
+                                                ),
                                               0
                                             )
                                             if (
@@ -1904,7 +1991,7 @@ export function SellerOrderCreation({
                                                           Math.max(
                                                             entry.availableQuantity -
                                                               variant.availableQuantity +
-                                                              refreshedAvailable,
+                                                              rawAvailable,
                                                             0
                                                           ),
                                                         variants:
@@ -1919,7 +2006,7 @@ export function SellerOrderCreation({
                                                                     reservedQuantity:
                                                                       totals.reserved,
                                                                     availableQuantity:
-                                                                      refreshedAvailable,
+                                                                      rawAvailable,
                                                                   }
                                                                 : entryVariant
                                                           ),
@@ -1935,8 +2022,7 @@ export function SellerOrderCreation({
                                                 quantity: totals.quantity,
                                                 reservedQuantity:
                                                   totals.reserved,
-                                                availableQuantity:
-                                                  refreshedAvailable,
+                                                availableQuantity: rawAvailable,
                                               }
                                             )
                                           } catch (error) {

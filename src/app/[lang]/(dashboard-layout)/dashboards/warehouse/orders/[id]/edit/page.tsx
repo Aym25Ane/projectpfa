@@ -95,6 +95,8 @@ export default async function WarehouseEditOrderPage(props: EditOrderPageProps) 
             sourceOrderId: splitGroupData.sourceOrderId,
             sourceOrderNumber: splitGroupData.sourceOrderNumber,
             orderCount: splitGroupData.orderCount,
+            originalWarehouseIds: splitGroupData.originalWarehouseIds,
+            stockCredits: splitGroupData.stockCredits,
             paymentMethod: splitGroupData.paymentMethod,
             paymentStatus: splitGroupData.paymentStatus,
             initialStatus: splitGroupData.initialStatus,

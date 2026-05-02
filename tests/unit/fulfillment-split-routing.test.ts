@@ -54,11 +54,28 @@ function createMockDb(config: {
       findMany: async ({ where }: any) =>
         config.warehouses
           .filter((warehouse) => {
-            if (
-              where?.isVisibleToSeller !== undefined &&
-              warehouse.isVisibleToSeller !== where.isVisibleToSeller
-            ) {
-              return false
+            if (Array.isArray(where?.OR) && where.OR.length > 0) {
+              return where.OR.some((condition: any) => {
+                if (condition.isVisibleToSeller !== undefined) {
+                  return (
+                    (warehouse.isVisibleToSeller ?? true) ===
+                    condition.isVisibleToSeller
+                  )
+                }
+
+                if (condition.id?.in) {
+                  return condition.id.in.includes(warehouse.id)
+                }
+
+                return false
+              })
+            }
+
+            if (where?.isVisibleToSeller !== undefined) {
+              return (
+                (warehouse.isVisibleToSeller ?? true) ===
+                where.isVisibleToSeller
+              )
             }
             return true
           })
@@ -339,6 +356,94 @@ describe("planSplitOrderRoutes", () => {
     expect(result.success).toBe(false)
     if (result.success) return
     expect(result.reason).toBe("SPLIT_LIMIT_EXCEEDED")
+  })
+
+  it("allows edit-mode split planning to reuse hidden original warehouse stock", async () => {
+    const db = createMockDb({
+      warehouses: [
+        {
+          id: 1,
+          name: "Hidden Warehouse",
+          city: "Rabat",
+          deliveryCompanyId: 101,
+          routingPriority: 0,
+          isVisibleToSeller: false,
+        },
+        {
+          id: 2,
+          name: "Visible Warehouse",
+          city: "Casablanca",
+          deliveryCompanyId: 102,
+          routingPriority: 1,
+          isVisibleToSeller: true,
+        },
+      ],
+      stocks: [
+        {
+          id: 1201,
+          warehouseId: 1,
+          productVariantAssignmentId: 3201,
+          quantity: 0,
+          reservedQuantity: 0,
+        },
+        {
+          id: 1202,
+          warehouseId: 2,
+          productVariantAssignmentId: 3202,
+          quantity: 2,
+          reservedQuantity: 0,
+        },
+      ],
+      deliveryFees: [
+        { id: 5201, cityId: 77, companyId: 101, deliveryType: "INTER_CITY" },
+        { id: 5202, cityId: 77, companyId: 102, deliveryType: "INTER_CITY" },
+      ],
+      cityPricingPolicy: {
+        id: 9202,
+        cityId: 77,
+        baseFee: 20,
+      },
+      cityWarehousePolicies: [
+        {
+          cityId: 77,
+          warehouseId: 1,
+          isVisible: true,
+          isEligible: true,
+          priority: 0,
+        },
+        {
+          cityId: 77,
+          warehouseId: 2,
+          isVisible: true,
+          isEligible: true,
+          priority: 1,
+        },
+      ],
+    }) as any
+
+    const result = await planSplitOrderRoutes(db, {
+      destinationCityId: 77,
+      sellerScoped: true,
+      allowedWarehouseIds: [1],
+      stockCredits: [
+        {
+          warehouseId: 1,
+          variantAssignmentId: 3201,
+          quantity: 1,
+        },
+      ],
+      items: [
+        { variantAssignmentId: 3201, quantity: 1 },
+        { variantAssignmentId: 3202, quantity: 1 },
+      ],
+      maxSplitOrders: 3,
+    })
+
+    expect(result.success).toBe(true)
+    if (!result.success) return
+    expect(
+      result.orders.map((order) => order.warehouseId).sort((a, b) => a - b)
+    ).toEqual([1, 2])
   })
 
   it("fails when policy excludes warehouse needed to fulfill a line", async () => {

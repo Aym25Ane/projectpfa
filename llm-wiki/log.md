@@ -1765,3 +1765,47 @@
 
 - Variant assignments are now removable when they only have barcode rows and no purchase/order/stock history.
 - Seller inventory detail now excludes inactive variant assignments so deactivated bad size rows do not render in the variant matrix.
+
+## [2026-05-01] design | Redesign seller content hub as editorial dashboard with detail sheet
+
+- Rebuilt seller `/dashboards/seller/content` into a dark editorial-style dashboard surface:
+  - stronger entry header,
+  - premium banner carousel treatment,
+  - compact search/type/unread controls,
+  - grouped `Pinned` and `Latest` feed sections.
+- Replaced the default content-row interaction with an in-page right detail sheet for normal reading flow while keeping direct item hydration support through the optional `content` query param.
+- Preserved existing seller content data contracts and permissions:
+  - `getSellerContentFeed(...)`
+  - `getSellerContentBanners()`
+  - `getSellerContentById(...)`
+  - `content:view`
+- Added a dedicated content hub client shell and detail sheet:
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_components/content-hub-client.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_components/content-detail-sheet.tsx`
+- Updated visual rendering paths:
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_components/content-banners.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_components/content-card.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_components/content-feed.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/_components/content-feed-filters.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/content/page.tsx`
+- Updated wiki memory:
+  - `llm-wiki/seller-content-hub-routing-and-banners.md`
+- Validation:
+  - `pnpm exec tsc --noEmit` ✅
+
+## [2026-05-02] fix | Harden unified order edit stock reuse and seller attribution
+
+- Fixed unified seller/admin/warehouse order edit false-negative stock failures when only pricing/customer data changes:
+  - edit-mode preview and cart validation now credit the edited group's own stock back into availability,
+  - shared routing helpers can temporarily include the original fulfillment warehouses during edit-mode replanning even when seller visibility would normally hide them.
+- Fixed the edit-mode product dialog variant matrix so removing an item from the cart makes that same variant addable again immediately; the matrix now uses the same edit-stock credit as cart validation instead of raw seller-inventory availability.
+- Preserved seller identity during replacement-order creation in `editOrderGroup(...)`:
+  - seller lookup/order-number prefix now uses the original order seller,
+  - notifications target the original seller,
+  - split-group creator lineage is preserved across replacement edits.
+- Updated split-order edit preload data to carry per-warehouse stock credits/original warehouse IDs for accurate preview-time stock behavior.
+- Updated wiki memory:
+  - `llm-wiki/seller-order-creation-flow.md`
+- Validation:
+  - `pnpm test:unit tests/unit/fulfillment-routing.test.ts tests/unit/fulfillment-split-routing.test.ts` ✅
+  - `pnpm typecheck` ✅

@@ -238,7 +238,17 @@ export async function lookupCustomerByPhone(phone: string) {
 const previewRouteSchema = z.object({
   destinationCityId: z.number().int().positive(),
   preferredWarehouseId: z.number().int().positive().optional(),
+  allowedWarehouseIds: z.array(z.number().int().positive()).optional(),
   sellerScoped: z.boolean().optional().default(true),
+  stockCredits: z
+    .array(
+      z.object({
+        warehouseId: z.number().int().positive(),
+        variantAssignmentId: z.number().int().positive(),
+        quantity: z.number().int().min(1),
+      })
+    )
+    .optional(),
   items: z
     .array(
       z.object({
@@ -252,7 +262,13 @@ const previewRouteSchema = z.object({
 export async function previewOrderRoute(input: {
   destinationCityId: number
   preferredWarehouseId?: number
+  allowedWarehouseIds?: number[]
   sellerScoped?: boolean
+  stockCredits?: Array<{
+    warehouseId: number
+    variantAssignmentId: number
+    quantity: number
+  }>
   items?: Array<{
     variantAssignmentId: number
     quantity: number
@@ -265,7 +281,9 @@ export async function previewOrderRoute(input: {
     const route = await resolveOrderRoute(db, {
       destinationCityId: validated.destinationCityId,
       preferredWarehouseId: validated.preferredWarehouseId,
+      allowedWarehouseIds: validated.allowedWarehouseIds,
       sellerScoped: validated.sellerScoped,
+      stockCredits: validated.stockCredits,
       items: validated.items,
     })
 
@@ -294,8 +312,18 @@ export async function previewOrderRoute(input: {
 
 const previewSplitPlanSchema = z.object({
   destinationCityId: z.number().int().positive(),
+  allowedWarehouseIds: z.array(z.number().int().positive()).optional(),
   sellerScoped: z.boolean().optional().default(true),
   maxSplitOrders: z.number().int().min(2).max(5).optional().default(3),
+  stockCredits: z
+    .array(
+      z.object({
+        warehouseId: z.number().int().positive(),
+        variantAssignmentId: z.number().int().positive(),
+        quantity: z.number().int().min(1),
+      })
+    )
+    .optional(),
   items: z
     .array(
       z.object({
@@ -309,8 +337,14 @@ const previewSplitPlanSchema = z.object({
 
 export async function previewSplitOrderPlan(input: {
   destinationCityId: number
+  allowedWarehouseIds?: number[]
   sellerScoped?: boolean
   maxSplitOrders?: number
+  stockCredits?: Array<{
+    warehouseId: number
+    variantAssignmentId: number
+    quantity: number
+  }>
   items: Array<{
     variantAssignmentId: number
     quantity: number

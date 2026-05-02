@@ -283,20 +283,14 @@ export async function editOrderGroup(
       "dashboard:admin:access"
     )
 
-    const seller = await db.user.findUnique({
-      where: { id: effectiveSellerId },
-      select: { firstName: true, storeName: true },
-    })
-
-    if (!seller) {
-      return { success: false, error: "Seller not found" }
-    }
-
     const result = await db.$transaction(
       async (tx) => {
         const splitGroup = await tx.orderSplitGroup.findUnique({
           where: { id: validatedInput.splitGroupId },
-          include: {
+          select: {
+            id: true,
+            sellerId: true,
+            createdById: true,
             orders: {
               orderBy: { id: "asc" },
               include: {
@@ -326,6 +320,28 @@ export async function editOrderGroup(
             `Order ${nonEditableOrder.orderNumber} can no longer be edited`
           )
         }
+
+        const seller = await tx.user.findUnique({
+          where: { id: splitGroup.sellerId },
+          select: { firstName: true, storeName: true },
+        })
+
+        if (!seller) {
+          throw new Error("Seller not found")
+        }
+
+        const allowedWarehouseIds = Array.from(
+          new Set(
+            splitGroup.orders.map((order) => order.fulfillmentWarehouseId)
+          )
+        )
+        const stockCredits = splitGroup.orders.flatMap((order) =>
+          order.orderItems.map((item) => ({
+            warehouseId: order.fulfillmentWarehouseId,
+            variantAssignmentId: item.productVariantAssignmentId,
+            quantity: item.quantity,
+          }))
+        )
 
         for (const order of splitGroup.orders) {
           const keepsReservedStock =
@@ -469,8 +485,10 @@ export async function editOrderGroup(
 
         const singleRoute = await resolveOrderRoute(tx, {
           destinationCityId: destinationCity.id,
+          allowedWarehouseIds,
           items: requestedRouteItems,
           sellerScoped: true,
+          stockCredits,
         })
 
         const ordersToCreate = [] as Array<{
@@ -534,9 +552,11 @@ export async function editOrderGroup(
         } else {
           const splitReplacementOrders = await planSplitOrderRoutes(tx, {
             destinationCityId: destinationCity.id,
+            allowedWarehouseIds,
             items: requestedSplitItems,
             sellerScoped: true,
             maxSplitOrders: validatedInput.maxSplitOrders,
+            stockCredits,
           })
 
           if (!splitReplacementOrders.success) {
@@ -611,7 +631,7 @@ export async function editOrderGroup(
                   sellerId: splitGroup.sellerId,
                   customerId,
                   destinationCityId: destinationCity.id,
-                  createdById: session.user.id,
+                  createdById: splitGroup.createdById ?? splitGroup.sellerId,
                   notes: validatedInput.notes,
                 },
                 select: {
@@ -793,6 +813,8 @@ export async function editOrderGroup(
           splitGroupId: newSplitGroup?.id,
           effectiveStatus,
           risk,
+          sellerId: splitGroup.sellerId,
+          sellerStoreName: seller.storeName || seller.firstName || undefined,
         }
       },
       {
@@ -845,11 +867,11 @@ export async function editOrderGroup(
         notifyNewOrder({
           orderId: order.id,
           orderNumber: order.orderNumber,
-          sellerId: effectiveSellerId,
+          sellerId: result.sellerId,
           warehouseId: order.fulfillmentWarehouseId,
           totalPrice: order.totalPrice,
           totalItems: order.totalItems,
-          sellerStoreName: seller.storeName || seller.firstName || undefined,
+          sellerStoreName: result.sellerStoreName,
         }).catch((error) => {
           console.error(
             "[Notifications] Failed to send split edit order notification:",

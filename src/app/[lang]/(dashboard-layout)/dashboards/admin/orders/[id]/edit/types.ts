@@ -82,6 +82,12 @@ export interface SplitOrderGroupForEdit {
   sourceOrderId: number
   sourceOrderNumber: string
   orderCount: number
+  originalWarehouseIds: number[]
+  stockCredits: Array<{
+    warehouseId: number
+    variantAssignmentId: number
+    quantity: number
+  }>
   sellerId: string
   customer: {
     id: number

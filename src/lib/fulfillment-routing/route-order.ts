@@ -120,9 +120,18 @@ export async function resolveOrderRoute(
     items: RouteOrderItemInput[]
     sellerScoped?: boolean
     preferredWarehouseId?: number
+    allowedWarehouseIds?: number[]
+    stockCredits?: Array<{
+      warehouseId: number
+      variantAssignmentId: number
+      quantity: number
+    }>
   }
 ): Promise<RouteOrderResolution | null> {
   const now = new Date()
+  const allowedWarehouseIds = Array.from(
+    new Set((input.allowedWarehouseIds ?? []).filter((id) => id > 0))
+  )
 
   const destinationCity = await db.city.findUnique({
     where: { id: input.destinationCityId },
@@ -164,9 +173,16 @@ export async function resolveOrderRoute(
     where: {
       isActive: true,
       ...(input.sellerScoped
-        ? {
-            isVisibleToSeller: true,
-          }
+        ? allowedWarehouseIds.length > 0
+          ? {
+              OR: [
+                { isVisibleToSeller: true },
+                { id: { in: allowedWarehouseIds } },
+              ],
+            }
+          : {
+              isVisibleToSeller: true,
+            }
         : {}),
     },
     select: {
@@ -249,6 +265,23 @@ export async function resolveOrderRoute(
     )
   }
 
+  const stockCreditByWarehouseAndVariant = new Map<string, number>()
+  for (const credit of input.stockCredits ?? []) {
+    if (
+      credit.warehouseId <= 0 ||
+      credit.variantAssignmentId <= 0 ||
+      credit.quantity <= 0
+    ) {
+      continue
+    }
+
+    const key = `${credit.warehouseId}:${credit.variantAssignmentId}`
+    stockCreditByWarehouseAndVariant.set(
+      key,
+      (stockCreditByWarehouseAndVariant.get(key) ?? 0) + credit.quantity
+    )
+  }
+
   let bestRoute: RouteOrderResolution | null = null
   let bestRank: [number, number, number, number, number, number] | null = null
 
@@ -311,7 +344,12 @@ export async function resolveOrderRoute(
         break
       }
 
-      const availableQuantity = stock.quantity - stock.reservedQuantity
+      const stockCredit =
+        stockCreditByWarehouseAndVariant.get(
+          `${warehouse.id}:${variantAssignmentId}`
+        ) ?? 0
+      const availableQuantity =
+        stock.quantity - stock.reservedQuantity + stockCredit
       if (availableQuantity < requestedQty) {
         canFulfillAll = false
         break

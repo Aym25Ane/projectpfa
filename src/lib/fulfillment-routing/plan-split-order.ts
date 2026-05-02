@@ -177,6 +177,12 @@ export async function planSplitOrderRoutes(
     items: SplitOrderItemInput[]
     sellerScoped?: boolean
     maxSplitOrders?: number
+    allowedWarehouseIds?: number[]
+    stockCredits?: Array<{
+      warehouseId: number
+      variantAssignmentId: number
+      quantity: number
+    }>
   }
 ): Promise<SplitOrderPlanResult> {
   const now = new Date()
@@ -184,6 +190,9 @@ export async function planSplitOrderRoutes(
     typeof input.maxSplitOrders === "number" && input.maxSplitOrders > 0
       ? Math.floor(input.maxSplitOrders)
       : 3
+  const allowedWarehouseIds = Array.from(
+    new Set((input.allowedWarehouseIds ?? []).filter((id) => id > 0))
+  )
 
   const requestedItems = aggregateRequestedItems(input.items)
   if (!requestedItems.length) {
@@ -216,9 +225,16 @@ export async function planSplitOrderRoutes(
     where: {
       isActive: true,
       ...(input.sellerScoped
-        ? {
-            isVisibleToSeller: true,
-          }
+        ? allowedWarehouseIds.length > 0
+          ? {
+              OR: [
+                { isVisibleToSeller: true },
+                { id: { in: allowedWarehouseIds } },
+              ],
+            }
+          : {
+              isVisibleToSeller: true,
+            }
         : {}),
     },
     select: {
@@ -508,6 +524,23 @@ export async function planSplitOrderRoutes(
     )
   }
 
+  const stockCreditByWarehouseAndVariant = new Map<string, number>()
+  for (const credit of input.stockCredits ?? []) {
+    if (
+      credit.warehouseId <= 0 ||
+      credit.variantAssignmentId <= 0 ||
+      credit.quantity <= 0
+    ) {
+      continue
+    }
+
+    const key = `${credit.warehouseId}:${credit.variantAssignmentId}`
+    stockCreditByWarehouseAndVariant.set(
+      key,
+      (stockCreditByWarehouseAndVariant.get(key) ?? 0) + credit.quantity
+    )
+  }
+
   const candidateById = new Map(
     candidates.map((candidate) => [candidate.id, candidate])
   )
@@ -522,7 +555,12 @@ export async function planSplitOrderRoutes(
           return null
         }
 
-        const availableQuantity = stock.quantity - stock.reservedQuantity
+        const stockCredit =
+          stockCreditByWarehouseAndVariant.get(
+            `${candidate.id}:${requested.variantAssignmentId}`
+          ) ?? 0
+        const availableQuantity =
+          stock.quantity - stock.reservedQuantity + stockCredit
         if (availableQuantity < requested.quantity) {
           return null
         }

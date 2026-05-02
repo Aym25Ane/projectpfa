@@ -26,6 +26,8 @@ export function SellerSplitOrderEdit({
         sourceOrderId: groupData.sourceOrderId,
         sourceOrderNumber: groupData.sourceOrderNumber,
         orderCount: groupData.orderCount,
+        originalWarehouseIds: groupData.originalWarehouseIds,
+        stockCredits: groupData.stockCredits,
         paymentMethod: groupData.paymentMethod,
         paymentStatus: groupData.paymentStatus,
         initialStatus: groupData.initialStatus,

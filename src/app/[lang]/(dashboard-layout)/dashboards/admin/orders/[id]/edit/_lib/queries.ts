@@ -51,7 +51,7 @@ export async function ensureSingleOrderSplitGroup(
       sellerId: order.sellerId,
       customerId: order.customerId,
       destinationCityId: order.destinationCityId,
-      createdById: session.user.id,
+      createdById: order.sellerId,
       notes: order.notes,
     },
     select: { id: true },
@@ -280,6 +280,23 @@ export async function getSplitOrderGroupForEdit(
     )
   }
 
+  const currentStockCredits = new Map<number, number>()
+  const stockCredits: SplitOrderGroupForEdit["stockCredits"] = []
+  for (const order of splitGroup.orders) {
+    for (const item of order.orderItems) {
+      currentStockCredits.set(
+        item.productVariantAssignmentId,
+        (currentStockCredits.get(item.productVariantAssignmentId) ?? 0) +
+          item.quantity
+      )
+      stockCredits.push({
+        warehouseId: order.fulfillmentWarehouseId,
+        variantAssignmentId: item.productVariantAssignmentId,
+        quantity: item.quantity,
+      })
+    }
+  }
+
   const anchorPriceByVariant = new Map<number, number>()
   for (const item of anchorOrder.orderItems) {
     anchorPriceByVariant.set(item.productVariantAssignmentId, item.price)
@@ -325,7 +342,8 @@ export async function getSplitOrderGroupForEdit(
         customPrice: anchorPrice ?? item.price,
         quantity: item.quantity,
         availableStock: Math.max(
-          availableStockByVariant.get(variantId) ?? item.quantity,
+          (availableStockByVariant.get(variantId) ?? 0) +
+            (currentStockCredits.get(variantId) ?? 0),
           item.quantity
         ),
         prices: new Set([item.price]),
@@ -352,6 +370,10 @@ export async function getSplitOrderGroupForEdit(
     sourceOrderId: anchorOrder.id,
     sourceOrderNumber: anchorOrder.orderNumber,
     orderCount: splitGroup.orders.length,
+    originalWarehouseIds: Array.from(
+      new Set(splitGroup.orders.map((order) => order.fulfillmentWarehouseId))
+    ),
+    stockCredits,
     sellerId: splitGroup.sellerId,
     customer: {
       id: anchorOrder.customer.id,

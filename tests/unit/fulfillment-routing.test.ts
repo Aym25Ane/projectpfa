@@ -68,14 +68,49 @@ function createMockDb(config: {
       }),
     },
     warehouse: {
-      findMany: async () =>
-        config.warehouses.map((warehouse) => ({
-          id: warehouse.id,
-          name: warehouse.name,
-          city: warehouse.city ?? "Remote",
-          deliveryCompanyId: warehouse.deliveryCompanyId,
-          routingPriority: warehouse.routingPriority ?? 0,
-        })),
+      findMany: async ({ where }: any) =>
+        config.warehouses
+          .filter((warehouse) => {
+            if (!where) {
+              return true
+            }
+
+            if (
+              Array.isArray(where.OR) &&
+              where.OR.length > 0
+            ) {
+              return where.OR.some((condition: any) => {
+                if (condition.isVisibleToSeller !== undefined) {
+                  return (
+                    (warehouse.isVisibleToSeller ?? true) ===
+                    condition.isVisibleToSeller
+                  )
+                }
+
+                if (condition.id?.in) {
+                  return condition.id.in.includes(warehouse.id)
+                }
+
+                return false
+              })
+            }
+
+            if (where.isVisibleToSeller !== undefined) {
+              return (
+                (warehouse.isVisibleToSeller ?? true) ===
+                where.isVisibleToSeller
+              )
+            }
+
+            return true
+          })
+          .map((warehouse) => ({
+            id: warehouse.id,
+            name: warehouse.name,
+            city: warehouse.city ?? "Remote",
+            deliveryCompanyId: warehouse.deliveryCompanyId,
+            routingPriority: warehouse.routingPriority ?? 0,
+          })),
     },
     warehouseStock: {
       findMany: async () =>
@@ -303,6 +338,88 @@ describe("resolveOrderRoute", () => {
     expect(result?.warehouseId).toBe(1)
     expect(result?.isLocal).toBe(true)
     expect(result?.deliveryFeeAmount).toBe(12)
+  })
+
+  it("allows edit-mode routing to reuse stock from a hidden original warehouse", async () => {
+    const db = createMockDb({
+      warehouses: [
+        {
+          id: 1,
+          name: "Hidden Warehouse",
+          city: "Casablanca",
+          deliveryCompanyId: 10,
+          isVisibleToSeller: false,
+        },
+        {
+          id: 2,
+          name: "Visible Warehouse",
+          city: "Rabat",
+          deliveryCompanyId: 11,
+          isVisibleToSeller: true,
+        },
+      ],
+      stocks: [
+        {
+          id: 101,
+          warehouseId: 1,
+          productVariantAssignmentId: 1000,
+          quantity: 0,
+          reservedQuantity: 0,
+        },
+        {
+          id: 102,
+          warehouseId: 2,
+          productVariantAssignmentId: 1000,
+          quantity: 0,
+          reservedQuantity: 0,
+        },
+      ],
+      fees: [
+        { id: 201, companyId: 10, deliveryType: "INTER_CITY", fee: 15 },
+        { id: 202, companyId: 11, deliveryType: "INTER_CITY", fee: 20 },
+      ],
+      cityPricingPolicies: [
+        {
+          id: 9007,
+          cityId: 100,
+          baseFee: 15,
+          isActive: true,
+        },
+      ],
+      cityWarehousePolicies: [
+        {
+          cityId: 100,
+          warehouseId: 1,
+          isVisible: true,
+          isEligible: true,
+          priority: 0,
+        },
+        {
+          cityId: 100,
+          warehouseId: 2,
+          isVisible: true,
+          isEligible: true,
+          priority: 1,
+        },
+      ],
+    }) as any
+
+    const result = await resolveOrderRoute(db, {
+      destinationCityId: 100,
+      items: [{ variantAssignmentId: 1000, quantity: 2 }],
+      sellerScoped: true,
+      allowedWarehouseIds: [1],
+      stockCredits: [
+        {
+          warehouseId: 1,
+          variantAssignmentId: 1000,
+          quantity: 2,
+        },
+      ],
+    })
+
+    expect(result?.warehouseId).toBe(1)
+    expect(result?.items[0]?.availableQuantity).toBe(2)
   })
 
   it("keeps local fee precedence over better non-local priority", async () => {
