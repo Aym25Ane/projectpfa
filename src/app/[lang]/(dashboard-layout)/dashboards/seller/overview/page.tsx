@@ -99,6 +99,7 @@ export default async function SellerOverviewPage({
       <div className="space-y-4">
         <DashboardStatsCards
           stats={dashboardStats}
+          chartData={revenueChartData}
           dictionary={sellerDictionary.statsCards}
         />
 

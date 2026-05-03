@@ -176,10 +176,11 @@ export async function getDashboardStats(
     const [
       orderCounts,
       previousOrderCounts,
-      revenueData,
-      previousRevenueData,
+      turnoverData,
+      previousTurnoverData,
       benefitsData,
       deliveryStatusData,
+      withdrawalStatusCounts,
     ] = await Promise.all([
       // Current period order counts by status
       db.order.groupBy({
@@ -203,27 +204,23 @@ export async function getDashboardStats(
         _sum: { totalPrice: true },
       }),
 
-      // Revenue from confirmed+ orders
+      // Turnover from successful completed deliveries only
       db.order.aggregate({
         where: {
           sellerId,
           createdAt: { gte: dateRange.from, lte: dateRange.to },
-          status: {
-            in: ["CONFIRMED", "PROCESSING", "IN_DELIVERY", "COMPLETED"],
-          },
+          status: "COMPLETED",
         },
         _sum: { totalPrice: true },
         _count: true,
       }),
 
-      // Previous period revenue
+      // Previous period turnover
       db.order.aggregate({
         where: {
           sellerId,
           createdAt: { gte: previousDateRange.from, lte: previousDateRange.to },
-          status: {
-            in: ["CONFIRMED", "PROCESSING", "IN_DELIVERY", "COMPLETED"],
-          },
+          status: "COMPLETED",
         },
         _sum: { totalPrice: true },
         _count: true,
@@ -247,6 +244,17 @@ export async function getDashboardStats(
             sellerId,
             createdAt: { gte: dateRange.from, lte: dateRange.to },
           },
+        },
+        _count: true,
+      }),
+
+      // Withdrawal-oriented order counts for completed non-voided benefits
+      db.orderBenefit.groupBy({
+        by: ["withdrawalStatus"],
+        where: {
+          sellerId,
+          isVoided: false,
+          completedAt: { gte: dateRange.from, lte: dateRange.to },
         },
         _count: true,
       }),
@@ -315,8 +323,8 @@ export async function getDashboardStats(
     }
 
     // Calculate comparisons
-    const currentRevenue = revenueData._sum.totalPrice || 0
-    const previousRevenue = previousRevenueData._sum.totalPrice || 0
+    const currentRevenue = turnoverData._sum.totalPrice || 0
+    const previousRevenue = previousTurnoverData._sum.totalPrice || 0
     const revenueChange =
       previousRevenue > 0
         ? ((currentRevenue - previousRevenue) / previousRevenue) * 100
@@ -338,6 +346,7 @@ export async function getDashboardStats(
     const finalizedOrders = completedCount + returnedCount + cancelledCount
     const successRate =
       finalizedOrders > 0 ? (completedCount / finalizedOrders) * 100 : 0
+    const deliveryRate = successRate
 
     // Average order value
     const confirmedPlusOrders =
@@ -345,28 +354,64 @@ export async function getDashboardStats(
       (statusCounts["PROCESSING"] || 0) +
       (statusCounts["IN_DELIVERY"] || 0) +
       (statusCounts["COMPLETED"] || 0)
+    const confirmedPlusRevenue = orderCounts.reduce((sum, item) => {
+      if (
+        item.status === "CONFIRMED" ||
+        item.status === "PROCESSING" ||
+        item.status === "IN_DELIVERY" ||
+        item.status === "COMPLETED"
+      ) {
+        return sum + (item._sum.totalPrice || 0)
+      }
+
+      return sum
+    }, 0)
     const avgOrderValue =
-      confirmedPlusOrders > 0 ? currentRevenue / confirmedPlusOrders : 0
+      confirmedPlusOrders > 0 ? confirmedPlusRevenue / confirmedPlusOrders : 0
+
+    const withdrawalCounts = withdrawalStatusCounts.reduce<
+      Record<string, number>
+    >((acc, item) => {
+      acc[item.withdrawalStatus] = item._count
+      return acc
+    }, {})
+
+    const waitingPickupOrders =
+      deliveryStatusData.find(
+        (item) => item.currentInternalStatus === "WAITING_PICKUP"
+      )?._count || 0
+
+    const withdrawnOrdersCount = withdrawalCounts["WITHDRAWN"] || 0
+    const notWithdrawnOrdersCount =
+      (withdrawalCounts["AVAILABLE"] || 0) +
+      (withdrawalCounts["REQUESTED"] || 0) +
+      (withdrawalCounts["APPROVED"] || 0)
+    const totalNetBenefit = benefitsData._sum.benefitAmount || 0
 
     return {
       totalOrders,
       confirmedOrders: statusCounts["CONFIRMED"] || 0,
       notConfirmedOrders: statusCounts["NOT_CONFIRMED"] || 0,
       processingOrders: statusCounts["PROCESSING"] || 0,
+      waitingPickupOrders,
       inDeliveryOrders: statusCounts["IN_DELIVERY"] || 0,
       completedOrders: statusCounts["COMPLETED"] || 0,
       returnedOrders: statusCounts["RETURNED"] || 0,
       cancelledOrders: statusCounts["CANCELLED"] || 0,
 
       totalRevenue: currentRevenue,
-      totalBenefits: benefitsData._sum.benefitAmount || 0,
+      totalBenefits: totalNetBenefit,
+      totalNetBenefit,
       availableForWithdrawal: availableWithdrawal._sum.benefitAmount || 0,
       pendingWithdrawal: pendingWithdrawal._sum.benefitAmount || 0,
+      withdrawnOrdersCount,
+      notWithdrawnOrdersCount,
 
       deliveryStats,
 
       avgOrderValue,
       successRate,
+      deliveryRate,
       revenueChange,
       ordersChange,
     }
@@ -378,14 +423,18 @@ export async function getDashboardStats(
       confirmedOrders: 0,
       notConfirmedOrders: 0,
       processingOrders: 0,
+      waitingPickupOrders: 0,
       inDeliveryOrders: 0,
       completedOrders: 0,
       returnedOrders: 0,
       cancelledOrders: 0,
       totalRevenue: 0,
       totalBenefits: 0,
+      totalNetBenefit: 0,
       availableForWithdrawal: 0,
       pendingWithdrawal: 0,
+      withdrawnOrdersCount: 0,
+      notWithdrawnOrdersCount: 0,
       deliveryStats: {
         inProgress: 0,
         delivered: 0,
@@ -398,6 +447,7 @@ export async function getDashboardStats(
       },
       avgOrderValue: 0,
       successRate: 0,
+      deliveryRate: 0,
       revenueChange: 0,
       ordersChange: 0,
     }

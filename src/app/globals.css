@@ -225,6 +225,18 @@
   --sidebar-accent-foreground: var(--accent-foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
+  --kpi-success: oklch(0.55 0.17 160);
+  --kpi-success-bg: oklch(0.96 0.04 160);
+  --kpi-success-text: oklch(0.35 0.14 160);
+  --kpi-danger: oklch(0.55 0.22 25);
+  --kpi-danger-bg: oklch(0.97 0.04 25);
+  --kpi-danger-text: oklch(0.4 0.18 25);
+  --kpi-warning: oklch(0.65 0.18 65);
+  --kpi-warning-bg: oklch(0.97 0.04 65);
+  --kpi-warning-text: oklch(0.42 0.14 65);
+  --kpi-info: oklch(0.55 0.18 250);
+  --kpi-info-bg: oklch(0.96 0.04 250);
+  --kpi-info-text: oklch(0.35 0.15 250);
 
   /* Calendar vars */
   --fc-small-font-size: 0.875em;
@@ -282,6 +294,18 @@
   --chart-3: 30 80% 55%;
   --chart-4: 280 65% 60%;
   --chart-5: 340 75% 55%;
+  --kpi-success: oklch(0.65 0.17 160);
+  --kpi-success-bg: oklch(0.22 0.06 160);
+  --kpi-success-text: oklch(0.75 0.14 160);
+  --kpi-danger: oklch(0.6 0.22 25);
+  --kpi-danger-bg: oklch(0.22 0.06 25);
+  --kpi-danger-text: oklch(0.75 0.18 25);
+  --kpi-warning: oklch(0.72 0.18 65);
+  --kpi-warning-bg: oklch(0.24 0.06 65);
+  --kpi-warning-text: oklch(0.8 0.14 65);
+  --kpi-info: oklch(0.65 0.18 250);
+  --kpi-info-bg: oklch(0.22 0.06 250);
+  --kpi-info-text: oklch(0.75 0.15 250);
 }
 
 .tone-announcement {

@@ -47,16 +47,20 @@ export interface DashboardStats {
   confirmedOrders: number
   notConfirmedOrders: number
   processingOrders: number
+  waitingPickupOrders: number
   inDeliveryOrders: number
   completedOrders: number
   returnedOrders: number
   cancelledOrders: number
 
   // Revenue & earnings
-  totalRevenue: number // Total from confirmed+ orders
-  totalBenefits: number // Seller's profit/commission
+  totalRevenue: number // Turnover from successful completed deliveries only
+  totalBenefits: number // Legacy alias for seller net benefit
+  totalNetBenefit: number
   availableForWithdrawal: number
   pendingWithdrawal: number
+  withdrawnOrdersCount: number
+  notWithdrawnOrdersCount: number
 
   // Delivery statistics
   deliveryStats: DeliveryStatusStats
@@ -64,6 +68,7 @@ export interface DashboardStats {
   // Performance metrics
   avgOrderValue: number
   successRate: number // completed / (completed + returned + cancelled)
+  deliveryRate: number
 
   // Comparison with previous period
   revenueChange: number // percentage

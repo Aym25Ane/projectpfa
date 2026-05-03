@@ -25,12 +25,16 @@
           "description": "جميع الطلبات"
         },
         "totalRevenue": {
-          "title": "الإيرادات",
-          "description": "إجمالي قيمة المبيعات"
+          "title": "رقم المعاملات (المسلّم)",
+          "description": "الطلبات المسلّمة بنجاح فقط"
+        },
+        "totalNetBenefit": {
+          "title": "إجمالي الربح الصافي",
+          "description": "الربح الصافي من الطلبات المسلّمة"
         },
         "inDelivery": {
-          "title": "قيد التوصيل",
-          "description": "جاري الشحن"
+          "title": "قيد التنفيذ",
+          "description": "ضمن مسار التوصيل"
         },
         "completed": {
           "title": "مكتملة",
@@ -44,21 +48,9 @@
           "title": "ملغاة",
           "description": "طلبات ملغاة"
         },
-        "successRate": {
-          "title": "معدل النجاح",
-          "description": "نجاح التوصيل"
-        },
-        "avgOrderValue": {
-          "title": "متوسط الطلب",
-          "description": "متوسط القيمة"
-        },
-        "availableWithdrawal": {
-          "title": "متاح",
-          "description": "جاهز للسحب"
-        },
-        "pendingWithdrawal": {
-          "title": "قيد الانتظار",
-          "description": "قيد المعالجة"
+        "deliveryRate": {
+          "title": "معدل التسليم",
+          "description": "الطلبات المسلّمة بنجاح"
         },
         "notConfirmed": {
           "title": "غير مؤكدة",
@@ -67,7 +59,24 @@
         "processing": {
           "title": "قيد المعالجة",
           "description": "يتم التحضير"
+        },
+        "waitingPickup": {
+          "title": "بانتظار الاستلام",
+          "description": "بانتظار استلام شركة التوصيل"
+        },
+        "withdrawnOrders": {
+          "title": "إجمالي الطلبات المسحوبة",
+          "description": "طلبات مكتملة تم سحبها"
+        },
+        "notWithdrawnOrders": {
+          "title": "إجمالي الطلبات غير المسحوبة",
+          "description": "طلبات مكتملة لم يتم سحبها بعد"
         }
+      },
+      "sections": {
+        "performance": "الأداء العام",
+        "orderStatus": "حالة الطلبات",
+        "withdrawals": "السحوبات"
       },
       "vsLastPeriod": "مقارنة بالفترة السابقة"
     },

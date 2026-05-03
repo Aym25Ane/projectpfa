@@ -1,5 +1,33 @@
 # LLM Wiki Log
 
+## [2026-05-03] feature | Redesign seller overview KPI block and update KPI definitions
+
+- Reworked seller overview KPI presentation to match the v0 reference design from `../b_BO0AkexRGLB` while keeping the existing Maroc Affiliate overview route, server data loading, charts, and surrounding sections.
+- Replaced the old compact KPI cards with:
+  - four large hero KPI cards,
+  - a status-card grid,
+  - a withdrawal KPI row,
+  - shared KPI semantic color tokens in `src/app/globals.css`.
+- Updated seller overview KPI definitions:
+  - `Revenue` -> `Turnover (Delivered)`,
+  - `Success Rate` -> `Delivery Rate`,
+  - removed `Avg Order Value` from the overview KPI block,
+  - added `Total Net Benefit`,
+  - added `Waiting Pickup`,
+  - renamed `In Delivery` label to `In Progress`,
+  - replaced withdrawal amount KPIs with withdrawn vs not-withdrawn order counts.
+- Added dedicated wiki memory for the seller overview KPI contract and canonical code paths.
+- Canonical code paths:
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/overview/page.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/_components/dashboard-stats-cards.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/_lib/dashboard-queries.ts`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/types.ts`
+  - `src/app/globals.css`
+  - `src/data/dictionaries/{en,fr,ar}/dashboards/seller.json`
+- Validation:
+  - `pnpm exec eslint "src/app/[lang]/(dashboard-layout)/dashboards/seller/_components/dashboard-stats-cards.tsx" "src/app/[lang]/(dashboard-layout)/dashboards/seller/_lib/dashboard-queries.ts" "src/app/[lang]/(dashboard-layout)/dashboards/seller/overview/page.tsx"` passed.
+  - `pnpm exec tsc --noEmit` passed.
+
 ## [2026-05-02] feature | Port seller content hub to Lovable design system
 
 - Reworked seller `/dashboards/seller/content` to match the provided `../seller-hub` Lovable layout while keeping the existing Next.js server data flow, admin-authored content, banner carousel data, query-param filters, and read-receipt behavior intact.

@@ -25,12 +25,16 @@
           "description": "Toutes les commandes"
         },
         "totalRevenue": {
-          "title": "Revenus",
-          "description": "Valeur totale des ventes"
+          "title": "Chiffre d'affaires (livré)",
+          "description": "Livraisons réussies uniquement"
+        },
+        "totalNetBenefit": {
+          "title": "Bénéfice net total",
+          "description": "Bénéfice net des commandes livrées"
         },
         "inDelivery": {
-          "title": "En livraison",
-          "description": "En cours d'expédition"
+          "title": "En cours",
+          "description": "Dans le pipeline de livraison"
         },
         "completed": {
           "title": "Terminées",
@@ -44,21 +48,9 @@
           "title": "Annulées",
           "description": "Commandes annulées"
         },
-        "successRate": {
-          "title": "Taux de succès",
-          "description": "Succès de livraison"
-        },
-        "avgOrderValue": {
-          "title": "Panier moyen",
-          "description": "Valeur moyenne"
-        },
-        "availableWithdrawal": {
-          "title": "Disponible",
-          "description": "Prêt à retirer"
-        },
-        "pendingWithdrawal": {
-          "title": "En attente",
-          "description": "En cours de traitement"
+        "deliveryRate": {
+          "title": "Taux de livraison",
+          "description": "Livraisons réussies"
         },
         "notConfirmed": {
           "title": "Non confirmées",
@@ -67,7 +59,24 @@
         "processing": {
           "title": "En traitement",
           "description": "En préparation"
+        },
+        "waitingPickup": {
+          "title": "En attente de ramassage",
+          "description": "En attente du livreur"
+        },
+        "withdrawnOrders": {
+          "title": "Commandes retirées",
+          "description": "Commandes terminées déjà payées"
+        },
+        "notWithdrawnOrders": {
+          "title": "Commandes non retirées",
+          "description": "Commandes terminées non payées"
         }
+      },
+      "sections": {
+        "performance": "Performance générale",
+        "orderStatus": "Statut des commandes",
+        "withdrawals": "Retraits"
       },
       "vsLastPeriod": "vs période précédente"
     },
