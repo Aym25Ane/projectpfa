@@ -1918,3 +1918,7 @@
   - `llm-wiki/seller-inventory-filter-surface.md`
 - Validation:
   - `pnpm exec tsc --noEmit` ✅
+## [2026-05-05] query | whatsapp service split audit
+
+- Audited the current admin WhatsApp configuration, group messaging, reminder automation, worker, webhook, and schema touchpoints.
+- Added `llm-wiki/whatsapp-node-service-split-plan.md` with a recommended architecture for moving WhatsApp transport/session execution into a separately hosted Node service while keeping commerce and stock visibility logic in the main app.

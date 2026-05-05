@@ -17,6 +17,7 @@ Use this file as the entry point for agent sessions.
 - [Main Warehouse Cutover Plan](./main-warehouse-cutover-plan.md) - Phased execution plan for hard cutover from `MainStock` to `WarehouseStock(mainWarehouseId)` and seller auto-routing.
 - [Main Warehouse Runbook](./main-warehouse-runbook.md) - Executable command sequence and verification checklist for test/prod cutover.
 - [Testing Strategy](./testing-strategy.md) - Quality gates, Vitest layout, and Wave A test baseline.
+- [WhatsApp Node Service Split Plan](./whatsapp-node-service-split-plan.md) - Current admin WhatsApp automation audit and recommended split between the Next.js app and a separately hosted Node delivery service.
 - [City Domain and Routing Principles](./city-domain-and-routing-principles.md) - Canonical city strategy and confirmed Wave B UX/routing decisions.
 - [Wave B City + Routing Blueprint](./wave-b-city-routing-blueprint.md) - Build-level execution blueprint for city remodel and warehouse-agnostic routing.
 - [City-Owned Routing Schema Plan](./city-owned-routing-schema-plan.md) - Concrete schema and migration plan for moving pricing and warehouse-city links to city-domain ownership.
