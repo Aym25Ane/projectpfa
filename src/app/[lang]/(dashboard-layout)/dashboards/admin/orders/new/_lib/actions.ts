@@ -1508,29 +1508,7 @@ export async function searchDeliveryCities(
       ],
     }
 
-    if (warehouseId) {
-      const warehouse = await db.warehouse.findUnique({
-        where: { id: warehouseId },
-        select: {
-          deliveryCompanyId: true,
-        },
-      })
-
-      if (!warehouse?.deliveryCompanyId) {
-        return {
-          cities: [],
-          hasMore: false,
-          total: 0,
-        }
-      }
-
-      whereClause.companyCities = {
-        some: {
-          companyId: warehouse.deliveryCompanyId,
-          isActive: true,
-        },
-      }
-
+  if (warehouseId) {
       whereClause.OR = [
         {
           warehousePolicies: {

@@ -5,7 +5,6 @@ import {
   resolveCityPricingForWarehouse,
   resolveLegacyDeliveryFeeReference,
 } from "@/lib/city-routing-policy"
-import { normalizeCityName } from "@/lib/city-domain"
 
 type DbClient =
   | Prisma.TransactionClient
@@ -19,10 +18,6 @@ type DbClient =
       | "cityWarehousePricingOverride"
       | "cityWarehousePolicy"
     >
-
-function isDefinedNumber(value: number | null | undefined): value is number {
-  return typeof value === "number" && Number.isFinite(value)
-}
 
 function getCityPolicyPriority(
   policyMap: Map<
@@ -41,37 +36,6 @@ function getCityPolicyPriority(
   }
 
   return policy.priority
-}
-
-function isWarehouseLinkedForLocalFee(
-  policyMap: Map<
-    number,
-    {
-      isVisible: boolean
-      isEligible: boolean
-      priority: number
-    }
-  >,
-  warehouseId: number
-) {
-  const policy = policyMap.get(warehouseId)
-  if (!policy) {
-    return false
-  }
-
-  return policy.isVisible && policy.isEligible
-}
-
-function isWarehouseLocalToDestination(
-  warehouseCity: string,
-  destinationCityNormalizedName: string
-) {
-  const normalizedWarehouseCity = normalizeCityName(warehouseCity)
-
-  return (
-    normalizedWarehouseCity.length > 0 &&
-    normalizedWarehouseCity === destinationCityNormalizedName
-  )
 }
 
 export type RouteOrderItemInput = {
@@ -128,7 +92,6 @@ export async function resolveOrderRoute(
     }>
   }
 ): Promise<RouteOrderResolution | null> {
-  const now = new Date()
   const allowedWarehouseIds = Array.from(
     new Set((input.allowedWarehouseIds ?? []).filter((id) => id > 0))
   )
@@ -138,7 +101,6 @@ export async function resolveOrderRoute(
     select: {
       id: true,
       name: true,
-      normalizedName: true,
       isActive: true,
     },
   })
@@ -149,25 +111,6 @@ export async function resolveOrderRoute(
 
   const requestedItems = aggregateRequestedItems(input.items)
   const requestedVariantIds = Array.from(requestedItems.keys())
-
-  const activeCityPolicy = await db.cityPricingPolicy.findFirst({
-    where: {
-      cityId: input.destinationCityId,
-      isActive: true,
-      effectiveFrom: { lte: now },
-      OR: [{ effectiveTo: null }, { effectiveTo: { gt: now } }],
-    },
-    select: {
-      localFee: true,
-    },
-    orderBy: {
-      effectiveFrom: "desc",
-    },
-  })
-
-  const cityLocalFee = isDefinedNumber(activeCityPolicy?.localFee)
-    ? activeCityPolicy.localFee
-    : null
 
   const warehouses = await db.warehouse.findMany({
     where: {
@@ -188,7 +131,6 @@ export async function resolveOrderRoute(
     select: {
       id: true,
       name: true,
-      city: true,
       deliveryCompanyId: true,
       routingPriority: true,
     },
@@ -307,27 +249,6 @@ export async function resolveOrderRoute(
       continue
     }
 
-    const isLinkedWarehouse = isWarehouseLinkedForLocalFee(
-      warehousePolicyMapForCity,
-      warehouse.id
-    )
-
-    const effectivePricing =
-      selectedPricing.pricingSource === "CITY_POLICY" &&
-      isLinkedWarehouse &&
-      isWarehouseLocalToDestination(
-        warehouse.city,
-        destinationCity.normalizedName
-      ) &&
-      cityLocalFee !== null
-        ? {
-            ...selectedPricing,
-            amount: cityLocalFee,
-            isLocal: true,
-            deliveryType: "LOCAL" as const,
-          }
-        : selectedPricing
-
     const resolvedItems: RouteOrderResolution["items"] = []
     let canFulfillAll = true
 
@@ -374,10 +295,10 @@ export async function resolveOrderRoute(
     )
 
     const rank: [number, number, number, number, number, number] = [
-      effectivePricing.isLocal ? 0 : 1,
+      selectedPricing.isLocal ? 0 : 1,
       cityPolicyPriority,
       warehouse.routingPriority,
-      effectivePricing.amount,
+      selectedPricing.amount,
       input.preferredWarehouseId === warehouse.id ? 0 : 1,
       warehouse.id,
     ]
@@ -414,9 +335,9 @@ export async function resolveOrderRoute(
         pricingPolicyId: selectedPricing.pricingPolicyId,
         pricingSource: selectedPricing.pricingSource,
         deliveryFeeId: legacyDeliveryFeeRef.id,
-        deliveryFeeAmount: effectivePricing.amount,
-        deliveryType: effectivePricing.deliveryType,
-        isLocal: effectivePricing.isLocal,
+        deliveryFeeAmount: selectedPricing.amount,
+        deliveryType: selectedPricing.deliveryType,
+        isLocal: selectedPricing.isLocal,
         items: resolvedItems,
       }
     }

@@ -63,8 +63,7 @@ interface CategorizedOrder {
   suggestedType: DeliveryType
   selectedType: DeliveryType
   reason: string
-  isLocalCity: boolean
-  isInternalCompany: boolean
+  isInternalDefaultEligible: boolean
   warehouseName: string
 }
 
@@ -77,37 +76,25 @@ interface ProcessingResult {
 
 function categorizeOrders(orders: OrderWithRelations[]): CategorizedOrder[] {
   return orders.map((order) => {
-    const isInternalCompany =
-      order.fulfillmentWarehouse?.deliveryCompany?.isInternal === true
-
-    const routingDecision = (order.routingDecision ?? null) as Record<
-      string,
-      unknown
-    > | null
-    const isLocalCity = routingDecision?.deliveryType === "LOCAL"
+    const isInternalDefaultEligible = order.internalDefaultEligible === true
     const destinationCity = order.destinationCityName || "unknown"
 
-    const suggestedType: DeliveryType =
-      isInternalCompany || isLocalCity ? "INTERNAL" : "EXTERNAL"
+    const suggestedType: DeliveryType = isInternalDefaultEligible
+      ? "INTERNAL"
+      : "EXTERNAL"
 
     const warehouseName = order.fulfillmentWarehouse?.name || "Unknown"
 
-    let reason: string
-    if (isInternalCompany) {
-      reason = "Warehouse uses internal delivery"
-    } else if (isLocalCity) {
-      reason = `Same-city delivery (${destinationCity})`
-    } else {
-      reason = `Inter-city to ${destinationCity}`
-    }
+    const reason = isInternalDefaultEligible
+      ? `City is linked to ${warehouseName} in local links`
+      : `Default external delivery for ${destinationCity}`
 
     return {
       order,
       suggestedType,
       selectedType: suggestedType,
       reason,
-      isLocalCity,
-      isInternalCompany,
+      isInternalDefaultEligible,
       warehouseName,
     }
   })
@@ -247,7 +234,6 @@ export function DeliveryRoutingDialog({
     setCategorizedOrders((prev) =>
       prev.map((c) => {
         if (!selectedOrders.has(c.order.id)) return c
-        if (c.isInternalCompany) return c
         return { ...c, selectedType: toType }
       })
     )
@@ -276,7 +262,6 @@ export function DeliveryRoutingDialog({
     setCategorizedOrders((prev) =>
       prev.map((c) => {
         if (c.selectedType !== fromType) return c
-        if (c.isInternalCompany) return c
         if (cityFilter && c.order.destinationCityName !== cityFilter) return c
         return { ...c, selectedType: toType }
       })
@@ -485,9 +470,9 @@ export function DeliveryRoutingDialog({
             <div className="shrink-0 px-4 sm:px-6 py-2.5 sm:py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b bg-muted/30">
               <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
                 {(() => {
-                  const allSwitchableIds = categorizedOrders
-                    .filter((c) => !c.isInternalCompany)
-                    .map((c) => c.order.id)
+                  const allSwitchableIds = categorizedOrders.map(
+                    (c) => c.order.id
+                  )
                   const allSelected =
                     allSwitchableIds.length > 0 &&
                     allSwitchableIds.every((id) => selectedOrders.has(id))
@@ -569,13 +554,14 @@ export function DeliveryRoutingDialog({
             </div>
 
             {categorizedOrders.some(
-              (c) => c.isLocalCity && c.selectedType === "EXTERNAL"
+              (c) =>
+                c.isInternalDefaultEligible && c.selectedType === "EXTERNAL"
             ) && (
               <div className="shrink-0 px-4 sm:px-6 py-2 bg-amber-50 dark:bg-amber-950/30 border-b">
                 <div className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300">
                   <Info className="h-3.5 w-3.5 shrink-0" />
-                  Some local-city orders are routed externally — switch them if
-                  needed.
+                  Some city-linked orders are routed externally by manual
+                  choice.
                 </div>
               </div>
             )}
@@ -891,10 +877,7 @@ function OrderSection({
 }: OrderSectionProps) {
   const prefix = type === "INTERNAL" ? "internal" : "external"
   const targetType: DeliveryType = type === "INTERNAL" ? "EXTERNAL" : "INTERNAL"
-  const hasSwitchable =
-    type === "INTERNAL"
-      ? allOrders.some((c) => !c.isInternalCompany)
-      : allOrders.some((c) => c.isLocalCity)
+  const hasSwitchable = allOrders.length > 0
 
   return (
     <div className="space-y-2">
@@ -918,10 +901,10 @@ function OrderSection({
             <span className="hidden sm:inline">
               {type === "INTERNAL"
                 ? "Move all to External"
-                : "Move locals to Internal"}
+                : "Move all to Internal"}
             </span>
             <span className="sm:hidden">
-              {type === "INTERNAL" ? "All → Ext" : "Locals → Int"}
+              {type === "INTERNAL" ? "All → Ext" : "All → Int"}
             </span>
           </Button>
         )}
@@ -978,10 +961,9 @@ function CityGroup({
   onToggleSelect,
   onToggleSelectAll,
 }: CityGroupProps) {
-  const switchableOrders = orders.filter((c) => !c.isInternalCompany)
-  const switchableIds = switchableOrders.map((c) => c.order.id)
+  const switchableIds = orders.map((c) => c.order.id)
   const targetType: DeliveryType = type === "INTERNAL" ? "EXTERNAL" : "INTERNAL"
-  const hasLocalOrders = orders.some((c) => c.isLocalCity)
+  const hasInternalDefaults = orders.some((c) => c.isInternalDefaultEligible)
 
   return (
     <div className="rounded-lg border bg-card overflow-hidden">
@@ -1000,12 +982,12 @@ function CityGroup({
         <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
         <span className="text-sm font-medium">{city}</span>
 
-        {hasLocalOrders && type === "EXTERNAL" && (
+        {hasInternalDefaults && type === "EXTERNAL" && (
           <Badge
             variant="outline"
             className="text-[10px] px-1.5 py-0 border-amber-300 text-amber-700 dark:text-amber-400"
           >
-            Local
+            Linked
           </Badge>
         )}
 
@@ -1038,7 +1020,7 @@ function CityGroup({
           </div>
 
           <div className="hidden sm:block divide-y divide-border/50">
-            {orders.map(({ order, isInternalCompany, isLocalCity, reason }) => (
+            {orders.map(({ order, isInternalDefaultEligible, reason }) => (
               <div
                 key={order.id}
                 className={cn(
@@ -1049,16 +1031,12 @@ function CityGroup({
                 )}
               >
                 <div className="flex justify-center">
-                  {!isInternalCompany ? (
-                    <Checkbox
-                      checked={selectedOrders.has(order.id)}
-                      onCheckedChange={() => onToggleSelect(order.id)}
-                      aria-label={`Select order ${order.orderNumber}`}
-                      className="h-4 w-4"
-                    />
-                  ) : (
-                    <span />
-                  )}
+                  <Checkbox
+                    checked={selectedOrders.has(order.id)}
+                    onCheckedChange={() => onToggleSelect(order.id)}
+                    aria-label={`Select order ${order.orderNumber}`}
+                    className="h-4 w-4"
+                  />
                 </div>
 
                 <div className="min-w-0 flex items-center gap-1.5">
@@ -1082,19 +1060,12 @@ function CityGroup({
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        {isInternalCompany ? (
-                          <Badge
-                            variant="outline"
-                            className="text-[10px] px-1.5 py-0 border-green-300 text-green-700 dark:text-green-400"
-                          >
-                            Internal
-                          </Badge>
-                        ) : isLocalCity ? (
+                        {isInternalDefaultEligible ? (
                           <Badge
                             variant="outline"
                             className="text-[10px] px-1.5 py-0 border-amber-300 text-amber-700 dark:text-amber-400"
                           >
-                            Same City
+                            Linked
                           </Badge>
                         ) : (
                           <Badge
@@ -1113,38 +1084,34 @@ function CityGroup({
                 </div>
 
                 <div className="flex justify-center">
-                  {!isInternalCompany ? (
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8"
-                            onClick={() => onToggleOrder(order.id)}
-                            aria-label={`Switch order ${order.orderNumber} to ${type === "INTERNAL" ? "External" : "Internal"}`}
-                          >
-                            <ArrowLeftRight className="h-3 w-3" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent side="left">
-                          <p className="text-xs">
-                            Switch to{" "}
-                            {type === "INTERNAL" ? "External" : "Internal"}
-                          </p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  ) : (
-                    <span />
-                  )}
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => onToggleOrder(order.id)}
+                          aria-label={`Switch order ${order.orderNumber} to ${type === "INTERNAL" ? "External" : "Internal"}`}
+                        >
+                          <ArrowLeftRight className="h-3 w-3" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="left">
+                        <p className="text-xs">
+                          Switch to{" "}
+                          {type === "INTERNAL" ? "External" : "Internal"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
                 </div>
               </div>
             ))}
           </div>
 
           <div className="sm:hidden divide-y divide-border/50">
-            {orders.map(({ order, isInternalCompany, isLocalCity, reason }) => (
+            {orders.map(({ order, isInternalDefaultEligible, reason }) => (
               <div
                 key={order.id}
                 className={cn(
@@ -1155,14 +1122,12 @@ function CityGroup({
                 )}
               >
                 <div className="flex items-center gap-2">
-                  {!isInternalCompany && (
-                    <Checkbox
-                      checked={selectedOrders.has(order.id)}
-                      onCheckedChange={() => onToggleSelect(order.id)}
-                      aria-label={`Select order ${order.orderNumber}`}
-                      className="h-4 w-4 shrink-0"
-                    />
-                  )}
+                  <Checkbox
+                    checked={selectedOrders.has(order.id)}
+                    onCheckedChange={() => onToggleSelect(order.id)}
+                    aria-label={`Select order ${order.orderNumber}`}
+                    className="h-4 w-4 shrink-0"
+                  />
                   <span className="font-mono font-medium text-xs">
                     #{order.orderNumber}
                   </span>
@@ -1181,19 +1146,12 @@ function CityGroup({
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        {isInternalCompany ? (
-                          <Badge
-                            variant="outline"
-                            className="text-[10px] px-1.5 py-0 border-green-300 text-green-700 dark:text-green-400 shrink-0"
-                          >
-                            Internal
-                          </Badge>
-                        ) : isLocalCity ? (
+                        {isInternalDefaultEligible ? (
                           <Badge
                             variant="outline"
                             className="text-[10px] px-1.5 py-0 border-amber-300 text-amber-700 dark:text-amber-400 shrink-0"
                           >
-                            Local
+                            Linked
                           </Badge>
                         ) : (
                           <Badge
@@ -1209,26 +1167,24 @@ function CityGroup({
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
-                  {!isInternalCompany && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="ml-auto h-8 px-2 text-[11px] gap-1 text-muted-foreground shrink-0"
-                      onClick={() => onToggleOrder(order.id)}
-                      aria-label={`Switch order ${order.orderNumber} to ${type === "INTERNAL" ? "External" : "Internal"}`}
-                    >
-                      <ArrowLeftRight className="h-3 w-3" />
-                      <span>
-                        {type === "INTERNAL" ? "External" : "Internal"}
-                      </span>
-                    </Button>
-                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="ml-auto h-8 px-2 text-[11px] gap-1 text-muted-foreground shrink-0"
+                    onClick={() => onToggleOrder(order.id)}
+                    aria-label={`Switch order ${order.orderNumber} to ${type === "INTERNAL" ? "External" : "Internal"}`}
+                  >
+                    <ArrowLeftRight className="h-3 w-3" />
+                    <span>
+                      {type === "INTERNAL" ? "External" : "Internal"}
+                    </span>
+                  </Button>
                 </div>
               </div>
             ))}
           </div>
 
-          {switchableOrders.length > 1 && (
+          {switchableIds.length > 1 && (
             <div className="border-t px-3 py-1.5 bg-muted/20 flex justify-end">
               <Button
                 variant="ghost"

@@ -50,11 +50,10 @@ import { SplitGroupBadge } from "./split-group-badge"
 export type OrderWithRelations = Order & {
   customer: Pick<Customer, "id" | "name" | "phone" | "isBlacklisted">
   seller: Pick<PrismaUser, "id" | "firstName" | "lastName" | "email">
-  fulfillmentWarehouse: Pick<PrismaWarehouse, "id" | "name" | "city"> & {
-    deliveryCompany?: { isInternal: boolean } | null
-  }
+  fulfillmentWarehouse: Pick<PrismaWarehouse, "id" | "name" | "city">
   destinationCityName: string | null
   destinationCityId: number | null
+  internalDefaultEligible?: boolean
   orderItems: (Pick<OrderItem, "id" | "quantity" | "price" | "totalPrice"> & {
     productVariantAssignment: {
       product: Pick<Product, "name">

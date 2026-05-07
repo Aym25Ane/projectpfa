@@ -1,5 +1,13 @@
 import { z } from "zod"
 
+const ALLOWED_DELIVERY_COMPANY_SORT_FIELDS = new Set([
+  "createdAt",
+  "updatedAt",
+  "name",
+  "code",
+  "isActive",
+])
+
 // Schema for creating a new delivery company
 export const createDeliveryCompanySchema = z.object({
   name: z
@@ -38,8 +46,6 @@ export const createDeliveryCompanySchema = z.object({
     .nullable()
     .transform((val) => val || undefined),
   isActive: z.boolean().default(true),
-  // Internal integration: uses warehouse personnel, no external API required
-  isInternal: z.boolean().default(false),
   // BL generation mode: how delivery notes are generated
   blMode: z
     .enum(["COMPANY_API", "SELF_GENERATED", "NONE"])
@@ -73,7 +79,11 @@ export const deliveryCompaniesSearchSchema = z.object({
     .transform((val) => {
       if (!val) return [{ field: "createdAt", direction: "desc" }]
       const [field, direction] = val.split(".")
-      return [{ field, direction: direction || "asc" }]
+      const normalizedField = ALLOWED_DELIVERY_COMPANY_SORT_FIELDS.has(field)
+        ? field
+        : "createdAt"
+      const normalizedDirection = direction === "desc" ? "desc" : "asc"
+      return [{ field: normalizedField, direction: normalizedDirection }]
     }),
 })
 

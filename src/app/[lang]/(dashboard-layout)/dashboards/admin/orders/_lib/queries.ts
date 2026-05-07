@@ -309,9 +309,6 @@ export async function getOrders(
               id: true,
               name: true,
               city: true,
-              deliveryCompany: {
-                select: { isInternal: true },
-              },
             },
           },
           orderItems: {
@@ -357,8 +354,45 @@ export async function getOrders(
       db.order.count({ where }),
     ])
 
+    const destinationCityIds = Array.from(
+      new Set(
+        data
+          .map((order) => order.destinationCityId)
+          .filter((cityId): cityId is number => typeof cityId === "number")
+      )
+    )
+    const warehouseIds = Array.from(
+      new Set(data.map((order) => order.fulfillmentWarehouseId))
+    )
+    const localLinks =
+      destinationCityIds.length > 0 && warehouseIds.length > 0
+        ? await db.cityWarehousePricingOverride.findMany({
+            where: {
+              isActive: true,
+              cityId: { in: destinationCityIds },
+              warehouseId: { in: warehouseIds },
+            },
+            select: {
+              cityId: true,
+              warehouseId: true,
+            },
+          })
+        : []
+    const localLinkKeys = new Set(
+      localLinks.map((link) => `${link.cityId}:${link.warehouseId}`)
+    )
+
+    const enrichedData = data.map((order) => ({
+      ...order,
+      internalDefaultEligible:
+        typeof order.destinationCityId === "number" &&
+        localLinkKeys.has(
+          `${order.destinationCityId}:${order.fulfillmentWarehouseId}`
+        ),
+    }))
+
     const pageCount = Math.ceil(total / input.perPage)
-    return { data, pageCount, totalCount: total }
+    return { data: enrichedData, pageCount, totalCount: total }
   } catch (error) {
     console.error("Error fetching orders:", error)
     return { data: [], pageCount: 0, totalCount: 0 }
@@ -511,9 +545,6 @@ export async function getOrderById(id: number) {
             id: true,
             name: true,
             city: true,
-            deliveryCompany: {
-              select: { isInternal: true },
-            },
           },
         },
         orderItems: {

@@ -43,7 +43,6 @@ export function DeliveryCompanyCard({
   onDelete,
 }: DeliveryCompanyCardProps) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const isInternal = company.isInternal
   const initials = company.name
     .split(" ")
     .slice(0, 2)
@@ -59,9 +58,7 @@ export function DeliveryCompanyCard({
         "group relative flex flex-col overflow-hidden rounded-lg bg-card",
         "border transition-all duration-300",
         "hover:shadow-md hover:border-primary/20",
-        isInternal
-          ? "border-emerald-200 dark:border-emerald-900/40"
-          : "border-blue-200 dark:border-blue-900/40"
+        "border-blue-200 dark:border-blue-900/40"
       )}
     >
       {/* Header */}
@@ -71,10 +68,7 @@ export function DeliveryCompanyCard({
           <div
             className={cn(
               "flex h-10 w-10 shrink-0 items-center justify-center rounded-md font-semibold text-sm text-white overflow-hidden",
-              !company.logo &&
-                (isInternal
-                  ? "bg-gradient-to-br from-emerald-500 to-emerald-600"
-                  : "bg-gradient-to-br from-blue-500 to-blue-600")
+              !company.logo && "bg-gradient-to-br from-blue-500 to-blue-600"
             )}
           >
             {company.logo ? (
@@ -103,14 +97,9 @@ export function DeliveryCompanyCard({
                 {company.code}
               </code>
               <span
-                className={cn(
-                  "text-xs font-medium px-2 py-0.5 rounded",
-                  isInternal
-                    ? "bg-emerald-100/70 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400"
-                    : "bg-blue-100/70 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400"
-                )}
+                className="text-xs font-medium px-2 py-0.5 rounded bg-blue-100/70 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400"
               >
-                {isInternal ? "Internal" : "External"}
+                External
               </span>
               <div
                 className={cn(
@@ -152,29 +141,25 @@ export function DeliveryCompanyCard({
                 <Edit className="mr-2 h-4 w-4" />
                 Edit
               </DropdownMenuItem>
-              {!isInternal && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href={`${detailHref}/statuses`}>
-                      <Truck className="mr-2 h-4 w-4" />
-                      Statuses
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href={`${detailHref}/status-mapping`}>
-                      <Settings2 className="mr-2 h-4 w-4" />
-                      Status Mapping
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href={`${detailHref}/webhook-logs`}>
-                      <Webhook className="mr-2 h-4 w-4" />
-                      Webhooks
-                    </Link>
-                  </DropdownMenuItem>
-                </>
-              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href={`${detailHref}/statuses`}>
+                  <Truck className="mr-2 h-4 w-4" />
+                  Statuses
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href={`${detailHref}/status-mapping`}>
+                  <Settings2 className="mr-2 h-4 w-4" />
+                  Status Mapping
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href={`${detailHref}/webhook-logs`}>
+                  <Webhook className="mr-2 h-4 w-4" />
+                  Webhooks
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => {
@@ -218,7 +203,7 @@ export function DeliveryCompanyCard({
         </div>
 
         {/* Website */}
-        {!isInternal && company.website && (
+        {company.website && (
           <a
             href={company.website}
             target="_blank"
@@ -235,26 +220,24 @@ export function DeliveryCompanyCard({
       </div>
 
       {/* Footer tabs (external only) */}
-      {!isInternal && (
-        <nav className="flex border-t border-border/50 text-xs font-medium bg-muted/30">
-          {[
-            { label: "Statuses", href: `${detailHref}/statuses` },
-            { label: "Mapping", href: `${detailHref}/status-mapping` },
-            { label: "Webhooks", href: `${detailHref}/webhook-logs` },
-          ].map((item, i, arr) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className={cn(
-                "flex-1 py-3 text-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-                i !== arr.length - 1 && "border-r border-border/50"
-              )}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-      )}
+      <nav className="flex border-t border-border/50 text-xs font-medium bg-muted/30">
+        {[
+          { label: "Statuses", href: `${detailHref}/statuses` },
+          { label: "Mapping", href: `${detailHref}/status-mapping` },
+          { label: "Webhooks", href: `${detailHref}/webhook-logs` },
+        ].map((item, i, arr) => (
+          <Link
+            key={item.label}
+            href={item.href}
+            className={cn(
+              "flex-1 py-3 text-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+              i !== arr.length - 1 && "border-r border-border/50"
+            )}
+          >
+            {item.label}
+          </Link>
+        ))}
+      </nav>
     </article>
   )
 }

@@ -38,7 +38,6 @@ type DeliveryCompanyDeletionImpact = {
   name: string
   code: string
   isActive: boolean
-  isInternal: boolean
   dependencies: DeliveryCompanyDeletionDependencies
   blockingReasons: string[]
   canHardDelete: boolean
@@ -93,7 +92,6 @@ async function getDeliveryCompanyDeletionImpactInternal(ids: number[]) {
       name: true,
       code: true,
       isActive: true,
-      isInternal: true,
       _count: {
         select: {
           warehouses: true,
@@ -122,7 +120,6 @@ async function getDeliveryCompanyDeletionImpactInternal(ids: number[]) {
       name: company.name,
       code: company.code,
       isActive: company.isActive,
-      isInternal: company.isInternal,
       dependencies,
       blockingReasons: [],
       canHardDelete: false,

@@ -441,17 +441,6 @@ export async function sendToInternalDelivery(input: {
           continue
         }
 
-        const routingDecision = (order.routingDecision ?? null) as Record<
-          string,
-          unknown
-        > | null
-        if (routingDecision?.deliveryType !== "LOCAL") {
-          errors.push(
-            `Order ${order.orderNumber}: Not eligible for internal delivery (not a local route)`
-          )
-          continue
-        }
-
         // Create internal delivery record
         await db.$transaction(async (tx) => {
           const deliveryNumber = await generateDeliveryNumber(
@@ -662,7 +651,16 @@ export async function getDeliveryPersonnelForAssignment(warehouseId?: number) {
   return db.deliveryPersonnel.findMany({
     where: {
       isActive: true,
-      ...(warehouseId && { warehouseId }),
+      ...(warehouseId && {
+        OR: [
+          { warehouseId },
+          {
+            warehouseAssignments: {
+              some: { warehouseId },
+            },
+          },
+        ],
+      }),
     },
     include: {
       user: {
@@ -670,6 +668,13 @@ export async function getDeliveryPersonnelForAssignment(warehouseId?: number) {
       },
       warehouse: {
         select: { name: true, city: true },
+      },
+      warehouseAssignments: {
+        include: {
+          warehouse: {
+            select: { id: true, name: true, city: true },
+          },
+        },
       },
     },
     orderBy: [{ isOnDuty: "desc" }, { isAvailable: "desc" }],

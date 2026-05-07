@@ -30,7 +30,6 @@ export function WarehouseCityVisibility({
 }: WarehouseCityVisibilityProps) {
   const [cities, setCities] = useState<CityRow[]>([])
   const [companyName, setCompanyName] = useState<string | null>(null)
-  const [isInternalCompany, setIsInternalCompany] = useState(false)
   const [search, setSearch] = useState("")
   const [isLoading, setIsLoading] = useState(true)
   const [isPending, startTransition] = useTransition()
@@ -48,7 +47,6 @@ export function WarehouseCityVisibility({
             }))
           )
           setCompanyName(result.companyName)
-          setIsInternalCompany(result.isInternalCompany ?? false)
         } else {
           toast.error(result.error)
         }
@@ -144,19 +142,9 @@ export function WarehouseCityVisibility({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
-        <span
-          className={cn(
-            "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
-            isInternalCompany
-              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
-              : "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400"
-          )}
-        >
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400">
           <span
-            className={cn(
-              "h-1.5 w-1.5 rounded-full",
-              isInternalCompany ? "bg-emerald-500" : "bg-blue-500"
-            )}
+            className="h-1.5 w-1.5 rounded-full bg-blue-500"
           />
           {companyName}
         </span>

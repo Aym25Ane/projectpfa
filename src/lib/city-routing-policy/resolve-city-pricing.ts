@@ -30,14 +30,16 @@ export async function resolveLegacyDeliveryFeeReference(
     deliveryCompanyId?: number | null
   }
 ): Promise<LegacyFeeReference | null> {
-  if (!input.deliveryCompanyId || !("deliveryFee" in db) || !db.deliveryFee) {
+  if (!("deliveryFee" in db) || !db.deliveryFee) {
     return null
   }
 
   const references = await db.deliveryFee.findMany({
     where: {
       cityId: input.cityId,
-      companyId: input.deliveryCompanyId,
+      ...(input.deliveryCompanyId
+        ? { companyId: input.deliveryCompanyId }
+        : { companyId: { not: null } }),
     },
     select: {
       id: true,
@@ -124,8 +126,8 @@ export async function resolveCityPricingForWarehouse(
         amount: override.overrideFee,
         pricingSource: "CITY_WAREHOUSE_OVERRIDE",
         pricingPolicyId: cityPolicy?.id ?? null,
-        isLocal: false,
-        deliveryType: "INTER_CITY",
+        isLocal: true,
+        deliveryType: "LOCAL",
       }
     }
   }

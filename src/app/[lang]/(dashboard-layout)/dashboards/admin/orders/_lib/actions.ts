@@ -2142,9 +2142,7 @@ export async function updateOrderDeliveryCity(
 
       const warehouse = await tx.warehouse.findUnique({
         where: { id: order.fulfillmentWarehouseId },
-        select: {
-          deliveryCompanyId: true,
-        },
+        select: { id: true },
       })
 
       if (!warehouse) {

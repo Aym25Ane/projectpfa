@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Truck, Users, X } from "lucide-react"
+import { Truck, X } from "lucide-react"
 
 import type * as React from "react"
 import type { UseFormReturn } from "react-hook-form"
@@ -35,7 +35,6 @@ interface DeliveryCompanyOption {
   id: number
   name: string
   code: string
-  isInternal: boolean
   _count: {
     cities: number
   }
@@ -298,20 +297,11 @@ export function UpdateWarehouseForm({
                   {deliveryCompanies.map((company) => (
                     <SelectItem key={company.id} value={company.id.toString()}>
                       <div className="flex items-center gap-2">
-                        {company.isInternal ? (
-                          <Users className="h-4 w-4 text-green-600" />
-                        ) : (
-                          <Truck className="h-4 w-4 text-muted-foreground" />
-                        )}
+                        <Truck className="h-4 w-4 text-muted-foreground" />
                         <span>{company.name}</span>
                         <span className="text-xs text-muted-foreground">
                           ({company.code}) • {company._count.cities} cities
                         </span>
-                        {company.isInternal && (
-                          <span className="text-xs font-medium text-green-600">
-                            [Internal]
-                          </span>
-                        )}
                       </div>
                     </SelectItem>
                   ))}

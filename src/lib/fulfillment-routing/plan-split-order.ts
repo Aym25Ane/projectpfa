@@ -1,7 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client"
 
 import { getWarehousePolicyMapForCity } from "@/lib/city-routing-policy"
-import { normalizeCityName } from "@/lib/city-domain"
 
 type DbClient =
   | Prisma.TransactionClient
@@ -28,18 +27,6 @@ export type SplitOrderPlanFailureReason =
   | "NO_ELIGIBLE_WAREHOUSES"
   | "INSUFFICIENT_STOCK"
   | "SPLIT_LIMIT_EXCEEDED"
-
-function isWarehouseLocalToDestination(
-  warehouseCity: string,
-  destinationCityNormalizedName: string
-) {
-  const normalizedWarehouseCity = normalizeCityName(warehouseCity)
-
-  return (
-    normalizedWarehouseCity.length > 0 &&
-    normalizedWarehouseCity === destinationCityNormalizedName
-  )
-}
 
 type AggregatedRequestedItem = {
   variantAssignmentId: number
@@ -208,7 +195,6 @@ export async function planSplitOrderRoutes(
     select: {
       id: true,
       name: true,
-      normalizedName: true,
       isActive: true,
     },
   })
@@ -240,7 +226,6 @@ export async function planSplitOrderRoutes(
     select: {
       id: true,
       name: true,
-      city: true,
       deliveryCompanyId: true,
       routingPriority: true,
     },
@@ -286,15 +271,7 @@ export async function planSplitOrderRoutes(
       db.deliveryFee.findMany({
         where: {
           cityId: destinationCity.id,
-          companyId: {
-            in: Array.from(
-              new Set(
-                warehouses
-                  .map((warehouse) => warehouse.deliveryCompanyId)
-                  .filter((id): id is number => typeof id === "number")
-              )
-            ),
-          },
+          companyId: { not: null },
         },
         select: {
           id: true,
@@ -370,6 +347,10 @@ export async function planSplitOrderRoutes(
       deliveryFeeByCompany.set(fee.companyId, { id: fee.id })
     }
   }
+  const fallbackFeeRef =
+    deliveryFeeRefs.find((fee) => fee.deliveryType === "INTER_CITY") ??
+    deliveryFeeRefs.find((fee) => fee.deliveryType === "LOCAL") ??
+    null
 
   const overrideByWarehouse = new Map<
     number,
@@ -388,10 +369,6 @@ export async function planSplitOrderRoutes(
     })
   }
 
-  const cityLocalFee = isDefinedNumber(activeCityPolicy?.localFee)
-    ? activeCityPolicy.localFee
-    : null
-
   const candidates: CandidateWarehouse[] = []
   for (const warehouse of warehouses) {
     if (eligibleWarehouses && !eligibleWarehouses.has(warehouse.id)) {
@@ -399,8 +376,8 @@ export async function planSplitOrderRoutes(
     }
 
     const feeRef = isDefinedNumber(warehouse.deliveryCompanyId)
-      ? deliveryFeeByCompany.get(warehouse.deliveryCompanyId)
-      : null
+      ? deliveryFeeByCompany.get(warehouse.deliveryCompanyId) ?? fallbackFeeRef
+      : fallbackFeeRef
 
     if (!feeRef) {
       continue
@@ -420,31 +397,13 @@ export async function planSplitOrderRoutes(
     } else if (override && isDefinedNumber(override.overrideFee)) {
       pricingSource = "CITY_WAREHOUSE_OVERRIDE"
       amount = override.overrideFee
-      isLocal = false
-      deliveryType = "INTER_CITY"
+      isLocal = true
+      deliveryType = "LOCAL"
     } else if (activeCityPolicy) {
       pricingSource = "CITY_POLICY"
       amount = activeCityPolicy.baseFee
       isLocal = false
       deliveryType = "INTER_CITY"
-
-      const policy = cityPolicyMap.get(warehouse.id)
-      const isLinkedWarehouse = policy
-        ? policy.isVisible && policy.isEligible
-        : false
-
-      if (
-        isLinkedWarehouse &&
-        cityLocalFee !== null &&
-        isWarehouseLocalToDestination(
-          warehouse.city,
-          destinationCity.normalizedName
-        )
-      ) {
-        amount = cityLocalFee
-        isLocal = true
-        deliveryType = "LOCAL"
-      }
     } else {
       continue
     }

@@ -1243,12 +1243,11 @@ export async function getDeliveryCompaniesForSelect() {
         id: true,
         name: true,
         code: true,
-        isInternal: true,
         _count: {
           select: { cities: true },
         },
       },
-      orderBy: [{ isInternal: "asc" }, { name: "asc" }],
+      orderBy: [{ name: "asc" }],
     })
 
     return {
@@ -1278,7 +1277,7 @@ export async function getWarehouseCityVisibility(warehouseId: number) {
       where: { id: warehouseId },
       select: {
         deliveryCompanyId: true,
-        deliveryCompany: { select: { name: true, isInternal: true } },
+        deliveryCompany: { select: { name: true } },
       },
     })
 
@@ -1286,7 +1285,6 @@ export async function getWarehouseCityVisibility(warehouseId: number) {
       return {
         data: [],
         companyName: null,
-        isInternalCompany: false,
         error: null,
       }
     }
@@ -1371,14 +1369,12 @@ export async function getWarehouseCityVisibility(warehouseId: number) {
     return {
       data: cities,
       companyName: warehouse.deliveryCompany?.name ?? null,
-      isInternalCompany: warehouse.deliveryCompany?.isInternal ?? false,
       error: null,
     }
   } catch (err) {
     return {
       data: [],
       companyName: null,
-      isInternalCompany: false,
       error: getErrorMessage(err),
     }
   }
@@ -1397,7 +1393,7 @@ export async function getWarehouseRoutingMappingPage(input: {
       where: { id: input.warehouseId },
       select: {
         deliveryCompanyId: true,
-        deliveryCompany: { select: { name: true, isInternal: true } },
+        deliveryCompany: { select: { name: true } },
       },
     })
 
@@ -1405,7 +1401,6 @@ export async function getWarehouseRoutingMappingPage(input: {
       return {
         data: [],
         companyName: null,
-        isInternalCompany: false,
         page: 1,
         pageSize: 0,
         total: 0,
@@ -1520,7 +1515,6 @@ export async function getWarehouseRoutingMappingPage(input: {
     return {
       data,
       companyName: warehouse.deliveryCompany?.name ?? null,
-      isInternalCompany: warehouse.deliveryCompany?.isInternal ?? false,
       page,
       pageSize,
       total,
@@ -1531,7 +1525,6 @@ export async function getWarehouseRoutingMappingPage(input: {
     return {
       data: [],
       companyName: null,
-      isInternalCompany: false,
       page: 1,
       pageSize: 0,
       total: 0,

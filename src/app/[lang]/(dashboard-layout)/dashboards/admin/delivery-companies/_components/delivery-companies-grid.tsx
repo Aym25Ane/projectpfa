@@ -38,9 +38,6 @@ export function DeliveryCompaniesGrid({
   const [statusFilter, setStatusFilter] = useState<
     "all" | "active" | "inactive"
   >("all")
-  const [typeFilter, setTypeFilter] = useState<"all" | "internal" | "external">(
-    "all"
-  )
 
   const handleEdit = useCallback((company: DeliveryCompanyWithStats) => {
     setSelectedCompany(company)
@@ -63,15 +60,12 @@ export function DeliveryCompaniesGrid({
     }
     if (statusFilter === "active" && !c.isActive) return false
     if (statusFilter === "inactive" && c.isActive) return false
-    if (typeFilter === "internal" && !c.isInternal) return false
-    if (typeFilter === "external" && c.isInternal) return false
     return true
   })
 
-  const internalCount = initialData.filter((c) => c.isInternal).length
-  const externalCount = initialData.filter((c) => !c.isInternal).length
-  const hasFilters =
-    search !== "" || statusFilter !== "all" || typeFilter !== "all"
+  const activeCount = initialData.filter((c) => c.isActive).length
+  const inactiveCount = initialData.length - activeCount
+  const hasFilters = search !== "" || statusFilter !== "all"
 
   return (
     <div className="space-y-8">
@@ -97,10 +91,10 @@ export function DeliveryCompaniesGrid({
           <div className="flex items-center justify-between">
             <div className="flex flex-col gap-1">
               <p className="text-sm font-medium text-muted-foreground">
-                External
+                Active
               </p>
               <p className="text-2xl font-bold tabular-nums text-blue-600 dark:text-blue-400">
-                {externalCount}
+                {activeCount}
               </p>
             </div>
             <div className="h-2 w-2 rounded-full bg-blue-500" />
@@ -111,10 +105,10 @@ export function DeliveryCompaniesGrid({
           <div className="flex items-center justify-between">
             <div className="flex flex-col gap-1">
               <p className="text-sm font-medium text-muted-foreground">
-                Internal
+                Inactive
               </p>
               <p className="text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-                {internalCount}
+                {inactiveCount}
               </p>
             </div>
             <div className="h-2 w-2 rounded-full bg-emerald-500" />
@@ -150,21 +144,6 @@ export function DeliveryCompaniesGrid({
                 <SelectItem value="inactive">Inactive</SelectItem>
               </SelectContent>
             </Select>
-
-            <Select
-              value={typeFilter}
-              onValueChange={(v) => setTypeFilter(v as typeof typeFilter)}
-            >
-              <SelectTrigger className="h-10 w-[130px] text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="internal">Internal</SelectItem>
-                <SelectItem value="external">External</SelectItem>
-              </SelectContent>
-            </Select>
-
             {hasFilters && (
               <Button
                 variant="outline"
@@ -173,7 +152,6 @@ export function DeliveryCompaniesGrid({
                 onClick={() => {
                   setSearch("")
                   setStatusFilter("all")
-                  setTypeFilter("all")
                 }}
               >
                 <X className="mr-1.5 h-4 w-4" />

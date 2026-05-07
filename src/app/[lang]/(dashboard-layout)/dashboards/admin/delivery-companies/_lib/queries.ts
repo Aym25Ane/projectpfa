@@ -11,8 +11,46 @@ import { db } from "@/lib/prisma"
 
 import { deliveryCompaniesSearchSchema } from "./validations"
 
-// Base include for delivery company with counts
-const deliveryCompanyInclude = {
+const deliveryCompanyListSelect = {
+  id: true,
+  name: true,
+  code: true,
+  description: true,
+  logo: true,
+  website: true,
+  apiBaseUrl: true,
+  blMode: true,
+  isActive: true,
+  createdAt: true,
+  updatedAt: true,
+  _count: {
+    select: {
+      cities: true,
+      warehouses: true,
+    },
+  },
+} as const
+
+const deliveryCompanyDetailSelect = {
+  id: true,
+  name: true,
+  code: true,
+  description: true,
+  logo: true,
+  website: true,
+  apiBaseUrl: true,
+  webhookEndpoint: true,
+  supportsPolling: true,
+  pollingIntervalMin: true,
+  lastPolledAt: true,
+  defaultInitialStatusId: true,
+  blMode: true,
+  isActive: true,
+  createdAt: true,
+  updatedAt: true,
+  warehouses: {
+    select: { id: true, name: true, city: true },
+  },
   _count: {
     select: {
       cities: true,
@@ -57,7 +95,7 @@ export const getDeliveryCompanies = cache(
       const [companies, totalCount] = await Promise.all([
         db.deliveryCompany.findMany({
           where,
-          include: deliveryCompanyInclude,
+          select: deliveryCompanyListSelect,
           orderBy,
           skip: offset,
           take: perPage,
@@ -87,8 +125,8 @@ export const getAllDeliveryCompanies = cache(
 
     try {
       const companies = await db.deliveryCompany.findMany({
-        include: deliveryCompanyInclude,
-        orderBy: [{ isInternal: "asc" }, { name: "asc" }],
+        select: deliveryCompanyListSelect,
+        orderBy: [{ name: "asc" }],
       })
       return companies as DeliveryCompanyWithStats[]
     } catch (error) {
@@ -106,17 +144,7 @@ export const getDeliveryCompanyById = cache(
     try {
       return (await db.deliveryCompany.findUnique({
         where: { id },
-        include: {
-          warehouses: {
-            select: { id: true, name: true, city: true },
-          },
-          _count: {
-            select: {
-              cities: true,
-              warehouses: true,
-            },
-          },
-        },
+        select: deliveryCompanyDetailSelect,
       })) as DeliveryCompanyWithRelations | null
     } catch (error) {
       console.error("Error fetching delivery company:", error)

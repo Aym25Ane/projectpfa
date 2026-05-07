@@ -972,10 +972,6 @@ model DeliveryCompany {
   // Default status for new orders
   defaultInitialStatusId Int? // Which external status to use on handover
 
-  // Internal delivery flag — when true, this integration uses warehouse's own
-  // delivery personnel instead of an external API. No API credentials required.
-  isInternal Boolean @default(false)
-
   // BL generation mode — determines how BL documents are created for this company.
   // COMPANY_API: BL via company's API (e.g., Ozone 3-step BL).
   // SELF_GENERATED: BL generated internally using our PDF generator (for companies without BL API).
@@ -1322,8 +1318,8 @@ model DeliveryFee {
 
 // Delivery Type Enum for clarity
 enum DeliveryType {
-  LOCAL // Same city delivery (warehouse.city == deliveryFee.city)
-  INTER_CITY // Different city delivery (warehouse.city != deliveryFee.city or warehouseId is null)
+  LOCAL // Warehouse is linked to the destination city through city-owned local links
+  INTER_CITY // Any route that is not backed by a city-owned local link
 }
 
 enum CityPricingModel {

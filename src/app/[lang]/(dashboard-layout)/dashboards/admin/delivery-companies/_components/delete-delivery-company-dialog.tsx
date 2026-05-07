@@ -28,7 +28,6 @@ type DeliveryCompanyDeletionImpact = {
   name: string
   code: string
   isActive: boolean
-  isInternal: boolean
   blockingReasons: string[]
   canHardDelete: boolean
 }

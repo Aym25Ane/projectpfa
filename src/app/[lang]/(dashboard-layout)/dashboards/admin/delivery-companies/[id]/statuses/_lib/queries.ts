@@ -10,7 +10,11 @@ export async function getDeliveryCompanyWithStatuses(companyId: number) {
 
   const company = await db.deliveryCompany.findUnique({
     where: { id: companyId },
-    include: {
+    select: {
+      id: true,
+      name: true,
+      code: true,
+      isActive: true,
       statuses: {
         where: { isActive: true },
         orderBy: { sortOrder: "asc" },
