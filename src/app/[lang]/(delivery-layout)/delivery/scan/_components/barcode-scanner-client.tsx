@@ -24,6 +24,11 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { useDeliveryDictionary } from "../../_components/delivery-i18n-provider"
+import {
+  formatDeliveryCopy,
+  translateDeliveryError,
+} from "../../_lib/delivery-i18n"
 import { lookupByBarcode } from "../../_lib/actions"
 
 interface BarcodeScannerClientProps {
@@ -31,6 +36,7 @@ interface BarcodeScannerClientProps {
 }
 
 export function BarcodeScannerClient({ locale }: BarcodeScannerClientProps) {
+  const t = useDeliveryDictionary()
   const router = useRouter()
   const videoRef = React.useRef<HTMLVideoElement>(null)
   const readerRef = React.useRef<BrowserMultiFormatReader | null>(null)
@@ -51,29 +57,35 @@ export function BarcodeScannerClient({ locale }: BarcodeScannerClientProps) {
         const result = await lookupByBarcode(code.trim())
 
         if (result.error) {
-          toast.error(result.error)
+          toast.error(translateDeliveryError(result.error, t))
           return
         }
 
         if (result.data?.delivery) {
           toast.success(
-            `Found delivery: ${result.data.delivery.deliveryNumber}`
+            formatDeliveryCopy(t.toasts.foundDelivery, {
+              deliveryNumber: result.data.delivery.deliveryNumber,
+            })
           )
           router.push(`/${locale}/delivery/deliver/${result.data.delivery.id}`)
         } else if (result.data?.order) {
           // Order found but not assigned to current user - show info
-          toast.info(`Order ${result.data.order.orderNumber} found.`)
+          toast.info(
+            formatDeliveryCopy(t.toasts.foundOrder, {
+              orderNumber: result.data.order.orderNumber,
+            })
+          )
         } else {
-          toast.error("No delivery or order found for this barcode")
+          toast.error(t.errors.noBarcodeResult)
         }
       } catch (_error) {
-        toast.error("Error looking up barcode")
+        toast.error(t.errors.barcodeLookup)
       } finally {
         setSearching(false)
         setManualCode("")
       }
     },
-    [locale, router, searching]
+    [locale, router, searching, t]
   )
 
   const startScanning = React.useCallback(async () => {
@@ -97,7 +109,7 @@ export function BarcodeScannerClient({ locale }: BarcodeScannerClientProps) {
       )
 
       if (devices.length === 0) {
-        setCameraError("No camera found")
+        setCameraError(t.errors.cameraNotFound)
         return
       }
 
@@ -135,12 +147,10 @@ export function BarcodeScannerClient({ locale }: BarcodeScannerClientProps) {
       }
     } catch (error) {
       console.error("Camera error:", error)
-      setCameraError(
-        "Could not access camera. Please ensure camera permissions are granted."
-      )
+      setCameraError(t.errors.cameraAccess)
       setScanning(false)
     }
-  }, [handleLookup])
+  }, [handleLookup, t])
 
   const stopScanning = React.useCallback(() => {
     readerRef.current?.reset()
@@ -175,9 +185,9 @@ export function BarcodeScannerClient({ locale }: BarcodeScannerClientProps) {
   return (
     <div className="flex flex-col gap-5 p-4 sm:gap-6 sm:p-6 max-w-md mx-auto w-full">
       <div className="flex flex-col gap-1 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">Scan Package</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t.scan.title}</h1>
         <p className="text-sm text-muted-foreground">
-          Point your camera at a barcode to scan
+          {t.scan.description}
         </p>
       </div>
 
@@ -196,7 +206,7 @@ export function BarcodeScannerClient({ locale }: BarcodeScannerClientProps) {
           )}
         >
           <Camera className="mr-1.5 h-3.5 w-3.5" />
-          Camera
+          {t.scan.cameraMode}
         </button>
         <button
           onClick={() => {
@@ -211,7 +221,7 @@ export function BarcodeScannerClient({ locale }: BarcodeScannerClientProps) {
           )}
         >
           <Keyboard className="mr-1.5 h-3.5 w-3.5" />
-          Manual
+          {t.scan.manualMode}
         </button>
       </div>
 
@@ -236,7 +246,7 @@ export function BarcodeScannerClient({ locale }: BarcodeScannerClientProps) {
                     size="lg"
                     className="rounded-full px-8 font-medium"
                   >
-                    Start Scanning
+                    {t.scan.startScanning}
                   </Button>
                 </div>
               )}
@@ -250,7 +260,7 @@ export function BarcodeScannerClient({ locale }: BarcodeScannerClientProps) {
                     {cameraError}
                   </p>
                   <Button onClick={startScanning} variant="secondary" size="sm">
-                    Try Again
+                    {t.scan.tryAgain}
                   </Button>
                 </div>
               )}
@@ -299,7 +309,7 @@ export function BarcodeScannerClient({ locale }: BarcodeScannerClientProps) {
                   className="rounded-full px-6 font-medium shadow-lg"
                   onClick={stopScanning}
                 >
-                  Stop
+                  {t.scan.stop}
                 </Button>
               </div>
             )}
@@ -314,12 +324,12 @@ export function BarcodeScannerClient({ locale }: BarcodeScannerClientProps) {
             <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
               <Keyboard className="h-6 w-6 text-primary" />
             </div>
-            <CardTitle className="text-lg">Manual Entry</CardTitle>
+            <CardTitle className="text-lg">{t.scan.manualEntry}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Input
-                placeholder="Enter barcode number..."
+                placeholder={t.scan.manualPlaceholder}
                 value={manualCode}
                 onChange={(e) => setManualCode(e.target.value)}
                 onKeyDown={(e) => {
@@ -329,7 +339,7 @@ export function BarcodeScannerClient({ locale }: BarcodeScannerClientProps) {
                 autoFocus
               />
               <p className="text-center text-xs text-muted-foreground">
-                Type the tracking number manually
+                {t.scan.manualHint}
               </p>
             </div>
             <Button
@@ -341,12 +351,12 @@ export function BarcodeScannerClient({ locale }: BarcodeScannerClientProps) {
               {searching ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Searching...
+                  {t.scan.searching}
                 </>
               ) : (
                 <>
                   <Search className="mr-2 h-4 w-4" />
-                  Search Package
+                  {t.scan.searchPackage}
                 </>
               )}
             </Button>

@@ -16,6 +16,7 @@ interface ImpersonationData {
     admin: boolean
     seller: boolean
     warehouse: boolean
+    delivery: boolean
   }
   user: {
     id: string
@@ -116,7 +117,7 @@ export default function ImpersonatePage() {
     }
 
     validateAndSignIn()
-  }, [token])
+  }, [currentLocale, token])
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-muted/30">

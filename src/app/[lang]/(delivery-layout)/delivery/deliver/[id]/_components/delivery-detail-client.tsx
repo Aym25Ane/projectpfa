@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { formatDistanceToNow } from "date-fns"
 import { toast } from "sonner"
 import {
   AlertCircle,
@@ -48,7 +47,12 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { useDeliveryDictionary } from "../../../_components/delivery-i18n-provider"
 import { DeliveryStatusBadge } from "../../../_components/delivery-status-badge"
+import {
+  formatDeliveryRelativeTime,
+  translateDeliveryError,
+} from "../../../_lib/delivery-i18n"
 import {
   completeDelivery,
   reportDeliveryIssue,
@@ -109,6 +113,7 @@ export function DeliveryDetailClient({
   locale,
   deliveryId,
 }: DeliveryDetailClientProps) {
+  const t = useDeliveryDictionary()
   const [delivery, setDelivery] = React.useState<any>(null)
   const [loading, setLoading] = React.useState(true)
   const [updating, setUpdating] = React.useState(false)
@@ -134,14 +139,14 @@ export function DeliveryDetailClient({
         const data = await response.json()
         setDelivery(data)
       } else {
-        toast.error("Failed to load delivery details")
+        toast.error(t.errors.loadDeliveryDetails)
       }
     } catch (_error) {
       // handled by UI state
     } finally {
       setLoading(false)
     }
-  }, [deliveryId])
+  }, [deliveryId, t.errors.loadDeliveryDetails])
 
   React.useEffect(() => {
     loadDelivery()
@@ -149,7 +154,7 @@ export function DeliveryDetailClient({
 
   const handleStatusUpdate = async (newStatus: InternalDeliveryStatus) => {
     if (!delivery || delivery.status === newStatus) {
-      toast.info("Delivery already in this status")
+      toast.info(t.toasts.statusAlreadySet)
       return
     }
 
@@ -157,9 +162,9 @@ export function DeliveryDetailClient({
     try {
       const result = await updateDeliveryStatus(deliveryId, newStatus)
       if (result.error) {
-        toast.error(result.error)
+        toast.error(translateDeliveryError(result.error, t))
       } else {
-        toast.success("Status updated")
+        toast.success(t.toasts.statusUpdated)
         setDelivery((d: any) => (d ? { ...d, status: newStatus } : d))
         setManualStatus("")
       }
@@ -170,7 +175,7 @@ export function DeliveryDetailClient({
 
   const handleComplete = async () => {
     if (delivery?.codAmount && !codCollected) {
-      toast.error("Please confirm COD collection")
+      toast.error(t.toasts.confirmCod)
       return
     }
 
@@ -182,9 +187,9 @@ export function DeliveryDetailClient({
         notes: completeNotes || undefined,
       })
       if (result.error) {
-        toast.error(result.error)
+        toast.error(translateDeliveryError(result.error, t))
       } else {
-        toast.success("Delivery completed")
+        toast.success(t.toasts.completeDelivery)
         setShowCompleteDialog(false)
         setDelivery((d: any) =>
           d
@@ -204,7 +209,7 @@ export function DeliveryDetailClient({
 
   const handleReportIssue = async () => {
     if (!issueStatus || !issueReason) {
-      toast.error("Please select a status and add a reason")
+      toast.error(t.toasts.selectStatusAndReason)
       return
     }
 
@@ -216,9 +221,9 @@ export function DeliveryDetailClient({
         notes: issueNotes || undefined,
       })
       if (result.error) {
-        toast.error(result.error)
+        toast.error(translateDeliveryError(result.error, t))
       } else {
-        toast.success("Issue reported")
+        toast.success(t.toasts.issueReported)
         setShowIssueDialog(false)
         setDelivery((d: any) => ({ ...d, status: issueStatus }))
         setIssueReason("")
@@ -276,15 +281,15 @@ export function DeliveryDetailClient({
         <Button asChild variant="ghost" size="sm" className="w-fit">
           <Link href={`/${locale}/delivery/assigned`}>
             <ArrowLeft className="mr-1 h-4 w-4" />
-            Back
+            {t.common.back}
           </Link>
         </Button>
         <Card>
           <CardContent className="flex flex-col items-center p-6 text-center">
             <Package className="mb-3 h-10 w-10 text-muted-foreground" />
-            <h3 className="font-semibold text-sm">Delivery not found</h3>
+            <h3 className="font-semibold text-sm">{t.detail.notFoundTitle}</h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              This delivery may have been removed or you don&apos;t have access.
+              {t.detail.notFoundDescription}
             </p>
           </CardContent>
         </Card>
@@ -297,13 +302,15 @@ export function DeliveryDetailClient({
   const canComplete = COMPLETION_STATUS_SET.has(normalizedStatus) && !isTerminal
   const canReportIssue = !isTerminal
   const lastUpdate = formatRelativeTimestamp(
-    delivery.updatedAt || delivery.assignedAt
+    delivery.updatedAt || delivery.assignedAt,
+    locale,
+    t
   )
   const selectedManualStatus = manualStatus || manualStatusOptions[0] || null
 
   const handleManualStatusSubmit = () => {
     if (!selectedManualStatus) {
-      toast.error("Select a status to update")
+      toast.error(t.toasts.selectStatus)
       return
     }
     handleStatusUpdate(selectedManualStatus)
@@ -323,12 +330,12 @@ export function DeliveryDetailClient({
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="truncate text-xl font-semibold">
-              {delivery.order?.orderNumber ?? "Delivery"}
+              {delivery.order?.orderNumber ?? t.navigation.home}
             </h1>
             <DeliveryStatusBadge status={normalizedStatus} locale={locale} />
           </div>
           <p className="text-sm text-muted-foreground">
-            {delivery.recipientCity} • {lastUpdate ?? "just updated"}
+            {delivery.recipientCity} • {lastUpdate ?? t.common.justUpdated}
           </p>
         </div>
       </div>
@@ -337,7 +344,7 @@ export function DeliveryDetailClient({
         <Card>
           <CardHeader className="p-4 pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wide">
-              Manual status control
+              {t.detail.manualStatusControl}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 p-4 pt-0">
@@ -350,7 +357,7 @@ export function DeliveryDetailClient({
                 disabled={updating}
               >
                 <SelectTrigger className="flex-1">
-                  <SelectValue placeholder="Select status" />
+                  <SelectValue placeholder={t.detail.selectStatus} />
                 </SelectTrigger>
                 <SelectContent>
                   {manualStatusOptions.map((status) => {
@@ -368,11 +375,11 @@ export function DeliveryDetailClient({
                 onClick={handleManualStatusSubmit}
                 disabled={updating}
               >
-                Apply update
+                {t.detail.applyUpdate}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Use when operations requests a manual correction.
+              {t.detail.manualStatusHelp}
             </p>
           </CardContent>
         </Card>
@@ -381,7 +388,7 @@ export function DeliveryDetailClient({
       <Card>
         <CardHeader className="p-4 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wide">
-            Customer & access
+            {t.detail.customerAccess}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 p-4 pt-0">
@@ -389,7 +396,7 @@ export function DeliveryDetailClient({
             <p className="font-semibold">
               {delivery.order?.customer?.name ??
                 delivery.recipientName ??
-                "Recipient"}
+                t.common.recipient}
             </p>
             <div className="flex items-start gap-2 text-muted-foreground">
               <MapPin className="mt-0.5 h-4 w-4" />
@@ -404,7 +411,7 @@ export function DeliveryDetailClient({
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <Button variant="outline" onClick={callCustomer} className="w-full">
-              <Phone className="mr-2 h-4 w-4" /> Call
+              <Phone className="mr-2 h-4 w-4" /> {t.detail.call}
             </Button>
             <Button
               variant="outline"
@@ -412,14 +419,14 @@ export function DeliveryDetailClient({
               disabled={!delivery.recipientPhone}
               className="w-full"
             >
-              <MessageCircle className="mr-2 h-4 w-4" /> WhatsApp
+              <MessageCircle className="mr-2 h-4 w-4" /> {t.detail.whatsApp}
             </Button>
             <Button
               variant="secondary"
               onClick={openGoogleMaps}
               className="w-full"
             >
-              <Navigation className="mr-2 h-4 w-4" /> Navigate
+              <Navigation className="mr-2 h-4 w-4" /> {t.detail.navigate}
             </Button>
           </div>
         </CardContent>
@@ -428,33 +435,33 @@ export function DeliveryDetailClient({
       <Card>
         <CardHeader className="p-4 pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wide">
-            Parcel overview
+            {t.detail.parcelOverview}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 p-4 pt-0 text-sm">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Metric
-              label="COD"
+              label={t.common.cod}
               value={
                 delivery.codAmount
-                  ? `${delivery.codAmount.toFixed(2)} MAD`
+                  ? `${delivery.codAmount.toFixed(2)} ${t.common.mad}`
                   : "—"
               }
               highlight={Boolean(delivery.codAmount && !delivery.codCollected)}
               badge={
                 delivery.codCollected
-                  ? "Collected"
+                  ? t.detail.collected
                   : delivery.codAmount
-                    ? "To collect"
+                    ? t.detail.toCollect
                     : undefined
               }
             />
             <Metric
-              label="Attempts"
+              label={t.detail.attempts}
               value={`${delivery.attemptCount ?? 0}/${delivery.maxAttempts ?? 3}`}
             />
             <Metric
-              label="Warehouse"
+              label={t.detail.warehouse}
               value={
                 delivery.warehouse?.name ??
                 delivery.order?.warehouse?.name ??
@@ -465,7 +472,7 @@ export function DeliveryDetailClient({
           {delivery.personnelNotes && (
             <div className="rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
               <p className="text-[11px] font-semibold uppercase tracking-widest text-foreground">
-                Notes
+                {t.detail.notes}
               </p>
               {delivery.personnelNotes}
             </div>
@@ -477,7 +484,10 @@ export function DeliveryDetailClient({
         <Card>
           <CardHeader className="p-4 pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wide">
-              Items ({delivery.order.orderItems.length})
+              {t.detail.items.replace(
+                "{count}",
+                String(delivery.order.orderItems.length)
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 p-4 pt-0">
@@ -488,11 +498,11 @@ export function DeliveryDetailClient({
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">
-                    {item.productVariantAssignment?.product?.name ?? "Product"}
+                    {item.productVariantAssignment?.product?.name ?? t.common.product}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
                     {item.productVariantAssignment?.productVariant?.name ??
-                      "Variant"}
+                      t.common.variant}
                   </p>
                 </div>
                 <Badge variant="outline">x{item.quantity}</Badge>
@@ -506,7 +516,7 @@ export function DeliveryDetailClient({
         <Card>
           <CardHeader className="p-4 pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wide">
-              Failure reason
+              {t.detail.failureReason}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-4 pt-0 text-sm text-muted-foreground">
@@ -526,7 +536,7 @@ export function DeliveryDetailClient({
                 disabled={updating}
               >
                 <CheckCircle className="mr-2 h-4 w-4" />
-                Mark delivered
+                {t.detail.markDelivered}
               </Button>
             )}
 
@@ -539,7 +549,7 @@ export function DeliveryDetailClient({
                 disabled={updating}
               >
                 <AlertCircle className="mr-2 h-4 w-4" />
-                Report issue
+                {t.detail.reportIssue}
               </Button>
             )}
           </div>
@@ -549,26 +559,26 @@ export function DeliveryDetailClient({
       <Dialog open={showCompleteDialog} onOpenChange={setShowCompleteDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Complete delivery</DialogTitle>
-            <DialogDescription>Confirm drop-off details</DialogDescription>
+            <DialogTitle>{t.detail.completeDelivery}</DialogTitle>
+            <DialogDescription>{t.detail.confirmDropoff}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label>Recipient name (optional)</Label>
+              <Label>{t.detail.recipientNameOptional}</Label>
               <Input
                 value={recipientName}
                 onChange={(e) => setRecipientName(e.target.value)}
-                placeholder="Who received the parcel?"
+                placeholder={t.detail.recipientPlaceholder}
               />
             </div>
             {delivery?.codAmount && (
               <div className="flex flex-col gap-2 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-xs uppercase tracking-widest text-muted-foreground">
-                    COD amount
+                    {t.detail.codAmount}
                   </p>
                   <p className="text-2xl font-semibold">
-                    {delivery.codAmount.toFixed(2)} MAD
+                    {delivery.codAmount.toFixed(2)} {t.common.mad}
                   </p>
                 </div>
                 <Button
@@ -577,20 +587,20 @@ export function DeliveryDetailClient({
                 >
                   {codCollected ? (
                     <>
-                      <CheckCircle className="mr-2 h-4 w-4" /> Collected
+                      <CheckCircle className="mr-2 h-4 w-4" /> {t.detail.collected}
                     </>
                   ) : (
-                    "Mark as collected"
+                    t.detail.markAsCollected
                   )}
                 </Button>
               </div>
             )}
             <div>
-              <Label>Notes (optional)</Label>
+              <Label>{t.detail.notesOptional}</Label>
               <Textarea
                 value={completeNotes}
                 onChange={(e) => setCompleteNotes(e.target.value)}
-                placeholder="Anything our team should know?"
+                placeholder={t.detail.notesPlaceholder}
               />
             </div>
           </div>
@@ -599,7 +609,7 @@ export function DeliveryDetailClient({
               variant="outline"
               onClick={() => setShowCompleteDialog(false)}
             >
-              Cancel
+              {t.common.cancel}
             </Button>
             <Button
               onClick={handleComplete}
@@ -610,7 +620,7 @@ export function DeliveryDetailClient({
               ) : (
                 <CheckCircle className="mr-2 h-4 w-4" />
               )}
-              Complete delivery
+              {t.detail.completeDeliveryAction}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -619,18 +629,18 @@ export function DeliveryDetailClient({
       <Dialog open={showIssueDialog} onOpenChange={setShowIssueDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Report an issue</DialogTitle>
-            <DialogDescription>Tell operations what happened</DialogDescription>
+            <DialogTitle>{t.detail.reportIssueTitle}</DialogTitle>
+            <DialogDescription>{t.detail.reportIssueDescription}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label>Issue type</Label>
+              <Label>{t.detail.issueType}</Label>
               <Select
                 value={issueStatus}
                 onValueChange={(value) => setIssueStatus(value as IssueStatus)}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select issue" />
+                  <SelectValue placeholder={t.detail.selectIssue} />
                 </SelectTrigger>
                 <SelectContent>
                   {ISSUE_STATUS_OPTIONS.map((status) => {
@@ -645,25 +655,25 @@ export function DeliveryDetailClient({
               </Select>
             </div>
             <div>
-              <Label>Reason</Label>
+              <Label>{t.detail.reason}</Label>
               <Input
                 value={issueReason}
                 onChange={(e) => setIssueReason(e.target.value)}
-                placeholder="Brief description"
+                placeholder={t.detail.reasonPlaceholder}
               />
             </div>
             <div>
-              <Label>Additional notes (optional)</Label>
+              <Label>{t.detail.additionalNotesOptional}</Label>
               <Textarea
                 value={issueNotes}
                 onChange={(e) => setIssueNotes(e.target.value)}
-                placeholder="Add context for the ops team"
+                placeholder={t.detail.additionalNotesPlaceholder}
               />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowIssueDialog(false)}>
-              Cancel
+              {t.common.cancel}
             </Button>
             <Button
               onClick={handleReportIssue}
@@ -675,7 +685,7 @@ export function DeliveryDetailClient({
               ) : (
                 <XCircle className="mr-2 h-4 w-4" />
               )}
-              Submit issue
+              {t.detail.submitIssue}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -712,13 +722,12 @@ function Metric({
   )
 }
 
-function formatRelativeTimestamp(value?: string | null) {
-  if (!value) return null
-  try {
-    return formatDistanceToNow(new Date(value), { addSuffix: true })
-  } catch (_error) {
-    return null
-  }
+function formatRelativeTimestamp(
+  value: string | null | undefined,
+  locale: LocaleType,
+  dictionary: ReturnType<typeof useDeliveryDictionary>
+) {
+  return formatDeliveryRelativeTime(value, locale, dictionary)
 }
 
 function buildWhatsAppUrl(phone: string) {

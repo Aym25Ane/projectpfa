@@ -4,6 +4,8 @@ import * as React from "react"
 import { toast } from "sonner"
 import { Clock, MapPin, Package, RefreshCw } from "lucide-react"
 
+import { useDeliveryDictionary } from "../../_components/delivery-i18n-provider"
+import { translateDeliveryError } from "../../_lib/delivery-i18n"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -16,6 +18,7 @@ interface AvailableOrdersClientProps {
 export function AvailableOrdersClient({
   locale: _locale,
 }: AvailableOrdersClientProps) {
+  const t = useDeliveryDictionary()
   const [orders, setOrders] = React.useState<any[]>([])
   const [loading, setLoading] = React.useState(true)
   const [requesting, setRequesting] = React.useState<number | null>(null)
@@ -25,14 +28,14 @@ export function AvailableOrdersClient({
     try {
       const result = await getAvailableOrders()
       if (result.error) {
-        toast.error(result.error)
+        toast.error(translateDeliveryError(result.error, t))
       } else {
         setOrders(result.data ?? [])
       }
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   React.useEffect(() => {
     loadOrders()
@@ -43,9 +46,9 @@ export function AvailableOrdersClient({
     try {
       const result = await requestDelivery(orderId)
       if (result.error) {
-        toast.error(result.error)
+        toast.error(translateDeliveryError(result.error, t))
       } else {
-        toast.success("Request sent! Waiting for approval.")
+        toast.success(t.toasts.requestSent)
         // Remove the order from the list after successful request
         setOrders((prev) => prev.filter((o) => o.id !== orderId))
       }
@@ -66,9 +69,9 @@ export function AvailableOrdersClient({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold">Available Orders</h1>
+          <h1 className="text-xl font-bold">{t.available.title}</h1>
           <p className="text-sm text-muted-foreground">
-            Orders in your delivery area
+            {t.available.description}
           </p>
         </div>
         <Button
@@ -92,9 +95,9 @@ export function AvailableOrdersClient({
         <Card>
           <CardContent className="flex flex-col items-center p-6 text-center">
             <Package className="mb-3 h-10 w-10 text-muted-foreground" />
-            <h3 className="font-semibold text-sm">No Available Orders</h3>
+            <h3 className="font-semibold text-sm">{t.available.emptyTitle}</h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              There are no orders available for delivery in your area right now.
+              {t.available.emptyDescription}
             </p>
             <Button
               onClick={loadOrders}
@@ -103,7 +106,7 @@ export function AvailableOrdersClient({
               className="mt-3"
             >
               <RefreshCw className="mr-2 h-3 w-3" />
-              Refresh
+              {t.common.refresh}
             </Button>
           </CardContent>
         </Card>
@@ -124,7 +127,7 @@ export function AvailableOrdersClient({
                         {order.orderNumber}
                       </span>
                       <Badge variant="secondary" className="text-xs">
-                        {order.orderItems.length} item(s)
+                        {order.orderItems.length} {order.orderItems.length === 1 ? t.common.item : t.common.items}
                       </Badge>
                       {isPending && (
                         <Badge
@@ -132,7 +135,7 @@ export function AvailableOrdersClient({
                           className="text-xs text-amber-600 border-amber-300"
                         >
                           <Clock className="mr-1 h-3 w-3" />
-                          Pending
+                          {t.common.pending}
                         </Badge>
                       )}
                     </div>
@@ -167,7 +170,7 @@ export function AvailableOrdersClient({
                   </div>
                   {isPending ? (
                     <span className="text-xs text-muted-foreground">
-                      Awaiting approval...
+                      {t.available.awaitingApproval}
                     </span>
                   ) : (
                     <Button
@@ -176,7 +179,7 @@ export function AvailableOrdersClient({
                       disabled={requesting === order.id}
                       className="h-7 text-xs"
                     >
-                      {requesting === order.id ? "..." : "Request Delivery"}
+                      {requesting === order.id ? "..." : t.available.requestDelivery}
                     </Button>
                   )}
                 </div>

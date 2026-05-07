@@ -3,6 +3,7 @@ import { auth } from "@/auth"
 
 import type { ReactNode } from "react"
 
+import { getDictionary } from "@/lib/get-dictionary"
 import { resolveLocaleParam } from "@/lib/locale"
 import { hasPermission } from "@/lib/rbac"
 
@@ -17,6 +18,7 @@ export default async function DeliveryLayout({
 }) {
   const { lang } = await params
   const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
 
   // RBAC gate: require delivery dashboard access
   const session = await auth()
@@ -30,6 +32,8 @@ export default async function DeliveryLayout({
   }
 
   return (
-    <DeliveryLayoutWrapper locale={locale}>{children}</DeliveryLayoutWrapper>
+    <DeliveryLayoutWrapper locale={locale} dictionary={dictionary.delivery}>
+      {children}
+    </DeliveryLayoutWrapper>
   )
 }

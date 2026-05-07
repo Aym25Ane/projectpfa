@@ -71,6 +71,11 @@ export function SignInForm({ dictionary }: { dictionary: AuthDictionary }) {
     signInCopy.redirectingMessage ?? "Redirecting to your dashboard..."
   const defaultErrorMessage =
     signInErrors.default ?? signInToast.failureDescription ?? "Sign-in failed"
+  const isDashboardPath = (value: string) =>
+    value.includes("/delivery") ||
+    value === "/dashboards" ||
+    value.endsWith("/dashboards") ||
+    value.includes("/dashboards/")
 
   const onSubmit = async (data: SignInFormType) => {
     setIsSubmitting(true)
@@ -204,8 +209,7 @@ export function SignInForm({ dictionary }: { dictionary: AuthDictionary }) {
           } else if (callbackUrl.includes("/delivery") && dashboards.delivery) {
             isCallbackUrlValid = true
           } else if (
-            !callbackUrl.includes("/dashboards/") &&
-            !callbackUrl.includes("/delivery")
+            !isDashboardPath(callbackUrl)
           ) {
             // Non-dashboard URLs are generally safe to redirect to
             isCallbackUrlValid = true

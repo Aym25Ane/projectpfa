@@ -59,6 +59,35 @@ const authConfig = {
     signIn: "/sign-in",
   },
   callbacks: {
+    async jwt({ token, user }: { token: any; user?: any }) {
+      if (user) {
+        token.id = user.id ?? token.id
+        token.email = user.email ?? token.email
+        token.name = user.name ?? token.name
+        token.avatar = user.avatar ?? token.avatar
+        token.status = user.status ?? token.status
+        token.dashboards = user.dashboards ?? token.dashboards
+        token.impersonatedBy = user.impersonatedBy ?? token.impersonatedBy
+        token.version = user.version ?? token.version
+      }
+
+      return token
+    },
+    async session({ session, token }: { session: any; token: any }) {
+      if (session.user) {
+        session.user.id = token.id
+        session.user.email = token.email ?? null
+        session.user.name = token.name ?? session.user.name
+        session.user.avatar = token.avatar ?? null
+        session.user.status = token.status ?? "ONLINE"
+      }
+
+      session.version = token.version
+      session.dashboards = token.dashboards
+      session.impersonatedBy = token.impersonatedBy
+
+      return session
+    },
     async redirect({ url, baseUrl }: { url: string; baseUrl: string }) {
       const resolvedBaseUrl = resolveAuthBaseUrl(baseUrl)
 

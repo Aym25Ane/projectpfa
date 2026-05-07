@@ -15,7 +15,10 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const allowed = await hasPermission(session.user.id, "delivery:view")
+    const allowed = await hasPermission(
+      session.user.id,
+      "dashboard:delivery:access"
+    )
     if (!allowed) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
@@ -92,6 +95,7 @@ export async function GET(
       assignedAt: delivery.assignedAt?.toISOString(),
       pickedUpAt: delivery.pickedUpAt?.toISOString(),
       completedAt: delivery.completedAt?.toISOString(),
+      updatedAt: delivery.updatedAt.toISOString(),
       order: {
         id: delivery.order.id,
         orderNumber: delivery.order.orderNumber,

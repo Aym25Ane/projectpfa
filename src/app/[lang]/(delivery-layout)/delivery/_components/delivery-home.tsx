@@ -20,6 +20,12 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
+import { useDeliveryDictionary } from "./delivery-i18n-provider"
+import {
+  formatDeliveryCopy,
+  getLocalizedDeliveryStatusLabel,
+  translateDeliveryError,
+} from "../_lib/delivery-i18n"
 import {
   getDeliveryPersonnel,
   getMyDeliveries,
@@ -34,6 +40,7 @@ interface DeliveryHomeProps {
 }
 
 export function DeliveryHome({ locale }: DeliveryHomeProps) {
+  const t = useDeliveryDictionary()
   const [personnel, setPersonnel] = React.useState<any>(null)
   const [stats, setStats] = React.useState<any>(null)
   const [deliveries, setDeliveries] = React.useState<any[]>([])
@@ -57,11 +64,11 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
       if (deliveriesRes.data) setDeliveries(deliveriesRes.data)
       if (requestsRes.data) setPendingRequests(requestsRes.data)
     } catch (_error) {
-      toast.error("Failed to load data")
+      toast.error(t.errors.loadData)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t.errors.loadData])
 
   React.useEffect(() => {
     loadData()
@@ -72,10 +79,12 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
     try {
       const result = await toggleShift()
       if (result.error) {
-        toast.error(result.error)
+        toast.error(translateDeliveryError(result.error, t))
       } else {
         setPersonnel((p: any) => ({ ...p, isOnDuty: result.data?.isOnDuty }))
-        toast.success(result.data?.isOnDuty ? "Shift started!" : "Shift ended!")
+        toast.success(
+          result.data?.isOnDuty ? t.toasts.shiftStarted : t.toasts.shiftEnded
+        )
       }
     } finally {
       setToggling(false)
@@ -88,7 +97,7 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
     try {
       const result = await toggleAvailability()
       if (result.error) {
-        toast.error(result.error)
+        toast.error(translateDeliveryError(result.error, t))
       } else {
         setPersonnel((p: any) => ({
           ...p,
@@ -108,11 +117,11 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center p-6 text-center">
         <Truck className="mb-4 h-16 w-16 text-muted-foreground" />
-        <h2 className="text-xl font-semibold">No Profile Found</h2>
+        <h2 className="text-xl font-semibold">{t.home.noProfileTitle}</h2>
         <p className="mt-2 text-muted-foreground">
-          Your delivery personnel profile has not been set up yet.
+          {t.home.noProfileDescription}
           <br />
-          Please contact an administrator.
+          {t.home.noProfileContact}
         </p>
       </div>
     )
@@ -128,11 +137,22 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
       <div className="flex items-center justify-between rounded-2xl border bg-card p-5 shadow-sm">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Hi, {personnel.user.firstName}
+            {formatDeliveryCopy(t.home.greeting, {
+              name:
+                personnel.user?.firstName ??
+                personnel.user?.name ??
+                t.home.fallbackDriver,
+            })}
           </h1>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <div className="h-2 w-2 rounded-full bg-primary/50 animate-pulse" />
-            <span>{personnel.warehouse.name}</span>
+            <span>
+              {personnel.warehouses?.length > 0
+                ? personnel.warehouses
+                    .map((warehouse: any) => warehouse.name)
+                    .join(", ")
+                : personnel.warehouse?.name ?? t.common.noWarehouseAssigned}
+            </span>
           </div>
         </div>
         <Badge
@@ -144,7 +164,7 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
               : "border-muted-foreground/30 text-muted-foreground hover:bg-muted"
           )}
         >
-          {personnel.isOnDuty ? "On Duty" : "Off Duty"}
+          {personnel.isOnDuty ? t.home.onDuty : t.home.offDuty}
         </Badge>
       </div>
 
@@ -153,12 +173,12 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
         <CardContent className="flex items-center justify-between p-4">
           <div className="flex flex-col gap-1">
             <span className="text-sm font-semibold text-foreground">
-              Work Status
+              {t.home.workStatus}
             </span>
             <span className="text-xs text-muted-foreground">
               {personnel.isOnDuty
-                ? "You are visible and can receive orders"
-                : "You are offline and won't receive orders"}
+                ? t.home.workStatusOn
+                : t.home.workStatusOff}
             </span>
           </div>
           <Switch
@@ -178,7 +198,7 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
               <Package className="h-3.5 w-3.5" />
             </span>
             <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
-              Assigned
+              {t.home.assigned}
             </span>
           </div>
           <div className="text-2xl font-bold text-foreground sm:text-3xl">
@@ -192,7 +212,7 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
               <Truck className="h-3.5 w-3.5" />
             </span>
             <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
-              Active
+              {t.home.active}
             </span>
           </div>
           <div className="text-2xl font-bold text-foreground sm:text-3xl">
@@ -206,7 +226,7 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
               <ClipboardList className="h-3.5 w-3.5" />
             </span>
             <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">
-              Done
+              {t.home.done}
             </span>
           </div>
           <div className="text-2xl font-bold text-foreground sm:text-3xl">
@@ -218,7 +238,9 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
       {/* Quick Actions */}
       <div>
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-base font-bold text-foreground">Quick Actions</h3>
+          <h3 className="text-base font-bold text-foreground">
+            {t.home.quickActions}
+          </h3>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Link href={`/${locale}/delivery/scan`} className="group">
@@ -226,7 +248,7 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
               <div className="rounded-full bg-primary/10 p-3 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                 <QrCode className="h-6 w-6" />
               </div>
-              <span className="text-sm font-medium">Scan Package</span>
+              <span className="text-sm font-medium">{t.home.scanPackage}</span>
             </div>
           </Link>
           <Link href={`/${locale}/delivery/orders`} className="group relative">
@@ -234,7 +256,7 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
               <div className="rounded-full bg-primary/10 p-3 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                 <Package className="h-6 w-6" />
               </div>
-              <span className="text-sm font-medium">Find Orders</span>
+              <span className="text-sm font-medium">{t.home.findOrders}</span>
             </div>
           </Link>
           <Link href={`/${locale}/delivery/assigned`} className="group">
@@ -242,7 +264,7 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
               <div className="rounded-full bg-primary/10 p-3 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                 <ClipboardList className="h-6 w-6" />
               </div>
-              <span className="text-sm font-medium">My List</span>
+              <span className="text-sm font-medium">{t.navigation.myList}</span>
             </div>
           </Link>
           <Link href={`/${locale}/delivery/history`} className="group">
@@ -250,7 +272,7 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
               <div className="rounded-full bg-primary/10 p-3 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                 <History className="h-6 w-6" />
               </div>
-              <span className="text-sm font-medium">History</span>
+              <span className="text-sm font-medium">{t.home.history}</span>
             </div>
           </Link>
         </div>
@@ -262,7 +284,7 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <h3 className="text-base font-bold text-foreground">
-                Pending Requests
+                {t.home.pendingRequests}
               </h3>
               <Badge variant="secondary" className="text-xs">
                 {pendingRequests.length}
@@ -272,7 +294,7 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
               href={`/${locale}/delivery/orders`}
               className="text-xs font-semibold text-primary hover:underline"
             >
-              View All
+              {t.common.viewAll}
             </Link>
           </div>
           <div className="rounded-xl border bg-card p-4 shadow-sm">
@@ -282,17 +304,21 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-foreground">
-                  {pendingRequests.length} request
-                  {pendingRequests.length > 1 ? "s" : ""} awaiting approval
+                  {formatDeliveryCopy(t.home.requestsAwaitingApproval, {
+                    count: pendingRequests.length,
+                    suffix: pendingRequests.length > 1 ? "s" : "",
+                  })}
                 </p>
                 <p className="text-xs text-muted-foreground truncate">
                   {pendingRequests[0]?.internalDelivery?.order?.orderNumber}
                   {pendingRequests.length > 1 &&
-                    ` and ${pendingRequests.length - 1} more`}
+                    ` ${formatDeliveryCopy(t.home.andMore, {
+                      count: pendingRequests.length - 1,
+                    })}`}
                 </p>
               </div>
               <Button size="sm" variant="outline" asChild className="shrink-0">
-                <Link href={`/${locale}/delivery/orders`}>Track</Link>
+                <Link href={`/${locale}/delivery/orders`}>{t.common.track}</Link>
               </Button>
             </div>
           </div>
@@ -303,14 +329,14 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
       <div>
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-base font-bold text-foreground">
-            Active Deliveries
+            {t.home.activeDeliveries}
           </h3>
           {activeDeliveries.length > 0 && (
             <Link
               href={`/${locale}/delivery/assigned`}
               className="text-xs font-semibold text-primary hover:underline"
             >
-              View All
+              {t.common.viewAll}
             </Link>
           )}
         </div>
@@ -321,14 +347,14 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
               <Package className="h-6 w-6 text-muted-foreground/50" />
             </div>
             <p className="mt-3 text-sm font-medium text-foreground">
-              No active deliveries
+              {t.home.noActiveDeliveries}
             </p>
             <p className="max-w-[200px] text-xs text-muted-foreground mt-1">
-              Start your shift or check available orders to get started.
+              {t.home.noActiveDeliveriesDescription}
             </p>
             <Button size="sm" variant="outline" className="mt-4" asChild>
               <Link href={`/${locale}/delivery/available`}>
-                Check Available
+                {t.common.checkAvailable}
               </Link>
             </Button>
           </div>
@@ -349,7 +375,11 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
                         variant="outline"
                         className="px-2 py-0 text-[10px] uppercase font-bold"
                       >
-                        {delivery.status.replace("_", " ")}
+                        {getLocalizedDeliveryStatusLabel(
+                          delivery.status,
+                          locale,
+                          t
+                        )}
                       </Badge>
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -374,10 +404,10 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
                 <div className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2">
                   <div className="flex flex-col">
                     <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">
-                      Customer
+                      {t.common.customer}
                     </span>
                     <span className="text-xs font-semibold">
-                      {delivery.recipientName || "Guest"}
+                      {delivery.recipientName || t.common.guest}
                     </span>
                   </div>
                   <div className="flex flex-col items-end">

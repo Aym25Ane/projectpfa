@@ -1,15 +1,20 @@
 "use client"
 
 import * as React from "react"
-import { formatDistanceToNow } from "date-fns"
 import { toast } from "sonner"
 import { Clock, MapPin, Package, RefreshCw, Send, X } from "lucide-react"
 
+import type { LocaleType } from "@/types"
 import { cn } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { useDeliveryDictionary } from "../../_components/delivery-i18n-provider"
+import {
+  formatDeliveryRelativeTime,
+  translateDeliveryError,
+} from "../../_lib/delivery-i18n"
 import {
   cancelDeliveryRequest,
   getAvailableOrders,
@@ -24,6 +29,8 @@ interface OrdersTabsClientProps {
 type TabType = "available" | "requests"
 
 export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
+  const locale = _locale as LocaleType
+  const t = useDeliveryDictionary()
   const [activeTab, setActiveTab] = React.useState<TabType>("available")
   const [orders, setOrders] = React.useState<any[]>([])
   const [requests, setRequests] = React.useState<any[]>([])
@@ -40,20 +47,20 @@ export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
       ])
 
       if (ordersRes.error) {
-        toast.error(ordersRes.error)
+        toast.error(translateDeliveryError(ordersRes.error, t))
       } else {
         setOrders(ordersRes.data ?? [])
       }
 
       if (requestsRes.error) {
-        toast.error(requestsRes.error)
+        toast.error(translateDeliveryError(requestsRes.error, t))
       } else {
         setRequests(requestsRes.data ?? [])
       }
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   React.useEffect(() => {
     loadData()
@@ -64,9 +71,9 @@ export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
     try {
       const result = await requestDelivery(orderId)
       if (result.error) {
-        toast.error(result.error)
+        toast.error(translateDeliveryError(result.error, t))
       } else {
-        toast.success("Request sent! Waiting for approval.")
+        toast.success(t.toasts.requestSent)
         // Reload data to update both tabs
         loadData()
       }
@@ -80,9 +87,9 @@ export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
     try {
       const result = await cancelDeliveryRequest(requestId)
       if (result.error) {
-        toast.error(result.error)
+        toast.error(translateDeliveryError(result.error, t))
       } else {
-        toast.success("Request cancelled")
+        toast.success(t.toasts.requestCancelled)
         setRequests((prev) => prev.filter((r) => r.id !== requestId))
       }
     } finally {
@@ -102,9 +109,9 @@ export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold">Orders</h1>
+          <h1 className="text-xl font-bold">{t.orders.title}</h1>
           <p className="text-sm text-muted-foreground">
-            Find and track delivery orders
+            {t.orders.description}
           </p>
         </div>
         <Button
@@ -129,7 +136,7 @@ export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
           )}
         >
           <Package className="h-4 w-4" />
-          Available
+          {t.orders.availableTab}
           {orders.length > 0 && (
             <Badge variant="secondary" className="h-5 px-1.5 text-xs">
               {orders.length}
@@ -146,7 +153,7 @@ export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
           )}
         >
           <Clock className="h-4 w-4" />
-          My Requests
+          {t.orders.requestsTab}
           {requests.length > 0 && (
             <Badge variant="secondary" className="h-5 px-1.5 text-xs">
               {requests.length}
@@ -167,11 +174,12 @@ export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
           <Card>
             <CardContent className="flex flex-col items-center p-6 text-center">
               <Package className="mb-3 h-10 w-10 text-muted-foreground" />
-              <h3 className="font-semibold text-sm">No Available Orders</h3>
-              <p className="mt-1 text-xs text-muted-foreground">
-                There are no orders available for delivery in your area right
-                now.
-              </p>
+            <h3 className="font-semibold text-sm">
+              {t.orders.emptyAvailableTitle}
+            </h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t.orders.emptyAvailableDescription}
+            </p>
               <Button
                 onClick={loadData}
                 variant="outline"
@@ -192,6 +200,7 @@ export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
                 isPending={hasPendingRequest(order)}
                 onRequest={handleRequestDelivery}
                 requestingId={requesting}
+                locale={locale}
               />
             ))}
           </div>
@@ -200,9 +209,11 @@ export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
         <Card>
           <CardContent className="flex flex-col items-center p-6 text-center">
             <Clock className="mb-3 h-10 w-10 text-muted-foreground" />
-            <h3 className="font-semibold text-sm">No Pending Requests</h3>
+            <h3 className="font-semibold text-sm">
+              {t.orders.emptyRequestsTitle}
+            </h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              You haven&apos;t requested any deliveries yet.
+              {t.orders.emptyRequestsDescription}
             </p>
             <Button
               onClick={() => setActiveTab("available")}
@@ -211,7 +222,7 @@ export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
               className="mt-3"
             >
               <Package className="mr-2 h-3 w-3" />
-              View Available
+              {t.orders.viewAvailable}
             </Button>
           </CardContent>
         </Card>
@@ -223,12 +234,12 @@ export function OrdersTabsClient({ locale: _locale }: OrdersTabsClientProps) {
               request={request}
               onCancel={handleCancelRequest}
               cancellingId={cancelling}
+              locale={locale}
             />
           ))}
 
           <p className="mt-2 text-center text-xs text-muted-foreground">
-            Requests are reviewed by warehouse managers. You&apos;ll be notified
-            when approved.
+            {t.orders.reviewedByManagers}
           </p>
         </div>
       )}
@@ -241,14 +252,17 @@ function OrderCard({
   isPending,
   onRequest,
   requestingId,
+  locale,
 }: {
   order: any
   isPending: boolean
   onRequest: (orderId: number) => Promise<void>
   requestingId: number | null
+  locale: LocaleType
 }) {
+  const t = useDeliveryDictionary()
   const itemNames = order.orderItems ?? []
-  const customer = order.customer?.name ?? order.customerName ?? "Customer"
+  const customer = order.customer?.name ?? order.customerName ?? t.common.customer
   const amount = (order.totalPrice + (order.deliveryFeeAmount ?? 0)).toFixed(0)
 
   return (
@@ -264,17 +278,17 @@ function OrderCard({
           <div className="text-right">
             {order.paymentMethod === "CASH_ON_DELIVERY" && (
               <Badge variant="secondary" className="mb-1 text-[11px]">
-                COD required
+                {t.orders.codRequired}
               </Badge>
             )}
-            <p className="text-lg font-semibold">{amount} MAD</p>
+            <p className="text-lg font-semibold">{amount} {t.common.mad}</p>
           </div>
         </div>
         <div className="flex items-start gap-2 text-xs text-muted-foreground">
           <MapPin className="mt-0.5 h-3.5 w-3.5" />
           <div>
             <p className="font-medium text-foreground">
-              {order.city ?? "Destination"}
+              {order.city ?? t.common.destination}
             </p>
             <p className="line-clamp-2">{order.address}</p>
           </div>
@@ -282,7 +296,7 @@ function OrderCard({
         <div className="flex flex-wrap gap-2">
           {itemNames.slice(0, 3).map((item: any) => (
             <Badge key={item.id} variant="outline" className="text-[11px]">
-              {item.productVariantAssignment?.product?.name ?? "Item"}
+              {item.productVariantAssignment?.product?.name ?? t.common.item}
             </Badge>
           ))}
           {itemNames.length > 3 && (
@@ -293,11 +307,11 @@ function OrderCard({
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3 text-xs">
           <p className="text-muted-foreground">
-            Updated {formatRelative(order.updatedAt ?? order.createdAt)}
+            {t.orders.updatedPrefix} {formatRelative(order.updatedAt ?? order.createdAt, locale, t)}
           </p>
           {isPending ? (
             <Badge variant="outline" className="text-[11px]">
-              <Clock className="mr-1 h-3 w-3" /> Pending approval
+              <Clock className="mr-1 h-3 w-3" /> {t.orders.pendingApproval}
             </Badge>
           ) : (
             <Button
@@ -310,7 +324,7 @@ function OrderCard({
                 <Loader />
               ) : (
                 <>
-                  <Send className="mr-1.5 h-3 w-3" /> Request route
+                  <Send className="mr-1.5 h-3 w-3" /> {t.orders.requestRoute}
                 </>
               )}
             </Button>
@@ -325,11 +339,14 @@ function RequestCard({
   request,
   onCancel,
   cancellingId,
+  locale,
 }: {
   request: any
   onCancel: (requestId: string) => Promise<void>
   cancellingId: string | null
+  locale: LocaleType
 }) {
+  const t = useDeliveryDictionary()
   const order = request.internalDelivery?.order
   if (!order) return null
 
@@ -342,25 +359,25 @@ function RequestCard({
               #{order.orderNumber}
             </p>
             <p className="text-sm font-semibold text-foreground">
-              {order.customer?.name ?? order.customerName ?? "Customer"}
+              {order.customer?.name ?? order.customerName ?? t.common.customer}
             </p>
           </div>
           <Badge variant="secondary" className="text-[11px]">
-            <Clock className="mr-1 h-3 w-3" /> Pending approval
+            <Clock className="mr-1 h-3 w-3" /> {t.orders.pendingApproval}
           </Badge>
         </div>
         <div className="flex items-start gap-2 text-xs text-muted-foreground">
           <MapPin className="mt-0.5 h-3.5 w-3.5" />
           <div>
             <p className="font-medium text-foreground">
-              {order.city ?? "Destination"}
+              {order.city ?? t.common.destination}
             </p>
             <p className="line-clamp-2">{order.address}</p>
           </div>
         </div>
         <div className="flex items-center justify-between border-t pt-3 text-xs">
           <p className="text-muted-foreground">
-            Requested {formatRelative(request.requestedAt)}
+            {t.orders.requestedPrefix} {formatRelative(request.requestedAt, locale, t)}
           </p>
           <Button
             size="sm"
@@ -373,7 +390,7 @@ function RequestCard({
               <Loader />
             ) : (
               <>
-                <X className="mr-1 h-3 w-3" /> Cancel
+                <X className="mr-1 h-3 w-3" /> {t.orders.cancelRequest}
               </>
             )}
           </Button>
@@ -387,11 +404,10 @@ function Loader() {
   return <span className="text-xs text-muted-foreground">...</span>
 }
 
-function formatRelative(value?: string | Date | null) {
-  if (!value) return "just now"
-  try {
-    return formatDistanceToNow(new Date(value), { addSuffix: true })
-  } catch (_error) {
-    return "just now"
-  }
+function formatRelative(
+  value: string | Date | null | undefined,
+  locale: LocaleType,
+  dictionary: ReturnType<typeof useDeliveryDictionary>
+) {
+  return formatDeliveryRelativeTime(value, locale, dictionary)
 }

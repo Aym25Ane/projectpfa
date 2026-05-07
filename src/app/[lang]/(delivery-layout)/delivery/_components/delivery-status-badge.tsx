@@ -1,3 +1,5 @@
+"use client"
+
 import type { LocaleType } from "@/types"
 import type { InternalDeliveryStatus } from "@prisma/client"
 
@@ -5,6 +7,8 @@ import { DELIVERY_STATUS_CONFIG } from "@/constants/delivery-status"
 import { cn } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
+import { useDeliveryDictionary } from "./delivery-i18n-provider"
+import { getLocalizedDeliveryStatusLabel } from "../_lib/delivery-i18n"
 
 interface DeliveryStatusBadgeProps {
   status: InternalDeliveryStatus | string
@@ -19,13 +23,10 @@ export function DeliveryStatusBadge({
   className,
   subtle = false,
 }: DeliveryStatusBadgeProps) {
+  const dictionary = useDeliveryDictionary()
   const normalizedStatus = status as InternalDeliveryStatus
   const config = DELIVERY_STATUS_CONFIG[normalizedStatus]
-  const label = config
-    ? locale?.startsWith("fr")
-      ? config.nameFr
-      : config.name
-    : status
+  const label = getLocalizedDeliveryStatusLabel(status, locale, dictionary)
 
   const paletteClasses = config
     ? subtle

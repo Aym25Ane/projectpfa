@@ -151,11 +151,14 @@ export async function POST(req: Request) {
       admin: userPermissions.has("dashboard:admin:access"),
       seller: userPermissions.has("dashboard:seller:access"),
       warehouse: userPermissions.has("dashboard:warehouse:access"),
+      delivery: userPermissions.has("dashboard:delivery:access"),
     }
 
     // Determine the default dashboard for this user
     let defaultDashboard = `/${locale}/dashboards`
-    if (dashboards.seller) {
+    if (dashboards.delivery) {
+      defaultDashboard = `/${locale}/delivery`
+    } else if (dashboards.seller) {
       defaultDashboard = `/${locale}/dashboards/seller/content`
     } else if (dashboards.warehouse) {
       defaultDashboard = `/${locale}/dashboards/warehouse`
@@ -232,11 +235,14 @@ export async function GET(req: Request) {
       admin: userPermissions.has("dashboard:admin:access"),
       seller: userPermissions.has("dashboard:seller:access"),
       warehouse: userPermissions.has("dashboard:warehouse:access"),
+      delivery: userPermissions.has("dashboard:delivery:access"),
     }
 
     // Determine the default dashboard for this user
     let defaultDashboard = `/${locale}/dashboards`
-    if (dashboards.seller) {
+    if (dashboards.delivery) {
+      defaultDashboard = `/${locale}/delivery`
+    } else if (dashboards.seller) {
       defaultDashboard = `/${locale}/dashboards/seller/content`
     } else if (dashboards.warehouse) {
       defaultDashboard = `/${locale}/dashboards/warehouse`

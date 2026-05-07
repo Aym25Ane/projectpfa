@@ -25,7 +25,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { useDeliveryDictionary } from "../../_components/delivery-i18n-provider"
 import { DeliveryStatusBadge } from "../../_components/delivery-status-badge"
+import { formatDeliveryDate } from "../../_lib/delivery-i18n"
 import { getDeliveryHistory } from "../../_lib/actions"
 
 interface HistoryClientProps {
@@ -36,6 +38,7 @@ type DateFilter = "today" | "yesterday" | "week" | "month" | "all"
 type StatusFilter = "all" | "delivered" | "issues"
 
 export function HistoryClient({ locale }: HistoryClientProps) {
+  const t = useDeliveryDictionary()
   const [deliveries, setDeliveries] = React.useState<any[]>([])
   const [loading, setLoading] = React.useState(true)
   const [dateFilter, setDateFilter] = React.useState<DateFilter>("week")
@@ -146,7 +149,7 @@ export function HistoryClient({ locale }: HistoryClientProps) {
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:gap-5 sm:p-6">
-      <h1 className="text-xl font-bold">Delivery History</h1>
+      <h1 className="text-xl font-bold">{t.history.title}</h1>
 
       {/* Filters */}
       <div className="flex gap-2">
@@ -159,11 +162,11 @@ export function HistoryClient({ locale }: HistoryClientProps) {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="today">Today</SelectItem>
-            <SelectItem value="yesterday">Yesterday</SelectItem>
-            <SelectItem value="week">Last 7 Days</SelectItem>
-            <SelectItem value="month">Last 30 Days</SelectItem>
-            <SelectItem value="all">All Time</SelectItem>
+            <SelectItem value="today">{t.history.filters.today}</SelectItem>
+            <SelectItem value="yesterday">{t.history.filters.yesterday}</SelectItem>
+            <SelectItem value="week">{t.history.filters.week}</SelectItem>
+            <SelectItem value="month">{t.history.filters.month}</SelectItem>
+            <SelectItem value="all">{t.history.filters.all}</SelectItem>
           </SelectContent>
         </Select>
         <Select
@@ -174,9 +177,9 @@ export function HistoryClient({ locale }: HistoryClientProps) {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Status</SelectItem>
-            <SelectItem value="delivered">Delivered</SelectItem>
-            <SelectItem value="issues">Issues</SelectItem>
+            <SelectItem value="all">{t.history.filters.allStatus}</SelectItem>
+            <SelectItem value="delivered">{t.history.filters.delivered}</SelectItem>
+            <SelectItem value="issues">{t.history.filters.issues}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -186,7 +189,7 @@ export function HistoryClient({ locale }: HistoryClientProps) {
         <Card>
           <CardContent className="p-3 text-center">
             <div className="text-xl font-bold">{stats.total}</div>
-            <div className="text-[10px] text-muted-foreground">Total</div>
+            <div className="text-[10px] text-muted-foreground">{t.history.stats.total}</div>
           </CardContent>
         </Card>
         <Card>
@@ -194,13 +197,13 @@ export function HistoryClient({ locale }: HistoryClientProps) {
             <div className="text-xl font-bold text-green-600">
               {stats.delivered}
             </div>
-            <div className="text-[10px] text-muted-foreground">Delivered</div>
+            <div className="text-[10px] text-muted-foreground">{t.history.stats.delivered}</div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-3 text-center">
             <div className="text-xl font-bold text-red-600">{stats.issues}</div>
-            <div className="text-[10px] text-muted-foreground">Issues</div>
+            <div className="text-[10px] text-muted-foreground">{t.history.stats.issues}</div>
           </CardContent>
         </Card>
       </div>
@@ -214,9 +217,9 @@ export function HistoryClient({ locale }: HistoryClientProps) {
         <Card>
           <CardContent className="flex flex-col items-center p-6 text-center">
             <Package className="mb-3 h-10 w-10 text-muted-foreground" />
-            <h3 className="font-semibold text-sm">No History</h3>
+            <h3 className="font-semibold text-sm">{t.history.emptyTitle}</h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              No deliveries found for the selected period.
+              {t.history.emptyDescription}
             </p>
           </CardContent>
         </Card>
@@ -225,8 +228,8 @@ export function HistoryClient({ locale }: HistoryClientProps) {
           {groupedByDate.map(([dateKey, dayDeliveries]) => {
             const dateLabel =
               dateKey === "unknown"
-                ? "Unknown Date"
-                : format(new Date(dateKey), "EEEE, MMM d")
+                ? t.common.unknownDate
+                : formatDeliveryDate(new Date(dateKey), locale, "EEEE, MMM d")
             const isExpanded = expandedDates.has(dateKey)
 
             return (
@@ -241,7 +244,10 @@ export function HistoryClient({ locale }: HistoryClientProps) {
                       <div>
                         <div className="font-medium text-sm">{dateLabel}</div>
                         <div className="text-[10px] text-muted-foreground">
-                          {dayDeliveries.length} deliveries
+                          {t.history.deliveriesCount.replace(
+                            "{count}",
+                            String(dayDeliveries.length)
+                          )}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -297,7 +303,11 @@ export function HistoryClient({ locale }: HistoryClientProps) {
                           </div>
                           <div className="shrink-0 text-[10px] text-muted-foreground">
                             {delivery.deliveredAt &&
-                              format(new Date(delivery.deliveredAt), "HH:mm")}
+                              formatDeliveryDate(
+                                new Date(delivery.deliveredAt),
+                                locale,
+                                "HH:mm"
+                              )}
                           </div>
                         </Link>
                       ))}

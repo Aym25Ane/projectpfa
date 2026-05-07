@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { format } from "date-fns"
 import { signOut } from "next-auth/react"
 import {
   AlertCircle,
@@ -26,6 +25,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { LanguageDropdown } from "@/components/language-dropdown"
 import { ModeDropdown } from "@/components/mode-dropdown"
+import { useDeliveryDictionary } from "../../_components/delivery-i18n-provider"
+import {
+  formatDeliveryDate,
+  translateDeliveryError,
+} from "../../_lib/delivery-i18n"
 import { getDeliveryPersonnel, getPersonnelStats } from "../../_lib/actions"
 
 interface ProfileClientProps {
@@ -34,6 +38,7 @@ interface ProfileClientProps {
 }
 
 export function ProfileClient({ locale, dictionary }: ProfileClientProps) {
+  const t = useDeliveryDictionary()
   const [personnel, setPersonnel] = React.useState<any>(null)
   const [stats, setStats] = React.useState<any>(null)
   const [loading, setLoading] = React.useState(true)
@@ -48,6 +53,8 @@ export function ProfileClient({ locale, dictionary }: ProfileClientProps) {
 
       if (!personnelResult.error && personnelResult.personnel) {
         setPersonnel(personnelResult.personnel)
+      } else if (personnelResult.error) {
+        console.error(translateDeliveryError(personnelResult.error, t))
       }
       if (!statsResult.error && statsResult.stats) {
         setStats(statsResult.stats)
@@ -55,7 +62,7 @@ export function ProfileClient({ locale, dictionary }: ProfileClientProps) {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   React.useEffect(() => {
     loadProfile()
@@ -79,15 +86,15 @@ export function ProfileClient({ locale, dictionary }: ProfileClientProps) {
         <Card>
           <CardContent className="flex flex-col items-center p-6 text-center">
             <AlertCircle className="mb-3 h-10 w-10 text-muted-foreground" />
-            <h3 className="font-semibold text-sm">Profile Not Found</h3>
+            <h3 className="font-semibold text-sm">{t.errors.profileNotFound}</h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              Your delivery personnel profile could not be found.
+              {t.errors.profileNotFound}
             </p>
           </CardContent>
         </Card>
         <Button variant="destructive" size="sm" onClick={handleSignOut}>
           <LogOut className="mr-2 h-3 w-3" />
-          Sign Out
+          {t.profile.signOut}
         </Button>
       </div>
     )
@@ -99,10 +106,10 @@ export function ProfileClient({ locale, dictionary }: ProfileClientProps) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-              Preferences
+              {t.profile.preferences}
             </p>
             <p className="text-sm text-muted-foreground">
-              Toggle mode & language anytime
+              {t.profile.preferencesDescription}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -124,7 +131,7 @@ export function ProfileClient({ locale, dictionary }: ProfileClientProps) {
             </Avatar>
             <div className="flex-1 min-w-0">
               <h2 className="text-base font-bold truncate">
-                {personnel.user?.name ?? "Delivery Personnel"}
+                {personnel.user?.name ?? t.profile.fallbackName}
               </h2>
               <div className="flex items-center gap-2 mt-1">
                 <Badge
@@ -138,7 +145,11 @@ export function ProfileClient({ locale, dictionary }: ProfileClientProps) {
               </div>
               <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Building className="h-3 w-3" />
-                {personnel.warehouse?.name ?? "No Warehouse"}
+                {personnel.warehouses?.length > 0
+                  ? personnel.warehouses
+                      .map((warehouse: any) => warehouse.name)
+                      .join(", ")
+                  : personnel.warehouse?.name ?? t.profile.noWarehouse}
               </div>
             </div>
           </div>
@@ -152,7 +163,7 @@ export function ProfileClient({ locale, dictionary }: ProfileClientProps) {
           <CardHeader className="pb-2 p-3">
             <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide">
               <User className="h-3 w-3" />
-              Contact
+              {t.profile.contact}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 p-3 pt-0">
@@ -189,32 +200,32 @@ export function ProfileClient({ locale, dictionary }: ProfileClientProps) {
           <CardHeader className="pb-2 p-3">
             <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide">
               <Clock className="h-3 w-3" />
-              Shift
+              {t.profile.shift}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 p-3 pt-0 text-xs">
             <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">On Shift</span>
+              <span className="text-muted-foreground">{t.profile.onShift}</span>
               <Badge
                 variant={personnel.onShift ? "default" : "secondary"}
                 className="text-[10px]"
               >
-                {personnel.onShift ? "Yes" : "No"}
+                {personnel.onShift ? t.common.yes : t.common.no}
               </Badge>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">Available</span>
+              <span className="text-muted-foreground">{t.profile.available}</span>
               <Badge
                 variant={personnel.isAvailable ? "default" : "secondary"}
                 className="text-[10px]"
               >
-                {personnel.isAvailable ? "Yes" : "No"}
+                {personnel.isAvailable ? t.common.yes : t.common.no}
               </Badge>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-muted-foreground">Member Since</span>
+              <span className="text-muted-foreground">{t.profile.memberSince}</span>
               <span className="font-medium">
-                {format(new Date(personnel.createdAt), "MMM d, yyyy")}
+                {formatDeliveryDate(personnel.createdAt, locale)}
               </span>
             </div>
           </CardContent>
@@ -227,28 +238,28 @@ export function ProfileClient({ locale, dictionary }: ProfileClientProps) {
           <CardHeader className="pb-2 p-3">
             <CardTitle className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide">
               <Calendar className="h-3 w-3" />
-              Statistics
+              {t.profile.statistics}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-3 pt-0">
             <div className="grid grid-cols-4 gap-2 text-center">
               <div>
                 <div className="text-lg font-bold">{stats.totalDeliveries}</div>
-                <div className="text-[10px] text-muted-foreground">Total</div>
+                <div className="text-[10px] text-muted-foreground">{t.profile.total}</div>
               </div>
               <div>
                 <div className="text-lg font-bold text-green-600">
                   {stats.successRate}%
                 </div>
-                <div className="text-[10px] text-muted-foreground">Success</div>
+                <div className="text-[10px] text-muted-foreground">{t.profile.success}</div>
               </div>
               <div>
                 <div className="text-lg font-bold">{stats.thisWeek}</div>
-                <div className="text-[10px] text-muted-foreground">Week</div>
+                <div className="text-[10px] text-muted-foreground">{t.profile.week}</div>
               </div>
               <div>
                 <div className="text-lg font-bold">{stats.thisMonth}</div>
-                <div className="text-[10px] text-muted-foreground">Month</div>
+                <div className="text-[10px] text-muted-foreground">{t.profile.month}</div>
               </div>
             </div>
             <Separator className="my-3" />
@@ -257,17 +268,17 @@ export function ProfileClient({ locale, dictionary }: ProfileClientProps) {
                 <span className="font-medium text-green-600">
                   {stats.delivered}
                 </span>
-                <span className="text-muted-foreground ml-1">delivered</span>
+                <span className="text-muted-foreground ml-1">{t.profile.delivered}</span>
               </div>
               <div>
                 <span className="font-medium text-amber-600">
                   {stats.returned}
                 </span>
-                <span className="text-muted-foreground ml-1">returned</span>
+                <span className="text-muted-foreground ml-1">{t.profile.returned}</span>
               </div>
               <div>
                 <span className="font-medium text-red-600">{stats.issues}</span>
-                <span className="text-muted-foreground ml-1">issues</span>
+                <span className="text-muted-foreground ml-1">{t.profile.issues}</span>
               </div>
             </div>
           </CardContent>
@@ -282,7 +293,7 @@ export function ProfileClient({ locale, dictionary }: ProfileClientProps) {
         className="w-full"
       >
         <LogOut className="mr-2 h-3 w-3" />
-        Sign Out
+        {t.profile.signOut}
       </Button>
     </div>
   )
