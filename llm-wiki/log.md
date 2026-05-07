@@ -1,5 +1,32 @@
 # LLM Wiki Log
 
+## [2026-05-06] fix | Correct delivery login redirects and add delivery i18n infrastructure
+
+- Fixed delivery-user redirect selection after credential login by tightening callback URL validation in `src/components/auth/sign-in-form.tsx`; generic `/${lang}/dashboards` callbacks no longer win over role-specific delivery routing.
+- Fixed admin impersonation redirect selection for delivery personnel in `src/app/api/admin/impersonate/route.ts` and `src/app/[lang]/(plain-layout)/impersonate/page.tsx` by including `dashboard:delivery:access` in dashboard claim resolution and defaulting delivery users to `/${lang}/delivery`.
+- Added delivery dictionary files for `en`, `fr`, and `ar` plus shared delivery i18n context/helpers under the delivery layout.
+- Added `delivery-extra.json` overlays for `en`, `fr`, and `ar` to cover the remaining `/delivery` route copy without destabilizing the original delivery dictionary file.
+- Wired the delivery shell and the main nested delivery client components to the new delivery localization layer, including locale-aware relative-time/date formatting and localized user-facing delivery errors/toasts across home, available orders, assigned deliveries, orders tabs, history, profile, scan, and delivery detail.
+- Canonical code paths:
+  - `src/components/auth/sign-in-form.tsx`
+  - `src/app/api/admin/impersonate/route.ts`
+  - `src/app/[lang]/(plain-layout)/impersonate/page.tsx`
+  - `src/app/[lang]/(delivery-layout)/delivery/layout.tsx`
+  - `src/app/[lang]/(delivery-layout)/delivery/_components/delivery-layout-wrapper.tsx`
+  - `src/app/[lang]/(delivery-layout)/delivery/_components/delivery-i18n-provider.tsx`
+  - `src/app/[lang]/(delivery-layout)/delivery/_lib/delivery-i18n.ts`
+  - `src/data/dictionaries/{en,fr,ar}/delivery.json`
+  - `src/data/dictionaries/{en,fr,ar}/delivery-extra.json`
+
+## [2026-05-07] fix | Add return-to-admin control to delivery impersonation shell
+
+- Reused the existing shared impersonation indicator in the delivery layout header so an admin impersonating a delivery personnel account can jump back to admin with one click.
+- Updated the typed dictionary contract to include the delivery overlay keys used across the `/delivery` surface.
+- Canonical code paths:
+  - `src/app/[lang]/(delivery-layout)/delivery/_components/delivery-layout-wrapper.tsx`
+  - `src/components/layout/impersonation-banner.tsx`
+  - `src/lib/get-dictionary.ts`
+
 ## [2026-05-03] feature | Redesign seller overview KPI block and update KPI definitions
 
 - Reworked seller overview KPI presentation to match the v0 reference design from `../b_BO0AkexRGLB` while keeping the existing Maroc Affiliate overview route, server data loading, charts, and surrounding sections.
@@ -1922,3 +1949,81 @@
 
 - Audited the current admin WhatsApp configuration, group messaging, reminder automation, worker, webhook, and schema touchpoints.
 - Added `llm-wiki/whatsapp-node-service-split-plan.md` with a recommended architecture for moving WhatsApp transport/session execution into a separately hosted Node service while keeping commerce and stock visibility logic in the main app.
+## [2026-05-06] ingest | delivery personnel access RBAC repair
+
+- Investigated failed delivery-user redirect and direct `/delivery` authorization failures.
+- Confirmed the configured database had a `DELIVERY_PERSONNEL` role with zero linked permissions, while the delivery app requires `dashboard:delivery:access` at `src/app/[lang]/(delivery-layout)/delivery/layout.tsx`.
+- Updated `scripts/add-delivery-personnel-permissions.js` to support the seeded lowercase `admin` role, assign delivery management permissions reliably, and bump affected user sessions.
+- Ran the repair script against the configured database and verified `DELIVERY_PERSONNEL` now has the delivery-app permission set and `admin` has the expected delivery management permissions.
+- Updated admin user editing so delivery-role changes also create/update/deactivate the matching `DeliveryPersonnel` record:
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/users/_lib/actions.ts`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/users/_lib/queries.ts`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/users/_components/update-user-sheet.tsx`
+  - `src/schemas/user-schema.ts`
+- Added multi-warehouse delivery personnel support:
+  - `prisma/schema.prisma`
+  - `prisma/migrations/20260506150000_add_delivery_personnel_warehouse_assignments/migration.sql`
+  - applied migration to the configured database and verified `DeliveryPersonnelWarehouse` exists
+  - updated delivery personnel admin create/edit flows and delivery app warehouse eligibility logic
+- Fixed delivery redirect/session drift by propagating dashboard claims in `src/auth.config.ts`.
+- Added `llm-wiki/delivery-personnel-access-rbac.md` and `llm-wiki/delivery-app-audit.md`, then linked them from `llm-wiki/index.md`.
+## [2026-05-07] query | internal delivery routing and company coupling audit
+
+- Investigated why manual internal delivery now fails with `Not eligible for internal delivery (not a local route)` when no internal delivery company exists.
+- Audited the route-selection, processing-dialog, internal-delivery action, warehouse-city mapping, and city-pricing code paths.
+- Verified in the configured database that:
+  - there is currently no internal `DeliveryCompany` row
+  - `FES2` has no `deliveryCompanyId`
+  - `Main Warehouse` is linked to `Ozone Express` and has `city = System`
+  - the reported order `NOUR 1_2026-05-04_288497` is saved with `routingDecision.deliveryType = INTER_CITY`
+- Documented the main architectural flaw:
+  - `Warehouse.deliveryCompanyId` is still overloaded as both provider integration metadata and a hard prerequisite for route selection
+  - warehouse-city admin remains provider-scoped through `DeliveryCompanyCity`
+  - internal-delivery enforcement depends on saved local-route snapshots
+- Added `llm-wiki/internal-delivery-routing-and-company-decoupling-plan.md` and linked it from `llm-wiki/index.md`.
+- Updated the proposal with clarified product rules:
+  - internal delivery should be removed from delivery-company integration
+  - `Warehouse.city` is descriptive only and must not drive routing
+  - cities-page `Local Links` should drive internal/local defaulting
+  - admin manual override between internal and external should always remain allowed
+## [2026-05-07] build | Align internal delivery with city local links and remove delivery-company internal mode
+
+- Implemented the clarified internal-delivery model:
+  - removed `DeliveryCompany.isInternal` from `prisma/schema.prisma`
+  - added migration `prisma/migrations/20260507123000_remove_delivery_company_internal_flag/migration.sql`
+  - regenerated Prisma Client
+- Rebased routing/local classification on current city local-link rows rather than `Warehouse.city` string matching:
+  - `src/lib/city-routing-policy/resolve-city-pricing.ts`
+  - `src/lib/fulfillment-routing/route-order.ts`
+  - `src/lib/fulfillment-routing/plan-split-order.ts`
+- Processing orders now derive internal defaulting from current `CityWarehousePricingOverride` pairs and still allow manual admin switching in either direction:
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_lib/queries.ts`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/_components/orders-table-columns.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/orders/processing/_components/delivery-routing-dialog.tsx`
+- Removed the server-side `LOCAL` gate from admin internal handoff:
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_lib/actions.ts`
+- Updated delivery personnel availability/request checks to use current local-link state instead of only the saved route snapshot:
+  - `src/app/[lang]/(delivery-layout)/delivery/_lib/actions.ts`
+- Removed internal-mode UI and schema assumptions from delivery-companies and warehouse company selectors:
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/_lib/{validations,actions,queries}.ts`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/_components/*`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/warehouses/_lib/actions.ts`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/warehouses/_components/{update-warehouse-form,warehouse-city-visibility}.tsx`
+- Validation:
+  - targeted `eslint` ✅
+  - `pnpm exec prisma generate` ✅
+  - `pnpm exec tsc --noEmit` ✅
+
+## [2026-05-07] fix | Harden delivery-company queries after dropping internal flag
+
+- Fixed the admin delivery-companies runtime error triggered after removing `DeliveryCompany.isInternal`.
+- Root cause:
+  - Prisma `findMany/findUnique` calls that relied on default scalar selection can still surface dropped-column issues during dev/runtime transitions
+  - the delivery-companies sort parser also accepted arbitrary fields, so stale URLs could still request removed columns
+- Hardened the affected reads with explicit `select` payloads and constrained delivery-company sort fields:
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/_lib/queries.ts`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/_lib/validations.ts`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/[id]/statuses/_lib/queries.ts`
+- Validation:
+  - targeted `eslint` ✅
+  - `pnpm exec tsc --noEmit` ✅

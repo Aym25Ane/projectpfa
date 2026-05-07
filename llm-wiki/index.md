@@ -28,6 +28,9 @@ Use this file as the entry point for agent sessions.
 - [Media Upload Reliability Notes](./media-upload-reliability-notes.md) - UploadThing + client compression reliability notes, HEIC root-cause findings, and low-cost mitigation path.
 - [Warehouse Deletion Safety Notes](./warehouse-deletion-safety-notes.md) - Archive-first warehouse lifecycle guardrails, dependency checks, and hard-delete gating.
 - [Delivery Company Lifecycle Safety Notes](./delivery-company-lifecycle-safety-notes.md) - Archive-first delivery-company lifecycle guardrails and hard-delete dependency gating.
+- [Delivery Personnel Access RBAC](./delivery-personnel-access-rbac.md) - Delivery app access requirements, delivery personnel profile dependency, and the canonical repair path for missing role-permission links.
+- [Delivery App Audit](./delivery-app-audit.md) - Current delivery-app drift findings, multi-warehouse model changes, auth redirect fixes, and remaining watch items.
+- [Internal Delivery Routing and Company Decoupling Plan](./internal-delivery-routing-and-company-decoupling-plan.md) - Root-cause analysis and recommended architecture for separating internal routing eligibility from delivery-company/provider compatibility.
 - [Product Lifecycle Safety Notes](./product-lifecycle-safety-notes.md) - Archive-first product lifecycle guardrails and hard-delete dependency gating.
 - [User Lifecycle Safety Notes](./user-lifecycle-safety-notes.md) - Archive-first user/seller lifecycle guardrails and hard-delete dependency gating.
 - [Cities Admin + Routing UI Cleanup Plan](./cities-admin-and-routing-ui-cleanup-plan.md) - Execution plan for cities CRUD, company city-mapping UX, and warehouse-agnostic order UI cleanup.
