@@ -21,9 +21,12 @@ import {
 
 import type { DataTableRowAction } from "@/types/data-table"
 import type {
+  DeliveryPersonnel,
+  DeliveryPersonnelWarehouse,
   User as PrismaUser,
   TeamMemberStatus,
   UserRole,
+  Warehouse,
 } from "@prisma/client"
 import type { ColumnDef } from "@tanstack/react-table"
 
@@ -58,6 +61,15 @@ import { updateEmailVerification } from "../_lib/actions"
 import { SELLER_TYPE_LABELS, SELLER_TYPE_OPTIONS } from "../_lib/constants"
 
 export type UserWithRoles = PrismaUser & {
+  deliveryPersonnel?:
+    | (DeliveryPersonnel & {
+        warehouseAssignments: Array<
+          DeliveryPersonnelWarehouse & {
+            warehouse: Pick<Warehouse, "id" | "name" | "city">
+          }
+        >
+      })
+    | null
   userRoles: (UserRole & {
     role: {
       id: string

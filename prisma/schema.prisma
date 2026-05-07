@@ -484,8 +484,9 @@ model Warehouse {
   deliveryOrders DeliveryOrder[]
 
   // Internal Delivery Personnel System
-  deliveryPersonnel  DeliveryPersonnel[]  @relation("WarehouseDeliveryPersonnel")
-  internalDeliveries InternalDelivery[]   @relation("WarehouseInternalDeliveries")
+  deliveryPersonnel            DeliveryPersonnel[]         @relation("WarehouseDeliveryPersonnel")
+  deliveryPersonnelAssignments DeliveryPersonnelWarehouse[]
+  internalDeliveries           InternalDelivery[]          @relation("WarehouseInternalDeliveries")
 
   @@index([isSystem])
 }
@@ -2433,7 +2434,7 @@ model DeliveryPersonnel {
   userId   String @unique
   user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  // Assignment - which warehouse this person works from
+  // Primary warehouse - retained for backwards compatibility and default routing context
   warehouseId Int
   warehouse   Warehouse @relation("WarehouseDeliveryPersonnel", fields: [warehouseId], references: [id])
 
@@ -2455,12 +2456,25 @@ model DeliveryPersonnel {
   updatedAt DateTime @updatedAt
 
   // Relations
-  deliveries       InternalDelivery[]
-  deliveryRequests DeliveryRequest[]
-  shifts           DeliveryShift[]
+  deliveries           InternalDelivery[]
+  deliveryRequests     DeliveryRequest[]
+  shifts               DeliveryShift[]
+  warehouseAssignments DeliveryPersonnelWarehouse[]
 
   @@index([warehouseId, isActive])
   @@index([isOnDuty, isAvailable])
+}
+
+model DeliveryPersonnelWarehouse {
+  deliveryPersonnelId String
+  warehouseId         Int
+  createdAt           DateTime @default(now())
+
+  deliveryPersonnel DeliveryPersonnel @relation(fields: [deliveryPersonnelId], references: [id], onDelete: Cascade)
+  warehouse         Warehouse         @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@id([deliveryPersonnelId, warehouseId])
+  @@index([warehouseId])
 }
 
 enum VehicleType {

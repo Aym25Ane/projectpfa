@@ -230,6 +230,24 @@ export async function getUsers(input: GetUsersSchema) {
           db.user.findMany({
             where,
             include: {
+              deliveryPersonnel: {
+                include: {
+                  warehouseAssignments: {
+                    include: {
+                      warehouse: {
+                        select: {
+                          id: true,
+                          name: true,
+                          city: true,
+                        },
+                      },
+                    },
+                    orderBy: {
+                      warehouseId: "asc",
+                    },
+                  },
+                },
+              },
               userRoles: {
                 include: {
                   role: {

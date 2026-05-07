@@ -135,6 +135,7 @@ export const createUserSchema = z.object({
   storeName: z.string().optional().nullable(),
   // Delivery Personnel fields
   warehouseId: z.number().optional().nullable(),
+  warehouseIds: z.array(z.number()).optional(),
   vehicleType: z.nativeEnum(VehicleType).optional().nullable(),
   vehiclePlate: z.string().optional().nullable(),
 })
@@ -155,6 +156,10 @@ export const updateUserSchema = z.object({
   emailVerified: z.boolean().optional(),
   sellerType: z.nativeEnum(SellerType).optional(),
   storeName: z.string().optional().nullable(),
+  warehouseId: z.number().optional().nullable(),
+  warehouseIds: z.array(z.number()).optional(),
+  vehicleType: z.nativeEnum(VehicleType).optional().nullable(),
+  vehiclePlate: z.string().optional().nullable(),
 })
 
 export type UpdateUserSchema = z.infer<typeof updateUserSchema>

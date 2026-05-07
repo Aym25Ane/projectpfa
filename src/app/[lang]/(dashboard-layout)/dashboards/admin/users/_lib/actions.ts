@@ -9,6 +9,7 @@ import {
 import { auth } from "@/auth"
 
 import type { CreateUserSchema, UpdateUserSchema } from "@/schemas/user-schema"
+import type { VehicleType } from "@prisma/client"
 
 import { requirePermission } from "@/lib/authorize"
 import { getErrorMessage } from "@/lib/handle-error"
@@ -530,13 +531,34 @@ export async function updateUser(input: UpdateUserSchema & { id: string }) {
       roleId,
       sellerType,
       storeName,
+      warehouseId,
+      warehouseIds,
+      vehicleType,
+      vehiclePlate,
     } = input
 
     // Get existing user to check current state
     const existingUser = await db.user.findUnique({
       where: { id },
       include: {
-        userRoles: true,
+        userRoles: {
+          include: {
+            role: {
+              include: {
+                permissions: {
+                  include: {
+                    permission: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+        deliveryPersonnel: {
+          include: {
+            warehouseAssignments: true,
+          },
+        },
       },
     })
 
@@ -581,7 +603,97 @@ export async function updateUser(input: UpdateUserSchema & { id: string }) {
       }
     }
 
-    // Update user basic info
+    let nextRole:
+      | (typeof existingUser.userRoles)[number]["role"]
+      | null =
+      existingUser.userRoles[0]?.role ?? null
+
+    // If roleId is provided, update the user's role
+    if (roleId) {
+      nextRole = await db.role.findUnique({
+        where: { id: roleId },
+        include: {
+          permissions: {
+            include: {
+              permission: true,
+            },
+          },
+        },
+      })
+
+      if (!nextRole) {
+        return {
+          data: null,
+          error: "Invalid role specified.",
+        }
+      }
+    }
+
+    const hasDeliveryAccess =
+      nextRole?.permissions.some(
+        (rp) => rp.permission.name === "dashboard:delivery:access"
+      ) ?? false
+    const selectedWarehouseIds = Array.from(
+      new Set(
+        (warehouseIds && warehouseIds.length > 0
+          ? warehouseIds
+          : warehouseId
+            ? [warehouseId]
+            : []
+        ).filter((value): value is number => typeof value === "number")
+      )
+    )
+    let deliveryPersonnelData:
+      | {
+          warehouseId: number
+          vehicleType: VehicleType
+          vehiclePlate: string | null
+          phoneNumber: string
+          isActive: boolean
+        }
+      | null = null
+
+    if (hasDeliveryAccess) {
+      if (selectedWarehouseIds.length === 0) {
+        return {
+          data: null,
+          error: "At least one warehouse is required for delivery personnel.",
+        }
+      }
+
+      if (!vehicleType) {
+        return {
+          data: null,
+          error: "Vehicle type is required for delivery personnel.",
+        }
+      }
+
+      const warehouses = await db.warehouse.findMany({
+        where: {
+          id: { in: selectedWarehouseIds },
+          isActive: true,
+        },
+        select: {
+          id: true,
+        },
+      })
+
+      if (warehouses.length !== selectedWarehouseIds.length) {
+        return {
+          data: null,
+          error: "One or more warehouses are invalid.",
+        }
+      }
+
+      deliveryPersonnelData = {
+        warehouseId: selectedWarehouseIds[0],
+        vehicleType: vehicleType as VehicleType,
+        vehiclePlate: vehiclePlate?.trim() || null,
+        phoneNumber: phone,
+        isActive: true,
+      }
+    }
+
     await db.user.update({
       where: { id },
       data: {
@@ -596,28 +708,80 @@ export async function updateUser(input: UpdateUserSchema & { id: string }) {
       },
     })
 
-    // If roleId is provided, update the user's role
     if (roleId) {
-      // First, remove all existing roles
       await db.userRole.deleteMany({
         where: { userId: id },
       })
 
-      // Then, assign the new role
       await db.userRole.create({
         data: {
           userId: id,
-          roleId: roleId,
+          roleId,
         },
       })
 
-      // Increment session version to invalidate existing sessions
       await db.user.update({
         where: { id },
         data: {
           sessionVersion: {
             increment: 1,
           },
+        },
+      })
+    }
+
+    if (deliveryPersonnelData) {
+      if (existingUser.deliveryPersonnel) {
+        await db.deliveryPersonnel.update({
+          where: { userId: id },
+          data: deliveryPersonnelData,
+        })
+
+        await db.deliveryPersonnelWarehouse.deleteMany({
+          where: {
+            deliveryPersonnelId: existingUser.deliveryPersonnel.id,
+          },
+        })
+
+        await db.deliveryPersonnelWarehouse.createMany({
+          data: selectedWarehouseIds.map((selectedWarehouseId) => ({
+            deliveryPersonnelId: existingUser.deliveryPersonnel!.id,
+            warehouseId: selectedWarehouseId,
+          })),
+          skipDuplicates: true,
+        })
+      } else {
+        const personnel = await db.deliveryPersonnel.create({
+          data: {
+            userId: id,
+            ...deliveryPersonnelData,
+            isOnDuty: false,
+            isAvailable: true,
+          },
+        })
+
+        await db.deliveryPersonnelWarehouse.createMany({
+          data: selectedWarehouseIds.map((selectedWarehouseId) => ({
+            deliveryPersonnelId: personnel.id,
+            warehouseId: selectedWarehouseId,
+          })),
+          skipDuplicates: true,
+        })
+      }
+    } else if (existingUser.deliveryPersonnel) {
+      await db.deliveryPersonnel.update({
+        where: { userId: id },
+        data: {
+          isActive: false,
+          isOnDuty: false,
+          isAvailable: false,
+          phoneNumber: phone,
+        },
+      })
+
+      await db.deliveryPersonnelWarehouse.deleteMany({
+        where: {
+          deliveryPersonnelId: existingUser.deliveryPersonnel.id,
         },
       })
     }

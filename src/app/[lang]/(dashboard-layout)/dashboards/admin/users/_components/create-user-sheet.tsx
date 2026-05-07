@@ -46,6 +46,7 @@ export function CreateUserSheet({ ...props }: CreateUserSheetProps) {
       isVerifiedByAdmin: true,
       sellerType: SellerType.NORMAL,
       warehouseId: null,
+      warehouseIds: [],
       vehicleType: null,
       vehiclePlate: null,
     },

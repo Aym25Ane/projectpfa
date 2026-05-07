@@ -21,6 +21,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Select,
   SelectContent,
@@ -121,6 +122,19 @@ export function CreateUserForm({
       form.setValue("sellerType", SellerType.NORMAL)
     }
   }, [form, showAffiliateFields])
+
+  useEffect(() => {
+    if (showDeliveryPersonnelFields) {
+      if (!form.getValues("vehicleType")) {
+        form.setValue("vehicleType", VehicleType.MOTORCYCLE)
+      }
+    } else {
+      form.setValue("warehouseId", null)
+      form.setValue("warehouseIds", [])
+      form.setValue("vehicleType", null)
+      form.setValue("vehiclePlate", null)
+    }
+  }, [form, showDeliveryPersonnelFields])
 
   return (
     <Form {...form}>
@@ -334,32 +348,48 @@ export function CreateUserForm({
           <>
             <FormField
               control={form.control}
-              name="warehouseId"
+              name="warehouseIds"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Warehouse *</FormLabel>
-                  <Select
-                    onValueChange={(value) => field.onChange(Number(value))}
-                    value={field.value?.toString() ?? undefined}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a warehouse" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectGroup>
-                        {warehouses.map((warehouse) => (
-                          <SelectItem
-                            key={warehouse.id}
-                            value={warehouse.id.toString()}
-                          >
-                            {warehouse.name} ({warehouse.city})
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
+                  <FormLabel>Warehouses *</FormLabel>
+                  <div className="space-y-2 rounded-lg border p-3">
+                    {warehouses.map((warehouse) => {
+                      const selected = field.value?.includes(warehouse.id)
+                      return (
+                        <label
+                          key={warehouse.id}
+                          className="flex items-start gap-3 rounded-md border p-3 cursor-pointer"
+                        >
+                          <Checkbox
+                            checked={selected}
+                            onCheckedChange={(checked) => {
+                              const next = new Set(field.value ?? [])
+                              if (checked) {
+                                next.add(warehouse.id)
+                              } else {
+                                next.delete(warehouse.id)
+                              }
+                              const selectedIds = Array.from(next)
+                              field.onChange(selectedIds)
+                              form.setValue(
+                                "warehouseId",
+                                selectedIds[0] ?? null
+                              )
+                            }}
+                          />
+                          <div className="flex flex-col">
+                            <span className="text-sm font-medium">
+                              {warehouse.name}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {warehouse.city}
+                              {selected ? " • Primary if first selected" : ""}
+                            </span>
+                          </div>
+                        </label>
+                      )
+                    })}
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}

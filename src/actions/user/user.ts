@@ -310,6 +310,7 @@ export const createUser = async (input: CreateUserSchema) => {
       commissionRate: _commissionRate,
       sellerType,
       warehouseId,
+      warehouseIds,
       vehicleType,
       vehiclePlate,
     } = validatedFields.data
@@ -347,12 +348,23 @@ export const createUser = async (input: CreateUserSchema) => {
       (rp) => rp.permission.name === "dashboard:delivery:access"
     )
 
+    const selectedWarehouseIds = Array.from(
+      new Set(
+        (warehouseIds && warehouseIds.length > 0
+          ? warehouseIds
+          : warehouseId
+            ? [warehouseId]
+            : []
+        ).filter((value): value is number => typeof value === "number")
+      )
+    )
+
     // Validate delivery personnel fields if required
     if (isDeliveryPersonnel) {
-      if (!warehouseId) {
+      if (selectedWarehouseIds.length === 0) {
         return {
           success: false,
-          error: "Warehouse is required for delivery personnel",
+          error: "At least one warehouse is required for delivery personnel",
         }
       }
       if (!vehicleType) {
@@ -362,12 +374,16 @@ export const createUser = async (input: CreateUserSchema) => {
         }
       }
 
-      // Verify warehouse exists
-      const warehouse = await db.warehouse.findUnique({
-        where: { id: warehouseId },
+      // Verify warehouses exist
+      const warehouses = await db.warehouse.findMany({
+        where: {
+          id: { in: selectedWarehouseIds },
+          isActive: true,
+        },
+        select: { id: true },
       })
-      if (!warehouse) {
-        return { success: false, error: "Invalid warehouse specified" }
+      if (warehouses.length !== selectedWarehouseIds.length) {
+        return { success: false, error: "One or more warehouses are invalid" }
       }
     }
 
@@ -401,11 +417,13 @@ export const createUser = async (input: CreateUserSchema) => {
     await assignRoleToUser(newUser.id, roleId)
 
     // If delivery personnel, create the DeliveryPersonnel record
-    if (isDeliveryPersonnel && warehouseId && vehicleType) {
-      await db.deliveryPersonnel.create({
+    if (isDeliveryPersonnel && selectedWarehouseIds.length > 0 && vehicleType) {
+      const primaryWarehouseId = selectedWarehouseIds[0]
+
+      const personnel = await db.deliveryPersonnel.create({
         data: {
           userId: newUser.id,
-          warehouseId: warehouseId,
+          warehouseId: primaryWarehouseId,
           vehicleType: vehicleType,
           vehiclePlate: vehiclePlate ?? null,
           phoneNumber: phone,
@@ -413,6 +431,14 @@ export const createUser = async (input: CreateUserSchema) => {
           isOnDuty: false,
           isAvailable: true,
         },
+      })
+
+      await db.deliveryPersonnelWarehouse.createMany({
+        data: selectedWarehouseIds.map((selectedWarehouseId) => ({
+          deliveryPersonnelId: personnel.id,
+          warehouseId: selectedWarehouseId,
+        })),
+        skipDuplicates: true,
       })
     }
 

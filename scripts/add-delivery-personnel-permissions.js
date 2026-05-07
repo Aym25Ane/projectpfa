@@ -10,6 +10,29 @@ const { createPrismaClient } = require("./utils/create-prisma-client")
 
 const prisma = createPrismaClient()
 
+async function bumpSessionsForRole(roleId) {
+  const userRoles = await prisma.userRole.findMany({
+    where: { roleId },
+    select: { userId: true },
+  })
+
+  const userIds = Array.from(new Set(userRoles.map((entry) => entry.userId)))
+  if (userIds.length === 0) {
+    return
+  }
+
+  await prisma.user.updateMany({
+    where: {
+      id: { in: userIds },
+    },
+    data: {
+      sessionVersion: {
+        increment: 1,
+      },
+    },
+  })
+}
+
 const DELIVERY_PERMISSIONS = [
   // Dashboard Access
   {
@@ -175,9 +198,13 @@ async function main() {
     }
   }
 
-  // Add admin delivery permissions to ADMIN role
-  const adminRole = await prisma.role.findUnique({
-    where: { name: "ADMIN" },
+  await bumpSessionsForRole(deliveryRole.id)
+
+  // Add admin delivery permissions to the existing admin role
+  const adminRole = await prisma.role.findFirst({
+    where: {
+      OR: [{ name: "admin" }, { name: "ADMIN" }],
+    },
   })
 
   if (adminRole) {
@@ -185,6 +212,7 @@ async function main() {
       where: {
         name: {
           in: [
+            "dashboard:delivery:access",
             "delivery:manage-personnel",
             "delivery:approve-requests",
             "delivery:assign-orders",
@@ -214,6 +242,8 @@ async function main() {
         console.log(`✅ Assigned "${perm.name}" to ADMIN role`)
       }
     }
+
+    await bumpSessionsForRole(adminRole.id)
   }
 
   console.log("\n✨ Delivery personnel permissions setup complete!")

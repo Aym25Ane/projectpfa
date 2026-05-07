@@ -73,6 +73,11 @@ async function main() {
           isActive: true,
           isAvailable: true,
           isOnDuty: false,
+          warehouseAssignments: {
+            create: {
+              warehouseId: warehouse.id,
+            },
+          },
         },
       })
 
@@ -119,6 +124,11 @@ async function main() {
           isActive: true,
           isAvailable: true,
           isOnDuty: false,
+          warehouseAssignments: {
+            create: {
+              warehouseId: warehouse.id,
+            },
+          },
         },
       })
 
