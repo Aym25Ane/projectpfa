@@ -86,6 +86,14 @@ Canonical paths:
 
 - Updated `src/auth.config.ts` to propagate JWT dashboard claims into the edge session used by middleware redirects.
 
+### Internal pickup lifecycle + performance hardening
+
+- Removed the active courier request/approval loop from the `/delivery` runtime flow.
+- Internal-delivery creation now generates BL before parcels become pickup-visible at `WAITING_PICKUP`.
+- Delivery pickup boards now query only unassigned internal parcels instead of mixing raw orders with parcel records.
+- Barcode scan now performs the pickup assignment transition atomically and hides the parcel from other couriers after the first successful scan.
+- Initial payloads for home, available, orders, and assigned delivery screens are now server-preloaded to reduce client waterfalls.
+
 ### Delivery routing + localization hardening
 
 - Fixed credential sign-in callback validation in `src/components/auth/sign-in-form.tsx` so bare dashboard callback URLs like `/${lang}/dashboards` are no longer treated as safe generic redirects for delivery-only users.
@@ -105,10 +113,11 @@ Canonical paths:
   - scan
   - delivery detail
 - Added the shared impersonation indicator to the delivery shell so an admin impersonating a delivery personnel account can return to admin without signing out.
+- Replaced the delivery detail manual status dropdown with a searchable combobox and completed dictionary coverage for the remaining internal delivery status labels so delivery detail/status controls do not fall back to raw codes or English-only labels.
 
 ## Remaining Watch Items
 
 - Several admin/warehouse delivery management screens still model a delivery person with a primary warehouse for presentation, even though assignment eligibility now supports multiple warehouses.
-- The delivery app still contains duplicated legacy admin request-management actions in `src/app/[lang]/(delivery-layout)/delivery/_lib/actions.ts`; the canonical admin request logic lives under the admin delivery dashboard.
+- Legacy request infrastructure (`DeliveryRequest`, dashboard request pages, and duplicate request-management helpers) still exists in the codebase even though it is no longer part of the active courier flow.
 - Delivery localization now has dedicated infrastructure and the main `/delivery` route surfaces have been moved onto it, but any newly added delivery UI should continue to be reviewed so hardcoded copy does not creep back in.
 - The delivery app should continue to be reviewed whenever order-routing rules or internal-delivery lifecycle states change.

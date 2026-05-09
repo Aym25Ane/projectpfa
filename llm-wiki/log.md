@@ -1,5 +1,65 @@
 # LLM Wiki Log
 
+## [2026-05-09] fix | Add inline pickup-board scanner and block pre-pickup status regression
+
+- Added an embedded scan dialog to the delivery pickup-board screens so couriers can scan and claim parcels directly from `/delivery/available` and `/delivery/orders` without navigating to the standalone scan page.
+- Reused the shared delivery scanner component in embedded mode and refreshed pickup-board data after successful claim.
+- Tightened delivery detail manual status editing so pre-pickup states (`NEW_PARCEL`, `WAITING_PICKUP`, `PRE_PICKED_UP`) are no longer available as manual targets after courier assignment.
+- Canonical code paths:
+  - `src/app/[lang]/(delivery-layout)/delivery/_components/pickup-scan-dialog.tsx`
+  - `src/app/[lang]/(delivery-layout)/delivery/scan/_components/barcode-scanner-client.tsx`
+  - `src/app/[lang]/(delivery-layout)/delivery/available/_components/available-orders-client.tsx`
+  - `src/app/[lang]/(delivery-layout)/delivery/orders/_components/orders-tabs-client.tsx`
+  - `src/app/[lang]/(delivery-layout)/delivery/deliver/[id]/_components/delivery-detail-client.tsx`
+
+## [2026-05-09] fix | Upgrade delivery detail status control to searchable localized combobox
+
+- Replaced the `/delivery/deliver/[id]` manual status selector with a searchable command-style combobox.
+- Localized manual status and issue status option labels through the delivery dictionaries instead of raw status config names.
+- Added missing internal delivery status label entries to `en`, `fr`, and `ar` delivery dictionaries so team-follow-up and repeated-attempt statuses render correctly.
+- Canonical code paths:
+  - `src/app/[lang]/(delivery-layout)/delivery/deliver/[id]/_components/delivery-detail-client.tsx`
+  - `src/data/dictionaries/{en,fr,ar}/delivery.json`
+  - `src/data/dictionaries/{en,fr,ar}/delivery-extra.json`
+
+## [2026-05-09] fix | Accept parcel identifiers in delivery pickup scan flow
+
+- Fixed `/delivery/scan` lookup so courier pickup no longer depends only on item-level product barcodes.
+- `lookupByBarcode(...)` now accepts:
+  - internal parcel `deliveryNumber` from the generated label barcode/QR,
+  - internal parcel record `id`,
+  - exact order number,
+  - legacy product barcode fallback.
+- Updated delivery scan copy to explain that manual entry can use a barcode, parcel number, or parcel ID.
+- Canonical code paths:
+  - `src/app/[lang]/(delivery-layout)/delivery/_lib/actions.ts`
+  - `src/app/[lang]/(delivery-layout)/delivery/scan/_components/barcode-scanner-client.tsx`
+  - `src/data/dictionaries/{en,fr,ar}/delivery-extra.json`
+
+## [2026-05-08] feature | Replace internal delivery request flow with BL-first pickup-by-scan
+
+- Removed the active request/approval loop from the delivery personnel app flow.
+- Added shared internal BL generation in `src/lib/internal-delivery-bl.ts` and rewired both:
+  - admin manual BL creation, and
+  - admin `sendToInternalDelivery(...)`
+  to use the same BL-first lifecycle.
+- Internal delivery creation now keeps parcels in `NEW_PARCEL` until BL generation/upload succeeds, then moves them into `WAITING_PICKUP`.
+- Delivery pickup boards now show only unassigned internal parcels in `WAITING_PICKUP`; raw processing orders no longer leak into the `/delivery` app.
+- Barcode scan now atomically claims the parcel for the scanning courier, changes status to `PICKED_UP`, and hides the parcel from other couriers.
+- Reduced delivery app waterfalls by server-preloading the home, available, orders, and assigned pages and narrowing delivery query payloads.
+- Removed delivery request entries from admin/warehouse dashboard navigation so the retired approval path is no longer surfaced operationally.
+- Canonical code paths:
+  - `src/lib/internal-delivery-bl.ts`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/bl/_lib/internal-bl-actions.ts`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_lib/actions.ts`
+  - `src/app/[lang]/(delivery-layout)/delivery/_lib/actions.ts`
+  - `src/app/[lang]/(delivery-layout)/delivery/_components/delivery-home.tsx`
+  - `src/app/[lang]/(delivery-layout)/delivery/available/_components/available-orders-client.tsx`
+  - `src/app/[lang]/(delivery-layout)/delivery/orders/_components/orders-tabs-client.tsx`
+  - `src/app/[lang]/(delivery-layout)/delivery/scan/_components/barcode-scanner-client.tsx`
+  - `src/data/dictionaries/{en,fr,ar}/delivery.json`
+  - `src/data/dictionaries/{en,fr,ar}/delivery-extra.json`
+
 ## [2026-05-06] fix | Correct delivery login redirects and add delivery i18n infrastructure
 
 - Fixed delivery-user redirect selection after credential login by tightening callback URL validation in `src/components/auth/sign-in-form.tsx`; generic `/${lang}/dashboards` callbacks no longer win over role-specific delivery routing.
@@ -2027,3 +2087,14 @@
 - Validation:
   - targeted `eslint` ✅
   - `pnpm exec tsc --noEmit` ✅
+
+## [2026-05-09] feat | Improve pickup-board scanning ergonomics
+
+- Replaced per-card pickup scan actions with one global pickup-board scanner on the delivery available/orders screens:
+  - `src/app/[lang]/(delivery-layout)/delivery/available/_components/available-orders-client.tsx`
+  - `src/app/[lang]/(delivery-layout)/delivery/orders/_components/orders-tabs-client.tsx`
+  - `src/app/[lang]/(delivery-layout)/delivery/_components/pickup-scan-dialog.tsx`
+- Pickup-board cards now display the scannable parcel code (`InternalDelivery.deliveryNumber`) rather than the BL reference, with an inline copy action for manual entry fallback:
+  - `src/app/[lang]/(delivery-layout)/delivery/_components/pickup-code-chip.tsx`
+  - `src/data/dictionaries/{en,fr,ar}/delivery.json`
+- The embedded pickup scanner now stays open after a successful pickup on the board, allowing couriers to keep scanning multiple parcels in one session.
