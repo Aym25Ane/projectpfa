@@ -7,6 +7,7 @@ import type { InternalDeliveryStatus } from "@prisma/client"
 
 import { requirePermission } from "@/lib/authorize"
 import { getErrorMessage } from "@/lib/handle-error"
+import { createInternalDeliveryBL } from "@/lib/internal-delivery-bl"
 import { db } from "@/lib/prisma"
 
 // ============================================================================
@@ -379,7 +380,7 @@ export async function sendToInternalDelivery(input: {
     const { orderIds } = input
     const userId = input.userId || session.user.id
     const errors: string[] = []
-    let created = 0
+    const createdDeliveryIdsByWarehouse = new Map<number, string[]>()
 
     // Fetch orders with required data
     const orders = await db.order.findMany({
@@ -404,18 +405,7 @@ export async function sendToInternalDelivery(input: {
         }
 
         if (order.internalDelivery) {
-          // Check if it's pending approval - guide admin to approve instead
-          const pendingRequest = await db.deliveryRequest.findFirst({
-            where: {
-              internalDeliveryId: order.internalDelivery.id,
-              status: "PENDING",
-            },
-          })
-          if (pendingRequest) {
-            errors.push(
-              `Order ${order.orderNumber}: Has a pending delivery request - please approve it in Delivery Requests page`
-            )
-          } else if (order.internalDelivery.deliveryPersonnelId) {
+          if (order.internalDelivery.deliveryPersonnelId) {
             errors.push(
               `Order ${order.orderNumber}: Already assigned to delivery personnel`
             )
@@ -442,13 +432,13 @@ export async function sendToInternalDelivery(input: {
         }
 
         // Create internal delivery record
-        await db.$transaction(async (tx) => {
+        const internalDelivery = await db.$transaction(async (tx) => {
           const deliveryNumber = await generateDeliveryNumber(
             order.fulfillmentWarehouseId,
             tx
           )
 
-          await tx.internalDelivery.create({
+          const createdDelivery = await tx.internalDelivery.create({
             data: {
               deliveryNumber,
               orderId: order.id,
@@ -465,9 +455,7 @@ export async function sendToInternalDelivery(input: {
           // Create status history
           await tx.internalDeliveryStatusHistory.create({
             data: {
-              internalDeliveryId: (await tx.internalDelivery.findUnique({
-                where: { orderId: order.id },
-              }))!.id,
+              internalDeliveryId: createdDelivery.id,
               newStatus: "NEW_PARCEL",
               changedById: userId,
               changedByType: "ADMIN",
@@ -480,9 +468,17 @@ export async function sendToInternalDelivery(input: {
             where: { id: order.id },
             data: { status: "IN_DELIVERY" },
           })
+
+          return createdDelivery
         })
 
-        created++
+        const warehouseDeliveries =
+          createdDeliveryIdsByWarehouse.get(order.fulfillmentWarehouseId) ?? []
+        warehouseDeliveries.push(internalDelivery.id)
+        createdDeliveryIdsByWarehouse.set(
+          order.fulfillmentWarehouseId,
+          warehouseDeliveries
+        )
       } catch (orderError) {
         errors.push(
           `Order ${order.orderNumber}: ${getErrorMessage(orderError)}`
@@ -490,8 +486,28 @@ export async function sendToInternalDelivery(input: {
       }
     }
 
+    for (const deliveryIds of createdDeliveryIdsByWarehouse.values()) {
+      try {
+        await createInternalDeliveryBL({
+          internalDeliveryIds: deliveryIds,
+          changedById: userId,
+          changedByType: "ADMIN",
+          historyNotes: "Created for internal delivery",
+        })
+      } catch (blError) {
+        errors.push(`BL generation: ${getErrorMessage(blError)}`)
+      }
+    }
+
+    const created = Array.from(createdDeliveryIdsByWarehouse.values()).reduce(
+      (sum, deliveryIds) => sum + deliveryIds.length,
+      0
+    )
+
     revalidatePath("/[lang]/dashboards/admin/orders/processing")
     revalidatePath("/[lang]/dashboards/admin/delivery")
+    revalidatePath("/[lang]/dashboards/admin/bl")
+    revalidatePath("/[lang]/dashboards/warehouse/bl")
     revalidateTag("orders")
     revalidateTag("internal-deliveries")
 

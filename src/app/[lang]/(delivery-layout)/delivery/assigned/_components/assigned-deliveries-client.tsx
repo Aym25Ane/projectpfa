@@ -33,6 +33,7 @@ import { getMyDeliveries } from "../../_lib/actions"
 
 interface AssignedDeliveriesClientProps {
   locale: LocaleType
+  initialData: Awaited<ReturnType<typeof getMyDeliveries>>
 }
 
 type DeliverySectionKey = "live" | "awaiting" | "issues"
@@ -93,10 +94,13 @@ const DELIVERY_SECTIONS = (t: any): DeliverySection[] => [
 
 export function AssignedDeliveriesClient({
   locale,
+  initialData,
 }: AssignedDeliveriesClientProps) {
   const t = useDeliveryDictionary()
-  const [deliveries, setDeliveries] = React.useState<any[]>([])
-  const [loading, setLoading] = React.useState(true)
+  const [deliveries, setDeliveries] = React.useState<any[]>(
+    initialData.data ?? []
+  )
+  const [loading, setLoading] = React.useState(false)
 
   const loadDeliveries = React.useCallback(async () => {
     setLoading(true)
@@ -111,10 +115,6 @@ export function AssignedDeliveriesClient({
       setLoading(false)
     }
   }, [t])
-
-  React.useEffect(() => {
-    loadDeliveries()
-  }, [loadDeliveries])
 
   const groupedDeliveries = React.useMemo(() => {
     return deliveries.reduce(
@@ -133,7 +133,7 @@ export function AssignedDeliveriesClient({
         issues: [],
       } as Record<DeliverySectionKey, any[]>
     )
-  }, [deliveries])
+  }, [deliveries, t])
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-4 pb-28 sm:gap-6 sm:pb-32">

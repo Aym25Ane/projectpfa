@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath, revalidateTag } from "next/cache"
+import { cache } from "react"
 import { auth } from "@/auth"
 
 import { getErrorMessage } from "@/lib/handle-error"
@@ -12,7 +13,79 @@ type TxClient = Omit<
   "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends"
 >
 
-async function getDeliveryContext() {
+const deliveryOrderItemSelect = {
+  id: true,
+  quantity: true,
+  productVariantAssignment: {
+    select: {
+      product: {
+        select: {
+          name: true,
+        },
+      },
+      productVariant: {
+        select: {
+          name: true,
+        },
+      },
+    },
+  },
+} as const
+
+const deliveryOrderSelect = {
+  id: true,
+  orderNumber: true,
+  totalPrice: true,
+  paymentMethod: true,
+  customer: {
+    select: {
+      name: true,
+      phone: true,
+    },
+  },
+  orderItems: {
+    select: deliveryOrderItemSelect,
+  },
+} as const
+
+const availableDeliverySelect = {
+  id: true,
+  deliveryNumber: true,
+  status: true,
+  createdAt: true,
+  updatedAt: true,
+  deliveryNoteRef: true,
+  codAmount: true,
+  deliveryFeeAmount: true,
+  recipientPhone: true,
+  recipientAddress: true,
+  recipientCity: true,
+  order: {
+    select: deliveryOrderSelect,
+  },
+  warehouse: {
+    select: {
+      id: true,
+      name: true,
+      city: true,
+    },
+  },
+} as const
+
+const assignedDeliverySelect = {
+  ...availableDeliverySelect,
+  assignedAt: true,
+  pickedUpAt: true,
+  startedDeliveryAt: true,
+  completedAt: true,
+  codCollected: true,
+  attemptCount: true,
+  maxAttempts: true,
+  failureReason: true,
+  personnelNotes: true,
+} as const
+
+const getDeliveryContext = cache(async () => {
   const session = await auth()
   if (!session?.user?.id) {
     return { session: null, personnel: null, warehouseIds: [], error: "Unauthorized" }
@@ -59,29 +132,19 @@ async function getDeliveryContext() {
   )
 
   return { session, personnel, warehouseIds, error: null }
-}
+})
 
-async function getActiveLocalLinkKeySet(input: {
-  cityIds: number[]
-  warehouseIds: number[]
-}) {
-  if (input.cityIds.length === 0 || input.warehouseIds.length === 0) {
-    return new Set<string>()
-  }
-
-  const links = await db.cityWarehousePricingOverride.findMany({
+async function getAssignedDeliveriesForPersonnel(personnelId: string) {
+  return db.internalDelivery.findMany({
     where: {
-      isActive: true,
-      cityId: { in: input.cityIds },
-      warehouseId: { in: input.warehouseIds },
+      deliveryPersonnelId: personnelId,
+      status: {
+        notIn: ["DELIVERED", "RETURNED", "CANCELLED", "REFUSED"],
+      },
     },
-    select: {
-      cityId: true,
-      warehouseId: true,
-    },
+    select: assignedDeliverySelect,
+    orderBy: [{ status: "asc" }, { createdAt: "asc" }],
   })
-
-  return new Set(links.map((link) => `${link.cityId}:${link.warehouseId}`))
 }
 
 // ============================================================================
@@ -142,7 +205,7 @@ export async function getDeliveryPersonnel() {
 }
 
 // ============================================================================
-// GET AVAILABLE ORDERS (SAME CITY, NOT ASSIGNED)
+// GET AVAILABLE INTERNAL PARCELS (WAITING PICKUP, NOT ASSIGNED)
 // ============================================================================
 
 export async function getAvailableOrders() {
@@ -151,177 +214,19 @@ export async function getAvailableOrders() {
     if (context.error || !context.personnel) {
       return { data: null, error: context.error }
     }
-    const { personnel, warehouseIds } = context
+    const { warehouseIds } = context
 
-    // Query 1: Get orders without InternalDelivery
-    // Orders that:
-    // 1. Are in CONFIRMED or PROCESSING status
-    // 2. Have no external delivery order
-    // 3. Belong to one of this personnel's warehouses
-    // 4. Either:
-    //    a. Have no internal delivery at all, OR
-    //    b. Have internal delivery but no personnel assigned yet
-    // 5. This personnel doesn't already have a PENDING request for this order
-    const ordersPromise = db.order.findMany({
-      where: {
-        status: { in: ["CONFIRMED", "PROCESSING"] },
-        deliveryOrder: null,
-        fulfillmentWarehouseId: { in: warehouseIds },
-        OR: [
-          // No internal delivery exists
-          { internalDelivery: null },
-          // Internal delivery exists but no personnel assigned
-          {
-            internalDelivery: {
-              deliveryPersonnelId: null,
-              // Exclude if this personnel already has a pending request
-              requests: {
-                none: {
-                  deliveryPersonnelId: personnel.id,
-                  status: "PENDING",
-                },
-              },
-            },
-          },
-        ],
-      },
-      include: {
-        customer: {
-          select: {
-            name: true,
-            phone: true,
-          },
-        },
-        internalDelivery: {
-          select: {
-            id: true,
-            deliveryNumber: true,
-            status: true,
-            requests: {
-              where: { deliveryPersonnelId: personnel.id },
-              select: { status: true },
-            },
-          },
-        },
-        orderItems: {
-          include: {
-            productVariantAssignment: {
-              include: {
-                product: {
-                  select: { name: true },
-                },
-                productVariant: {
-                  select: { name: true },
-                },
-              },
-            },
-          },
-        },
-      },
-      orderBy: { createdAt: "asc" },
-    })
-
-    // Query 2: Get unassigned InternalDeliveries (NEW_PARCEL status) directly
-    // This catches deliveries that were created but not assigned
-    const deliveriesPromise = db.internalDelivery.findMany({
+    const deliveries = await db.internalDelivery.findMany({
       where: {
         warehouseId: { in: warehouseIds },
         deliveryPersonnelId: null,
-        status: { in: ["NEW_PARCEL", "WAITING_PICKUP"] },
-        // Exclude if this personnel already has a pending request
-        requests: {
-          none: {
-            deliveryPersonnelId: personnel.id,
-            status: "PENDING",
-          },
-        },
+        status: "WAITING_PICKUP",
       },
-      include: {
-        order: {
-          include: {
-            customer: {
-              select: {
-                name: true,
-                phone: true,
-              },
-            },
-            orderItems: {
-              include: {
-                productVariantAssignment: {
-                  include: {
-                    product: {
-                      select: { name: true },
-                    },
-                    productVariant: {
-                      select: { name: true },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-        requests: {
-          where: { deliveryPersonnelId: personnel.id },
-          select: { status: true },
-        },
-      },
+      select: availableDeliverySelect,
       orderBy: { createdAt: "asc" },
     })
 
-    const [orders, deliveries] = await Promise.all([
-      ordersPromise,
-      deliveriesPromise,
-    ])
-
-    const localLinkKeys = await getActiveLocalLinkKeySet({
-      cityIds: Array.from(
-        new Set(
-          orders
-            .map((order) => order.destinationCityId)
-            .filter((cityId): cityId is number => typeof cityId === "number")
-        )
-      ),
-      warehouseIds,
-    })
-
-    // Combine results - prioritize orders that already have InternalDelivery
-    // Create a map of order IDs that have InternalDelivery
-    const orderIdsWithDelivery = new Set(deliveries.map((d) => d.orderId))
-
-    // Filter orders to exclude those that have InternalDelivery (avoid duplicates)
-    // and keep only current city/warehouse local-link matches.
-    const filteredOrders = orders.filter((order) => {
-      if (orderIdsWithDelivery.has(order.id)) {
-        return false
-      }
-      if (typeof order.destinationCityId !== "number") {
-        return false
-      }
-
-      return localLinkKeys.has(
-        `${order.destinationCityId}:${order.fulfillmentWarehouseId}`
-      )
-    })
-
-    // Transform deliveries to match order format for unified display
-    const deliveriesAsOrders = deliveries.map((d) => ({
-      ...d.order,
-      internalDelivery: {
-        id: d.id,
-        deliveryNumber: d.deliveryNumber,
-        status: d.status,
-        requests: d.requests,
-      },
-    }))
-
-    // Combine and sort by creation date
-    const allAvailable = [...filteredOrders, ...deliveriesAsOrders].sort(
-      (a, b) =>
-        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-    )
-
-    return { data: allAvailable, error: null }
+    return { data: deliveries, error: null }
   } catch (err) {
     return { data: null, error: getErrorMessage(err) }
   }
@@ -333,50 +238,14 @@ export async function getAvailableOrders() {
 
 export async function getMyDeliveries() {
   try {
-    const session = await auth()
-    if (!session?.user?.id) {
-      return { data: null, error: "Unauthorized" }
+    const context = await getDeliveryContext()
+    if (context.error || !context.personnel) {
+      return { data: null, error: context.error }
     }
 
-    const personnel = await db.deliveryPersonnel.findUnique({
-      where: { userId: session.user.id },
-    })
-
-    if (!personnel) {
-      return { data: null, error: "Delivery personnel profile not found" }
-    }
-
-    const deliveries = await db.internalDelivery.findMany({
-      where: {
-        deliveryPersonnelId: personnel.id,
-        status: {
-          notIn: ["DELIVERED", "RETURNED", "CANCELLED", "REFUSED"],
-        },
-      },
-      include: {
-        order: {
-          include: {
-            customer: {
-              select: {
-                name: true,
-                phone: true,
-              },
-            },
-            orderItems: {
-              include: {
-                productVariantAssignment: {
-                  include: {
-                    product: { select: { name: true } },
-                    productVariant: { select: { name: true } },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-      orderBy: [{ status: "asc" }, { createdAt: "asc" }],
-    })
+    const deliveries = await getAssignedDeliveriesForPersonnel(
+      context.personnel.id
+    )
 
     return { data: deliveries, error: null }
   } catch (err) {
@@ -390,17 +259,9 @@ export async function getMyDeliveries() {
 
 export async function getTodayStats() {
   try {
-    const session = await auth()
-    if (!session?.user?.id) {
-      return { data: null, error: "Unauthorized" }
-    }
-
-    const personnel = await db.deliveryPersonnel.findUnique({
-      where: { userId: session.user.id },
-    })
-
-    if (!personnel) {
-      return { data: null, error: "Delivery personnel profile not found" }
+    const context = await getDeliveryContext()
+    if (context.error || !context.personnel) {
+      return { data: null, error: context.error }
     }
 
     const today = new Date()
@@ -409,20 +270,20 @@ export async function getTodayStats() {
     const [assigned, completed, inProgress] = await Promise.all([
       db.internalDelivery.count({
         where: {
-          deliveryPersonnelId: personnel.id,
+          deliveryPersonnelId: context.personnel.id,
           assignedAt: { gte: today },
         },
       }),
       db.internalDelivery.count({
         where: {
-          deliveryPersonnelId: personnel.id,
+          deliveryPersonnelId: context.personnel.id,
           completedAt: { gte: today },
           status: "DELIVERED",
         },
       }),
       db.internalDelivery.count({
         where: {
-          deliveryPersonnelId: personnel.id,
+          deliveryPersonnelId: context.personnel.id,
           status: {
             in: ["PICKED_UP", "IN_PROGRESS", "DISTRIBUTION"],
           },
@@ -444,62 +305,77 @@ export async function getTodayStats() {
 }
 
 // ============================================================================
+// GET DELIVERY HOME DATA
+// ============================================================================
+
+export async function getDeliveryHomeData() {
+  try {
+    const context = await getDeliveryContext()
+    if (context.error || !context.personnel) {
+      return {
+        personnel: null,
+        stats: null,
+        deliveries: [],
+        error: context.error,
+      }
+    }
+
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+
+    const [deliveries, assigned, completed, inProgress] = await Promise.all([
+      getAssignedDeliveriesForPersonnel(context.personnel.id),
+      db.internalDelivery.count({
+        where: {
+          deliveryPersonnelId: context.personnel.id,
+          assignedAt: { gte: today },
+        },
+      }),
+      db.internalDelivery.count({
+        where: {
+          deliveryPersonnelId: context.personnel.id,
+          completedAt: { gte: today },
+          status: "DELIVERED",
+        },
+      }),
+      db.internalDelivery.count({
+        where: {
+          deliveryPersonnelId: context.personnel.id,
+          status: {
+            in: ["PICKED_UP", "IN_PROGRESS", "DISTRIBUTION"],
+          },
+        },
+      }),
+    ])
+
+    const { personnel } = await getDeliveryPersonnel()
+
+    return {
+      personnel,
+      stats: {
+        assigned,
+        completed,
+        inProgress,
+      },
+      deliveries,
+      error: null,
+    }
+  } catch (err) {
+    return {
+      personnel: null,
+      stats: null,
+      deliveries: [],
+      error: getErrorMessage(err),
+    }
+  }
+}
+
+// ============================================================================
 // GET MY PENDING REQUESTS
 // ============================================================================
 
 export async function getMyPendingRequests() {
-  try {
-    const session = await auth()
-    if (!session?.user?.id) {
-      return { data: null, error: "Unauthorized" }
-    }
-
-    const personnel = await db.deliveryPersonnel.findUnique({
-      where: { userId: session.user.id },
-    })
-
-    if (!personnel) {
-      return { data: null, error: "Delivery personnel profile not found" }
-    }
-
-    const requests = await db.deliveryRequest.findMany({
-      where: {
-        deliveryPersonnelId: personnel.id,
-        status: "PENDING",
-      },
-      include: {
-        internalDelivery: {
-          include: {
-            order: {
-              include: {
-                customer: {
-                  select: {
-                    name: true,
-                    phone: true,
-                  },
-                },
-                orderItems: {
-                  include: {
-                    productVariantAssignment: {
-                      include: {
-                        product: { select: { name: true } },
-                        productVariant: { select: { name: true } },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-      orderBy: { requestedAt: "asc" },
-    })
-
-    return { data: requests, error: null }
-  } catch (err) {
-    return { data: null, error: getErrorMessage(err) }
-  }
+  return { data: [], error: null }
 }
 
 // ============================================================================
@@ -507,49 +383,10 @@ export async function getMyPendingRequests() {
 // ============================================================================
 
 export async function cancelDeliveryRequest(requestId: string) {
-  try {
-    const session = await auth()
-    if (!session?.user?.id) {
-      return { data: null, error: "Unauthorized" }
-    }
-
-    const personnel = await db.deliveryPersonnel.findUnique({
-      where: { userId: session.user.id },
-    })
-
-    if (!personnel) {
-      return { data: null, error: "Delivery personnel profile not found" }
-    }
-
-    // Find the request and verify ownership
-    const request = await db.deliveryRequest.findUnique({
-      where: { id: requestId },
-    })
-
-    if (!request) {
-      return { data: null, error: "Request not found" }
-    }
-
-    if (request.deliveryPersonnelId !== personnel.id) {
-      return { data: null, error: "You can only cancel your own requests" }
-    }
-
-    if (request.status !== "PENDING") {
-      return { data: null, error: "Can only cancel pending requests" }
-    }
-
-    // Update request status to CANCELLED
-    const updated = await db.deliveryRequest.update({
-      where: { id: requestId },
-      data: { status: "CANCELLED" },
-    })
-
-    revalidateTag("delivery-requests")
-    revalidatePath("/[lang]/delivery", "layout")
-
-    return { data: updated, error: null }
-  } catch (err) {
-    return { data: null, error: getErrorMessage(err) }
+  void requestId
+  return {
+    data: null,
+    error: "Delivery requests are no longer used",
   }
 }
 
@@ -558,183 +395,11 @@ export async function cancelDeliveryRequest(requestId: string) {
 // ============================================================================
 
 export async function requestDelivery(orderId: number, note?: string) {
-  try {
-    const context = await getDeliveryContext()
-    if (context.error || !context.personnel || !context.session?.user?.id) {
-      return { data: null, error: context.error }
-    }
-    const { personnel, warehouseIds, session } = context
-
-    // Check if order exists and is available
-    const order = await db.order.findUnique({
-      where: { id: orderId },
-      include: {
-        customer: true,
-      },
-    })
-
-    if (!order) {
-      return { data: null, error: "Order not found" }
-    }
-
-    if (!warehouseIds.includes(order.fulfillmentWarehouseId)) {
-      return { data: null, error: "Order is not in your delivery area" }
-    }
-
-    const targetWarehouseId = order.fulfillmentWarehouseId
-
-    // Check if internal delivery already exists with a personnel assigned
-    const existingDelivery = await db.internalDelivery.findUnique({
-      where: { orderId },
-      include: { requests: true },
-    })
-
-    // Order status validation depends on whether InternalDelivery exists:
-    // - If no InternalDelivery: order must be CONFIRMED or PROCESSING
-    // - If InternalDelivery exists without personnel: order is IN_DELIVERY and can be requested
-    if (existingDelivery) {
-      // Has internal delivery - check if it's assignable (no personnel yet)
-      if (existingDelivery.deliveryPersonnelId) {
-        return {
-          data: null,
-          error: "This order already has a delivery personnel assigned",
-        }
-      }
-      // InternalDelivery exists without personnel - this is a NEW_PARCEL waiting for assignment
-      // Order status should be IN_DELIVERY which is correct
-    } else {
-      if (typeof order.destinationCityId !== "number") {
-        return {
-          data: null,
-          error: "Order is not linked to a delivery city",
-        }
-      }
-
-      const localLinkKeys = await getActiveLocalLinkKeySet({
-        cityIds: [order.destinationCityId],
-        warehouseIds: [targetWarehouseId],
-      })
-      if (
-        !localLinkKeys.has(`${order.destinationCityId}:${targetWarehouseId}`)
-      ) {
-        return {
-          data: null,
-          error: "Order is not eligible for internal delivery",
-        }
-      }
-
-      // No internal delivery yet - order must be in CONFIRMED or PROCESSING
-      if (order.status !== "CONFIRMED" && order.status !== "PROCESSING") {
-        return {
-          data: null,
-          error: "Order is not available for delivery request",
-        }
-      }
-    }
-
-    // Check if this personnel already has a pending request for this order
-    let existingRequest: any = null
-    if (existingDelivery) {
-      existingRequest = existingDelivery.requests.find(
-        (r) => r.deliveryPersonnelId === personnel.id
-      )
-      if (existingRequest?.status === "PENDING") {
-        return {
-          data: null,
-          error: "You already have a pending request for this order",
-        }
-      }
-    }
-
-    // Create internal delivery (if not exists) and delivery request
-    const result = await db.$transaction(async (tx: TxClient) => {
-      let internalDelivery = existingDelivery
-
-      // If no internal delivery exists, create one WITHOUT personnel assigned
-      if (!internalDelivery) {
-        // Generate delivery number
-        const today = new Date()
-        const dateStr = today.toISOString().slice(0, 10).replace(/-/g, "")
-        const count = await tx.internalDelivery.count({
-          where: {
-            warehouseId: targetWarehouseId,
-            createdAt: {
-              gte: new Date(today.setHours(0, 0, 0, 0)),
-            },
-          },
-        })
-        const seq = String(count + 1).padStart(3, "0")
-        const deliveryNumber = `INT-${targetWarehouseId}-${dateStr}-${seq}`
-
-        // Create internal delivery WITHOUT personnel assigned (pending assignment)
-        internalDelivery = await tx.internalDelivery.create({
-          data: {
-            deliveryNumber,
-            orderId,
-            warehouseId: targetWarehouseId,
-            // deliveryPersonnelId is NOT set - awaiting approval
-            status: "WAITING_PICKUP", // Waiting for personnel assignment
-            deliveryFeeAmount: order.deliveryFeeAmount,
-            recipientPhone: order.customer.phone ?? "",
-            recipientAddress: order.address,
-            recipientCity: order.destinationCityName ?? "Unknown city",
-            codAmount:
-              order.paymentMethod === "CASH_ON_DELIVERY"
-                ? order.totalPrice + order.deliveryFeeAmount
-                : null,
-          },
-          include: { requests: true },
-        })
-
-        // Create status history
-        await tx.internalDeliveryStatusHistory.create({
-          data: {
-            internalDeliveryId: internalDelivery.id,
-            newStatus: "WAITING_PICKUP",
-            changedById: session.user!.id,
-            changedByType: "SYSTEM",
-            notes: "Internal delivery created - awaiting personnel assignment",
-          },
-        })
-      }
-
-      // Create or reactivate the delivery request
-      let deliveryRequest
-      if (existingRequest && existingRequest.status === "CANCELLED") {
-        // Reactivate the cancelled request
-        deliveryRequest = await tx.deliveryRequest.update({
-          where: { id: existingRequest.id },
-          data: {
-            status: "PENDING",
-            personnelNote: note,
-            requestedAt: new Date(),
-            respondedAt: null,
-            respondedById: null,
-            responseNote: null,
-          },
-        })
-      } else {
-        // Create new delivery request
-        deliveryRequest = await tx.deliveryRequest.create({
-          data: {
-            deliveryPersonnelId: personnel.id,
-            internalDeliveryId: internalDelivery.id,
-            status: "PENDING",
-            personnelNote: note,
-          },
-        })
-      }
-
-      return { internalDelivery, deliveryRequest }
-    })
-
-    revalidateTag("orders")
-    revalidateTag("delivery-requests")
-    revalidatePath("/[lang]/delivery", "layout")
-
-    return { data: result, error: null }
-  } catch (err) {
-    return { data: null, error: getErrorMessage(err) }
+  void orderId
+  void note
+  return {
+    data: null,
+    error: "Delivery requests are no longer used",
   }
 }
 
@@ -1157,65 +822,210 @@ export async function toggleAvailability() {
 }
 
 // ============================================================================
-// LOOKUP ORDER BY BARCODE
+// PICK UP DELIVERY BY BARCODE
 // ============================================================================
 
 export async function lookupByBarcode(barcodeValue: string) {
   try {
-    const session = await auth()
-    if (!session?.user?.id) {
-      return { data: null, error: "Unauthorized" }
+    const context = await getDeliveryContext()
+    if (context.error || !context.personnel || !context.session?.user?.id) {
+      return { data: null, error: context.error }
     }
 
-    const personnel = await db.deliveryPersonnel.findUnique({
-      where: { userId: session.user.id },
-    })
+    const normalizedCode = barcodeValue.trim()
 
-    if (!personnel) {
-      return { data: null, error: "Delivery personnel profile not found" }
-    }
-
-    // Look up barcode
-    const barcode = await db.barcode.findFirst({
-      where: { barcodeValue },
-      include: {
-        productVariantAssignment: {
-          include: {
-            orderItems: {
-              include: {
-                order: {
-                  include: {
-                    customer: true,
-                    internalDelivery: true,
-                  },
-                },
-              },
+    const directDelivery = await db.internalDelivery.findFirst({
+      where: {
+        OR: [
+          { id: normalizedCode },
+          { deliveryNumber: normalizedCode },
+          {
+            order: {
+              orderNumber: normalizedCode,
             },
+          },
+        ],
+      },
+      select: {
+        id: true,
+        deliveryNumber: true,
+        status: true,
+        deliveryPersonnelId: true,
+        orderId: true,
+        warehouseId: true,
+        order: {
+          select: {
+            orderNumber: true,
           },
         },
       },
     })
 
-    if (!barcode) {
-      return { data: null, error: "Barcode not found" }
-    }
+    const barcodeDelivery = directDelivery
+      ? null
+      : await db.orderItem.findFirst({
+          where: {
+            productVariantAssignment: {
+              barcodes: {
+                some: {
+                  barcodeValue: normalizedCode,
+                  isActive: true,
+                },
+              },
+            },
+          },
+          select: {
+            order: {
+              select: {
+                orderNumber: true,
+                internalDelivery: {
+                  select: {
+                    id: true,
+                    deliveryNumber: true,
+                    status: true,
+                    deliveryPersonnelId: true,
+                    orderId: true,
+                    warehouseId: true,
+                  },
+                },
+              },
+            },
+          },
+        })
 
-    // Find orders with this product variant that have internal delivery
-    const orderItems = barcode.productVariantAssignment.orderItems
-    const relevantOrder = orderItems.find(
-      (item: (typeof orderItems)[number]) =>
-        item.order.internalDelivery &&
-        item.order.internalDelivery.deliveryPersonnelId === personnel.id
-    )
+    const resolvedDelivery = directDelivery
+      ? {
+          orderNumber: directDelivery.order.orderNumber,
+          delivery: directDelivery,
+        }
+      : barcodeDelivery?.order.internalDelivery
+        ? {
+            orderNumber: barcodeDelivery.order.orderNumber,
+            delivery: barcodeDelivery.order.internalDelivery,
+          }
+        : null
 
-    if (!relevantOrder) {
+    const delivery = resolvedDelivery?.delivery
+
+    if (!resolvedDelivery || !delivery) {
       return { data: null, error: "No delivery found for this barcode" }
     }
 
+    if (!context.warehouseIds.includes(delivery.warehouseId)) {
+      return { data: null, error: "No delivery found for this barcode" }
+    }
+
+    if (
+      delivery.deliveryPersonnelId &&
+      delivery.deliveryPersonnelId !== context.personnel.id
+    ) {
+      return { data: null, error: "This parcel has already been picked up" }
+    }
+
+    if (delivery.deliveryPersonnelId === context.personnel.id) {
+      return {
+        data: {
+          order: {
+            orderNumber: resolvedDelivery.orderNumber,
+          },
+          delivery: {
+            id: delivery.id,
+            deliveryNumber: delivery.deliveryNumber,
+            status: delivery.status,
+          },
+          pickupAction: "already-picked",
+        },
+        error: null,
+      }
+    }
+
+    if (!["NEW_PARCEL", "WAITING_PICKUP"].includes(delivery.status)) {
+      return {
+        data: null,
+        error: "This parcel is no longer waiting for pickup",
+      }
+    }
+
+    const now = new Date()
+    const result = await db.$transaction(async (tx: TxClient) => {
+      const pickup = await tx.internalDelivery.updateMany({
+        where: {
+          id: delivery.id,
+          deliveryPersonnelId: null,
+          status: { in: ["NEW_PARCEL", "WAITING_PICKUP"] },
+        },
+        data: {
+          deliveryPersonnelId: context.personnel!.id,
+          status: "PICKED_UP",
+          assignedAt: now,
+          pickedUpAt: now,
+          updatedAt: now,
+        },
+      })
+
+      if (pickup.count === 0) {
+        const currentDelivery = await tx.internalDelivery.findUnique({
+          where: { id: delivery.id },
+          select: {
+            deliveryPersonnelId: true,
+            status: true,
+          },
+        })
+
+        if (
+          currentDelivery?.deliveryPersonnelId &&
+          currentDelivery.deliveryPersonnelId !== context.personnel!.id
+        ) {
+          throw new Error("This parcel has already been picked up")
+        }
+
+        throw new Error("This parcel is no longer waiting for pickup")
+      }
+
+      await tx.internalDeliveryStatusHistory.create({
+        data: {
+          internalDeliveryId: delivery.id,
+          previousStatus: delivery.status,
+          newStatus: "PICKED_UP",
+          changedById: context.session!.user!.id,
+          changedByType: "PERSONNEL",
+          notes: "Parcel picked up by barcode scan",
+        },
+      })
+
+      await tx.order.update({
+        where: { id: delivery.orderId },
+        data: {
+          status: "IN_DELIVERY",
+          updatedAt: now,
+        },
+      })
+
+      return tx.internalDelivery.findUnique({
+        where: { id: delivery.id },
+        select: {
+          id: true,
+          deliveryNumber: true,
+          status: true,
+        },
+      })
+    })
+
+    if (!result) {
+      return { data: null, error: "No delivery found for this barcode" }
+    }
+
+    revalidateTag("orders")
+    revalidateTag("internal-deliveries")
+    revalidatePath("/[lang]/delivery", "layout")
+
     return {
       data: {
-        order: relevantOrder.order,
-        delivery: relevantOrder.order.internalDelivery,
+        order: {
+          orderNumber: resolvedDelivery.orderNumber,
+        },
+        delivery: result,
+        pickupAction: "picked-up",
       },
       error: null,
     }

@@ -229,12 +229,6 @@ export const adminNavigationsData: NavigationType[] = [
         iconName: "MapPin",
       },
       {
-        title: "Delivery Requests",
-        href: "/dashboards/admin/delivery/requests",
-        iconName: "PackageCheck",
-        label: "New",
-      },
-      {
         title: "RBAC",
         iconName: "Shield",
         items: [
@@ -472,12 +466,6 @@ export const warehouseNavigationsData: NavigationType[] = [
         title: "Customers",
         href: "/dashboards/warehouse/customers",
         iconName: "UserCheck",
-      },
-      {
-        title: "Delivery Requests",
-        href: "/dashboards/warehouse/delivery/requests",
-        iconName: "PackageCheck",
-        label: "New",
       },
     ],
   },

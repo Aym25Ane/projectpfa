@@ -1,5 +1,6 @@
 import { resolveLocaleParam } from "@/lib/locale"
 
+import { getAvailableOrders } from "../_lib/actions"
 import { AvailableOrdersClient } from "./_components/available-orders-client"
 
 export default async function AvailableOrdersPage({
@@ -9,6 +10,7 @@ export default async function AvailableOrdersPage({
 }) {
   const { lang } = await params
   const locale = resolveLocaleParam(lang)
+  const initialData = await getAvailableOrders()
 
-  return <AvailableOrdersClient locale={locale} />
+  return <AvailableOrdersClient locale={locale} initialData={initialData} />
 }

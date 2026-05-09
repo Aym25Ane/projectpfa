@@ -4,6 +4,7 @@ import { auth } from "@/auth"
 
 import { resolveLocaleParam } from "@/lib/locale"
 
+import { getDeliveryHomeData } from "./_lib/actions"
 import { DeliveryHome } from "./_components/delivery-home"
 import { DeliveryHomeSkeleton } from "./_components/delivery-home-skeleton"
 
@@ -20,9 +21,11 @@ export default async function DeliveryPage({
     redirect(`/${locale}/sign-in`)
   }
 
+  const initialData = await getDeliveryHomeData()
+
   return (
     <Suspense fallback={<DeliveryHomeSkeleton />}>
-      <DeliveryHome locale={locale} />
+      <DeliveryHome locale={locale} initialData={initialData} />
     </Suspense>
   )
 }

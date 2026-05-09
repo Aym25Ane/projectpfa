@@ -5,7 +5,6 @@ import Link from "next/link"
 import { toast } from "sonner"
 import {
   ClipboardList,
-  Clock,
   History,
   MapPin,
   Package,
@@ -26,53 +25,21 @@ import {
   getLocalizedDeliveryStatusLabel,
   translateDeliveryError,
 } from "../_lib/delivery-i18n"
-import {
-  getDeliveryPersonnel,
-  getMyDeliveries,
-  getMyPendingRequests,
-  getTodayStats,
-  toggleAvailability,
-  toggleShift,
-} from "../_lib/actions"
+import type { getDeliveryHomeData } from "../_lib/actions"
+
+import { toggleAvailability, toggleShift } from "../_lib/actions"
 
 interface DeliveryHomeProps {
   locale: string
+  initialData: Awaited<ReturnType<typeof getDeliveryHomeData>>
 }
 
-export function DeliveryHome({ locale }: DeliveryHomeProps) {
+export function DeliveryHome({ locale, initialData }: DeliveryHomeProps) {
   const t = useDeliveryDictionary()
-  const [personnel, setPersonnel] = React.useState<any>(null)
-  const [stats, setStats] = React.useState<any>(null)
-  const [deliveries, setDeliveries] = React.useState<any[]>([])
-  const [pendingRequests, setPendingRequests] = React.useState<any[]>([])
-  const [loading, setLoading] = React.useState(true)
+  const [personnel, setPersonnel] = React.useState<any>(initialData.personnel)
+  const [stats] = React.useState<any>(initialData.stats)
+  const [deliveries] = React.useState<any[]>(initialData.deliveries ?? [])
   const [toggling, setToggling] = React.useState(false)
-
-  const loadData = React.useCallback(async () => {
-    setLoading(true)
-    try {
-      const [personnelRes, statsRes, deliveriesRes, requestsRes] =
-        await Promise.all([
-          getDeliveryPersonnel(),
-          getTodayStats(),
-          getMyDeliveries(),
-          getMyPendingRequests(),
-        ])
-
-      if (personnelRes.personnel) setPersonnel(personnelRes.personnel)
-      if (statsRes.data) setStats(statsRes.data)
-      if (deliveriesRes.data) setDeliveries(deliveriesRes.data)
-      if (requestsRes.data) setPendingRequests(requestsRes.data)
-    } catch (_error) {
-      toast.error(t.errors.loadData)
-    } finally {
-      setLoading(false)
-    }
-  }, [t.errors.loadData])
-
-  React.useEffect(() => {
-    loadData()
-  }, [loadData])
 
   const handleToggleShift = async () => {
     setToggling(true)
@@ -107,10 +74,6 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
     } finally {
       setToggling(false)
     }
-  }
-
-  if (loading) {
-    return <DeliveryHomeSkeleton />
   }
 
   if (!personnel) {
@@ -277,53 +240,6 @@ export function DeliveryHome({ locale }: DeliveryHomeProps) {
           </Link>
         </div>
       </div>
-
-      {/* Pending Requests Section */}
-      {pendingRequests.length > 0 && (
-        <div>
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-foreground">
-                {t.home.pendingRequests}
-              </h3>
-              <Badge variant="secondary" className="text-xs">
-                {pendingRequests.length}
-              </Badge>
-            </div>
-            <Link
-              href={`/${locale}/delivery/orders`}
-              className="text-xs font-semibold text-primary hover:underline"
-            >
-              {t.common.viewAll}
-            </Link>
-          </div>
-          <div className="rounded-xl border bg-card p-4 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <Clock className="h-5 w-5" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground">
-                  {formatDeliveryCopy(t.home.requestsAwaitingApproval, {
-                    count: pendingRequests.length,
-                    suffix: pendingRequests.length > 1 ? "s" : "",
-                  })}
-                </p>
-                <p className="text-xs text-muted-foreground truncate">
-                  {pendingRequests[0]?.internalDelivery?.order?.orderNumber}
-                  {pendingRequests.length > 1 &&
-                    ` ${formatDeliveryCopy(t.home.andMore, {
-                      count: pendingRequests.length - 1,
-                    })}`}
-                </p>
-              </div>
-              <Button size="sm" variant="outline" asChild className="shrink-0">
-                <Link href={`/${locale}/delivery/orders`}>{t.common.track}</Link>
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Active Deliveries */}
       <div>
