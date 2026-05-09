@@ -31,7 +31,8 @@
       "statusActive": "ACTIVE",
       "statusInactive": "INACTIVE",
       "product": "Product",
-      "variant": "Variant"
+      "variant": "Variant",
+      "copyCode": "Copy parcel code"
     },
     "errors": {
       "unauthorized": "Unauthorized",
@@ -40,7 +41,9 @@
       "loadData": "Failed to load data",
       "loadDeliveryDetails": "Failed to load delivery details",
       "barcodeLookup": "Error looking up barcode",
-      "noBarcodeResult": "No delivery or order found for this barcode",
+      "noBarcodeResult": "No parcel found for this barcode",
+      "parcelAlreadyPickedUp": "This parcel has already been picked up",
+      "parcelNoLongerWaiting": "This parcel is no longer waiting for pickup",
       "cameraNotFound": "No camera found",
       "cameraAccess": "Could not access camera. Please ensure camera permissions are granted."
     },
@@ -50,7 +53,10 @@
       "requestSent": "Request sent! Waiting for approval.",
       "requestCancelled": "Request cancelled",
       "foundDelivery": "Found delivery: {deliveryNumber}",
+      "parcelPickedUp": "Parcel picked up: {deliveryNumber}",
       "foundOrder": "Order {orderNumber} found.",
+      "codeCopied": "Parcel code copied",
+      "copyFailed": "Failed to copy parcel code",
       "statusAlreadySet": "Delivery already in this status",
       "statusUpdated": "Status updated",
       "completeDelivery": "Delivery completed",
@@ -78,14 +84,28 @@
       "SCHEDULED_TODAY": "Scheduled Today",
       "OUT_OF_AREA": "Out of Area",
       "NO_ANSWER": "No Answer + SMS",
+      "NO_ANSWER_DAY_2": "No Answer - Day 2",
+      "NO_ANSWER_DAY_3": "No Answer - Day 3",
       "UNREACHABLE": "Unreachable",
+      "VOICEMAIL": "Voicemail",
       "PHONE_NUMBER_ERROR": "Phone Number Error",
       "NO_ADDRESS": "No Address",
+      "NO_ANSWER_TEAM": "No Answer - Team",
+      "UNREACHABLE_TEAM": "Unreachable - Team",
+      "VOICEMAIL_TEAM": "Voicemail - Team",
+      "CANCELLED_TEAM": "Cancelled - Team",
+      "POSTPONED_TEAM": "Postponed - Team",
+      "CUSTOMER_INTERESTED": "Customer Interested",
+      "NO_ANSWER_WITH_MOVE": "No Answer + Move",
+      "NO_ANSWER_WITH_MOVE_DAY_2": "No Answer + Move - Day 2",
+      "NO_ANSWER_WITH_MOVE_DAY_3": "No Answer + Move - Day 3",
       "POSTPONED": "Postponed",
       "REFUSED": "Refused",
       "RETURNED": "Returned",
       "DELIVERED": "Delivered",
-      "CANCELLED": "Cancelled"
+      "CANCELLED": "Cancelled",
+      "DAMAGED": "Damaged",
+      "BAM_SEIZED": "BAM Seized"
     }
   }
 }

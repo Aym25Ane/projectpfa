@@ -33,9 +33,21 @@ import { lookupByBarcode } from "../../_lib/actions"
 
 interface BarcodeScannerClientProps {
   locale: string
+  embedded?: boolean
+  redirectOnSuccess?: boolean
+  onResolved?: (data: {
+    order: { orderNumber: string }
+    delivery: { id: string; deliveryNumber: string; status: string }
+    pickupAction?: string
+  }) => void | Promise<void>
 }
 
-export function BarcodeScannerClient({ locale }: BarcodeScannerClientProps) {
+export function BarcodeScannerClient({
+  locale,
+  embedded = false,
+  redirectOnSuccess = true,
+  onResolved,
+}: BarcodeScannerClientProps) {
   const t = useDeliveryDictionary()
   const router = useRouter()
   const videoRef = React.useRef<HTMLVideoElement>(null)
@@ -62,19 +74,20 @@ export function BarcodeScannerClient({ locale }: BarcodeScannerClientProps) {
         }
 
         if (result.data?.delivery) {
-          toast.success(
-            formatDeliveryCopy(t.toasts.foundDelivery, {
-              deliveryNumber: result.data.delivery.deliveryNumber,
-            })
-          )
-          router.push(`/${locale}/delivery/deliver/${result.data.delivery.id}`)
-        } else if (result.data?.order) {
-          // Order found but not assigned to current user - show info
-          toast.info(
-            formatDeliveryCopy(t.toasts.foundOrder, {
-              orderNumber: result.data.order.orderNumber,
-            })
-          )
+          const toastMessage =
+            result.data.pickupAction === "picked-up"
+              ? formatDeliveryCopy(t.toasts.parcelPickedUp, {
+                  deliveryNumber: result.data.delivery.deliveryNumber,
+                })
+              : formatDeliveryCopy(t.toasts.foundDelivery, {
+                  deliveryNumber: result.data.delivery.deliveryNumber,
+                })
+
+          toast.success(toastMessage)
+          await onResolved?.(result.data)
+          if (redirectOnSuccess) {
+            router.push(`/${locale}/delivery/deliver/${result.data.delivery.id}`)
+          }
         } else {
           toast.error(t.errors.noBarcodeResult)
         }
@@ -85,7 +98,7 @@ export function BarcodeScannerClient({ locale }: BarcodeScannerClientProps) {
         setManualCode("")
       }
     },
-    [locale, router, searching, t]
+    [locale, onResolved, redirectOnSuccess, router, searching, t]
   )
 
   const startScanning = React.useCallback(async () => {
@@ -183,13 +196,18 @@ export function BarcodeScannerClient({ locale }: BarcodeScannerClientProps) {
   }, [])
 
   return (
-    <div className="flex flex-col gap-5 p-4 sm:gap-6 sm:p-6 max-w-md mx-auto w-full">
-      <div className="flex flex-col gap-1 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">{t.scan.title}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t.scan.description}
-        </p>
-      </div>
+    <div
+      className={cn(
+        "mx-auto flex w-full max-w-md flex-col gap-5",
+        embedded ? "p-0" : "p-4 sm:gap-6 sm:p-6"
+      )}
+    >
+      {!embedded && (
+        <div className="flex flex-col gap-1 text-center">
+          <h1 className="text-2xl font-bold tracking-tight">{t.scan.title}</h1>
+          <p className="text-sm text-muted-foreground">{t.scan.description}</p>
+        </div>
+      )}
 
       {/* Toggle Mode */}
       <div className="mx-auto flex w-full max-w-[280px] rounded-full border bg-muted/50 p-1 mb-2">

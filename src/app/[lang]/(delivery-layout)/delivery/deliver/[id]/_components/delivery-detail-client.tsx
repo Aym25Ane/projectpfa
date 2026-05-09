@@ -6,7 +6,9 @@ import { toast } from "sonner"
 import {
   AlertCircle,
   ArrowLeft,
+  Check,
   CheckCircle,
+  ChevronsUpDown,
   Loader2,
   MapPin,
   MessageCircle,
@@ -21,7 +23,6 @@ import type { InternalDeliveryStatus } from "@prisma/client"
 
 import {
   DELIVERY_STATUS_GROUPS,
-  getDeliveryStatusConfig,
   getTerminalStatuses,
 } from "@/constants/delivery-status"
 import { cn } from "@/lib/utils"
@@ -40,6 +41,19 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -51,6 +65,7 @@ import { useDeliveryDictionary } from "../../../_components/delivery-i18n-provid
 import { DeliveryStatusBadge } from "../../../_components/delivery-status-badge"
 import {
   formatDeliveryRelativeTime,
+  getLocalizedDeliveryStatusLabel,
   translateDeliveryError,
 } from "../../../_lib/delivery-i18n"
 import {
@@ -109,6 +124,12 @@ const MANUAL_STATUS_OPTIONS = Array.from(
   ])
 ).filter((status) => !TERMINAL_STATUS_SET.has(status))
 
+const BLOCKED_MANUAL_TARGET_STATUSES = new Set<InternalDeliveryStatus>([
+  "NEW_PARCEL",
+  "WAITING_PICKUP",
+  "PRE_PICKED_UP",
+])
+
 export function DeliveryDetailClient({
   locale,
   deliveryId,
@@ -119,6 +140,7 @@ export function DeliveryDetailClient({
   const [updating, setUpdating] = React.useState(false)
   const [showCompleteDialog, setShowCompleteDialog] = React.useState(false)
   const [showIssueDialog, setShowIssueDialog] = React.useState(false)
+  const [statusComboboxOpen, setStatusComboboxOpen] = React.useState(false)
 
   const [recipientName, setRecipientName] = React.useState("")
   const [codCollected, setCodCollected] = React.useState(false)
@@ -263,7 +285,12 @@ export function DeliveryDetailClient({
   const deliveryStatus = delivery?.status as InternalDeliveryStatus | undefined
 
   const manualStatusOptions = React.useMemo(
-    () => MANUAL_STATUS_OPTIONS.filter((status) => status !== deliveryStatus),
+    () =>
+      MANUAL_STATUS_OPTIONS.filter(
+        (status) =>
+          status !== deliveryStatus &&
+          !BLOCKED_MANUAL_TARGET_STATUSES.has(status)
+      ),
     [deliveryStatus]
   )
 
@@ -307,6 +334,9 @@ export function DeliveryDetailClient({
     t
   )
   const selectedManualStatus = manualStatus || manualStatusOptions[0] || null
+  const selectedManualStatusLabel = selectedManualStatus
+    ? getLocalizedDeliveryStatusLabel(selectedManualStatus, locale, t)
+    : null
 
   const handleManualStatusSubmit = () => {
     if (!selectedManualStatus) {
@@ -349,27 +379,55 @@ export function DeliveryDetailClient({
           </CardHeader>
           <CardContent className="space-y-3 p-4 pt-0">
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Select
-                value={selectedManualStatus ?? manualStatusOptions[0]}
-                onValueChange={(value) =>
-                  setManualStatus(value as InternalDeliveryStatus)
-                }
-                disabled={updating}
+              <Popover
+                open={statusComboboxOpen}
+                onOpenChange={setStatusComboboxOpen}
               >
-                <SelectTrigger className="flex-1">
-                  <SelectValue placeholder={t.detail.selectStatus} />
-                </SelectTrigger>
-                <SelectContent>
-                  {manualStatusOptions.map((status) => {
-                    const config = getDeliveryStatusConfig(status)
-                    return (
-                      <SelectItem key={status} value={status}>
-                        {config.name}
-                      </SelectItem>
-                    )
-                  })}
-                </SelectContent>
-              </Select>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={statusComboboxOpen}
+                    disabled={updating}
+                    className="flex-1 justify-between"
+                  >
+                    <span className="truncate">
+                      {selectedManualStatusLabel ?? t.detail.selectStatus}
+                    </span>
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[min(100vw-2rem,28rem)] p-0" align="start">
+                  <Command>
+                    <CommandInput placeholder={t.detail.searchStatuses} />
+                    <CommandList>
+                      <CommandEmpty>{t.detail.noStatusFound}</CommandEmpty>
+                      <CommandGroup>
+                        {manualStatusOptions.map((status) => (
+                          <CommandItem
+                            key={status}
+                            value={`${status} ${getLocalizedDeliveryStatusLabel(status, locale, t)}`}
+                            onSelect={() => {
+                              setManualStatus(status)
+                              setStatusComboboxOpen(false)
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                selectedManualStatus === status
+                                  ? "opacity-100"
+                                  : "opacity-0"
+                              )}
+                            />
+                            {getLocalizedDeliveryStatusLabel(status, locale, t)}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
               <Button
                 className="whitespace-nowrap"
                 onClick={handleManualStatusSubmit}
@@ -644,10 +702,9 @@ export function DeliveryDetailClient({
                 </SelectTrigger>
                 <SelectContent>
                   {ISSUE_STATUS_OPTIONS.map((status) => {
-                    const config = getDeliveryStatusConfig(status)
                     return (
                       <SelectItem key={status} value={status}>
-                        {config.name}
+                        {getLocalizedDeliveryStatusLabel(status, locale, t)}
                       </SelectItem>
                     )
                   })}

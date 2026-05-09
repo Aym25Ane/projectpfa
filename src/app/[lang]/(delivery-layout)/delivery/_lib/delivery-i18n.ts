@@ -13,7 +13,10 @@ const ERROR_KEY_MAP: Record<string, keyof DeliveryDictionary["errors"]> = {
   "Failed to load data": "loadData",
   "Failed to load delivery details": "loadDeliveryDetails",
   "Error looking up barcode": "barcodeLookup",
-  "No delivery or order found for this barcode": "noBarcodeResult",
+  "No delivery found for this barcode": "noBarcodeResult",
+  "No parcel found for this barcode": "noBarcodeResult",
+  "This parcel has already been picked up": "parcelAlreadyPickedUp",
+  "This parcel is no longer waiting for pickup": "parcelNoLongerWaiting",
   "No camera found": "cameraNotFound",
   "Could not access camera. Please ensure camera permissions are granted.":
     "cameraAccess",

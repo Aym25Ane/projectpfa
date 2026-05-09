@@ -31,7 +31,8 @@
       "statusActive": "نشط",
       "statusInactive": "غير نشط",
       "product": "المنتج",
-      "variant": "المتغير"
+      "variant": "المتغير",
+      "copyCode": "نسخ رمز الطرد"
     },
     "errors": {
       "unauthorized": "غير مصرح",
@@ -40,7 +41,9 @@
       "loadData": "فشل تحميل البيانات",
       "loadDeliveryDetails": "فشل تحميل تفاصيل التوصيل",
       "barcodeLookup": "حدث خطأ أثناء البحث بالباركود",
-      "noBarcodeResult": "لم يتم العثور على توصيل أو طلب لهذا الباركود",
+      "noBarcodeResult": "لم يتم العثور على طرد لهذا الباركود",
+      "parcelAlreadyPickedUp": "تم استلام هذا الطرد بالفعل",
+      "parcelNoLongerWaiting": "هذا الطرد لم يعد بانتظار الاستلام",
       "cameraNotFound": "لم يتم العثور على كاميرا",
       "cameraAccess": "تعذر الوصول إلى الكاميرا. يرجى التحقق من الأذونات."
     },
@@ -50,7 +53,10 @@
       "requestSent": "تم إرسال الطلب! بانتظار الموافقة.",
       "requestCancelled": "تم إلغاء الطلب",
       "foundDelivery": "تم العثور على التوصيل: {deliveryNumber}",
+      "parcelPickedUp": "تم استلام الطرد: {deliveryNumber}",
       "foundOrder": "تم العثور على الطلب {orderNumber}.",
+      "codeCopied": "تم نسخ رمز الطرد",
+      "copyFailed": "فشل نسخ رمز الطرد",
       "statusAlreadySet": "التوصيل بالفعل في هذه الحالة",
       "statusUpdated": "تم تحديث الحالة",
       "completeDelivery": "تم إكمال التوصيل",
@@ -78,14 +84,28 @@
       "SCHEDULED_TODAY": "مجدول اليوم",
       "OUT_OF_AREA": "خارج النطاق",
       "NO_ANSWER": "لا جواب + رسالة",
+      "NO_ANSWER_DAY_2": "لا جواب - اليوم 2",
+      "NO_ANSWER_DAY_3": "لا جواب - اليوم 3",
       "UNREACHABLE": "يتعذر الوصول",
+      "VOICEMAIL": "بريد صوتي",
       "PHONE_NUMBER_ERROR": "خطأ في رقم الهاتف",
       "NO_ADDRESS": "لا يوجد عنوان",
+      "NO_ANSWER_TEAM": "لا جواب - الفريق",
+      "UNREACHABLE_TEAM": "يتعذر الوصول - الفريق",
+      "VOICEMAIL_TEAM": "بريد صوتي - الفريق",
+      "CANCELLED_TEAM": "ملغي - الفريق",
+      "POSTPONED_TEAM": "مؤجل - الفريق",
+      "CUSTOMER_INTERESTED": "العميل مهتم",
+      "NO_ANSWER_WITH_MOVE": "لا جواب + تنقل",
+      "NO_ANSWER_WITH_MOVE_DAY_2": "لا جواب + تنقل - اليوم 2",
+      "NO_ANSWER_WITH_MOVE_DAY_3": "لا جواب + تنقل - اليوم 3",
       "POSTPONED": "مؤجل",
       "REFUSED": "مرفوض",
       "RETURNED": "مرتجع",
       "DELIVERED": "تم التسليم",
-      "CANCELLED": "ملغي"
+      "CANCELLED": "ملغي",
+      "DAMAGED": "متضرر",
+      "BAM_SEIZED": "محجوز من طرف BAM"
     }
   }
 }
