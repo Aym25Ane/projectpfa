@@ -34,6 +34,9 @@ import {
   STATUS_DISPLAY,
   WAITING_PICKUP_STATUSES,
 } from "../_lib/status-categories"
+import { formatDeliveryCopy } from "@/app/[lang]/(delivery-layout)/delivery/_lib/delivery-i18n"
+import { getLocalizedDeliveryStatusLabel } from "@/app/[lang]/(delivery-layout)/delivery/_lib/delivery-i18n"
+import { useDashboardDeliveryI18n } from "@/components/delivery/dashboard-delivery-i18n-provider"
 
 interface DeliverySelection {
   id: string
@@ -45,6 +48,7 @@ interface BulkStatusUpdateDialogProps {
   onOpenChange: (open: boolean) => void
   deliveries: DeliverySelection[]
   onSuccess?: () => void
+  dictionary?: Record<string, any>
 }
 
 // Group statuses by category for better UX
@@ -61,7 +65,9 @@ export function BulkStatusUpdateDialog({
   onOpenChange,
   deliveries,
   onSuccess,
+  dictionary,
 }: BulkStatusUpdateDialogProps) {
+  const { locale, dictionary: deliveryDictionary } = useDashboardDeliveryI18n()
   const router = useRouter()
   const [isLoading, setIsLoading] = React.useState(false)
   const [selectedStatus, setSelectedStatus] =
@@ -74,7 +80,7 @@ export function BulkStatusUpdateDialog({
 
   const handleSubmit = async () => {
     if (!selectedStatus) {
-      toast.error("Please select a status")
+      toast.error(dictionary?.selectStatusError ?? "Please select a status")
       return
     }
 
@@ -111,7 +117,12 @@ export function BulkStatusUpdateDialog({
         }
 
         if (failedCount === 0) {
-          toast.success(`Successfully updated ${successCount} parcels`)
+          toast.success(
+            formatDeliveryCopy(
+              dictionary?.success ?? "Successfully updated {count} parcels",
+              { count: successCount }
+            )
+          )
         } else {
           // Show detailed error info
           const errorDetails =
@@ -119,18 +130,25 @@ export function BulkStatusUpdateDialog({
             "Unknown errors"
           console.error("[BulkStatusUpdateDialog] Error details:", errorDetails)
           toast.warning(
-            `Updated ${successCount} parcels, ${failedCount} failed. Check console for details.`
+            formatDeliveryCopy(
+              dictionary?.partial ??
+                "Updated {success} parcels, {failed} failed. Check console for details.",
+              { success: successCount, failed: failedCount }
+            )
           )
         }
         onOpenChange(false)
         onSuccess?.()
         router.refresh()
       } else {
-        toast.error(result.error || "Failed to update parcels")
+        toast.error(result.error || dictionary?.error || "Failed to update parcels")
       }
     } catch (error) {
       console.error("[BulkStatusUpdateDialog] Caught error:", error)
-      toast.error("An error occurred while updating parcels")
+      toast.error(
+        dictionary?.unexpectedError ??
+          "An error occurred while updating parcels"
+      )
     } finally {
       setIsLoading(false)
     }
@@ -146,14 +164,20 @@ export function BulkStatusUpdateDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Bulk Update Status</DialogTitle>
+          <DialogTitle>{dictionary?.title ?? "Bulk Update Status"}</DialogTitle>
           <DialogDescription>
-            Update status for {deliveries.length} selected parcel
-            {deliveries.length > 1 ? "s" : ""}.
+            {(dictionary?.description ??
+              "Update status for {count} selected parcel(s).").replace(
+              "{count}",
+              String(deliveries.length)
+            )}
             {internalDeliveries.length > 0 && externalDeliveries.length > 0 && (
               <span className="block mt-1 text-xs">
-                ({internalDeliveries.length} internal,{" "}
-                {externalDeliveries.length} external)
+                {(dictionary?.mixBreakdown ??
+                  "({internal} internal, {external} external)").replace(
+                  "{internal}",
+                  String(internalDeliveries.length)
+                ).replace("{external}", String(externalDeliveries.length))}
               </span>
             )}
           </DialogDescription>
@@ -161,7 +185,7 @@ export function BulkStatusUpdateDialog({
 
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="status">New Status</Label>
+            <Label htmlFor="status">{dictionary?.newStatus ?? "New Status"}</Label>
             <Select
               value={selectedStatus || ""}
               onValueChange={(value) =>
@@ -169,13 +193,27 @@ export function BulkStatusUpdateDialog({
               }
             >
               <SelectTrigger id="status">
-                <SelectValue placeholder="Select new status..." />
+                <SelectValue
+                  placeholder={
+                    dictionary?.selectPlaceholder ?? "Select new status..."
+                  }
+                />
               </SelectTrigger>
               <SelectContent className="max-h-[300px]">
                 {STATUS_GROUPS.map((group) => (
                   <React.Fragment key={group.label}>
                     <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
-                      {group.label}
+                      {dictionary?.groups?.[
+                        group.label === "New"
+                          ? "new"
+                          : group.label === "Waiting Pickup"
+                            ? "waitingPickup"
+                            : group.label === "In Progress"
+                              ? "inProgress"
+                              : group.label === "Delivered (Success)"
+                                ? "delivered"
+                                : "returns"
+                      ] ?? group.label}
                     </div>
                     {group.statuses.map((status) => (
                       <SelectItem key={status} value={status}>
@@ -183,7 +221,11 @@ export function BulkStatusUpdateDialog({
                           <div
                             className={`h-2 w-2 rounded-full bg-${STATUS_DISPLAY[status].color}-500`}
                           />
-                          {STATUS_DISPLAY[status].label}
+                          {getLocalizedDeliveryStatusLabel(
+                            status,
+                            locale,
+                            deliveryDictionary
+                          )}
                         </div>
                       </SelectItem>
                     ))}
@@ -196,23 +238,26 @@ export function BulkStatusUpdateDialog({
           {/* Show warning for terminal statuses */}
           {isTerminalSuccess && (
             <div className="rounded-md bg-green-50 p-3 text-sm text-green-700 dark:bg-green-950 dark:text-green-300">
-              <strong>Note:</strong> This will mark the orders as COMPLETED and
-              compute seller benefits for withdrawal.
+              {dictionary?.successWarning ??
+                "Note: This will mark the orders as COMPLETED and compute seller benefits for withdrawal."}
             </div>
           )}
 
           {isTerminalFailure && (
             <div className="rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
-              <strong>Note:</strong> This will mark the orders as RETURNED and
-              void any existing seller benefits.
+              {dictionary?.failureWarning ??
+                "Note: This will mark the orders as RETURNED and void any existing seller benefits."}
             </div>
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="notes">Notes (optional)</Label>
+            <Label htmlFor="notes">{dictionary?.notes ?? "Notes (optional)"}</Label>
             <Textarea
               id="notes"
-              placeholder="Add notes for this status update..."
+              placeholder={
+                dictionary?.notesPlaceholder ??
+                "Add notes for this status update..."
+              }
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
@@ -226,15 +271,17 @@ export function BulkStatusUpdateDialog({
             onClick={() => onOpenChange(false)}
             disabled={isLoading}
           >
-            Cancel
+            {dictionary?.cancel ?? "Cancel"}
           </Button>
           <Button
             onClick={handleSubmit}
             disabled={isLoading || !selectedStatus}
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Update {deliveries.length} Parcel
-            {deliveries.length > 1 ? "s" : ""}
+            {(dictionary?.submit ?? "Update {count} Parcel(s)").replace(
+              "{count}",
+              String(deliveries.length)
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>

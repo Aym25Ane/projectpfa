@@ -35,12 +35,14 @@ import {
   approveDeliveryRequest,
   rejectDeliveryRequest,
 } from "../../_lib/actions"
+import { formatDeliveryCopy } from "@/app/[lang]/(delivery-layout)/delivery/_lib/delivery-i18n"
 
 interface RequestCardProps {
   request: DeliveryRequestWithRelations
+  dictionary?: Record<string, string>
 }
 
-export function RequestCard({ request }: RequestCardProps) {
+export function RequestCard({ request, dictionary }: RequestCardProps) {
   const [isPending, startTransition] = React.useTransition()
   const [rejectNote, setRejectNote] = React.useState("")
   const [showRejectDialog, setShowRejectDialog] = React.useState(false)
@@ -58,9 +60,14 @@ export function RequestCard({ request }: RequestCardProps) {
       })
 
       if (result.success) {
-        toast.success(`Request approved - ${personnelName} assigned`)
+        toast.success(
+          formatDeliveryCopy(
+            dictionary?.approved ?? "Request approved - {name} assigned",
+            { name: personnelName }
+          )
+        )
       } else {
-        toast.error(result.error || "Failed to approve request")
+        toast.error(result.error || dictionary?.approveError || "Failed to approve request")
       }
     })
   }
@@ -73,11 +80,11 @@ export function RequestCard({ request }: RequestCardProps) {
       })
 
       if (result.success) {
-        toast.success("Request rejected")
+        toast.success(dictionary?.rejected ?? "Request rejected")
         setShowRejectDialog(false)
         setRejectNote("")
       } else {
-        toast.error(result.error || "Failed to reject request")
+        toast.error(result.error || dictionary?.rejectError || "Failed to reject request")
       }
     })
   }
@@ -116,7 +123,10 @@ export function RequestCard({ request }: RequestCardProps) {
         <div className="rounded-lg border bg-muted/50 p-3">
           <div className="flex items-center gap-2 text-sm font-medium">
             <Package className="h-4 w-4 text-primary" />
-            Order #{order.orderNumber}
+            {formatDeliveryCopy(
+              dictionary?.order ?? "Order #{orderNumber}",
+              { orderNumber: order.orderNumber }
+            )}
           </div>
           <div className="mt-2 grid gap-1 text-sm text-muted-foreground">
             <div className="flex items-center gap-2">
@@ -130,7 +140,9 @@ export function RequestCard({ request }: RequestCardProps) {
           </div>
           <Separator className="my-2" />
           <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">COD Amount</span>
+            <span className="text-muted-foreground">
+              {dictionary?.codAmount ?? "COD Amount"}
+            </span>
             <span className="font-semibold">
               {delivery.codAmount?.toFixed(2) || "0.00"} MAD
             </span>
@@ -140,14 +152,21 @@ export function RequestCard({ request }: RequestCardProps) {
         {/* Personnel Note */}
         {request.personnelNote && (
           <div className="rounded-lg border border-dashed p-3">
-            <p className="text-xs text-muted-foreground">Personnel Note:</p>
+            <p className="text-xs text-muted-foreground">
+              {dictionary?.personnelNote ?? "Personnel Note:"}
+            </p>
             <p className="mt-1 text-sm">{request.personnelNote}</p>
           </div>
         )}
 
         {/* Warehouse Info */}
         <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>From: {personnel.warehouse.name}</span>
+          <span>
+            {formatDeliveryCopy(
+              dictionary?.fromWarehouse ?? "From: {warehouse}",
+              { warehouse: personnel.warehouse.name }
+            )}
+          </span>
           <Badge variant="outline" className="text-xs">
             {personnel.vehicleType}
           </Badge>
@@ -157,43 +176,55 @@ export function RequestCard({ request }: RequestCardProps) {
       <CardFooter className="gap-2">
         <Button className="flex-1" onClick={handleApprove} disabled={isPending}>
           <Check className="mr-2 h-4 w-4" />
-          Approve
+          {dictionary?.approve ?? "Approve"}
         </Button>
 
         <Dialog open={showRejectDialog} onOpenChange={setShowRejectDialog}>
           <DialogTrigger asChild>
             <Button variant="outline" className="flex-1" disabled={isPending}>
               <X className="mr-2 h-4 w-4" />
-              Reject
+              {dictionary?.reject ?? "Reject"}
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Reject Request</DialogTitle>
+              <DialogTitle>
+                {dictionary?.rejectTitle ?? "Reject Request"}
+              </DialogTitle>
               <DialogDescription>
-                Provide a reason for rejecting this delivery request from{" "}
-                {personnelName}.
+                {formatDeliveryCopy(
+                  dictionary?.rejectDescription ??
+                    "Provide a reason for rejecting this delivery request from {name}.",
+                  { name: personnelName }
+                )}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
-              <Label htmlFor="reject-note">Reason (optional)</Label>
+              <Label htmlFor="reject-note">
+                {dictionary?.reason ?? "Reason (optional)"}
+              </Label>
               <Textarea
                 id="reject-note"
-                placeholder="e.g., Area too far, Delivery already assigned..."
+                placeholder={
+                  dictionary?.reasonPlaceholder ??
+                  "e.g., Area too far, Delivery already assigned..."
+                }
                 value={rejectNote}
                 onChange={(e) => setRejectNote(e.target.value)}
               />
             </div>
             <DialogFooter>
               <DialogClose asChild>
-                <Button variant="outline">Cancel</Button>
+                <Button variant="outline">
+                  {dictionary?.cancel ?? "Cancel"}
+                </Button>
               </DialogClose>
               <Button
                 variant="destructive"
                 onClick={handleReject}
                 disabled={isPending}
               >
-                Reject Request
+                {dictionary?.rejectAction ?? "Reject Request"}
               </Button>
             </DialogFooter>
           </DialogContent>

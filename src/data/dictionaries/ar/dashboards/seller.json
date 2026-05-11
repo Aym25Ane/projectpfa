@@ -2118,6 +2118,8 @@
         "externalTooltipDefault": "شركة التوصيل"
       },
       "cells": {
+        "selectAll": "تحديد الكل",
+        "selectRow": "تحديد الصف",
         "unassigned": "غير معين",
         "assign": "تعيين",
         "orderPrefix": "الطلب"

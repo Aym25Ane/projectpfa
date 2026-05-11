@@ -21,9 +21,16 @@ import type { ColumnDef } from "@tanstack/react-table"
 import type { DeliveryOrderWithRelations } from "../_lib/queries"
 
 import { DELIVERY_STATUS_CONFIG } from "@/constants/delivery-status"
-import { formatDate, formatPrice, formatRelativeTime } from "@/lib/format"
 import { localizeHrefForCurrentPathname } from "@/lib/i18n"
 import { getDeliveryNotePdfUrls } from "@/lib/ozone-api"
+import {
+  formatDeliveryDate,
+  formatDeliveryRelativeTime,
+  getLocalizedDeliveryStatusLabel,
+} from "@/app/[lang]/(delivery-layout)/delivery/_lib/delivery-i18n"
+import type { DictionaryType } from "@/lib/get-dictionary"
+import type { LocaleType } from "@/types"
+import { formatPrice } from "@/lib/format"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -53,6 +60,9 @@ interface GetDeliveryTableColumnsProps {
   setRowAction?: React.Dispatch<React.SetStateAction<DeliveryRowAction | null>>
   /** Optional: limit status filter options to these statuses */
   categoryStatuses?: InternalDeliveryStatus[]
+  locale?: LocaleType
+  deliveryDictionary?: DictionaryType["delivery"]
+  dictionary?: Record<string, any>
 }
 
 export function getDeliveryTableColumns({
@@ -61,7 +71,20 @@ export function getDeliveryTableColumns({
   warehouses,
   setRowAction,
   categoryStatuses,
+  locale = "en",
+  deliveryDictionary,
+  dictionary,
 }: GetDeliveryTableColumnsProps = {}): ColumnDef<DeliveryOrderRow>[] {
+  const columnsDictionary = dictionary?.legacyColumns ?? {}
+  const fallbackStatusLabel = (status: string) => {
+    if (!deliveryDictionary) {
+      return DELIVERY_STATUS_CONFIG[status as keyof typeof DELIVERY_STATUS_CONFIG]
+        ?.name
+    }
+
+    return getLocalizedDeliveryStatusLabel(status, locale, deliveryDictionary)
+  }
+
   return [
     {
       id: "select",
@@ -72,7 +95,7 @@ export function getDeliveryTableColumns({
             (table.getIsSomePageRowsSelected() && "indeterminate")
           }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
+          aria-label={columnsDictionary.selectAll ?? "Select all"}
           className="translate-y-0.5"
         />
       ),
@@ -80,7 +103,7 @@ export function getDeliveryTableColumns({
         <Checkbox
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
+          aria-label={columnsDictionary.selectRow ?? "Select row"}
           className="translate-y-0.5"
         />
       ),
@@ -92,7 +115,10 @@ export function getDeliveryTableColumns({
       id: "trackingNumber",
       accessorKey: "trackingNumber",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Tracking #" />
+        <DataTableColumnHeader
+          column={column}
+          title={columnsDictionary.trackingNumber ?? "Tracking #"}
+        />
       ),
       cell: ({ row }) => {
         const trackingNumber = row.original.trackingNumber
@@ -104,7 +130,7 @@ export function getDeliveryTableColumns({
             </span>
             {orderNumber && (
               <span className="text-xs text-muted-foreground">
-                Order: {orderNumber}
+                {columnsDictionary.order ?? "Order"}: {orderNumber}
               </span>
             )}
           </div>
@@ -117,7 +143,10 @@ export function getDeliveryTableColumns({
       id: "currentInternalStatus",
       accessorKey: "currentInternalStatus",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Status" />
+        <DataTableColumnHeader
+          column={column}
+          title={columnsDictionary.status ?? "Status"}
+        />
       ),
       cell: ({ row }) => (
         <DeliveryStatusBadge status={row.original.currentInternalStatus} />
@@ -134,7 +163,7 @@ export function getDeliveryTableColumns({
           )
           .map(([value, config]) => ({
             value,
-            label: config.name,
+            label: fallbackStatusLabel(value) ?? config.name,
             count: statusCounts?.[value as InternalDeliveryStatus],
           })),
         icon: RefreshCw,
@@ -149,7 +178,10 @@ export function getDeliveryTableColumns({
       id: "recipient",
       accessorFn: (row) => `${row.recipientName} ${row.recipientPhone}`,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Recipient" />
+        <DataTableColumnHeader
+          column={column}
+          title={columnsDictionary.recipient ?? "Recipient"}
+        />
       ),
       cell: ({ row }) => {
         const name = row.original.recipientName
@@ -178,7 +210,10 @@ export function getDeliveryTableColumns({
       id: "company",
       accessorFn: (row) => row.company?.name ?? "",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Company" />
+        <DataTableColumnHeader
+          column={column}
+          title={columnsDictionary.company ?? "Company"}
+        />
       ),
       cell: ({ row }) => {
         const company = row.original.company
@@ -191,7 +226,7 @@ export function getDeliveryTableColumns({
         )
       },
       meta: {
-        label: "Company",
+        label: columnsDictionary.company ?? "Company",
         variant: "select",
         icon: Truck,
         options:
@@ -210,7 +245,10 @@ export function getDeliveryTableColumns({
       id: "warehouse",
       accessorFn: (row) => row.warehouse?.name ?? "",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Warehouse" />
+        <DataTableColumnHeader
+          column={column}
+          title={columnsDictionary.warehouse ?? "Warehouse"}
+        />
       ),
       cell: ({ row }) => {
         const warehouse = row.original.warehouse
@@ -227,7 +265,7 @@ export function getDeliveryTableColumns({
         )
       },
       meta: {
-        label: "Warehouse",
+        label: columnsDictionary.warehouse ?? "Warehouse",
         variant: "select",
         icon: Warehouse,
         options:
@@ -249,7 +287,10 @@ export function getDeliveryTableColumns({
           ? `${row.order.seller.firstName} ${row.order.seller.lastName}`
           : "",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Seller" />
+        <DataTableColumnHeader
+          column={column}
+          title={columnsDictionary.seller ?? "Seller"}
+        />
       ),
       cell: ({ row }) => {
         const seller = row.original.order?.seller
@@ -273,7 +314,10 @@ export function getDeliveryTableColumns({
       id: "codAmount",
       accessorKey: "codAmount",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="COD Amount" />
+        <DataTableColumnHeader
+          column={column}
+          title={columnsDictionary.codAmount ?? "COD Amount"}
+        />
       ),
       cell: ({ row }) => {
         const codAmount = row.original.codAmount
@@ -284,7 +328,7 @@ export function getDeliveryTableColumns({
               {formatPrice(Number(codAmount))}
             </span>
             <Badge variant="outline" className="text-xs w-fit">
-              COD
+              {columnsDictionary.codBadge ?? "COD"}
             </Badge>
           </div>
         )
@@ -295,7 +339,10 @@ export function getDeliveryTableColumns({
       id: "statusHistory",
       accessorFn: (row) => row._count?.statusHistory ?? 0,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Updates" />
+        <DataTableColumnHeader
+          column={column}
+          title={columnsDictionary.updates ?? "Updates"}
+        />
       ),
       cell: ({ row }) => {
         const count = row.original._count?.statusHistory ?? 0
@@ -311,21 +358,28 @@ export function getDeliveryTableColumns({
       id: "createdAt",
       accessorKey: "createdAt",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Created" />
+        <DataTableColumnHeader
+          column={column}
+          title={columnsDictionary.created ?? "Created"}
+        />
       ),
       cell: ({ row }) => {
         const date = row.original.createdAt
         return (
           <div className="flex flex-col gap-0.5">
-            <span className="text-sm">{formatDate(date)}</span>
+            <span className="text-sm">
+              {formatDeliveryDate(date, locale, "MMM d, yyyy")}
+            </span>
             <span className="text-xs text-muted-foreground">
-              {formatRelativeTime(date)}
+              {deliveryDictionary
+                ? formatDeliveryRelativeTime(date, locale, deliveryDictionary)
+                : ""}
             </span>
           </div>
         )
       },
       meta: {
-        label: "Created Date",
+        label: columnsDictionary.createdDate ?? "Created Date",
         variant: "dateRange",
         icon: CalendarIcon,
       },
@@ -336,14 +390,21 @@ export function getDeliveryTableColumns({
       id: "updatedAt",
       accessorKey: "updatedAt",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Last Update" />
+        <DataTableColumnHeader
+          column={column}
+          title={columnsDictionary.lastUpdate ?? "Last Update"}
+        />
       ),
       cell: ({ row }) => {
         const date = row.original.updatedAt
         if (!date) return <span className="text-muted-foreground">—</span>
         return (
           <div className="flex flex-col gap-0.5">
-            <span className="text-sm">{formatRelativeTime(date)}</span>
+            <span className="text-sm">
+              {deliveryDictionary
+                ? formatDeliveryRelativeTime(date, locale, deliveryDictionary)
+                : ""}
+            </span>
           </div>
         )
       },
@@ -353,7 +414,10 @@ export function getDeliveryTableColumns({
       id: "deliveryNoteRef",
       accessorKey: "deliveryNoteRef",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="BL" />
+        <DataTableColumnHeader
+          column={column}
+          title={columnsDictionary.bl ?? "BL"}
+        />
       ),
       cell: ({ row }) => {
         const blRef = row.original.deliveryNoteRef
@@ -381,7 +445,7 @@ export function getDeliveryTableColumns({
                   rel="noopener noreferrer"
                 >
                   <Download className="mr-2 h-4 w-4" />
-                  Download PDF
+                  {columnsDictionary.downloadPdf ?? "Download PDF"}
                 </a>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
@@ -391,7 +455,7 @@ export function getDeliveryTableColumns({
                   rel="noopener noreferrer"
                 >
                   <Download className="mr-2 h-4 w-4" />
-                  Labels A4
+                  {columnsDictionary.labelsA4 ?? "Labels A4"}
                 </a>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
@@ -401,7 +465,7 @@ export function getDeliveryTableColumns({
                   rel="noopener noreferrer"
                 >
                   <Download className="mr-2 h-4 w-4" />
-                  Labels 10x10cm
+                  {columnsDictionary.labels10x10 ?? "Labels 10x10cm"}
                 </a>
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -422,7 +486,9 @@ export function getDeliveryTableColumns({
                 className="flex size-8 p-0 data-[state=open]:bg-muted"
               >
                 <Ellipsis className="size-4" />
-                <span className="sr-only">Open menu</span>
+                <span className="sr-only">
+                  {columnsDictionary.openMenu ?? "Open menu"}
+                </span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-40">
@@ -433,7 +499,7 @@ export function getDeliveryTableColumns({
                   )}
                 >
                   <Eye className="mr-2 size-4" />
-                  View Details
+                  {columnsDictionary.viewDetails ?? "View Details"}
                 </Link>
               </DropdownMenuItem>
               {deliveryOrder.order && (
@@ -444,7 +510,7 @@ export function getDeliveryTableColumns({
                     )}
                   >
                     <Package className="mr-2 size-4" />
-                    View Order
+                    {columnsDictionary.viewOrder ?? "View Order"}
                   </Link>
                 </DropdownMenuItem>
               )}
@@ -458,7 +524,7 @@ export function getDeliveryTableColumns({
                 }
               >
                 <RefreshCw className="mr-2 size-4" />
-                Update Status
+                {columnsDictionary.updateStatus ?? "Update Status"}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

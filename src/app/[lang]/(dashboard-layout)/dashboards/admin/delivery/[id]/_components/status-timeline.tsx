@@ -8,6 +8,8 @@ import type {
 import { DELIVERY_STATUS_CONFIG } from "@/constants/delivery-status"
 import { formatRelativeTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { getLocalizedDeliveryStatusLabel } from "@/app/[lang]/(delivery-layout)/delivery/_lib/delivery-i18n"
+import { useDashboardDeliveryI18n } from "@/components/delivery/dashboard-delivery-i18n-provider"
 
 interface StatusHistoryItem {
   id: string
@@ -26,13 +28,22 @@ interface StatusHistoryItem {
 
 interface StatusTimelineProps {
   history: StatusHistoryItem[]
+  copy?: {
+    empty: string
+    from: string
+    external: string
+    by: string
+    sources?: Partial<Record<DeliveryStatusSource, string>>
+  }
 }
 
-export function StatusTimeline({ history }: StatusTimelineProps) {
+export function StatusTimeline({ history, copy }: StatusTimelineProps) {
+  const { locale, dictionary } = useDashboardDeliveryI18n()
+
   if (history.length === 0) {
     return (
       <p className="text-center text-muted-foreground py-8">
-        No status history available
+        {copy?.empty ?? "No status history available"}
       </p>
     )
   }
@@ -71,7 +82,11 @@ export function StatusTimeline({ history }: StatusTimelineProps) {
             <div className="flex-1 space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className={cn("font-medium", isFirst && "text-primary")}>
-                  {config?.name ?? item.newInternalStatus.replace(/_/g, " ")}
+                  {getLocalizedDeliveryStatusLabel(
+                    item.newInternalStatus,
+                    locale,
+                    dictionary
+                  )}
                 </span>
                 <span className="text-xs text-muted-foreground">
                   {formatRelativeTime(item.createdAt)}
@@ -80,15 +95,18 @@ export function StatusTimeline({ history }: StatusTimelineProps) {
 
               {item.previousInternalStatus && (
                 <p className="text-sm text-muted-foreground">
-                  From:{" "}
-                  {DELIVERY_STATUS_CONFIG[item.previousInternalStatus]?.name ??
-                    item.previousInternalStatus.replace(/_/g, " ")}
+                  {copy?.from ?? "From"}:{" "}
+                  {getLocalizedDeliveryStatusLabel(
+                    item.previousInternalStatus,
+                    locale,
+                    dictionary
+                  )}
                 </p>
               )}
 
               {item.externalStatus && (
                 <p className="text-sm text-muted-foreground">
-                  External: {item.externalStatus.name} (
+                  {copy?.external ?? "External"}: {item.externalStatus.name} (
                   {item.externalStatus.code})
                 </p>
               )}
@@ -101,13 +119,15 @@ export function StatusTimeline({ history }: StatusTimelineProps) {
 
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span className="capitalize">
-                  {item.source.toLowerCase().replace("_", " ")}
+                  {copy?.sources?.[item.source] ??
+                    item.source.toLowerCase().replace("_", " ")}
                 </span>
                 {item.changedBy && (
                   <>
                     <span>•</span>
                     <span>
-                      by {item.changedBy.firstName} {item.changedBy.lastName}
+                      {copy?.by ?? "by"} {item.changedBy.firstName}{" "}
+                      {item.changedBy.lastName}
                     </span>
                   </>
                 )}

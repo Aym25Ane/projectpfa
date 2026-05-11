@@ -4,6 +4,8 @@ import type { InternalDeliveryStatus } from "@prisma/client"
 
 import { DELIVERY_STATUS_CONFIG } from "@/constants/delivery-status"
 import { cn } from "@/lib/utils"
+import { getLocalizedDeliveryStatusLabel } from "@/app/[lang]/(delivery-layout)/delivery/_lib/delivery-i18n"
+import { useDashboardDeliveryI18n } from "@/components/delivery/dashboard-delivery-i18n-provider"
 
 import { Badge } from "@/components/ui/badge"
 import {
@@ -26,12 +28,18 @@ export function DeliveryStatusBadge({
   size = "md",
   className,
 }: DeliveryStatusBadgeProps) {
+  const { locale, dictionary } = useDashboardDeliveryI18n()
   const config = DELIVERY_STATUS_CONFIG[status]
+  const localizedLabel = getLocalizedDeliveryStatusLabel(
+    status,
+    locale,
+    dictionary
+  )
 
   if (!config) {
     return (
       <Badge variant="outline" className={cn("text-sm", className)}>
-        {status.replace(/_/g, " ")}
+        {localizedLabel}
       </Badge>
     )
   }
@@ -54,7 +62,7 @@ export function DeliveryStatusBadge({
         className
       )}
     >
-      {config.name}
+      {localizedLabel}
     </Badge>
   )
 
@@ -67,7 +75,7 @@ export function DeliveryStatusBadge({
       <Tooltip delayDuration={300}>
         <TooltipTrigger asChild>{badge}</TooltipTrigger>
         <TooltipContent>
-          <p className="max-w-xs text-sm">{config.nameFr}</p>
+          <p className="max-w-xs text-sm">{localizedLabel}</p>
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

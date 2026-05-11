@@ -14,17 +14,18 @@ import { PermissionGate } from "@/components/auth/permission-gate"
 import { DataTableActionBar } from "@/components/data-table/data-table-action-bar"
 import { BulkStatusUpdateDialog } from "./bulk-status-update-dialog"
 import { SyncResultsDialog } from "./sync-results-dialog"
+import { formatDeliveryCopy } from "@/app/[lang]/(delivery-layout)/delivery/_lib/delivery-i18n"
 
 interface UnifiedDeliveryActionBarProps {
   table: Table<UnifiedDelivery>
-  dictionary?: Record<string, string>
+  dictionary?: Record<string, any>
 }
 
 export function UnifiedDeliveryActionBar({
   table,
   dictionary,
 }: UnifiedDeliveryActionBarProps) {
-  const d = dictionary ?? {}
+  const d = dictionary?.actionBar ?? {}
 
   const rows = table.getFilteredSelectedRowModel().rows
   const [bulkUpdateOpen, setBulkUpdateOpen] = React.useState(false)
@@ -68,7 +69,7 @@ export function UnifiedDeliveryActionBar({
       })
 
       if (!result.success) {
-        toast.error(result.error ?? "Failed to sync statuses")
+        toast.error(result.error ?? d.syncFailed ?? "Failed to sync statuses")
         return
       }
 
@@ -77,14 +78,39 @@ export function UnifiedDeliveryActionBar({
 
       if (updated > 0 && failed === 0) {
         toast.success(
-          `${updated} status(es) updated${unchanged > 0 ? `, ${unchanged} unchanged` : ""}`
+          unchanged > 0
+            ? formatDeliveryCopy(
+                d.syncUpdatedWithUnchanged ??
+                  "{updated} status(es) updated, {unchanged} unchanged",
+                { updated, unchanged }
+              )
+            : formatDeliveryCopy(
+                d.syncUpdated ?? "{updated} status(es) updated",
+                { updated }
+              )
         )
       } else if (updated > 0 && failed > 0) {
-        toast.warning(`${updated} updated, ${failed} failed — check details`)
+        toast.warning(
+          formatDeliveryCopy(
+            d.syncUpdatedWithFailed ??
+              "{updated} updated, {failed} failed — check details",
+            { updated, failed }
+          )
+        )
       } else if (updated === 0 && unchanged > 0) {
-        toast.info(`All ${unchanged} status(es) already up to date`)
+        toast.info(
+          formatDeliveryCopy(
+            d.syncAllUpToDate ?? "All {unchanged} status(es) already up to date",
+            { unchanged }
+          )
+        )
       } else {
-        toast.error(`${failed} order(s) failed — check details`)
+        toast.error(
+          formatDeliveryCopy(
+            d.syncOrdersFailed ?? "{failed} order(s) failed — check details",
+            { failed }
+          )
+        )
       }
     })
   }
@@ -159,6 +185,7 @@ export function UnifiedDeliveryActionBar({
           onOpenChange={setBulkUpdateOpen}
           deliveries={selectedDeliveries}
           onSuccess={handleBulkUpdateSuccess}
+          dictionary={dictionary?.bulkStatusDialog}
         />
       </PermissionGate>
 
@@ -166,6 +193,7 @@ export function UnifiedDeliveryActionBar({
       <SyncResultsDialog
         results={syncResults}
         onClose={() => setSyncResults(null)}
+        dictionary={dictionary?.syncResults}
       />
     </>
   )

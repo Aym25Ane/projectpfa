@@ -1,6 +1,9 @@
 import type { ReactNode } from "react"
 
 import { enforcePagePermission } from "@/lib/enforce-page-permission"
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
+import { DashboardDeliveryI18nProvider } from "@/components/delivery/dashboard-delivery-i18n-provider"
 
 interface WarehouseDeliveryLayoutProps {
   children: ReactNode
@@ -13,6 +16,15 @@ export default async function WarehouseDeliveryLayout({
 }: WarehouseDeliveryLayoutProps) {
   const { lang } = await params
   await enforcePagePermission(lang, "delivery:view")
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
 
-  return children
+  return (
+    <DashboardDeliveryI18nProvider
+      locale={locale}
+      dictionary={dictionary.delivery}
+    >
+      {children}
+    </DashboardDeliveryI18nProvider>
+  )
 }

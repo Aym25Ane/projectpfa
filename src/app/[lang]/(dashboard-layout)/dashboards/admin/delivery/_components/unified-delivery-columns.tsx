@@ -55,6 +55,7 @@ interface GetUnifiedDeliveryColumnsProps {
     columns?: Record<string, string>
     types?: Record<string, string>
     cells?: Record<string, string>
+    statusLabels?: Record<string, string>
   }
 }
 
@@ -72,6 +73,7 @@ export function getUnifiedDeliveryColumns({
   const col = d.columns ?? {}
   const typ = d.types ?? {}
   const cel = d.cells ?? {}
+  const labels = d.statusLabels ?? {}
 
   return [
     {
@@ -83,7 +85,7 @@ export function getUnifiedDeliveryColumns({
             (table.getIsSomePageRowsSelected() && "indeterminate")
           }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
+          aria-label={cel.selectAll ?? "Select all"}
           className="translate-y-0.5"
         />
       ),
@@ -91,7 +93,7 @@ export function getUnifiedDeliveryColumns({
         <Checkbox
           checked={row.getIsSelected()}
           onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
+          aria-label={cel.selectRow ?? "Select row"}
           className="translate-y-0.5"
         />
       ),
@@ -219,7 +221,7 @@ export function getUnifiedDeliveryColumns({
           )
           .map(([value, config]) => ({
             value,
-            label: config.name,
+            label: labels[value] ?? config.name,
             count: statusCounts?.[value as InternalDeliveryStatus],
           })),
         icon: RefreshCw,
@@ -475,7 +477,7 @@ export function getUnifiedDeliveryColumns({
     },
     {
       id: "actions",
-      header: () => <span className="sr-only">Actions</span>,
+      header: () => <span className="sr-only">{cel.actions ?? "Actions"}</span>,
       cell: ({ row }) => {
         const _type = row.original.type
         const orderId = row.original.orderId
@@ -489,7 +491,9 @@ export function getUnifiedDeliveryColumns({
                 )}
               >
                 <Eye className="h-4 w-4" />
-                <span className="sr-only">View order</span>
+                <span className="sr-only">
+                  {cel.viewOrder ?? "View order"}
+                </span>
               </Link>
             </Button>
             {setRowAction && (
@@ -501,7 +505,9 @@ export function getUnifiedDeliveryColumns({
                 }
               >
                 <RefreshCw className="h-4 w-4" />
-                <span className="sr-only">Update status</span>
+                <span className="sr-only">
+                  {cel.updateStatus ?? "Update status"}
+                </span>
               </Button>
             )}
           </div>

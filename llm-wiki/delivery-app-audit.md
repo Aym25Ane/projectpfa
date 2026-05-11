@@ -115,6 +115,25 @@ Canonical paths:
 - Added the shared impersonation indicator to the delivery shell so an admin impersonating a delivery personnel account can return to admin without signing out.
 - Replaced the delivery detail manual status dropdown with a searchable combobox and completed dictionary coverage for the remaining internal delivery status labels so delivery detail/status controls do not fall back to raw codes or English-only labels.
 
+### Dashboard delivery localization + manual status guardrails
+
+- Removed pre-pickup statuses (`NEW_PARCEL`, `WAITING_PICKUP`, `PRE_PICKED_UP`) from the delivery-app manual status editor source list in `src/app/[lang]/(delivery-layout)/delivery/deliver/[id]/_components/delivery-detail-client.tsx`, so the combobox no longer relies on a downstream filter to hide invalid rollback targets.
+- Added dashboard delivery i18n slices for admin and warehouse surfaces:
+  - `src/data/dictionaries/{en,fr,ar}/dashboards/admin-delivery.json`
+  - `src/data/dictionaries/{en,fr,ar}/dashboards/warehouse-delivery.json`
+- Added a shared dashboard delivery dictionary provider at `src/components/delivery/dashboard-delivery-i18n-provider.tsx` and wrapped:
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/layout.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/warehouse/delivery/layout.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/delivery/page.tsx`
+- Localized the main delivery dashboard surfaces across admin, warehouse, and seller:
+  - unified delivery list headers and badges
+  - status badges and status filter labels
+  - assign-personnel, bulk-status, sync-results, and sync-all controls
+  - admin and warehouse delivery detail pages
+  - admin and warehouse delivery requests pages
+  - admin new-parcels page search, columns, action bar, sync dialog, and status dialog copy
+- Removed `NEW_PARCEL` from the legacy admin delivery status-update dialog source list in `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_components/update-status-dialog.tsx`, so manual edits from the dashboard no longer offer a rollback to parcel creation.
+
 ## Remaining Watch Items
 
 - Several admin/warehouse delivery management screens still model a delivery person with a primary warehouse for presentation, even though assignment eligibility now supports multiple warehouses.

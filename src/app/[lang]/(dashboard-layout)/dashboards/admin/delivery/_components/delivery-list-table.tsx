@@ -11,6 +11,7 @@ import type { DeliveryOrderRow } from "./delivery-table-columns"
 
 import { useDataTable } from "@/hooks/use-data-table"
 import { useDebouncedCallback } from "@/hooks/use-debounced-callback"
+import { useDashboardDeliveryI18n } from "@/components/delivery/dashboard-delivery-i18n-provider"
 import { Input } from "@/components/ui/input"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
@@ -43,13 +44,16 @@ interface DeliveryListTableProps {
   _category?: DeliveryCategory
   /** Statuses available in this category (for filter options) */
   categoryStatuses?: InternalDeliveryStatus[]
+  dictionary?: Record<string, any>
 }
 
 export function DeliveryListTable({
   promises,
   _category,
   categoryStatuses,
+  dictionary,
 }: DeliveryListTableProps) {
+  const { locale, dictionary: deliveryDictionary } = useDashboardDeliveryI18n()
   const [{ data, totalPages }, statusCounts, companies, warehouses] =
     React.use(promises)
 
@@ -74,8 +78,19 @@ export function DeliveryListTable({
         warehouses,
         setRowAction,
         categoryStatuses,
+        locale,
+        deliveryDictionary,
+        dictionary,
       }),
-    [filteredStatusCounts, companies, warehouses, categoryStatuses]
+    [
+      filteredStatusCounts,
+      companies,
+      warehouses,
+      categoryStatuses,
+      locale,
+      deliveryDictionary,
+      dictionary,
+    ]
   )
 
   const { table } = useDataTable({
@@ -126,14 +141,17 @@ export function DeliveryListTable({
     <>
       <DataTable
         table={table}
-        actionBar={<DeliveryListActionBar table={table} />}
+        actionBar={<DeliveryListActionBar table={table} dictionary={dictionary} />}
       >
         <DataTableToolbar table={table}>
           {/* Unified Search Input */}
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search tracking, name, phone..."
+              placeholder={
+                dictionary?.table?.searchPlaceholder ??
+                "Search tracking, name, phone..."
+              }
               value={searchValue}
               onChange={handleSearchChange}
               className="h-9 w-[200px] pl-8 lg:w-[280px]"
@@ -147,6 +165,7 @@ export function DeliveryListTable({
           open={true}
           onOpenChange={() => setRowAction(null)}
           deliveryOrder={rowAction.row}
+          dictionary={dictionary?.updateStatusDialog}
         />
       )}
     </>

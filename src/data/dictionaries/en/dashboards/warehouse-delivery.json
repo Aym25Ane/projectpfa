@@ -1,0 +1,204 @@
+{
+  "warehouseDashboard": {
+    "delivery": {
+      "page": {
+        "title": "Delivery Management",
+        "description": "Track and manage deliveries for your warehouse",
+        "internal": "Internal",
+        "external": "External"
+      },
+      "categories": {
+        "new-parcels": {
+          "title": "New Parcels",
+          "description": "Parcels waiting for pickup or processing"
+        },
+        "waiting-pickup": {
+          "title": "Waiting Pickup",
+          "description": "Parcels waiting to be picked up by delivery personnel"
+        },
+        "in-progress": {
+          "title": "In Progress",
+          "description": "Deliveries currently in transit or being processed"
+        },
+        "returns": {
+          "title": "Returns",
+          "description": "Failed deliveries, returns, and cancelled orders"
+        }
+      },
+      "table": {
+        "searchPlaceholder": "Search delivery #, order #, customer..."
+      },
+      "columns": {
+        "type": "Type",
+        "deliveryNumber": "Delivery #",
+        "status": "Status",
+        "recipient": "Recipient",
+        "assignedTo": "Assigned To",
+        "warehouse": "Warehouse",
+        "company": "Company",
+        "cod": "COD",
+        "created": "Created"
+      },
+      "types": {
+        "internal": "Internal",
+        "external": "External",
+        "internalTooltip": "Internal delivery by our personnel",
+        "externalTooltipPrefix": "External delivery via",
+        "externalTooltipDefault": "delivery company"
+      },
+      "cells": {
+        "selectAll": "Select all",
+        "selectRow": "Select row",
+        "unassigned": "Unassigned",
+        "assign": "Assign",
+        "orderPrefix": "Order",
+        "viewDetails": "View Details",
+        "viewOrder": "View Order",
+        "updateStatus": "Update Status",
+        "downloadPdf": "Download PDF",
+        "labelsA4": "Labels A4",
+        "labels10x10": "Labels 10x10cm",
+        "openMenu": "Open menu"
+      },
+      "actionBar": {
+        "selected": "selected",
+        "internal": "internal",
+        "external": "external",
+        "updateStatus": "Update Status",
+        "syncStatus": "Sync Status",
+        "createBL": "Create BL (External Only)",
+        "mixedSelection": "Mixed selection: some actions may not apply to all deliveries",
+        "syncFailed": "Failed to sync statuses",
+        "syncUpdated": "{updated} status(es) updated",
+        "syncUpdatedWithUnchanged": "{updated} status(es) updated, {unchanged} unchanged",
+        "syncUpdatedWithFailed": "{updated} updated, {failed} failed — check details",
+        "syncAllUpToDate": "All {unchanged} status(es) already up to date",
+        "syncOrdersFailed": "{failed} order(s) failed — check details"
+      },
+      "syncResults": {
+        "title": "API Status Sync Results",
+        "polled": "{count} polled",
+        "updated": "{count} updated",
+        "unchanged": "{count} unchanged",
+        "failed": "{count} failed",
+        "already": "Already {status}",
+        "close": "Close"
+      },
+      "assignDialog": {
+        "title": "Assign Delivery Personnel",
+        "description": "Assign a delivery personnel to {deliveryNumber}",
+        "order": "Order",
+        "recipient": "Recipient",
+        "city": "City",
+        "codAmount": "COD Amount",
+        "selectPersonnel": "Select Personnel",
+        "noPersonnel": "No delivery personnel available for this warehouse.",
+        "selectPlaceholder": "Select a delivery personnel...",
+        "onDuty": "On Duty",
+        "offDuty": "Off Duty",
+        "available": "Available",
+        "notes": "Notes (optional)",
+        "notesPlaceholder": "Any notes for the assignment...",
+        "cancel": "Cancel",
+        "assign": "Assign",
+        "assigning": "Assigning...",
+        "success": "Assigned to {name}",
+        "error": "Failed to assign personnel"
+      },
+      "bulkStatusDialog": {
+        "title": "Bulk Update Status",
+        "description": "Update status for {count} selected parcel(s).",
+        "mixBreakdown": "({internal} internal, {external} external)",
+        "newStatus": "New Status",
+        "selectPlaceholder": "Select new status...",
+        "notes": "Notes (optional)",
+        "notesPlaceholder": "Add notes for this status update...",
+        "cancel": "Cancel",
+        "submit": "Update {count} Parcel(s)",
+        "selectStatusError": "Please select a status",
+        "success": "Successfully updated {count} parcels",
+        "partial": "Updated {success} parcels, {failed} failed. Check console for details.",
+        "error": "Failed to update parcels",
+        "unexpectedError": "An error occurred while updating parcels",
+        "successWarning": "Note: This will mark the orders as COMPLETED and compute seller benefits for withdrawal.",
+        "failureWarning": "Note: This will mark the orders as RETURNED and void any existing seller benefits.",
+        "groups": {
+          "new": "New",
+          "waitingPickup": "Waiting Pickup",
+          "inProgress": "In Progress",
+          "delivered": "Delivered (Success)",
+          "returns": "Returns (Failed)"
+        }
+      },
+      "detail": {
+        "delivery": "Delivery",
+        "order": "Order",
+        "created": "Created",
+        "trackParcel": "Track Parcel",
+        "viewOrder": "View Order",
+        "recipientInformation": "Recipient Information",
+        "name": "Name",
+        "phone": "Phone",
+        "address": "Address",
+        "orderItems": "Order Items",
+        "orderItemsCount": "{count} item(s) in this delivery",
+        "unknownProduct": "Unknown Product",
+        "sku": "SKU",
+        "notAvailable": "N/A",
+        "codAmount": "COD Amount",
+        "deliveryFeeIncluded": "(includes delivery fee: {amount})",
+        "statusHistory": "Status History",
+        "statusHistoryDescription": "Track all status changes for this delivery",
+        "deliveryCompany": "Delivery Company",
+        "trackingNumber": "Tracking Number",
+        "externalOrderId": "External Order ID",
+        "warehouse": "Warehouse",
+        "seller": "Seller",
+        "timeline": "Timeline",
+        "handedOver": "Handed Over",
+        "pickedUp": "Picked Up",
+        "delivered": "Delivered",
+        "returned": "Returned",
+        "estimatedDelivery": "Est. Delivery"
+      },
+      "timeline": {
+        "empty": "No status history available",
+        "from": "From",
+        "external": "External",
+        "by": "by",
+        "sources": {
+          "MANUAL": "manual",
+          "SYSTEM": "system",
+          "WEBHOOK": "webhook",
+          "SYNC": "sync",
+          "DELIVERY_PERSONNEL": "delivery personnel",
+          "ADMIN": "admin"
+        }
+      },
+      "requests": {
+        "title": "Delivery Requests",
+        "description": "Review and approve delivery personnel requests for your warehouse",
+        "emptyTitle": "No Pending Requests",
+        "emptyDescription": "All delivery requests for your warehouse have been processed.",
+        "pendingSummary": "{count} pending request(s) waiting for approval",
+        "pageSummary": "Page {page} of {totalPages}",
+        "approved": "Request approved - {name} assigned",
+        "approveError": "Failed to approve request",
+        "rejected": "Request rejected",
+        "rejectError": "Failed to reject request",
+        "order": "Order #{orderNumber}",
+        "codAmount": "COD Amount",
+        "personnelNote": "Personnel Note:",
+        "fromWarehouse": "From: {warehouse}",
+        "approve": "Approve",
+        "reject": "Reject",
+        "rejectTitle": "Reject Request",
+        "rejectDescription": "Provide a reason for rejecting this delivery request from {name}.",
+        "reason": "Reason (optional)",
+        "reasonPlaceholder": "e.g., Area too far, Delivery already assigned...",
+        "cancel": "Cancel",
+        "rejectAction": "Reject Request"
+      }
+    }
+  }
+}

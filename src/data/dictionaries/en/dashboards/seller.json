@@ -2137,6 +2137,8 @@
         "externalTooltipDefault": "delivery company"
       },
       "cells": {
+        "selectAll": "Select all",
+        "selectRow": "Select row",
         "unassigned": "Unassigned",
         "assign": "Assign",
         "orderPrefix": "Order"

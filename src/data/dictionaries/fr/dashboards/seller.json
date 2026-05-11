@@ -2124,6 +2124,8 @@
         "externalTooltipDefault": "société de livraison"
       },
       "cells": {
+        "selectAll": "Tout sélectionner",
+        "selectRow": "Sélectionner la ligne",
         "unassigned": "Non assigné",
         "assign": "Assigner",
         "orderPrefix": "Commande"

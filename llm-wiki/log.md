@@ -1,5 +1,19 @@
 # LLM Wiki Log
 
+## [2026-05-11] fix | Finish delivery dashboard localization sweep and remove NEW_PARCEL from manual admin edits
+
+- Removed `NEW_PARCEL` from the legacy admin delivery status-update dialog so dashboard manual edits cannot send an existing delivery back to parcel creation.
+- Localized the remaining legacy admin delivery list stack (`new-parcels`) including table columns, BL actions, sync-results dialog, status filter labels, and selection aria copy.
+- Added missing shared delivery selection labels to the admin, warehouse, and seller delivery dictionaries so unified delivery tables no longer hardcode English checkbox labels in page wrappers.
+- Canonical code paths:
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_components/update-status-dialog.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_components/delivery-table-columns.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_components/delivery-list-action-bar.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_components/delivery-list-table.tsx`
+  - `src/data/dictionaries/{en,fr,ar}/dashboards/admin-delivery.json`
+  - `src/data/dictionaries/{en,fr,ar}/dashboards/warehouse-delivery.json`
+  - `src/data/dictionaries/{en,fr,ar}/dashboards/seller.json`
+
 ## [2026-05-09] fix | Add inline pickup-board scanner and block pre-pickup status regression
 
 - Added an embedded scan dialog to the delivery pickup-board screens so couriers can scan and claim parcels directly from `/delivery/available` and `/delivery/orders` without navigating to the standalone scan page.
@@ -2098,3 +2112,25 @@
   - `src/app/[lang]/(delivery-layout)/delivery/_components/pickup-code-chip.tsx`
   - `src/data/dictionaries/{en,fr,ar}/delivery.json`
 - The embedded pickup scanner now stays open after a successful pickup on the board, allowing couriers to keep scanning multiple parcels in one session.
+
+## [2026-05-11] fix | Localize dashboard delivery surfaces and tighten manual status options
+
+- Removed pre-pickup rollback statuses from the delivery-app manual status editor source list so `NEW_PARCEL`, `WAITING_PICKUP`, and `PRE_PICKED_UP` no longer appear as selectable manual targets:
+  - `src/app/[lang]/(delivery-layout)/delivery/deliver/[id]/_components/delivery-detail-client.tsx`
+- Added dedicated dashboard delivery dictionaries for admin and warehouse delivery screens:
+  - `src/data/dictionaries/{en,fr,ar}/dashboards/admin-delivery.json`
+  - `src/data/dictionaries/{en,fr,ar}/dashboards/warehouse-delivery.json`
+- Added a shared dashboard delivery i18n provider and wrapped admin/warehouse/seller delivery surfaces so status badges and status labels reuse the same translated delivery status source:
+  - `src/components/delivery/dashboard-delivery-i18n-provider.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/layout.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/warehouse/delivery/layout.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/seller/delivery/page.tsx`
+- Localized the main delivery dashboard route shells and the highest-traffic admin/warehouse delivery components:
+  - admin/warehouse main delivery list pages
+  - admin/warehouse waiting-pickup, in-progress, returns, and requests pages
+  - admin/warehouse delivery detail pages
+  - unified delivery action bar, sync dialogs, and assign/bulk-status dialogs
+  - admin new-parcels page search + status dialog copy
+- Validation:
+  - targeted `eslint` ✅
+  - `pnpm exec tsc --noEmit` ✅

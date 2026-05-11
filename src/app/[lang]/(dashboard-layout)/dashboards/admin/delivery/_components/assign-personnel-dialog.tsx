@@ -30,6 +30,7 @@ import {
   assignPersonnelToDelivery,
   getDeliveryPersonnelForAssignment,
 } from "../_lib/actions"
+import { formatDeliveryCopy } from "@/app/[lang]/(delivery-layout)/delivery/_lib/delivery-i18n"
 
 type Personnel = Awaited<
   ReturnType<typeof getDeliveryPersonnelForAssignment>
@@ -40,6 +41,7 @@ interface AssignPersonnelDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   warehouseId?: number
+  dictionary?: Record<string, string>
 }
 
 export function AssignPersonnelDialog({
@@ -47,6 +49,7 @@ export function AssignPersonnelDialog({
   open,
   onOpenChange,
   warehouseId,
+  dictionary,
 }: AssignPersonnelDialogProps) {
   const [personnel, setPersonnel] = React.useState<Personnel[]>([])
   const [selectedPersonnelId, setSelectedPersonnelId] =
@@ -85,11 +88,13 @@ export function AssignPersonnelDialog({
           (p) => p.id === selectedPersonnelId
         )
         toast.success(
-          `Assigned to ${selectedPerson?.user.firstName} ${selectedPerson?.user.lastName}`
+          formatDeliveryCopy(dictionary?.success ?? "Assigned to {name}", {
+            name: `${selectedPerson?.user.firstName ?? ""} ${selectedPerson?.user.lastName ?? ""}`.trim(),
+          })
         )
         onOpenChange(false)
       } else {
-        toast.error(result.error || "Failed to assign personnel")
+        toast.error(result.error || dictionary?.error || "Failed to assign personnel")
       }
     } finally {
       setIsSubmitting(false)
@@ -108,13 +113,13 @@ export function AssignPersonnelDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <UserPlus className="h-5 w-5" />
-            Assign Delivery Personnel
+            {dictionary?.title ?? "Assign Delivery Personnel"}
           </DialogTitle>
           <DialogDescription>
-            Assign a delivery personnel to{" "}
-            <span className="font-mono font-medium">
-              {delivery.deliveryNumber}
-            </span>
+            {(dictionary?.description ?? "Assign a delivery personnel to {deliveryNumber}").replace(
+              "{deliveryNumber}",
+              delivery.deliveryNumber
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -123,20 +128,28 @@ export function AssignPersonnelDialog({
           <div className="rounded-lg border bg-muted/50 p-3">
             <div className="flex flex-col gap-1 text-sm">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Order:</span>
+                <span className="text-muted-foreground">
+                  {dictionary?.order ?? "Order"}:
+                </span>
                 <span className="font-medium">{delivery.orderNumber}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Recipient:</span>
+                <span className="text-muted-foreground">
+                  {dictionary?.recipient ?? "Recipient"}:
+                </span>
                 <span className="font-medium">{delivery.recipientName}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">City:</span>
+                <span className="text-muted-foreground">
+                  {dictionary?.city ?? "City"}:
+                </span>
                 <span className="font-medium">{delivery.recipientCity}</span>
               </div>
               {delivery.codAmount && (
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">COD Amount:</span>
+                  <span className="text-muted-foreground">
+                    {dictionary?.codAmount ?? "COD Amount"}:
+                  </span>
                   <span className="font-semibold text-green-600">
                     {delivery.codAmount.toFixed(2)} MAD
                   </span>
@@ -147,14 +160,15 @@ export function AssignPersonnelDialog({
 
           {/* Personnel Selection */}
           <div className="space-y-2">
-            <Label>Select Personnel</Label>
+            <Label>{dictionary?.selectPersonnel ?? "Select Personnel"}</Label>
             {isLoading ? (
               <div className="flex items-center justify-center py-4">
                 <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
               </div>
             ) : availablePersonnel.length === 0 ? (
               <div className="text-center py-4 text-sm text-muted-foreground">
-                No delivery personnel available for this warehouse.
+                {dictionary?.noPersonnel ??
+                  "No delivery personnel available for this warehouse."}
               </div>
             ) : (
               <Select
@@ -162,13 +176,18 @@ export function AssignPersonnelDialog({
                 onValueChange={setSelectedPersonnelId}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select a delivery personnel..." />
+                  <SelectValue
+                    placeholder={
+                      dictionary?.selectPlaceholder ??
+                      "Select a delivery personnel..."
+                    }
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   {onDutyPersonnel.length > 0 && (
                     <>
                       <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
-                        On Duty
+                        {dictionary?.onDuty ?? "On Duty"}
                       </div>
                       {onDutyPersonnel.map((p) => (
                         <SelectItem key={p.id} value={p.id}>
@@ -188,7 +207,7 @@ export function AssignPersonnelDialog({
                                 variant="outline"
                                 className="ml-auto text-[10px] text-green-600 border-green-300"
                               >
-                                Available
+                                {dictionary?.available ?? "Available"}
                               </Badge>
                             )}
                           </div>
@@ -199,7 +218,7 @@ export function AssignPersonnelDialog({
                   {offDutyPersonnel.length > 0 && (
                     <>
                       <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
-                        Off Duty
+                        {dictionary?.offDuty ?? "Off Duty"}
                       </div>
                       {offDutyPersonnel.map((p) => (
                         <SelectItem key={p.id} value={p.id}>
@@ -218,7 +237,7 @@ export function AssignPersonnelDialog({
                               variant="outline"
                               className="ml-auto text-[10px] text-muted-foreground"
                             >
-                              Off Duty
+                              {dictionary?.offDuty ?? "Off Duty"}
                             </Badge>
                           </div>
                         </SelectItem>
@@ -232,12 +251,15 @@ export function AssignPersonnelDialog({
 
           {/* Notes */}
           <div className="space-y-2">
-            <Label htmlFor="notes">Notes (optional)</Label>
+            <Label htmlFor="notes">{dictionary?.notes ?? "Notes (optional)"}</Label>
             <Textarea
               id="notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Any notes for the assignment..."
+              placeholder={
+                dictionary?.notesPlaceholder ??
+                "Any notes for the assignment..."
+              }
               rows={2}
             />
           </div>
@@ -249,7 +271,7 @@ export function AssignPersonnelDialog({
             onClick={() => onOpenChange(false)}
             disabled={isSubmitting}
           >
-            Cancel
+            {dictionary?.cancel ?? "Cancel"}
           </Button>
           <Button
             onClick={handleAssign}
@@ -258,12 +280,12 @@ export function AssignPersonnelDialog({
             {isSubmitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Assigning...
+                {dictionary?.assigning ?? "Assigning..."}
               </>
             ) : (
               <>
                 <UserPlus className="mr-2 h-4 w-4" />
-                Assign
+                {dictionary?.assign ?? "Assign"}
               </>
             )}
           </Button>

@@ -4,19 +4,32 @@ import { DeliveryPageHeader } from "../_components/delivery-page-header"
 import { UnifiedDeliveryContent } from "../_components/unified-delivery-content"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
 interface WaitingPickupPageProps {
+  params: Promise<{ lang: string }>
   searchParams: Promise<SearchParams>
 }
 
 export default async function WaitingPickupPage(props: WaitingPickupPageProps) {
-  const searchParams = await props.searchParams
+  const [{ lang }, searchParams] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ])
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+  const t = dictionary.adminDashboard.delivery
 
   return (
     <Shell className="gap-4">
-      <DeliveryPageHeader category="waiting-pickup" />
+      <DeliveryPageHeader
+        category="waiting-pickup"
+        title={t.categories["waiting-pickup"].title}
+        description={t.categories["waiting-pickup"].description}
+      />
 
       <React.Suspense
         fallback={
@@ -40,6 +53,21 @@ export default async function WaitingPickupPage(props: WaitingPickupPageProps) {
         <UnifiedDeliveryContent
           searchParams={searchParams}
           category="waiting-pickup"
+          dictionary={{
+            table: t.table,
+            columns: t.columns,
+            types: t.types,
+            cells: {
+              ...t.cells,
+              selectAll: t.cells.selectAll,
+              selectRow: t.cells.selectRow,
+            },
+            actionBar: t.actionBar,
+            syncResults: t.syncResults,
+            assignDialog: t.assignDialog,
+            bulkStatusDialog: t.bulkStatusDialog,
+            statusLabels: dictionary.delivery.statusLabels,
+          }}
         />
       </React.Suspense>
     </Shell>

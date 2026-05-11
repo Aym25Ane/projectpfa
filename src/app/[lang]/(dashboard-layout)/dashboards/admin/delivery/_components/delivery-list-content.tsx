@@ -28,11 +28,13 @@ interface DeliveryListContentProps {
    * Status from searchParams will filter WITHIN the category
    */
   category?: DeliveryCategory
+  dictionary?: Record<string, any>
 }
 
 export async function DeliveryListContent({
   searchParams,
   category,
+  dictionary,
 }: DeliveryListContentProps) {
   const page = Number(searchParams.page) || 1
   const pageSize = Number(searchParams.perPage) || 20
@@ -94,6 +96,7 @@ export async function DeliveryListContent({
       promises={promises}
       _category={category}
       categoryStatuses={categoryStatuses}
+      dictionary={dictionary}
     />
   )
 }

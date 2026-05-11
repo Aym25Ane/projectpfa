@@ -1,0 +1,204 @@
+{
+  "warehouseDashboard": {
+    "delivery": {
+      "page": {
+        "title": "Gestion des livraisons",
+        "description": "Suivez et gérez les livraisons de votre entrepôt",
+        "internal": "Interne",
+        "external": "Externe"
+      },
+      "categories": {
+        "new-parcels": {
+          "title": "Nouveaux colis",
+          "description": "Colis en attente de ramassage ou de traitement"
+        },
+        "waiting-pickup": {
+          "title": "En attente de ramassage",
+          "description": "Colis en attente de ramassage par les livreurs"
+        },
+        "in-progress": {
+          "title": "En cours",
+          "description": "Livraisons en transit ou en traitement"
+        },
+        "returns": {
+          "title": "Retours",
+          "description": "Livraisons échouées, retours et commandes annulées"
+        }
+      },
+      "table": {
+        "searchPlaceholder": "Rechercher par livraison, commande, client..."
+      },
+      "columns": {
+        "type": "Type",
+        "deliveryNumber": "Livraison #",
+        "status": "Statut",
+        "recipient": "Destinataire",
+        "assignedTo": "Assigné à",
+        "warehouse": "Entrepôt",
+        "company": "Société",
+        "cod": "COD",
+        "created": "Créé"
+      },
+      "types": {
+        "internal": "Interne",
+        "external": "Externe",
+        "internalTooltip": "Livraison interne par notre personnel",
+        "externalTooltipPrefix": "Livraison externe via",
+        "externalTooltipDefault": "société de livraison"
+      },
+      "cells": {
+        "selectAll": "Tout sélectionner",
+        "selectRow": "Sélectionner la ligne",
+        "unassigned": "Non assigné",
+        "assign": "Assigner",
+        "orderPrefix": "Commande",
+        "viewDetails": "Voir les détails",
+        "viewOrder": "Voir la commande",
+        "updateStatus": "Mettre à jour le statut",
+        "downloadPdf": "Télécharger le PDF",
+        "labelsA4": "Étiquettes A4",
+        "labels10x10": "Étiquettes 10x10cm",
+        "openMenu": "Ouvrir le menu"
+      },
+      "actionBar": {
+        "selected": "sélectionné(s)",
+        "internal": "interne",
+        "external": "externe",
+        "updateStatus": "Mettre à jour le statut",
+        "syncStatus": "Synchroniser le statut",
+        "createBL": "Créer un BL (externe uniquement)",
+        "mixedSelection": "Sélection mixte : certaines actions peuvent ne pas s'appliquer à toutes les livraisons",
+        "syncFailed": "Échec de synchronisation des statuts",
+        "syncUpdated": "{updated} statut(s) mis à jour",
+        "syncUpdatedWithUnchanged": "{updated} statut(s) mis à jour, {unchanged} inchangé(s)",
+        "syncUpdatedWithFailed": "{updated} mis à jour, {failed} échoué(s) — voir les détails",
+        "syncAllUpToDate": "Les {unchanged} statut(s) sont déjà à jour",
+        "syncOrdersFailed": "{failed} commande(s) ont échoué — voir les détails"
+      },
+      "syncResults": {
+        "title": "Résultats de synchronisation API",
+        "polled": "{count} interrogé(s)",
+        "updated": "{count} mis à jour",
+        "unchanged": "{count} inchangé(s)",
+        "failed": "{count} échoué(s)",
+        "already": "Déjà {status}",
+        "close": "Fermer"
+      },
+      "assignDialog": {
+        "title": "Assigner un livreur",
+        "description": "Assigner un livreur à {deliveryNumber}",
+        "order": "Commande",
+        "recipient": "Destinataire",
+        "city": "Ville",
+        "codAmount": "Montant COD",
+        "selectPersonnel": "Sélectionner le personnel",
+        "noPersonnel": "Aucun livreur disponible pour cet entrepôt.",
+        "selectPlaceholder": "Sélectionner un livreur...",
+        "onDuty": "En service",
+        "offDuty": "Hors service",
+        "available": "Disponible",
+        "notes": "Notes (optionnel)",
+        "notesPlaceholder": "Des notes pour cette assignation...",
+        "cancel": "Annuler",
+        "assign": "Assigner",
+        "assigning": "Assignation...",
+        "success": "Assigné à {name}",
+        "error": "Échec de l’assignation"
+      },
+      "bulkStatusDialog": {
+        "title": "Mise à jour groupée du statut",
+        "description": "Mettre à jour le statut de {count} colis sélectionné(s).",
+        "mixBreakdown": "({internal} interne, {external} externe)",
+        "newStatus": "Nouveau statut",
+        "selectPlaceholder": "Sélectionner un nouveau statut...",
+        "notes": "Notes (optionnel)",
+        "notesPlaceholder": "Ajouter des notes pour cette mise à jour...",
+        "cancel": "Annuler",
+        "submit": "Mettre à jour {count} colis",
+        "selectStatusError": "Veuillez sélectionner un statut",
+        "success": "{count} colis mis à jour avec succès",
+        "partial": "{success} colis mis à jour, {failed} ont échoué. Voir la console pour les détails.",
+        "error": "Échec de mise à jour des colis",
+        "unexpectedError": "Une erreur est survenue lors de la mise à jour des colis",
+        "successWarning": "Note : cela marquera les commandes comme TERMINÉES et calculera les bénéfices vendeur à retirer.",
+        "failureWarning": "Note : cela marquera les commandes comme RETOURNÉES et annulera les bénéfices vendeur existants.",
+        "groups": {
+          "new": "Nouveau",
+          "waitingPickup": "En attente de ramassage",
+          "inProgress": "En cours",
+          "delivered": "Livré (succès)",
+          "returns": "Retours (échec)"
+        }
+      },
+      "detail": {
+        "delivery": "Livraison",
+        "order": "Commande",
+        "created": "Créé",
+        "trackParcel": "Suivre le colis",
+        "viewOrder": "Voir la commande",
+        "recipientInformation": "Informations destinataire",
+        "name": "Nom",
+        "phone": "Téléphone",
+        "address": "Adresse",
+        "orderItems": "Articles de la commande",
+        "orderItemsCount": "{count} article(s) dans cette livraison",
+        "unknownProduct": "Produit inconnu",
+        "sku": "SKU",
+        "notAvailable": "N/A",
+        "codAmount": "Montant COD",
+        "deliveryFeeIncluded": "(frais de livraison inclus : {amount})",
+        "statusHistory": "Historique des statuts",
+        "statusHistoryDescription": "Suivez tous les changements de statut de cette livraison",
+        "deliveryCompany": "Société de livraison",
+        "trackingNumber": "Numéro de suivi",
+        "externalOrderId": "ID de commande externe",
+        "warehouse": "Entrepôt",
+        "seller": "Vendeur",
+        "timeline": "Chronologie",
+        "handedOver": "Remis",
+        "pickedUp": "Ramassé",
+        "delivered": "Livré",
+        "returned": "Retourné",
+        "estimatedDelivery": "Livraison estimée"
+      },
+      "timeline": {
+        "empty": "Aucun historique de statut disponible",
+        "from": "Depuis",
+        "external": "Externe",
+        "by": "par",
+        "sources": {
+          "MANUAL": "manuel",
+          "SYSTEM": "système",
+          "WEBHOOK": "webhook",
+          "SYNC": "synchronisation",
+          "DELIVERY_PERSONNEL": "livreur",
+          "ADMIN": "admin"
+        }
+      },
+      "requests": {
+        "title": "Demandes de livraison",
+        "description": "Examiner et approuver les demandes de livraison pour votre entrepôt",
+        "emptyTitle": "Aucune demande en attente",
+        "emptyDescription": "Toutes les demandes de livraison de votre entrepôt ont été traitées.",
+        "pendingSummary": "{count} demande(s) en attente d’approbation",
+        "pageSummary": "Page {page} sur {totalPages}",
+        "approved": "Demande approuvée - {name} assigné",
+        "approveError": "Échec de l’approbation de la demande",
+        "rejected": "Demande rejetée",
+        "rejectError": "Échec du rejet de la demande",
+        "order": "Commande #{orderNumber}",
+        "codAmount": "Montant COD",
+        "personnelNote": "Note du livreur :",
+        "fromWarehouse": "Depuis : {warehouse}",
+        "approve": "Approuver",
+        "reject": "Rejeter",
+        "rejectTitle": "Rejeter la demande",
+        "rejectDescription": "Indiquez une raison pour rejeter cette demande de livraison de {name}.",
+        "reason": "Raison (optionnel)",
+        "reasonPlaceholder": "ex. zone trop éloignée, livraison déjà assignée...",
+        "cancel": "Annuler",
+        "rejectAction": "Rejeter la demande"
+      }
+    }
+  }
+}

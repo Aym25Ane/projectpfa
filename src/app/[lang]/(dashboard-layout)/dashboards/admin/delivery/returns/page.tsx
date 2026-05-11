@@ -25,10 +25,15 @@ export default async function ReturnsPage(props: ReturnsPageProps) {
   ])
   const locale = resolveLocaleParam(params.lang)
   const dictionary = await getDictionary(locale)
+  const t = dictionary.adminDashboard.delivery
 
   return (
     <Shell className="gap-4">
-      <DeliveryPageHeader category="returns">
+      <DeliveryPageHeader
+        category="returns"
+        title={t.categories.returns.title}
+        description={t.categories.returns.description}
+      >
         <Button asChild>
           <Link
             href={`/${params.lang}/dashboards/admin/delivery/returns/restock`}
@@ -62,6 +67,21 @@ export default async function ReturnsPage(props: ReturnsPageProps) {
           searchParams={searchParams}
           category="returns"
           excludeRestocked
+          dictionary={{
+            table: t.table,
+            columns: t.columns,
+            types: t.types,
+            cells: {
+              ...t.cells,
+              selectAll: t.cells.selectAll,
+              selectRow: t.cells.selectRow,
+            },
+            actionBar: t.actionBar,
+            syncResults: t.syncResults,
+            assignDialog: t.assignDialog,
+            bulkStatusDialog: t.bulkStatusDialog,
+            statusLabels: dictionary.delivery.statusLabels,
+          }}
         />
       </React.Suspense>
     </Shell>

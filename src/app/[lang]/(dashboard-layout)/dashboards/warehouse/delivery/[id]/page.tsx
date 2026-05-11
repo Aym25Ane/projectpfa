@@ -17,7 +17,9 @@ import {
 
 import { formatDate, formatPrice, formatRelativeTime } from "@/lib/format"
 import { ensureLocalizedPathname } from "@/lib/i18n"
+import { getDictionary } from "@/lib/get-dictionary"
 import { resolveLocaleParam } from "@/lib/locale"
+import { formatDeliveryCopy } from "@/app/[lang]/(delivery-layout)/delivery/_lib/delivery-i18n"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -42,6 +44,8 @@ export default async function WarehouseDeliveryDetailsPage({
 }: WarehouseDeliveryDetailsPageProps) {
   const { id, lang } = await params
   const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+  const t = dictionary.warehouseDashboard.delivery
 
   const warehouseId = await getCurrentUserWarehouseId()
 
@@ -83,7 +87,7 @@ export default async function WarehouseDeliveryDetailsPage({
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-bold">
-                Delivery #
+                {t.detail.delivery} #
                 {deliveryOrder.trackingNumber || deliveryOrder.id.slice(-8)}
               </h1>
               <DeliveryStatusBadge
@@ -92,7 +96,7 @@ export default async function WarehouseDeliveryDetailsPage({
               />
             </div>
             <p className="text-muted-foreground">
-              Order: {order.orderNumber} • Created{" "}
+              {t.detail.order}: {order.orderNumber} • {t.detail.created}{" "}
               {formatRelativeTime(deliveryOrder.createdAt)}
             </p>
           </div>
@@ -103,7 +107,7 @@ export default async function WarehouseDeliveryDetailsPage({
             <Button variant="outline" asChild>
               <a href={trackingUrl} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="mr-2 h-4 w-4" />
-                Track Parcel
+                {t.detail.trackParcel}
               </a>
             </Button>
           )}
@@ -115,7 +119,7 @@ export default async function WarehouseDeliveryDetailsPage({
               )}
             >
               <Package className="mr-2 h-4 w-4" />
-              View Order
+              {t.detail.viewOrder}
             </Link>
           </Button>
         </div>
@@ -129,23 +133,23 @@ export default async function WarehouseDeliveryDetailsPage({
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <User className="h-5 w-5" />
-                Recipient Information
+                {t.detail.recipientInformation}
               </CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1">
-                <p className="text-sm text-muted-foreground">Name</p>
+                <p className="text-sm text-muted-foreground">{t.detail.name}</p>
                 <p className="font-medium">{deliveryOrder.recipientName}</p>
               </div>
               <div className="space-y-1">
-                <p className="text-sm text-muted-foreground">Phone</p>
+                <p className="text-sm text-muted-foreground">{t.detail.phone}</p>
                 <p className="font-medium flex items-center gap-2">
                   <Phone className="h-4 w-4" />
                   {deliveryOrder.recipientPhone}
                 </p>
               </div>
               <div className="space-y-1 sm:col-span-2">
-                <p className="text-sm text-muted-foreground">Address</p>
+                <p className="text-sm text-muted-foreground">{t.detail.address}</p>
                 <p className="font-medium flex items-center gap-2">
                   <MapPin className="h-4 w-4" />
                   {deliveryOrder.recipientAddress},{" "}
@@ -160,10 +164,12 @@ export default async function WarehouseDeliveryDetailsPage({
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Package className="h-5 w-5" />
-                Order Items
+                {t.detail.orderItems}
               </CardTitle>
               <CardDescription>
-                {order.orderItems.length} item(s) in this delivery
+                {formatDeliveryCopy(t.detail.orderItemsCount, {
+                  count: order.orderItems.length,
+                })}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -191,12 +197,12 @@ export default async function WarehouseDeliveryDetailsPage({
                       <div className="flex-1">
                         <p className="font-medium">
                           {item.productVariantAssignment?.product.name ||
-                            "Unknown Product"}
+                            t.detail.unknownProduct}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                          SKU:{" "}
+                          {t.detail.sku}:{" "}
                           {item.productVariantAssignment?.productVariant.sku ||
-                            "N/A"}
+                            t.detail.notAvailable}
                         </p>
                       </div>
                       <div className="text-right">
@@ -212,15 +218,16 @@ export default async function WarehouseDeliveryDetailsPage({
                 <Separator />
 
                 <div className="flex justify-between font-medium">
-                  <span>COD Amount</span>
+                  <span>{t.detail.codAmount}</span>
                   <span className="text-lg">
                     {formatPrice(deliveryOrder.codAmount || 0)}
                   </span>
                 </div>
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>
-                    (includes delivery fee:{" "}
-                    {formatPrice(deliveryOrder.deliveryFeeAmount)})
+                    {formatDeliveryCopy(t.detail.deliveryFeeIncluded, {
+                      amount: formatPrice(deliveryOrder.deliveryFeeAmount),
+                    })}
                   </span>
                 </div>
               </div>
@@ -230,13 +237,13 @@ export default async function WarehouseDeliveryDetailsPage({
           {/* Status Timeline */}
           <Card>
             <CardHeader>
-              <CardTitle>Status History</CardTitle>
+              <CardTitle>{t.detail.statusHistory}</CardTitle>
               <CardDescription>
-                Track all status changes for this delivery
+                {t.detail.statusHistoryDescription}
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <StatusTimeline history={statusHistory} />
+              <StatusTimeline history={statusHistory} copy={t.timeline} />
             </CardContent>
           </Card>
         </div>
@@ -248,7 +255,7 @@ export default async function WarehouseDeliveryDetailsPage({
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Truck className="h-5 w-5" />
-                Delivery Company
+                {t.detail.deliveryCompany}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -278,7 +285,7 @@ export default async function WarehouseDeliveryDetailsPage({
               {deliveryOrder.trackingNumber && (
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">
-                    Tracking Number
+                    {t.detail.trackingNumber}
                   </p>
                   <p className="font-mono font-medium">
                     {deliveryOrder.trackingNumber}
@@ -289,7 +296,7 @@ export default async function WarehouseDeliveryDetailsPage({
               {deliveryOrder.externalOrderId && (
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">
-                    External Order ID
+                    {t.detail.externalOrderId}
                   </p>
                   <p className="font-mono text-sm">
                     {deliveryOrder.externalOrderId}
@@ -304,7 +311,7 @@ export default async function WarehouseDeliveryDetailsPage({
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Building2 className="h-5 w-5" />
-                Warehouse
+                {t.detail.warehouse}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
@@ -319,7 +326,7 @@ export default async function WarehouseDeliveryDetailsPage({
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <User className="h-5 w-5" />
-                  Seller
+                  {t.detail.seller}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
@@ -344,35 +351,37 @@ export default async function WarehouseDeliveryDetailsPage({
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <CalendarDays className="h-5 w-5" />
-                Timeline
+                {t.detail.timeline}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Handed Over</span>
+                <span className="text-muted-foreground">{t.detail.handedOver}</span>
                 <span>{formatDate(deliveryOrder.handedOverAt)}</span>
               </div>
               {deliveryOrder.pickedUpAt && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Picked Up</span>
+                  <span className="text-muted-foreground">{t.detail.pickedUp}</span>
                   <span>{formatDate(deliveryOrder.pickedUpAt)}</span>
                 </div>
               )}
               {deliveryOrder.deliveredAt && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Delivered</span>
+                  <span className="text-muted-foreground">{t.detail.delivered}</span>
                   <span>{formatDate(deliveryOrder.deliveredAt)}</span>
                 </div>
               )}
               {deliveryOrder.returnedAt && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Returned</span>
+                  <span className="text-muted-foreground">{t.detail.returned}</span>
                   <span>{formatDate(deliveryOrder.returnedAt)}</span>
                 </div>
               )}
               {deliveryOrder.estimatedDeliveryDate && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Est. Delivery</span>
+                  <span className="text-muted-foreground">
+                    {t.detail.estimatedDelivery}
+                  </span>
                   <span>{formatDate(deliveryOrder.estimatedDeliveryDate)}</span>
                 </div>
               )}

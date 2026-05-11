@@ -28,6 +28,7 @@ export default async function WarehouseReturnsPage(
   ])
   const locale = resolveLocaleParam(lang)
   const dictionary = await getDictionary(locale)
+  const t = dictionary.warehouseDashboard.delivery
 
   const warehouseId = await getCurrentUserWarehouseId()
 
@@ -88,6 +89,21 @@ export default async function WarehouseReturnsPage(
           category="returns"
           scopedWarehouseId={warehouseId}
           excludeRestocked
+          dictionary={{
+            table: t.table,
+            columns: t.columns,
+            types: t.types,
+            cells: {
+              ...t.cells,
+              selectAll: t.cells.selectAll,
+              selectRow: t.cells.selectRow,
+            },
+            actionBar: t.actionBar,
+            syncResults: t.syncResults,
+            assignDialog: t.assignDialog,
+            bulkStatusDialog: t.bulkStatusDialog,
+            statusLabels: dictionary.delivery.statusLabels,
+          }}
         />
       </React.Suspense>
     </Shell>

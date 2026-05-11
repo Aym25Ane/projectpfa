@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { Truck } from "lucide-react"
 
 import { resolveLocaleParam } from "@/lib/locale"
+import { getDictionary } from "@/lib/get-dictionary"
 
 import { UnifiedDeliveryContent } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_components/unified-delivery-content"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
@@ -24,6 +25,8 @@ export default async function WarehouseInProgressPage(
     props.searchParams,
   ])
   const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+  const t = dictionary.warehouseDashboard.delivery
 
   const warehouseId = await getCurrentUserWarehouseId()
 
@@ -39,9 +42,11 @@ export default async function WarehouseInProgressPage(
           <Truck className="h-6 w-6 text-blue-600" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold">In Progress</h1>
+          <h1 className="text-2xl font-bold">
+            {t.categories["in-progress"].title}
+          </h1>
           <p className="text-muted-foreground">
-            Deliveries currently in transit or being processed
+            {t.categories["in-progress"].description}
           </p>
         </div>
       </div>
@@ -71,6 +76,21 @@ export default async function WarehouseInProgressPage(
           searchParams={searchParams}
           category="in-progress"
           scopedWarehouseId={warehouseId}
+          dictionary={{
+            table: t.table,
+            columns: t.columns,
+            types: t.types,
+            cells: {
+              ...t.cells,
+              selectAll: t.cells.selectAll,
+              selectRow: t.cells.selectRow,
+            },
+            actionBar: t.actionBar,
+            syncResults: t.syncResults,
+            assignDialog: t.assignDialog,
+            bulkStatusDialog: t.bulkStatusDialog,
+            statusLabels: dictionary.delivery.statusLabels,
+          }}
         />
       </React.Suspense>
     </Shell>

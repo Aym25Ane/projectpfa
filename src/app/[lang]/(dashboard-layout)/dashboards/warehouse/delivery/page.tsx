@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { Home, Truck } from "lucide-react"
 
 import { resolveLocaleParam } from "@/lib/locale"
+import { getDictionary } from "@/lib/get-dictionary"
 
 import { Badge } from "@/components/ui/badge"
 import { UnifiedDeliveryContent } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_components/unified-delivery-content"
@@ -25,6 +26,8 @@ export default async function WarehouseDeliveryPage(
     props.searchParams,
   ])
   const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+  const t = dictionary.warehouseDashboard.delivery
 
   // Get the warehouse for the current user
   const warehouseId = await getCurrentUserWarehouseId()
@@ -42,20 +45,18 @@ export default async function WarehouseDeliveryPage(
             <Truck className="h-6 w-6 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold">Delivery Management</h1>
-            <p className="text-muted-foreground">
-              Track and manage deliveries for your warehouse
-            </p>
+            <h1 className="text-2xl font-bold">{t.page.title}</h1>
+            <p className="text-muted-foreground">{t.page.description}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="default" className="gap-1">
             <Home className="h-3 w-3" />
-            Internal
+            {t.page.internal}
           </Badge>
           <Badge variant="secondary" className="gap-1">
             <Truck className="h-3 w-3" />
-            External
+            {t.page.external}
           </Badge>
         </div>
       </div>
@@ -84,6 +85,21 @@ export default async function WarehouseDeliveryPage(
         <UnifiedDeliveryContent
           searchParams={searchParams}
           scopedWarehouseId={warehouseId}
+          dictionary={{
+            table: t.table,
+            columns: t.columns,
+            types: t.types,
+            cells: {
+              ...t.cells,
+              selectAll: t.cells.selectAll,
+              selectRow: t.cells.selectRow,
+            },
+            actionBar: t.actionBar,
+            syncResults: t.syncResults,
+            assignDialog: t.assignDialog,
+            bulkStatusDialog: t.bulkStatusDialog,
+            statusLabels: dictionary.delivery.statusLabels,
+          }}
         />
       </React.Suspense>
     </Shell>

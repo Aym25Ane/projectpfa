@@ -39,13 +39,7 @@ interface UnifiedDeliveryTableProps {
     ]
   >
   /** Optional dictionary for i18n */
-  dictionary?: {
-    table?: { searchPlaceholder?: string }
-    columns?: Record<string, string>
-    types?: Record<string, string>
-    cells?: Record<string, string>
-    actionBar?: Record<string, string>
-  }
+  dictionary?: Record<string, any>
   /** Optional category for filtered views */
   category?: DeliveryCategory
   categoryStatuses?: InternalDeliveryStatus[]
@@ -157,7 +151,7 @@ export function UnifiedDeliveryTable({
         actionBar={
           <UnifiedDeliveryActionBar
             table={table}
-            dictionary={dictionary?.actionBar}
+            dictionary={dictionary}
           />
         }
       >
@@ -185,6 +179,7 @@ export function UnifiedDeliveryTable({
           onOpenChange={(open) => {
             if (!open) setRowAction(null)
           }}
+          dictionary={dictionary?.assignDialog}
         />
       )}
     </>

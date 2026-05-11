@@ -10,8 +10,15 @@ import type { SyncResultsData } from "./sync-results-dialog"
 import { Button } from "@/components/ui/button"
 import { PermissionGate } from "@/components/auth/permission-gate"
 import { SyncResultsDialog } from "./sync-results-dialog"
+import { formatDeliveryCopy } from "@/app/[lang]/(delivery-layout)/delivery/_lib/delivery-i18n"
 
-export function SyncAllActiveButton() {
+export function SyncAllActiveButton({
+  dictionary,
+  syncResultsDictionary,
+}: {
+  dictionary?: Record<string, string>
+  syncResultsDictionary?: Record<string, string>
+}) {
   const [isSyncing, startSyncTransition] = React.useTransition()
   const [syncResults, setSyncResults] = React.useState<SyncResultsData | null>(
     null
@@ -22,7 +29,7 @@ export function SyncAllActiveButton() {
       const result = await syncAllActiveDeliveryStatuses()
 
       if (!result.success) {
-        toast.error(result.error ?? "Failed to sync statuses")
+        toast.error(result.error ?? dictionary?.syncFailed ?? "Failed to sync statuses")
         return
       }
 
@@ -30,22 +37,48 @@ export function SyncAllActiveButton() {
       setSyncResults(result.data!)
 
       if (total === 0) {
-        toast.info("No active external deliveries found to sync")
+        toast.info(
+          dictionary?.noneFound ?? "No active external deliveries found to sync"
+        )
         return
       }
 
       if (updated > 0 && failed === 0) {
         toast.success(
-          `${updated} of ${total} status(es) updated${unchanged > 0 ? `, ${unchanged} unchanged` : ""}`
+          unchanged > 0
+            ? formatDeliveryCopy(
+                dictionary?.updatedWithUnchanged ??
+                  "{updated} of {total} status(es) updated, {unchanged} unchanged",
+                { updated, total, unchanged }
+              )
+            : formatDeliveryCopy(
+                dictionary?.updated ??
+                  "{updated} of {total} status(es) updated",
+                { updated, total }
+              )
         )
       } else if (updated > 0 && failed > 0) {
         toast.warning(
-          `${updated} updated, ${failed} failed out of ${total} — check details`
+          formatDeliveryCopy(
+            dictionary?.updatedWithFailed ??
+              "{updated} updated, {failed} failed out of {total} — check details",
+            { updated, failed, total }
+          )
         )
       } else if (updated === 0 && unchanged > 0) {
-        toast.info(`All ${unchanged} status(es) already up to date`)
+        toast.info(
+          formatDeliveryCopy(
+            dictionary?.allUpToDate ?? "All {unchanged} status(es) already up to date",
+            { unchanged }
+          )
+        )
       } else {
-        toast.error(`${failed} of ${total} order(s) failed — check details`)
+        toast.error(
+          formatDeliveryCopy(
+            dictionary?.failed ?? "{failed} of {total} order(s) failed — check details",
+            { failed, total }
+          )
+        )
       }
     })
   }
@@ -64,12 +97,15 @@ export function SyncAllActiveButton() {
         ) : (
           <RefreshCw className="size-4" />
         )}
-        {isSyncing ? "Syncing..." : "Sync All Active"}
+        {isSyncing
+          ? dictionary?.syncing ?? "Syncing..."
+          : dictionary?.syncAllActive ?? "Sync All Active"}
       </Button>
 
       <SyncResultsDialog
         results={syncResults}
         onClose={() => setSyncResults(null)}
+        dictionary={syncResultsDictionary}
       />
     </PermissionGate>
   )

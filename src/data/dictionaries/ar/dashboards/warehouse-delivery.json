@@ -1,0 +1,204 @@
+{
+  "warehouseDashboard": {
+    "delivery": {
+      "page": {
+        "title": "إدارة التوصيل",
+        "description": "تتبع وإدارة شحنات مستودعك",
+        "internal": "داخلي",
+        "external": "خارجي"
+      },
+      "categories": {
+        "new-parcels": {
+          "title": "طرود جديدة",
+          "description": "طرود بانتظار الاستلام أو المعالجة"
+        },
+        "waiting-pickup": {
+          "title": "بانتظار الاستلام",
+          "description": "طرود بانتظار استلامها من طرف عمال التوصيل"
+        },
+        "in-progress": {
+          "title": "قيد التنفيذ",
+          "description": "شحنات في النقل أو قيد المعالجة"
+        },
+        "returns": {
+          "title": "المرتجعات",
+          "description": "الشحنات الفاشلة والمرتجعات والطلبات الملغاة"
+        }
+      },
+      "table": {
+        "searchPlaceholder": "ابحث برقم الشحنة أو الطلب أو العميل..."
+      },
+      "columns": {
+        "type": "النوع",
+        "deliveryNumber": "الشحنة #",
+        "status": "الحالة",
+        "recipient": "المستلم",
+        "assignedTo": "مُسند إلى",
+        "warehouse": "المستودع",
+        "company": "الشركة",
+        "cod": "الدفع عند الاستلام",
+        "created": "أُنشئ"
+      },
+      "types": {
+        "internal": "داخلي",
+        "external": "خارجي",
+        "internalTooltip": "توصيل داخلي بواسطة فريقنا",
+        "externalTooltipPrefix": "توصيل خارجي عبر",
+        "externalTooltipDefault": "شركة التوصيل"
+      },
+      "cells": {
+        "selectAll": "تحديد الكل",
+        "selectRow": "تحديد الصف",
+        "unassigned": "غير مُسند",
+        "assign": "إسناد",
+        "orderPrefix": "الطلب",
+        "viewDetails": "عرض التفاصيل",
+        "viewOrder": "عرض الطلب",
+        "updateStatus": "تحديث الحالة",
+        "downloadPdf": "تنزيل PDF",
+        "labelsA4": "ملصقات A4",
+        "labels10x10": "ملصقات 10x10سم",
+        "openMenu": "فتح القائمة"
+      },
+      "actionBar": {
+        "selected": "محدد",
+        "internal": "داخلي",
+        "external": "خارجي",
+        "updateStatus": "تحديث الحالة",
+        "syncStatus": "مزامنة الحالة",
+        "createBL": "إنشاء BL (للخارجي فقط)",
+        "mixedSelection": "تحديد مختلط: بعض الإجراءات قد لا تنطبق على كل الشحنات",
+        "syncFailed": "فشلت مزامنة الحالات",
+        "syncUpdated": "تم تحديث {updated} حالة",
+        "syncUpdatedWithUnchanged": "تم تحديث {updated} حالة، و{unchanged} بدون تغيير",
+        "syncUpdatedWithFailed": "تم تحديث {updated}، وفشل {failed} — راجع التفاصيل",
+        "syncAllUpToDate": "كل {unchanged} حالة محدثة بالفعل",
+        "syncOrdersFailed": "فشل {failed} طلب — راجع التفاصيل"
+      },
+      "syncResults": {
+        "title": "نتائج مزامنة الحالات من الـ API",
+        "polled": "تم فحص {count}",
+        "updated": "تم تحديث {count}",
+        "unchanged": "بدون تغيير {count}",
+        "failed": "فشل {count}",
+        "already": "موجودة بالفعل {status}",
+        "close": "إغلاق"
+      },
+      "assignDialog": {
+        "title": "إسناد عامل توصيل",
+        "description": "إسناد عامل توصيل إلى {deliveryNumber}",
+        "order": "الطلب",
+        "recipient": "المستلم",
+        "city": "المدينة",
+        "codAmount": "مبلغ الدفع عند الاستلام",
+        "selectPersonnel": "اختر عامل التوصيل",
+        "noPersonnel": "لا يوجد عمال توصيل متاحون لهذا المستودع.",
+        "selectPlaceholder": "اختر عامل توصيل...",
+        "onDuty": "في الدوام",
+        "offDuty": "خارج الدوام",
+        "available": "متاح",
+        "notes": "ملاحظات (اختياري)",
+        "notesPlaceholder": "أي ملاحظات حول الإسناد...",
+        "cancel": "إلغاء",
+        "assign": "إسناد",
+        "assigning": "جارٍ الإسناد...",
+        "success": "تم الإسناد إلى {name}",
+        "error": "فشل إسناد عامل التوصيل"
+      },
+      "bulkStatusDialog": {
+        "title": "تحديث جماعي للحالة",
+        "description": "تحديث حالة {count} طرد محدد.",
+        "mixBreakdown": "({internal} داخلي، {external} خارجي)",
+        "newStatus": "الحالة الجديدة",
+        "selectPlaceholder": "اختر حالة جديدة...",
+        "notes": "ملاحظات (اختياري)",
+        "notesPlaceholder": "أضف ملاحظات لهذا التحديث...",
+        "cancel": "إلغاء",
+        "submit": "تحديث {count} طرد",
+        "selectStatusError": "يرجى اختيار حالة",
+        "success": "تم تحديث {count} طرد بنجاح",
+        "partial": "تم تحديث {success} طرد، وفشل {failed}. راجع وحدة التحكم للتفاصيل.",
+        "error": "فشل تحديث الطرود",
+        "unexpectedError": "حدث خطأ أثناء تحديث الطرود",
+        "successWarning": "ملاحظة: سيؤدي هذا إلى وضع الطلبات في حالة مكتمل واحتساب أرباح البائع للسحب.",
+        "failureWarning": "ملاحظة: سيؤدي هذا إلى وضع الطلبات في حالة مرتجع وإلغاء أي أرباح بائع موجودة.",
+        "groups": {
+          "new": "جديد",
+          "waitingPickup": "بانتظار الاستلام",
+          "inProgress": "قيد التنفيذ",
+          "delivered": "تم التسليم (نجاح)",
+          "returns": "مرتجعات (فشل)"
+        }
+      },
+      "detail": {
+        "delivery": "الشحنة",
+        "order": "الطلب",
+        "created": "أُنشئ",
+        "trackParcel": "تتبع الطرد",
+        "viewOrder": "عرض الطلب",
+        "recipientInformation": "معلومات المستلم",
+        "name": "الاسم",
+        "phone": "الهاتف",
+        "address": "العنوان",
+        "orderItems": "عناصر الطلب",
+        "orderItemsCount": "{count} عنصر في هذه الشحنة",
+        "unknownProduct": "منتج غير معروف",
+        "sku": "SKU",
+        "notAvailable": "غير متوفر",
+        "codAmount": "مبلغ الدفع عند الاستلام",
+        "deliveryFeeIncluded": "(يشمل رسوم التوصيل: {amount})",
+        "statusHistory": "سجل الحالات",
+        "statusHistoryDescription": "تتبع جميع تغييرات الحالة لهذه الشحنة",
+        "deliveryCompany": "شركة التوصيل",
+        "trackingNumber": "رقم التتبع",
+        "externalOrderId": "معرّف الطلب الخارجي",
+        "warehouse": "المستودع",
+        "seller": "البائع",
+        "timeline": "الجدول الزمني",
+        "handedOver": "تم التسليم",
+        "pickedUp": "تم الاستلام",
+        "delivered": "تم التسليم",
+        "returned": "تم الإرجاع",
+        "estimatedDelivery": "التسليم المتوقع"
+      },
+      "timeline": {
+        "empty": "لا يوجد سجل حالات متاح",
+        "from": "من",
+        "external": "خارجي",
+        "by": "بواسطة",
+        "sources": {
+          "MANUAL": "يدوي",
+          "SYSTEM": "النظام",
+          "WEBHOOK": "ويب هوك",
+          "SYNC": "مزامنة",
+          "DELIVERY_PERSONNEL": "عامل التوصيل",
+          "ADMIN": "الإدارة"
+        }
+      },
+      "requests": {
+        "title": "طلبات التوصيل",
+        "description": "مراجعة والموافقة على طلبات التوصيل الخاصة بمستودعك",
+        "emptyTitle": "لا توجد طلبات معلقة",
+        "emptyDescription": "تمت معالجة جميع طلبات التوصيل الخاصة بمستودعك.",
+        "pendingSummary": "{count} طلب/طلبات معلقة بانتظار الموافقة",
+        "pageSummary": "الصفحة {page} من {totalPages}",
+        "approved": "تمت الموافقة على الطلب - تم إسناد {name}",
+        "approveError": "فشلت الموافقة على الطلب",
+        "rejected": "تم رفض الطلب",
+        "rejectError": "فشل رفض الطلب",
+        "order": "الطلب #{orderNumber}",
+        "codAmount": "مبلغ الدفع عند الاستلام",
+        "personnelNote": "ملاحظة عامل التوصيل:",
+        "fromWarehouse": "من: {warehouse}",
+        "approve": "موافقة",
+        "reject": "رفض",
+        "rejectTitle": "رفض الطلب",
+        "rejectDescription": "أدخل سبب رفض طلب التوصيل هذا من {name}.",
+        "reason": "السبب (اختياري)",
+        "reasonPlaceholder": "مثال: المنطقة بعيدة جدًا، الشحنة مخصصة بالفعل...",
+        "cancel": "إلغاء",
+        "rejectAction": "رفض الطلب"
+      }
+    }
+  }
+}

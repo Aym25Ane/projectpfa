@@ -11,6 +11,8 @@ import type { DeliveryOrderWithRelations } from "../_lib/queries"
 
 import { DELIVERY_STATUS_CONFIG } from "@/constants/delivery-status"
 import { getErrorMessage } from "@/lib/handle-error"
+import { getLocalizedDeliveryStatusLabel } from "@/app/[lang]/(delivery-layout)/delivery/_lib/delivery-i18n"
+import { useDashboardDeliveryI18n } from "@/components/delivery/dashboard-delivery-i18n-provider"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -36,12 +38,7 @@ import { DeliveryStatusBadge } from "./delivery-status-badge"
 
 // Group statuses by category for easier selection (using actual enum values)
 const STATUS_GROUPS: Record<string, InternalDeliveryStatus[]> = {
-  "Initial Stages": [
-    "NEW_PARCEL",
-    "WAITING_PICKUP",
-    "PRE_PICKED_UP",
-    "PICKED_UP",
-  ],
+  "Initial Stages": ["WAITING_PICKUP", "PRE_PICKED_UP", "PICKED_UP"],
   "In Transit": [
     "SENT",
     "SENT_TO_AGENCY",
@@ -93,13 +90,16 @@ interface UpdateStatusDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   deliveryOrder: DeliveryOrderWithRelations
+  dictionary?: Record<string, any>
 }
 
 export function UpdateStatusDialog({
   open,
   onOpenChange,
   deliveryOrder,
+  dictionary,
 }: UpdateStatusDialogProps) {
+  const { locale, dictionary: deliveryDictionary } = useDashboardDeliveryI18n()
   const router = useRouter()
   const [isPending, startTransition] = React.useTransition()
   const [selectedStatus, setSelectedStatus] =
@@ -108,7 +108,7 @@ export function UpdateStatusDialog({
 
   const handleSubmit = () => {
     if (!selectedStatus) {
-      toast.error("Please select a status")
+      toast.error(dictionary?.selectError ?? "Please select a status")
       return
     }
 
@@ -121,11 +121,11 @@ export function UpdateStatusDialog({
         })
 
         if (result.success) {
-          toast.success("Status updated successfully")
+          toast.success(dictionary?.success ?? "Status updated successfully")
           onOpenChange(false)
           router.refresh()
         } else {
-          toast.error(result.error ?? "Failed to update status")
+          toast.error(result.error ?? dictionary?.error ?? "Failed to update status")
         }
       } catch (error) {
         toast.error(getErrorMessage(error))
@@ -137,16 +137,20 @@ export function UpdateStatusDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Update Delivery Status</DialogTitle>
+          <DialogTitle>{dictionary?.title ?? "Update Delivery Status"}</DialogTitle>
           <DialogDescription>
-            Update the status for tracking #
-            {deliveryOrder.trackingNumber || "N/A"}
+            {(dictionary?.description ??
+              "Update the status for tracking #{trackingNumber}")
+              .replace(
+                "{trackingNumber}",
+                deliveryOrder.trackingNumber || "N/A"
+              )}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label>Current Status</Label>
+            <Label>{dictionary?.currentStatus ?? "Current Status"}</Label>
             <DeliveryStatusBadge
               status={deliveryOrder.currentInternalStatus}
               size="lg"
@@ -154,7 +158,9 @@ export function UpdateStatusDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="new-status">New Status</Label>
+            <Label htmlFor="new-status">
+              {dictionary?.newStatus ?? "New Status"}
+            </Label>
             <Select
               value={selectedStatus ?? ""}
               onValueChange={(value) =>
@@ -162,13 +168,35 @@ export function UpdateStatusDialog({
               }
             >
               <SelectTrigger id="new-status" className="w-full">
-                <SelectValue placeholder="Select new status..." />
+                <SelectValue
+                  placeholder={
+                    dictionary?.selectPlaceholder ?? "Select new status..."
+                  }
+                />
               </SelectTrigger>
               <SelectContent className="max-h-80 min-w-[350px]">
                 {Object.entries(STATUS_GROUPS).map(([group, statuses]) => (
                   <SelectGroup key={group}>
                     <SelectLabel className="font-semibold text-xs uppercase tracking-wider text-muted-foreground">
-                      {group}
+                      {dictionary?.groups?.[
+                        group === "Initial Stages"
+                          ? "initialStages"
+                          : group === "In Transit"
+                            ? "inTransit"
+                            : group === "Active Delivery"
+                              ? "activeDelivery"
+                              : group === "Communication Issues"
+                                ? "communicationIssues"
+                                : group === "Team Follow-up"
+                                  ? "teamFollowUp"
+                                  : group === "Delivery Attempts"
+                                    ? "deliveryAttempts"
+                                    : group === "Terminal - Success"
+                                      ? "terminalSuccess"
+                                      : group === "Terminal - Failure"
+                                        ? "terminalFailure"
+                                        : "paymentFinance"
+                      ] ?? group}
                     </SelectLabel>
                     {statuses.map((status) => {
                       const config = DELIVERY_STATUS_CONFIG[status]
@@ -187,7 +215,13 @@ export function UpdateStatusDialog({
                               className="h-2.5 w-2.5 rounded-full flex-shrink-0"
                               style={{ backgroundColor: config.color }}
                             />
-                            <span className="truncate">{config.name}</span>
+                            <span className="truncate">
+                              {getLocalizedDeliveryStatusLabel(
+                                status,
+                                locale,
+                                deliveryDictionary
+                              )}
+                            </span>
                           </div>
                         </SelectItem>
                       )
@@ -199,10 +233,13 @@ export function UpdateStatusDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="notes">Notes (Optional)</Label>
+            <Label htmlFor="notes">{dictionary?.notes ?? "Notes (Optional)"}</Label>
             <Textarea
               id="notes"
-              placeholder="Add notes about this status change..."
+              placeholder={
+                dictionary?.notesPlaceholder ??
+                "Add notes about this status change..."
+              }
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
@@ -212,14 +249,14 @@ export function UpdateStatusDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {dictionary?.cancel ?? "Cancel"}
           </Button>
           <Button
             onClick={handleSubmit}
             disabled={!selectedStatus || isPending}
           >
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Update Status
+            {dictionary?.submit ?? "Update Status"}
           </Button>
         </DialogFooter>
       </DialogContent>

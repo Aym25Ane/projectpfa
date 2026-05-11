@@ -33,11 +33,13 @@ export interface SyncResultsData {
 interface SyncResultsDialogProps {
   results: SyncResultsData | null
   onClose: () => void
+  dictionary?: Record<string, string>
 }
 
 export function SyncResultsDialog({
   results,
   onClose,
+  dictionary,
 }: SyncResultsDialogProps) {
   if (!results) return null
 
@@ -52,12 +54,15 @@ export function SyncResultsDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <RefreshCw className="h-5 w-5" />
-            API Status Sync Results
+            {dictionary?.title ?? "API Status Sync Results"}
           </DialogTitle>
           <DialogDescription>
             {results.total != null && (
               <Badge variant="secondary" className="mr-1.5">
-                {results.total} polled
+                {(dictionary?.polled ?? "{count} polled").replace(
+                  "{count}",
+                  String(results.total)
+                )}
               </Badge>
             )}
             {results.updated > 0 && (
@@ -66,12 +71,18 @@ export function SyncResultsDialog({
                 className="mr-1.5 bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
               >
                 <Check className="mr-1 h-3 w-3" />
-                {results.updated} updated
+                {(dictionary?.updated ?? "{count} updated").replace(
+                  "{count}",
+                  String(results.updated)
+                )}
               </Badge>
             )}
             {results.unchanged > 0 && (
               <Badge variant="secondary" className="mr-1.5">
-                {results.unchanged} unchanged
+                {(dictionary?.unchanged ?? "{count} unchanged").replace(
+                  "{count}",
+                  String(results.unchanged)
+                )}
               </Badge>
             )}
             {results.failed > 0 && (
@@ -80,7 +91,10 @@ export function SyncResultsDialog({
                 className="bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
               >
                 <XCircle className="mr-1 h-3 w-3" />
-                {results.failed} failed
+                {(dictionary?.failed ?? "{count} failed").replace(
+                  "{count}",
+                  String(results.failed)
+                )}
               </Badge>
             )}
           </DialogDescription>
@@ -125,7 +139,10 @@ export function SyncResultsDialog({
                     </p>
                   ) : (
                     <p className="text-muted-foreground mt-0.5">
-                      Already {r.newStatus}
+                      {(dictionary?.already ?? "Already {status}").replace(
+                        "{status}",
+                        String(r.newStatus)
+                      )}
                       {r.externalStatus && ` (${r.externalStatus})`}
                     </p>
                   )}
@@ -136,7 +153,7 @@ export function SyncResultsDialog({
         </ScrollArea>
 
         <DialogFooter>
-          <Button onClick={onClose}>Close</Button>
+          <Button onClick={onClose}>{dictionary?.close ?? "Close"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

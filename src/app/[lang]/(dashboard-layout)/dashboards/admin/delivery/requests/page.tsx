@@ -1,16 +1,24 @@
 import * as React from "react"
 import { Users } from "lucide-react"
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 
 import { RequestsContent } from "./_components/requests-content"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
 
-export const metadata = {
-  title: "Delivery Requests",
-  description: "Manage delivery personnel requests",
+interface DeliveryRequestsPageProps {
+  params: Promise<{ lang: string }>
 }
 
-export default async function DeliveryRequestsPage() {
+export default async function DeliveryRequestsPage(
+  props: DeliveryRequestsPageProps
+) {
+  const { lang } = await props.params
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+  const t = dictionary.adminDashboard.delivery.requests
+
   return (
     <Shell className="gap-4">
       {/* Header */}
@@ -19,10 +27,8 @@ export default async function DeliveryRequestsPage() {
           <Users className="h-6 w-6 text-orange-500" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold">Delivery Requests</h1>
-          <p className="text-muted-foreground">
-            Review and approve delivery personnel requests
-          </p>
+          <h1 className="text-2xl font-bold">{t.title}</h1>
+          <p className="text-muted-foreground">{t.description}</p>
         </div>
       </div>
 
@@ -37,7 +43,7 @@ export default async function DeliveryRequestsPage() {
           />
         }
       >
-        <RequestsContent />
+        <RequestsContent dictionary={t} />
       </React.Suspense>
     </Shell>
   )

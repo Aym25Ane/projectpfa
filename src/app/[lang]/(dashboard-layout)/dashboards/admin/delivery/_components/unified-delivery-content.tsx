@@ -32,13 +32,7 @@ interface UnifiedDeliveryContentProps {
   /**
    * Optional dictionary for i18n - when provided by seller page, all UI strings are translated
    */
-  dictionary?: {
-    table?: { searchPlaceholder?: string }
-    columns?: Record<string, string>
-    types?: Record<string, string>
-    cells?: Record<string, string>
-    actionBar?: Record<string, string>
-  }
+  dictionary?: Record<string, any>
   /**
    * Optional category filter - if provided, will filter by category statuses
    */

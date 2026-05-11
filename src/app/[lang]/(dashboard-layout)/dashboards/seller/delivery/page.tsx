@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge"
 import { UnifiedDeliveryContent } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_components/unified-delivery-content"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
 import { Shell } from "@/components/shell"
+import { DashboardDeliveryI18nProvider } from "@/components/delivery/dashboard-delivery-i18n-provider"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
@@ -39,6 +40,10 @@ export default async function SellerDeliveryPage(
   const effectiveSellerId = await getEffectiveSellerId(session.user.id)
 
   return (
+    <DashboardDeliveryI18nProvider
+      locale={locale}
+      dictionary={dictionary.delivery}
+    >
     <Shell className="gap-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
@@ -91,11 +96,17 @@ export default async function SellerDeliveryPage(
             table: t.table,
             columns: t.columns,
             types: t.types,
-            cells: t.cells,
+            cells: {
+              ...t.cells,
+              selectAll: t.cells.selectAll,
+              selectRow: t.cells.selectRow,
+            },
             actionBar: t.actionBar,
+            statusLabels: dictionary.delivery.statusLabels,
           }}
         />
       </React.Suspense>
     </Shell>
+    </DashboardDeliveryI18nProvider>
   )
 }

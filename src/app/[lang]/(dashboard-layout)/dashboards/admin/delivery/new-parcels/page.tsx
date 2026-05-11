@@ -1,4 +1,6 @@
 import * as React from "react"
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 
 import { DeliveryListContent } from "../_components/delivery-list-content"
 import { DeliveryPageHeader } from "../_components/delivery-page-header"
@@ -8,15 +10,26 @@ import { Shell } from "@/components/shell"
 type SearchParams = Record<string, string | string[] | undefined>
 
 interface NewParcelsPageProps {
+  params: Promise<{ lang: string }>
   searchParams: Promise<SearchParams>
 }
 
 export default async function NewParcelsPage(props: NewParcelsPageProps) {
-  const searchParams = await props.searchParams
+  const [{ lang }, searchParams] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ])
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+  const t = dictionary.adminDashboard.delivery
 
   return (
     <Shell className="gap-4">
-      <DeliveryPageHeader category="new-parcels" />
+      <DeliveryPageHeader
+        category="new-parcels"
+        title={t.categories["new-parcels"].title}
+        description={t.categories["new-parcels"].description}
+      />
 
       <React.Suspense
         fallback={
@@ -40,6 +53,10 @@ export default async function NewParcelsPage(props: NewParcelsPageProps) {
         <DeliveryListContent
           searchParams={searchParams}
           category="new-parcels"
+          dictionary={{
+            table: t.legacyTable,
+            updateStatusDialog: t.updateStatusDialog,
+          }}
         />
       </React.Suspense>
     </Shell>

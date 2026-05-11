@@ -1,5 +1,7 @@
 import * as React from "react"
 import { Home, Truck } from "lucide-react"
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 
 import { Badge } from "@/components/ui/badge"
 import { SyncAllActiveButton } from "./_components/sync-all-active-button"
@@ -10,11 +12,18 @@ import { Shell } from "@/components/shell"
 type SearchParams = Record<string, string | string[] | undefined>
 
 interface DeliveryListPageProps {
+  params: Promise<{ lang: string }>
   searchParams: Promise<SearchParams>
 }
 
 export default async function DeliveryListPage(props: DeliveryListPageProps) {
-  const searchParams = await props.searchParams
+  const [{ lang }, searchParams] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ])
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+  const t = dictionary.adminDashboard.delivery
 
   return (
     <Shell className="gap-4">
@@ -25,21 +34,22 @@ export default async function DeliveryListPage(props: DeliveryListPageProps) {
             <Truck className="h-6 w-6 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold">All Deliveries</h1>
-            <p className="text-muted-foreground">
-              Unified view of internal and external deliveries
-            </p>
+            <h1 className="text-2xl font-bold">{t.page.title}</h1>
+            <p className="text-muted-foreground">{t.page.description}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <SyncAllActiveButton />
+          <SyncAllActiveButton
+            dictionary={t.page}
+            syncResultsDictionary={t.syncResults}
+          />
           <Badge variant="default" className="gap-1">
             <Home className="h-3 w-3" />
-            Internal
+            {t.page.internal}
           </Badge>
           <Badge variant="secondary" className="gap-1">
             <Truck className="h-3 w-3" />
-            External
+            {t.page.external}
           </Badge>
         </div>
       </div>
@@ -65,7 +75,20 @@ export default async function DeliveryListPage(props: DeliveryListPageProps) {
           />
         }
       >
-        <UnifiedDeliveryContent searchParams={searchParams} />
+        <UnifiedDeliveryContent
+          searchParams={searchParams}
+          dictionary={{
+            table: t.table,
+            columns: t.columns,
+            types: t.types,
+            cells: { ...t.cells, selectAll: t.cells.selectAll, selectRow: t.cells.selectRow },
+            actionBar: t.actionBar,
+            syncResults: t.syncResults,
+            assignDialog: t.assignDialog,
+            bulkStatusDialog: t.bulkStatusDialog,
+            statusLabels: dictionary.delivery.statusLabels,
+          }}
+        />
       </React.Suspense>
     </Shell>
   )

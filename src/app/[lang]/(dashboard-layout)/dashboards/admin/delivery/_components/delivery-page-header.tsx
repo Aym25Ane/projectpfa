@@ -59,12 +59,16 @@ interface DeliveryPageHeaderProps {
   category: DeliveryCategory
   className?: string
   children?: React.ReactNode
+  title?: string
+  description?: string
 }
 
 export function DeliveryPageHeader({
   category,
   className,
   children,
+  title,
+  description,
 }: DeliveryPageHeaderProps) {
   const config = DELIVERY_CATEGORIES[category]
   const Icon = CATEGORY_ICONS[category]
@@ -82,8 +86,10 @@ export function DeliveryPageHeader({
           <Icon className={cn("h-6 w-6", colors.icon)} />
         </div>
         <div>
-          <h1 className="text-2xl font-bold">{config.title}</h1>
-          <p className="text-muted-foreground">{config.description}</p>
+          <h1 className="text-2xl font-bold">{title ?? config.title}</h1>
+          <p className="text-muted-foreground">
+            {description ?? config.description}
+          </p>
         </div>
       </div>
       {children}

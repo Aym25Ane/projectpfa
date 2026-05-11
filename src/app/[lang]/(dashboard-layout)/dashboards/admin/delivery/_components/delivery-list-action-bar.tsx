@@ -5,6 +5,10 @@ import {
   createDeliveryNoteBL,
   syncDeliveryStatusesFromAPI,
 } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/_lib/delivery-actions"
+import {
+  formatDeliveryCopy,
+  getLocalizedDeliveryStatusLabel,
+} from "@/app/[lang]/(delivery-layout)/delivery/_lib/delivery-i18n"
 import { toast } from "sonner"
 import {
   AlertCircle,
@@ -20,6 +24,7 @@ import {
 import type { Table } from "@tanstack/react-table"
 import type { DeliveryOrderRow } from "./delivery-table-columns"
 
+import { useDashboardDeliveryI18n } from "@/components/delivery/dashboard-delivery-i18n-provider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -42,9 +47,16 @@ import { DataTableActionBar } from "@/components/data-table/data-table-action-ba
 
 interface DeliveryListActionBarProps {
   table: Table<DeliveryOrderRow>
+  dictionary?: Record<string, any>
 }
 
-export function DeliveryListActionBar({ table }: DeliveryListActionBarProps) {
+export function DeliveryListActionBar({
+  table,
+  dictionary,
+}: DeliveryListActionBarProps) {
+  const legacyCopy = dictionary?.legacyActionBar ?? {}
+  const syncResultsCopy = dictionary?.syncResults ?? {}
+  const { locale, dictionary: deliveryDictionary } = useDashboardDeliveryI18n()
   const rows = table.getFilteredSelectedRowModel().rows
   const [isPending, startTransition] = React.useTransition()
   const [isSyncing, startSyncTransition] = React.useTransition()
@@ -99,7 +111,7 @@ export function DeliveryListActionBar({ table }: DeliveryListActionBarProps) {
       })
 
       if (!result.success) {
-        toast.error(result.error ?? "Failed to sync statuses")
+        toast.error(result.error ?? legacyCopy.syncFailed ?? "Failed to sync statuses")
         return
       }
 
@@ -108,14 +120,41 @@ export function DeliveryListActionBar({ table }: DeliveryListActionBarProps) {
 
       if (updated > 0 && failed === 0) {
         toast.success(
-          `${updated} status(es) updated${unchanged > 0 ? `, ${unchanged} unchanged` : ""}`
+          unchanged > 0
+            ? formatDeliveryCopy(
+                legacyCopy.syncUpdatedWithUnchanged ??
+                  "{updated} status(es) updated, {unchanged} unchanged",
+                { updated, unchanged }
+              )
+            : formatDeliveryCopy(
+                legacyCopy.syncUpdated ?? "{updated} status(es) updated",
+                { updated }
+              )
         )
       } else if (updated > 0 && failed > 0) {
-        toast.warning(`${updated} updated, ${failed} failed — check details`)
+        toast.warning(
+          formatDeliveryCopy(
+            legacyCopy.syncUpdatedWithFailed ??
+              "{updated} updated, {failed} failed — check details",
+            { updated, failed }
+          )
+        )
       } else if (updated === 0 && unchanged > 0) {
-        toast.info(`All ${unchanged} status(es) already up to date`)
+        toast.info(
+          formatDeliveryCopy(
+            legacyCopy.syncAllUpToDate ??
+              "All {unchanged} status(es) already up to date",
+            { unchanged }
+          )
+        )
       } else {
-        toast.error(`${failed} order(s) failed — check details`)
+        toast.error(
+          formatDeliveryCopy(
+            legacyCopy.syncOrdersFailed ??
+              "{failed} order(s) failed — check details",
+            { failed }
+          )
+        )
       }
     })
   }
@@ -146,10 +185,18 @@ export function DeliveryListActionBar({ table }: DeliveryListActionBarProps) {
 
                   setLastBL({ ref: deliveryNoteRef, pdfUrls })
                   toast.success(
-                    `BL ${deliveryNoteRef} created with ${count} parcel(s)`,
+                    formatDeliveryCopy(
+                      legacyCopy.blCreated ??
+                        "BL {ref} created with {count} parcel(s)",
+                      {
+                        ref: deliveryNoteRef,
+                        count,
+                      }
+                    ),
                     {
                       action: {
-                        label: "Download PDF",
+                        label:
+                          legacyCopy.downloadPdf ?? "Download PDF",
                         onClick: () => window.open(pdfUrls.standard, "_blank"),
                       },
                       duration: 15000,
@@ -164,7 +211,7 @@ export function DeliveryListActionBar({ table }: DeliveryListActionBarProps) {
               ) : (
                 <FileText className="mr-2 size-4" />
               )}
-              Create BL
+              {legacyCopy.createBL ?? "Create BL"}
             </Button>
           </PermissionGate>
 
@@ -180,7 +227,7 @@ export function DeliveryListActionBar({ table }: DeliveryListActionBarProps) {
               ) : (
                 <RefreshCw className="mr-2 size-4" />
               )}
-              Sync Status
+              {legacyCopy.syncStatus ?? "Sync Status"}
             </Button>
           </PermissionGate>
 
@@ -190,7 +237,9 @@ export function DeliveryListActionBar({ table }: DeliveryListActionBarProps) {
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm" className="gap-1.5">
                     <FileText className="size-4" />
-                    BL: {lastBL.ref}
+                    {formatDeliveryCopy(legacyCopy.blRef ?? "BL: {ref}", {
+                      ref: lastBL.ref,
+                    })}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
@@ -201,7 +250,7 @@ export function DeliveryListActionBar({ table }: DeliveryListActionBarProps) {
                       rel="noopener noreferrer"
                     >
                       <Download className="mr-2 size-4" />
-                      Download PDF
+                      {legacyCopy.downloadPdf ?? "Download PDF"}
                       <ExternalLink className="ml-auto size-3" />
                     </a>
                   </DropdownMenuItem>
@@ -212,7 +261,7 @@ export function DeliveryListActionBar({ table }: DeliveryListActionBarProps) {
                       rel="noopener noreferrer"
                     >
                       <Download className="mr-2 size-4" />
-                      Labels A4
+                      {dictionary?.legacyColumns?.labelsA4 ?? "Labels A4"}
                       <ExternalLink className="ml-auto size-3" />
                     </a>
                   </DropdownMenuItem>
@@ -223,7 +272,7 @@ export function DeliveryListActionBar({ table }: DeliveryListActionBarProps) {
                       rel="noopener noreferrer"
                     >
                       <Download className="mr-2 size-4" />
-                      Labels 10x10cm
+                      {dictionary?.legacyColumns?.labels10x10 ?? "Labels 10x10cm"}
                       <ExternalLink className="ml-auto size-3" />
                     </a>
                   </DropdownMenuItem>
@@ -234,12 +283,20 @@ export function DeliveryListActionBar({ table }: DeliveryListActionBarProps) {
         </div>
 
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span>{rows.length} parcel(s) selected</span>
+          <span>
+            {formatDeliveryCopy(
+              legacyCopy.selectionSummary ?? "{count} parcel(s) selected",
+              { count: rows.length }
+            )}
+          </span>
           {!canCreateBL && rows.length > 0 && (
             <span className="text-destructive">
-              {!allNewParcel && "• Only NEW_PARCEL status allowed "}
-              {hasExistingBL && "• Some already have BL "}
-              {!sameCompany && "• Mixed companies "}
+              {!allNewParcel &&
+                `• ${legacyCopy.onlyNewParcel ?? "Only NEW_PARCEL status allowed"} `}
+              {hasExistingBL &&
+                `• ${legacyCopy.alreadyHasBL ?? "Some already have BL"} `}
+              {!sameCompany &&
+                `• ${legacyCopy.mixedCompanies ?? "Mixed companies"} `}
             </span>
           )}
         </div>
@@ -249,6 +306,10 @@ export function DeliveryListActionBar({ table }: DeliveryListActionBarProps) {
       <SyncResultsDialog
         results={syncResults}
         onClose={() => setSyncResults(null)}
+        title={syncResultsCopy.title ?? legacyCopy.syncDialogTitle}
+        dictionary={syncResultsCopy}
+        locale={locale}
+        deliveryDictionary={deliveryDictionary}
       />
     </>
   )
@@ -259,6 +320,10 @@ export function DeliveryListActionBar({ table }: DeliveryListActionBarProps) {
 function SyncResultsDialog({
   results,
   onClose,
+  title,
+  dictionary,
+  locale,
+  deliveryDictionary,
 }: {
   results: {
     updated: number
@@ -275,6 +340,12 @@ function SyncResultsDialog({
     }>
   } | null
   onClose: () => void
+  title?: string
+  dictionary?: Record<string, any>
+  locale: string
+  deliveryDictionary: NonNullable<
+    ReturnType<typeof useDashboardDeliveryI18n>["dictionary"]
+  >
 }) {
   if (!results) return null
 
@@ -289,7 +360,7 @@ function SyncResultsDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <RefreshCw className="h-5 w-5" />
-            API Status Sync Results
+            {title ?? "API Status Sync Results"}
           </DialogTitle>
           <DialogDescription>
             {results.updated > 0 && (
@@ -298,12 +369,18 @@ function SyncResultsDialog({
                 className="mr-1.5 bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
               >
                 <Check className="mr-1 h-3 w-3" />
-                {results.updated} updated
+                {formatDeliveryCopy(
+                  dictionary?.updated ?? "{count} updated",
+                  { count: results.updated }
+                )}
               </Badge>
             )}
             {results.unchanged > 0 && (
               <Badge variant="secondary" className="mr-1.5">
-                {results.unchanged} unchanged
+                {formatDeliveryCopy(
+                  dictionary?.unchanged ?? "{count} unchanged",
+                  { count: results.unchanged }
+                )}
               </Badge>
             )}
             {results.failed > 0 && (
@@ -312,7 +389,9 @@ function SyncResultsDialog({
                 className="bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
               >
                 <XCircle className="mr-1 h-3 w-3" />
-                {results.failed} failed
+                {formatDeliveryCopy(dictionary?.failed ?? "{count} failed", {
+                  count: results.failed,
+                })}
               </Badge>
             )}
           </DialogDescription>
@@ -348,7 +427,21 @@ function SyncResultsDialog({
                     </p>
                   ) : r.previousStatus !== r.newStatus ? (
                     <p className="text-green-700 dark:text-green-400 mt-0.5">
-                      {r.previousStatus} → {r.newStatus}
+                      {r.previousStatus
+                        ? getLocalizedDeliveryStatusLabel(
+                            r.previousStatus,
+                            locale,
+                            deliveryDictionary
+                          )
+                        : "—"}{" "}
+                      →{" "}
+                      {r.newStatus
+                        ? getLocalizedDeliveryStatusLabel(
+                            r.newStatus,
+                            locale,
+                            deliveryDictionary
+                          )
+                        : "—"}
                       {r.externalStatus && (
                         <span className="text-muted-foreground ml-1">
                           ({r.externalStatus})
@@ -357,7 +450,18 @@ function SyncResultsDialog({
                     </p>
                   ) : (
                     <p className="text-muted-foreground mt-0.5">
-                      Already {r.newStatus}
+                      {formatDeliveryCopy(
+                        dictionary?.already ?? "Already {status}",
+                        {
+                          status: r.newStatus
+                            ? getLocalizedDeliveryStatusLabel(
+                                r.newStatus,
+                                locale,
+                                deliveryDictionary
+                              )
+                            : "—",
+                        }
+                      )}
                       {r.externalStatus && ` (${r.externalStatus})`}
                     </p>
                   )}
@@ -368,7 +472,7 @@ function SyncResultsDialog({
         </ScrollArea>
 
         <DialogFooter>
-          <Button onClick={onClose}>Close</Button>
+          <Button onClick={onClose}>{dictionary?.close ?? "Close"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { Package } from "lucide-react"
 
 import { resolveLocaleParam } from "@/lib/locale"
+import { getDictionary } from "@/lib/get-dictionary"
 
 import { UnifiedDeliveryContent } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery/_components/unified-delivery-content"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
@@ -24,6 +25,8 @@ export default async function WarehouseNewParcelsPage(
     props.searchParams,
   ])
   const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+  const t = dictionary.warehouseDashboard.delivery
 
   const warehouseId = await getCurrentUserWarehouseId()
 
@@ -39,9 +42,11 @@ export default async function WarehouseNewParcelsPage(
           <Package className="h-6 w-6 text-amber-600" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold">New Parcels</h1>
+          <h1 className="text-2xl font-bold">
+            {t.categories["new-parcels"].title}
+          </h1>
           <p className="text-muted-foreground">
-            Parcels waiting for pickup or processing
+            {t.categories["new-parcels"].description}
           </p>
         </div>
       </div>
@@ -71,6 +76,21 @@ export default async function WarehouseNewParcelsPage(
           searchParams={searchParams}
           category="new-parcels"
           scopedWarehouseId={warehouseId}
+          dictionary={{
+            table: t.table,
+            columns: t.columns,
+            types: t.types,
+            cells: {
+              ...t.cells,
+              selectAll: t.cells.selectAll,
+              selectRow: t.cells.selectRow,
+            },
+            actionBar: t.actionBar,
+            syncResults: t.syncResults,
+            assignDialog: t.assignDialog,
+            bulkStatusDialog: t.bulkStatusDialog,
+            statusLabels: dictionary.delivery.statusLabels,
+          }}
         />
       </React.Suspense>
     </Shell>

@@ -7,8 +7,10 @@ import path from "node:path"
 import type enAuth from "@/data/dictionaries/en/auth.json"
 import type enCommon from "@/data/dictionaries/en/common.json"
 import type enAdmin from "@/data/dictionaries/en/dashboards/admin.json"
+import type enAdminDelivery from "@/data/dictionaries/en/dashboards/admin-delivery.json"
 import type enSeller from "@/data/dictionaries/en/dashboards/seller.json"
 import type enWarehouse from "@/data/dictionaries/en/dashboards/warehouse.json"
+import type enWarehouseDelivery from "@/data/dictionaries/en/dashboards/warehouse-delivery.json"
 import type enEmails from "@/data/dictionaries/en/emails.json"
 import type enDelivery from "@/data/dictionaries/en/delivery.json"
 import type enDeliveryExtra from "@/data/dictionaries/en/delivery-extra.json"
@@ -19,7 +21,9 @@ type DictionaryObject = Record<string, unknown>
 type DictionaryType = typeof enCommon &
   typeof enSeller &
   typeof enAdmin &
+  typeof enAdminDelivery &
   typeof enWarehouse &
+  typeof enWarehouseDelivery &
   typeof enAuth &
   typeof enEmails &
   typeof enDelivery &

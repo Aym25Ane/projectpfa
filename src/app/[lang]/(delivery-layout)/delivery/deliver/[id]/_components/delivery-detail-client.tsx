@@ -79,11 +79,6 @@ interface DeliveryDetailClientProps {
   deliveryId: string
 }
 
-const PICKUP_STATUSES: InternalDeliveryStatus[] = [
-  "NEW_PARCEL",
-  "WAITING_PICKUP",
-  "PRE_PICKED_UP",
-]
 const IN_TRANSIT_STATUSES: InternalDeliveryStatus[] = [
   "PICKED_UP",
   ...DELIVERY_STATUS_GROUPS.IN_TRANSIT,
@@ -115,7 +110,6 @@ const COMPLETION_STATUS_SET = new Set<InternalDeliveryStatus>([
 ])
 const MANUAL_STATUS_OPTIONS = Array.from(
   new Set<InternalDeliveryStatus>([
-    ...PICKUP_STATUSES,
     ...IN_TRANSIT_STATUSES,
     ...DELIVERY_STATUS_GROUPS.ACTIVE_DELIVERY,
     ...DELIVERY_STATUS_GROUPS.COMMUNICATION_ISSUES,
@@ -123,12 +117,6 @@ const MANUAL_STATUS_OPTIONS = Array.from(
     ...DELIVERY_STATUS_GROUPS.DELIVERY_ATTEMPTS,
   ])
 ).filter((status) => !TERMINAL_STATUS_SET.has(status))
-
-const BLOCKED_MANUAL_TARGET_STATUSES = new Set<InternalDeliveryStatus>([
-  "NEW_PARCEL",
-  "WAITING_PICKUP",
-  "PRE_PICKED_UP",
-])
 
 export function DeliveryDetailClient({
   locale,
@@ -285,12 +273,7 @@ export function DeliveryDetailClient({
   const deliveryStatus = delivery?.status as InternalDeliveryStatus | undefined
 
   const manualStatusOptions = React.useMemo(
-    () =>
-      MANUAL_STATUS_OPTIONS.filter(
-        (status) =>
-          status !== deliveryStatus &&
-          !BLOCKED_MANUAL_TARGET_STATUSES.has(status)
-      ),
+    () => MANUAL_STATUS_OPTIONS.filter((status) => status !== deliveryStatus),
     [deliveryStatus]
   )
 

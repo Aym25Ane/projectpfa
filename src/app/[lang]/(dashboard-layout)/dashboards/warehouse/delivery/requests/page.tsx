@@ -2,6 +2,7 @@ import * as React from "react"
 import { redirect } from "next/navigation"
 import { Users } from "lucide-react"
 
+import { getDictionary } from "@/lib/get-dictionary"
 import { resolveLocaleParam } from "@/lib/locale"
 
 import { WarehouseRequestsContent } from "./_components/warehouse-requests-content"
@@ -18,6 +19,8 @@ export default async function WarehouseDeliveryRequestsPage(
 ) {
   const { lang } = await props.params
   const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+  const t = dictionary.warehouseDashboard.delivery.requests
 
   const warehouseId = await getCurrentUserWarehouseId()
 
@@ -33,10 +36,8 @@ export default async function WarehouseDeliveryRequestsPage(
           <Users className="h-6 w-6 text-orange-500" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold">Delivery Requests</h1>
-          <p className="text-muted-foreground">
-            Review and approve delivery personnel requests for your warehouse
-          </p>
+          <h1 className="text-2xl font-bold">{t.title}</h1>
+          <p className="text-muted-foreground">{t.description}</p>
         </div>
       </div>
 
@@ -51,7 +52,7 @@ export default async function WarehouseDeliveryRequestsPage(
           />
         }
       >
-        <WarehouseRequestsContent warehouseId={warehouseId} />
+        <WarehouseRequestsContent warehouseId={warehouseId} dictionary={t} />
       </React.Suspense>
     </Shell>
   )
