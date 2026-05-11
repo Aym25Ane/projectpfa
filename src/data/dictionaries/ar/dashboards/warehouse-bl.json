@@ -1,0 +1,96 @@
+{
+  "warehouseDashboard": {
+    "bl": {
+      "page": {
+        "title": "وصلات التسليم",
+        "description": "عرض وإدارة وصلات التسليم الخاصة بمستودعك",
+        "addButton": "إضافة BL جديد"
+      },
+      "addPage": {
+        "title": "إضافة BL جديد",
+        "description": "إنشاء وصل تسليم جديد للطرود الجاهزة للاستلام"
+      },
+      "list": {
+        "searchPlaceholder": "ابحث برقم BL أو رقم الطلب...",
+        "typeLabel": "النوع",
+        "typePlaceholder": "اختر النوع",
+        "all": "كل BL ({count})",
+        "external": "خارجي ({count})",
+        "internal": "داخلي ({count})",
+        "noResultsTitle": "لا توجد BL",
+        "noResultsDescription": "لم يتم إنشاء أي وصل تسليم بعد.",
+        "showing": "عرض {from}-{to} من أصل {total} BL",
+        "pageStatus": "الصفحة {page} من {totalPages}",
+        "headers": {
+          "reference": "مرجع BL",
+          "type": "النوع",
+          "source": "المصدر",
+          "parcels": "الطرود",
+          "totalCod": "إجمالي COD",
+          "created": "تاريخ الإنشاء",
+          "actions": "الإجراءات",
+          "tracking": "التتبع / التوصيل #",
+          "order": "الطلب",
+          "recipient": "المستلم",
+          "city": "المدينة",
+          "status": "الحالة",
+          "cod": "COD"
+        },
+        "download": "تنزيل",
+        "downloadOptions": "خيارات التنزيل",
+        "standardPdf": "PDF قياسي (BL)",
+        "labelsA4": "ملصقات A4",
+        "labels10x10": "ملصقات 10x10سم",
+        "parcelsInBl": "الطرود داخل هذا BL ({count})",
+        "previous": "السابق",
+        "next": "التالي",
+        "unknown": "غير معروف",
+        "internalBadge": "داخلي",
+        "externalBadge": "خارجي"
+      },
+      "add": {
+        "title": "طرود جديدة جاهزة للـ BL",
+        "external": "خارجي",
+        "internal": "داخلي",
+        "noneReady": "لا توجد طرود جديدة متاحة لإنشاء BL",
+        "readySingle": "طرد جاهز للإضافة إلى وصل تسليم",
+        "readyPlural": "طرود جاهزة للإضافة إلى وصل تسليم",
+        "addButton": "إضافة BL جديد",
+        "successTitle": "تم إنشاء {type}BL بنجاح",
+        "successDescription": "تم إنشاء وصل التسليم {ref} مع {count} طرد.",
+        "successTypeInternal": "داخلي ",
+        "downloadOptions": "خيارات التنزيل:",
+        "standardPdf": "PDF قياسي",
+        "labelsA4": "ملصقات A4",
+        "labels10x10": "ملصقات 10x10سم",
+        "done": "تم",
+        "selectionTitle": "اختر الطرود للـ BL",
+        "selectionDescription": "اختر بين طرود التوصيل الخارجي أو الداخلي",
+        "back": "رجوع",
+        "selectedSummary": "{selected} من {total} طرد محدد",
+        "createExternal": "إنشاء BL خارجي ({count})",
+        "createInternal": "إنشاء BL داخلي ({count})",
+        "createFailed": "فشل إنشاء BL",
+        "createInternalFailed": "فشل إنشاء BL الداخلي",
+        "createSuccess": "تم إنشاء BL {ref} بنجاح مع {count} طرد",
+        "createInternalSuccess": "تم إنشاء BL الداخلي {ref} بنجاح مع {count} طرد",
+        "mixedCompanies": "الطرود المحددة تنتمي إلى شركات توصيل مختلفة. يرجى اختيار طرود من نفس الشركة.",
+        "selectAll": "تحديد الكل",
+        "selectParcel": "تحديد {value}",
+        "driverInternal": "داخلي",
+        "table": {
+          "tracking": "التتبع",
+          "deliveryNumber": "التوصيل #",
+          "order": "الطلب",
+          "recipient": "المستلم",
+          "city": "المدينة",
+          "company": "الشركة",
+          "driver": "السائق",
+          "cod": "مبلغ COD",
+          "emptyExternal": "لا توجد طرود خارجية متاحة للـ BL",
+          "emptyInternal": "لا توجد طرود داخلية متاحة للـ BL"
+        }
+      }
+    }
+  }
+}

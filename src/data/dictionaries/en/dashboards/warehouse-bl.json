@@ -1,0 +1,96 @@
+{
+  "warehouseDashboard": {
+    "bl": {
+      "page": {
+        "title": "Bon de Livraison",
+        "description": "View and manage Bon de Livraison documents for your warehouse",
+        "addButton": "Add New BL"
+      },
+      "addPage": {
+        "title": "Add New BL",
+        "description": "Create a new Bon de Livraison for parcels ready for pickup"
+      },
+      "list": {
+        "searchPlaceholder": "Search by BL reference, order number...",
+        "typeLabel": "Type",
+        "typePlaceholder": "Select type",
+        "all": "All BLs ({count})",
+        "external": "External ({count})",
+        "internal": "Internal ({count})",
+        "noResultsTitle": "No BLs found",
+        "noResultsDescription": "No Bon de Livraison has been created yet.",
+        "showing": "Showing {from}-{to} of {total} BLs",
+        "pageStatus": "Page {page} of {totalPages}",
+        "headers": {
+          "reference": "BL Reference",
+          "type": "Type",
+          "source": "Source",
+          "parcels": "Parcels",
+          "totalCod": "Total COD",
+          "created": "Created",
+          "actions": "Actions",
+          "tracking": "Tracking / Delivery #",
+          "order": "Order",
+          "recipient": "Recipient",
+          "city": "City",
+          "status": "Status",
+          "cod": "COD"
+        },
+        "download": "Download",
+        "downloadOptions": "Download Options",
+        "standardPdf": "Standard PDF (BL)",
+        "labelsA4": "Labels A4",
+        "labels10x10": "Labels 10x10cm",
+        "parcelsInBl": "Parcels in this BL ({count})",
+        "previous": "Previous",
+        "next": "Next",
+        "unknown": "Unknown",
+        "internalBadge": "Internal",
+        "externalBadge": "External"
+      },
+      "add": {
+        "title": "New Parcels Ready for BL",
+        "external": "External",
+        "internal": "Internal",
+        "noneReady": "No new parcels available for BL creation",
+        "readySingle": "parcel ready to be added to a Bon de Livraison",
+        "readyPlural": "parcels ready to be added to a Bon de Livraison",
+        "addButton": "Add New BL",
+        "successTitle": "{type}BL Created Successfully",
+        "successDescription": "Bon de Livraison {ref} has been created with {count} parcel(s).",
+        "successTypeInternal": "Internal ",
+        "downloadOptions": "Download Options:",
+        "standardPdf": "Standard PDF",
+        "labelsA4": "Labels A4",
+        "labels10x10": "Labels 10x10cm",
+        "done": "Done",
+        "selectionTitle": "Select Parcels for BL",
+        "selectionDescription": "Choose between external or internal delivery parcels",
+        "back": "Back",
+        "selectedSummary": "{selected} of {total} parcel(s) selected",
+        "createExternal": "Create External BL ({count})",
+        "createInternal": "Create Internal BL ({count})",
+        "createFailed": "Failed to create BL",
+        "createInternalFailed": "Failed to create internal BL",
+        "createSuccess": "BL {ref} created successfully with {count} parcel(s)",
+        "createInternalSuccess": "Internal BL {ref} created successfully with {count} parcel(s)",
+        "mixedCompanies": "Selected parcels belong to different delivery companies. Please select parcels from the same company.",
+        "selectAll": "Select all",
+        "selectParcel": "Select {value}",
+        "driverInternal": "Internal",
+        "table": {
+          "tracking": "Tracking",
+          "deliveryNumber": "Delivery #",
+          "order": "Order",
+          "recipient": "Recipient",
+          "city": "City",
+          "company": "Company",
+          "driver": "Driver",
+          "cod": "COD Amount",
+          "emptyExternal": "No external parcels available for BL",
+          "emptyInternal": "No internal parcels available for BL"
+        }
+      }
+    }
+  }
+}

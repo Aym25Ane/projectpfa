@@ -3,6 +3,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Plus } from "lucide-react"
 
+import { getDictionary } from "@/lib/get-dictionary"
 import { resolveLocaleParam } from "@/lib/locale"
 
 import { Button } from "@/components/ui/button"
@@ -29,6 +30,8 @@ export default async function WarehouseBLListPage(
     props.searchParams,
   ])
   const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+  const t = dictionary.warehouseDashboard.bl
 
   const warehouseId = await getCurrentUserWarehouseId()
 
@@ -40,18 +43,14 @@ export default async function WarehouseBLListPage(
     <Shell className="gap-4">
       <div className="flex items-center justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">
-            Bon de Livraison
-          </h1>
-          <p className="text-muted-foreground">
-            View and manage Bon de Livraison documents for your warehouse
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight">{t.page.title}</h1>
+          <p className="text-muted-foreground">{t.page.description}</p>
         </div>
         <PermissionGate permission="bl:manage">
           <Button asChild>
             <Link href="./bl/add">
               <Plus className="mr-2 h-4 w-4" />
-              Add New BL
+              {t.page.addButton}
             </Link>
           </Button>
         </PermissionGate>
@@ -78,6 +77,9 @@ export default async function WarehouseBLListPage(
         <WarehouseUnifiedBLListContent
           searchParams={searchParams}
           warehouseId={warehouseId}
+          locale={locale}
+          dictionary={t.list}
+          deliveryDictionary={dictionary.delivery}
         />
       </React.Suspense>
     </Shell>

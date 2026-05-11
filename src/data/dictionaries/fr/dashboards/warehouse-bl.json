@@ -1,0 +1,96 @@
+{
+  "warehouseDashboard": {
+    "bl": {
+      "page": {
+        "title": "Bon de Livraison",
+        "description": "Consultez et gérez les bons de livraison de votre entrepôt",
+        "addButton": "Ajouter un nouveau BL"
+      },
+      "addPage": {
+        "title": "Ajouter un nouveau BL",
+        "description": "Créer un nouveau bon de livraison pour les colis prêts au ramassage"
+      },
+      "list": {
+        "searchPlaceholder": "Rechercher par référence BL, numéro de commande...",
+        "typeLabel": "Type",
+        "typePlaceholder": "Sélectionner un type",
+        "all": "Tous les BL ({count})",
+        "external": "Externe ({count})",
+        "internal": "Interne ({count})",
+        "noResultsTitle": "Aucun BL trouvé",
+        "noResultsDescription": "Aucun bon de livraison n'a encore été créé.",
+        "showing": "Affichage de {from} à {to} sur {total} BL",
+        "pageStatus": "Page {page} sur {totalPages}",
+        "headers": {
+          "reference": "Référence BL",
+          "type": "Type",
+          "source": "Source",
+          "parcels": "Colis",
+          "totalCod": "COD total",
+          "created": "Créé",
+          "actions": "Actions",
+          "tracking": "Suivi / Livraison #",
+          "order": "Commande",
+          "recipient": "Destinataire",
+          "city": "Ville",
+          "status": "Statut",
+          "cod": "COD"
+        },
+        "download": "Télécharger",
+        "downloadOptions": "Options de téléchargement",
+        "standardPdf": "PDF standard (BL)",
+        "labelsA4": "Étiquettes A4",
+        "labels10x10": "Étiquettes 10x10cm",
+        "parcelsInBl": "Colis dans ce BL ({count})",
+        "previous": "Précédent",
+        "next": "Suivant",
+        "unknown": "Inconnu",
+        "internalBadge": "Interne",
+        "externalBadge": "Externe"
+      },
+      "add": {
+        "title": "Nouveaux colis prêts pour BL",
+        "external": "Externe",
+        "internal": "Interne",
+        "noneReady": "Aucun nouveau colis disponible pour la création d'un BL",
+        "readySingle": "colis prêt à être ajouté à un bon de livraison",
+        "readyPlural": "colis prêts à être ajoutés à un bon de livraison",
+        "addButton": "Ajouter un nouveau BL",
+        "successTitle": "{type}BL créé avec succès",
+        "successDescription": "Le bon de livraison {ref} a été créé avec {count} colis.",
+        "successTypeInternal": "Interne ",
+        "downloadOptions": "Options de téléchargement :",
+        "standardPdf": "PDF standard",
+        "labelsA4": "Étiquettes A4",
+        "labels10x10": "Étiquettes 10x10cm",
+        "done": "Terminé",
+        "selectionTitle": "Sélectionner les colis pour le BL",
+        "selectionDescription": "Choisissez entre les colis de livraison externe ou interne",
+        "back": "Retour",
+        "selectedSummary": "{selected} sur {total} colis sélectionné(s)",
+        "createExternal": "Créer un BL externe ({count})",
+        "createInternal": "Créer un BL interne ({count})",
+        "createFailed": "Échec de la création du BL",
+        "createInternalFailed": "Échec de la création du BL interne",
+        "createSuccess": "Le BL {ref} a été créé avec succès avec {count} colis",
+        "createInternalSuccess": "Le BL interne {ref} a été créé avec succès avec {count} colis",
+        "mixedCompanies": "Les colis sélectionnés appartiennent à différentes sociétés de livraison. Veuillez sélectionner des colis de la même société.",
+        "selectAll": "Tout sélectionner",
+        "selectParcel": "Sélectionner {value}",
+        "driverInternal": "Interne",
+        "table": {
+          "tracking": "Suivi",
+          "deliveryNumber": "Livraison #",
+          "order": "Commande",
+          "recipient": "Destinataire",
+          "city": "Ville",
+          "company": "Société",
+          "driver": "Livreur",
+          "cod": "Montant COD",
+          "emptyExternal": "Aucun colis externe disponible pour le BL",
+          "emptyInternal": "Aucun colis interne disponible pour le BL"
+        }
+      }
+    }
+  }
+}

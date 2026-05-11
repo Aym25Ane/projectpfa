@@ -3,13 +3,21 @@ import * as React from "react"
 import { getInternalBLList } from "../_lib/internal-bl-actions"
 import { getBLList } from "../_lib/queries"
 import { UnifiedBLListTable } from "./unified-bl-list-table"
+import type { DictionaryType } from "@/lib/get-dictionary"
+import type { LocaleType } from "@/types"
 
 interface UnifiedBLListContentProps {
   searchParams: Record<string, string | string[] | undefined>
+  locale: LocaleType
+  dictionary: Record<string, any>
+  deliveryDictionary: DictionaryType["delivery"]
 }
 
 export async function UnifiedBLListContent({
   searchParams,
+  locale,
+  dictionary,
+  deliveryDictionary,
 }: UnifiedBLListContentProps) {
   const page = Number(searchParams.page) || 1
   const pageSize = Number(searchParams.perPage) || 20
@@ -56,7 +64,7 @@ export async function UnifiedBLListContent({
     ...externalData.data.map((bl) => ({
       ref: bl.ref,
       type: "external" as const,
-      company: bl.company?.name || "Unknown",
+      company: bl.company?.name || (dictionary.unknown ?? "Unknown"),
       warehouse: null as string | null,
       parcelCount: bl.parcelCount,
       totalCodAmount: bl.totalCodAmount,
@@ -77,7 +85,7 @@ export async function UnifiedBLListContent({
       ref: bl.ref,
       type: "internal" as const,
       company: null as string | null,
-      warehouse: bl.warehouse?.name || "Unknown",
+      warehouse: bl.warehouse?.name || (dictionary.unknown ?? "Unknown"),
       parcelCount: bl.parcelCount,
       totalCodAmount: bl.totalCodAmount,
       createdAt: bl.createdAt,
@@ -86,7 +94,7 @@ export async function UnifiedBLListContent({
         id: p.id,
         trackingNumber: p.deliveryNumber,
         orderNumber: p.order?.orderNumber || "",
-        recipientName: p.order?.customer?.name || "Unknown",
+        recipientName: p.order?.customer?.name || (dictionary.unknown ?? "Unknown"),
         recipientCity: p.recipientCity,
         codAmount: p.codAmount || 0,
         status: p.status,
@@ -115,6 +123,9 @@ export async function UnifiedBLListContent({
       externalCount={externalData.total}
       internalCount={internalData.total}
       currentType={type}
+      locale={locale}
+      dictionary={dictionary}
+      deliveryDictionary={deliveryDictionary}
     />
   )
 }

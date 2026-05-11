@@ -1,5 +1,21 @@
 # LLM Wiki Log
 
+## [2026-05-11] feat | Localize admin and warehouse BL pages
+
+- Added dedicated BL dictionary slices for admin and warehouse dashboards and extended the merged dictionary typing in `src/lib/get-dictionary.ts`.
+- Localized the active BL list and BL creation routes for admin and warehouse, including headers, filters, empty states, pagination, download menus, selection summaries, validation messages, success dialogs, and BL action buttons.
+- Reused delivery status dictionary labels inside unified BL parcel tables so BL row statuses no longer render as raw enum text.
+- Canonical code paths:
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/bl/page.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/bl/add/page.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/bl/_components/unified-bl-list-table.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/admin/bl/_components/unified-add-bl-content.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/warehouse/bl/page.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/warehouse/bl/add/page.tsx`
+  - `src/app/[lang]/(dashboard-layout)/dashboards/warehouse/bl/_components/warehouse-unified-add-bl-content.tsx`
+  - `src/data/dictionaries/{en,fr,ar}/dashboards/admin-bl.json`
+  - `src/data/dictionaries/{en,fr,ar}/dashboards/warehouse-bl.json`
+
 ## [2026-05-11] fix | Finish delivery dashboard localization sweep and remove NEW_PARCEL from manual admin edits
 
 - Removed `NEW_PARCEL` from the legacy admin delivery status-update dialog so dashboard manual edits cannot send an existing delivery back to parcel creation.

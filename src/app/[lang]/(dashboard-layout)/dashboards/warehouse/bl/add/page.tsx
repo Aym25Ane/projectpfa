@@ -1,6 +1,7 @@
 import * as React from "react"
 import { redirect } from "next/navigation"
 
+import { getDictionary } from "@/lib/get-dictionary"
 import { resolveLocaleParam } from "@/lib/locale"
 
 import { Card } from "@/components/ui/card"
@@ -21,7 +22,13 @@ interface WarehouseAddBLPageProps {
   params: Promise<{ lang: string }>
 }
 
-async function AddBLPageContent({ warehouseId }: { warehouseId: number }) {
+async function AddBLPageContent({
+  warehouseId,
+  dictionary,
+}: {
+  warehouseId: number
+  dictionary: Record<string, any>
+}) {
   const [
     externalNewParcelCount,
     externalParcels,
@@ -41,6 +48,7 @@ async function AddBLPageContent({ warehouseId }: { warehouseId: number }) {
       externalParcels={externalParcels}
       internalNewParcelCount={internalNewParcelCount}
       internalParcels={internalParcels}
+      dictionary={dictionary}
     />
   )
 }
@@ -50,6 +58,8 @@ export default async function WarehouseAddBLPage(
 ) {
   const { lang } = await props.params
   const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+  const t = dictionary.warehouseDashboard.bl
 
   const warehouseId = await getCurrentUserWarehouseId()
 
@@ -60,10 +70,8 @@ export default async function WarehouseAddBLPage(
   return (
     <Shell className="gap-4">
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Add New BL</h1>
-        <p className="text-muted-foreground">
-          Create a new Bon de Livraison for parcels ready for pickup
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight">{t.addPage.title}</h1>
+        <p className="text-muted-foreground">{t.addPage.description}</p>
       </div>
 
       <React.Suspense
@@ -80,7 +88,7 @@ export default async function WarehouseAddBLPage(
           </div>
         }
       >
-        <AddBLPageContent warehouseId={warehouseId} />
+        <AddBLPageContent warehouseId={warehouseId} dictionary={t.add} />
       </React.Suspense>
     </Shell>
   )

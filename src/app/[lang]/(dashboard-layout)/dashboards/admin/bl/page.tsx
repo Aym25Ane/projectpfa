@@ -2,6 +2,8 @@ import * as React from "react"
 import Link from "next/link"
 import { Plus } from "lucide-react"
 
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 import { Button } from "@/components/ui/button"
 import { UnifiedBLListContent } from "./_components/unified-bl-list-content"
 import { DataTableSkeleton } from "@/components/data-table/data-table-skeleton"
@@ -12,27 +14,32 @@ export const dynamic = "force-dynamic"
 type SearchParams = Record<string, string | string[] | undefined>
 
 interface BLListPageProps {
+  params: Promise<{ lang: string }>
   searchParams: Promise<SearchParams>
 }
 
 export default async function BLListPage(props: BLListPageProps) {
-  const searchParams = await props.searchParams
+  const [{ lang }, searchParams] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ])
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+  const t = dictionary.adminDashboard.bl
 
   return (
     <Shell className="gap-4">
       <div className="flex items-center justify-between">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">
-            Bon de Livraison
-          </h1>
+          <h1 className="text-2xl font-bold tracking-tight">{t.page.title}</h1>
           <p className="text-muted-foreground">
-            View and manage all Bon de Livraison documents (External & Internal)
+            {t.page.description}
           </p>
         </div>
         <Button asChild>
           <Link href="./bl/add">
             <Plus className="mr-2 h-4 w-4" />
-            Add New BL
+            {t.page.addButton}
           </Link>
         </Button>
       </div>
@@ -56,7 +63,12 @@ export default async function BLListPage(props: BLListPageProps) {
           />
         }
       >
-        <UnifiedBLListContent searchParams={searchParams} />
+        <UnifiedBLListContent
+          searchParams={searchParams}
+          locale={locale}
+          dictionary={t.list}
+          deliveryDictionary={dictionary.delivery}
+        />
       </React.Suspense>
     </Shell>
   )

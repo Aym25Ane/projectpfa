@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { format } from "date-fns"
 import {
   Building2,
   ChevronDown,
@@ -16,7 +15,10 @@ import {
   X,
 } from "lucide-react"
 
+import { formatDeliveryCopy, formatDeliveryDate, getLocalizedDeliveryStatusLabel } from "@/app/[lang]/(delivery-layout)/delivery/_lib/delivery-i18n"
 import { formatPrice } from "@/lib/format"
+import type { DictionaryType } from "@/lib/get-dictionary"
+import type { LocaleType } from "@/types"
 import { cn } from "@/lib/utils"
 
 import { Badge } from "@/components/ui/badge"
@@ -82,6 +84,9 @@ interface UnifiedBLListTableProps {
   externalCount: number
   internalCount: number
   currentType: "all" | "external" | "internal"
+  dictionary: Record<string, any>
+  locale: LocaleType
+  deliveryDictionary: DictionaryType["delivery"]
 }
 
 export function UnifiedBLListTable({
@@ -93,6 +98,9 @@ export function UnifiedBLListTable({
   externalCount,
   internalCount,
   currentType,
+  dictionary,
+  locale,
+  deliveryDictionary,
 }: UnifiedBLListTableProps) {
   const router = useRouter()
   const pathname = usePathname()
@@ -152,7 +160,10 @@ export function UnifiedBLListTable({
           <div className="relative w-full sm:max-w-sm">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Search by BL reference, order number..."
+              placeholder={
+                dictionary.searchPlaceholder ??
+                "Search by BL reference, order number..."
+              }
               value={searchValue}
               onChange={(e) => handleSearch(e.target.value)}
               className="pl-9 pr-9"
@@ -174,17 +185,27 @@ export function UnifiedBLListTable({
             <Filter className="h-4 w-4 text-muted-foreground" />
             <Select value={currentType} onValueChange={handleTypeChange}>
               <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Select type" />
+                <SelectValue
+                  placeholder={dictionary.typePlaceholder ?? "Select type"}
+                />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">
-                  All BLs ({externalCount + internalCount})
+                  {formatDeliveryCopy(dictionary.all ?? "All BLs ({count})", {
+                    count: externalCount + internalCount,
+                  })}
                 </SelectItem>
                 <SelectItem value="external">
-                  External ({externalCount})
+                  {formatDeliveryCopy(
+                    dictionary.external ?? "External ({count})",
+                    { count: externalCount }
+                  )}
                 </SelectItem>
                 <SelectItem value="internal">
-                  Internal ({internalCount})
+                  {formatDeliveryCopy(
+                    dictionary.internal ?? "Internal ({count})",
+                    { count: internalCount }
+                  )}
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -194,9 +215,12 @@ export function UnifiedBLListTable({
         <Card className="w-full">
           <CardContent className="flex flex-col items-center justify-center py-12">
             <FileText className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No BLs found</h3>
+            <h3 className="text-lg font-semibold">
+              {dictionary.noResultsTitle ?? "No BLs found"}
+            </h3>
             <p className="text-sm text-muted-foreground">
-              No Bon de Livraison has been created yet.
+              {dictionary.noResultsDescription ??
+                "No Bon de Livraison has been created yet."}
             </p>
           </CardContent>
         </Card>
@@ -212,7 +236,10 @@ export function UnifiedBLListTable({
         <div className="relative w-full sm:max-w-sm">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search by BL reference, order number..."
+            placeholder={
+              dictionary.searchPlaceholder ??
+              "Search by BL reference, order number..."
+            }
             value={searchValue}
             onChange={(e) => handleSearch(e.target.value)}
             className="pl-9 pr-9"
@@ -236,22 +263,32 @@ export function UnifiedBLListTable({
           </div>
           <Select value={currentType} onValueChange={handleTypeChange}>
             <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Select type" />
+              <SelectValue
+                placeholder={dictionary.typePlaceholder ?? "Select type"}
+              />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">
-                All BLs ({externalCount + internalCount})
+                {formatDeliveryCopy(dictionary.all ?? "All BLs ({count})", {
+                  count: externalCount + internalCount,
+                })}
               </SelectItem>
               <SelectItem value="external">
                 <div className="flex items-center gap-2">
                   <Truck className="h-4 w-4" />
-                  External ({externalCount})
+                  {formatDeliveryCopy(
+                    dictionary.external ?? "External ({count})",
+                    { count: externalCount }
+                  )}
                 </div>
               </SelectItem>
               <SelectItem value="internal">
                 <div className="flex items-center gap-2">
                   <Building2 className="h-4 w-4" />
-                  Internal ({internalCount})
+                  {formatDeliveryCopy(
+                    dictionary.internal ?? "Internal ({count})",
+                    { count: internalCount }
+                  )}
                 </div>
               </SelectItem>
             </SelectContent>
@@ -263,11 +300,23 @@ export function UnifiedBLListTable({
       <div className="flex items-center justify-end text-sm text-muted-foreground">
         <div className="flex items-center gap-4">
           <span>
-            Showing {(page - 1) * pageSize + 1}-
-            {Math.min(page * pageSize, total)} of {total} BLs
+            {formatDeliveryCopy(
+              dictionary.showing ?? "Showing {from}-{to} of {total} BLs",
+              {
+                from: (page - 1) * pageSize + 1,
+                to: Math.min(page * pageSize, total),
+                total,
+              }
+            )}
           </span>
           <span>
-            Page {page} of {totalPages}
+            {formatDeliveryCopy(
+              dictionary.pageStatus ?? "Page {page} of {totalPages}",
+              {
+                page,
+                totalPages,
+              }
+            )}
           </span>
         </div>
       </div>
@@ -278,13 +327,19 @@ export function UnifiedBLListTable({
           <TableHeader>
             <TableRow>
               <TableHead className="w-10"></TableHead>
-              <TableHead>BL Reference</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Source</TableHead>
-              <TableHead className="text-center">Parcels</TableHead>
-              <TableHead className="text-right">Total COD</TableHead>
-              <TableHead>Created</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>{dictionary.headers?.reference ?? "BL Reference"}</TableHead>
+              <TableHead>{dictionary.headers?.type ?? "Type"}</TableHead>
+              <TableHead>{dictionary.headers?.source ?? "Source"}</TableHead>
+              <TableHead className="text-center">
+                {dictionary.headers?.parcels ?? "Parcels"}
+              </TableHead>
+              <TableHead className="text-right">
+                {dictionary.headers?.totalCod ?? "Total COD"}
+              </TableHead>
+              <TableHead>{dictionary.headers?.created ?? "Created"}</TableHead>
+              <TableHead className="text-right">
+                {dictionary.headers?.actions ?? "Actions"}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -325,12 +380,16 @@ export function UnifiedBLListTable({
                       ) : (
                         <Truck className="mr-1 h-3 w-3" />
                       )}
-                      {bl.type === "internal" ? "Internal" : "External"}
+                      {bl.type === "internal"
+                        ? dictionary.internalBadge ?? "Internal"
+                        : dictionary.externalBadge ?? "External"}
                     </Badge>
                   </TableCell>
                   <TableCell onClick={() => toggleRow(bl.ref)}>
                     <Badge variant="secondary">
-                      {bl.type === "internal" ? bl.warehouse : bl.company}
+                      {bl.type === "internal"
+                        ? (bl.warehouse ?? dictionary.unknown ?? "Unknown")
+                        : (bl.company ?? dictionary.unknown ?? "Unknown")}
                     </Badge>
                   </TableCell>
                   <TableCell
@@ -346,7 +405,7 @@ export function UnifiedBLListTable({
                     {formatPrice(bl.totalCodAmount)}
                   </TableCell>
                   <TableCell onClick={() => toggleRow(bl.ref)}>
-                    {format(new Date(bl.createdAt), "dd/MM/yyyy HH:mm")}
+                    {formatDeliveryDate(bl.createdAt, locale, "dd/MM/yyyy HH:mm")}
                   </TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
@@ -357,11 +416,13 @@ export function UnifiedBLListTable({
                           disabled={!bl.pdfUrls.standard}
                         >
                           <Download className="mr-2 h-4 w-4" />
-                          Download
+                          {dictionary.download ?? "Download"}
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Download Options</DropdownMenuLabel>
+                        <DropdownMenuLabel>
+                          {dictionary.downloadOptions ?? "Download Options"}
+                        </DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         {bl.pdfUrls.standard && (
                           <DropdownMenuItem asChild>
@@ -371,7 +432,7 @@ export function UnifiedBLListTable({
                               rel="noopener noreferrer"
                             >
                               <FileText className="mr-2 h-4 w-4" />
-                              Standard PDF (BL)
+                              {dictionary.standardPdf ?? "Standard PDF (BL)"}
                               <ExternalLink className="ml-auto h-3 w-3" />
                             </a>
                           </DropdownMenuItem>
@@ -384,7 +445,7 @@ export function UnifiedBLListTable({
                               rel="noopener noreferrer"
                             >
                               <FileText className="mr-2 h-4 w-4" />
-                              Labels A4
+                              {dictionary.labelsA4 ?? "Labels A4"}
                               <ExternalLink className="ml-auto h-3 w-3" />
                             </a>
                           </DropdownMenuItem>
@@ -397,7 +458,7 @@ export function UnifiedBLListTable({
                               rel="noopener noreferrer"
                             >
                               <FileText className="mr-2 h-4 w-4" />
-                              Labels 10x10cm
+                              {dictionary.labels10x10 ?? "Labels 10x10cm"}
                               <ExternalLink className="ml-auto h-3 w-3" />
                             </a>
                           </DropdownMenuItem>
@@ -413,19 +474,34 @@ export function UnifiedBLListTable({
                     <TableCell colSpan={8} className="bg-muted/30 p-4">
                       <div className="space-y-2">
                         <h4 className="text-sm font-medium">
-                          Parcels in this BL ({bl.parcelCount})
+                          {formatDeliveryCopy(
+                            dictionary.parcelsInBl ??
+                              "Parcels in this BL ({count})",
+                            { count: bl.parcelCount }
+                          )}
                         </h4>
                         <div className="rounded-md border bg-background">
                           <Table>
                             <TableHeader>
                               <TableRow>
-                                <TableHead>Tracking / Delivery #</TableHead>
-                                <TableHead>Order</TableHead>
-                                <TableHead>Recipient</TableHead>
-                                <TableHead>City</TableHead>
-                                <TableHead>Status</TableHead>
+                                <TableHead>
+                                  {dictionary.headers?.tracking ??
+                                    "Tracking / Delivery #"}
+                                </TableHead>
+                                <TableHead>
+                                  {dictionary.headers?.order ?? "Order"}
+                                </TableHead>
+                                <TableHead>
+                                  {dictionary.headers?.recipient ?? "Recipient"}
+                                </TableHead>
+                                <TableHead>
+                                  {dictionary.headers?.city ?? "City"}
+                                </TableHead>
+                                <TableHead>
+                                  {dictionary.headers?.status ?? "Status"}
+                                </TableHead>
                                 <TableHead className="text-right">
-                                  COD
+                                  {dictionary.headers?.cod ?? "COD"}
                                 </TableHead>
                               </TableRow>
                             </TableHeader>
@@ -449,7 +525,13 @@ export function UnifiedBLListTable({
                                             : "secondary"
                                       }
                                     >
-                                      {parcel.status.replace(/_/g, " ")}
+                                      {deliveryDictionary
+                                        ? getLocalizedDeliveryStatusLabel(
+                                            parcel.status,
+                                            locale,
+                                            deliveryDictionary
+                                          )
+                                        : parcel.status.replace(/_/g, " ")}
                                     </Badge>
                                   </TableCell>
                                   <TableCell className="text-right">
@@ -483,10 +565,16 @@ export function UnifiedBLListTable({
               router.push(`${pathname}?${params.toString()}`)
             }}
           >
-            Previous
+            {dictionary.previous ?? "Previous"}
           </Button>
           <span className="text-sm text-muted-foreground">
-            Page {page} of {totalPages}
+            {formatDeliveryCopy(
+              dictionary.pageStatus ?? "Page {page} of {totalPages}",
+              {
+                page,
+                totalPages,
+              }
+            )}
           </span>
           <Button
             variant="outline"
@@ -498,7 +586,7 @@ export function UnifiedBLListTable({
               router.push(`${pathname}?${params.toString()}`)
             }}
           >
-            Next
+            {dictionary.next ?? "Next"}
           </Button>
         </div>
       )}

@@ -1,5 +1,7 @@
 import * as React from "react"
 
+import { getDictionary } from "@/lib/get-dictionary"
+import { resolveLocaleParam } from "@/lib/locale"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { UnifiedAddBLContent } from "../_components/unified-add-bl-content"
@@ -16,7 +18,13 @@ import {
 
 export const dynamic = "force-dynamic"
 
-async function AddBLPageContent() {
+async function AddBLPageContent({
+  locale,
+  dictionary,
+}: {
+  locale: string
+  dictionary: Record<string, any>
+}) {
   const [
     externalParcelCount,
     externalParcels,
@@ -41,18 +49,27 @@ async function AddBLPageContent() {
       internalParcels={internalParcels}
       selfGenParcelCount={selfGenParcelCount}
       selfGenParcels={selfGenParcels}
+      locale={locale}
+      dictionary={dictionary}
     />
   )
 }
 
-export default function AddBLPage() {
+export default async function AddBLPage({
+  params,
+}: {
+  params: Promise<{ lang: string }>
+}) {
+  const { lang } = await params
+  const locale = resolveLocaleParam(lang)
+  const dictionary = await getDictionary(locale)
+  const t = dictionary.adminDashboard.bl
+
   return (
     <Shell className="gap-4">
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Add New BL</h1>
-        <p className="text-muted-foreground">
-          Create a new Bon de Livraison for parcels ready for pickup
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight">{t.addPage.title}</h1>
+        <p className="text-muted-foreground">{t.addPage.description}</p>
       </div>
 
       <React.Suspense
@@ -73,7 +90,7 @@ export default function AddBLPage() {
           </div>
         }
       >
-        <AddBLPageContent />
+        <AddBLPageContent locale={locale} dictionary={t.add} />
       </React.Suspense>
     </Shell>
   )

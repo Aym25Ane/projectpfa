@@ -4,6 +4,7 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { createInternalDeliveryNoteBL } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/bl/_lib/internal-bl-actions"
 import { createDeliveryNoteBL } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/_lib/delivery-actions"
+import { formatDeliveryCopy } from "@/app/[lang]/(delivery-layout)/delivery/_lib/delivery-i18n"
 import { toast } from "sonner"
 import {
   CheckCircle2,
@@ -55,6 +56,7 @@ interface WarehouseUnifiedAddBLContentProps {
   // Internal delivery data
   internalNewParcelCount: number
   internalParcels: WarehouseNewInternalParcelForBL[]
+  dictionary: Record<string, any>
 }
 
 export function WarehouseUnifiedAddBLContent({
@@ -63,6 +65,7 @@ export function WarehouseUnifiedAddBLContent({
   externalParcels,
   internalNewParcelCount,
   internalParcels,
+  dictionary,
 }: WarehouseUnifiedAddBLContentProps) {
   const router = useRouter()
   const [activeTab, setActiveTab] = React.useState<"external" | "internal">(
@@ -145,14 +148,18 @@ export function WarehouseUnifiedAddBLContent({
       })
 
       if (!result.success) {
-        toast.error(result.error ?? "Failed to create BL")
+        toast.error(result.error ?? dictionary.createFailed ?? "Failed to create BL")
         return
       }
 
       const { deliveryNoteRef, pdfUrls, count } = result.data!
       setCreatedBL({ ref: deliveryNoteRef, pdfUrls, count, isInternal: false })
       toast.success(
-        `BL ${deliveryNoteRef} created successfully with ${count} parcel(s)`
+        formatDeliveryCopy(
+          dictionary.createSuccess ??
+            "BL {ref} created successfully with {count} parcel(s)",
+          { ref: deliveryNoteRef, count }
+        )
       )
       setSelectedExternalIds(new Set())
     })
@@ -167,14 +174,22 @@ export function WarehouseUnifiedAddBLContent({
       })
 
       if (!result.success) {
-        toast.error(result.error ?? "Failed to create internal BL")
+        toast.error(
+          result.error ??
+            dictionary.createInternalFailed ??
+            "Failed to create internal BL"
+        )
         return
       }
 
       const { deliveryNoteRef, pdfUrls, count } = result.data!
       setCreatedBL({ ref: deliveryNoteRef, pdfUrls, count, isInternal: true })
       toast.success(
-        `Internal BL ${deliveryNoteRef} created successfully with ${count} parcel(s)`
+        formatDeliveryCopy(
+          dictionary.createInternalSuccess ??
+            "Internal BL {ref} created successfully with {count} parcel(s)",
+          { ref: deliveryNoteRef, count }
+        )
       )
       setSelectedInternalIds(new Set())
     })
@@ -196,7 +211,7 @@ export function WarehouseUnifiedAddBLContent({
           <CardHeader className="text-center">
             <CardTitle className="flex items-center justify-center gap-2">
               <Package className="h-6 w-6 text-primary" />
-              New Parcels Ready for BL
+              {dictionary.title ?? "New Parcels Ready for BL"}
             </CardTitle>
           </CardHeader>
           <CardContent className="text-center space-y-6">
@@ -206,19 +221,26 @@ export function WarehouseUnifiedAddBLContent({
             <div className="flex justify-center gap-4 text-sm text-muted-foreground">
               <div className="flex items-center gap-1">
                 <Truck className="h-4 w-4" />
-                <span>{externalNewParcelCount} External</span>
+                <span>
+                  {externalNewParcelCount} {dictionary.external ?? "External"}
+                </span>
               </div>
               <div className="flex items-center gap-1">
                 <Home className="h-4 w-4" />
-                <span>{internalNewParcelCount} Internal</span>
+                <span>
+                  {internalNewParcelCount} {dictionary.internal ?? "Internal"}
+                </span>
               </div>
             </div>
             <p className="text-muted-foreground">
               {totalNewParcels === 0
-                ? "No new parcels available for BL creation"
+                ? dictionary.noneReady ??
+                  "No new parcels available for BL creation"
                 : totalNewParcels === 1
-                  ? "parcel ready to be added to a Bon de Livraison"
-                  : "parcels ready to be added to a Bon de Livraison"}
+                  ? dictionary.readySingle ??
+                    "parcel ready to be added to a Bon de Livraison"
+                  : dictionary.readyPlural ??
+                    "parcels ready to be added to a Bon de Livraison"}
             </p>
             <Button
               size="lg"
@@ -227,7 +249,7 @@ export function WarehouseUnifiedAddBLContent({
               onClick={() => setShowParcelList(true)}
             >
               <Plus className="mr-2 h-5 w-5" />
-              Add New BL
+              {dictionary.addButton ?? "Add New BL"}
             </Button>
           </CardContent>
         </Card>
@@ -244,15 +266,31 @@ export function WarehouseUnifiedAddBLContent({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-green-500" />
-              {createdBL?.isInternal ? "Internal " : ""}BL Created Successfully
+              {formatDeliveryCopy(
+                dictionary.successTitle ?? "{type}BL Created Successfully",
+                {
+                  type: createdBL?.isInternal
+                    ? (dictionary.successTypeInternal ?? "Internal ")
+                    : "",
+                }
+              )}
             </DialogTitle>
             <DialogDescription>
-              Bon de Livraison <strong>{createdBL?.ref}</strong> has been
-              created with {createdBL?.count} parcel(s).
+              {createdBL &&
+                formatDeliveryCopy(
+                  dictionary.successDescription ??
+                    "Bon de Livraison {ref} has been created with {count} parcel(s).",
+                  {
+                    ref: createdBL.ref,
+                    count: createdBL.count,
+                  }
+                )}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-sm font-medium">Download Options:</p>
+            <p className="text-sm font-medium">
+              {dictionary.downloadOptions ?? "Download Options:"}
+            </p>
             <div className="flex flex-col gap-2">
               <Button
                 variant="outline"
@@ -262,7 +300,7 @@ export function WarehouseUnifiedAddBLContent({
                 }
               >
                 <Download className="mr-2 h-4 w-4" />
-                Standard PDF
+                {dictionary.standardPdf ?? "Standard PDF"}
                 <ExternalLink className="ml-auto h-3 w-3" />
               </Button>
               <Button
@@ -273,7 +311,7 @@ export function WarehouseUnifiedAddBLContent({
                 }
               >
                 <Download className="mr-2 h-4 w-4" />
-                Labels A4
+                {dictionary.labelsA4 ?? "Labels A4"}
                 <ExternalLink className="ml-auto h-3 w-3" />
               </Button>
               <Button
@@ -284,13 +322,15 @@ export function WarehouseUnifiedAddBLContent({
                 }
               >
                 <Download className="mr-2 h-4 w-4" />
-                Labels 10x10cm
+                {dictionary.labels10x10 ?? "Labels 10x10cm"}
                 <ExternalLink className="ml-auto h-3 w-3" />
               </Button>
             </div>
           </div>
           <DialogFooter>
-            <Button onClick={handleDialogClose}>Done</Button>
+            <Button onClick={handleDialogClose}>
+              {dictionary.done ?? "Done"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -298,13 +338,16 @@ export function WarehouseUnifiedAddBLContent({
       {/* Header with back button */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-semibold">Select Parcels for BL</h2>
+          <h2 className="text-lg font-semibold">
+            {dictionary.selectionTitle ?? "Select Parcels for BL"}
+          </h2>
           <p className="text-sm text-muted-foreground">
-            Choose between external or internal delivery parcels
+            {dictionary.selectionDescription ??
+              "Choose between external or internal delivery parcels"}
           </p>
         </div>
         <Button variant="outline" onClick={() => setShowParcelList(false)}>
-          Back
+          {dictionary.back ?? "Back"}
         </Button>
       </div>
 
@@ -317,11 +360,11 @@ export function WarehouseUnifiedAddBLContent({
         <TabsList className="grid w-full max-w-md grid-cols-2">
           <TabsTrigger value="external" className="flex items-center gap-2">
             <Truck className="h-4 w-4" />
-            External ({externalNewParcelCount})
+            {dictionary.external ?? "External"} ({externalNewParcelCount})
           </TabsTrigger>
           <TabsTrigger value="internal" className="flex items-center gap-2">
             <Home className="h-4 w-4" />
-            Internal ({internalNewParcelCount})
+            {dictionary.internal ?? "Internal"} ({internalNewParcelCount})
           </TabsTrigger>
         </TabsList>
 
@@ -329,8 +372,14 @@ export function WarehouseUnifiedAddBLContent({
         <TabsContent value="external" className="space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">
-              {selectedExternalIds.size} of {externalParcels.length} parcel(s)
-              selected
+              {formatDeliveryCopy(
+                dictionary.selectedSummary ??
+                  "{selected} of {total} parcel(s) selected",
+                {
+                  selected: selectedExternalIds.size,
+                  total: externalParcels.length,
+                }
+              )}
             </p>
             <PermissionGate permission="delivery:manage">
               <Button
@@ -342,7 +391,11 @@ export function WarehouseUnifiedAddBLContent({
                 ) : (
                   <FileText className="mr-2 h-4 w-4" />
                 )}
-                Create External BL ({selectedExternalIds.size})
+                {formatDeliveryCopy(
+                  dictionary.createExternal ??
+                    "Create External BL ({count})",
+                  { count: selectedExternalIds.size }
+                )}
               </Button>
             </PermissionGate>
           </div>
@@ -350,8 +403,8 @@ export function WarehouseUnifiedAddBLContent({
           {/* Validation message */}
           {selectedCompanies.size > 1 && (
             <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-              Selected parcels belong to different delivery companies. Please
-              select parcels from the same company.
+              {dictionary.mixedCompanies ??
+                "Selected parcels belong to different delivery companies. Please select parcels from the same company."}
             </div>
           )}
 
@@ -367,22 +420,27 @@ export function WarehouseUnifiedAddBLContent({
                         externalParcels.length > 0
                       }
                       onCheckedChange={handleSelectAllExternal}
-                      aria-label="Select all"
+                      aria-label={dictionary.selectAll ?? "Select all"}
                     />
                   </TableHead>
-                  <TableHead>Tracking</TableHead>
-                  <TableHead>Order</TableHead>
-                  <TableHead>Recipient</TableHead>
-                  <TableHead>City</TableHead>
-                  <TableHead>Company</TableHead>
-                  <TableHead className="text-right">COD Amount</TableHead>
+                  <TableHead>{dictionary.table?.tracking ?? "Tracking"}</TableHead>
+                  <TableHead>{dictionary.table?.order ?? "Order"}</TableHead>
+                  <TableHead>
+                    {dictionary.table?.recipient ?? "Recipient"}
+                  </TableHead>
+                  <TableHead>{dictionary.table?.city ?? "City"}</TableHead>
+                  <TableHead>{dictionary.table?.company ?? "Company"}</TableHead>
+                  <TableHead className="text-right">
+                    {dictionary.table?.cod ?? "COD Amount"}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {externalParcels.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-8">
-                      No external parcels available for BL
+                      {dictionary.table?.emptyExternal ??
+                        "No external parcels available for BL"}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -399,7 +457,10 @@ export function WarehouseUnifiedAddBLContent({
                           onCheckedChange={() =>
                             handleSelectExternal(parcel.id)
                           }
-                          aria-label={`Select ${parcel.trackingNumber}`}
+                          aria-label={formatDeliveryCopy(
+                            dictionary.selectParcel ?? "Select {value}",
+                            { value: parcel.trackingNumber ?? parcel.id }
+                          )}
                         />
                       </TableCell>
                       <TableCell className="font-mono text-sm">
@@ -435,8 +496,14 @@ export function WarehouseUnifiedAddBLContent({
         <TabsContent value="internal" className="space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">
-              {selectedInternalIds.size} of {internalParcels.length} parcel(s)
-              selected
+              {formatDeliveryCopy(
+                dictionary.selectedSummary ??
+                  "{selected} of {total} parcel(s) selected",
+                {
+                  selected: selectedInternalIds.size,
+                  total: internalParcels.length,
+                }
+              )}
             </p>
             <PermissionGate permission="bl:manage">
               <Button
@@ -448,7 +515,11 @@ export function WarehouseUnifiedAddBLContent({
                 ) : (
                   <FileText className="mr-2 h-4 w-4" />
                 )}
-                Create Internal BL ({selectedInternalIds.size})
+                {formatDeliveryCopy(
+                  dictionary.createInternal ??
+                    "Create Internal BL ({count})",
+                  { count: selectedInternalIds.size }
+                )}
               </Button>
             </PermissionGate>
           </div>
@@ -465,22 +536,29 @@ export function WarehouseUnifiedAddBLContent({
                         internalParcels.length > 0
                       }
                       onCheckedChange={handleSelectAllInternal}
-                      aria-label="Select all"
+                      aria-label={dictionary.selectAll ?? "Select all"}
                     />
                   </TableHead>
-                  <TableHead>Delivery #</TableHead>
-                  <TableHead>Order</TableHead>
-                  <TableHead>Recipient</TableHead>
-                  <TableHead>City</TableHead>
-                  <TableHead>Driver</TableHead>
-                  <TableHead className="text-right">COD Amount</TableHead>
+                  <TableHead>
+                    {dictionary.table?.deliveryNumber ?? "Delivery #"}
+                  </TableHead>
+                  <TableHead>{dictionary.table?.order ?? "Order"}</TableHead>
+                  <TableHead>
+                    {dictionary.table?.recipient ?? "Recipient"}
+                  </TableHead>
+                  <TableHead>{dictionary.table?.city ?? "City"}</TableHead>
+                  <TableHead>{dictionary.table?.driver ?? "Driver"}</TableHead>
+                  <TableHead className="text-right">
+                    {dictionary.table?.cod ?? "COD Amount"}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {internalParcels.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-8">
-                      No internal parcels available for BL
+                      {dictionary.table?.emptyInternal ??
+                        "No internal parcels available for BL"}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -497,7 +575,10 @@ export function WarehouseUnifiedAddBLContent({
                           onCheckedChange={() =>
                             handleSelectInternal(parcel.id)
                           }
-                          aria-label={`Select ${parcel.deliveryNumber}`}
+                          aria-label={formatDeliveryCopy(
+                            dictionary.selectParcel ?? "Select {value}",
+                            { value: parcel.deliveryNumber }
+                          )}
                         />
                       </TableCell>
                       <TableCell className="font-mono text-sm">
@@ -518,7 +599,7 @@ export function WarehouseUnifiedAddBLContent({
                       <TableCell>
                         <Badge variant="secondary">
                           <Home className="mr-1 h-3 w-3" />
-                          Internal
+                          {dictionary.driverInternal ?? "Internal"}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right font-medium">

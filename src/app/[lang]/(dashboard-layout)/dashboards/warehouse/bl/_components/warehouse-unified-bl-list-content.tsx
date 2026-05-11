@@ -5,15 +5,23 @@ import {
   getBLListForWarehouse,
   getInternalBLListForWarehouse,
 } from "../_lib/queries"
+import type { DictionaryType } from "@/lib/get-dictionary"
+import type { LocaleType } from "@/types"
 
 interface WarehouseUnifiedBLListContentProps {
   searchParams: Record<string, string | string[] | undefined>
   warehouseId: number
+  locale: LocaleType
+  dictionary: Record<string, any>
+  deliveryDictionary: DictionaryType["delivery"]
 }
 
 export async function WarehouseUnifiedBLListContent({
   searchParams,
   warehouseId,
+  locale,
+  dictionary,
+  deliveryDictionary,
 }: WarehouseUnifiedBLListContentProps) {
   const page = Number(searchParams.page) || 1
   const pageSize = Number(searchParams.perPage) || 20
@@ -62,7 +70,7 @@ export async function WarehouseUnifiedBLListContent({
     ...externalData.data.map((bl) => ({
       ref: bl.ref,
       type: "external" as const,
-      company: bl.company?.name || "Unknown",
+      company: bl.company?.name || (dictionary.unknown ?? "Unknown"),
       warehouse: null as string | null,
       parcelCount: bl.parcelCount,
       totalCodAmount: bl.totalCodAmount,
@@ -83,7 +91,7 @@ export async function WarehouseUnifiedBLListContent({
       ref: bl.ref,
       type: "internal" as const,
       company: null as string | null,
-      warehouse: bl.warehouse?.name || "Unknown",
+      warehouse: bl.warehouse?.name || (dictionary.unknown ?? "Unknown"),
       parcelCount: bl.parcelCount,
       totalCodAmount: bl.totalCodAmount,
       createdAt: bl.createdAt,
@@ -92,7 +100,7 @@ export async function WarehouseUnifiedBLListContent({
         id: p.id,
         trackingNumber: p.deliveryNumber,
         orderNumber: p.order?.orderNumber || "",
-        recipientName: p.order?.customer?.name || "Unknown",
+        recipientName: p.order?.customer?.name || (dictionary.unknown ?? "Unknown"),
         recipientCity: p.recipientCity,
         codAmount: p.codAmount || 0,
         status: p.status,
@@ -121,6 +129,9 @@ export async function WarehouseUnifiedBLListContent({
       externalCount={externalData.total}
       internalCount={internalData.total}
       currentType={type}
+      locale={locale}
+      dictionary={dictionary}
+      deliveryDictionary={deliveryDictionary}
     />
   )
 }

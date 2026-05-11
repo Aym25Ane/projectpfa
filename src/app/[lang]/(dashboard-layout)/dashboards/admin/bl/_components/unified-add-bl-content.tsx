@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { createDeliveryNoteBL } from "@/app/[lang]/(dashboard-layout)/dashboards/admin/delivery-companies/_lib/delivery-actions"
+import { formatDeliveryCopy } from "@/app/[lang]/(delivery-layout)/delivery/_lib/delivery-i18n"
 import { toast } from "sonner"
 import {
   Building2,
@@ -56,6 +57,8 @@ interface UnifiedAddBLContentProps {
   internalParcels: NewInternalParcelForBL[]
   selfGenParcelCount: number
   selfGenParcels: SelfGenNewParcelForBL[]
+  locale: string
+  dictionary: Record<string, any>
 }
 
 type DeliveryType = "external" | "internal" | "self-generated"
@@ -67,6 +70,7 @@ export function UnifiedAddBLContent({
   internalParcels,
   selfGenParcelCount,
   selfGenParcels,
+  dictionary,
 }: UnifiedAddBLContentProps) {
   const router = useRouter()
   const [activeTab, setActiveTab] = React.useState<DeliveryType>(
@@ -196,14 +200,18 @@ export function UnifiedAddBLContent({
       })
 
       if (!result.success) {
-        toast.error(result.error ?? "Failed to create BL")
+        toast.error(result.error ?? dictionary.createFailed ?? "Failed to create BL")
         return
       }
 
       const { deliveryNoteRef, pdfUrls, count } = result.data!
       setCreatedBL({ ref: deliveryNoteRef, pdfUrls, count, type: "external" })
       toast.success(
-        `BL ${deliveryNoteRef} created successfully with ${count} parcel(s)`
+        formatDeliveryCopy(
+          dictionary.createSuccess ??
+            "BL {ref} created successfully with {count} parcel(s)",
+          { ref: deliveryNoteRef, count }
+        )
       )
       setSelectedExternalIds(new Set())
     })
@@ -218,14 +226,22 @@ export function UnifiedAddBLContent({
       })
 
       if (!result.success) {
-        toast.error(result.error ?? "Failed to create internal BL")
+        toast.error(
+          result.error ??
+            dictionary.createInternalFailed ??
+            "Failed to create internal BL"
+        )
         return
       }
 
       const { deliveryNoteRef, pdfUrls, count } = result.data!
       setCreatedBL({ ref: deliveryNoteRef, pdfUrls, count, type: "internal" })
       toast.success(
-        `Internal BL ${deliveryNoteRef} created successfully with ${count} parcel(s)`
+        formatDeliveryCopy(
+          dictionary.createInternalSuccess ??
+            "Internal BL {ref} created successfully with {count} parcel(s)",
+          { ref: deliveryNoteRef, count }
+        )
       )
       setSelectedInternalIds(new Set())
     })
@@ -240,7 +256,11 @@ export function UnifiedAddBLContent({
       })
 
       if (!result.success) {
-        toast.error(result.error ?? "Failed to create self-generated BL")
+        toast.error(
+          result.error ??
+            dictionary.createSelfGeneratedFailed ??
+            "Failed to create self-generated BL"
+        )
         return
       }
 
@@ -252,7 +272,11 @@ export function UnifiedAddBLContent({
         type: "self-generated",
       })
       toast.success(
-        `BL ${deliveryNoteRef} created successfully with ${count} parcel(s)`
+        formatDeliveryCopy(
+          dictionary.createSuccess ??
+            "BL {ref} created successfully with {count} parcel(s)",
+          { ref: deliveryNoteRef, count }
+        )
       )
       setSelectedSelfGenIds(new Set())
     })
@@ -275,7 +299,7 @@ export function UnifiedAddBLContent({
           <CardHeader className="text-center">
             <CardTitle className="flex items-center justify-center gap-2">
               <Package className="h-6 w-6 text-primary" />
-              New Parcels Ready for BL
+              {dictionary.title ?? "New Parcels Ready for BL"}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -293,14 +317,14 @@ export function UnifiedAddBLContent({
                 <div className="flex items-center justify-center gap-2 mb-2">
                   <Truck className="h-5 w-5 text-blue-600" />
                   <span className="text-sm font-medium text-muted-foreground">
-                    External
+                    {dictionary.external ?? "External"}
                   </span>
                 </div>
                 <div className="text-3xl font-bold text-blue-600">
                   {externalParcelCount}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  API-based BL
+                  {dictionary.externalHint ?? "API-based BL"}
                 </p>
               </div>
 
@@ -316,14 +340,14 @@ export function UnifiedAddBLContent({
                 <div className="flex items-center justify-center gap-2 mb-2">
                   <Zap className="h-5 w-5 text-orange-600" />
                   <span className="text-sm font-medium text-muted-foreground">
-                    Self-Gen
+                    {dictionary.selfGenerated ?? "Self-Gen"}
                   </span>
                 </div>
                 <div className="text-3xl font-bold text-orange-600">
                   {selfGenParcelCount}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  self-generated BL
+                  {dictionary.selfGeneratedHint ?? "Self-generated BL"}
                 </p>
               </div>
 
@@ -339,28 +363,35 @@ export function UnifiedAddBLContent({
                 <div className="flex items-center justify-center gap-2 mb-2">
                   <Building2 className="h-5 w-5 text-green-600" />
                   <span className="text-sm font-medium text-muted-foreground">
-                    Internal
+                    {dictionary.internal ?? "Internal"}
                   </span>
                 </div>
                 <div className="text-3xl font-bold text-green-600">
                   {internalParcelCount}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  internal delivery BL
+                  {dictionary.internalHint ?? "Internal delivery BL"}
                 </p>
               </div>
             </div>
 
             {/* Total */}
             <div className="text-center py-4 border-t">
-              <p className="text-sm text-muted-foreground mb-2">Total Ready</p>
+              <p className="text-sm text-muted-foreground mb-2">
+                {dictionary.totalReady ?? "Total Ready"}
+              </p>
               <div className="text-5xl font-bold text-primary">
                 {totalParcelCount}
               </div>
               <p className="text-muted-foreground mt-2">
                 {totalParcelCount === 0
-                  ? "No new parcels available for BL creation"
-                  : "parcels ready to be added to a Bon de Livraison"}
+                  ? dictionary.noneReady ??
+                    "No new parcels available for BL creation"
+                  : totalParcelCount === 1
+                    ? dictionary.readySingle ??
+                      "parcel ready to be added to a Bon de Livraison"
+                    : dictionary.readyPlural ??
+                      "parcels ready to be added to a Bon de Livraison"}
               </p>
             </div>
 
@@ -371,7 +402,7 @@ export function UnifiedAddBLContent({
               onClick={() => setShowParcelList(true)}
             >
               <Plus className="mr-2 h-5 w-5" />
-              Add New BL
+              {dictionary.addButton ?? "Add New BL"}
             </Button>
           </CardContent>
         </Card>
@@ -388,16 +419,32 @@ export function UnifiedAddBLContent({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-green-500" />
-              {createdBL?.type === "internal" ? "Internal " : ""}BL Created
-              Successfully
+              {formatDeliveryCopy(
+                dictionary.successTitle ?? "{type}BL Created Successfully",
+                {
+                  type:
+                    createdBL?.type === "internal"
+                      ? (dictionary.successTypeInternal ?? "Internal ")
+                      : "",
+                }
+              )}
             </DialogTitle>
             <DialogDescription>
-              Bon de Livraison <strong>{createdBL?.ref}</strong> has been
-              created with {createdBL?.count} parcel(s).
+              {createdBL &&
+                formatDeliveryCopy(
+                  dictionary.successDescription ??
+                    "Bon de Livraison {ref} has been created with {count} parcel(s).",
+                  {
+                    ref: createdBL.ref,
+                    count: createdBL.count,
+                  }
+                )}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-sm font-medium">Download Options:</p>
+            <p className="text-sm font-medium">
+              {dictionary.downloadOptions ?? "Download Options:"}
+            </p>
             <div className="flex flex-col gap-2">
               <Button
                 variant="outline"
@@ -407,7 +454,7 @@ export function UnifiedAddBLContent({
                 }
               >
                 <Download className="mr-2 h-4 w-4" />
-                Standard PDF (BL)
+                {dictionary.standardPdf ?? "Standard PDF (BL)"}
                 <ExternalLink className="ml-auto h-3 w-3" />
               </Button>
               <Button
@@ -418,7 +465,7 @@ export function UnifiedAddBLContent({
                 }
               >
                 <Download className="mr-2 h-4 w-4" />
-                Labels A4
+                {dictionary.labelsA4 ?? "Labels A4"}
                 <ExternalLink className="ml-auto h-3 w-3" />
               </Button>
               <Button
@@ -429,13 +476,15 @@ export function UnifiedAddBLContent({
                 }
               >
                 <Download className="mr-2 h-4 w-4" />
-                Labels 10x10cm
+                {dictionary.labels10x10 ?? "Labels 10x10cm"}
                 <ExternalLink className="ml-auto h-3 w-3" />
               </Button>
             </div>
           </div>
           <DialogFooter>
-            <Button onClick={handleDialogClose}>Done</Button>
+            <Button onClick={handleDialogClose}>
+              {dictionary.done ?? "Done"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -443,13 +492,16 @@ export function UnifiedAddBLContent({
       {/* Header with back button */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-semibold">Select Parcels for BL</h2>
+          <h2 className="text-lg font-semibold">
+            {dictionary.selectionTitle ?? "Select Parcels for BL"}
+          </h2>
           <p className="text-sm text-muted-foreground">
-            Choose parcels to include in the Bon de Livraison
+            {dictionary.selectionDescription ??
+              "Choose parcels to include in the Bon de Livraison"}
           </p>
         </div>
         <Button variant="outline" onClick={() => setShowParcelList(false)}>
-          Back
+          {dictionary.back ?? "Back"}
         </Button>
       </div>
 
@@ -461,18 +513,18 @@ export function UnifiedAddBLContent({
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="external" className="flex items-center gap-2">
             <Truck className="h-4 w-4" />
-            External ({externalParcelCount})
+            {dictionary.external ?? "External"} ({externalParcelCount})
           </TabsTrigger>
           <TabsTrigger
             value="self-generated"
             className="flex items-center gap-2"
           >
             <Zap className="h-4 w-4" />
-            Self-Gen ({selfGenParcelCount})
+            {dictionary.selfGenerated ?? "Self-Gen"} ({selfGenParcelCount})
           </TabsTrigger>
           <TabsTrigger value="internal" className="flex items-center gap-2">
             <Building2 className="h-4 w-4" />
-            Internal ({internalParcelCount})
+            {dictionary.internal ?? "Internal"} ({internalParcelCount})
           </TabsTrigger>
         </TabsList>
 
@@ -481,8 +533,14 @@ export function UnifiedAddBLContent({
           {/* Actions bar */}
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">
-              {selectedExternalIds.size} of {externalParcels.length} parcel(s)
-              selected
+              {formatDeliveryCopy(
+                dictionary.selectedSummary ??
+                  "{selected} of {total} parcel(s) selected",
+                {
+                  selected: selectedExternalIds.size,
+                  total: externalParcels.length,
+                }
+              )}
             </p>
             <PermissionGate permission="delivery:manage">
               <Button
@@ -494,7 +552,11 @@ export function UnifiedAddBLContent({
                 ) : (
                   <FileText className="mr-2 h-4 w-4" />
                 )}
-                Create External BL ({selectedExternalIds.size})
+                {formatDeliveryCopy(
+                  dictionary.createExternal ??
+                    "Create External BL ({count})",
+                  { count: selectedExternalIds.size }
+                )}
               </Button>
             </PermissionGate>
           </div>
@@ -502,8 +564,8 @@ export function UnifiedAddBLContent({
           {/* Validation message */}
           {selectedExternalCompanies.size > 1 && (
             <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-              Selected parcels belong to different delivery companies. Please
-              select parcels from the same company.
+              {dictionary.mixedCompanies ??
+                "Selected parcels belong to different delivery companies. Please select parcels from the same company."}
             </div>
           )}
 
@@ -519,22 +581,27 @@ export function UnifiedAddBLContent({
                         externalParcels.length > 0
                       }
                       onCheckedChange={handleSelectAllExternal}
-                      aria-label="Select all"
+                      aria-label={dictionary.selectAll ?? "Select all"}
                     />
                   </TableHead>
-                  <TableHead>Tracking</TableHead>
-                  <TableHead>Order</TableHead>
-                  <TableHead>Recipient</TableHead>
-                  <TableHead>City</TableHead>
-                  <TableHead>Company</TableHead>
-                  <TableHead className="text-right">COD Amount</TableHead>
+                  <TableHead>{dictionary.table?.tracking ?? "Tracking"}</TableHead>
+                  <TableHead>{dictionary.table?.order ?? "Order"}</TableHead>
+                  <TableHead>
+                    {dictionary.table?.recipient ?? "Recipient"}
+                  </TableHead>
+                  <TableHead>{dictionary.table?.city ?? "City"}</TableHead>
+                  <TableHead>{dictionary.table?.company ?? "Company"}</TableHead>
+                  <TableHead className="text-right">
+                    {dictionary.table?.cod ?? "COD Amount"}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {externalParcels.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-8">
-                      No external parcels available for BL
+                      {dictionary.table?.emptyExternal ??
+                        "No external parcels available for BL"}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -551,7 +618,10 @@ export function UnifiedAddBLContent({
                           onCheckedChange={() =>
                             handleSelectExternal(parcel.id)
                           }
-                          aria-label={`Select ${parcel.trackingNumber}`}
+                          aria-label={formatDeliveryCopy(
+                            dictionary.selectParcel ?? "Select {value}",
+                            { value: parcel.trackingNumber ?? parcel.id }
+                          )}
                         />
                       </TableCell>
                       <TableCell className="font-mono text-sm">
@@ -588,8 +658,14 @@ export function UnifiedAddBLContent({
           {/* Actions bar */}
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">
-              {selectedSelfGenIds.size} of {selfGenParcels.length} parcel(s)
-              selected
+              {formatDeliveryCopy(
+                dictionary.selectedSummary ??
+                  "{selected} of {total} parcel(s) selected",
+                {
+                  selected: selectedSelfGenIds.size,
+                  total: selfGenParcels.length,
+                }
+              )}
             </p>
             <PermissionGate permission="bl:manage">
               <Button
@@ -601,7 +677,10 @@ export function UnifiedAddBLContent({
                 ) : (
                   <FileText className="mr-2 h-4 w-4" />
                 )}
-                Generate BL ({selectedSelfGenIds.size})
+                {formatDeliveryCopy(
+                  dictionary.createSelfGenerated ?? "Generate BL ({count})",
+                  { count: selectedSelfGenIds.size }
+                )}
               </Button>
             </PermissionGate>
           </div>
@@ -609,14 +688,14 @@ export function UnifiedAddBLContent({
           {/* Validation messages */}
           {selectedSelfGenCompanies.size > 1 && (
             <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-              Selected parcels belong to different delivery companies. Please
-              select parcels from the same company.
+              {dictionary.mixedCompanies ??
+                "Selected parcels belong to different delivery companies. Please select parcels from the same company."}
             </div>
           )}
           {selectedSelfGenWarehouses.size > 1 && (
             <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-              Selected parcels belong to different warehouses. Please select
-              parcels from the same warehouse.
+              {dictionary.mixedWarehouses ??
+                "Selected parcels belong to different warehouses. Please select parcels from the same warehouse."}
             </div>
           )}
 
@@ -632,23 +711,30 @@ export function UnifiedAddBLContent({
                         selfGenParcels.length > 0
                       }
                       onCheckedChange={handleSelectAllSelfGen}
-                      aria-label="Select all"
+                      aria-label={dictionary.selectAll ?? "Select all"}
                     />
                   </TableHead>
-                  <TableHead>Tracking</TableHead>
-                  <TableHead>Order</TableHead>
-                  <TableHead>Recipient</TableHead>
-                  <TableHead>City</TableHead>
-                  <TableHead>Company</TableHead>
-                  <TableHead>Warehouse</TableHead>
-                  <TableHead className="text-right">COD Amount</TableHead>
+                  <TableHead>{dictionary.table?.tracking ?? "Tracking"}</TableHead>
+                  <TableHead>{dictionary.table?.order ?? "Order"}</TableHead>
+                  <TableHead>
+                    {dictionary.table?.recipient ?? "Recipient"}
+                  </TableHead>
+                  <TableHead>{dictionary.table?.city ?? "City"}</TableHead>
+                  <TableHead>{dictionary.table?.company ?? "Company"}</TableHead>
+                  <TableHead>
+                    {dictionary.table?.warehouse ?? "Warehouse"}
+                  </TableHead>
+                  <TableHead className="text-right">
+                    {dictionary.table?.cod ?? "COD Amount"}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {selfGenParcels.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-8">
-                      No parcels available for self-generated BL
+                      {dictionary.table?.emptySelfGenerated ??
+                        "No parcels available for self-generated BL"}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -663,7 +749,10 @@ export function UnifiedAddBLContent({
                         <Checkbox
                           checked={selectedSelfGenIds.has(parcel.id)}
                           onCheckedChange={() => handleSelectSelfGen(parcel.id)}
-                          aria-label={`Select ${parcel.trackingNumber}`}
+                          aria-label={formatDeliveryCopy(
+                            dictionary.selectParcel ?? "Select {value}",
+                            { value: parcel.trackingNumber ?? parcel.id }
+                          )}
                         />
                       </TableCell>
                       <TableCell className="font-mono text-sm">
@@ -710,8 +799,14 @@ export function UnifiedAddBLContent({
           {/* Actions bar */}
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">
-              {selectedInternalIds.size} of {internalParcels.length} parcel(s)
-              selected
+              {formatDeliveryCopy(
+                dictionary.selectedSummary ??
+                  "{selected} of {total} parcel(s) selected",
+                {
+                  selected: selectedInternalIds.size,
+                  total: internalParcels.length,
+                }
+              )}
             </p>
             <PermissionGate permission="bl:manage">
               <Button
@@ -723,7 +818,11 @@ export function UnifiedAddBLContent({
                 ) : (
                   <FileText className="mr-2 h-4 w-4" />
                 )}
-                Create Internal BL ({selectedInternalIds.size})
+                {formatDeliveryCopy(
+                  dictionary.createInternal ??
+                    "Create Internal BL ({count})",
+                  { count: selectedInternalIds.size }
+                )}
               </Button>
             </PermissionGate>
           </div>
@@ -731,8 +830,8 @@ export function UnifiedAddBLContent({
           {/* Validation message */}
           {selectedInternalWarehouses.size > 1 && (
             <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-              Selected parcels belong to different warehouses. Please select
-              parcels from the same warehouse.
+              {dictionary.mixedWarehouses ??
+                "Selected parcels belong to different warehouses. Please select parcels from the same warehouse."}
             </div>
           )}
 
@@ -748,22 +847,31 @@ export function UnifiedAddBLContent({
                         internalParcels.length > 0
                       }
                       onCheckedChange={handleSelectAllInternal}
-                      aria-label="Select all"
+                      aria-label={dictionary.selectAll ?? "Select all"}
                     />
                   </TableHead>
-                  <TableHead>Delivery #</TableHead>
-                  <TableHead>Order</TableHead>
-                  <TableHead>Recipient</TableHead>
-                  <TableHead>City</TableHead>
-                  <TableHead>Warehouse</TableHead>
-                  <TableHead className="text-right">COD Amount</TableHead>
+                  <TableHead>
+                    {dictionary.table?.deliveryNumber ?? "Delivery #"}
+                  </TableHead>
+                  <TableHead>{dictionary.table?.order ?? "Order"}</TableHead>
+                  <TableHead>
+                    {dictionary.table?.recipient ?? "Recipient"}
+                  </TableHead>
+                  <TableHead>{dictionary.table?.city ?? "City"}</TableHead>
+                  <TableHead>
+                    {dictionary.table?.warehouse ?? "Warehouse"}
+                  </TableHead>
+                  <TableHead className="text-right">
+                    {dictionary.table?.cod ?? "COD Amount"}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {internalParcels.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-8">
-                      No internal parcels available for BL
+                      {dictionary.table?.emptyInternal ??
+                        "No internal parcels available for BL"}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -780,7 +888,10 @@ export function UnifiedAddBLContent({
                           onCheckedChange={() =>
                             handleSelectInternal(parcel.id)
                           }
-                          aria-label={`Select ${parcel.deliveryNumber}`}
+                          aria-label={formatDeliveryCopy(
+                            dictionary.selectParcel ?? "Select {value}",
+                            { value: parcel.deliveryNumber }
+                          )}
                         />
                       </TableCell>
                       <TableCell className="font-mono text-sm">

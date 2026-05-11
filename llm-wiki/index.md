@@ -31,6 +31,7 @@ Use this file as the entry point for agent sessions.
 - [Delivery Personnel Access RBAC](./delivery-personnel-access-rbac.md) - Delivery app access requirements, delivery personnel profile dependency, and the canonical repair path for missing role-permission links.
 - [Delivery App Audit](./delivery-app-audit.md) - Current delivery-app drift findings, multi-warehouse model changes, auth redirect fixes, and remaining watch items.
 - [Internal Delivery Pickup Flow](./internal-delivery-pickup-flow.md) - Current BL-first internal-delivery lifecycle, scan-to-pick contract, and delivery app performance hardening.
+- [BL Pages Localization](./bl-pages-localization.md) - Dictionary contract and active component wiring for admin and warehouse Bon de Livraison pages.
 - [Internal Delivery Routing and Company Decoupling Plan](./internal-delivery-routing-and-company-decoupling-plan.md) - Root-cause analysis and recommended architecture for separating internal routing eligibility from delivery-company/provider compatibility.
 - [Product Lifecycle Safety Notes](./product-lifecycle-safety-notes.md) - Archive-first product lifecycle guardrails and hard-delete dependency gating.
 - [User Lifecycle Safety Notes](./user-lifecycle-safety-notes.md) - Archive-first user/seller lifecycle guardrails and hard-delete dependency gating.
