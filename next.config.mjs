@@ -30,6 +30,7 @@ const nextConfig = {
 
   // See https://nextjs.org/docs/app/building-your-application/routing/redirecting#redirects-in-nextconfigjs
   async redirects() {
+    const homePathname = process.env.HOME_PATHNAME || "/dashboards/admin"
     return [
       // ⚠️ Important:
       // Always list more specific static paths before dynamic ones like "/:lang"
@@ -39,7 +40,7 @@ const nextConfig = {
       // Only redirect the root language paths, not deeper paths like /en/dashboards/*
       {
         source: "/:lang",
-        destination: "/:lang" + process.env.HOME_PATHNAME,
+        destination: `/:lang${homePathname}`,
         permanent: true,
         has: [
           {
@@ -50,7 +51,7 @@ const nextConfig = {
       },
       {
         source: "/:lang",
-        destination: "/:lang" + process.env.HOME_PATHNAME,
+        destination: `/:lang${homePathname}`,
         permanent: true,
         has: [
           {
